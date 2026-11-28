@@ -23,7 +23,7 @@ MCP Toplist doesn't publish its weights, so I can't tell you which of the four m
 
 - **Listed where it counts.** The entry uses our official [MCP Registry](https://registry.modelcontextprotocol.io) name, `io.github.allxsmith/bestax-mcp`, so I'm guessing that's where they found us. We've been published there since 3 Oct. 2026.
 - **Version count.** The registry has 125 versions of bestax-mcp since then. Part of that is just how we release: every release of bestax-bulma cuts a matching patch of the server, so its index always documents the library release it ships with.
-- **Recent commits.** The repo has had commits on 27 of the last 30 days.
+- **Recent commits.** The repo has had commits on most days this month.
 - **Stars.** 15 on the repo. It's a small number, and I'd rather say so.
 
 ## What bestax-mcp Does
