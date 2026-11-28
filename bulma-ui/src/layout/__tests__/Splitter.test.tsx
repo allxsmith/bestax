@@ -965,7 +965,7 @@ describe('Splitter', () => {
     });
 
     it('takes its names from labels, keeping the English for an empty one', () => {
-      const { rerender } = render(
+      render(
         <Splitter
           stepButtons
           labels={{
@@ -983,19 +983,51 @@ describe('Splitter', () => {
       expect(button('Grow Files')).toBeInTheDocument();
       // The collapse button is the pane's own label.
       expect(button('Files')).toBeInTheDocument();
-      rerender(
+    });
+
+    it('names the buttons with labels.pane when the pane has no label, so none is nameless, and says so in the warning', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      render(
         <Splitter stepButtons>
           <Splitter.Pane collapsible>Files</Splitter.Pane>
-          <Splitter.Pane>Editor</Splitter.Pane>
+          <Splitter.Pane label="Editor">Editor</Splitter.Pane>
+          <Splitter.Pane label="Preview">Preview</Splitter.Pane>
         </Splitter>
       );
-      // A pane with no label leaves the verb alone, as its handle has no name.
-      expect(screen.getAllByRole('button').map(b => b.textContent)).toEqual([
-        '',
-        '',
-        '',
+      // The handle itself stays nameless without a label.
+      expect(handles()[0]).not.toHaveAttribute('aria-label');
+      expect(
+        screen.getAllByRole('button').map(b => b.getAttribute('aria-label'))
+      ).toEqual([
+        'pane',
+        'Shrink pane',
+        'Grow pane',
+        'Shrink Editor',
+        'Grow Editor',
       ]);
-      expect(button('Shrink')).toBeInTheDocument();
+      // They still work.
+      fireEvent.click(button('pane'));
+      expect(button('pane')).toHaveAttribute('aria-expanded', 'false');
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining(
+          `With stepButtons, that handle's buttons call it labels.pane`
+        )
+      );
+    });
+
+    it('gives labels.pane to the name functions, and to the collapse button, for a pane with no label', () => {
+      render(
+        <Splitter
+          stepButtons
+          labels={{ pane: 'Bereich', shrink: pane => `${pane} verkleinern` }}
+        >
+          <Splitter.Pane collapsible>Files</Splitter.Pane>
+          <Splitter.Pane label="Editor">Editor</Splitter.Pane>
+        </Splitter>
+      );
+      expect(
+        screen.getAllByRole('button').map(b => b.getAttribute('aria-label'))
+      ).toEqual(['Bereich', 'Bereich verkleinern', 'Grow Bereich']);
     });
 
     it('prefixes its classes', () => {
@@ -1122,6 +1154,10 @@ describe('Splitter', () => {
         expect.stringContaining(
           '<Splitter> has a handle whose pane has no label'
         )
+      );
+      // Without stepButtons, nothing about buttons.
+      expect(warn).not.toHaveBeenCalledWith(
+        expect.stringContaining('stepButtons')
       );
     });
 

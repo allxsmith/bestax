@@ -82,7 +82,8 @@ const meta: Meta<typeof Splitter> = {
     },
     labels: {
       control: false,
-      description: 'The names of the step buttons, for another language',
+      description:
+        'The names of the step buttons, and what they call a pane with no label, for another language',
     },
     textColor: {
       control: 'select',

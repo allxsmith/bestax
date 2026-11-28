@@ -37,10 +37,11 @@ import {
 export type SplitterOrientation = 'horizontal' | 'vertical';
 
 /**
- * The names a Splitter gives the step buttons `stepButtons` shows. Each gets
- * the `label` of the pane the handle speaks for, and is English unless you
- * give your own; a function that returns an empty string keeps the English.
- * The collapse button is named by the pane's `label` alone.
+ * The names a Splitter gives the buttons `stepButtons` shows. Each function
+ * gets the `label` of the pane the handle speaks for, or `labels.pane` for a
+ * pane with none, and is English unless you give your own; a function that
+ * returns an empty string keeps the English. The collapse button is named by
+ * the pane's `label`, or `labels.pane`, alone.
  */
 export interface SplitterLabels {
   /**
@@ -53,6 +54,14 @@ export interface SplitterLabels {
    * @defaultValue (pane) => 'Grow ' + pane
    */
   grow?: (pane: string) => string;
+  /**
+   * What the buttons call a pane that has no `label`, in its place, so none
+   * of them is nameless. `shrink` and `grow` get it too, so translate it
+   * along with them. Its handle has no name then, since a handle is named
+   * only by its pane's `label`, so give each pane one where you can.
+   * @defaultValue 'pane'
+   */
+  pane?: string;
 }
 
 /**
@@ -172,14 +181,17 @@ export interface SplitterProps
    * that collapses it and brings it back, as Enter does. The step buttons are
    * named after the pane, as "Shrink Files" and "Grow Files", which `labels`
    * can change, and the collapse button is named for the pane, as "Files",
-   * with `aria-expanded` saying whether it's open. They come
+   * with `aria-expanded` saying whether it's open. For a pane with no
+   * `label`, they use `labels.pane` in its place, as "Shrink pane" and
+   * "pane", so each still has a name, though the handle has none, and the
+   * development warning about the missing label says so. They come
    * after the handle in the Tab order, and they sit over the line, a little
    * over the panes beside it, so a pane's content needs room at its edge
    * there.
    * @defaultValue false
    */
   stepButtons?: boolean;
-  /** The names of the buttons `stepButtons` shows. Each one left out keeps its English default. */
+  /** The names of the buttons `stepButtons` shows, and what they call a pane with no `label`. Each one left out keeps its English default. */
   labels?: SplitterLabels;
   /** Text color helper. */
   textColor?: (typeof validColors)[number] | 'inherit' | 'current';
@@ -594,32 +606,38 @@ const SplitterRoot = forwardRef<HTMLDivElement, SplitterProps>(
       return true;
     };
 
-    // A handle names its pane, so a pane without a label leaves it nameless.
+    // A handle names its pane, so a pane without a label leaves it nameless,
+    // and its buttons named with `labels.pane`.
     const unnamed = panes
       .slice(0, -1)
       .some((_, h) => !panes[primaryOf(h, bounds)].props.label);
     useEffect(() => {
-      if (unnamed) {
+      if (!unnamed) return;
+      const message =
+        '[bestax-bulma] <Splitter> has a handle whose pane has no label. ' +
+        'Give each Splitter.Pane a label, so a screen reader can say which ' +
+        'pane a handle resizes.';
+      if (stepButtons) {
         warnOnce(
-          'Splitter:unlabelled',
-          '[bestax-bulma] <Splitter> has a handle whose pane has no label. ' +
-            'Give each Splitter.Pane a label, so a screen reader can say ' +
-            'which pane a handle resizes.'
+          'Splitter:unlabelled-buttons',
+          `${message} With stepButtons, that handle's buttons call it ` +
+            'labels.pane, "pane" by default, until it has one.'
         );
+      } else {
+        warnOnce('Splitter:unlabelled', message);
       }
-    }, [unnamed]);
+    }, [unnamed, stepButtons]);
 
-    // A step button's name, from `labels` or in English, for a pane.
-    const nameFor = (
-      key: keyof SplitterLabels,
-      english: string,
-      pane: string
-    ) => labels?.[key]?.(pane) || `${english} ${pane}`;
+    // A step button's name, from `labels` or in English, for what the pane
+    // is called.
+    const nameFor = (key: 'shrink' | 'grow', english: string, pane: string) =>
+      labels?.[key]?.(pane) || `${english} ${pane}`;
     // The buttons on handle `h`: toward the start shrinks the pane before
     // it, and grows the one after.
     const buttonsFor = (h: number, primary: number, shut: boolean) => {
       if (!stepButtons) return undefined;
-      const pane = panes[primary].props.label ?? '';
+      // A pane with no label goes by `labels.pane`, so no button is nameless.
+      const pane = panes[primary].props.label || labels?.pane || 'pane';
       const shrink = nameFor('shrink', 'Shrink', pane);
       const grow = nameFor('grow', 'Grow', pane);
       const before = primary === h;
@@ -630,7 +648,8 @@ const SplitterRoot = forwardRef<HTMLDivElement, SplitterProps>(
         start: before ? shrink : grow,
         end: before ? grow : shrink,
         // On the handle the pane collapses through, which a middle pane's
-        // first handle isn't, named after the pane as the handle is.
+        // first handle isn't, named after the pane: its label, as the
+        // handle's, or `labels.pane` without one.
         toggle:
           bounds[primary].collapsible && handleFor(primary, bounds) === h
             ? {
