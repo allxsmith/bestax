@@ -55,6 +55,10 @@ is the one with no library behind it, converting raw Bulma classes on plain JSX.
 - Anything unsafe gets a `// TODO(bestax-migrate): <hint>` comment on the enclosing
   statement + a report entry — never a silent skip, never a best-guess rewrite of dynamic
   values.
+- **A path that can't meet its version floor keeps the source.** Where the project may not get the
+  bestax-bulma release a conversion needs, leave the source element with a TODO naming that
+  release. Converting it and leaving a TODO ships output the run knows renders wrong, which is
+  what the floor is for (#2399).
 - **A TODO message is a claim about bestax; read the component before writing it.** Four
   shipped on #613 were false (Modal "always closes on Escape"; a Field TODO naming `isGrouped`).
   The rbx e2e fails on an undocumented rule (RBC's does not); nothing checks the guidance is true.
