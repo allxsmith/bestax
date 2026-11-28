@@ -38,6 +38,7 @@ import {
   literalValueOf,
   removeAttr,
   renameElement,
+  replaceChain,
   reprintDirectives,
   type TransformContext,
 } from '../_shared/jsx-utils.js';
@@ -816,9 +817,11 @@ export default function transform(
       ) {
         memberPath.push(nameOf(outer.node.property));
         const next = outer.parent;
+        // Not into `[…]`, which the rebuilt chain would drop.
         if (
           next?.node?.type === 'MemberExpression' &&
-          next.node.object === outer.node
+          next.node.object === outer.node &&
+          !next.node.computed
         ) {
           outer = next;
         } else {
@@ -844,7 +847,7 @@ export default function transform(
             for (const part of rest) {
               rebuilt = j.memberExpression(rebuilt, j.identifier(part));
             }
-            outer.replace(rebuilt);
+            replaceChain(outer, rebuilt, handledValueRefs);
             ctx.dirty = true;
             return;
           }
@@ -859,7 +862,7 @@ export default function transform(
             for (const part of aliasRest) {
               rebuilt = j.memberExpression(rebuilt, j.identifier(part));
             }
-            outer.replace(rebuilt);
+            replaceChain(outer, rebuilt, handledValueRefs);
             ctx.dirty = true;
             return;
           }
@@ -874,7 +877,7 @@ export default function transform(
         if (!memberMapping.target.includes('.')) {
           // Flat target (Column.Group → Columns): swap the whole chain.
           const local = ctx.reserve(memberMapping.target);
-          outer.replace(j.identifier(local));
+          replaceChain(outer, j.identifier(local), handledValueRefs);
           ctx.dirty = true;
           return;
         }
@@ -887,7 +890,7 @@ export default function transform(
         for (const part of targetRest) {
           rebuilt = j.memberExpression(rebuilt, j.identifier(part));
         }
-        outer.replace(rebuilt);
+        replaceChain(outer, rebuilt, handledValueRefs);
         ctx.dirty = true;
         return;
       }

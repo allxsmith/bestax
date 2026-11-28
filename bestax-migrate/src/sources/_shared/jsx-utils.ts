@@ -81,6 +81,28 @@ export function buildJsxName(j: JSCodeshift, dotted: string): any {
   return node;
 }
 
+/**
+ * Replace the member chain at `chain` with `replacement`, putting the old
+ * chain's names in `handled`. A walk over the file's identifiers still
+ * reaches them, and the last one then reads as a child of `replacement`:
+ * `B.PageEllipsis` beside a named `PageEllipsis` import became
+ * `Pagination.Pagination.Ellipsis`.
+ */
+export function replaceChain(
+  chain: ASTPath<any>,
+  replacement: any,
+  handled: WeakSet<object>
+): void {
+  for (
+    let node = chain.node;
+    node?.type === 'MemberExpression' && !node.computed;
+    node = node.object
+  ) {
+    handled.add(node.property);
+  }
+  chain.replace(replacement);
+}
+
 /** Rename both the opening and (when present) closing element. */
 export function renameElement(
   j: JSCodeshift,

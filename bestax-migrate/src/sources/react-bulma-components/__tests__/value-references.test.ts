@@ -201,6 +201,48 @@ describe('bestax import assembly', () => {
   });
 });
 
+describe('a member chain rebuilt beside a name it ends in (#2370)', () => {
+  it('writes each chain once', () => {
+    // The old chain's last name then read as the alias by that name, and was
+    // rewritten into the new chain: `Card.Dropdown.Item`.
+    const { output, todos } = migrate(
+      [
+        "import { Card, Dropdown } from 'react-bulma-components';",
+        'const { Item } = Dropdown;',
+        'const { Footer } = Card;',
+        'export const named = <Item />;',
+        'export const chains = [Card.Footer.Item, Footer.Item];',
+        "export const keyed = [Card.Footer.Item['displayName'], Footer.Item[0]];",
+      ].join('\n')
+    );
+    expect(output).toContain(
+      'export const chains = [Card.FooterItem, Card.FooterItem];\n' +
+        "export const keyed = [Card.FooterItem['displayName'], Card.FooterItem[0]];"
+    );
+    expect(todos).toEqual([]);
+  });
+
+  it('writes a chain whose target spells it the same way once', () => {
+    // A namespace chain and an alias chain whose bestax target is the same
+    // path take their own branches, and their stale last name read as the
+    // alias by that name: `Card.Card.Footer`, `Card.Header.Card.Header.Title`.
+    const { output, todos } = migrate(
+      [
+        "import * as R from 'react-bulma-components';",
+        "import { Card } from 'react-bulma-components';",
+        'const { Footer, Header } = Card;',
+        'const { Title } = Header;',
+        'export const named = [<Footer />, <Title />];',
+        'export const chains = [R.Card.Footer, Header.Title];',
+      ].join('\n')
+    );
+    expect(output).toContain(
+      'export const chains = [Card.Footer, Card.Header.Title];'
+    );
+    expect(todos).toEqual([]);
+  });
+});
+
 describe('alias scoping and retained partial roots', () => {
   it('keeps two same-named aliases in separate scopes apart', () => {
     const { output } = migrate(

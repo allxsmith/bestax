@@ -359,6 +359,19 @@ describe('bloomer value references', () => {
     expect(output).toContain('<BulmaButton />');
     expect(output).toContain("import { Tile as Button } from 'bloomer'");
   });
+
+  it('rewrites a namespace member once beside the same name imported (#2370)', () => {
+    // The old member's `PageEllipsis` then read as the named import, and was
+    // written into the new chain again: `Pagination.Pagination.Ellipsis`.
+    const { output, rules } = migrate(
+      "import * as B from 'bloomer';\nimport { PageEllipsis, CardHeaderTitle } from 'bloomer';\nexport const Gap = [PageEllipsis, CardHeaderTitle];\nexport const viaNamespace = [B.PageEllipsis, B.CardHeaderTitle];\nexport const keyed = B.PageEllipsis['bind'];\n"
+    );
+    expect(rules).toEqual([]);
+    expect(output).toContain(
+      'export const viaNamespace = [Pagination.Ellipsis, Card.Header.Title];\n' +
+        "export const keyed = Pagination.Ellipsis['bind'];"
+    );
+  });
 });
 
 describe('bloomer stylesheet imports', () => {
