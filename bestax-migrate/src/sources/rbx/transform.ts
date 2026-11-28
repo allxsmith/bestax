@@ -58,6 +58,8 @@ import { rewriteStylesheetImports } from '../_shared/css-imports.js';
 import {
   bestaxFloorFor,
   classNameWaitsFor,
+  heldAliasMessage,
+  heldAliasReaders,
   heldForRelease,
   releaseHoldMessage,
   makeReferenceHold,
@@ -69,6 +71,7 @@ import {
   makeDestructuringPlan,
   makeReserve,
   nameOf,
+  namesRatherThanReads,
   prefersTabs,
   resolvesToBinding,
 } from '../_shared/imports.js';
@@ -246,6 +249,24 @@ export default function transform(
 
   // ---- 1b. Resolve `const { Item } = Card` destructuring -----------------
   const destructurings = makeDestructuringPlan(ctx);
+  // The bestax target an rbx path converts to, as the element and value
+  // passes read it: a `todo` entry converts to nothing, and a `special` one
+  // to whatever its handler decides.
+  const convertsTo = (parts: string[]) => {
+    const mapping = resolveMapping(parts);
+    return mapping && mapping.status !== 'todo' && !mapping.special
+      ? mapping.target
+      : undefined;
+  };
+  // What reads a kept declaration's names where the release holds it back
+  // (`heldAliasReaders`), which stays rbx's like a reader of the import.
+  const heldThroughAlias = new WeakSet<object>();
+  // Each declaration the pass resolves, with the reasons it stays so far.
+  const declarators: {
+    path: any;
+    basePath: string[];
+    reasons: string[];
+  }[] = [];
   root.find(j.VariableDeclarator).forEach(path => {
     const node = path.node;
     if (node.id?.type !== 'ObjectPattern' || node.init?.type !== 'Identifier')
@@ -303,27 +324,68 @@ export default function transform(
       )
       .map((prop: any) => `\`${prop.value.name}\``);
 
-    if (allResolved && reExports.length === 0) {
-      destructurings.prune(path, basePath[0]);
-    } else {
-      destructurings.keep(
-        path,
-        basePath[0],
-        allResolved
-          ? `kept for the re-export of ${reExports.join(', ')}; migrate that first`
-          : `could not resolve every name destructured from \`${base}\`; migrate the leftovers by hand`
-      );
-    }
+    declarators.push({
+      path,
+      basePath,
+      reasons: [
+        ...(allResolved
+          ? []
+          : [
+              `could not resolve every name destructured from \`${base}\`; migrate the leftovers by hand`,
+            ]),
+        ...(allResolved && reExports.length > 0
+          ? [
+              `kept for the re-export of ${reExports.join(', ')}; migrate that first`,
+            ]
+          : []),
+      ],
+    });
   });
 
+  // Once every alias is registered, so a reader resolves the way the element
+  // and value passes will resolve it: the names read where the release holds
+  // them back keep their declaration too, so those readers can stay rbx's.
+  // Each reason a declaration stays gets its TODO, so migrating one of them
+  // doesn't read as the end of it.
+  for (const { path, basePath, reasons } of declarators) {
+    const held: string[] = [];
+    let since: string | undefined;
+    for (const prop of path.node.id.properties) {
+      if (prop.value?.type !== 'Identifier' || prop.key?.type !== 'Identifier')
+        continue;
+      const found = heldAliasReaders(
+        j,
+        root,
+        path,
+        prop.value,
+        [...basePath, nameOf(prop.key)],
+        bestaxFloor,
+        convertsTo,
+        (at, name) => aliasAt(name, at)
+      );
+      if (!found) continue;
+      since ??= found.since;
+      held.push(`\`${prop.value.name}\``);
+      for (const reader of found.readers) heldThroughAlias.add(reader);
+    }
+    if (since) reasons.push(heldAliasMessage(held, since, 'rbx'));
+    if (reasons.length === 0) {
+      destructurings.prune(path, basePath[0]);
+    } else {
+      destructurings.keep(path, basePath[0], reasons[0]);
+      for (const reason of reasons.slice(1)) {
+        addTodo(ctx, path, 'imports', reason);
+      }
+    }
+  }
+
   /**
-   * Whether an element `heldForRelease` names stays rbx's. One reached
-   * through an alias destructured from its root converts all the same, with
-   * the TODO, since that declaration goes with the other names destructured
-   * beside it.
+   * Whether an element `heldForRelease` names stays rbx's: one reached
+   * through the import does, and one reached through an alias does where
+   * 1b kept the declaration for it (`heldThroughAlias`).
    */
   function heldStays(path: any, head: string): boolean {
-    return aliasAt(head, path) === undefined;
+    return aliasAt(head, path) === undefined || heldThroughAlias.has(path.node);
   }
 
   /** Resolve a JSX name into a canonical rbx component path, or null. */
@@ -742,8 +804,8 @@ export default function transform(
   const handledValueRefs = new WeakSet<object>();
 
   // A reference to a target that waits for a release stays rbx's, retaining
-  // its root, unless it is reached through an alias, whose declaration goes
-  // with the names destructured beside it (`heldStays`).
+  // its root, as one reached through an alias does where 1b kept its
+  // declaration (`heldThroughAlias`).
   const holdReference = makeReferenceHold(ctx, bestaxFloor, 'rbx', imported => {
     if (imported === '*') namespaceStillReferenced = true;
     else ctx.retained.add(imported);
@@ -763,6 +825,13 @@ export default function transform(
     const aliasPath = aliasAt(name, path);
     const imported = aliasPath ? aliasPath[0] : imports.get(name);
     if (imported === undefined) return;
+    // Whether it can stay rbx's: always through the import, and through an
+    // alias where 1b kept the declaration for it, where a `typeof` stays as
+    // written too, describing the value beside it.
+    const canStay = !aliasPath || heldThroughAlias.has(path.node);
+    if (aliasPath && canStay && path.parent?.node?.type === 'TSTypeQuery') {
+      return;
+    }
     // Resolve by BINDING, not by name: a local that shadows the import is a
     // different object, and rewriting it repoints the code at bestax's
     // component.
@@ -771,19 +840,9 @@ export default function transform(
     }
     const parentNode = path.parent?.node;
     const parentType = parentNode?.type;
-    if (
-      parentType === 'ImportSpecifier' ||
-      parentType === 'ImportDefaultSpecifier' ||
-      parentType === 'ImportNamespaceSpecifier' ||
-      parentType === 'JSXOpeningElement' ||
-      parentType === 'JSXClosingElement' ||
-      parentType === 'JSXMemberExpression'
-    ) {
-      return;
-    }
-    // A TS qualified name (`RBC.ButtonProps` in a type position) is erased at
-    // runtime, so it is not a value use of the namespace at all.
-    if (parentType === 'TSQualifiedName') return;
+    // Keys, members, specifiers and JSX names name a thing; they don't read
+    // the import.
+    if (namesRatherThanReads(path)) return;
     // A namespace binding in a real value position. `rbx.Button` is still a
     // mappable component reference, so fall through to the member-expression
     // branch below with an empty prefix (the namespace itself is not part of
@@ -806,8 +865,7 @@ export default function transform(
       );
       return;
     }
-    // Members, keys and signatures name a thing; they do not reference the
-    // import. An export specifier does, and is handled on its own: a flat
+    // An export specifier reads the import, and is handled on its own: a flat
     // target keeps the public name (\`export { SubTitle as Subtitle }\`), a
     // dotted one cannot be re-exported under a member name and is flagged.
     if (parentType === 'ExportSpecifier') {
@@ -838,28 +896,6 @@ export default function transform(
         'value-reference',
         `\`${name}\` is re-exported; ${mapping?.target ? `its bestax counterpart \`${mapping.target}\` is a member of \`${mapping.target.split('.')[0]}\` and cannot be re-exported under this name` : 'it has no bestax counterpart to re-export'} — migrate the consumers by hand`
       );
-      return;
-    }
-    if (
-      parentType === 'TSEnumMember' ||
-      ((parentType === 'ObjectMethod' ||
-        parentType === 'ClassMethod' ||
-        parentType === 'ClassProperty' ||
-        parentType === 'PropertyDefinition' ||
-        parentType === 'MethodDefinition' ||
-        parentType === 'TSPropertySignature' ||
-        parentType === 'TSMethodSignature') &&
-        parentNode.key === path.node &&
-        !parentNode.computed)
-    ) {
-      return;
-    }
-    // Non-reference positions: member property names and object keys.
-    if (
-      parentType === 'MemberExpression' &&
-      parentNode.property === path.node &&
-      !parentNode.computed
-    ) {
       return;
     }
     // Member-expression value references (`Card.Header`, `Tag.Group` used as
@@ -901,7 +937,7 @@ export default function transform(
         memberMapping.target &&
         !memberMapping.special
       ) {
-        if (holdReference(outer, memberMapping.target, imported, !!aliasPath)) {
+        if (holdReference(outer, memberMapping.target, imported, canStay)) {
           return;
         }
         if (memberMapping.target === dotted) {
@@ -972,13 +1008,6 @@ export default function transform(
       else ctx.retained.add(imported);
       return;
     }
-    if (
-      (parentType === 'ObjectProperty' || parentType === 'Property') &&
-      parentNode.key === path.node &&
-      !parentNode.shorthand
-    ) {
-      return;
-    }
     // A shorthand property is both the key and the reference. Renaming the
     // node in place rewrote the object's PUBLIC key
     // (`{ Textarea }` → `{ TextArea }`), so expand it instead: the key keeps
@@ -1000,9 +1029,7 @@ export default function transform(
         shorthandMapping.target &&
         !shorthandMapping.special
       ) {
-        if (
-          holdReference(path, shorthandMapping.target, imported, !!aliasPath)
-        ) {
+        if (holdReference(path, shorthandMapping.target, imported, canStay)) {
           handledValueRefs.add(parentNode.key);
           handledValueRefs.add(parentNode.value);
           return;
@@ -1049,7 +1076,7 @@ export default function transform(
       mapping.target &&
       !mapping.special
     ) {
-      if (holdReference(path, mapping.target, imported, !!aliasPath)) return;
+      if (holdReference(path, mapping.target, imported, canStay)) return;
       const [root, ...rest] = mapping.target.split('.');
       const local = ctx.reserve(root);
       if (rest.length > 0) {

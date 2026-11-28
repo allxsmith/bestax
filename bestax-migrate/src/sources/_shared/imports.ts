@@ -31,26 +31,7 @@ export function collectBoundNames(
   const bound = new Set<string>();
 
   const collectPattern = (node: any): void => {
-    if (!node) return;
-    switch (node.type) {
-      case 'Identifier':
-        bound.add(node.name);
-        break;
-      case 'ObjectPattern':
-        for (const prop of node.properties ?? []) {
-          collectPattern(prop.value ?? prop.argument);
-        }
-        break;
-      case 'ArrayPattern':
-        for (const el of node.elements ?? []) collectPattern(el);
-        break;
-      case 'RestElement':
-        collectPattern(node.argument);
-        break;
-      case 'AssignmentPattern':
-        collectPattern(node.left);
-        break;
-    }
+    for (const name of patternNames(node)) bound.add(name);
   };
 
   root.find(j.VariableDeclarator).forEach(path => collectPattern(path.node.id));
@@ -164,6 +145,72 @@ export function resolvesToBinding(
   // skipping work: a miss here means no rewrite at all, which is worse than
   // the shadowing case it guards against.
   return !declaring || declaring === expected;
+}
+
+/** The names a binding pattern (`{ a, b: [c], ...d }`) declares. */
+export function patternNames(node: any): string[] {
+  switch (node?.type) {
+    case 'Identifier':
+      return [node.name];
+    case 'ObjectPattern':
+      return (node.properties ?? []).flatMap((prop: any) =>
+        patternNames(prop.value ?? prop.argument)
+      );
+    case 'ArrayPattern':
+      return (node.elements ?? []).flatMap(patternNames);
+    case 'RestElement':
+      return patternNames(node.argument);
+    case 'AssignmentPattern':
+      return patternNames(node.left);
+    default:
+      return [];
+  }
+}
+
+/** Nodes whose `key` names a member, method or signature when not computed. */
+const KEYED = new Set([
+  'ObjectMethod',
+  'ClassMethod',
+  'ClassProperty',
+  'ClassAccessorProperty',
+  'PropertyDefinition',
+  'MethodDefinition',
+  'TSDeclareMethod',
+  'TSPropertySignature',
+  'TSMethodSignature',
+]);
+
+/**
+ * Whether the identifier at `path` names something rather than reading a
+ * binding, so the value-reference passes, and `heldAliasReaders`, leave it:
+ * an import specifier, a JSX name (the element pass's), a qualified name in
+ * a type, which is erased at runtime, an enum member, the key of a member,
+ * method, signature or plain object property, or the property of a member
+ * access, `?.` included. An export specifier reads its local, and the
+ * passes handle it on their own.
+ */
+export function namesRatherThanReads(path: ASTPath<any>): boolean {
+  const node = path.node;
+  const parent = path.parent?.node;
+  switch (parent?.type) {
+    case 'ImportSpecifier':
+    case 'ImportDefaultSpecifier':
+    case 'ImportNamespaceSpecifier':
+    case 'JSXOpeningElement':
+    case 'JSXClosingElement':
+    case 'JSXMemberExpression':
+    case 'TSQualifiedName':
+    case 'TSEnumMember':
+      return true;
+    case 'ObjectProperty':
+    case 'Property':
+      return parent.key === node && !parent.shorthand && !parent.computed;
+    case 'MemberExpression':
+    case 'OptionalMemberExpression':
+      return parent.property === node && !parent.computed;
+    default:
+      return KEYED.has(parent?.type) && parent.key === node && !parent.computed;
+  }
 }
 
 /**

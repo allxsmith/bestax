@@ -56,6 +56,27 @@ describe('member-expression value references', () => {
     expect(output).toContain("'react-bulma-components'");
   });
 
+  it('leaves a name that reads no import: a `?.` property, a key named like the namespace', () => {
+    const { output, todos } = migrate(
+      "import { Icon } from 'react-bulma-components';\n" +
+        "import * as RBC from 'react-bulma-components';\n" +
+        'export const read = (p: any) => [p.Icon, p?.Icon];\n' +
+        'export const keys = { RBC() { return 1; }, RBC: 2 };\n' +
+        'export const C = Icon.Text;\nexport const B = RBC.Box;\n'
+    );
+    expect(todos).toEqual([]);
+    expect(output).toContain('[p.Icon, p?.Icon]');
+    expect(output).toContain('{ RBC() { return 1; }, RBC: 2 }');
+  });
+
+  it('keeps a namespace used as a computed key, and says so', () => {
+    const { output, todos } = migrate(
+      "import * as RBC from 'react-bulma-components';\nexport const o = { [RBC]: 1 };\n"
+    );
+    expect(todos.map(t => t.rule)).toEqual(['value-reference']);
+    expect(output).toContain("import * as RBC from 'react-bulma-components';");
+  });
+
   it('flags an unmappable namespace member rather than rewriting it', () => {
     const { todos } = migrate(
       `import * as RBC from 'react-bulma-components';\nconst C = RBC.NotAThing;\n`

@@ -239,6 +239,21 @@ describe('bloomer value references', () => {
     expect(output).not.toContain("from 'bloomer'");
   });
 
+  it('leaves a name that reads no import: a `?.` property, a key named like the namespace', () => {
+    const { output, rules } = migrate(
+      "import { MenuLabel } from 'bloomer';\n" +
+        "import * as B from 'bloomer';\n" +
+        'export const read = (p: any) => [p.MenuLabel, p?.MenuLabel];\n' +
+        'export const keys = { B() { return 1; }, B: 2 };\n' +
+        'export const A = () => <MenuLabel>x</MenuLabel>;\n' +
+        'export const N = () => <B.Box>x</B.Box>;\n'
+    );
+    expect(rules).toEqual([]);
+    expect(output).toContain('[p.MenuLabel, p?.MenuLabel]');
+    expect(output).toContain('{ B() { return 1; }, B: 2 }');
+    expect(output).not.toContain("from 'bloomer'");
+  });
+
   it('keeps a namespace binding that is used bare, and says so', () => {
     const { output, rules } = migrate(
       "import * as B from 'bloomer';\nexport const keys = Object.keys(B);\nexport const A = () => <B.Box />;\n"
