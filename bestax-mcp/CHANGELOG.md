@@ -1,3 +1,10 @@
+## [1.18.100](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.18.99...bestax-mcp@1.18.100) (2026-11-28)
+
+
+### Bug Fixes
+
+* **bulma-ui:** outline a focused read-only field in forced colors ([#2162](https://github.com/allxsmith/bestax/issues/2162)) ([ef412c5](https://github.com/allxsmith/bestax/commit/ef412c56ef7b19d73ce61403c4daa26a20118a6e))
+
 ## [1.18.99](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.18.98...bestax-mcp@1.18.99) (2026-11-28)
 
 
