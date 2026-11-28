@@ -1639,6 +1639,26 @@ describe('Lightbox', () => {
       expect(button('Pan left')).not.toHaveAttribute('aria-disabled');
     });
 
+    it('pans from a disabled one when a resize has given it room', () => {
+      layOut();
+      renderLoaded(<Gallery defaultOpen panButtons />);
+      // 900 by 675 at 1.5x, inside the 1000 by 800 viewer.
+      zoomIn();
+      expect(button('Pan right')).toHaveAttribute('aria-disabled', 'true');
+      // The viewer narrows to 800, so the image overflows it, though nothing
+      // has measured since.
+      vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(
+        function (this: Element) {
+          return this.classList.contains('lightbox') ? 800 : 0;
+        }
+      );
+      fireEvent.click(button('Pan right'));
+      expect(transformOf(shownImage())).toBe(
+        'translate(-50px, 0px) scale(1.5)'
+      );
+      expect(button('Pan right')).not.toHaveAttribute('aria-disabled');
+    });
+
     it('shows them when panButtons turns on while the image is zoomed', () => {
       layOut();
       const { rerender } = renderLoaded(<Gallery defaultOpen />);

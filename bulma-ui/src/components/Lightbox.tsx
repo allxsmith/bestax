@@ -639,9 +639,10 @@ function PanButtons({
       type="button"
       aria-label={name}
       aria-disabled={!room[way] || undefined}
-      onClick={() => {
-        if (room[way]) pan(...PAN_MOVES[way]);
-      }}
+      // A disabled one still pans: the pan measures again and keeps the
+      // image to its edges, so after a resize it finds any room the last
+      // measure missed, and does nothing where there's none.
+      onClick={() => pan(...PAN_MOVES[way])}
     >
       <PanIcon turn={turn} />
     </Button>
