@@ -1588,6 +1588,84 @@ describe('Lightbox', () => {
       );
     });
 
+    it('marks each one aria-disabled at the image’s edge its way, and only there', () => {
+      layOut();
+      renderLoaded(<Gallery defaultOpen panButtons />);
+      zoomIn();
+      zoomIn();
+      zoomIn();
+      const disabled = () =>
+        PAN.filter(
+          name => button(name).getAttribute('aria-disabled') === 'true'
+        );
+      // Centred at 3x, with room every way.
+      expect(disabled()).toEqual([]);
+      // 400px of room either side across, 275px up and down, 50px a press.
+      for (let i = 0; i < 8; i++) fireEvent.click(button('Pan right'));
+      expect(transformOf(shownImage())).toBe('translate(-400px, 0px) scale(3)');
+      expect(disabled()).toEqual(['Pan right']);
+      fireEvent.click(button('Pan left'));
+      expect(disabled()).toEqual([]);
+      for (let i = 0; i < 15; i++) fireEvent.click(button('Pan left'));
+      expect(disabled()).toEqual(['Pan left']);
+      for (let i = 0; i < 6; i++) fireEvent.click(button('Pan down'));
+      expect(disabled()).toEqual(['Pan left', 'Pan down']);
+      fireEvent.click(button('Pan up'));
+      expect(disabled()).toEqual(['Pan left']);
+      for (let i = 0; i < 11; i++) fireEvent.click(button('Pan up'));
+      expect(disabled()).toEqual(['Pan left', 'Pan up']);
+      // The arrow keys move it too, and the buttons follow.
+      key('ArrowRight');
+      expect(disabled()).toEqual(['Pan up']);
+      // A press on a disabled one stays in place, and keeps focus there.
+      const up = button('Pan up');
+      up.focus();
+      fireEvent.click(up);
+      expect(transformOf(shownImage())).toBe(
+        'translate(350px, 275px) scale(3)'
+      );
+      expect(up).toHaveFocus();
+    });
+
+    it('marks all four aria-disabled while the zoomed image still fits the viewer', () => {
+      layOut();
+      renderLoaded(<Gallery defaultOpen panButtons />);
+      // 900 by 675 at 1.5x, inside the 1000 by 800 viewer.
+      zoomIn();
+      for (const name of PAN) {
+        expect(button(name)).toHaveAttribute('aria-disabled', 'true');
+      }
+      zoomIn();
+      expect(button('Pan left')).not.toHaveAttribute('aria-disabled');
+    });
+
+    it('shows them when panButtons turns on while the image is zoomed', () => {
+      layOut();
+      const { rerender } = renderLoaded(<Gallery defaultOpen />);
+      zoomIn();
+      zoomIn();
+      expect(screen.queryByRole('button', { name: 'Pan left' })).toBeNull();
+      rerender(<Gallery defaultOpen panButtons />);
+      // 1350 by 1012 at 2.25x, centred, so every way has room.
+      for (const name of PAN) {
+        expect(button(name)).not.toHaveAttribute('aria-disabled');
+      }
+    });
+
+    it('marks only the axis the zoomed image still fits', () => {
+      layOut();
+      renderLoaded(<Gallery defaultOpen panButtons />);
+      // About 1.7x at the centre: 1023 by 767, wider than the 1000 by 800
+      // viewer but not taller.
+      const at = { clientX: 500, clientY: 400 };
+      fireEvent.wheel(shownImage(), { deltaY: -100, ...at });
+      fireEvent.wheel(shownImage(), { deltaY: -60, ...at });
+      const disabled = PAN.filter(
+        name => button(name).getAttribute('aria-disabled') === 'true'
+      );
+      expect(disabled).toEqual(['Pan up', 'Pan down']);
+    });
+
     it('takes their names from labels', () => {
       layOut();
       renderLoaded(

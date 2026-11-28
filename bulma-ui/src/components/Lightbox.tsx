@@ -204,8 +204,10 @@ export interface LightboxProps
   /**
    * Shows four buttons along the bottom while the image is zoomed, so a
    * pointer that can't drag can pan it with a click or a tap. Each pans it
-   * as the arrow key pointing the same way does, and a click at an edge does
-   * nothing, as the key does there. Their names come from `labels`. They go
+   * as the arrow key pointing the same way does, and is `aria-disabled`
+   * while the image can go no further that way, as the zoom buttons are at
+   * their limits: at an edge, and both ways along an axis the zoomed image
+   * still fits the viewer. Their names come from `labels`. They go
    * as the image is fitted again, and focus on one then waits on the dialog.
    * With `zoomable` off there's no zoom, so there are none.
    * @defaultValue false
@@ -421,6 +423,20 @@ const clamp = (value: number, min: number, max: number) =>
   Math.min(Math.max(value, min), max);
 
 /**
+ * The offsets along one axis that put the image's start edge on the
+ * viewer's, and its end edge, and whether it's larger than the viewer that
+ * way, so it can move between them.
+ */
+function axisBounds(centre: number, size: number, room: number, zoom: number) {
+  const half = (size * zoom) / 2;
+  return {
+    overflows: half * 2 > room,
+    start: half - centre,
+    end: room - centre - half,
+  };
+}
+
+/**
  * An offset along one axis, kept to the image's edges: a zoomed image wider
  * than the viewer can't leave a gap at either side, and one that still fits
  * stays where it rests, moved only as far as it takes to keep it in view.
@@ -432,11 +448,37 @@ function fitAxis(
   room: number,
   zoom: number
 ): number {
-  const half = (size * zoom) / 2;
-  // The offsets that put the image's start edge on the viewer's, and its end edge.
-  const start = half - centre;
-  const end = room - centre - half;
-  return half * 2 > room ? clamp(offset, end, start) : clamp(0, start, end);
+  const { overflows, start, end } = axisBounds(centre, size, room, zoom);
+  return overflows ? clamp(offset, end, start) : clamp(0, start, end);
+}
+
+/**
+ * Which ways a pan can still move the view, within the bounds `fitView`
+ * keeps it to: a pan left raises `x` toward its start bound, and a pan up
+ * `y`.
+ */
+function panRoomOf(view: View, geometry: Geometry): PanRoom {
+  const x = axisBounds(
+    geometry.cx,
+    geometry.width,
+    geometry.viewWidth,
+    view.zoom
+  );
+  const y = axisBounds(
+    geometry.cy,
+    geometry.height,
+    geometry.viewHeight,
+    view.zoom
+  );
+  // An axis the image still fits holds its offset between the two bounds,
+  // so neither way has room. Within a hundredth of a pixel of a bound is on
+  // it, since a zoom about a point can land a rounding error inside one.
+  return {
+    left: view.x < x.start - EDGE_TOLERANCE,
+    right: view.x > x.end + EDGE_TOLERANCE,
+    up: view.y < y.start - EDGE_TOLERANCE,
+    down: view.y > y.end + EDGE_TOLERANCE,
+  };
 }
 
 /** The view, with its offsets kept to the image's edges. */
@@ -547,6 +589,25 @@ const ResetZoomIcon = () => (
   </svg>
 );
 
+/** Which ways a zoomed image can still pan. */
+interface PanRoom {
+  left: boolean;
+  up: boolean;
+  down: boolean;
+  right: boolean;
+}
+
+/** How close to a bound, in CSS pixels, a pan counts as at it. */
+const EDGE_TOLERANCE = 0.01;
+
+/** Each pan button's move, and the arrow key's that points the same way. */
+const PAN_MOVES: Record<keyof PanRoom, [number, number]> = {
+  left: [PAN_STEP, 0],
+  up: [0, PAN_STEP],
+  down: [0, -PAN_STEP],
+  right: [-PAN_STEP, 0],
+};
+
 /**
  * The pan buttons along the bottom of a zoomed image, left, up, down and
  * right, each moving it as that arrow key does. They go as the image is
@@ -556,11 +617,14 @@ const ResetZoomIcon = () => (
 function PanButtons({
   className,
   names,
+  room,
   pan,
   dialogRef,
 }: {
   className: string;
   names: { left: string; up: string; down: string; right: string };
+  /** Which ways the image can still go. */
+  room: PanRoom;
   pan: (dx: number, dy: number) => void;
   dialogRef: React.RefObject<HTMLDivElement | null>;
 }) {
@@ -570,18 +634,25 @@ function PanButtons({
     const dialog = dialogRef.current;
     return () => moveFocusOut([bar], dialog, null);
   }, [dialogRef]);
-  const button = (name: string, turn: number, dx: number, dy: number) => (
-    <Button type="button" aria-label={name} onClick={() => pan(dx, dy)}>
+  const button = (way: keyof PanRoom, name: string, turn: number) => (
+    <Button
+      type="button"
+      aria-label={name}
+      aria-disabled={!room[way] || undefined}
+      onClick={() => {
+        if (room[way]) pan(...PAN_MOVES[way]);
+      }}
+    >
       <PanIcon turn={turn} />
     </Button>
   );
   return (
     <div ref={barRef} className={className}>
       <Buttons>
-        {button(names.left, 0, PAN_STEP, 0)}
-        {button(names.up, 90, 0, PAN_STEP)}
-        {button(names.down, 270, 0, -PAN_STEP)}
-        {button(names.right, 180, -PAN_STEP, 0)}
+        {button('left', names.left, 0)}
+        {button('up', names.up, 90)}
+        {button('down', names.down, 270)}
+        {button('right', names.right, 180)}
       </Buttons>
     </div>
   );
@@ -951,8 +1022,25 @@ const LightboxViewer = forwardRef<HTMLDivElement, LightboxViewerProps>(
 
     // Only called with an image on screen: every way to zoom or pan checks
     // `canZoom` first, and a pan needs a zoom.
-    const geometry = () =>
-      measure(image as HTMLImageElement, rootRef.current as HTMLDivElement);
+    const [measured, setMeasured] = useState<Geometry | null>(null);
+    const geometry = () => {
+      const g = measure(
+        image as HTMLImageElement,
+        rootRef.current as HTMLDivElement
+      );
+      // Kept for the pan buttons, which read which ways the image can still
+      // go from it: every pan and zoom measures before it moves the view. An
+      // unchanged measure keeps the one stored, so it renders nothing.
+      setMeasured(previous =>
+        previous &&
+        (Object.keys(g) as (keyof Geometry)[]).every(
+          key => previous[key] === g[key]
+        )
+          ? previous
+          : g
+      );
+      return g;
+    };
 
     /** Zooms to `zoom`, kept within the limits, about the viewer's centre. */
     const zoomTo = (next: (zoom: number) => number) => {
@@ -989,6 +1077,11 @@ const LightboxViewer = forwardRef<HTMLDivElement, LightboxViewerProps>(
             )
       );
     };
+
+    // The pan buttons show while zoomed, and say which ways the image can
+    // still go, from the bounds a pan is kept to, so one that would do
+    // nothing is aria-disabled. A zoom always measures first.
+    const showPan = zoomable && panButtons && zoomed && measured !== null;
 
     const pan = (dx: number, dy: number) => {
       const g = geometry();
@@ -1217,17 +1310,17 @@ const LightboxViewer = forwardRef<HTMLDivElement, LightboxViewerProps>(
       const forward = isRtl(event.currentTarget) ? -1 : 1;
       switch (event.key) {
         case 'ArrowLeft':
-          if (zoomed) pan(PAN_STEP, 0);
+          if (zoomed) pan(...PAN_MOVES.left);
           else step(forward === 1 ? -1 : 1);
           break;
         case 'ArrowRight':
-          if (zoomed) pan(-PAN_STEP, 0);
+          if (zoomed) pan(...PAN_MOVES.right);
           else step(forward === 1 ? 1 : -1);
           break;
         case 'ArrowUp':
         case 'ArrowDown':
           if (!zoomed) return;
-          pan(0, event.key === 'ArrowUp' ? PAN_STEP : -PAN_STEP);
+          pan(...PAN_MOVES[event.key === 'ArrowUp' ? 'up' : 'down']);
           break;
         case 'Home':
           go(0);
@@ -1456,7 +1549,7 @@ const LightboxViewer = forwardRef<HTMLDivElement, LightboxViewerProps>(
             </Button>
           </>
         )}
-        {zoomable && panButtons && zoomed && (
+        {showPan && (
           <PanButtons
             className={panClass}
             names={{
@@ -1465,6 +1558,7 @@ const LightboxViewer = forwardRef<HTMLDivElement, LightboxViewerProps>(
               down: words.panDown,
               right: words.panRight,
             }}
+            room={panRoomOf(view, measured)}
             pan={pan}
             dialogRef={rootRef}
           />
