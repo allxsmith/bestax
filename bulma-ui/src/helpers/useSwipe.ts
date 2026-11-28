@@ -1,5 +1,5 @@
 // INTERNAL: deliberately not exported from src/index.ts.
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type React from 'react';
 
 /** Which way a finished swipe went, on screen: where the pointer travelled. */
@@ -92,6 +92,16 @@ export function useSwipe<T extends Element = Element>({
   // Whether a swipe just ended. A browser fires the click a release makes in
   // the same task as the release, so the flag lasts until the next task.
   const swiped = useRef(false);
+  const swipedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined
+  );
+  useEffect(
+    () => () => {
+      clearTimeout(swipedTimer.current);
+      swiped.current = false;
+    },
+    []
+  );
 
   const begin = useCallback(
     (x: number, y: number) => {
@@ -126,7 +136,8 @@ export function useSwipe<T extends Element = Element>({
     }
     if (direction) {
       swiped.current = true;
-      setTimeout(() => {
+      clearTimeout(swipedTimer.current);
+      swipedTimer.current = setTimeout(() => {
         swiped.current = false;
       });
       onSwipe(direction);

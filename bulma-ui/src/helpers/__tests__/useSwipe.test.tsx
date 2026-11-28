@@ -1,3 +1,4 @@
+import React from 'react';
 import { createEvent, fireEvent, render, screen } from '@testing-library/react';
 import { useSwipe, type UseSwipeOptions } from '../useSwipe';
 
@@ -257,5 +258,44 @@ describe('useSwipe', () => {
       fireEvent.click(press());
       expect(onPress).toHaveBeenCalledTimes(1);
     });
+
+    it('leaves no timer behind once the surface is gone', () => {
+      vi.useFakeTimers();
+      try {
+        const { unmount } = render(<Pressable onPress={vi.fn()} />);
+        const before = vi.getTimerCount();
+        // Two swipes before the first one's timer runs keep one timer.
+        dragOnPress(-80);
+        dragOnPress(80);
+        expect(vi.getTimerCount()).toBe(before + 1);
+        unmount();
+        expect(vi.getTimerCount()).toBe(before);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    // React 18 has no Activity, which hides a surface and keeps its state.
+    it.runIf(React.Activity !== undefined)(
+      'lets the first click through once a surface hidden as a swipe ends shows again',
+      () => {
+        const onPress = vi.fn();
+        const view = (mode: 'visible' | 'hidden') => (
+          <React.Activity mode={mode}>
+            <Pressable onPress={onPress} />
+          </React.Activity>
+        );
+        const { rerender } = render(view('visible'));
+        fireEvent.mouseDown(press(), { clientX: 200 });
+        fireEvent.mouseMove(press(), { clientX: 120 });
+        fireEvent.mouseUp(press());
+        // Hidden in the release's task, before its click.
+        rerender(view('hidden'));
+        rerender(view('visible'));
+
+        fireEvent.click(press());
+        expect(onPress).toHaveBeenCalledTimes(1);
+      }
+    );
   });
 });
