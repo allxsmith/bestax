@@ -73,16 +73,20 @@ Run these steps in order. Don't hand-convert what the codemod converts automatic
    and Bulma version stay unless you pass `--css bestax` or `--css bulma`.
 
 3. **Install** — the codemod edits package.json but never runs a package manager. Resolve the
-   retained imports first: a component with no bestax equivalent keeps a trimmed,
-   TODO-annotated import of the source library, which the manifest step has just removed — so a
-   clean install leaves those unresolvable. The report names them in a `deps` entry.
+   source library's remaining imports first: the manifest step has just removed the library, so
+   a clean install leaves them unresolvable. A file the codemod left using the library keeps a
+   trimmed, TODO-annotated import of it, whose TODO points at the file's other TODOs, which say
+   why each name stays. A file it couldn't parse, or of a type it can't read (`.vue`, `.astro`),
+   keeps its imports as written. A `deps` entry says when any import remains.
 
    ```sh
    npm install   # or pnpm/yarn
    ```
 
    The report groups its entries by rule. `deps` covers every package.json edit —
-   what was removed, added, or left for you to decide; `imports` covers a source
+   what was removed, added, or left for you to decide, such as an `@allxsmith/bestax-bulma`
+   older than the release the migrated code is written for, whether the package declares a
+   range that starts below it or loads an older installed copy; `imports` covers a source
    import the codemod could not rewrite and left in place; `unsupported-file` names
    a file type it cannot parse (`.vue`, `.astro`) that still imports the source;
    `value-reference` marks a component used as a value rather than as JSX. Rules

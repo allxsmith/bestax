@@ -7,7 +7,7 @@
 
 import transform from '../transform.js';
 import { rbx } from '../index.js';
-import { runTransform } from '../../../runner.js';
+import { makeApi, runTransform } from '../../../runner.js';
 import type { TodoEntry } from '../../../types.js';
 
 function migrate(source: string) {
@@ -221,8 +221,8 @@ describe('a broken default import is kept, not stranded', () => {
     expect(output).toContain('import RBX from "rbx"');
     expect(output).toContain('from "@allxsmith/bestax-bulma"');
     expect(todos.some(t => t.rule === 'imports')).toBe(true);
-    // …and no empty "  have no bestax-bulma equivalent" comment.
-    expect(output).not.toMatch(/\):\s+have no bestax-bulma/);
+    // …and no note listing no names.
+    expect(output).not.toMatch(/\):\s+(is|are) still imported/);
   });
 });
 
@@ -500,7 +500,9 @@ describe('removing the source package while imports remain', () => {
     );
     expect(
       todos.some(t =>
-        /still import it for components with no bestax/.test(t.message)
+        /still import it, and installing would leave those imports unresolved/.test(
+          t.message
+        )
       )
     ).toBe(true);
   });
@@ -1401,6 +1403,44 @@ describe('labelled Divider', () => {
   });
 });
 
+describe('a member chain rebuilt beside a name it ends in (#2370)', () => {
+  it('writes each chain once', () => {
+    // The old chain's last name then read as the named import or alias by
+    // that name, and was rewritten into the new chain: `Tabs.Tabs.Item`.
+    const { output, todos } = migrate(
+      [
+        "import * as R from 'rbx';",
+        "import { Tab, Card, Dropdown } from 'rbx';",
+        'const { Item } = Dropdown;',
+        'const { Footer } = Card;',
+        'export const named = [Tab, <Item />];',
+        'export const chains = [R.Tab, Card.Footer.Item, Footer.Item];',
+        "export const keyed = [R.Tab[Tab], R.Tab['displayName'], Footer.Item[0]];",
+      ].join('\n')
+    );
+    expect(output).toContain(
+      'export const chains = [Tabs.Item, Card.FooterItem, Card.FooterItem];\n' +
+        "export const keyed = [Tabs.Item[Tabs.Item], Tabs.Item['displayName'], Card.FooterItem[0]];"
+    );
+    expect(todos).toEqual([]);
+  });
+
+  it('imports nothing for the old chain after a flat swap', () => {
+    // `Tag.Group` becomes `Tags`, and its stale `Group` read as the alias,
+    // which imported bestax's `Buttons` for nothing.
+    const { output } = migrate(
+      [
+        "import { Tag, Button } from 'rbx';",
+        'const { Group } = Button;',
+        'export const x = Tag.Group;',
+      ].join('\n')
+    );
+    expect(output).toContain(
+      'import { Tags } from "@allxsmith/bestax-bulma";\nexport const x = Tags;'
+    );
+  });
+});
+
 describe('an alias shadowed by a nearer binding', () => {
   it('leaves a parameter that shadows a module-level alias alone', () => {
     // The ancestor walk found the module-level owner from inside F and
@@ -1430,5 +1470,140 @@ describe('rbx Title spaced', () => {
     );
     expect(todos.map(t => t.rule)).toEqual(['prop:spaced']);
     expect(output).toContain('spaced={p.s}');
+  });
+});
+
+describe('a destructuring the pass keeps (#2350)', () => {
+  /** The output, which must parse: a rewritten pattern did not. */
+  function kept(lines: string[]) {
+    const result = migrate(lines.join('\n'));
+    expect(() => makeApi().j(result.output)).not.toThrow();
+    return result;
+  }
+
+  it("leaves the pattern alone and keeps rbx's root for it", () => {
+    const { output, todos } = kept([
+      "import { Pagination } from 'rbx';",
+      'const { Ellipsis, Bogus } = Pagination;',
+      'export const A = () => <Pagination><Ellipsis /><Bogus /></Pagination>;',
+    ]);
+    expect(output).toContain('const { Ellipsis, Bogus } = Pagination;');
+    expect(output).toContain("import { Pagination } from 'rbx';");
+    expect(output).toContain(
+      'import { Pagination as BulmaPagination } from "@allxsmith/bestax-bulma";'
+    );
+    expect(output).toContain(
+      '<BulmaPagination><BulmaPagination.Ellipsis /><Bogus /></BulmaPagination>'
+    );
+    expect(todos.map(t => t.rule)).toEqual(['imports', 'unknown-component']);
+  });
+
+  it('does the same for a `todo` member, a rest element and a re-export', () => {
+    for (const [declaration, use, root] of [
+      [
+        'const { Context } = Navbar;',
+        'export const A = () => <Navbar><Context.Consumer>{() => null}</Context.Consumer></Navbar>;',
+        'Navbar',
+      ],
+      [
+        'const { Content, ...rest } = Card;',
+        'export const A = () => <Card><Content>{String(rest)}</Content></Card>;',
+        'Card',
+      ],
+      [
+        'const { Header } = Card;',
+        'export { Header };\nexport const A = () => <Card><Header /></Card>;',
+        'Card',
+      ],
+    ]) {
+      const { output } = kept([
+        `import { ${root} } from 'rbx';`,
+        declaration,
+        use,
+      ]);
+      expect(output).toContain(declaration);
+      expect(output).toContain(`import { ${root} } from 'rbx';`);
+      expect(output).toContain(`${root} as Bulma${root}`);
+    }
+  });
+
+  it('keeps the declaration a kept one reads, wherever it reads it', () => {
+    // Pruning `const { Footer } = C` left the kept declarations reading a
+    // name nothing declared.
+    const { output, todos } = kept([
+      "import { Card as C } from 'rbx';",
+      'const { Footer } = C;',
+      'const { Item, Bogus } = Footer;',
+      'export function F({ C }: any) {',
+      '  const { Item: I, Bogus: B } = Footer;',
+      '  return <Bogus>{String(C)}{String(I)}{String(B)}</Bogus>;',
+      '}',
+      'export const A = () => <Footer><Item>x</Item><Bogus /></Footer>;',
+    ]);
+    expect(output).toContain('const { Footer } = C;');
+    expect(output).toContain('const { Item, Bogus } = Footer;');
+    expect(output).toContain('const { Item: I, Bogus: B } = Footer;');
+    expect(output).toContain("import { Card as C } from 'rbx';");
+    expect(todos.filter(t => t.rule === 'imports').map(t => t.message)).toEqual(
+      [
+        'could not resolve every name destructured from `Footer`; migrate the leftovers by hand',
+        'could not resolve every name destructured from `Footer`; migrate the leftovers by hand',
+        'kept for a destructuring of `Footer` that stays; migrate that one first',
+      ]
+    );
+  });
+
+  it('leaves alone a destructuring of a local named like the import (#2363)', () => {
+    const { output, todos } = kept([
+      "import { Card } from 'rbx';",
+      'export function F({ Card }: any) {',
+      '  const { Header } = Card;',
+      '  return <Header />;',
+      '}',
+      'export const G = () => <Card />;',
+    ]);
+    expect(output).toContain(
+      '  const { Header } = Card;\n  return <Header />;'
+    );
+    expect(output).toContain('<BulmaCard />');
+    expect(output).not.toContain("'rbx'");
+    expect(todos).toEqual([]);
+  });
+
+  it('keeps every declaration in the scope of the name a kept one reads', () => {
+    // The scope table has no blocks, so either `Footer` could be the one read.
+    const { output } = kept([
+      "import { Card } from 'rbx';",
+      'export function F(x: boolean) {',
+      '  if (x) { const { Footer } = Card; return <Footer />; }',
+      '  const { Footer } = Card;',
+      '  const { Item, Bogus } = Footer;',
+      '  return <Bogus><Item /></Bogus>;',
+      '}',
+    ]);
+    expect(output.match(/const \{ Footer \} = Card;/g)).toHaveLength(2);
+  });
+
+  it('says a declaration kept only for a re-export is kept for it', () => {
+    const { todos } = kept([
+      "import { Card } from 'rbx';",
+      'const { Header } = Card;',
+      'export { Header };',
+    ]);
+    expect(todos.map(t => t.message)).toContain(
+      'kept for the re-export of `Header`; migrate that first'
+    );
+  });
+
+  it('drops one whose only re-export becomes a bestax name', () => {
+    const { output, todos } = kept([
+      "import { Column } from 'rbx';",
+      'const { Group } = Column;',
+      'export { Group };',
+    ]);
+    expect(output).toContain('export { Columns as Group };');
+    expect(output).not.toContain('= Column');
+    expect(output).not.toContain("'rbx'");
+    expect(todos).toEqual([]);
   });
 });
