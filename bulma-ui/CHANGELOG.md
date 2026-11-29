@@ -1,3 +1,41 @@
+## [5.81.5](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.81.4...@allxsmith/bestax-bulma@5.81.5) (2026-11-29)
+
+
+### Bug Fixes
+
+* **bestax-migrate:** hold a value reference to the ellipsis below bestax-bulma 5.78.4 ([2d90cb8](https://github.com/allxsmith/bestax/commit/2d90cb84655cc6624881313cb3ee2eef53df74e7)), closes [#2351](https://github.com/allxsmith/bestax/issues/2351)
+* **bestax-migrate:** rewrite a member chain once when a name it ends in is also imported ([86a16fa](https://github.com/allxsmith/bestax/commit/86a16faa6473adf84d8e6a6f4181a01627d67195)), closes [#2370](https://github.com/allxsmith/bestax/issues/2370)
+* **bulma-ui:** bring back a hoverable Navbar.Dropdown for a pointer from outside its shadow root ([fb4907d](https://github.com/allxsmith/bestax/commit/fb4907de6e532989f13131846efb12a7f0298bba)), closes [#2342](https://github.com/allxsmith/bestax/issues/2342)
+* **bulma-ui:** highlight a Taginput option under a pointer from outside its shadow root ([#2379](https://github.com/allxsmith/bestax/issues/2379)) ([e7aec8c](https://github.com/allxsmith/bestax/commit/e7aec8cd472a4faf8a1f65af523c75fa1a36e428))
+* **bulma-ui:** highlight an Autocomplete option under a pointer from outside its shadow root ([e64e080](https://github.com/allxsmith/bestax/commit/e64e080a3c86777a203fc62093216f0875bd1b30)), closes [#2341](https://github.com/allxsmith/bestax/issues/2341)
+* **bulma-ui:** keep a Carousel's arrow rules off a Carousel in one of its items ([e60a1e0](https://github.com/allxsmith/bestax/commit/e60a1e0f8d28fee484b698d51eee17ac9fffeb42)), closes [#2278](https://github.com/allxsmith/bestax/issues/2278)
+* **bulma-ui:** keep a Carousel's indicator and fade rules off a Carousel in one of its items ([1ac16b4](https://github.com/allxsmith/bestax/commit/1ac16b4f973cd87b904c578a720296e6a204e604)), closes [#2335](https://github.com/allxsmith/bestax/issues/2335)
+* **bulma-ui:** outline a focused read-only field in forced colors ([9a209af](https://github.com/allxsmith/bestax/commit/9a209afbbb899aaa05b8509f47f4bf19314216f2)), closes [#2087](https://github.com/allxsmith/bestax/issues/2087)
+* **bulma-ui:** outline a read-only DateRangeInput or Taginput box in forced colors ([cc9d62f](https://github.com/allxsmith/bestax/commit/cc9d62f6afe669c8a9d433b0bb71e0994e4e7642)), closes [#2161](https://github.com/allxsmith/bestax/issues/2161)
+* **bulma-ui:** preview a Rate under a pointer from outside its shadow root ([9003154](https://github.com/allxsmith/bestax/commit/9003154a97748831737c3d338084b6a98746a1da)), closes [#2339](https://github.com/allxsmith/bestax/issues/2339)
+* **bulma-ui:** round a range Slider's track with isRounded ([8e2fb78](https://github.com/allxsmith/bestax/commit/8e2fb78abdef9421c57b6422a2245fc1f1a871d7)), closes [#2357](https://github.com/allxsmith/bestax/issues/2357)
+* **bulma-ui:** show a Slider's tooltip under a pointer from outside its shadow root ([0c3b214](https://github.com/allxsmith/bestax/commit/0c3b214e792a1fb46625bfe434eadb3980727e6f)), closes [#2338](https://github.com/allxsmith/bestax/issues/2338)
+
+## [5.81.4](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.81.3...@allxsmith/bestax-bulma@5.81.4) (2026-11-29)
+
+
+### Bug Fixes
+
+* **bestax-migrate:** keep rbx's Pagination.Ellipsis with a className below bestax-bulma 5.78.4 ([fae2c79](https://github.com/allxsmith/bestax/commit/fae2c796d74eb0eaa646d7497611783e72b0402b)), closes [#2181](https://github.com/allxsmith/bestax/issues/2181) [#2302](https://github.com/allxsmith/bestax/issues/2302)
+* **bestax-migrate:** leave a destructuring the rbx and RBC sources keep as written ([083cd7a](https://github.com/allxsmith/bestax/commit/083cd7a6cc4cbff629bbaabfc8256a57865f4379)), closes [#2350](https://github.com/allxsmith/bestax/issues/2350) [#2363](https://github.com/allxsmith/bestax/issues/2363)
+* **bestax-migrate:** say a kept library import stays for the file's other TODOs ([adc12f4](https://github.com/allxsmith/bestax/commit/adc12f44d97f3abcb9d8b4deeccaae52d09b8cde)), closes [#2349](https://github.com/allxsmith/bestax/issues/2349)
+* **bulma-ui:** draw a range or vertical Slider's track at its size's thickness ([89c136a](https://github.com/allxsmith/bestax/commit/89c136afc88e8ee96595d179ea0026e095c3de10)), closes [#2291](https://github.com/allxsmith/bestax/issues/2291)
+* **bulma-ui:** draw a sized circle Slider thumb at its size in every engine ([79cda8b](https://github.com/allxsmith/bestax/commit/79cda8bcacd1327111370010b5de359286e85274)), closes [#2195](https://github.com/allxsmith/bestax/issues/2195) [#2324](https://github.com/allxsmith/bestax/issues/2324)
+* **bulma-ui:** drop a disabled or loading link Button's middle click ([670f583](https://github.com/allxsmith/bestax/commit/670f583f81799e4da80a81c39cdffc1b72df2bd1)), closes [#2287](https://github.com/allxsmith/bestax/issues/2287)
+* **bulma-ui:** drop a disabled Pagination part's middle click ([7a3d9e6](https://github.com/allxsmith/bestax/commit/7a3d9e607f9be0ac6d1b3eb60c1c2a0d9ad3b610)), closes [#2347](https://github.com/allxsmith/bestax/issues/2347)
+* **bulma-ui:** keep a mouse drag that starts on a Carousel arrow from clicking it ([ed523db](https://github.com/allxsmith/bestax/commit/ed523db286ebad9b71b383421822ec354ff95e0e)), closes [#2323](https://github.com/allxsmith/bestax/issues/2323)
+* **bulma-ui:** pause a Toast or notification under a pointer from outside its shadow root ([51dd90b](https://github.com/allxsmith/bestax/commit/51dd90bde3aa8ecbf536ac4f50618d9f05feab8b)), closes [#2316](https://github.com/allxsmith/bestax/issues/2316)
+
+
+### Features
+
+* **bestax-migrate:** report a bestax-bulma older than the release the migrated code is written for ([884aaf5](https://github.com/allxsmith/bestax/commit/884aaf5fd37cee4ee785996385d8edc49b9e7588)), closes [#1240](https://github.com/allxsmith/bestax/issues/1240) [#2314](https://github.com/allxsmith/bestax/issues/2314)
+
 ## [5.81.3](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.81.2...@allxsmith/bestax-bulma@5.81.3) (2026-11-28)
 
 
