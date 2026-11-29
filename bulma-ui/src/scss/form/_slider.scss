@@ -343,7 +343,7 @@ $slider-vertical-height: 200px !default;
     top: 50%;
     left: 0;
     right: 0;
-    height: cv.getVar("slider-track-height");
+    height: var(--slider-size-track-height, #{cv.getVar("slider-track-height")});
     transform: translateY(-50%);
     border-radius: cv.getVar("slider-radius");
     background: linear-gradient(
@@ -414,14 +414,7 @@ $slider-vertical-height: 200px !default;
   .#{iv.$class-prefix}slider-input {
     writing-mode: vertical-lr;
     direction: rtl;
-    width: cv.getVar("slider-track-height");
-    background: linear-gradient(
-      to top,
-      cv.getVar("slider-fill-color") 0%,
-      cv.getVar("slider-fill-color") var(--slider-progress, 0%),
-      cv.getVar("slider-track-color") var(--slider-progress, 0%),
-      cv.getVar("slider-track-color") 100%
-    );
+    width: var(--slider-size-track-height, #{cv.getVar("slider-track-height")});
   }
 
   // A size gives the input its track's height, a horizontal track's
@@ -429,9 +422,19 @@ $slider-vertical-height: 200px !default;
   // so a vertical slider with a size shrank to that height when the rule
   // above set it (#2293). A vertical input runs the slider's height at every
   // size, so it's set here, where it outweighs them, as the vertical range
-  // slider's rule below does.
+  // slider's rule below does. A single slider's input paints its track too.
+  // A range slider's track is `.slider-track`, and its inputs are clear, so
+  // they show only their thumbs: painted, they covered its fill and its low
+  // thumb (#2325).
   &:not(.#{iv.$class-prefix}is-range) .#{iv.$class-prefix}slider-input {
     height: 100%;
+    background: linear-gradient(
+      to top,
+      cv.getVar("slider-fill-color") 0%,
+      cv.getVar("slider-fill-color") var(--slider-progress, 0%),
+      cv.getVar("slider-track-color") var(--slider-progress, 0%),
+      cv.getVar("slider-track-color") 100%
+    );
   }
 
   // Vertical output tooltip — positioned via inline left/right style
@@ -494,7 +497,7 @@ $slider-vertical-height: 200px !default;
       bottom: 0;
       left: 50%;
       right: auto;
-      width: cv.getVar("slider-track-height");
+      width: var(--slider-size-track-height, #{cv.getVar("slider-track-height")});
       height: 100%;
       transform: translateX(-50%);
       background: linear-gradient(
@@ -508,11 +511,13 @@ $slider-vertical-height: 200px !default;
       );
     }
 
+    // The inputs are clear, so they stand 24px wide, as a horizontal range
+    // slider's stand 24px tall (see Range thumbs' target, below).
     .#{iv.$class-prefix}slider-input {
       writing-mode: vertical-lr;
       direction: rtl;
       height: 100%;
-      width: cv.getVar("slider-track-height");
+      width: max(24px, var(--slider-size-track-height, #{cv.getVar("slider-track-height")}));
       top: 0;
       left: 50%;
       transform: translateX(-50%);
@@ -520,10 +525,12 @@ $slider-vertical-height: 200px !default;
   }
 }
 
-// Sizes. Each tells the ticks its track's height, which a single slider's
-// ticks are placed by (see Ticks, above). The small size tells a range
-// slider's thumbs their size too, which their target is grown from (see Range
-// thumbs' target, below).
+// Sizes. Each tells the slider its track's height. A range slider's track
+// and a vertical slider's take it as their thickness, as a horizontal single
+// slider's input takes the height set here, and a single slider's ticks are
+// placed by it (see Ticks, above). The small size tells a range slider's
+// thumbs their size too, which their target is grown from (see Range thumbs'
+// target, below).
 .#{iv.$class-prefix}slider.#{iv.$class-prefix}is-small {
   --slider-size-track-height: #{cv.getVar("slider-track-height-small")};
   --slider-size-thumb-size: #{cv.getVar("slider-thumb-size-small")};
@@ -590,9 +597,14 @@ $slider-vertical-height: 200px !default;
   }
 }
 
-// Rounded track
-.#{iv.$class-prefix}slider.#{iv.$class-prefix}is-rounded .#{iv.$class-prefix}slider-input {
-  border-radius: cv.getVar("radius-rounded");
+// Rounded track. A range slider draws its track on `.slider-track`. This
+// rule's selector ties with the range rule's, and comes later, so it wins
+// (#2357).
+.#{iv.$class-prefix}slider.#{iv.$class-prefix}is-rounded {
+  .#{iv.$class-prefix}slider-input,
+  .#{iv.$class-prefix}slider-track {
+    border-radius: cv.getVar("radius-rounded");
+  }
 }
 
 // Circle thumb (more prominent)
@@ -609,8 +621,15 @@ $slider-vertical-height: 200px !default;
     height: calc(cv.getVar("slider-thumb-size") * 1.2);
   }
 
+  // One rule per engine, as the sizes' own are: Chromium and Safari drop a
+  // whole selector list that holds Firefox's thumb, so they drew every sized
+  // circle at the default size (#2324).
   &.#{iv.$class-prefix}is-small .#{iv.$class-prefix}slider-input {
-    &::-webkit-slider-thumb,
+    &::-webkit-slider-thumb {
+      width: calc(cv.getVar("slider-thumb-size-small") * 1.2);
+      height: calc(cv.getVar("slider-thumb-size-small") * 1.2);
+    }
+
     &::-moz-range-thumb {
       width: calc(cv.getVar("slider-thumb-size-small") * 1.2);
       height: calc(cv.getVar("slider-thumb-size-small") * 1.2);
@@ -618,7 +637,11 @@ $slider-vertical-height: 200px !default;
   }
 
   &.#{iv.$class-prefix}is-medium .#{iv.$class-prefix}slider-input {
-    &::-webkit-slider-thumb,
+    &::-webkit-slider-thumb {
+      width: calc(cv.getVar("slider-thumb-size-medium") * 1.2);
+      height: calc(cv.getVar("slider-thumb-size-medium") * 1.2);
+    }
+
     &::-moz-range-thumb {
       width: calc(cv.getVar("slider-thumb-size-medium") * 1.2);
       height: calc(cv.getVar("slider-thumb-size-medium") * 1.2);
@@ -626,11 +649,25 @@ $slider-vertical-height: 200px !default;
   }
 
   &.#{iv.$class-prefix}is-large .#{iv.$class-prefix}slider-input {
-    &::-webkit-slider-thumb,
+    &::-webkit-slider-thumb {
+      width: calc(cv.getVar("slider-thumb-size-large") * 1.2);
+      height: calc(cv.getVar("slider-thumb-size-large") * 1.2);
+    }
+
     &::-moz-range-thumb {
       width: calc(cv.getVar("slider-thumb-size-large") * 1.2);
       height: calc(cv.getVar("slider-thumb-size-large") * 1.2);
     }
+  }
+}
+
+// Firefox draws a thumb's 2px border outside its size, where Chromium and
+// Safari draw it inside, so its thumb is 4px wider and the browser insets it
+// 2px further from each end. The value bubble is placed by the thumb's box,
+// so `Slider.tsx` adds this to it (#2346).
+@supports selector(::-moz-range-thumb) {
+  .#{iv.$class-prefix}slider {
+    --slider-thumb-outset: 4px;
   }
 }
 
@@ -647,17 +684,21 @@ $slider-vertical-height: 200px !default;
 // end. The inputs keep their length, since a longer one would reach past the
 // slider's box, and the value bubble follows the box (`Slider.tsx`).
 // Chromium and Safari draw a thumb at its size, so the default and small
-// sizes' thumbs are banded. Firefox draws a thumb's border outside its width,
-// so only its small thumb, drawn 20px, is. A medium or large thumb is 24px or
-// more, and so is a circle thumb at the default size, so those are left as
-// they were. A sized circle thumb waits on #2324.
-$-banded: ".#{iv.$class-prefix}is-range:not(.#{iv.$class-prefix}is-circle):not(.#{iv.$class-prefix}is-medium):not(.#{iv.$class-prefix}is-large)";
-$-banded-moz: ".#{iv.$class-prefix}is-range.#{iv.$class-prefix}is-small:not(.#{iv.$class-prefix}is-circle)";
+// sizes' thumbs are banded. A circle thumb is drawn at 1.2 times its size,
+// which leaves one at the default size no band. Firefox draws a thumb's border
+// outside its width, so only its small thumbs are banded. A medium or large
+// thumb is 24px or more, circle or not, so those are left as they were.
+$-banded: ".#{iv.$class-prefix}is-range:not(.#{iv.$class-prefix}is-medium):not(.#{iv.$class-prefix}is-large)";
+$-banded-moz: ".#{iv.$class-prefix}is-range.#{iv.$class-prefix}is-small";
 $-input: ".#{iv.$class-prefix}slider-input.#{iv.$class-prefix}slider-input";
 
 .#{iv.$class-prefix}slider#{$-banded} {
   --slider-thumb-drawn: var(--slider-size-thumb-size, #{cv.getVar("slider-thumb-size")});
   --slider-thumb-band: max(0px, (24px - var(--slider-thumb-drawn)) / 2);
+
+  &.#{iv.$class-prefix}is-circle {
+    --slider-thumb-drawn: calc(var(--slider-size-thumb-size, #{cv.getVar("slider-thumb-size")}) * 1.2);
+  }
 
   #{$-input} {
     &::-webkit-slider-thumb {
@@ -686,13 +727,17 @@ $-input: ".#{iv.$class-prefix}slider-input.#{iv.$class-prefix}slider-input";
   }
 }
 
-// Firefox's thumb is its width, a pixel of padding and the 2px ring each side.
+// Firefox draws a thumb's 2px ring outside its width, so its band is half of
+// what the circle and the ring fall short of 24px. The box is sized whole, as
+// Chromium's is: Firefox rounds a band under a pixel, a small circle's, up to
+// one, which would grow a box sized by its content, and the ring with it.
 .#{iv.$class-prefix}slider#{$-banded-moz} #{$-input} {
   --slider-moz-thumb-band: max(0px, (20px - var(--slider-thumb-drawn)) / 2);
 
   &::-moz-range-thumb {
-    width: calc(var(--slider-thumb-drawn) + 2px);
-    height: calc(var(--slider-thumb-drawn) + 2px);
+    box-sizing: border-box;
+    width: calc(var(--slider-thumb-drawn) + 4px + 2 * var(--slider-moz-thumb-band));
+    height: calc(var(--slider-thumb-drawn) + 4px + 2 * var(--slider-moz-thumb-band));
     padding: 1px;
     border: var(--slider-moz-thumb-band) solid transparent;
     background-clip: content-box;
@@ -709,8 +754,8 @@ $-input: ".#{iv.$class-prefix}slider-input.#{iv.$class-prefix}slider-input";
 
 // A horizontal range slider's inputs stand 24px tall, as tall as the box its
 // thumbs press on, which is what axe measures of them. They're transparent
-// and take no presses, so it shows nothing. A vertical one's inputs paint its
-// track (#2325), so they keep their width.
+// and take no presses, so it shows nothing. A vertical one's stand 24px wide
+// (see Vertical range, above).
 .#{iv.$class-prefix}slider.#{iv.$class-prefix}is-range:not(.#{iv.$class-prefix}is-vertical) #{$-input} {
   height: max(24px, var(--slider-size-track-height, #{cv.getVar("slider-track-height")}));
 }
@@ -875,18 +920,19 @@ $-input: ".#{iv.$class-prefix}slider-input.#{iv.$class-prefix}slider-input";
   // into the track there. A hairline of Canvas down the middle of the line,
   // across the track's band, sets it apart from the track and from the fill
   // alike. It's half the line's width, so close ticks still leave most of
-  // the track showing, and the band is the default track's height, centered
-  // on the tick as the tick is centered on the track. Forced colors drops
-  // a gradient, so the tick opts out and paints its line from its color,
-  // GrayText while disabled, and its label goes back to the user's palette.
-  // A range slider's ticks cross its track too, so every slider gets it.
+  // the track showing, and the band is the track's height at its size,
+  // centered on the tick as the tick is centered on the track. Forced
+  // colors drops a gradient, so the tick opts out and paints its line from
+  // its color, GrayText while disabled, and its label goes back to the
+  // user's palette. A range slider's ticks cross its track too, so every
+  // slider gets it.
   // `has-ticks`, on every slider that draws a tick, weighs it as much as the
   // disabled line's rule above, which it follows, so it's drawn there too.
   .#{iv.$class-prefix}slider.#{iv.$class-prefix}has-ticks
     .#{iv.$class-prefix}slider-tick:not(.#{iv.$class-prefix}is-endpoint) {
     forced-color-adjust: none;
     background:
-      linear-gradient(Canvas, Canvas) center / 50% #{cv.getVar("slider-track-height")} no-repeat,
+      linear-gradient(Canvas, Canvas) center / 50% var(--slider-size-track-height, #{cv.getVar("slider-track-height")}) no-repeat,
       currentColor;
 
     .#{iv.$class-prefix}slider-tick-label {
@@ -897,7 +943,7 @@ $-input: ".#{iv.$class-prefix}slider-input.#{iv.$class-prefix}slider-input";
   // A vertical slider's tick lies across its track, so the hairline does too.
   .#{iv.$class-prefix}slider.#{iv.$class-prefix}is-vertical
     .#{iv.$class-prefix}slider-tick:not(.#{iv.$class-prefix}is-endpoint) {
-    background-size: #{cv.getVar("slider-track-height")} 50%;
+    background-size: var(--slider-size-track-height, #{cv.getVar("slider-track-height")}) 50%;
   }
 
   .#{iv.$class-prefix}slider.#{iv.$class-prefix}is-range .#{iv.$class-prefix}slider-track {

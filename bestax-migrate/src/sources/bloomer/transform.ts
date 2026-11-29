@@ -8,8 +8,9 @@
  *      (isDisplay / isHidden / Column sizes) → component prop map →
  *      universal helper props
  *   3. rewrite imports: drop bloomer, add one merged bestax-bulma import; keep
- *      a trimmed bloomer import (with a TODO) only for components that have
- *      no bestax equivalent (Tile, the Nav family, …)
+ *      a trimmed bloomer import (with a TODO) only for what another TODO left
+ *      using it, such as a component with no bestax equivalent (Tile, the Nav
+ *      family, …)
  *
  * Anything unsafe gets a `// TODO(bestax-migrate)` comment on the enclosing
  * statement plus an entry in the run report.
@@ -25,9 +26,7 @@
 import type { API, FileInfo } from 'jscodeshift';
 import type { TransformOptions } from '../../types.js';
 import {
-  HELPERLESS_TARGETS,
   MAPPING,
-  NO_CLASSNAME_TARGETS,
   UNIVERSAL_PROPS,
   helperClassHint,
   resolveMapping,
@@ -40,10 +39,13 @@ import {
   literalValueOf,
   removeAttr,
   renameElement,
+  replaceChain,
   reprintDirectives,
   type TransformContext,
 } from '../_shared/jsx-utils.js';
 import {
+  HELPERLESS_TARGETS,
+  NO_CLASSNAME_TARGETS,
   applyPropAction,
   applyUniversalProps,
   mergeClass,
@@ -55,6 +57,7 @@ import {
   bestaxValueLocals,
   buildBestaxImport,
   carryPrunedComments,
+  noteRetainedImport,
   placeBestaxImport,
   seedBestaxImport,
 } from '../_shared/bestax-import.js';
@@ -72,6 +75,7 @@ import {
   collectBoundNames,
   makeReserve,
   nameOf,
+  namesNoLocal,
   namesRatherThanReads,
   prefersTabs,
   resolvesToBinding,
@@ -566,8 +570,9 @@ export default function transform(
     const parentNode = path.parent?.node;
     const parentType = parentNode?.type;
     // Keys, members, specifiers and JSX names name a thing; they don't read
-    // the import.
-    if (namesRatherThanReads(path)) return;
+    // the import. Nor does a public name (`export { Card as Header }`) or a
+    // name in `export { Header } from './other'`, which binds nothing here.
+    if (namesRatherThanReads(path) || namesNoLocal(path)) return;
     // A namespace binding in a real value position. `bloomer.Button` is still a
     // mappable component reference, so fall through to the member-expression
     // branch below with an empty prefix (the namespace itself is not part of
@@ -594,7 +599,6 @@ export default function transform(
     // target keeps the public name (\`export { SubTitle as Subtitle }\`), a
     // dotted one cannot be re-exported under a member name and is flagged.
     if (parentType === 'ExportSpecifier') {
-      if (parentNode.local !== path.node) return;
       const exportedName = nameOf(parentNode.exported ?? parentNode.local);
       const mapping = MAPPING[imported];
       if (
@@ -649,9 +653,11 @@ export default function transform(
       ) {
         memberPath.push(nameOf(outer.node.property));
         const next = outer.parent;
+        // Not into `[…]`, which the rebuilt chain would drop.
         if (
           next?.node?.type === 'MemberExpression' &&
-          next.node.object === outer.node
+          next.node.object === outer.node &&
+          !next.node.computed
         ) {
           outer = next;
         } else {
@@ -678,7 +684,7 @@ export default function transform(
         for (const part of targetRest) {
           rebuilt = j.memberExpression(rebuilt, j.identifier(part));
         }
-        outer.replace(rebuilt);
+        replaceChain(outer, rebuilt, handledValueRefs);
         ctx.dirty = true;
         return;
       }
@@ -783,8 +789,6 @@ export default function transform(
 
   // ---- 3. Rewrite imports -----------------------------------------------
   if (imports.size > 0) {
-    const retainedNames = [...ctx.retained].sort((a, b) => a.localeCompare(b));
-
     const bestaxImport = buildBestaxImport(ctx, bestaxImportState);
 
     let inserted = false;
@@ -830,18 +834,7 @@ export default function transform(
       }
       if (keepSpecifiers.length > 0) {
         node.specifiers = keepSpecifiers;
-        // Only when named/namespace bindings are being retained. An import
-        // kept solely for a broken default binding has no names to list, and
-        // already carries its own "bloomer has no default export" TODO.
-        if (retainedNames.length > 0) {
-          node.comments = node.comments ?? [];
-          const text = ` TODO(bestax-migrate): ${retainedNames.join(', ')} ${
-            retainedNames.length === 1 ? 'has' : 'have'
-          } no bestax-bulma equivalent yet — migrate and remove this import`;
-          if (!node.comments.some((c: any) => c.value === text)) {
-            node.comments.push(j.commentLine(text, true, false));
-          }
-        }
+        noteRetainedImport(ctx, path, ctx.retained);
       } else {
         carryPrunedComments(
           node,

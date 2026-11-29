@@ -221,8 +221,8 @@ describe('a broken default import is kept, not stranded', () => {
     expect(output).toContain('import RBX from "rbx"');
     expect(output).toContain('from "@allxsmith/bestax-bulma"');
     expect(todos.some(t => t.rule === 'imports')).toBe(true);
-    // …and no empty "  have no bestax-bulma equivalent" comment.
-    expect(output).not.toMatch(/\):\s+have no bestax-bulma/);
+    // …and no note listing no names.
+    expect(output).not.toMatch(/\):\s+(is|are) still imported/);
   });
 });
 
@@ -500,7 +500,9 @@ describe('removing the source package while imports remain', () => {
     );
     expect(
       todos.some(t =>
-        /still import it for components with no bestax/.test(t.message)
+        /still import it, and installing would leave those imports unresolved/.test(
+          t.message
+        )
       )
     ).toBe(true);
   });
@@ -1401,6 +1403,44 @@ describe('labelled Divider', () => {
   });
 });
 
+describe('a member chain rebuilt beside a name it ends in (#2370)', () => {
+  it('writes each chain once', () => {
+    // The old chain's last name then read as the named import or alias by
+    // that name, and was rewritten into the new chain: `Tabs.Tabs.Item`.
+    const { output, todos } = migrate(
+      [
+        "import * as R from 'rbx';",
+        "import { Tab, Card, Dropdown } from 'rbx';",
+        'const { Item } = Dropdown;',
+        'const { Footer } = Card;',
+        'export const named = [Tab, <Item />];',
+        'export const chains = [R.Tab, Card.Footer.Item, Footer.Item];',
+        "export const keyed = [R.Tab[Tab], R.Tab['displayName'], Footer.Item[0]];",
+      ].join('\n')
+    );
+    expect(output).toContain(
+      'export const chains = [Tabs.Item, Card.FooterItem, Card.FooterItem];\n' +
+        "export const keyed = [Tabs.Item[Tabs.Item], Tabs.Item['displayName'], Card.FooterItem[0]];"
+    );
+    expect(todos).toEqual([]);
+  });
+
+  it('imports nothing for the old chain after a flat swap', () => {
+    // `Tag.Group` becomes `Tags`, and its stale `Group` read as the alias,
+    // which imported bestax's `Buttons` for nothing.
+    const { output } = migrate(
+      [
+        "import { Tag, Button } from 'rbx';",
+        'const { Group } = Button;',
+        'export const x = Tag.Group;',
+      ].join('\n')
+    );
+    expect(output).toContain(
+      'import { Tags } from "@allxsmith/bestax-bulma";\nexport const x = Tags;'
+    );
+  });
+});
+
 describe('an alias shadowed by a nearer binding', () => {
   it('leaves a parameter that shadows a module-level alias alone', () => {
     // The ancestor walk found the module-level owner from inside F and
@@ -1565,5 +1605,58 @@ describe('a destructuring the pass keeps (#2350)', () => {
     expect(output).not.toContain('= Column');
     expect(output).not.toContain("'rbx'");
     expect(todos).toEqual([]);
+  });
+});
+
+describe('exports and the destructuring pass (#2365)', () => {
+  it('keeps an exported destructuring, export and all', () => {
+    // Pruning it took the module's `Header` export with it: `export {};`.
+    for (const [root, name] of [
+      ['Card', 'Header'],
+      // A flat target too: no specifier is left for the value-reference
+      // pass to write as `export { Columns as Group }`.
+      ['Column', 'Group'],
+    ]) {
+      const declaration = `export const { ${name} } = ${root};`;
+      const { output, todos } = migrate(
+        `import { ${root} } from 'rbx';\n${declaration}\n`
+      );
+      expect(output).toContain(declaration);
+      expect(output).toContain(`import { ${root} } from 'rbx';`);
+      expect(todos.map(t => t.message)).toEqual([
+        `kept for the export of \`${name}\`; migrate the modules that import this one, then this declaration, by hand`,
+      ]);
+    }
+  });
+
+  it('leaves a specifier of `export … from` alone', () => {
+    const { output, todos } = migrate(
+      [
+        "import { Column, Textarea } from 'rbx';",
+        "import * as R from 'rbx';",
+        'const { Group } = Column;',
+        "export { Group, Textarea as default } from './other';",
+        "export * as Textarea from './more';",
+        "export { R } from './more';",
+        'export const A = () => <Group><Textarea /><R.Box /></Group>;',
+      ].join('\n')
+    );
+    expect(output).toContain(
+      "export { Group, Textarea as default } from './other';"
+    );
+    expect(output).toContain("export * as Textarea from './more';");
+    expect(output).toContain("export { R } from './more';");
+    expect(output).toContain('<Columns><TextArea /><Box /></Columns>');
+    expect(output).not.toContain('= Column');
+    expect(output).not.toContain("'rbx'");
+    expect(todos).toEqual([]);
+  });
+
+  it('reports a namespace re-exported here once', () => {
+    // The public name in `export { R }` was read as a second use of `R`.
+    const { todos } = migrate(
+      "import * as R from 'rbx';\nexport { R };\nexport const A = () => <R.Box />;\n"
+    );
+    expect(todos.map(t => t.rule)).toEqual(['value-reference']);
   });
 });

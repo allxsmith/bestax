@@ -222,6 +222,48 @@ describe('bestax import assembly', () => {
   });
 });
 
+describe('a member chain rebuilt beside a name it ends in (#2370)', () => {
+  it('writes each chain once', () => {
+    // The old chain's last name then read as the alias by that name, and was
+    // rewritten into the new chain: `Card.Dropdown.Item`.
+    const { output, todos } = migrate(
+      [
+        "import { Card, Dropdown } from 'react-bulma-components';",
+        'const { Item } = Dropdown;',
+        'const { Footer } = Card;',
+        'export const named = <Item />;',
+        'export const chains = [Card.Footer.Item, Footer.Item];',
+        "export const keyed = [Card.Footer.Item['displayName'], Footer.Item[0]];",
+      ].join('\n')
+    );
+    expect(output).toContain(
+      'export const chains = [Card.FooterItem, Card.FooterItem];\n' +
+        "export const keyed = [Card.FooterItem['displayName'], Card.FooterItem[0]];"
+    );
+    expect(todos).toEqual([]);
+  });
+
+  it('writes a chain whose target spells it the same way once', () => {
+    // A namespace chain and an alias chain whose bestax target is the same
+    // path take their own branches, and their stale last name read as the
+    // alias by that name: `Card.Card.Footer`, `Card.Header.Card.Header.Title`.
+    const { output, todos } = migrate(
+      [
+        "import * as R from 'react-bulma-components';",
+        "import { Card } from 'react-bulma-components';",
+        'const { Footer, Header } = Card;',
+        'const { Title } = Header;',
+        'export const named = [<Footer />, <Title />];',
+        'export const chains = [R.Card.Footer, Header.Title];',
+      ].join('\n')
+    );
+    expect(output).toContain(
+      'export const chains = [Card.Footer, Card.Header.Title];'
+    );
+    expect(todos).toEqual([]);
+  });
+});
+
 describe('alias scoping and retained partial roots', () => {
   it('keeps two same-named aliases in separate scopes apart', () => {
     const { output } = migrate(
@@ -386,5 +428,61 @@ describe('a destructuring the pass keeps (#2350)', () => {
     expect(output).not.toContain('= Icon');
     expect(output).not.toContain("'react-bulma-components'");
     expect(todos).toEqual([]);
+  });
+});
+
+describe('exports and the destructuring pass (#2365)', () => {
+  it('keeps an exported destructuring, export and all', () => {
+    // Pruning it took the module's export with it: `export {};`.
+    for (const [root, name] of [
+      ['Card', 'Header'],
+      // A flat target too: no specifier is left for the value-reference
+      // pass to write as `export { IconText as Text }`.
+      ['Icon', 'Text'],
+    ]) {
+      const declaration = `export const { ${name} } = ${root};`;
+      const { output, todos } = migrate(
+        `import { ${root} } from 'react-bulma-components';\n${declaration}\n`
+      );
+      expect(output).toContain(declaration);
+      expect(output).toContain(
+        `import { ${root} } from 'react-bulma-components';`
+      );
+      expect(todos.map(t => t.message)).toEqual([
+        `kept for the export of \`${name}\`; migrate the modules that import this one, then this declaration, by hand`,
+      ]);
+    }
+  });
+
+  it('leaves a specifier of `export … from` alone', () => {
+    // `export { Text } from './other'` became
+    // `export { IconText as Text } from './other'`, asking `./other` for an
+    // export it doesn't have.
+    const { output, todos } = migrate(
+      [
+        "import { Icon, Element } from 'react-bulma-components';",
+        "import * as R from 'react-bulma-components';",
+        'const { Text } = Icon;',
+        "export { Text } from './other';",
+        "export * as Element from './more';",
+        "export { R } from './more';",
+        'export const A = () => <Text><R.Box /></Text>;',
+      ].join('\n')
+    );
+    expect(output).toContain("export { Text } from './other';");
+    expect(output).toContain("export * as Element from './more';");
+    expect(output).toContain("export { R } from './more';");
+    expect(output).toContain('<IconText><Box /></IconText>');
+    expect(output).not.toContain('= Icon');
+    expect(output).not.toContain("'react-bulma-components'");
+    expect(todos).toEqual([]);
+  });
+
+  it('reports a namespace re-exported here once', () => {
+    // The public name in `export { R }` was read as a second use of `R`.
+    const { todos } = migrate(
+      "import * as R from 'react-bulma-components';\nexport { R };\nexport const A = () => <R.Box />;\n"
+    );
+    expect(todos.map(t => t.rule)).toEqual(['value-reference']);
   });
 });

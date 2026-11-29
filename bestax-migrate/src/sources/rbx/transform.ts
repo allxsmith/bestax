@@ -7,8 +7,9 @@
  *   2. per-element: structural special → rename → responsive flattening →
  *      component prop map → universal helper props → badge/tooltip wrapping
  *   3. rewrite imports: drop rbx, add one merged bestax-bulma import; keep a
- *      trimmed rbx import (with a TODO) only for components that have no
- *      bestax equivalent (Generic, Tile, List, …)
+ *      trimmed rbx import (with a TODO) only for what another TODO left
+ *      using it, such as a component with no bestax equivalent (Generic,
+ *      Tile, List, …)
  *
  * Anything unsafe gets a `// TODO(bestax-migrate)` comment on the enclosing
  * statement plus an entry in the run report.
@@ -27,6 +28,7 @@ import {
   MAPPING,
   TOOLTIP_PROPS,
   UNIVERSAL_PROPS,
+  helperClassHint,
   resolveMapping,
 } from './mapping.js';
 import {
@@ -38,11 +40,18 @@ import {
   literalValueOf,
   removeAttr,
   renameElement,
+  replaceChain,
   reprintDirectives,
   type TransformContext,
 } from '../_shared/jsx-utils.js';
 import { applyBackgroundColor } from '../_shared/background-props.js';
-import { applyPropAction, applyUniversalProps } from '../_shared/props.js';
+import {
+  HELPERLESS_TARGETS,
+  NO_CLASSNAME_TARGETS,
+  applyPropAction,
+  applyUniversalProps,
+  mergeClass,
+} from '../_shared/props.js';
 import { applyTextColor } from '../_shared/text-color-props.js';
 import { enforcePolymorphicProps } from '../_shared/polymorphic.js';
 import { askForModalName } from '../_shared/modal-name.js';
@@ -51,6 +60,7 @@ import {
   bestaxValueLocals,
   buildBestaxImport,
   carryPrunedComments,
+  noteRetainedImport,
   placeBestaxImport,
   seedBestaxImport,
 } from '../_shared/bestax-import.js';
@@ -62,17 +72,21 @@ import {
   heldAliasReaders,
   heldForRelease,
   releaseHoldMessage,
+  releaseRaise,
   makeReferenceHold,
 } from '../_shared/bestax-floor.js';
 import {
   collectBoundNames,
   flatReExportTarget,
+  keptForExport,
   makeAliasRegistry,
   makeDestructuringPlan,
   makeReserve,
   nameOf,
+  namesNoLocal,
   namesRatherThanReads,
   prefersTabs,
+  reExportedLocals,
   resolvesToBinding,
 } from '../_shared/imports.js';
 import { flattenResponsiveProps, RESPONSIVE_KINDS } from './responsive.js';
@@ -236,16 +250,7 @@ export default function transform(
   const programScope: unknown = root.find(j.Program).paths()[0]?.scope;
   const { register: registerAlias, aliasAt, anyAlias } = makeAliasRegistry();
 
-  /**
-   * Locals a re-export names. Pruning the declaration that binds one of them
-   * (`const { Header } = Card; export { Header };`) leaves the specifier
-   * pointing at nothing, so those declarations are kept.
-   */
-  const reExported = new Set<string>();
-  root.find(j.ExportSpecifier).forEach(p => {
-    const local = p.node.local ?? p.node.exported;
-    if (local?.type === 'Identifier') reExported.add(local.name);
-  });
+  const reExported = reExportedLocals(j, root);
 
   // ---- 1b. Resolve `const { Item } = Card` destructuring -----------------
   const destructurings = makeDestructuringPlan(ctx);
@@ -312,34 +317,10 @@ export default function transform(
         allResolved = false;
       }
     }
-    // The names re-exported as they are. One the value-reference pass writes
-    // as bestax's own flat name needs no declaration.
-    const reExports = node.id.properties
-      .filter(
-        (prop: any) =>
-          (prop.type === 'ObjectProperty' || prop.type === 'Property') &&
-          prop.value?.type === 'Identifier' &&
-          reExported.has(prop.value.name) &&
-          !flatReExportTarget(resolveMapping([...basePath, nameOf(prop.key)]))
-      )
-      .map((prop: any) => `\`${prop.value.name}\``);
-
-    declarators.push({
-      path,
-      basePath,
-      reasons: [
-        ...(allResolved
-          ? []
-          : [
-              `could not resolve every name destructured from \`${base}\`; migrate the leftovers by hand`,
-            ]),
-        ...(allResolved && reExports.length > 0
-          ? [
-              `kept for the re-export of ${reExports.join(', ')}; migrate that first`,
-            ]
-          : []),
-      ],
-    });
+    const kept = allResolved
+      ? keptForExport(path, basePath, reExported, resolveMapping)
+      : `could not resolve every name destructured from \`${base}\`; migrate the leftovers by hand`;
+    declarators.push({ path, basePath, reasons: kept ? [kept] : [] });
   });
 
   // Once every alias is registered, so a reader resolves the way the element
@@ -723,6 +704,87 @@ export default function transform(
       }
     }
 
+    // Targets that extend only React's HTML attributes take none of rbx's
+    // universal helpers, so each becomes the Bulma class it stood for, as
+    // bloomer's do. Where no `className` can carry it, each is named in a
+    // TODO instead: on a target that takes no props at all, and below the
+    // release a CLASSNAME_SINCE target keeps its own class beside a
+    // `className` from, where the `className` would replace that class.
+    const noProps = NO_CLASSNAME_TARGETS.has(target);
+    if (HELPERLESS_TARGETS.has(target) || noProps) {
+      const since = classNameWaitsFor(target, bestaxFloor);
+      // Why a class can't be written, and what to do about it.
+      const refusal = (what: string): string | undefined =>
+        noProps
+          ? `bestax \`${target}\` takes no props at all, so ${what} cannot be set on it: wrap it, or restyle by hand`
+          : since
+            ? `${releaseRaise(target, since)}, so ${what} isn't set on it: declare \`@allxsmith/bestax-bulma\` at \`^${since}\` or later and re-run, or restyle by hand`
+            : undefined;
+      const takesNone = `bestax \`${target}\` takes no Bulma helper props (it extends only React's HTML attributes)`;
+      // A spread after the `className`, or anywhere when there is none, can
+      // carry a `className` of its own that replaces the class written here.
+      const attributes: any[] = element.openingElement.attributes ?? [];
+      const classAt = attributes.indexOf(findAttr(element, 'className'));
+      const spread = attributes.some(
+        (a: any, i: number) => a.type === 'JSXSpreadAttribute' && i > classAt
+      );
+      for (const attr of [...attributesOf(element)]) {
+        const name: string = attr.name.name;
+        if (handled.has(name)) continue;
+        if (name === 'responsive') {
+          removeAttr(element, attr);
+          handled.add(name);
+          addTodo(
+            ctx,
+            path,
+            'prop:responsive',
+            refusal('the classes `responsive` stood for') ??
+              `${takesNone}; add the classes \`responsive\` stood for to \`className\` by hand`
+          );
+          continue;
+        }
+        const literal = literalValueOf(attr);
+        const cls = helperClassHint(
+          name,
+          literal.kind === 'expression' ? undefined : literal.value
+        );
+        if (!cls) continue;
+        removeAttr(element, attr);
+        handled.add(name);
+        // A falsy literal wrote no class in rbx; nothing to carry.
+        if (literal.kind !== 'expression' && !literal.value) continue;
+        const refused = refusal(`the \`${cls}\` class this became`);
+        if (refused) {
+          addTodo(ctx, path, `prop:${name}`, refused);
+        } else if (literal.kind === 'expression') {
+          addTodo(
+            ctx,
+            path,
+            `prop:${name}`,
+            `${takesNone}; add the \`${cls}\` class to \`className\` by hand, wherever its value set it`
+          );
+        } else if (cls.includes('<')) {
+          // A placeholder (`is-pulled-<side>`): the helper took a value and
+          // was given none, so there is no class to write.
+          addTodo(
+            ctx,
+            path,
+            `prop:${name}`,
+            `${takesNone}, and \`${name}\` carries no value here; add the \`${cls}\` class it takes to \`className\` by hand, with the value you meant`
+          );
+        } else if (spread) {
+          addTodo(
+            ctx,
+            path,
+            `prop:${name}`,
+            `${takesNone}; add the \`${cls}\` class to the \`className\` its spread may carry, by hand`
+          );
+        } else {
+          mergeClass(ctx, path, element, cls, name);
+        }
+      }
+    }
+
     // Rename to the bestax name, aliasing the import root on collision.
     const [targetRoot, ...targetRest] = target.split('.');
     const localTarget = [ctx.reserve(targetRoot), ...targetRest].join('.');
@@ -841,8 +903,9 @@ export default function transform(
     const parentNode = path.parent?.node;
     const parentType = parentNode?.type;
     // Keys, members, specifiers and JSX names name a thing; they don't read
-    // the import.
-    if (namesRatherThanReads(path)) return;
+    // the import. Nor does a public name (`export { Card as Header }`) or a
+    // name in `export { Header } from './other'`, which binds nothing here.
+    if (namesRatherThanReads(path) || namesNoLocal(path)) return;
     // A namespace binding in a real value position. `rbx.Button` is still a
     // mappable component reference, so fall through to the member-expression
     // branch below with an empty prefix (the namespace itself is not part of
@@ -869,7 +932,6 @@ export default function transform(
     // target keeps the public name (\`export { SubTitle as Subtitle }\`), a
     // dotted one cannot be re-exported under a member name and is flagged.
     if (parentType === 'ExportSpecifier') {
-      if (parentNode.local !== path.node) return;
       const exportedName = nameOf(parentNode.exported ?? parentNode.local);
       const mapping = aliasPath ? resolveMapping(aliasPath) : MAPPING[imported];
       const flat = flatReExportTarget(mapping);
@@ -920,9 +982,11 @@ export default function transform(
       ) {
         memberPath.push(nameOf(outer.node.property));
         const next = outer.parent;
+        // Not into `[…]`, which the rebuilt chain would drop.
         if (
           next?.node?.type === 'MemberExpression' &&
-          next.node.object === outer.node
+          next.node.object === outer.node &&
+          !next.node.computed
         ) {
           outer = next;
         } else {
@@ -951,7 +1015,7 @@ export default function transform(
             for (const part of rest) {
               rebuilt = j.memberExpression(rebuilt, j.identifier(part));
             }
-            outer.replace(rebuilt);
+            replaceChain(outer, rebuilt, handledValueRefs);
             ctx.dirty = true;
             return;
           }
@@ -966,7 +1030,7 @@ export default function transform(
             for (const part of aliasRest) {
               rebuilt = j.memberExpression(rebuilt, j.identifier(part));
             }
-            outer.replace(rebuilt);
+            replaceChain(outer, rebuilt, handledValueRefs);
             ctx.dirty = true;
             return;
           }
@@ -981,7 +1045,7 @@ export default function transform(
         if (!memberMapping.target.includes('.')) {
           // Flat target (Column.Group → Columns): swap the whole chain.
           const local = ctx.reserve(memberMapping.target);
-          outer.replace(j.identifier(local));
+          replaceChain(outer, j.identifier(local), handledValueRefs);
           ctx.dirty = true;
           return;
         }
@@ -994,7 +1058,7 @@ export default function transform(
         for (const part of targetRest) {
           rebuilt = j.memberExpression(rebuilt, j.identifier(part));
         }
-        outer.replace(rebuilt);
+        replaceChain(outer, rebuilt, handledValueRefs);
         ctx.dirty = true;
         return;
       }
@@ -1107,8 +1171,6 @@ export default function transform(
 
   // ---- 3. Rewrite imports -----------------------------------------------
   if (imports.size > 0) {
-    const retainedNames = [...ctx.retained].sort((a, b) => a.localeCompare(b));
-
     const bestaxImport = buildBestaxImport(ctx, bestaxImportState);
 
     let inserted = false;
@@ -1154,18 +1216,7 @@ export default function transform(
       }
       if (keepSpecifiers.length > 0) {
         node.specifiers = keepSpecifiers;
-        // Only when named/namespace bindings are being retained. An import
-        // kept solely for a broken default binding has no names to list, and
-        // already carries its own "rbx has no default export" TODO.
-        if (retainedNames.length > 0) {
-          node.comments = node.comments ?? [];
-          const text = ` TODO(bestax-migrate): ${retainedNames.join(', ')} ${
-            retainedNames.length === 1 ? 'has' : 'have'
-          } no bestax-bulma equivalent yet — migrate and remove this import`;
-          if (!node.comments.some((c: any) => c.value === text)) {
-            node.comments.push(j.commentLine(text, true, false));
-          }
-        }
+        noteRetainedImport(ctx, path, ctx.retained);
       } else {
         carryPrunedComments(
           node,
