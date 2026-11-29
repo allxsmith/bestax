@@ -8,8 +8,9 @@
  *      (isDisplay / isHidden / Column sizes) → component prop map →
  *      universal helper props
  *   3. rewrite imports: drop bloomer, add one merged bestax-bulma import; keep
- *      a trimmed bloomer import (with a TODO) only for components that have
- *      no bestax equivalent (Tile, the Nav family, …)
+ *      a trimmed bloomer import (with a TODO) only for what another TODO left
+ *      using it, such as a component with no bestax equivalent (Tile, the Nav
+ *      family, …)
  *
  * Anything unsafe gets a `// TODO(bestax-migrate)` comment on the enclosing
  * statement plus an entry in the run report.
@@ -25,10 +26,7 @@
 import type { API, FileInfo } from 'jscodeshift';
 import type { TransformOptions } from '../../types.js';
 import {
-  CLASSNAME_SINCE,
-  HELPERLESS_TARGETS,
   MAPPING,
-  NO_CLASSNAME_TARGETS,
   UNIVERSAL_PROPS,
   helperClassHint,
   resolveMapping,
@@ -41,10 +39,13 @@ import {
   literalValueOf,
   removeAttr,
   renameElement,
+  replaceChain,
   reprintDirectives,
   type TransformContext,
 } from '../_shared/jsx-utils.js';
 import {
+  HELPERLESS_TARGETS,
+  NO_CLASSNAME_TARGETS,
   applyPropAction,
   applyUniversalProps,
   mergeClass,
@@ -56,16 +57,25 @@ import {
   bestaxValueLocals,
   buildBestaxImport,
   carryPrunedComments,
+  noteRetainedImport,
   placeBestaxImport,
   seedBestaxImport,
 } from '../_shared/bestax-import.js';
-import { bestaxFloorFor } from '../_shared/bestax-floor.js';
+import {
+  CLASSNAME_SINCE,
+  bestaxFloorFor,
+  classNameWaitsFor,
+  heldForRelease,
+  releaseHoldMessage,
+  makeReferenceHold,
+  releaseRaise,
+} from '../_shared/bestax-floor.js';
 import { rewriteStylesheetImports } from '../_shared/css-imports.js';
-import { compareVersions } from '../_shared/semver-range.js';
 import {
   collectBoundNames,
   makeReserve,
   nameOf,
+  namesNoLocal,
   prefersTabs,
   resolvesToBinding,
 } from '../_shared/imports.js';
@@ -360,31 +370,36 @@ export default function transform(
     // of its class, so a class cannot be written on either: every helper is
     // named instead, and anything else left on the divider would not compile.
     const since = CLASSNAME_SINCE[target];
-    const sinceUnmet =
-      since !== undefined &&
-      !(bestaxFloor && compareVersions(bestaxFloor, since) >= 0);
-    // What a TODO says about a release the project isn't sure to get.
-    const raise = `bestax \`${target}\` keeps its own class beside a \`className\` from @allxsmith/bestax-bulma ${since} on, and this project isn't sure to get ${since}`;
-    if (NO_CLASSNAME_TARGETS.has(target) || sinceUnmet) {
-      // A spread may carry a `className` that would replace the structural
-      // class, or props `Dropdown.Divider` silently ignores, and the codemod
-      // cannot read inside it. Keep bloomer's element.
-      const spread = (element.openingElement.attributes ?? []).some(
-        (a: any) => a.type === 'JSXSpreadAttribute'
+    const sinceUnmet = classNameWaitsFor(target, bestaxFloor) !== undefined;
+    const raise = releaseRaise(target, since);
+    // A `className` of its own, or a spread that may carry one, would
+    // replace that class. Keep bloomer's element.
+    const held = heldForRelease(element, target, bestaxFloor);
+    if (held) {
+      ctx.retained.add(sourcePath[0]);
+      addTodo(
+        ctx,
+        path,
+        `component:${dotted}`,
+        releaseHoldMessage(target, held, 'bloomer')
       );
-      // A `className` of its own would replace that class too.
-      const ownClass =
-        sinceUnmet &&
-        attributesOf(element).some((a: any) => a.name.name === 'className');
-      if (spread || ownClass) {
+      return;
+    }
+    if (NO_CLASSNAME_TARGETS.has(target) || sinceUnmet) {
+      // A spread may carry props `Dropdown.Divider` silently ignores, and
+      // the codemod cannot read inside it. Keep bloomer's element.
+      const spread =
+        NO_CLASSNAME_TARGETS.has(target) &&
+        (element.openingElement.attributes ?? []).some(
+          (a: any) => a.type === 'JSXSpreadAttribute'
+        );
+      if (spread) {
         ctx.retained.add(sourcePath[0]);
         addTodo(
           ctx,
           path,
           `component:${dotted}`,
-          sinceUnmet
-            ? `${raise}, and this element carries ${spread ? 'a spread whose contents the codemod cannot read, where a `className` would replace that class' : 'a `className`, which would replace that class'}, so it stays bloomer's: declare \`@allxsmith/bestax-bulma\` at \`^${since}\` or later and re-run`
-            : `bestax \`${target}\` takes no props at all, and this element carries a spread whose contents the codemod cannot read, so it stays bloomer's`
+          `bestax \`${target}\` takes no props at all, and this element carries a spread whose contents the codemod cannot read, so it stays bloomer's`
         );
         return;
       }
@@ -526,6 +541,17 @@ export default function transform(
   // marking the root retained when it was not.
   const handledValueRefs = new WeakSet<object>();
 
+  // A reference to a target that waits for a release stays bloomer's.
+  const heldReference = makeReferenceHold(
+    ctx,
+    bestaxFloor,
+    'bloomer',
+    imported => {
+      if (imported === '*') namespaceStillReferenced = true;
+      else ctx.retained.add(imported);
+    }
+  );
+
   root.find(j.Identifier).forEach(path => {
     // find(Identifier) also matches JSXIdentifier (a subtype) — JSX names
     // were already handled by the element walker above.
@@ -555,6 +581,9 @@ export default function transform(
     // A TS qualified name (`B.BoxProps` in a type position) is erased at
     // runtime, so it is not a value use of the namespace at all.
     if (parentType === 'TSQualifiedName') return;
+    // A public name (`export { Card as Header }`) or a name in
+    // `export { Header } from './other'` binds nothing here.
+    if (namesNoLocal(path)) return;
     // A namespace binding in a real value position. `bloomer.Button` is still a
     // mappable component reference, so fall through to the member-expression
     // branch below with an empty prefix (the namespace itself is not part of
@@ -582,7 +611,6 @@ export default function transform(
     // target keeps the public name (\`export { SubTitle as Subtitle }\`), a
     // dotted one cannot be re-exported under a member name and is flagged.
     if (parentType === 'ExportSpecifier') {
-      if (parentNode.local !== path.node) return;
       const exportedName = nameOf(parentNode.exported ?? parentNode.local);
       const mapping = MAPPING[imported];
       if (
@@ -659,9 +687,11 @@ export default function transform(
       ) {
         memberPath.push(nameOf(outer.node.property));
         const next = outer.parent;
+        // Not into `[…]`, which the rebuilt chain would drop.
         if (
           next?.node?.type === 'MemberExpression' &&
-          next.node.object === outer.node
+          next.node.object === outer.node &&
+          !next.node.computed
         ) {
           outer = next;
         } else {
@@ -679,6 +709,7 @@ export default function transform(
         memberMapping.target &&
         !memberMapping.special
       ) {
+        if (heldReference(outer, memberMapping.target, imported)) return;
         // `B.CardHeaderTitle` → `Card.Header.Title`: the namespace prefix has
         // to go and the target may be dotted, so rebuild the whole chain from
         // the target rather than renaming anything in place.
@@ -687,7 +718,7 @@ export default function transform(
         for (const part of targetRest) {
           rebuilt = j.memberExpression(rebuilt, j.identifier(part));
         }
-        outer.replace(rebuilt);
+        replaceChain(outer, rebuilt, handledValueRefs);
         ctx.dirty = true;
         return;
       }
@@ -722,6 +753,11 @@ export default function transform(
         shorthandMapping.status !== 'todo' &&
         shorthandMapping.target
       ) {
+        if (heldReference(path, shorthandMapping.target, imported)) {
+          handledValueRefs.add(parentNode.key);
+          handledValueRefs.add(parentNode.value);
+          return;
+        }
         const [root, ...rest] = shorthandMapping.target.split('.');
         const local = ctx.reserve(root);
         let value: any = j.identifier(local);
@@ -763,6 +799,7 @@ export default function transform(
     // bestax component (`const Old = Icon` → bestax's Icon). Only a
     // target-less special (NavbarItem, Help, …) has nothing to rename to.
     if (mapping && mapping.status !== 'todo' && mapping.target) {
+      if (heldReference(path, mapping.target, imported)) return;
       const [root, ...rest] = mapping.target.split('.');
       const local = ctx.reserve(root);
       if (rest.length > 0) {
@@ -793,8 +830,6 @@ export default function transform(
 
   // ---- 3. Rewrite imports -----------------------------------------------
   if (imports.size > 0) {
-    const retainedNames = [...ctx.retained].sort((a, b) => a.localeCompare(b));
-
     const bestaxImport = buildBestaxImport(ctx, bestaxImportState);
 
     let inserted = false;
@@ -840,18 +875,7 @@ export default function transform(
       }
       if (keepSpecifiers.length > 0) {
         node.specifiers = keepSpecifiers;
-        // Only when named/namespace bindings are being retained. An import
-        // kept solely for a broken default binding has no names to list, and
-        // already carries its own "bloomer has no default export" TODO.
-        if (retainedNames.length > 0) {
-          node.comments = node.comments ?? [];
-          const text = ` TODO(bestax-migrate): ${retainedNames.join(', ')} ${
-            retainedNames.length === 1 ? 'has' : 'have'
-          } no bestax-bulma equivalent yet — migrate and remove this import`;
-          if (!node.comments.some((c: any) => c.value === text)) {
-            node.comments.push(j.commentLine(text, true, false));
-          }
-        }
+        noteRetainedImport(ctx, path, ctx.retained);
       } else {
         carryPrunedComments(
           node,

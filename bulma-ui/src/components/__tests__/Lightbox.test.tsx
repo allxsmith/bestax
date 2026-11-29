@@ -669,6 +669,57 @@ describe('Lightbox', () => {
       expect(figure.style.transform).toBe('');
     });
 
+    // The figure takes every swipe handler, the one that swallows the click a
+    // swipe's release fires included (#2323).
+    it('swallows the click a mouse swipe on the image ends with, and lets the next one through', async () => {
+      const onClick = vi.fn();
+      const onOpenChange = vi.fn();
+      render(
+        <Gallery defaultOpen onClick={onClick} onOpenChange={onOpenChange} />
+      );
+      const figure = document.querySelector('.lightbox-figure') as Element;
+      fireEvent.mouseDown(shownImage(), { clientX: 300, clientY: 0 });
+      fireEvent.mouseMove(shownImage(), { clientX: 100, clientY: 0 });
+      fireEvent.mouseUp(shownImage());
+      // The step swaps the image, so the release's click lands on the figure.
+      const click = createEvent.click(figure);
+      fireEvent(figure, click);
+
+      // One step, and the click does nothing more.
+      expect(shownImage()).toHaveAttribute('src', '/quay.jpg');
+      expect(click.defaultPrevented).toBe(true);
+      expect(onClick).not.toHaveBeenCalled();
+      expect(onOpenChange).not.toHaveBeenCalled();
+
+      // The next click, a task later, is an ordinary one.
+      await act(() => new Promise(resolve => setTimeout(resolve)));
+      fireEvent.click(shownImage());
+      expect(onClick).toHaveBeenCalledTimes(1);
+      expect(shownImage()).toHaveAttribute('src', '/quay.jpg');
+      expect(dialog()).toBeInTheDocument();
+
+      // And one on the backdrop still closes the viewer.
+      fireEvent.click(document.querySelector('.modal-background') as Element);
+      expect(queryDialog()).toBeNull();
+      expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    });
+
+    it('swallows the click on the image a swipe that can’t step ends with', () => {
+      const onClick = vi.fn();
+      render(<Gallery defaultOpen repeat={false} onClick={onClick} />);
+      const image = shownImage();
+      // Back from the first image, without repeat, goes nowhere.
+      fireEvent.mouseDown(image, { clientX: 100, clientY: 0 });
+      fireEvent.mouseMove(image, { clientX: 300, clientY: 0 });
+      fireEvent.mouseUp(image);
+      expect(shownImage()).toBe(image);
+      const click = createEvent.click(image);
+      fireEvent(image, click);
+
+      expect(click.defaultPrevented).toBe(true);
+      expect(onClick).not.toHaveBeenCalled();
+    });
+
     it('drops a swipe when a second finger lands', () => {
       render(<Gallery defaultOpen />);
       const image = shownImage();

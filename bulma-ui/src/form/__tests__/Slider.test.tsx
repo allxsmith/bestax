@@ -4,6 +4,12 @@ import { Slider } from '../Slider';
 import { Field } from '../Field';
 import { Control } from '../Control';
 import { resetDevWarnings } from '../../helpers/devWarnings';
+import {
+  ShadowPreview,
+  mouseInFromPage,
+  mouseOutToPage,
+  previewRoot,
+} from '../../__tests__/shadowPreview';
 
 describe('Slider', () => {
   describe('rendering', () => {
@@ -933,7 +939,7 @@ describe('Slider', () => {
       const output = container.querySelector('.slider-output') as HTMLElement;
       // Bottom uses corrected thumb-inset formula (same as horizontal left)
       expect(output.style.bottom).toBe(
-        'calc(var(--bulma-slider-thumb-size) / 2 + 0.5 * (100% - var(--bulma-slider-thumb-size)))'
+        'calc((var(--bulma-slider-thumb-size) + var(--slider-thumb-outset, 0px)) / 2 + 0.5 * (100% - (var(--bulma-slider-thumb-size) + var(--slider-thumb-outset, 0px))))'
       );
     });
 
@@ -1421,6 +1427,29 @@ describe('Slider', () => {
       expect(highOutput).not.toHaveClass('is-visible');
     });
 
+    // A caller's own handler used to replace the low thumb's.
+    it('shows and hides low tooltip with mouse handlers of the caller’s own, which run too', () => {
+      const onMouseEnter = vi.fn();
+      const onMouseLeave = vi.fn();
+      const { container } = render(
+        <Slider
+          range
+          value={[20, 80]}
+          showOutput
+          onMouseEnter={onMouseEnter}
+          onMouseLeave={onMouseLeave}
+        />
+      );
+      const low = screen.getAllByRole('slider')[0];
+      const tip = container.querySelector('.slider-output-low');
+      fireEvent.mouseEnter(low);
+      expect(tip).toHaveClass('is-visible');
+      expect(onMouseEnter).toHaveBeenCalledTimes(1);
+      fireEvent.mouseLeave(low);
+      expect(tip).not.toHaveClass('is-visible');
+      expect(onMouseLeave).toHaveBeenCalledTimes(1);
+    });
+
     it('does not change high tooltip when low thumb is hovered', () => {
       const { container } = render(
         <Slider range value={[20, 80]} showOutput />
@@ -1446,6 +1475,75 @@ describe('Slider', () => {
         }
       }
       expect(handleChange).not.toHaveBeenCalled();
+    });
+  });
+
+  // A pointer that came onto a thumb in a shadow root from the page around it
+  // showed no tooltip (#2338), as with Carousel (#2309) and Toast (#2316). The
+  // browser's mouseout on the page names only the shadow host, so React made
+  // no enter for the thumb.
+  describe('tooltip in a shadow root the page portals into', () => {
+    const thumbs = () => previewRoot().querySelectorAll('input');
+    const tip = (part = '') =>
+      previewRoot().querySelector(`.slider-output${part}`)!;
+
+    it('shows while the pointer that came from the page is over it, and hides once it leaves', () => {
+      render(
+        <ShadowPreview>
+          <Slider tooltip="auto" showOutput ariaLabel="Volume" />
+        </ShadowPreview>
+      );
+      mouseInFromPage(thumbs()[0]);
+      expect(tip()).toHaveClass('is-visible');
+
+      mouseOutToPage(thumbs()[0]);
+      expect(tip()).not.toHaveClass('is-visible');
+    });
+
+    it('shows and hides with mouse handlers of the caller’s own, which run too', () => {
+      const onMouseOver = vi.fn();
+      const onMouseLeave = vi.fn();
+      render(
+        <ShadowPreview>
+          <Slider
+            tooltip="auto"
+            ariaLabel="Volume"
+            onMouseOver={onMouseOver}
+            onMouseLeave={onMouseLeave}
+          />
+        </ShadowPreview>
+      );
+      mouseInFromPage(thumbs()[0]);
+      expect(tip()).toHaveClass('is-visible');
+      expect(onMouseOver).toHaveBeenCalledTimes(1);
+
+      mouseOutToPage(thumbs()[0]);
+      expect(tip()).not.toHaveClass('is-visible');
+      expect(onMouseLeave).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows each thumb’s own tooltip on a range', () => {
+      render(
+        <ShadowPreview>
+          <Slider
+            range
+            defaultValue={[20, 80]}
+            tooltip="auto"
+            ariaLabel={['Lowest price', 'Highest price']}
+          />
+        </ShadowPreview>
+      );
+      mouseInFromPage(thumbs()[0]);
+      expect(tip('-low')).toHaveClass('is-visible');
+      expect(tip('-high')).not.toHaveClass('is-visible');
+      mouseOutToPage(thumbs()[0]);
+      expect(tip('-low')).not.toHaveClass('is-visible');
+
+      mouseInFromPage(thumbs()[1]);
+      expect(tip('-high')).toHaveClass('is-visible');
+      expect(tip('-low')).not.toHaveClass('is-visible');
+      mouseOutToPage(thumbs()[1]);
+      expect(tip('-high')).not.toHaveClass('is-visible');
     });
   });
 
@@ -1650,12 +1748,13 @@ describe('Slider', () => {
     });
 
     // A range thumb at the default or small size takes presses on a box at
-    // least 24px square, which the browser insets the thumb by (#2195).
+    // least 24px square, which the browser insets the thumb by (#2195), a
+    // circle thumb's included (#2324).
     it.each([
       [
         'a default range slider by its thumb’s box',
         <Slider key="d" range defaultValue={[25, 75]} tooltip="always" />,
-        'max(24px, var(--bulma-slider-thumb-size))',
+        'max(24px, (var(--bulma-slider-thumb-size) + var(--slider-thumb-outset, 0px)))',
       ],
       [
         'a small range slider by its thumb’s box',
@@ -1666,7 +1765,7 @@ describe('Slider', () => {
           defaultValue={[25, 75]}
           tooltip="always"
         />,
-        'max(24px, var(--bulma-slider-thumb-size-small))',
+        'max(24px, (var(--bulma-slider-thumb-size-small) + var(--slider-thumb-outset, 0px)))',
       ],
       [
         'a medium range slider by its thumb',
@@ -1677,10 +1776,10 @@ describe('Slider', () => {
           defaultValue={[25, 75]}
           tooltip="always"
         />,
-        'var(--bulma-slider-thumb-size-medium)',
+        '(var(--bulma-slider-thumb-size-medium) + var(--slider-thumb-outset, 0px))',
       ],
       [
-        'a circle range slider by its thumb',
+        'a circle range slider by its thumb’s box',
         <Slider
           key="c"
           range
@@ -1688,12 +1787,36 @@ describe('Slider', () => {
           defaultValue={[25, 75]}
           tooltip="always"
         />,
-        '(var(--bulma-slider-thumb-size) * 1.2)',
+        'max(24px, ((var(--bulma-slider-thumb-size) * 1.2) + var(--slider-thumb-outset, 0px)))',
+      ],
+      [
+        'a small circle range slider by its thumb’s box',
+        <Slider
+          key="sc"
+          range
+          isCircle
+          size="small"
+          defaultValue={[25, 75]}
+          tooltip="always"
+        />,
+        'max(24px, ((var(--bulma-slider-thumb-size-small) * 1.2) + var(--slider-thumb-outset, 0px)))',
+      ],
+      [
+        'a medium circle range slider by its thumb',
+        <Slider
+          key="mc"
+          range
+          isCircle
+          size="medium"
+          defaultValue={[25, 75]}
+          tooltip="always"
+        />,
+        '((var(--bulma-slider-thumb-size-medium) * 1.2) + var(--slider-thumb-outset, 0px))',
       ],
       [
         'a single slider by its thumb',
         <Slider key="1" defaultValue={25} tooltip="always" />,
-        'var(--bulma-slider-thumb-size)',
+        '(var(--bulma-slider-thumb-size) + var(--slider-thumb-outset, 0px))',
       ],
     ])('places the bubble of %s', (_name, ui, thumb) => {
       const { container } = render(ui);
@@ -1711,6 +1834,48 @@ describe('Slider', () => {
       expect(output.style.insetInlineStart).toMatch(/^calc\(/);
       expect(output.style.left).toBe('');
     });
+
+    // Firefox draws a thumb's border outside its size, and the stylesheet
+    // tells the slider by how much there (#2346), so each bubble is placed
+    // for a thumb that much wider: a single thumb's 22px and 4px, 26px, and
+    // a range thumb's box, the larger of 24px and that. No bestax stylesheet
+    // is loaded here, so the one appended stands in for it.
+    it.each([
+      [
+        'a single slider',
+        <Slider key="1" value={0} min={0} max={100} showOutput />,
+        ['27px'],
+      ],
+      [
+        'a range slider',
+        <Slider key="r" range value={[0, 100]} showOutput />,
+        ['27px', '-27px'],
+      ],
+    ])(
+      'measures the thumbs of %s with the outset Firefox draws them by',
+      (_name, ui, nudges) => {
+        const firefox = document.createElement('style');
+        firefox.textContent =
+          '.slider, .slider-input { --bulma-slider-thumb-size: 22px; --slider-thumb-outset: 4px; }';
+        document.head.appendChild(firefox);
+        try {
+          withMockedLayout({ left: 0, right: 100, width: 100 }, 80, () => {
+            const { container } = render(ui);
+            const outputs = Array.from(
+              container.querySelectorAll<HTMLElement>('.slider-output')
+            );
+            expect(outputs.map(output => output.style.transform)).toEqual(
+              nudges.map(
+                nudge =>
+                  `translateX(calc(var(--slider-output-shift, -50%) + ${nudge}))`
+              )
+            );
+          });
+        } finally {
+          firefox.remove();
+        }
+      }
+    );
 
     // A range thumb at the default size takes presses on a 24px box, which
     // the browser insets it by, so the bubble is centred 12px in (#2195).

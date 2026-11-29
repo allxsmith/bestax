@@ -24,14 +24,18 @@ const cases = fs
   .map(file => file.replace(/\.input\.tsx$/, ''))
   .sort();
 
-function migrate(source: string, cssMode?: 'bestax' | 'bulma' | 'keep') {
+function migrate(
+  source: string,
+  cssMode?: 'bestax' | 'bulma' | 'keep',
+  options: Record<string, unknown> = {}
+) {
   const todos: TodoEntry[] = [];
   const { output } = runTransform(
     transform,
-    'case.tsx',
+    options.bestaxPackages ? '/app/src/case.tsx' : 'case.tsx',
     source,
     { add: entry => todos.push(entry) },
-    cssMode ? { cssMode } : {}
+    cssMode ? { ...options, cssMode } : options
   );
   return { output: output ?? '', todos, rules: todos.map(t => t.rule) };
 }
@@ -147,6 +151,29 @@ describe('bloomer imports', () => {
     expect(output).toContain('export { SubTitle as Sub };');
     expect(output).toContain('export { SubTitle as Subtitle };');
     expect(output).toContain("import { CardHeader } from 'bloomer'");
+  });
+
+  it('leaves a specifier of `export … from` alone (#2365)', () => {
+    // It names `./other`'s export: `export { Subtitle } from './other'`
+    // became `export { SubTitle as Subtitle } from './other'`.
+    const { output, rules } = migrate(
+      "import { Subtitle, PageEllipsis, Input } from 'bloomer';\nimport * as B from 'bloomer';\nexport { Subtitle, PageEllipsis } from './other';\nexport * as Input from './more';\nexport { B } from './more';\nexport const A = () => <Subtitle><PageEllipsis /><Input /><B.Box /></Subtitle>;\n"
+    );
+    expect(rules).toEqual([]);
+    expect(output).toContain(
+      "export { Subtitle, PageEllipsis } from './other';"
+    );
+    expect(output).toContain("export * as Input from './more';");
+    expect(output).toContain("export { B } from './more';");
+    expect(output).not.toContain("'bloomer'");
+  });
+
+  it('reports a namespace re-exported here once', () => {
+    // The public name in `export { B }` was read as a second use of `B`.
+    const { rules } = migrate(
+      "import * as B from 'bloomer';\nexport { B };\nexport const A = () => <B.Box />;\n"
+    );
+    expect(rules).toEqual(['value-reference']);
   });
 
   it('never rewrites a member name that merely matches an import', () => {
@@ -358,6 +385,23 @@ describe('bloomer value references', () => {
     expect(output).toContain('import { Button as BulmaButton }');
     expect(output).toContain('<BulmaButton />');
     expect(output).toContain("import { Tile as Button } from 'bloomer'");
+  });
+
+  it('rewrites a namespace member once beside the same name imported (#2370)', () => {
+    // The old member's `PageEllipsis` then read as the named import, and was
+    // written into the new chain again: `Pagination.Pagination.Ellipsis`.
+    // Run where the project gets bestax-bulma 5.78.4, so the ellipsis converts
+    // rather than being held for its release (#2351).
+    const { output, rules } = migrate(
+      "import * as B from 'bloomer';\nimport { PageEllipsis, CardHeaderTitle } from 'bloomer';\nexport const Gap = [PageEllipsis, CardHeaderTitle];\nexport const viaNamespace = [B.PageEllipsis, B.CardHeaderTitle];\nexport const keyed = B.PageEllipsis['bind'];\n",
+      undefined,
+      { bestaxPackages: [{ dir: '/app', written: true }], deps: true }
+    );
+    expect(rules).toEqual([]);
+    expect(output).toContain(
+      'export const viaNamespace = [Pagination.Ellipsis, Card.Header.Title];\n' +
+        "export const keyed = Pagination.Ellipsis['bind'];"
+    );
   });
 });
 
