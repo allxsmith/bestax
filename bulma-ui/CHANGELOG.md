@@ -1,3 +1,23 @@
+## [5.81.4](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.81.3...@allxsmith/bestax-bulma@5.81.4) (2026-11-29)
+
+
+### Bug Fixes
+
+* **bestax-migrate:** keep rbx's Pagination.Ellipsis with a className below bestax-bulma 5.78.4 ([fae2c79](https://github.com/allxsmith/bestax/commit/fae2c796d74eb0eaa646d7497611783e72b0402b)), closes [#2181](https://github.com/allxsmith/bestax/issues/2181) [#2302](https://github.com/allxsmith/bestax/issues/2302)
+* **bestax-migrate:** leave a destructuring the rbx and RBC sources keep as written ([083cd7a](https://github.com/allxsmith/bestax/commit/083cd7a6cc4cbff629bbaabfc8256a57865f4379)), closes [#2350](https://github.com/allxsmith/bestax/issues/2350) [#2363](https://github.com/allxsmith/bestax/issues/2363)
+* **bestax-migrate:** say a kept library import stays for the file's other TODOs ([adc12f4](https://github.com/allxsmith/bestax/commit/adc12f44d97f3abcb9d8b4deeccaae52d09b8cde)), closes [#2349](https://github.com/allxsmith/bestax/issues/2349)
+* **bulma-ui:** draw a range or vertical Slider's track at its size's thickness ([89c136a](https://github.com/allxsmith/bestax/commit/89c136afc88e8ee96595d179ea0026e095c3de10)), closes [#2291](https://github.com/allxsmith/bestax/issues/2291)
+* **bulma-ui:** draw a sized circle Slider thumb at its size in every engine ([79cda8b](https://github.com/allxsmith/bestax/commit/79cda8bcacd1327111370010b5de359286e85274)), closes [#2195](https://github.com/allxsmith/bestax/issues/2195) [#2324](https://github.com/allxsmith/bestax/issues/2324)
+* **bulma-ui:** drop a disabled or loading link Button's middle click ([670f583](https://github.com/allxsmith/bestax/commit/670f583f81799e4da80a81c39cdffc1b72df2bd1)), closes [#2287](https://github.com/allxsmith/bestax/issues/2287)
+* **bulma-ui:** drop a disabled Pagination part's middle click ([7a3d9e6](https://github.com/allxsmith/bestax/commit/7a3d9e607f9be0ac6d1b3eb60c1c2a0d9ad3b610)), closes [#2347](https://github.com/allxsmith/bestax/issues/2347)
+* **bulma-ui:** keep a mouse drag that starts on a Carousel arrow from clicking it ([ed523db](https://github.com/allxsmith/bestax/commit/ed523db286ebad9b71b383421822ec354ff95e0e)), closes [#2323](https://github.com/allxsmith/bestax/issues/2323)
+* **bulma-ui:** pause a Toast or notification under a pointer from outside its shadow root ([51dd90b](https://github.com/allxsmith/bestax/commit/51dd90bde3aa8ecbf536ac4f50618d9f05feab8b)), closes [#2316](https://github.com/allxsmith/bestax/issues/2316)
+
+
+### Features
+
+* **bestax-migrate:** report a bestax-bulma older than the release the migrated code is written for ([884aaf5](https://github.com/allxsmith/bestax/commit/884aaf5fd37cee4ee785996385d8edc49b9e7588)), closes [#1240](https://github.com/allxsmith/bestax/issues/1240) [#2314](https://github.com/allxsmith/bestax/issues/2314)
+
 ## [5.81.3](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.81.2...@allxsmith/bestax-bulma@5.81.3) (2026-11-28)
 
 
