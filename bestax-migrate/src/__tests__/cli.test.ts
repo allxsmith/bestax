@@ -13,6 +13,7 @@ import {
 import { SOURCES } from '../sources/registry.js';
 import type { MigrateRunStats } from '../telemetry.js';
 import type { DepsOptions, MigrationSource } from '../types.js';
+import { BESTAX_FLOOR } from '../sources/_shared/deps-common.js';
 
 let tempDirs: string[] = [];
 
@@ -239,7 +240,7 @@ describe('the source-still-imported warning', () => {
     const dir = projectWith(file, content);
     const { logs } = await runCli(['rbx', path.join(dir, 'src'), '--dry']);
     expect(logs.join('\n')).toMatch(
-      /still import it for components with no bestax/
+      /still import it, and installing would leave those imports unresolved/
     );
   });
 
@@ -250,7 +251,7 @@ describe('the source-still-imported warning', () => {
     const dir = projectWith('App.tsx', "import 'rbx';\nexport const A = 1;\n");
     const { logs } = await runCli(['rbx', path.join(dir, 'src'), '--dry']);
     expect(logs.join('\n')).toMatch(
-      /still import it for components with no bestax/
+      /still import it, and installing would leave those imports unresolved/
     );
   });
 
@@ -270,7 +271,7 @@ describe('the source-still-imported warning', () => {
     );
     const { logs } = await runCli(['rbx', path.join(dir, 'src'), '--dry']);
     expect(logs.join('\n')).toMatch(
-      /still import it for components with no bestax/
+      /still import it, and installing would leave those imports unresolved/
     );
   });
 
@@ -280,7 +281,53 @@ describe('the source-still-imported warning', () => {
       "import { X } from 'rbx-other';\nexport const A = 1;\n"
     );
     const { logs } = await runCli(['rbx', path.join(dir, 'src'), '--dry']);
-    expect(logs.join('\n')).not.toMatch(/still import it for components/);
+    expect(logs.join('\n')).not.toMatch(/still import it/);
+  });
+});
+
+describe("rbx's Pagination.Ellipsis with a className (#2302)", () => {
+  const pages =
+    "import { Pagination } from 'rbx';\n" +
+    'export const A = () => (\n' +
+    '  <Pagination><Pagination.List><Pagination.Ellipsis className="is-hidden-mobile" /></Pagination.List></Pagination>\n' +
+    ');\n';
+  function app(dependencies: Record<string, string>): string {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bestax-migrate-rbx-'));
+    tempDirs.push(dir);
+    fs.mkdirSync(path.join(dir, 'src'));
+    fs.writeFileSync(path.join(dir, 'src/Pages.tsx'), pages);
+    fs.writeFileSync(
+      path.join(dir, 'package.json'),
+      `${JSON.stringify({ name: 'a', dependencies }, null, 2)}\n`
+    );
+    return dir;
+  }
+  const read = (dir: string, file: string) =>
+    fs.readFileSync(path.join(dir, file), 'utf8');
+
+  it('carries it over where the run adds bestax-bulma, whose range starts at 5.78.4', async () => {
+    const dir = app({ rbx: '^2.2.0' });
+    await runCli(['rbx', dir]);
+    expect(read(dir, 'src/Pages.tsx')).toContain(
+      '<Pagination.Ellipsis className="is-hidden-mobile" />'
+    );
+    expect(read(dir, 'src/Pages.tsx')).not.toContain("from 'rbx'");
+  });
+
+  it("keeps it rbx's, naming the release, where the project may get an older one", async () => {
+    for (const [dependencies, args] of [
+      [{ rbx: '^2.2.0', '@allxsmith/bestax-bulma': '^5.0.0' }, []],
+      [{ rbx: '^2.2.0' }, ['--no-deps']],
+    ] as const) {
+      const dir = app(dependencies);
+      await runCli(['rbx', dir, ...args]);
+      const output = read(dir, 'src/Pages.tsx');
+      expect(output).toContain("import { Pagination } from 'rbx';");
+      expect(output).toContain(
+        '<Pagination.Ellipsis className="is-hidden-mobile" />'
+      );
+      expect(output).toContain('^5.78.4');
+    }
   });
 });
 
@@ -388,7 +435,7 @@ describe('the bulma-classes source', () => {
       next: '^14.0.0',
       bulma: '^1.0.2',
       react: '^18.2.0',
-      '@allxsmith/bestax-bulma': '^5.78.4',
+      '@allxsmith/bestax-bulma': `^${BESTAX_FLOOR}`,
     });
   });
 
@@ -404,7 +451,7 @@ describe('the bulma-classes source', () => {
       fs.readFileSync(path.join(dir, 'src/Pages.tsx'), 'utf8');
     const converted = '<Pagination.Ellipsis className="has-text-grey" />';
 
-    it('converts where the run adds bestax-bulma, whose range starts at 5.78.4', async () => {
+    it('converts where the run adds bestax-bulma, whose range starts at 5.78.4 or later', async () => {
       const dir = app({ dependencies: { react: '^19.0.0' } });
       await runCli(['bulma-classes', dir]);
       expect(read(dir)).toContain(converted);
@@ -474,7 +521,7 @@ describe('the bulma-classes source', () => {
       expect(pkg.dependencies).toEqual({
         bulma: '^0.9.4',
         react: '^18.2.0',
-        '@allxsmith/bestax-bulma': '^5.78.4',
+        '@allxsmith/bestax-bulma': `^${BESTAX_FLOOR}`,
       });
       expect(pkg.devDependencies).toEqual({ 'node-sass': '^9.0.0' });
       expect(logs.join('\n')).toContain('left bulma ^0.9.4');
@@ -921,7 +968,9 @@ describe('CLI', () => {
       fs.readFileSync(path.join(dir, 'package.json'), 'utf8')
     );
     expect(pkg.dependencies['react-bulma-components']).toBeUndefined();
-    expect(pkg.dependencies['@allxsmith/bestax-bulma']).toBe('^5.78.4');
+    expect(pkg.dependencies['@allxsmith/bestax-bulma']).toBe(
+      `^${BESTAX_FLOOR}`
+    );
     expect(pkg.dependencies.bulma).toBe('^1.0.4');
     expect(pkg.devDependencies['node-sass']).toBeUndefined();
     expect(pkg.devDependencies.sass).toBe('^1.79.0');
