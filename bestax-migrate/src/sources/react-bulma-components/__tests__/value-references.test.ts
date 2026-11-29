@@ -421,15 +421,16 @@ describe('a destructuring with a use the later passes leave (#2366)', () => {
     `kept for the uses of ${names} that stay as written; migrate them first`;
 
   it('keeps one an unknown member reads through', () => {
-    // Pruning it left `<Footer.Bogus />` reading a name nothing declared.
-    for (const use of [
-      'export const A = () => <Footer.Bogus />;',
-      'export const X = Footer.Bogus;',
-      'type P = Footer.Props;',
-      'export const K = { [Footer]: 1 };',
-      'export enum E { A = Footer }',
-      'const { [Footer]: { a } } = Card;',
-    ]) {
+    // Pruning it left `<Footer.Bogus />` reading a name nothing declared. A
+    // use the value-reference pass leaves without a word gets a TODO here.
+    for (const [use, quietly] of [
+      ['export const A = () => <Footer.Bogus />;', false],
+      ['export const X = Footer.Bogus;', false],
+      ['type P = Footer.Props;', true],
+      ['export const K = { [Footer]: 1 };', true],
+      ['export enum E { A = Footer }', true],
+      ['const { [Footer]: { a } } = Card;', true],
+    ] as const) {
       const { output, todos } = migrated([
         "import { Card } from 'react-bulma-components';",
         'const { Footer } = Card;',
@@ -437,12 +438,19 @@ describe('a destructuring with a use the later passes leave (#2366)', () => {
         'export const B = () => <Card><Footer /></Card>;',
       ]);
       expect(output).toContain('const { Footer } = Card;');
-      expect(output).toContain(use);
+      expect(output.replace(/\s+/g, ' ')).toContain(use);
       expect(output).toContain(
         "import { Card } from 'react-bulma-components';"
       );
       expect(output).toContain('<BulmaCard><BulmaCard.Footer /></BulmaCard>');
       expect(todos.map(t => t.message)).toContain(stays('`Footer`'));
+      expect(
+        todos.some(
+          t =>
+            t.message ===
+            '`Footer` is read here as written; migrate this use by hand'
+        )
+      ).toBe(quietly);
     }
   });
 

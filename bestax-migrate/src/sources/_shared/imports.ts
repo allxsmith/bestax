@@ -307,7 +307,8 @@ export function convertsAsValue(
 /**
  * What the reference passes do with the identifier at `ref`, a use of a name
  * that destructures the library path `target`: `true` when they leave it as
- * written, `false` when they convert it, and undefined when it reads no
+ * written with a TODO, `'quietly'` when they leave it with none, `false`
+ * when they convert it, and undefined when it reads no
  * binding (a member, key, label or private name, a JSX attribute or closing
  * tag, a name a type or class expression declares) or is an export specifier,
  * which the destructuring pass decides about itself.
@@ -316,7 +317,7 @@ function leavesUse(
   ref: ASTPath<any>,
   target: string[],
   resolveMapping: (parts: string[]) => ComponentMapping | undefined
-): boolean | undefined {
+): boolean | 'quietly' | undefined {
   const node = ref.node;
   const parts = [...target];
   if (node.type === 'JSXIdentifier') {
@@ -345,15 +346,15 @@ function leavesUse(
     case 'MetaProperty':
     case 'PrivateName':
       return undefined;
-    // The value-reference pass leaves these as written.
+    // The value-reference pass leaves these as written, and says nothing.
     case 'TSQualifiedName':
-      return parent.left === node ? true : undefined;
+      return parent.left === node ? 'quietly' : undefined;
     case 'TSEnumMember':
-      return parent.id === node ? undefined : true;
+      return parent.id === node ? undefined : 'quietly';
     case 'ObjectProperty':
     case 'Property':
       if (parent.key === node && !parent.shorthand) {
-        return parent.computed ? true : undefined;
+        return parent.computed ? 'quietly' : undefined;
       }
       break;
     case 'MemberExpression':
@@ -453,16 +454,21 @@ export function makeDestructuringPlan(
     const left: string[] = [];
     for (const prop of path.node.id.properties) {
       const name: string = prop.value.name;
-      const uses: ASTPath<any>[] = refs.get(name) ?? [];
-      if (
-        uses.some(
-          ref =>
-            (ref as any).scope?.lookup(name)?.path?.node === owner &&
-            leavesUse(ref, [...base, nameOf(prop.key)], resolveMapping)
-        )
-      ) {
-        left.push(`\`${name}\``);
+      let leaves = false;
+      for (const ref of refs.get(name) ?? []) {
+        if ((ref as any).scope?.lookup(name)?.path?.node !== owner) continue;
+        const use = leavesUse(ref, [...base, nameOf(prop.key)], resolveMapping);
+        if (use === 'quietly') {
+          addTodo(
+            ctx,
+            ref,
+            'value-reference',
+            `\`${name}\` is read here as written; migrate this use by hand`
+          );
+        }
+        leaves ||= Boolean(use);
       }
+      if (leaves) left.push(`\`${name}\``);
     }
     return left;
   };
