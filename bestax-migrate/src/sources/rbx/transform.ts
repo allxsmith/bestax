@@ -74,6 +74,7 @@ import {
   makeReferenceHold,
 } from '../_shared/bestax-floor.js';
 import {
+  bindingOwner,
   collectBoundNames,
   convertsAsElement,
   convertsAsValue,
@@ -273,8 +274,7 @@ export default function transform(
         prop.key?.type === 'Identifier' &&
         prop.value?.type === 'Identifier'
       ) {
-        const owner = (path.scope as unknown as { path?: { node?: unknown } })
-          ?.path?.node;
+        const owner = bindingOwner(path, prop.value.name);
         const target = [...basePath, prop.key.name];
         registerAlias(owner, prop.value.name, target);
         aliases.set(prop.value.name, target);

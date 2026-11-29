@@ -486,6 +486,25 @@ describe('a destructuring with a use the later passes leave (#2366)', () => {
     );
   });
 
+  it('reads a declaration in a catch body by the scope that binds it', () => {
+    // The clause is a scope of its own, and the declaration binds in the
+    // function around it, so its uses were checked against the wrong one.
+    const { output, todos } = migrated([
+      "import { Card } from 'react-bulma-components';",
+      'export function f() {',
+      '  try { return null; } catch (e) {',
+      '    const { Footer } = Card;',
+      '    return <Footer.Bogus><Footer.Item /></Footer.Bogus>;',
+      '  }',
+      '}',
+    ]);
+    expect(output).toContain('const { Footer } = Card;');
+    expect(output).toContain(
+      '<Footer.Bogus><BulmaCard.FooterItem /></Footer.Bogus>'
+    );
+    expect(todos.map(t => t.message)).toContain(stays('`Footer`'));
+  });
+
   it('still prunes one whose every use converts', () => {
     const { output, todos } = migrated([
       "import { Card } from 'react-bulma-components';",

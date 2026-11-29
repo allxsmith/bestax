@@ -194,6 +194,16 @@ export interface AliasRegistry {
   anyAlias(name: string): boolean;
 }
 
+/**
+ * The node owning the scope that binds `name` where `path` declares it. A
+ * declaration in a `catch` body binds in the function around it, not in the
+ * clause, which is a scope of its own.
+ */
+export function bindingOwner(path: ASTPath<any>, name: string): unknown {
+  const scope = (path as any).scope;
+  return (scope?.lookup(name) ?? scope)?.path?.node;
+}
+
 export function makeAliasRegistry(): AliasRegistry {
   const aliasesByOwner = new Map<unknown, Map<string, string[]>>();
   const ownersFor = (name: string): unknown[] => {
@@ -517,10 +527,10 @@ export function makeDestructuringPlan(
     // By binding, at scope level: the table has no blocks, so a use keeps
     // every declaration of its name in that scope. One kept too many costs
     // a TODO; pruning the one it reads leaves it reading nothing.
-    const owner = (path as any).scope?.path?.node;
     const left: string[] = [];
     for (const prop of path.node.id.properties) {
       const name: string = prop.value.name;
+      const owner = bindingOwner(path, name);
       let leaves = false;
       for (const ref of refs.get(name) ?? []) {
         if ((ref as any).scope?.lookup(name)?.path?.node !== owner) continue;
