@@ -43,8 +43,10 @@ version bump) and the intro of the first State of React edition: candid, plain, 
   mistakes (the candor above is the credibility play). _Pathos_: name the pain a change
   removes and the small joy it adds; let the humor and era nods carry feeling, and never
   manufacture drama. _Logos_: back every claim with a reason, a number, a table, or runnable
-  code (a live demo is an argument the reader can poke). Before publishing, check the draft
-  lands each of them: all logos reads like a changelog, and all pathos reads like marketing.
+  code (a live demo is an argument the reader can poke). A number counted over a window
+  ("commits on N of the last 30 days") uses exactly that window, or gives way to a claim that
+  holds however the window is drawn. Before publishing, check the draft lands each of them: all
+  logos reads like a changelog, and all pathos reads like marketing.
 - **Structure the middle.** Hyphen bullets for detail dumps, numbered lists only for ordered
   procedures, bold on the load-bearing word, section headings even in medium-length posts.
 - **MLA conventions.** MLA title case for the post title and headings (first word, last word,

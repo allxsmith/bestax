@@ -1,11 +1,16 @@
 import type { MockInstance } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, act } from '@testing-library/react';
-import { createPortal } from 'react-dom';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Carousel, CarouselItem } from '../Carousel';
 import { ConfigProvider } from '../../helpers/Config';
 import { compileSheet } from '../../__tests__/compile-scss';
+import {
+  ShadowPreview,
+  mouseInFromPage,
+  mouseOutToPage,
+  previewRoot,
+} from '../../__tests__/shadowPreview';
 
 // Mock timers for auto-play testing
 vi.useFakeTimers();
@@ -484,44 +489,9 @@ describe('Carousel', () => {
     // and skipped the mouseover, whose related target, the page, React
     // rendered.
     describe('in a shadow root the page portals into', () => {
-      const Page = ({ children }: { children: React.ReactNode }) => {
-        const [root, setRoot] = React.useState<ShadowRoot | null>(null);
-        return (
-          <>
-            <p>Page text</p>
-            <div
-              ref={el => {
-                if (el && !el.shadowRoot) {
-                  setRoot(el.attachShadow({ mode: 'open' }));
-                }
-              }}
-            >
-              {root && createPortal(children, root)}
-            </div>
-          </>
-        );
-      };
-      const page = () => screen.getByText('Page text');
-      const host = () => page().nextElementSibling!;
-      const slide = () => host().shadowRoot!.querySelector('.carousel-item')!;
-      /**
-       * The mouse events a browser sends as the pointer moves from `from`
-       * onto `to`: a mouseout on `from` naming `outRelated`, and a mouseover
-       * on `to` naming `overRelated`. Each names the other end as the browser
-       * shows it from that event's side of the shadow boundary, where the
-       * host stands for anything inside the shadow root.
-       */
-      const move = (
-        from: Element,
-        to: Element,
-        { outRelated = to, overRelated = from } = {}
-      ) => {
-        fireEvent.mouseOut(from, { relatedTarget: outRelated });
-        fireEvent.mouseOver(to, { relatedTarget: overRelated });
-      };
-      /** From the page onto `slide()`, and back. */
-      const enter = () => move(page(), slide(), { outRelated: host() });
-      const leave = () => move(slide(), page(), { overRelated: host() });
+      const slide = () => previewRoot().querySelector('.carousel-item')!;
+      const enter = () => mouseInFromPage(slide());
+      const leave = () => mouseOutToPage(slide());
       const tick = (ms: number) =>
         act(() => {
           vi.advanceTimersByTime(ms);
@@ -530,9 +500,9 @@ describe('Carousel', () => {
       it('pauses while the pointer that came from the page is over it, and goes on once it leaves', () => {
         const onChange = vi.fn();
         render(
-          <Page>
+          <ShadowPreview>
             <TestCarousel autoplay interval={1000} onChange={onChange} />
-          </Page>
+          </ShadowPreview>
         );
         enter();
         tick(3000);
@@ -546,9 +516,9 @@ describe('Carousel', () => {
       it('runs a mouseover handler the caller gives it too', () => {
         const onMouseOver = vi.fn();
         render(
-          <Page>
+          <ShadowPreview>
             <TestCarousel autoplay onMouseOver={onMouseOver} />
-          </Page>
+          </ShadowPreview>
         );
         enter();
         expect(onMouseOver).toHaveBeenCalledTimes(1);
@@ -1034,6 +1004,73 @@ describe('Carousel', () => {
       fireEvent.mouseUp(carouselContainer);
 
       expect(onChange).not.toHaveBeenCalled();
+    });
+
+    // The arrows move with the drag, so its release lands on the one it
+    // started on and clicks it, which stepped again (#2323).
+    describe('that starts on an arrow', () => {
+      /** A drag on `el`, 80px toward the start, and its release's click. */
+      const dragOn = (el: Element) => {
+        fireEvent.mouseDown(el, { clientX: 200 });
+        fireEvent.mouseMove(el, { clientX: 120 });
+        fireEvent.mouseUp(el);
+        fireEvent.click(el);
+      };
+
+      it('steps once, for the swipe', () => {
+        const onChange = vi.fn();
+        render(<TestCarousel onChange={onChange} />);
+
+        dragOn(screen.getByLabelText('Next slide'));
+
+        expect(onChange.mock.calls).toEqual([[1]]);
+      });
+
+      it('leaves the arrows and the arrow keys working after it', () => {
+        const onChange = vi.fn();
+        render(<TestCarousel onChange={onChange} />);
+        const next = screen.getByLabelText('Next slide');
+
+        dragOn(next);
+        expect(onChange.mock.calls).toEqual([[1]]);
+        act(() => {
+          vi.advanceTimersByTime(0);
+        });
+        fireEvent.click(next);
+        next.focus();
+        fireEvent.keyDown(document, { key: 'ArrowLeft' });
+
+        expect(onChange.mock.calls).toEqual([[1], [2], [1]]);
+      });
+
+      it("doesn't follow a link in a slide that a drag starts on", () => {
+        const onChange = vi.fn();
+        const onFollow = vi.fn((e: React.MouseEvent) => e.preventDefault());
+        render(
+          <Carousel onChange={onChange}>
+            <CarouselItem>
+              <a href="#one" onClick={onFollow}>
+                One
+              </a>
+            </CarouselItem>
+            <CarouselItem>Two</CarouselItem>
+          </Carousel>
+        );
+
+        dragOn(screen.getAllByRole('link', { name: 'One' })[0]);
+
+        expect(onChange.mock.calls).toEqual([[1]]);
+        expect(onFollow).not.toHaveBeenCalled();
+      });
+
+      it('clicks the arrow when hasDrag is false', () => {
+        const onChange = vi.fn();
+        render(<TestCarousel hasDrag={false} onChange={onChange} />);
+
+        dragOn(screen.getByLabelText('Next slide'));
+
+        expect(onChange.mock.calls).toEqual([[1]]);
+      });
     });
   });
 
