@@ -46,6 +46,7 @@ import { rewriteStylesheetImports } from '../_shared/css-imports.js';
 import {
   collectBoundNames,
   convertsAsElement,
+  convertsAsValue,
   flatReExportTarget,
   makeAliasRegistry,
   makeDestructuringPlan,
@@ -620,12 +621,7 @@ export default function transform(
       }
       const memberMapping = resolveMapping(memberPath);
       const dotted = memberPath.join('.');
-      if (
-        memberMapping &&
-        memberMapping.status !== 'todo' &&
-        memberMapping.target &&
-        !memberMapping.special
-      ) {
+      if (convertsAsValue(memberMapping)) {
         if (memberMapping.target === dotted) {
           if (isNamespace) {
             // `RBC.Card.Header` → `Card.Header`: the namespace prefix has to
@@ -717,12 +713,7 @@ export default function transform(
       const shorthandMapping = aliasPath
         ? resolveMapping(aliasPath)
         : MAPPING[imported];
-      if (
-        shorthandMapping &&
-        shorthandMapping.status !== 'todo' &&
-        shorthandMapping.target &&
-        !shorthandMapping.special
-      ) {
+      if (convertsAsValue(shorthandMapping)) {
         const [root, ...rest] = shorthandMapping.target.split('.');
         const local = ctx.reserve(root);
         let value: any = j.identifier(local);
@@ -759,12 +750,7 @@ export default function transform(
       return;
     }
     const mapping = aliasPath ? resolveMapping(aliasPath) : MAPPING[imported];
-    if (
-      mapping &&
-      mapping.status !== 'todo' &&
-      mapping.target &&
-      !mapping.special
-    ) {
+    if (convertsAsValue(mapping)) {
       const [root, ...rest] = mapping.target.split('.');
       const local = ctx.reserve(root);
       if (rest.length > 0) {

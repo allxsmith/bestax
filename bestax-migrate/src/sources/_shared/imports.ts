@@ -298,7 +298,7 @@ export function convertsAsElement(
  */
 export function convertsAsValue(
   mapping: ComponentMapping | undefined
-): boolean {
+): mapping is ComponentMapping & { target: string } {
   return Boolean(
     mapping && mapping.status !== 'todo' && mapping.target && !mapping.special
   );

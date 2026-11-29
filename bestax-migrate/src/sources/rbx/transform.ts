@@ -68,6 +68,7 @@ import {
 import {
   collectBoundNames,
   convertsAsElement,
+  convertsAsValue,
   flatReExportTarget,
   makeAliasRegistry,
   makeDestructuringPlan,
@@ -894,12 +895,7 @@ export default function transform(
       }
       const memberMapping = resolveMapping(memberPath);
       const dotted = memberPath.join('.');
-      if (
-        memberMapping &&
-        memberMapping.status !== 'todo' &&
-        memberMapping.target &&
-        !memberMapping.special
-      ) {
+      if (convertsAsValue(memberMapping)) {
         if (holdReference(outer, memberMapping.target, imported, !!aliasPath)) {
           return;
         }
@@ -993,12 +989,7 @@ export default function transform(
       const shorthandMapping = aliasPath
         ? resolveMapping(aliasPath)
         : MAPPING[imported];
-      if (
-        shorthandMapping &&
-        shorthandMapping.status !== 'todo' &&
-        shorthandMapping.target &&
-        !shorthandMapping.special
-      ) {
+      if (convertsAsValue(shorthandMapping)) {
         if (
           holdReference(path, shorthandMapping.target, imported, !!aliasPath)
         ) {
@@ -1042,12 +1033,7 @@ export default function transform(
       return;
     }
     const mapping = aliasPath ? resolveMapping(aliasPath) : MAPPING[imported];
-    if (
-      mapping &&
-      mapping.status !== 'todo' &&
-      mapping.target &&
-      !mapping.special
-    ) {
+    if (convertsAsValue(mapping)) {
       if (holdReference(path, mapping.target, imported, !!aliasPath)) return;
       const [root, ...rest] = mapping.target.split('.');
       const local = ctx.reserve(root);
