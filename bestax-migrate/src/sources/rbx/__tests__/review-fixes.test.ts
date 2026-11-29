@@ -221,8 +221,8 @@ describe('a broken default import is kept, not stranded', () => {
     expect(output).toContain('import RBX from "rbx"');
     expect(output).toContain('from "@allxsmith/bestax-bulma"');
     expect(todos.some(t => t.rule === 'imports')).toBe(true);
-    // …and no empty "  have no bestax-bulma equivalent" comment.
-    expect(output).not.toMatch(/\):\s+have no bestax-bulma/);
+    // …and no note listing no names.
+    expect(output).not.toMatch(/\):\s+(is|are) still imported/);
   });
 });
 
@@ -500,7 +500,9 @@ describe('removing the source package while imports remain', () => {
     );
     expect(
       todos.some(t =>
-        /still import it for components with no bestax/.test(t.message)
+        /still import it, and installing would leave those imports unresolved/.test(
+          t.message
+        )
       )
     ).toBe(true);
   });
@@ -1398,6 +1400,44 @@ describe('labelled Divider', () => {
       `import { Divider } from 'rbx';\nexport const a = <Divider/>;\n`
     );
     expect(todos.some(t => t.rule === 'component:Divider')).toBe(false);
+  });
+});
+
+describe('a member chain rebuilt beside a name it ends in (#2370)', () => {
+  it('writes each chain once', () => {
+    // The old chain's last name then read as the named import or alias by
+    // that name, and was rewritten into the new chain: `Tabs.Tabs.Item`.
+    const { output, todos } = migrate(
+      [
+        "import * as R from 'rbx';",
+        "import { Tab, Card, Dropdown } from 'rbx';",
+        'const { Item } = Dropdown;',
+        'const { Footer } = Card;',
+        'export const named = [Tab, <Item />];',
+        'export const chains = [R.Tab, Card.Footer.Item, Footer.Item];',
+        "export const keyed = [R.Tab[Tab], R.Tab['displayName'], Footer.Item[0]];",
+      ].join('\n')
+    );
+    expect(output).toContain(
+      'export const chains = [Tabs.Item, Card.FooterItem, Card.FooterItem];\n' +
+        "export const keyed = [Tabs.Item[Tabs.Item], Tabs.Item['displayName'], Card.FooterItem[0]];"
+    );
+    expect(todos).toEqual([]);
+  });
+
+  it('imports nothing for the old chain after a flat swap', () => {
+    // `Tag.Group` becomes `Tags`, and its stale `Group` read as the alias,
+    // which imported bestax's `Buttons` for nothing.
+    const { output } = migrate(
+      [
+        "import { Tag, Button } from 'rbx';",
+        'const { Group } = Button;',
+        'export const x = Tag.Group;',
+      ].join('\n')
+    );
+    expect(output).toContain(
+      'import { Tags } from "@allxsmith/bestax-bulma";\nexport const x = Tags;'
+    );
   });
 });
 

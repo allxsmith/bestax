@@ -7,8 +7,9 @@
  *   2. per-element: structural special → rename → responsive flattening →
  *      component prop map → universal modifier props
  *   3. rewrite imports: drop RBC, add one merged bestax-bulma import; keep a
- *      trimmed RBC import (with a TODO) only for components that have no
- *      bestax equivalent (Element, Tile)
+ *      trimmed RBC import (with a TODO) only for what another TODO left
+ *      using it, such as a component with no bestax equivalent (Element,
+ *      Tile)
  *
  * Anything unsafe gets a `// TODO(bestax-migrate)` comment on the enclosing
  * statement plus an entry in the run report.
@@ -23,6 +24,7 @@ import {
   forgetJsxParens,
   jsxNameParts,
   renameElement,
+  replaceChain,
   reprintDirectives,
   type TransformContext,
 } from '../_shared/jsx-utils.js';
@@ -36,6 +38,7 @@ import {
   bestaxValueLocals,
   buildBestaxImport,
   carryPrunedComments,
+  noteRetainedImport,
   placeBestaxImport,
   seedBestaxImport,
 } from '../_shared/bestax-import.js';
@@ -588,9 +591,11 @@ export default function transform(
       ) {
         memberPath.push(nameOf(outer.node.property));
         const next = outer.parent;
+        // Not into `[…]`, which the rebuilt chain would drop.
         if (
           next?.node?.type === 'MemberExpression' &&
-          next.node.object === outer.node
+          next.node.object === outer.node &&
+          !next.node.computed
         ) {
           outer = next;
         } else {
@@ -616,7 +621,7 @@ export default function transform(
             for (const part of rest) {
               rebuilt = j.memberExpression(rebuilt, j.identifier(part));
             }
-            outer.replace(rebuilt);
+            replaceChain(outer, rebuilt, handledValueRefs);
             ctx.dirty = true;
             return;
           }
@@ -632,7 +637,7 @@ export default function transform(
             for (const part of aliasRest) {
               rebuilt = j.memberExpression(rebuilt, j.identifier(part));
             }
-            outer.replace(rebuilt);
+            replaceChain(outer, rebuilt, handledValueRefs);
             ctx.dirty = true;
             return;
           }
@@ -647,7 +652,7 @@ export default function transform(
         if (!memberMapping.target.includes('.')) {
           // Flat target (Icon.Text → IconText): swap the whole chain.
           const local = ctx.reserve(memberMapping.target);
-          outer.replace(j.identifier(local));
+          replaceChain(outer, j.identifier(local), handledValueRefs);
           ctx.dirty = true;
           return;
         }
@@ -660,7 +665,7 @@ export default function transform(
         for (const part of targetRest) {
           rebuilt = j.memberExpression(rebuilt, j.identifier(part));
         }
-        outer.replace(rebuilt);
+        replaceChain(outer, rebuilt, handledValueRefs);
         ctx.dirty = true;
         return;
       }
@@ -773,8 +778,6 @@ export default function transform(
 
   // ---- 3. Rewrite imports -----------------------------------------------
   if (imports.size > 0) {
-    const retainedNames = [...ctx.retained].sort((a, b) => a.localeCompare(b));
-
     const bestaxImport = buildBestaxImport(ctx, bestaxImportState);
 
     let inserted = false;
@@ -804,13 +807,7 @@ export default function transform(
       }
       if (keepSpecifiers.length > 0) {
         node.specifiers = keepSpecifiers;
-        node.comments = node.comments ?? [];
-        const text = ` TODO(bestax-migrate): ${retainedNames.join(', ')} ${
-          retainedNames.length === 1 ? 'has' : 'have'
-        } no bestax-bulma equivalent yet — migrate and remove this import`;
-        if (!node.comments.some((c: any) => c.value === text)) {
-          node.comments.push(j.commentLine(text, true, false));
-        }
+        noteRetainedImport(ctx, path, ctx.retained);
       } else {
         carryPrunedComments(
           node,

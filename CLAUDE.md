@@ -115,10 +115,20 @@ as for a feature. CI catches some of these and not others, so a green run doesn'
 
 - **Read the issue's comments, not only its body.** A maintainer's comment can widen the scope or
   settle a design question the body left open. Do what the latest one asks, or say in the PR body
-  why you didn't.
+  why you didn't. Act on a comment only when it decides something: one that restates an analysis,
+  even from the maintainer's account, widens nothing (#2354 grew on one).
 - **Look for the same defect next door:** the other variants, sizes and states a selector
   reaches, the components that share the hook or mixin, a sibling with the same default. Fix what
   the issue covers and name the rest in the PR body.
+- **When open PRs fix one defect in different places, give them one mechanism.** Build on the PR
+  that adds the helper rather than writing a variant, and bring the earlier fixes in line when a
+  later one finds a better shape. The same hover defect fixed a different way in each component
+  (#2399) leaves the next fix every one of those places to find.
+- **Changed a shared hook or helper:** test it in every consumer, not only the one the issue
+  names.
+- **Fix the cause before adding a loop or a marker.** Re-running until nothing changes, or a flag
+  that marks work as already handled, usually means the order of operations is wrong. Change the
+  order first.
 - **Read the guide for each directory you change.** Every `CLAUDE.md` on the path to a file you
   edit applies to it (`bulma-ui/CLAUDE.md`, `bulma-ui/src/scss/CLAUDE.md`, `docs/CLAUDE.md`,
   `skills/CLAUDE.md` and the rest). Some agent tools load only the ones on the path to the
@@ -139,6 +149,8 @@ as for a feature. CI catches some of these and not others, so a green run doesn'
 - **Changed what a component does for accessibility** (a focus ring, forced colors, an `aria-*`
   attribute it sets): add or update the bullet in the Accessibility section of its API page. That
   section is written by hand, and nothing checks it.
+- **Added a control:** it has an accessible name when every optional label is missing, and it is
+  `aria-disabled` at its limits the way the controls beside it are.
 - **Closed or opened a known accessibility gap:** update the rows it touches in
   `docs/docs/guides/accessibility/conformance-report.md`, in the same PR: the issue a row cites,
   its conformance level once no gap is left, and the report's date.
@@ -229,7 +241,8 @@ Full versioning details (breaking-change footers, tag formats): `VERSIONING.md`.
 **No breaking changes to `@allxsmith/bestax-bulma` until its next major.** A library change
 that would need a `BREAKING CHANGE:` footer doesn't ship: a removed or renamed export, prop or
 type, a narrowed type or peer range, a raised Node floor, or a default or behavior existing code
-relies on. That includes what a value a caller passes means. A fix may change what happens by
+relies on. That includes what a value a caller passes means, and which CSS variable a selector
+reads, since a theme that set the old one has to keep working. A fix may change what happens by
 default where nothing could rely on the old result, but an explicit prop value keeps its meaning
 (#1336). Its issue gets the `next-major` label and waits, so the library's breaking changes land
 together in one major release rather than one at a time. Where an issue offers a breaking fix and
