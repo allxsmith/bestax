@@ -117,7 +117,10 @@ describe.each([
   it.each([
     ['a single thumb', input],
     ['a single thumb right to left', `${input}:dir(rtl)`],
-    ['a vertical slider', `${p('slider')}${p('is-vertical')} ${input}`],
+    [
+      'a vertical slider',
+      `${p('slider')}${p('is-vertical')}:not(${p('is-range')}) ${input}`,
+    ],
     ['the range track', rangeTrack],
     ['the range track right to left', `${rangeTrack}:dir(rtl)`],
   ])('paints %s from the two variables', (_what, selector) => {
@@ -357,6 +360,55 @@ describe.each([
       );
     }
   );
+});
+
+// Firefox draws a thumb's border outside its size, where Chromium and Safari
+// draw it inside, so a value bubble placed by the thumb's size sat off a
+// Firefox thumb, toward the middle of the track (#2346). The stylesheet tells
+// the slider how much wider Firefox draws it, and only there. jsdom applies no
+// `@supports` rule, so this reads the rule off the compiled sheet, with no
+// prefix and under one.
+describe.each([
+  ['no prefix', ''],
+  ['a class prefix', 'bestax-'],
+])('Slider thumb outset, with %s', (_label, prefix) => {
+  const compiled = sass.compileString(
+    `@use 'bulma/sass/utilities/initial-variables' with ($class-prefix: '${prefix}');
+     @use 'form/slider';`,
+    {
+      loadPaths: [SCSS, NODE_MODULES],
+      quietDeps: true,
+      logger: sass.Logger.silent,
+    }
+  ).css;
+
+  it('is the 4px of the border Firefox draws outside its thumb, set where the thumb is Firefox’s', () => {
+    const sheet = document.createElement('style');
+    sheet.textContent = compiled;
+    document.head.appendChild(sheet);
+    const found: string[][] = [];
+    const walk = (list: CSSRuleList, within: string) => {
+      for (const rule of Array.from(list)) {
+        if (rule instanceof CSSStyleRule) {
+          const outset = rule.style.getPropertyValue('--slider-thumb-outset');
+          if (outset) found.push([within, rule.selectorText, outset.trim()]);
+        } else if ('cssRules' in rule) {
+          walk(
+            (rule as CSSGroupingRule).cssRules,
+            rule.cssText.split('{')[0].trim()
+          );
+        }
+      }
+    };
+    try {
+      walk((sheet.sheet as CSSStyleSheet).cssRules, '');
+    } finally {
+      sheet.remove();
+    }
+    expect(found).toEqual([
+      ['@supports selector(::-moz-range-thumb)', `.${prefix}slider`, '4px'],
+    ]);
+  });
 });
 
 // A size gives the input its track's height, a horizontal track's thickness,
@@ -928,6 +980,102 @@ describe.each([
       }
     }
   );
+});
+
+// A range slider paints its track and fill on `.slider-track` and shows only
+// its inputs' thumbs. A vertical input's gradient weighed as much as the
+// range rule that clears it and came later, so a vertical range slider's
+// inputs painted the track over the fill and the low thumb (#2325). jsdom
+// drops a gradient that reads a variable, so each gradient is swapped for a
+// color it keeps, and its cascade picks which one an input takes.
+describe.each([
+  ['no prefix', ''],
+  ['a class prefix', 'bestax-'],
+])('A Slider input’s background, with %s', (_label, prefix) => {
+  const GRADIENT = 'rgb(1, 2, 3)';
+  const CLEAR = 'rgba(0, 0, 0, 0)';
+  let sheet: HTMLStyleElement;
+  beforeAll(() => {
+    sheet = document.createElement('style');
+    sheet.textContent = sass
+      .compileString(
+        `@use 'bulma/sass/utilities/initial-variables' with ($class-prefix: '${prefix}');
+         @use 'form/slider';`,
+        {
+          loadPaths: [SCSS, NODE_MODULES],
+          quietDeps: true,
+          logger: sass.Logger.silent,
+        }
+      )
+      .css.replace(/linear-gradient\((?:[^()]|\([^()]*\))*\)/g, GRADIENT);
+    document.head.appendChild(sheet);
+  });
+  afterAll(() => sheet.remove());
+
+  it.each([
+    [
+      'a vertical range slider',
+      <Slider key="vr" range orientation="vertical" />,
+      CLEAR,
+    ],
+    [
+      'a rounded, disabled vertical range slider',
+      <Slider key="vd" range orientation="vertical" isRounded disabled />,
+      CLEAR,
+    ],
+    [
+      'a vertical range slider on a right-to-left page',
+      <div key="vrtl" dir="rtl">
+        <Slider range orientation="vertical" />
+      </div>,
+      CLEAR,
+    ],
+    ['a range slider', <Slider key="r" range />, CLEAR],
+    [
+      'a vertical slider',
+      <Slider key="v" aria-label="Level" orientation="vertical" />,
+      GRADIENT,
+    ],
+    ['a slider', <Slider key="1" aria-label="Level" />, GRADIENT],
+  ])('paints the inputs of %s: %s', (_name, ui, background) => {
+    const { container } = render(
+      <ConfigProvider classPrefix={prefix}>{ui}</ConfigProvider>
+    );
+    const inputs = Array.from(
+      container.querySelectorAll(`.${prefix}slider-input`)
+    );
+    expect(inputs.length).toBeGreaterThan(0);
+    for (const input of inputs) {
+      expect(getComputedStyle(input).backgroundColor).toBe(background);
+    }
+  });
+
+  // Once they no longer paint the track, a vertical range slider's inputs
+  // stand 24px wide, as a horizontal one's stand 24px tall, the box its thumbs
+  // press on, which is what axe measures of them.
+  it.each([
+    [
+      'a vertical range slider',
+      <Slider key="vr" range orientation="vertical" />,
+      'max(24px, var(--slider-size-track-height, var(--bulma-slider-track-height)))',
+    ],
+    [
+      'a vertical slider',
+      <Slider key="v" aria-label="Level" orientation="vertical" />,
+      'var(--slider-size-track-height, var(--bulma-slider-track-height))',
+    ],
+  ])('stands the inputs of %s as wide as: %s', (_name, ui, width) => {
+    const { container } = render(
+      <ConfigProvider classPrefix={prefix}>{ui}</ConfigProvider>
+    );
+    const inputs = Array.from(
+      container.querySelectorAll(`.${prefix}slider-input`)
+    );
+    expect(inputs.length).toBeGreaterThan(0);
+    for (const input of inputs) {
+      expect(getComputedStyle(input).width.replace(/\s+/g, ' ')).toBe(width);
+    }
+  });
 });
 
 // A range slider's inputs take no presses, so its thumbs are its only targets,
