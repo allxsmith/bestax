@@ -146,6 +146,8 @@ export function helperClassHint(
       return `has-text-${v ?? '<color>'}`;
     case 'backgroundColor':
       return `has-background-${v ?? '<color>'}`;
+    case 'colorVariant':
+      return `is-${v ?? '<variant>'}`;
     case 'textSize':
       return `is-size-${v ?? '<size>'}`;
     case 'textAlign': {

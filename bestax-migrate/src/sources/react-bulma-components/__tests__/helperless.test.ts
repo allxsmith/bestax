@@ -25,12 +25,12 @@ describe('react-bulma-components helpers on a part that takes no helper props (#
   it('writes each literal helper as its Bulma class', () => {
     const { output, rules } = migrate(
       panel(
-        '<Panel.Header textAlign="center" pull="right" m={2} display="flex" textColor="primary" srOnly={false} mt={0}>x</Panel.Header>'
+        '<Panel.Header textAlign="center" pull="right" m={2} display="flex" textColor="primary" colorVariant="light" srOnly={false} mt={0}>x</Panel.Header>'
       )
     );
     expect(rules).toEqual([]);
     expect(output).toContain(
-      'className="has-text-centered is-pulled-right m-2 is-flex has-text-primary">x</Panel.Heading>'
+      'className="has-text-centered is-pulled-right m-2 is-flex has-text-primary is-light">x</Panel.Heading>'
     );
   });
 
@@ -80,9 +80,9 @@ describe('react-bulma-components helpers on a part that takes no helper props (#
   });
 
   it('knows a class for every universal helper but the ones other passes handle', () => {
-    // `renderAs` and `domRef` aren't helpers, `colorVariant` has a pass of
-    // its own, and RBC passed `hidden` to the DOM as HTML's own attribute.
-    const elsewhere = new Set(['renderAs', 'domRef', 'colorVariant', 'hidden']);
+    // `renderAs` and `domRef` aren't helpers,
+    // and RBC passed `hidden` to the DOM as HTML's own attribute.
+    const elsewhere = new Set(['renderAs', 'domRef', 'hidden']);
     for (const name of Object.keys(UNIVERSAL_PROPS)) {
       expect({ name, known: helperClassHint(name, 'x') !== null }).toEqual({
         name,
