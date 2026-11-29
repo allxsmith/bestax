@@ -24,14 +24,18 @@ const cases = fs
   .map(file => file.replace(/\.input\.tsx$/, ''))
   .sort();
 
-function migrate(source: string, cssMode?: 'bestax' | 'bulma' | 'keep') {
+function migrate(
+  source: string,
+  cssMode?: 'bestax' | 'bulma' | 'keep',
+  options: Record<string, unknown> = {}
+) {
   const todos: TodoEntry[] = [];
   const { output } = runTransform(
     transform,
-    'case.tsx',
+    options.bestaxPackages ? '/app/src/case.tsx' : 'case.tsx',
     source,
     { add: entry => todos.push(entry) },
-    cssMode ? { cssMode } : {}
+    cssMode ? { ...options, cssMode } : options
   );
   return { output: output ?? '', todos, rules: todos.map(t => t.rule) };
 }
@@ -363,8 +367,12 @@ describe('bloomer value references', () => {
   it('rewrites a namespace member once beside the same name imported (#2370)', () => {
     // The old member's `PageEllipsis` then read as the named import, and was
     // written into the new chain again: `Pagination.Pagination.Ellipsis`.
+    // Run where the project gets bestax-bulma 5.78.4, so the ellipsis converts
+    // rather than being held for its release (#2351).
     const { output, rules } = migrate(
-      "import * as B from 'bloomer';\nimport { PageEllipsis, CardHeaderTitle } from 'bloomer';\nexport const Gap = [PageEllipsis, CardHeaderTitle];\nexport const viaNamespace = [B.PageEllipsis, B.CardHeaderTitle];\nexport const keyed = B.PageEllipsis['bind'];\n"
+      "import * as B from 'bloomer';\nimport { PageEllipsis, CardHeaderTitle } from 'bloomer';\nexport const Gap = [PageEllipsis, CardHeaderTitle];\nexport const viaNamespace = [B.PageEllipsis, B.CardHeaderTitle];\nexport const keyed = B.PageEllipsis['bind'];\n",
+      undefined,
+      { bestaxPackages: [{ dir: '/app', written: true }], deps: true }
     );
     expect(rules).toEqual([]);
     expect(output).toContain(
