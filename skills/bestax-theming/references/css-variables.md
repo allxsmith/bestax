@@ -341,7 +341,7 @@ header taller than Bulma's navbar sets it there. `AppFrame.Nav width` writes
 `--bulma-app-frame-border-color`, `--bulma-app-frame-border-width`,
 `--bulma-app-frame-button-background`, `--bulma-app-frame-button-border-color`,
 `--bulma-app-frame-button-border-width`, `--bulma-app-frame-button-color`,
-`--bulma-app-frame-button-gap`, `--bulma-app-frame-button-hover-color`,
+`--bulma-app-frame-button-disabled-opacity`, `--bulma-app-frame-button-gap`, `--bulma-app-frame-button-hover-color`,
 `--bulma-app-frame-button-icon-size`, `--bulma-app-frame-button-radius`,
 `--bulma-app-frame-button-size`, `--bulma-app-frame-drawer-shadow`, `--bulma-app-frame-handle-size`,
 `--bulma-app-frame-handle-size-coarse`, `--bulma-app-frame-header-background`,
@@ -1177,7 +1177,7 @@ more for WCAG 2.5.8. The `button` variables draw the buttons `stepButtons` puts 
 
 `--bulma-splitter-button-background`, `--bulma-splitter-button-border-color`,
 `--bulma-splitter-button-border-width`, `--bulma-splitter-button-color`,
-`--bulma-splitter-button-gap`, `--bulma-splitter-button-hover-color`,
+`--bulma-splitter-button-disabled-opacity`, `--bulma-splitter-button-gap`, `--bulma-splitter-button-hover-color`,
 `--bulma-splitter-button-icon-size`, `--bulma-splitter-button-radius`,
 `--bulma-splitter-button-size`, `--bulma-splitter-grip-color`, `--bulma-splitter-grip-length`, `--bulma-splitter-grip-radius`,
 `--bulma-splitter-grip-size`, `--bulma-splitter-handle-size`,
