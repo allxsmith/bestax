@@ -41,7 +41,10 @@ is the one with no library behind it, converting raw Bulma classes on plain JSX.
   `replaceWithPlain`/`collapseOntoChild`), `viewports.ts` (Bulma's viewports → bestax's
   prop suffixes), `css-imports.ts` (the stylesheet-import pass), `bestax-import.ts` (seeding,
   building and merging the bestax-bulma import), `deps-common.ts` (the manifest steps after
-  the source package is handled), `manifests.ts` (the package.json files a run touches, and
+  the source package is handled), `bestax-release.ts` (the bestax-bulma release the migrated
+  code is written for, read from this CLI's own manifest the way create-bestax's
+  `libraryRange` reads it, and the copy installed for an app's package, which the manifest
+  step reports when older, #2314), `manifests.ts` (the package.json files a run touches, and
   which of them the manifest step writes), `bestax-floor.ts` (the oldest bestax-bulma release a
   file can count on, from the range its package declares or the one the run adds, for a
   conversion that waits for a release: `Pagination.Ellipsis` keeps its class beside a
@@ -61,6 +64,10 @@ is the one with no library behind it, converting raw Bulma classes on plain JSX.
 - Anything unsafe gets a `// TODO(bestax-migrate): <hint>` comment on the enclosing
   statement + a report entry — never a silent skip, never a best-guess rewrite of dynamic
   values.
+- **A path that can't meet its version floor keeps the source.** Where the project may not get the
+  bestax-bulma release a conversion needs, leave the source element with a TODO naming that
+  release. Converting it and leaving a TODO ships output the run knows renders wrong, which is
+  what the floor is for (#2399).
 - **A TODO message is a claim about bestax; read the component before writing it.** Four
   shipped on #613 were false (Modal "always closes on Escape"; a Field TODO naming `isGrouped`).
   The rbx e2e fails on an undocumented rule (RBC's does not); nothing checks the guidance is true.
