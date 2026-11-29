@@ -65,9 +65,9 @@ export interface ResizeHandleButtons {
   /**
    * Whether a step toward the line's start, or toward its end, can't move
    * it that way, at a limit. That button is then `aria-disabled`, keeps
-   * focus, and does nothing when pressed. Work it out from what the steps
-   * read, which `onFocus` refreshes as a button takes focus or a press, so
-   * it's current by the time one is pressed.
+   * focus, and does nothing when pressed. Work it out from the values the
+   * step itself reads, so it holds when the button is pressed; `onFocus`
+   * can refresh them first, as it's called before a press.
    */
   startDisabled?: boolean;
   endDisabled?: boolean;

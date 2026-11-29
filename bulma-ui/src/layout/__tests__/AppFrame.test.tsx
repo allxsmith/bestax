@@ -2763,6 +2763,18 @@ describe('AppFrame.Nav resizable', () => {
       expect(grow()).not.toHaveAttribute('aria-disabled');
     });
 
+    it('marks both aria-disabled for a step too small to move the width a pixel', () => {
+      mockViewport(DESKTOP);
+      const onWidthChange = vi.fn();
+      render(
+        <ResizeFrame nav={{ stepButtons: true, step: 0.4, onWidthChange }} />
+      );
+      expect(shrink()).toHaveAttribute('aria-disabled', 'true');
+      expect(grow()).toHaveAttribute('aria-disabled', 'true');
+      fireEvent.click(grow());
+      expect(onWidthChange).not.toHaveBeenCalled();
+    });
+
     it('marks the button aria-disabled whose step would move a width past a limit the other way', () => {
       mockViewport(DESKTOP);
       const onWidthChange = vi.fn();

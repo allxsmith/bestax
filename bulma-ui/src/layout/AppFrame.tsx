@@ -875,12 +875,13 @@ export const AppFrameNav = forwardRef<HTMLElement, AppFrameNavProps>(
       if (!shut) resizeTo(next, drag.metrics);
     };
 
-    // Whether the width is at its limit one way, rounded as `resizeTo`
-    // rounds it, so a step that way can't move it.
+    // Whether a step can't move the width its way: the width `resizeTo`
+    // asks for, kept to the limits and rounded, against the one there is.
     const stuck = (by: 1 | -1) =>
-      by < 0
-        ? Math.round(widthPx) <= Math.round(minPx)
-        : Math.round(widthPx) >= Math.round(maxPx);
+      (Math.round(Math.min(Math.max(widthPx + by * step, minPx), maxPx)) -
+        Math.round(widthPx)) *
+        by <=
+      0;
 
     // Keys move the width of an open column; Enter collapses it or brings
     // it back, and a double click resets it and opens it.

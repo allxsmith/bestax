@@ -23,6 +23,7 @@ import { remPxOf } from '../helpers/cssLength';
 import { ResizeHandle } from '../helpers/resizeHandle';
 import {
   defaultSizes,
+  EPS,
   fitSizes,
   limitToPercent,
   PaneBounds,
@@ -655,7 +656,7 @@ const SplitterRoot = forwardRef<HTMLDivElement, SplitterProps>(
       // its button aria-disabled: the move `stepBy` makes, by its sign.
       const open = opened(bounds, h);
       const stuck = (by: 1 | -1) =>
-        (stepped(sizes, h, by, open)[h] - sizes[h]) * by <= 1e-6;
+        (stepped(sizes, h, by, open)[h] - sizes[h]) * by <= EPS;
       return {
         className: buttonsClass,
         groupClass: buttonsGroupClass,
