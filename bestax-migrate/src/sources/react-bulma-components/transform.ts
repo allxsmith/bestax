@@ -42,12 +42,11 @@ import {
 import { rewriteStylesheetImports } from '../_shared/css-imports.js';
 import {
   collectBoundNames,
-  type DestructuringRun,
+  convertsAsElement,
   flatReExportTarget,
   makeAliasRegistry,
   makeDestructuringPlan,
   makeReserve,
-  migrateKeepingStranded,
   nameOf,
   prefersTabs,
   resolvesToBinding,
@@ -64,17 +63,6 @@ export default function transform(
   fileInfo: FileInfo,
   api: API,
   options: TransformOptions = {}
-): string | undefined {
-  return migrateKeepingStranded(options, (runOptions, run) =>
-    migrate(fileInfo, api, runOptions, run)
-  );
-}
-
-function migrate(
-  fileInfo: FileInfo,
-  api: API,
-  options: TransformOptions,
-  run: DestructuringRun
 ): string | undefined {
   const j = api.jscodeshift;
   const root = j(fileInfo.source);
@@ -178,12 +166,7 @@ function migrate(
   // The scope each binding was collected in, so a reference can be checked
   // against the binding it actually resolves to rather than matched by name.
   const programScope: unknown = root.find(j.Program).paths()[0]?.scope;
-  const {
-    register: registerAlias,
-    aliasAt,
-    ownerAt,
-    anyAlias,
-  } = makeAliasRegistry();
+  const { register: registerAlias, aliasAt, anyAlias } = makeAliasRegistry();
 
   /**
    * Locals a re-export names. Pruning the declaration that binds one of them
@@ -197,7 +180,7 @@ function migrate(
   });
 
   // ---- 1b. Resolve `const { Input, Field: F } = Form` destructuring -----
-  const destructurings = makeDestructuringPlan(ctx, root, run);
+  const destructurings = makeDestructuringPlan(ctx, root, resolveMapping);
   root.find(j.VariableDeclarator).forEach(path => {
     const node = path.node;
     if (node.id?.type !== 'ObjectPattern' || node.init?.type !== 'Identifier')
@@ -231,14 +214,7 @@ function migrate(
         // target (`Form.Label` becomes a bare <label>), so it counts as
         // resolved just as a target does. Requiring `target` alone kept every
         // declaration that mentioned one.
-        const targetMapping = resolveMapping(target);
-        if (
-          !targetMapping ||
-          targetMapping.status === 'todo' ||
-          !(targetMapping.target || targetMapping.special)
-        ) {
-          allResolved = false;
-        }
+        if (!convertsAsElement(resolveMapping(target))) allResolved = false;
       } else {
         allResolved = false;
       }
@@ -256,7 +232,7 @@ function migrate(
       .map((prop: any) => `\`${prop.value.name}\``);
 
     if (allResolved && reExports.length === 0) {
-      destructurings.prune(path, basePath[0]);
+      destructurings.prune(path, basePath);
     } else {
       destructurings.keep(
         path,
@@ -446,7 +422,6 @@ function migrate(
       renameElement(j, element, localTarget);
       ctx.dirty = true;
     }
-    destructurings.converts(element.openingElement.name);
 
     // Responsive breakpoint objects (with Columns/Column extensions).
     const kind = mapping.special
@@ -743,7 +718,6 @@ function migrate(
         shorthandMapping.target &&
         !shorthandMapping.special
       ) {
-        destructurings.converts(path.node);
         const [root, ...rest] = shorthandMapping.target.split('.');
         const local = ctx.reserve(root);
         let value: any = j.identifier(local);
@@ -801,7 +775,6 @@ function migrate(
       } else if (local !== name) {
         path.node.name = local;
       }
-      destructurings.converts(path.node);
       ctx.dirty = true;
     } else {
       ctx.retained.add(imported);
@@ -813,8 +786,6 @@ function migrate(
       );
     }
   });
-
-  destructurings.findStranded(ownerAt);
 
   // ---- 3. Rewrite imports -----------------------------------------------
   if (imports.size > 0) {

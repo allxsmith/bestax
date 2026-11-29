@@ -1586,6 +1586,7 @@ describe('a destructuring with a use the later passes leave (#2366)', () => {
       'type P = Footer.Props;',
       'export const K = { [Footer]: 1 };',
       'export enum E { A = Footer }',
+      'const { [Footer]: { a } } = Card;',
     ]) {
       const { output, todos } = migrated([
         "import { Card } from 'rbx';",
@@ -1615,20 +1616,32 @@ describe('a destructuring with a use the later passes leave (#2366)', () => {
     expect(todos.map(t => t.message)).toContain(stays('`Group`'));
   });
 
-  it('keeps one whose elements a handler leaves as written, naming each', () => {
-    // `Dropdown.Trigger`'s and `Dropdown.Menu`'s handlers only ask for them
-    // to be moved by hand, so the elements stay, and bestax's `Dropdown`
-    // takes another local.
+  it('names every name a use left as written reads', () => {
+    const { output, todos } = migrated([
+      "import { Card } from 'rbx';",
+      'const { Footer, Header, Content } = Card;',
+      'export const A = () => <Footer.Bogus><Content /></Footer.Bogus>;',
+      'export const X = Header.Bogus;',
+    ]);
+    expect(output).toContain('const { Footer, Header, Content } = Card;');
+    expect(todos.map(t => t.message)).toContain(stays('`Footer`, `Header`'));
+  });
+
+  it('lets a handler that takes an element over decide for it', () => {
+    // `Dropdown.Trigger`'s handler asks for its content to move into the
+    // bestax `Dropdown`'s `label`, through the alias as from the import, so
+    // the declaration goes as it does beside `<Dropdown.Trigger>`.
     const { output, todos } = migrated([
       "import { Dropdown } from 'rbx';",
-      'const { Trigger, Menu, Item } = Dropdown;',
-      'export const A = () => <Dropdown><Trigger>x</Trigger><Menu><Item>y</Item></Menu></Dropdown>;',
+      'const { Trigger } = Dropdown;',
+      'export const A = () => <Dropdown><Trigger>x</Trigger></Dropdown>;',
     ]);
-    expect(output).toContain('const { Trigger, Menu, Item } = Dropdown;');
-    expect(output).toContain(
-      '<BulmaDropdown><Trigger>x</Trigger><Menu><BulmaDropdown.Item>y</BulmaDropdown.Item></Menu></BulmaDropdown>'
-    );
-    expect(todos.map(t => t.message)).toContain(stays('`Trigger`, `Menu`'));
+    expect(output).not.toContain('= Dropdown');
+    expect(output).not.toContain("'rbx'");
+    expect(todos.map(t => t.rule)).toEqual([
+      'component:Dropdown',
+      'component:Dropdown.Trigger',
+    ]);
   });
 
   it('keeps the declaration one kept that way reads', () => {

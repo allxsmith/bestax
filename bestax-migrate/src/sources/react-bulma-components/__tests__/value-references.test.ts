@@ -386,6 +386,7 @@ describe('a destructuring with a use the later passes leave (#2366)', () => {
       'type P = Footer.Props;',
       'export const K = { [Footer]: 1 };',
       'export enum E { A = Footer }',
+      'const { [Footer]: { a } } = Card;',
     ]) {
       const { output, todos } = migrated([
         "import { Card } from 'react-bulma-components';",
