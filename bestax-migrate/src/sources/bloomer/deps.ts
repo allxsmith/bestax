@@ -1,8 +1,7 @@
 /**
  * package.json migration: swap bloomer for @allxsmith/bestax-bulma, move the
- * app's own Bulma to v1, and replace the dead node-sass with dart-sass. Pure
- * data-in/data-out — the CLI owns file IO, and no package manager is ever
- * invoked (the report tells the user to install).
+ * app's own Bulma to v1, and replace the dead node-sass with dart-sass. No
+ * package manager is ever invoked (the report tells the user to install).
  *
  * bloomer is the react-bulma-components case, not the rbx one: it never
  * depended on Bulma itself (its README says "npm install bulma"), so there is
@@ -42,15 +41,16 @@ export const updateDependencies: DependenciesUpdate = (
     }
   }
 
-  // The transform deliberately RETAINS imports for components with no bestax
-  // equivalent (Tile, the Bulma 0.4 Nav family) so a partially migrated app
-  // still runs. Removing the package from the manifest strands exactly those
-  // imports once the user runs the install the report asks for, so say so
-  // rather than letting them find out at build time.
+  // Files can still import the library after the run: a trimmed import the
+  // transform kept, so a partially migrated app still runs, one it couldn't
+  // rewrite, a file it couldn't parse or doesn't read (`.vue`, `.astro`).
+  // Removing the package from the manifest strands those imports once the
+  // user runs the install the report asks for, so say so rather than letting
+  // them find out at build time.
   if (removedSource && options.sourceStillImported) {
     manifest.report(
       'deps',
-      'bloomer was removed from package.json, but some files still import it for components with no bestax equivalent — resolve those `TODO(bestax-migrate)` imports before installing, or re-add bloomer until you have'
+      'bloomer was removed from package.json, but some files still import it, and installing would leave those imports unresolved: migrate every remaining import of bloomer (the ones the codemod kept are marked `TODO(bestax-migrate)`) before installing, or re-add bloomer until you have'
     );
   }
 
