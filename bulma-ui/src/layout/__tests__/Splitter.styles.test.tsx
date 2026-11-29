@@ -227,6 +227,7 @@ describe('Splitter styles', () => {
         '--bulma-splitter-button-hover-color':
           'var(--bulma-splitter-line-active-color)',
         '--bulma-splitter-button-gap': '0.25rem',
+        '--bulma-splitter-button-disabled-opacity': '0.5',
       });
     });
 
@@ -278,13 +279,25 @@ describe('Splitter styles', () => {
         'inline-size': 'var(--bulma-splitter-button-icon-size)',
         'block-size': 'var(--bulma-splitter-button-icon-size)',
       });
-      expect(find(PLAIN, `${button}:hover`)).toEqual({
+      expect(find(PLAIN, `${button}:hover:not([aria-disabled=true])`)).toEqual({
         'border-color': 'var(--bulma-splitter-button-hover-color)',
         color: 'var(--bulma-splitter-button-hover-color)',
       });
       expect(find(PLAIN, `${button}:focus-visible`)).toMatchObject({
         'outline-offset': '2px',
       });
+    });
+
+    it('fades one whose step can’t move the line, and keeps its colors under the pointer', () => {
+      expect(find(PLAIN, `${button}[aria-disabled=true]`)).toEqual({
+        cursor: 'not-allowed',
+      });
+      // Only the arrow fades: the disc lies over the line, and the ring
+      // stays, since focus does.
+      expect(find(PLAIN, `${button}[aria-disabled=true] svg`)).toEqual({
+        opacity: 'var(--bulma-splitter-button-disabled-opacity)',
+      });
+      expect(() => find(PLAIN, `${button}:hover`)).toThrow();
     });
 
     it('turns an arrow right to left, and a quarter between stacked panes, whichever way the page reads', () => {
@@ -320,11 +333,21 @@ describe('Splitter styles', () => {
       });
     });
 
-    it('takes the highlight under the pointer and a ring in the text color in forced colors', () => {
+    it('takes the highlight under the pointer and a ring in the text color in forced colors, and GrayText at a limit', () => {
       const forced = ['@media (forced-colors: active)'];
-      expect(find(PLAIN, `${button}:hover`, forced)).toEqual({
+      expect(
+        find(PLAIN, `${button}:hover:not([aria-disabled=true])`, forced)
+      ).toEqual({
         'border-color': 'Highlight',
         color: 'Highlight',
+      });
+      expect(find(PLAIN, `${button}[aria-disabled=true]`, forced)).toEqual({
+        'border-color': 'GrayText',
+        color: 'GrayText',
+      });
+      // At full strength, since its opacity would only fade it.
+      expect(find(PLAIN, `${button}[aria-disabled=true] svg`, forced)).toEqual({
+        opacity: '1',
       });
       expect(find(PLAIN, `${button}:focus-visible`, forced)).toEqual({
         'outline-color': 'CanvasText',

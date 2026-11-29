@@ -63,6 +63,15 @@ export interface ResizeHandleButtons {
   start: string;
   end: string;
   /**
+   * Whether a step toward the line's start, or toward its end, can't move
+   * it that way, at a limit. That button is then `aria-disabled`, keeps
+   * focus, and does nothing when pressed. Work it out from what the steps
+   * read, which `onFocus` refreshes as a button takes focus or a press, so
+   * it's current by the time one is pressed.
+   */
+  startDisabled?: boolean;
+  endDisabled?: boolean;
+  /**
    * A button that does what Enter does: its name, which stays as it is
    * pressed, the side the line moves to as it shuts what it resizes, and
    * whether that's shut now, which `aria-expanded` says and which turns its
@@ -165,17 +174,18 @@ function HandleButtons({
     name: string,
     icon: React.ReactNode,
     onClick: (event: React.MouseEvent) => void,
-    expanded?: boolean
+    state: { expanded?: boolean; disabled?: boolean | undefined }
   ) => (
     <button
       type="button"
       className={buttons.buttonClass}
       aria-label={name}
       aria-controls={controls}
-      aria-expanded={expanded}
+      aria-expanded={state.expanded}
+      aria-disabled={state.disabled || undefined}
       onFocus={onFocus}
       onPointerDown={onFocus}
-      onClick={onClick}
+      onClick={state.disabled ? undefined : onClick}
     >
       {icon}
     </button>
@@ -197,16 +207,20 @@ function HandleButtons({
       () => {
         onEnter();
       },
-      !toggle.collapsed
+      { expanded: !toggle.collapsed }
     );
   return (
     <div ref={boxRef} className={buttons.className}>
       <div className={buttons.groupClass}>
         {toggle?.side === 'start' && toggleButton}
-        {button(buttons.start, <ChevronPrevIcon />, step(-1))}
+        {button(buttons.start, <ChevronPrevIcon />, step(-1), {
+          disabled: buttons.startDisabled,
+        })}
       </div>
       <div className={buttons.groupClass}>
-        {button(buttons.end, <ChevronNextIcon />, step(1))}
+        {button(buttons.end, <ChevronNextIcon />, step(1), {
+          disabled: buttons.endDisabled,
+        })}
         {toggle?.side === 'end' && toggleButton}
       </div>
     </div>

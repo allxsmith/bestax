@@ -48,6 +48,8 @@ $splitter-button-hover-color: cv.getVar("splitter-line-active-color") !default;
 // The room between two buttons on the same side of the grip, and between
 // each side and the grip.
 $splitter-button-gap: 0.25rem !default;
+// The arrow of a button whose step can't move the line, at a limit.
+$splitter-button-disabled-opacity: 0.5 !default;
 
 .#{iv.$class-prefix}splitter {
   @include cv.register-vars(
@@ -71,6 +73,7 @@ $splitter-button-gap: 0.25rem !default;
       "splitter-button-radius": #{$splitter-button-radius},
       "splitter-button-hover-color": #{$splitter-button-hover-color},
       "splitter-button-gap": #{$splitter-button-gap},
+      "splitter-button-disabled-opacity": #{$splitter-button-disabled-opacity},
     )
   );
 }

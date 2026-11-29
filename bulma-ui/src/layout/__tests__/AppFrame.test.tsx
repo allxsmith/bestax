@@ -2737,6 +2737,60 @@ describe('AppFrame.Nav resizable', () => {
       expect(burger()).toHaveAttribute('aria-expanded', 'true');
     });
 
+    it('marks each aria-disabled at its end of the width, and only there', () => {
+      mockViewport(DESKTOP);
+      render(
+        <ResizeFrame
+          nav={{ stepButtons: true, minWidth: 200, maxWidth: 300, step: 50 }}
+        />
+      );
+      // From 16rem, 256 pixels.
+      expect(shrink()).not.toHaveAttribute('aria-disabled');
+      expect(grow()).not.toHaveAttribute('aria-disabled');
+      fireEvent.click(grow());
+      expect(handle()).toHaveAttribute('aria-valuenow', '300');
+      expect(grow()).toHaveAttribute('aria-disabled', 'true');
+      expect(shrink()).not.toHaveAttribute('aria-disabled');
+      // A press there leaves the width, and keeps focus.
+      grow().focus();
+      fireEvent.click(grow());
+      expect(handle()).toHaveAttribute('aria-valuenow', '300');
+      expect(grow()).toHaveFocus();
+      fireEvent.click(shrink());
+      fireEvent.click(shrink());
+      expect(handle()).toHaveAttribute('aria-valuenow', '200');
+      expect(shrink()).toHaveAttribute('aria-disabled', 'true');
+      expect(grow()).not.toHaveAttribute('aria-disabled');
+    });
+
+    it('marks the button aria-disabled whose step would move a width past a limit the other way', () => {
+      mockViewport(DESKTOP);
+      const onWidthChange = vi.fn();
+      const { rerender } = render(
+        <ResizeFrame
+          nav={{ stepButtons: true, width: 400, maxWidth: 300, onWidthChange }}
+        />
+      );
+      expect(grow()).toHaveAttribute('aria-disabled', 'true');
+      expect(shrink()).not.toHaveAttribute('aria-disabled');
+      fireEvent.click(grow());
+      expect(onWidthChange).not.toHaveBeenCalled();
+      fireEvent.click(shrink());
+      expect(onWidthChange).toHaveBeenLastCalledWith(300);
+      onWidthChange.mockClear();
+      rerender(
+        <ResizeFrame
+          nav={{ stepButtons: true, width: 150, minWidth: 200, onWidthChange }}
+        />
+      );
+      expect(shrink()).toHaveAttribute('aria-disabled', 'true');
+      expect(grow()).not.toHaveAttribute('aria-disabled');
+      fireEvent.click(shrink());
+      expect(onWidthChange).not.toHaveBeenCalled();
+      fireEvent.click(grow());
+      expect(onWidthChange).toHaveBeenLastCalledWith(200);
+    });
+
     it('takes them away while the column is collapsed, and back as the burger opens it', () => {
       mockViewport(DESKTOP);
       render(<ResizeFrame nav={{ stepButtons: true, rail: true }} />);

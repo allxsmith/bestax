@@ -184,7 +184,10 @@ export interface SplitterProps
    * with `aria-expanded` saying whether it's open. For a pane with no
    * `label`, they use `labels.pane` in its place, as "Shrink pane" and
    * "pane", so each still has a name, though the handle has none, and the
-   * development warning about the missing label says so. They come
+   * development warning about the missing label says so. A step button is
+   * `aria-disabled`, and does nothing, while its step can't move the line
+   * its way: at a pane's limit, and "Shrink" on a collapsed pane, which
+   * "Grow" opens. They come
    * after the handle in the Tab order, and they sit over the line, a little
    * over the panes beside it, so a pane's content needs room at its edge
    * there.
@@ -581,9 +584,15 @@ const SplitterRoot = forwardRef<HTMLDivElement, SplitterProps>(
 
     // ---- Keys ----
     // Keys move within the limits; Enter is what shuts a pane.
+    // A step's move, kept within both panes' limits and never shutting one.
+    const stepped = (
+      current: number[],
+      h: number,
+      by: number,
+      open = opened(bounds, h)
+    ) => resizePair(current, h, current[h] + by * step, open);
     const stepBy = (h: number) => (by: number) => {
-      const current = sizesRef.current;
-      commit(resizePair(current, h, current[h] + by * step, opened(bounds, h)));
+      commit(stepped(sizesRef.current, h, by));
     };
     const toLimit = (h: number, end: boolean) => () => {
       const current = sizesRef.current;
@@ -641,12 +650,20 @@ const SplitterRoot = forwardRef<HTMLDivElement, SplitterProps>(
       const shrink = nameFor('shrink', 'Shrink', pane);
       const grow = nameFor('grow', 'Grow', pane);
       const before = primary === h;
+      // A step that can't move the line its way, at either pane's limit,
+      // or on a shut pane before the handle for one toward the start, leaves
+      // its button aria-disabled: the move `stepBy` makes, by its sign.
+      const open = opened(bounds, h);
+      const stuck = (by: 1 | -1) =>
+        (stepped(sizes, h, by, open)[h] - sizes[h]) * by <= 1e-6;
       return {
         className: buttonsClass,
         groupClass: buttonsGroupClass,
         buttonClass,
         start: before ? shrink : grow,
         end: before ? grow : shrink,
+        startDisabled: stuck(-1),
+        endDisabled: stuck(1),
         // On the handle the pane collapses through, which a middle pane's
         // first handle isn't, named after the pane: its label, as the
         // handle's, or `labels.pane` without one.

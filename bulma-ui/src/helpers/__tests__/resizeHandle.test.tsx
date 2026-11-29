@@ -284,6 +284,39 @@ describe('ResizeHandle buttons', () => {
     }
   );
 
+  it('marks a step button aria-disabled where its step can’t move the line, and a press on it does nothing', () => {
+    const onStep = vi.fn();
+    const { rerender } = render(
+      <Handle
+        onStep={onStep}
+        buttons={{
+          ...buttons,
+          startDisabled: true,
+          toggle: { name: 'Shut', side: 'end', collapsed: false },
+        }}
+      />
+    );
+    const back = screen.getByRole('button', { name: 'Back' });
+    const on = screen.getByRole('button', { name: 'On' });
+    expect(back).toHaveAttribute('aria-disabled', 'true');
+    expect(on).not.toHaveAttribute('aria-disabled');
+    expect(screen.getByRole('button', { name: 'Shut' })).not.toHaveAttribute(
+      'aria-disabled'
+    );
+    // It keeps focus, and a press takes no step.
+    back.focus();
+    fireEvent.click(back);
+    expect(onStep).not.toHaveBeenCalled();
+    expect(back).toHaveFocus();
+    fireEvent.click(on);
+    expect(onStep).toHaveBeenLastCalledWith(1);
+    rerender(
+      <Handle onStep={onStep} buttons={{ ...buttons, endDisabled: true }} />
+    );
+    expect(back).not.toHaveAttribute('aria-disabled');
+    expect(on).toHaveAttribute('aria-disabled', 'true');
+  });
+
   it('reads what the steps measure from as a button takes focus or is pressed', () => {
     const onFocus = vi.fn();
     render(<Handle onFocus={onFocus} buttons={buttons} />);

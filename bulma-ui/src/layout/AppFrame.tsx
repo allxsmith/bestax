@@ -324,7 +324,9 @@ export interface AppFrameNavProps
    * do, by `step`, and ten times as far with Shift. They show while the
    * column is open: the burger collapses it and brings it back. Their names,
    * "Shrink navigation" and "Grow navigation", come from the frame's
-   * `labels`, and they come after the handle in the Tab order.
+   * `labels`, and they come after the handle in the Tab order. Each is
+   * `aria-disabled`, and does nothing, while the width is at its limit that
+   * way.
    * @defaultValue false
    */
   stepButtons?: boolean;
@@ -873,6 +875,13 @@ export const AppFrameNav = forwardRef<HTMLElement, AppFrameNavProps>(
       if (!shut) resizeTo(next, drag.metrics);
     };
 
+    // Whether the width is at its limit one way, rounded as `resizeTo`
+    // rounds it, so a step that way can't move it.
+    const stuck = (by: 1 | -1) =>
+      by < 0
+        ? Math.round(widthPx) <= Math.round(minPx)
+        : Math.round(widthPx) >= Math.round(maxPx);
+
     // Keys move the width of an open column; Enter collapses it or brings
     // it back, and a double click resets it and opens it.
     const keyTo = (next: number) => {
@@ -1028,6 +1037,10 @@ export const AppFrameNav = forwardRef<HTMLElement, AppFrameNavProps>(
                     buttonClass,
                     start: frame.labels.shrinkNav,
                     end: frame.labels.growNav,
+                    // At the width's limit that way, a button is
+                    // aria-disabled, and does nothing.
+                    startDisabled: stuck(-1),
+                    endDisabled: stuck(1),
                   }
                 : undefined
             }

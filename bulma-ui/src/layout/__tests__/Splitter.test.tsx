@@ -853,6 +853,96 @@ describe('Splitter', () => {
       expect(value(handle).now).toBe(7);
     });
 
+    it('marks an arrow aria-disabled where its step can’t move the line, and only there', () => {
+      const disabled = () =>
+        screen
+          .getAllByRole('button')
+          .filter(b => b.getAttribute('aria-disabled') === 'true')
+          .map(b => b.getAttribute('aria-label'));
+      render(
+        <Splitter stepButtons step={5}>
+          <Splitter.Pane
+            label="Files"
+            defaultSize={30}
+            minSize={20}
+            maxSize={40}
+          >
+            Files
+          </Splitter.Pane>
+          <Splitter.Pane label="Editor">Editor</Splitter.Pane>
+        </Splitter>
+      );
+      expect(disabled()).toEqual([]);
+      fireEvent.click(button('Shrink Files'));
+      fireEvent.click(button('Shrink Files'));
+      expect(value(handles()[0]).now).toBe(20);
+      expect(disabled()).toEqual(['Shrink Files']);
+      // A press there leaves the line where it is, and keeps focus.
+      button('Shrink Files').focus();
+      fireEvent.click(button('Shrink Files'));
+      expect(value(handles()[0]).now).toBe(20);
+      expect(button('Shrink Files')).toHaveFocus();
+      fireEvent.click(button('Grow Files'));
+      expect(disabled()).toEqual([]);
+      fireEvent.click(button('Grow Files'), { shiftKey: true });
+      expect(value(handles()[0]).now).toBe(40);
+      expect(disabled()).toEqual(['Grow Files']);
+    });
+
+    it('marks an arrow aria-disabled at the other pane’s limit, by the way it moves, and Shrink on a collapsed pane', () => {
+      const disabled = () =>
+        screen
+          .getAllByRole('button')
+          .filter(b => b.getAttribute('aria-disabled') === 'true')
+          .map(b => b.getAttribute('aria-label'));
+      const { unmount } = render(
+        <Splitter stepButtons>
+          <Splitter.Pane label="Files" defaultSize={30}>
+            Files
+          </Splitter.Pane>
+          <Splitter.Pane label="Editor" minSize={70}>
+            Editor
+          </Splitter.Pane>
+        </Splitter>
+      );
+      expect(disabled()).toEqual(['Grow Files']);
+      unmount();
+      // Sizes outside a pane's limits: a step there moves the line back
+      // inside them, so the button that would move it the other way is
+      // the one disabled.
+      const { unmount: unmountOutside } = render(
+        <Splitter stepButtons sizes={[10, 90]}>
+          <Splitter.Pane label="Files" minSize={20}>
+            Files
+          </Splitter.Pane>
+          <Splitter.Pane label="Editor">Editor</Splitter.Pane>
+        </Splitter>
+      );
+      expect(disabled()).toEqual(['Shrink Files']);
+      unmountOutside();
+      render(
+        <Splitter stepButtons>
+          <Splitter.Pane label="Canvas">Canvas</Splitter.Pane>
+          <Splitter.Pane label="Inspector" minSize={20} collapsible>
+            Inspector
+          </Splitter.Pane>
+        </Splitter>
+      );
+      fireEvent.click(button('Inspector'));
+      expect(button('Inspector')).toHaveAttribute('aria-expanded', 'false');
+      // Shut, it can't shrink, and a press on Shrink leaves it shut; Grow
+      // opens it.
+      expect(disabled()).toEqual(['Shrink Inspector']);
+      fireEvent.click(button('Shrink Inspector'));
+      expect(button('Inspector')).toHaveAttribute('aria-expanded', 'false');
+      fireEvent.click(button('Grow Inspector'));
+      expect(button('Inspector')).toHaveAttribute('aria-expanded', 'true');
+      // It opens at its minimum, which it can't shrink past either.
+      expect(disabled()).toEqual(['Shrink Inspector']);
+      fireEvent.click(button('Grow Inspector'));
+      expect(disabled()).toEqual([]);
+    });
+
     it('steps the same way right to left, where the arrows turn instead', () => {
       rightToLeft();
       render(<TwoPanes stepButtons />);

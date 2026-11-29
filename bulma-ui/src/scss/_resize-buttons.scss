@@ -55,9 +55,20 @@
       transform: scaleX(-1);
     }
 
-    &:hover {
+    &:hover:not([aria-disabled='true']) {
       border-color: cv.getVar('#{$name}-button-hover-color');
       color: cv.getVar('#{$name}-button-hover-color');
+    }
+
+    // One whose step can't move the line, at a limit, fades its arrow and
+    // keeps its colors under the pointer. The disc stays solid, since it
+    // lies over the line, and so does the focus ring, since it keeps focus.
+    &[aria-disabled='true'] {
+      cursor: not-allowed;
+
+      svg {
+        opacity: cv.getVar('#{$name}-button-disabled-opacity');
+      }
     }
 
     &:focus {
@@ -71,11 +82,22 @@
 
   // A button keeps its border and its arrow in the system's button colors,
   // and takes the highlight under the pointer, as the handle's line does.
+  // GrayText marks a disabled one, its arrow at full strength, since its
+  // opacity would only fade that.
   @media (forced-colors: active) {
     .#{iv.$class-prefix}#{$name}-button {
-      &:hover {
+      &:hover:not([aria-disabled='true']) {
         border-color: Highlight;
         color: Highlight;
+      }
+
+      &[aria-disabled='true'] {
+        border-color: GrayText;
+        color: GrayText;
+
+        svg {
+          opacity: 1;
+        }
       }
 
       &:focus-visible {

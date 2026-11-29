@@ -64,6 +64,8 @@ $app-frame-button-border-width: 1px !default;
 $app-frame-button-border-color: cv.getVar('border') !default;
 $app-frame-button-radius: cv.getVar('radius-rounded') !default;
 $app-frame-button-gap: 0.25rem !default;
+// The arrow of a button at the width's limit.
+$app-frame-button-disabled-opacity: 0.5 !default;
 $app-frame-button-hover-color: hsl(
   #{cv.getVar('primary-h')},
   #{cv.getVar('primary-s')},
@@ -113,6 +115,7 @@ $-drawer-gap: 3rem;
       'app-frame-button-radius': #{$app-frame-button-radius},
       'app-frame-button-gap': #{$app-frame-button-gap},
       'app-frame-button-hover-color': #{$app-frame-button-hover-color},
+      'app-frame-button-disabled-opacity': #{$app-frame-button-disabled-opacity},
     )
   );
 }
