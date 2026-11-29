@@ -1,3 +1,13 @@
+## [5.81.6](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.81.5...@allxsmith/bestax-bulma@5.81.6) (2026-11-29)
+
+
+### Bug Fixes
+
+* **bestax-migrate:** keep an exported destructuring's export, and leave `export … from` alone ([caab98d](https://github.com/allxsmith/bestax/commit/caab98db993145dc3d6df22ce87514c44adbe003)), closes [#2365](https://github.com/allxsmith/bestax/issues/2365)
+* **bestax-migrate:** write rbx helpers as classes on parts that take no helper props ([34f875b](https://github.com/allxsmith/bestax/commit/34f875b23abb7488bd8c4cf96af79f186885854e)), closes [#2348](https://github.com/allxsmith/bestax/issues/2348)
+* **bulma-ui:** keep a Slider's value bubble on its thumb in Firefox ([bb460f2](https://github.com/allxsmith/bestax/commit/bb460f292e0791c500419f66c4a7166ac209867d)), closes [#2346](https://github.com/allxsmith/bestax/issues/2346)
+* **bulma-ui:** show a vertical range Slider's fill and whole low thumb ([7ea0e32](https://github.com/allxsmith/bestax/commit/7ea0e3265d6d54c42dddf26d7b53ae38aa86f94f)), closes [#2325](https://github.com/allxsmith/bestax/issues/2325)
+
 ## [5.81.5](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.81.4...@allxsmith/bestax-bulma@5.81.5) (2026-11-29)
 
 
