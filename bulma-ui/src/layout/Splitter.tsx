@@ -23,6 +23,7 @@ import { remPxOf } from '../helpers/cssLength';
 import { ResizeHandle } from '../helpers/resizeHandle';
 import {
   defaultSizes,
+  EPS,
   fitSizes,
   limitToPercent,
   PaneBounds,
@@ -35,6 +36,34 @@ import {
 
 /** The way the panes run: side by side, or one above the other. */
 export type SplitterOrientation = 'horizontal' | 'vertical';
+
+/**
+ * The names a Splitter gives the buttons `stepButtons` shows. Each function
+ * gets the `label` of the pane the handle speaks for, or `labels.pane` for a
+ * pane with none, and is English unless you give your own; a function that
+ * returns an empty string keeps the English. The collapse button is named by
+ * the pane's `label`, or `labels.pane`, alone.
+ */
+export interface SplitterLabels {
+  /**
+   * The name of the button that makes the pane smaller.
+   * @defaultValue (pane) => 'Shrink ' + pane
+   */
+  shrink?: (pane: string) => string;
+  /**
+   * The name of the button that makes the pane larger.
+   * @defaultValue (pane) => 'Grow ' + pane
+   */
+  grow?: (pane: string) => string;
+  /**
+   * What the buttons call a pane that has no `label`, in its place, so none
+   * of them is nameless. `shrink` and `grow` get it too, so translate it
+   * along with them. Its handle has no name then, since a handle is named
+   * only by its pane's `label`, so give each pane one where you can.
+   * @defaultValue 'pane'
+   */
+  pane?: string;
+}
 
 /**
  * Props for Splitter.Pane, one of the panes. The helper props, the other
@@ -145,6 +174,29 @@ export interface SplitterProps
    * as far.
    */
   step?: number | undefined;
+  /**
+   * Shows buttons on each handle, so a pointer that can't drag can resize
+   * the panes with a click or a tap: one each side of the grip that moves
+   * the handle as an arrow key does, by `step`, and ten times as far with
+   * Shift, and on the handle a `collapsible` pane collapses through, one
+   * that collapses it and brings it back, as Enter does. The step buttons are
+   * named after the pane, as "Shrink Files" and "Grow Files", which `labels`
+   * can change, and the collapse button is named for the pane, as "Files",
+   * with `aria-expanded` saying whether it's open. For a pane with no
+   * `label`, they use `labels.pane` in its place, as "Shrink pane" and
+   * "pane", so each still has a name, though the handle has none, and the
+   * development warning about the missing label says so. A step button is
+   * `aria-disabled`, and does nothing, while its step can't move the line
+   * its way: at a pane's limit, and "Shrink" on a collapsed pane, which
+   * "Grow" opens. They come
+   * after the handle in the Tab order, and they sit over the line, a little
+   * over the panes beside it, so a pane's content needs room at its edge
+   * there.
+   * @defaultValue false
+   */
+  stepButtons?: boolean;
+  /** The names of the buttons `stepButtons` shows, and what they call a pane with no `label`. Each one left out keeps its English default. */
+  labels?: SplitterLabels;
   /** Text color helper. */
   textColor?: (typeof validColors)[number] | 'inherit' | 'current';
   /** Background color helper. */
@@ -253,8 +305,10 @@ const handleFor = (pane: number, bounds: PaneBounds[]) =>
  * it speaks for. Sizes are percentages, so the server renders the layout
  * the browser does, and `minSize` and `maxSize` also take `px` and `rem`. A
  * `collapsible` pane shuts when dragged below half its minimum, and Enter on
- * its handle shuts it and brings it back. It doesn't store sizes itself:
- * keep them with `sizes` and `onSizesChange`.
+ * its handle shuts it and brings it back. `stepButtons` puts buttons on the
+ * handles that move them, and shut a collapsible pane, with a click, for a
+ * pointer that can't drag. It doesn't store sizes itself: keep them with
+ * `sizes` and `onSizesChange`.
  *
  * @function
  * @param {SplitterProps} props - Props for the Splitter component.
@@ -279,6 +333,8 @@ const SplitterRoot = forwardRef<HTMLDivElement, SplitterProps>(
       sizes: sizesProp,
       onSizesChange,
       step = 1,
+      stepButtons = false,
+      labels,
       children,
       ...props
     },
@@ -295,6 +351,9 @@ const SplitterRoot = forwardRef<HTMLDivElement, SplitterProps>(
     });
     const handleClass = usePrefixedClassNames('splitter-handle');
     const activeClass = usePrefixedClassNames('is-active');
+    const buttonsClass = usePrefixedClassNames('splitter-buttons');
+    const buttonsGroupClass = usePrefixedClassNames('splitter-buttons-group');
+    const buttonClass = usePrefixedClassNames('splitter-button');
 
     const panes = flattenChildren(children).filter(isPane);
     const baseId = useId();
@@ -526,9 +585,15 @@ const SplitterRoot = forwardRef<HTMLDivElement, SplitterProps>(
 
     // ---- Keys ----
     // Keys move within the limits; Enter is what shuts a pane.
+    // A step's move, kept within both panes' limits and never shutting one.
+    const stepped = (
+      current: number[],
+      h: number,
+      by: number,
+      open = opened(bounds, h)
+    ) => resizePair(current, h, current[h] + by * step, open);
     const stepBy = (h: number) => (by: number) => {
-      const current = sizesRef.current;
-      commit(resizePair(current, h, current[h] + by * step, opened(bounds, h)));
+      commit(stepped(sizesRef.current, h, by));
     };
     const toLimit = (h: number, end: boolean) => () => {
       const current = sizesRef.current;
@@ -551,20 +616,68 @@ const SplitterRoot = forwardRef<HTMLDivElement, SplitterProps>(
       return true;
     };
 
-    // A handle names its pane, so a pane without a label leaves it nameless.
+    // A handle names its pane, so a pane without a label leaves it nameless,
+    // and its buttons named with `labels.pane`.
     const unnamed = panes
       .slice(0, -1)
       .some((_, h) => !panes[primaryOf(h, bounds)].props.label);
     useEffect(() => {
-      if (unnamed) {
+      if (!unnamed) return;
+      const message =
+        '[bestax-bulma] <Splitter> has a handle whose pane has no label. ' +
+        'Give each Splitter.Pane a label, so a screen reader can say which ' +
+        'pane a handle resizes.';
+      if (stepButtons) {
         warnOnce(
-          'Splitter:unlabelled',
-          '[bestax-bulma] <Splitter> has a handle whose pane has no label. ' +
-            'Give each Splitter.Pane a label, so a screen reader can say ' +
-            'which pane a handle resizes.'
+          'Splitter:unlabelled-buttons',
+          `${message} With stepButtons, that handle's buttons call it ` +
+            'labels.pane, "pane" by default, until it has one.'
         );
+      } else {
+        warnOnce('Splitter:unlabelled', message);
       }
-    }, [unnamed]);
+    }, [unnamed, stepButtons]);
+
+    // A step button's name, from `labels` or in English, for what the pane
+    // is called.
+    const nameFor = (key: 'shrink' | 'grow', english: string, pane: string) =>
+      labels?.[key]?.(pane) || `${english} ${pane}`;
+    // The buttons on handle `h`: toward the start shrinks the pane before
+    // it, and grows the one after.
+    const buttonsFor = (h: number, primary: number, shut: boolean) => {
+      if (!stepButtons) return undefined;
+      // A pane with no label goes by `labels.pane`, so no button is nameless.
+      const pane = panes[primary].props.label || labels?.pane || 'pane';
+      const shrink = nameFor('shrink', 'Shrink', pane);
+      const grow = nameFor('grow', 'Grow', pane);
+      const before = primary === h;
+      // A step that can't move the line its way, at either pane's limit,
+      // or on a shut pane before the handle for one toward the start, leaves
+      // its button aria-disabled: the move `stepBy` makes, by its sign.
+      const open = opened(bounds, h);
+      const stuck = (by: 1 | -1) =>
+        (stepped(sizes, h, by, open)[h] - sizes[h]) * by <= EPS;
+      return {
+        className: buttonsClass,
+        groupClass: buttonsGroupClass,
+        buttonClass,
+        start: before ? shrink : grow,
+        end: before ? grow : shrink,
+        startDisabled: stuck(-1),
+        endDisabled: stuck(1),
+        // On the handle the pane collapses through, which a middle pane's
+        // first handle isn't, named after the pane: its label, as the
+        // handle's, or `labels.pane` without one.
+        toggle:
+          bounds[primary].collapsible && handleFor(primary, bounds) === h
+            ? {
+                name: pane,
+                side: before ? ('start' as const) : ('end' as const),
+                collapsed: shut,
+              }
+            : undefined,
+      };
+    };
 
     const collapsed = collapsedAt(sizes);
     const items: React.ReactNode[] = [];
@@ -601,6 +714,7 @@ const SplitterRoot = forwardRef<HTMLDivElement, SplitterProps>(
           onEnd={toLimit(i, true)}
           onEnter={toggle(i)}
           onReset={reset(i)}
+          buttons={buttonsFor(i, primary, collapsed[primary])}
         />
       );
     });
