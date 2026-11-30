@@ -6,19 +6,19 @@ name: Close Stale Claude-Assisted PRs
 # can never spend AI budget or act on untrusted content.
 #
 # This is the ONLY closer for these PRs: stale.yml exempts the
-# `claude-assisted` label from its generic 30/14-day sweep, so AI-assisted
+# `claude-assisted` label from its generic 14/7-day sweep, so AI-assisted
 # PRs get the longer leash (they routinely sit waiting on human review).
 # The sweep is the union of author:bestaxbot and label:claude-assisted —
 # the label (auto-applied by auto-label-claude-prs.yml) also covers
 # human-authored PRs with Claude attribution, and the author query covers
 # bot PRs opened before the labeler existed. A first step backfills the
 # claude-assisted label onto any unlabeled bestaxbot PR so the generic
-# sweep can't close pre-labeler bot PRs at day 44: this job's 03:41 cron
+# sweep can't close pre-labeler bot PRs at day 21: this job's 03:41 cron
 # fires before stale.yml's 04:17 sweep.
 #
 # PRs labeled `neverstale` are exempt from this closer too — the label means
 # "exempt from stale automation", and that covers the 90-day sweep as well
-# as the generic 30/14-day stale.yml layer.
+# as the generic 14/7-day stale.yml layer.
 #
 # Loop labels (ai-loop / ai-loop-paused / needs-human-review) are stripped
 # BEFORE the close (same pattern as on-slop.yml) so the PR exits the AI
@@ -52,7 +52,7 @@ jobs:
     steps:
       # Self-heal: bestaxbot PRs opened before auto-label-claude-prs.yml
       # existed (or where it misfired) lack the claude-assisted label, so
-      # stale.yml's generic 30/14-day sweep would close them at day 44 before
+      # stale.yml's generic 14/7-day sweep would close them at day 21 before
       # this 90-day closer ever saw them. Label them here; the REST call
       # auto-creates the label on first use, same as the labeler.
       - name: Backfill claude-assisted onto unlabeled bestaxbot PRs
