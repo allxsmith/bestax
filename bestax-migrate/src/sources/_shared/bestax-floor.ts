@@ -193,9 +193,11 @@ function releaseAsk(since: string, source?: string): string {
  * function then writes a `value-reference` TODO naming the release at `at`
  * and returns true when the reference stays `source`'s: `retain` is told
  * which import it keeps (the local's imported name, `'*'` for a namespace).
- * One reached through an alias (`viaAlias`) converts all the same, with the
- * TODO, and gets false. A reference in a type (`typeof X`) renders nothing,
- * so it converts with no TODO.
+ * One reached through an alias stays only where the destructuring plan kept
+ * the declaration it reads for it (`heldAt`), which the caller says with
+ * `canStay`; one that can't converts with the TODO and gets false, since
+ * staying would leave it reading a declaration that is gone. A reference in a type (`typeof X`)
+ * renders nothing, so it converts with no TODO.
  */
 export function makeReferenceHold(
   ctx: TransformContext,
@@ -206,21 +208,34 @@ export function makeReferenceHold(
   at: ASTPath,
   target: string,
   imported: string,
-  viaAlias?: boolean
+  canStay?: boolean
 ) => boolean {
-  return (at, target, imported, viaAlias = false) => {
+  return (at, target, imported, canStay = true) => {
     const since = classNameWaitsFor(target, floor);
     if (!since || at.parent?.node?.type === 'TSTypeQuery') return false;
     addTodo(
       ctx,
       at,
       'value-reference',
-      `${releaseRaise(target, since)}, and whatever renders this reference can give it a \`className\`, which would replace that class${releaseAsk(since, viaAlias ? undefined : source)}`
+      `${releaseRaise(target, since)}, and whatever renders this reference can give it a \`className\`, which would replace that class${releaseAsk(since, canStay ? source : undefined)}`
     );
-    if (viaAlias) return false;
+    if (!canStay) return false;
     retain(imported);
     return true;
   };
+}
+
+/**
+ * The TODO on a declaration kept for `names`, which the destructuring plan
+ * found read where the release `since` holds them back (`ReleaseHolds` in
+ * `imports.ts`), so they stay `source`'s.
+ */
+export function heldAliasMessage(
+  names: string[],
+  since: string,
+  source: string
+): string {
+  return `kept for ${names.join(', ')}, read where bestax-bulma ${since} is needed${releaseAsk(since, source)}`;
 }
 
 /**

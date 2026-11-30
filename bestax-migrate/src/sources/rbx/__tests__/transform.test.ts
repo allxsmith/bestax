@@ -101,6 +101,24 @@ describe('rbx imports', () => {
     expect(todos.some(t => t.rule === 'imports')).toBe(true);
   });
 
+  it('keeps a destructuring by computed key, which names no member', () => {
+    // `[Footer]` is whatever the local `Footer` holds, not `Card.Footer`.
+    const { output } = runTransform(
+      transform,
+      'computed.tsx',
+      [
+        "import { Card } from 'rbx';",
+        "const Footer = 'Header';",
+        'const { [Footer]: H } = Card;',
+        'export const keys = { [H]: 1 };',
+        'export const B = () => <Card />;',
+      ].join('\n')
+    );
+    expect(output).toContain('const { [Footer]: H } = Card;');
+    expect(output).toContain("import { Card } from 'rbx';");
+    expect(output).toContain('export const keys = { [H]: 1 };');
+  });
+
   it('prunes only the rbx declarator from multi-declarator statements', () => {
     const source = [
       "import { Card } from 'rbx';",
@@ -395,24 +413,77 @@ describe('rbx Pagination.Ellipsis and the bestax-bulma release it needs (#2302)'
     expect(output).not.toContain("'rbx'");
   });
 
-  it('converts one reached through an alias, naming the release', () => {
-    // The alias goes with the names destructured beside it, so the element
-    // can't stay rbx's; the TODO says what the release costs it.
-    const source =
+  describe('reached through an alias (#2399)', () => {
+    const aliased = (ellipsis: string) =>
       "import { Pagination } from 'rbx';\n" +
       'const { Ellipsis, Link } = Pagination;\n' +
       'export const A = () => (\n' +
-      '  <Pagination><Pagination.List><Link>1</Link><Ellipsis className="x" /></Pagination.List></Pagination>\n' +
+      `  <Pagination><Pagination.List><Link>1</Link>${ellipsis}</Pagination.List></Pagination>\n` +
       ');\n';
-    const { output, todos } = migrateIn(source, older);
-    expect(todos.map(t => t.rule)).toEqual(['component:Pagination.Ellipsis']);
-    expect(todos[0].message).toContain('`^5.78.4` or later');
-    expect(todos[0].message).not.toContain("stays rbx's");
-    expect(output).not.toContain("'rbx'");
-    expect(output).toContain(
-      '<Pagination.Link>1</Pagination.Link><Pagination.Ellipsis className="x" />'
-    );
-    expect(migrateIn(source, added).rules).toEqual([]);
+
+    it("keeps rbx's, and the declaration it reads, where the project may get an older release", () => {
+      for (const options of [older, {}, { ...added, deps: false }]) {
+        for (const [, direct] of cases) {
+          const element = direct.replace('Pagination.', '');
+          const { output, todos } = migrateIn(aliased(element), options);
+          expect(todos.map(t => t.rule)).toEqual([
+            'imports',
+            'component:Pagination.Ellipsis',
+          ]);
+          for (const todo of todos) {
+            expect(todo.message).toContain("stays rbx's");
+            expect(todo.message).toContain('`^5.78.4` or later and re-run');
+          }
+          expect(todos[0].message).toContain('kept for `Ellipsis`');
+          expect(output).toContain("import { Pagination } from 'rbx';");
+          expect(output).toContain('const { Ellipsis, Link } = Pagination;');
+          // The declaration's other names convert as they always do.
+          expect(output).toContain(
+            `<BulmaPagination.Link>1</BulmaPagination.Link>${element}`
+          );
+        }
+      }
+    });
+
+    it('converts it, and drops the declaration, where the project gets 5.78.4', () => {
+      const { output, rules } = migrateIn(
+        aliased('<Ellipsis className="x" />'),
+        added
+      );
+      expect(rules).toEqual([]);
+      expect(output).not.toContain("'rbx'");
+      expect(output).not.toContain('= Pagination;');
+      expect(output).toContain(
+        '<Pagination.Link>1</Pagination.Link><Pagination.Ellipsis className="x" />'
+      );
+    });
+
+    it('converts one with neither, whatever the release', () => {
+      const { output, rules } = migrateIn(aliased('<Ellipsis />'), older);
+      expect(rules).toEqual([]);
+      expect(output).not.toContain("'rbx'");
+      expect(output).toContain(
+        '<Pagination.Link>1</Pagination.Link><Pagination.Ellipsis />'
+      );
+    });
+
+    it('keeps one under a name of its own, in a nested scope', () => {
+      const { output, todos } = migrateIn(
+        "import { Pagination } from 'rbx';\n" +
+          'export function A() {\n' +
+          '  const { Ellipsis: Gap } = Pagination;\n' +
+          '  return <Pagination><Pagination.List><Gap className="x" /></Pagination.List></Pagination>;\n' +
+          '}\n',
+        older
+      );
+      expect(todos.map(t => t.rule)).toEqual([
+        'imports',
+        'component:Pagination.Ellipsis',
+      ]);
+      expect(todos[0].message).toContain('kept for `Gap`');
+      expect(output).toContain('const { Ellipsis: Gap } = Pagination;');
+      expect(output).toContain('<BulmaPagination.List><Gap className="x" />');
+    });
   });
 
   it('keeps a namespace import for one', () => {
@@ -490,27 +561,171 @@ describe('rbx value references to Pagination.Ellipsis and the release it needs (
     }
   });
 
-  it('converts one reached through an alias, naming the release', () => {
-    const { output, todos } = migrateIn(
-      [
-        "import { Pagination } from 'rbx';",
-        'const { Ellipsis, Link } = Pagination;',
-        'export const parts = { Ellipsis, Link };',
-        'export const Gap = Ellipsis;',
-      ].join('\n'),
-      older
-    );
-    expect(todos.map(t => t.rule)).toEqual([
-      'value-reference',
-      'value-reference',
-    ]);
-    for (const todo of todos) {
-      expect(todo.message).toContain('`^5.78.4` or later');
-      expect(todo.message).not.toContain("stays rbx's");
-    }
-    expect(output).not.toContain("'rbx'");
-    expect(output).toContain('Ellipsis: Pagination.Ellipsis');
-    expect(output).toContain('export const Gap = Pagination.Ellipsis;');
+  describe('reached through an alias (#2399)', () => {
+    const aliased = [
+      "import { Pagination } from 'rbx';",
+      'const { Ellipsis, Link } = Pagination;',
+      'export const parts = { Ellipsis, Link };',
+      'export const Gap = Ellipsis;',
+      'export type Part = typeof Ellipsis;',
+    ].join('\n');
+
+    it("keeps each rbx's, and the declaration they read, where the project may get an older release", () => {
+      for (const options of [older, {}, { ...added, deps: false }]) {
+        const { output, todos } = migrateIn(aliased, options);
+        expect(todos.map(t => t.rule)).toEqual([
+          'imports',
+          'value-reference',
+          'value-reference',
+        ]);
+        for (const todo of todos) {
+          expect(todo.message).toContain("stays rbx's");
+          expect(todo.message).toContain('`^5.78.4` or later and re-run');
+        }
+        expect(output).toContain("import { Pagination } from 'rbx';");
+        expect(output).toContain('const { Ellipsis, Link } = Pagination;');
+        expect(output).toContain(
+          'export const parts = { Ellipsis, Link: BulmaPagination.Link };'
+        );
+        expect(output).toContain('export const Gap = Ellipsis;');
+        // A type of it stays too, describing the value it stays beside.
+        expect(output).toContain('export type Part = typeof Ellipsis;');
+      }
+    });
+
+    it('converts each, and drops the declaration, where the project gets 5.78.4', () => {
+      const { output, todos } = migrateIn(aliased, added);
+      expect(todos).toEqual([]);
+      expect(output).not.toContain("'rbx'");
+      expect(output).toContain('Ellipsis: Pagination.Ellipsis');
+      expect(output).toContain('export const Gap = Pagination.Ellipsis;');
+    });
+
+    it('drops the declaration when only a type reads it', () => {
+      const { output, todos } = migrateIn(
+        [
+          "import { Pagination } from 'rbx';",
+          'const { Ellipsis } = Pagination;',
+          'export type Part = typeof Ellipsis;',
+        ].join('\n'),
+        older
+      );
+      expect(todos).toEqual([]);
+      expect(output).not.toContain("'rbx'");
+      expect(output).toContain(
+        'export type Part = typeof Pagination.Ellipsis;'
+      );
+    });
+
+    it('keeps a named import a computed key reads, and says so', () => {
+      // The key is the component as a string, which converting would change.
+      const { output, todos } = migrateIn(
+        [
+          "import { Pagination } from 'rbx';",
+          'export const m = { [Pagination]: 1 };',
+          'export const A = () => <Pagination />;',
+        ].join('\n'),
+        added
+      );
+      expect(todos.map(t => t.message)).toEqual([
+        '`Pagination` is read here as written; migrate this use by hand',
+      ]);
+      expect(output).toContain("import { Pagination } from 'rbx';");
+      expect(output).toContain('export const m = { [Pagination]: 1 };');
+      // The element beside it converts under a name of its own.
+      expect(output).toContain('<BulmaPagination />');
+    });
+
+    it('drops the declaration when its name appears only where it reads nothing', () => {
+      // A key, a method name, a signature and a property of another object
+      // name a thing of their own.
+      const { output, todos } = migrateIn(
+        [
+          "import { Pagination } from 'rbx';",
+          'const { Ellipsis } = Pagination;',
+          'interface Parts { Ellipsis: unknown }',
+          'export const methods = { Ellipsis() { return 1; } };',
+          'export class C { Ellipsis(a: string): void; Ellipsis(a: any) {} }',
+          'export const read = (p: any) => [p.Ellipsis, p?.Ellipsis];',
+          'export const A = () => <Pagination><Ellipsis /></Pagination>;',
+        ].join('\n'),
+        older
+      );
+      expect(todos).toEqual([]);
+      expect(output).not.toContain("'rbx'");
+      expect(output).toContain('[p.Ellipsis, p?.Ellipsis]');
+      expect(output).toContain(
+        '<Pagination><Pagination.Ellipsis /></Pagination>'
+      );
+    });
+
+    it('keeps every declaration of the name in the scope its reader reads', () => {
+      // The scope tables give a function's blocks one scope, so the plan
+      // keeps each declaration of the name there (#2366's rule); neither
+      // reader is left reading nothing, and only the held one stays rbx's.
+      const { output, todos } = migrateIn(
+        [
+          "import { Pagination } from 'rbx';",
+          'export function A(f: boolean) {',
+          '  if (f) {',
+          '    const { Ellipsis } = Pagination;',
+          '    return <Ellipsis className="x" />;',
+          '  }',
+          '  const { Ellipsis } = Pagination;',
+          '  return <Ellipsis />;',
+          '}',
+        ].join('\n'),
+        older
+      );
+      expect(todos.map(t => t.rule)).toEqual([
+        'imports',
+        'imports',
+        'component:Pagination.Ellipsis',
+      ]);
+      expect(output.match(/= Pagination;/g)).toHaveLength(2);
+      expect(output).toContain('    return <Ellipsis className="x" />;');
+      expect(output).toContain('  return <BulmaPagination.Ellipsis />;');
+    });
+
+    it('claims nothing stays for a reader the passes resolve to another name', () => {
+      // The element pass resolves a name by function, the later declaration
+      // winning, so the reader in the block converts as `Link`; no TODO may
+      // say it stays rbx's.
+      const { todos } = migrateIn(
+        [
+          "import { Pagination } from 'rbx';",
+          'export function A(f: boolean) {',
+          '  if (f) {',
+          '    const { Ellipsis } = Pagination;',
+          '    return <Ellipsis className="x" />;',
+          '  }',
+          '  const { Link: Ellipsis } = Pagination;',
+          '  return <Ellipsis />;',
+          '}',
+        ].join('\n'),
+        older
+      );
+      expect(todos.filter(t => t.message.includes("stays rbx's"))).toEqual([]);
+    });
+
+    it('names the release beside any other reason the declaration stays', () => {
+      const { todos } = migrateIn(
+        [
+          "import { Pagination } from 'rbx';",
+          'const { Ellipsis, Link } = Pagination;',
+          'export { Link };',
+          'export const A = () => <Pagination><Ellipsis className="x" /></Pagination>;',
+        ].join('\n'),
+        older
+      );
+      const kept = todos.filter(t => t.rule === 'imports');
+      expect(kept.map(t => t.message)).toEqual([
+        'kept for the re-export of `Link`; migrate that first',
+        expect.stringContaining(
+          'kept for `Ellipsis`, read where bestax-bulma 5.78.4'
+        ),
+      ]);
+    });
   });
 
   it('keeps a namespace import for one', () => {

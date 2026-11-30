@@ -77,6 +77,7 @@ import {
   makeReserve,
   nameOf,
   namesNoLocal,
+  namesRatherThanReads,
   prefersTabs,
   resolvesToBinding,
 } from '../_shared/imports.js';
@@ -260,6 +261,16 @@ export default function transform(
     const imported = imports.get(head);
     if (imported === undefined || imported === '*') return;
     const parent = path.parent?.node;
+    // An object's computed key stays as written, and the value-reference
+    // pass retains the import it reads, so bestax can't have the name.
+    if (
+      (parent?.type === 'ObjectProperty' || parent?.type === 'Property') &&
+      parent.computed &&
+      parent.key === path.node
+    ) {
+      bound.add(head);
+      return;
+    }
     // A target-less special (NavbarItem, Help, PageControl, …) used as a bare
     // value is retained by the value-reference pass, so its local must not be
     // handed to a bestax import first.
@@ -559,22 +570,10 @@ export default function transform(
     }
     const parentNode = path.parent?.node;
     const parentType = parentNode?.type;
-    if (
-      parentType === 'ImportSpecifier' ||
-      parentType === 'ImportDefaultSpecifier' ||
-      parentType === 'ImportNamespaceSpecifier' ||
-      parentType === 'JSXOpeningElement' ||
-      parentType === 'JSXClosingElement' ||
-      parentType === 'JSXMemberExpression'
-    ) {
-      return;
-    }
-    // A TS qualified name (`B.BoxProps` in a type position) is erased at
-    // runtime, so it is not a value use of the namespace at all.
-    if (parentType === 'TSQualifiedName') return;
-    // A public name (`export { Card as Header }`) or a name in
-    // `export { Header } from './other'` binds nothing here.
-    if (namesNoLocal(path)) return;
+    // Keys, members, specifiers and JSX names name a thing; they don't read
+    // the import. Nor does a public name (`export { Card as Header }`) or a
+    // name in `export { Header } from './other'`, which binds nothing here.
+    if (namesRatherThanReads(path) || namesNoLocal(path)) return;
     // A namespace binding in a real value position. `bloomer.Button` is still a
     // mappable component reference, so fall through to the member-expression
     // branch below with an empty prefix (the namespace itself is not part of
@@ -597,8 +596,7 @@ export default function transform(
       );
       return;
     }
-    // Members, keys and signatures name a thing; they do not reference the
-    // import. An export specifier does, and is handled on its own: a flat
+    // An export specifier reads the import, and is handled on its own: a flat
     // target keeps the public name (\`export { SubTitle as Subtitle }\`), a
     // dotted one cannot be re-exported under a member name and is flagged.
     if (parentType === 'ExportSpecifier') {
@@ -632,28 +630,6 @@ export default function transform(
         'value-reference',
         `\`${name}\` is re-exported; ${mapping?.target ? `its bestax counterpart \`${mapping.target}\` is a member of \`${mapping.target.split('.')[0]}\` and cannot be re-exported under this name` : 'it has no bestax counterpart to re-export'} — migrate the consumers by hand`
       );
-      return;
-    }
-    if (
-      parentType === 'TSEnumMember' ||
-      ((parentType === 'ObjectMethod' ||
-        parentType === 'ClassMethod' ||
-        parentType === 'ClassProperty' ||
-        parentType === 'PropertyDefinition' ||
-        parentType === 'MethodDefinition' ||
-        parentType === 'TSPropertySignature' ||
-        parentType === 'TSMethodSignature') &&
-        parentNode.key === path.node &&
-        !parentNode.computed)
-    ) {
-      return;
-    }
-    // Non-reference positions: member property names and object keys.
-    if (
-      parentType === 'MemberExpression' &&
-      parentNode.property === path.node &&
-      !parentNode.computed
-    ) {
       return;
     }
     // Member-expression value references (`Card.Header`, `Tag.Group` used as
@@ -723,11 +699,21 @@ export default function transform(
       else ctx.retained.add(imported);
       return;
     }
+    // A computed key reads the binding, but stays as written: its key is the
+    // component turned into a string, which converting would change. The
+    // import stays for it.
     if (
       (parentType === 'ObjectProperty' || parentType === 'Property') &&
-      parentNode.key === path.node &&
-      !parentNode.shorthand
+      parentNode.computed &&
+      parentNode.key === path.node
     ) {
+      ctx.retained.add(imported);
+      addTodo(
+        ctx,
+        path,
+        'value-reference',
+        `\`${name}\` is read here as written; migrate this use by hand`
+      );
       return;
     }
     // A shorthand property is both the key and the reference. Renaming the

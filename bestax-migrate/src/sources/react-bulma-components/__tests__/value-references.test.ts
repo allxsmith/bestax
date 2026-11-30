@@ -56,6 +56,41 @@ describe('member-expression value references', () => {
     expect(output).toContain("'react-bulma-components'");
   });
 
+  it('leaves a name that reads no import: a `?.` property, a key named like the namespace', () => {
+    const { output, todos } = migrate(
+      "import { Icon } from 'react-bulma-components';\n" +
+        "import * as RBC from 'react-bulma-components';\n" +
+        'export const read = (p: any) => [p.Icon, p?.Icon];\n' +
+        'export const keys = { RBC() { return 1; }, RBC: 2 };\n' +
+        'export const C = Icon.Text;\nexport const B = RBC.Box;\n'
+    );
+    expect(todos).toEqual([]);
+    expect(output).toContain('[p.Icon, p?.Icon]');
+    expect(output).toContain('{ RBC() { return 1; }, RBC: 2 }');
+  });
+
+  it('keeps a namespace used as a computed key, and says so', () => {
+    const { output, todos } = migrate(
+      "import * as RBC from 'react-bulma-components';\nexport const o = { [RBC]: 1 };\n"
+    );
+    expect(todos.map(t => t.rule)).toEqual(['value-reference']);
+    expect(output).toContain("import * as RBC from 'react-bulma-components';");
+  });
+
+  it('keeps a named import a computed key reads, and says so', () => {
+    // The key is the component as a string, which converting would change.
+    const { output, todos } = migrate(
+      "import { Box } from 'react-bulma-components';\nexport const o = { [Box]: 1 };\nexport const A = () => <Box>x</Box>;\n"
+    );
+    expect(todos.map(t => t.message)).toEqual([
+      '`Box` is read here as written; migrate this use by hand',
+    ]);
+    expect(output).toContain('{ [Box]: 1 }');
+    expect(output).toContain("import { Box } from 'react-bulma-components';");
+    // The element beside it converts under a name of its own.
+    expect(output).toContain('<BulmaBox>x</BulmaBox>');
+  });
+
   it('flags an unmappable namespace member rather than rewriting it', () => {
     const { todos } = migrate(
       `import * as RBC from 'react-bulma-components';\nconst C = RBC.NotAThing;\n`
@@ -309,6 +344,21 @@ describe('a destructuring the pass keeps (#2350)', () => {
       '<BulmaCard><BulmaCard.Header /><Bogus /></BulmaCard>'
     );
     expect(todos.map(t => t.rule)).toEqual(['imports', 'unknown-component']);
+  });
+
+  it('keeps a destructuring by computed key, which names no member', () => {
+    // `[Footer]` is whatever the local `Footer` holds, not `Card.Footer`.
+    const { output, todos } = kept([
+      "import { Card } from 'react-bulma-components';",
+      "const Footer = 'Header';",
+      'const { [Footer]: H } = Card;',
+      'export const keys = { [H]: 1 };',
+      'export const B = () => <Card />;',
+    ]);
+    expect(output).toContain('const { [Footer]: H } = Card;');
+    expect(output).toContain("import { Card } from 'react-bulma-components';");
+    expect(output).toContain('export const keys = { [H]: 1 };');
+    expect(todos.map(t => t.rule)).toEqual(['imports']);
   });
 
   it('keeps a rest element and a re-export as written', () => {
