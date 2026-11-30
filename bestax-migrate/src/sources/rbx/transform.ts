@@ -74,7 +74,10 @@ import {
   makeReferenceHold,
 } from '../_shared/bestax-floor.js';
 import {
+  bindingOwner,
   collectBoundNames,
+  convertsAsElement,
+  convertsAsValue,
   flatReExportTarget,
   keptForExport,
   makeAliasRegistry,
@@ -250,7 +253,7 @@ export default function transform(
   const reExported = reExportedLocals(j, root);
 
   // ---- 1b. Resolve `const { Item } = Card` destructuring -----------------
-  const destructurings = makeDestructuringPlan(ctx);
+  const destructurings = makeDestructuringPlan(ctx, root, resolveMapping);
   root.find(j.VariableDeclarator).forEach(path => {
     const node = path.node;
     if (node.id?.type !== 'ObjectPattern' || node.init?.type !== 'Identifier')
@@ -271,8 +274,7 @@ export default function transform(
         prop.key?.type === 'Identifier' &&
         prop.value?.type === 'Identifier'
       ) {
-        const owner = (path.scope as unknown as { path?: { node?: unknown } })
-          ?.path?.node;
+        const owner = bindingOwner(path, prop.value.name);
         const target = [...basePath, prop.key.name];
         registerAlias(owner, prop.value.name, target);
         aliases.set(prop.value.name, target);
@@ -284,14 +286,7 @@ export default function transform(
         // target (`Form.Label` becomes a bare <label>), so it counts as
         // resolved just as a target does. Requiring `target` alone kept every
         // declaration that mentioned one.
-        const targetMapping = resolveMapping(target);
-        if (
-          !targetMapping ||
-          targetMapping.status === 'todo' ||
-          !(targetMapping.target || targetMapping.special)
-        ) {
-          allResolved = false;
-        }
+        if (!convertsAsElement(resolveMapping(target))) allResolved = false;
       } else {
         allResolved = false;
       }
@@ -300,7 +295,7 @@ export default function transform(
       ? keptForExport(path, basePath, reExported, resolveMapping)
       : `could not resolve every name destructured from \`${base}\`; migrate the leftovers by hand`;
     if (kept) destructurings.keep(path, basePath[0], kept);
-    else destructurings.prune(path, basePath[0]);
+    else destructurings.prune(path, basePath);
   });
 
   /**
@@ -906,12 +901,7 @@ export default function transform(
       }
       const memberMapping = resolveMapping(memberPath);
       const dotted = memberPath.join('.');
-      if (
-        memberMapping &&
-        memberMapping.status !== 'todo' &&
-        memberMapping.target &&
-        !memberMapping.special
-      ) {
+      if (convertsAsValue(memberMapping)) {
         if (holdReference(outer, memberMapping.target, imported, !!aliasPath)) {
           return;
         }
@@ -1005,12 +995,7 @@ export default function transform(
       const shorthandMapping = aliasPath
         ? resolveMapping(aliasPath)
         : MAPPING[imported];
-      if (
-        shorthandMapping &&
-        shorthandMapping.status !== 'todo' &&
-        shorthandMapping.target &&
-        !shorthandMapping.special
-      ) {
+      if (convertsAsValue(shorthandMapping)) {
         if (
           holdReference(path, shorthandMapping.target, imported, !!aliasPath)
         ) {
@@ -1054,12 +1039,7 @@ export default function transform(
       return;
     }
     const mapping = aliasPath ? resolveMapping(aliasPath) : MAPPING[imported];
-    if (
-      mapping &&
-      mapping.status !== 'todo' &&
-      mapping.target &&
-      !mapping.special
-    ) {
+    if (convertsAsValue(mapping)) {
       if (holdReference(path, mapping.target, imported, !!aliasPath)) return;
       const [root, ...rest] = mapping.target.split('.');
       const local = ctx.reserve(root);
