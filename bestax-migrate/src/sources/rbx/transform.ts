@@ -445,6 +445,16 @@ export default function transform(
     const imported = imports.get(head);
     if (imported === undefined || imported === '*') return;
     const parent = path.parent?.node;
+    // An object's computed key stays as written, and the value-reference
+    // pass retains the import it reads, so bestax can't have the name.
+    if (
+      (parent?.type === 'ObjectProperty' || parent?.type === 'Property') &&
+      parent.computed &&
+      parent.key === path.node
+    ) {
+      bound.add(head);
+      return;
+    }
     if (
       parent?.type !== 'MemberExpression' ||
       parent.object !== path.node ||

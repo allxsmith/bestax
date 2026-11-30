@@ -269,13 +269,15 @@ describe('bloomer value references', () => {
   it('keeps a named import a computed key reads, and says so', () => {
     // The key is the component as a string, which converting would change.
     const { output, todos } = migrate(
-      "import { MenuLabel } from 'bloomer';\nexport const o = { [MenuLabel]: 1 };\n"
+      "import { Box } from 'bloomer';\nexport const o = { [Box]: 1 };\nexport const A = () => <Box>x</Box>;\n"
     );
     expect(todos.map(t => t.message)).toEqual([
-      '`MenuLabel` is read here as written; migrate this use by hand',
+      '`Box` is read here as written; migrate this use by hand',
     ]);
-    expect(output).toContain('{ [MenuLabel]: 1 }');
-    expect(output).toContain("import { MenuLabel } from 'bloomer';");
+    expect(output).toContain('{ [Box]: 1 }');
+    expect(output).toContain("import { Box } from 'bloomer';");
+    // The element beside it converts under a name of its own.
+    expect(output).toContain('<BulmaBox>x</BulmaBox>');
   });
 
   it('leaves a name that reads no import: a `?.` property, a key named like the namespace', () => {

@@ -605,6 +605,7 @@ describe('rbx value references to Pagination.Ellipsis and the release it needs (
         [
           "import { Pagination } from 'rbx';",
           'export const m = { [Pagination]: 1 };',
+          'export const A = () => <Pagination />;',
         ].join('\n'),
         added
       );
@@ -613,6 +614,8 @@ describe('rbx value references to Pagination.Ellipsis and the release it needs (
       ]);
       expect(output).toContain("import { Pagination } from 'rbx';");
       expect(output).toContain('export const m = { [Pagination]: 1 };');
+      // The element beside it converts under a name of its own.
+      expect(output).toContain('<BulmaPagination />');
     });
 
     it('drops the declaration when its name appears only where it reads nothing', () => {

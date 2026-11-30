@@ -80,13 +80,15 @@ describe('member-expression value references', () => {
   it('keeps a named import a computed key reads, and says so', () => {
     // The key is the component as a string, which converting would change.
     const { output, todos } = migrate(
-      "import { Box } from 'react-bulma-components';\nexport const o = { [Box]: 1 };\n"
+      "import { Box } from 'react-bulma-components';\nexport const o = { [Box]: 1 };\nexport const A = () => <Box>x</Box>;\n"
     );
     expect(todos.map(t => t.message)).toEqual([
       '`Box` is read here as written; migrate this use by hand',
     ]);
     expect(output).toContain('{ [Box]: 1 }');
     expect(output).toContain("import { Box } from 'react-bulma-components';");
+    // The element beside it converts under a name of its own.
+    expect(output).toContain('<BulmaBox>x</BulmaBox>');
   });
 
   it('flags an unmappable namespace member rather than rewriting it', () => {

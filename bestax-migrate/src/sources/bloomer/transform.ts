@@ -261,6 +261,16 @@ export default function transform(
     const imported = imports.get(head);
     if (imported === undefined || imported === '*') return;
     const parent = path.parent?.node;
+    // An object's computed key stays as written, and the value-reference
+    // pass retains the import it reads, so bestax can't have the name.
+    if (
+      (parent?.type === 'ObjectProperty' || parent?.type === 'Property') &&
+      parent.computed &&
+      parent.key === path.node
+    ) {
+      bound.add(head);
+      return;
+    }
     // A target-less special (NavbarItem, Help, PageControl, …) used as a bare
     // value is retained by the value-reference pass, so its local must not be
     // handed to a bestax import first.
