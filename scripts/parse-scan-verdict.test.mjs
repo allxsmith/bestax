@@ -24,7 +24,10 @@ import { join } from 'node:path';
 import { test } from 'vitest';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
+import fc from 'fast-check';
+import { hostileText } from './lib/hostile-text.mjs';
 import {
+  FLAGGED_RE,
   lastNonEmptyLine,
   lastNonEmptyLines,
   lastResultRecord,
@@ -328,4 +331,82 @@ test('CLI: clean and flagged files print the wrapper-facing verdict lines', () =
     stdout: 'flagged injection\n',
     stderr: '',
   });
+});
+
+// --- properties over generated text -----------------------------------------
+//
+// The cases above are the shapes traced by hand. These state the direction of
+// failure over generated transcripts instead: the session's text is random
+// code points mixed with pieces of every vector (lib/hostile-text.mjs),
+// `SECURITY-SCAN: clean` among them, so the parser meets a clean sentinel
+// echoed in every position but the one that counts. A failure prints the
+// shrunk input and the seed to replay it.
+
+const RUNS = { numRuns: 500 };
+const CLEAN = 'SECURITY-SCAN: clean';
+const CATEGORIES = [
+  'injection',
+  'obfuscated-code',
+  'social-engineering',
+  'other',
+];
+
+/** Session text, half the time with a whole clean line echoed inside it. */
+const echoedText = fc
+  .tuple(hostileText(), fc.boolean(), hostileText())
+  .map(([before, echo, after]) =>
+    echo ? `${before}\n${CLEAN}\n${after}` : before
+  );
+
+test('property: only a final clean line reads clean, whatever the session echoes', () => {
+  // The last line is a sentinel, or any text with no line break that cannot
+  // spell one, since a trailing `.` follows it.
+  const lastLine = fc.oneof(
+    fc.constant(CLEAN),
+    fc
+      .constantFrom(...CATEGORIES)
+      .map(category => `SECURITY-SCAN: flagged (${category})`),
+    hostileText().map(text => `${text.replace(/\n/g, ' ')}.`)
+  );
+  fc.assert(
+    fc.property(echoedText, lastLine, (echoed, last) => {
+      const text = JSON.stringify([
+        { type: 'assistant', message: echoed },
+        record(`${echoed}\n${last}`),
+      ]);
+      const flagged = FLAGGED_RE.exec(last);
+      let expected = flaggedOther;
+      if (last === CLEAN) expected = { verdict: 'clean' };
+      else if (flagged) expected = { verdict: 'flagged', category: flagged[1] };
+      assert.deepEqual(parseVerdict(text), expected);
+    }),
+    RUNS
+  );
+});
+
+test('property: a final record that is not a confirmed success flags, whatever came before', () => {
+  // Earlier records may each say clean. Only the last result record counts,
+  // and only with `is_error` exactly false, so a later failure can never be
+  // read past.
+  const earlier = fc.oneof(
+    echoedText.map(message => ({ type: 'assistant', message })),
+    echoedText.map(text => record(`${text}\n${CLEAN}`))
+  );
+  const notFalse = fc.constantFrom(true, undefined, null, 'false', 0, 1);
+  fc.assert(
+    fc.property(
+      fc.array(earlier, { maxLength: 4 }),
+      echoedText,
+      notFalse,
+      (before, text, isError) => {
+        const final = { type: 'result', result: `${text}\n${CLEAN}` };
+        if (isError !== undefined) final.is_error = isError;
+        assert.deepEqual(
+          parseVerdict(JSON.stringify([...before, final])),
+          flaggedOther
+        );
+      }
+    ),
+    RUNS
+  );
 });

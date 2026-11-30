@@ -50,6 +50,7 @@
     "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.5",
     "eslint-plugin-prettier": "^5.5.7",
+    "fast-check": "^4.11.0",
     "globals": "^17.14.0",
     "husky": "^9.1.7",
     "prettier": "^3.10.1",
