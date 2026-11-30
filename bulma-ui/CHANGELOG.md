@@ -1,3 +1,18 @@
+# [5.83.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.82.0...@allxsmith/bestax-bulma@5.83.0) (2026-11-30)
+
+
+### Bug Fixes
+
+* **bulma-ui:** fit a zoomed Lightbox image again when it fails to load ([97d7a7c](https://github.com/allxsmith/bestax/commit/97d7a7cbe23148d05db71be5d793881c9cc88514))
+* **bulma-ui:** hide a Lightbox's pan buttons, and pan nothing, while its image is unavailable ([e6886b1](https://github.com/allxsmith/bestax/commit/e6886b1340e24ceaf367d2ae439d2c675d83e9f6))
+* **bulma-ui:** let a disabled Lightbox pan button measure again, so a resize can give it room ([adeb848](https://github.com/allxsmith/bestax/commit/adeb848878cdbf265ea8246e43c09d4c0fb80a65))
+* **bulma-ui:** mark a Lightbox pan button aria-disabled where the image can go no further ([b7c46bc](https://github.com/allxsmith/bestax/commit/b7c46bc4971235dd7d347766bc19260cdef20386))
+
+
+### Features
+
+* **bulma-ui:** add panButtons, so a zoomed Lightbox image pans with a click ([bbcd37c](https://github.com/allxsmith/bestax/commit/bbcd37cd7b9e9fc2c7dee82b1319d2cd9bbca46c))
+
 # [5.82.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.81.6...@allxsmith/bestax-bulma@5.82.0) (2026-11-30)
 
 
