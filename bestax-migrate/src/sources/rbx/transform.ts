@@ -276,8 +276,12 @@ export default function transform(
 
     let allResolved = true;
     for (const prop of node.id.properties) {
+      // A computed key (`{ [k]: H }`) names whatever `k` holds, not a
+      // member called `k`, so it resolves to no path and keeps the
+      // declaration, its name left as written.
       if (
         (prop.type === 'ObjectProperty' || prop.type === 'Property') &&
+        !prop.computed &&
         prop.key?.type === 'Identifier' &&
         prop.value?.type === 'Identifier'
       ) {

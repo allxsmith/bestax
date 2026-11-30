@@ -101,6 +101,24 @@ describe('rbx imports', () => {
     expect(todos.some(t => t.rule === 'imports')).toBe(true);
   });
 
+  it('keeps a destructuring by computed key, which names no member', () => {
+    // `[Footer]` is whatever the local `Footer` holds, not `Card.Footer`.
+    const { output } = runTransform(
+      transform,
+      'computed.tsx',
+      [
+        "import { Card } from 'rbx';",
+        "const Footer = 'Header';",
+        'const { [Footer]: H } = Card;',
+        'export const keys = { [H]: 1 };',
+        'export const B = () => <Card />;',
+      ].join('\n')
+    );
+    expect(output).toContain('const { [Footer]: H } = Card;');
+    expect(output).toContain("import { Card } from 'rbx';");
+    expect(output).toContain('export const keys = { [H]: 1 };');
+  });
+
   it('prunes only the rbx declarator from multi-declarator statements', () => {
     const source = [
       "import { Card } from 'rbx';",

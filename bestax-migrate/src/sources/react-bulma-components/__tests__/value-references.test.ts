@@ -346,6 +346,21 @@ describe('a destructuring the pass keeps (#2350)', () => {
     expect(todos.map(t => t.rule)).toEqual(['imports', 'unknown-component']);
   });
 
+  it('keeps a destructuring by computed key, which names no member', () => {
+    // `[Footer]` is whatever the local `Footer` holds, not `Card.Footer`.
+    const { output, todos } = kept([
+      "import { Card } from 'react-bulma-components';",
+      "const Footer = 'Header';",
+      'const { [Footer]: H } = Card;',
+      'export const keys = { [H]: 1 };',
+      'export const B = () => <Card />;',
+    ]);
+    expect(output).toContain('const { [Footer]: H } = Card;');
+    expect(output).toContain("import { Card } from 'react-bulma-components';");
+    expect(output).toContain('export const keys = { [H]: 1 };');
+    expect(todos.map(t => t.rule)).toEqual(['imports']);
+  });
+
   it('keeps a rest element and a re-export as written', () => {
     for (const [declaration, use] of [
       ['const { Input, ...rest } = Form;', 'export const A = () => <Input />;'],
