@@ -41,6 +41,7 @@ import {
   MAX_PAYLOAD_BYTES,
   MAX_TITLE_CHARS,
   SKIP_REASONS,
+  WORD_JOINER,
   normalizeSkipReason,
   assertRenderedInvariants,
   findCredentialLeak,
@@ -654,12 +655,13 @@ test('truncation cannot resurrect a defanged token at the boundary', () => {
 
 test('truncation never severs an entity into a fabricated issue reference', () => {
   // The regression this replaces: asserting on sanitizeField ALONE passed while
-  // the identical input threw through renderComment. `&#64;` sliced to `&#6`
-  // has no closing `;`, so invariant 6 stripped nothing, read `#6` as a
-  // reference to issue 6, and refused to publish a comment whose only sin was
-  // a long title. Sweep the whole boundary window, THROUGH renderComment.
+  // the identical input threw through renderComment. An entity sliced short
+  // (`&#58;` to `&#5`) has no closing `;`, so invariant 6 stripped nothing,
+  // read `#5` as a reference to issue 5, and refused to publish a comment
+  // whose only sin was a long title. Sweep the whole boundary window, THROUGH
+  // renderComment.
   for (let n = 1; n <= 12; n++) {
-    const title = `${'y'.repeat(MAX_TITLE_CHARS - n)}@claude`;
+    const title = `${'y'.repeat(MAX_TITLE_CHARS - n)}a://`;
     assert.doesNotThrow(
       () =>
         renderComment(
@@ -672,10 +674,10 @@ test('truncation never severs an entity into a fabricated issue reference', () =
   }
   // A COMPLETE trailing entity must survive the cleanup untouched.
   const kept = sanitizeField(
-    `${'z'.repeat(MAX_TITLE_CHARS - 30)}see #35 there`,
+    `${'z'.repeat(MAX_TITLE_CHARS - 30)}see https://x there`,
     MAX_TITLE_CHARS
   );
-  assert.ok(kept.includes('&#35;'));
+  assert.ok(kept.includes('&#58;//'));
 });
 
 test('raw markup in a field cannot hide the verdict from the reader', () => {
@@ -710,15 +712,16 @@ test('no autolink vector survives a field: mentions, URLs or GH-123', () => {
   });
   // No live mention of anyone — not just the three re-trigger targets.
   assert.ok(!/@[A-Za-z0-9]/.test(body));
-  // The URL still READS correctly but cannot autolink, so bestaxbot records no
-  // "referenced" event on #999. Its path digits remain as ordinary text, which
-  // is harmless — it is the link that created the cross-reference, not the
-  // number.
+  // The URL still READS correctly but cannot autolink.
   assert.ok(!body.includes('://'));
   assert.ok(body.includes('&#58;//'));
+  // Nor can its path become a reference: GitHub links `…/issues/999` from
+  // the path alone, so the number is broken away from it.
+  assert.ok(body.includes(`/issues/${WORD_JOINER}999`));
+  assert.ok(!/\/\d/.test(body));
   // Neither issue shorthand leaves a live reference behind.
   const deEntitied = body.replace(/&#\d+;/g, '');
-  assert.ok(!/\bGH-888\b/.test(deEntitied));
+  assert.ok(!/GH-\d/.test(deEntitied));
   assert.ok(!deEntitied.includes('#777'));
   // Invariant 6 already guarantees this, but state it where a reader looks:
   // the only raw `#N` in the body is the renderer's own.
@@ -745,8 +748,83 @@ test('issue references inside model text are defanged but still readable', () =>
   const { body } = dedupe({
     items: [{ number: 5, title: 'fixes (#361) too' }],
   });
-  assert.ok(body.includes('(&#35;361)')); // renders as (#361), links nothing
-  assert.ok(!body.replace(/&#\d+;/g, '').includes('#361'));
+  // Reads as (#361), and the joiner keeps GitHub from linking it.
+  assert.ok(body.includes(`(#${WORD_JOINER}361)`));
+  assert.ok(!body.includes('#361'));
+});
+
+test('GitHub decodes character references first, so a field cannot spell one', () => {
+  // A comment's references are linked after GitHub decodes them, so an
+  // escaped `&` is what keeps `&commat;` from reading as `@`.
+  assert.equal(
+    sanitizeField('&commat;allxsmith &num;12 &lt;b&gt;', 256),
+    '&amp;commat;allxsmith &amp;num;12 &amp;lt;b&amp;gt;'
+  );
+  // A numeric one loses its `#` to the joiner as well.
+  assert.equal(
+    sanitizeField('&#64;allxsmith', 256),
+    `&amp;#${WORD_JOINER}64;allxsmith`
+  );
+});
+
+/**
+ * A body as GitHub reads it before linking: character references decoded,
+ * once. Of the named ones, only those that spell part of a mention or a
+ * reference are listed; the rest cannot form one.
+ */
+const NAMED = { amp: '&', commat: '@', num: '#', sol: '/', colon: ':' };
+const asGitHubReads = body =>
+  body.replace(/&(#\d+|#[xX][0-9a-fA-F]+|[a-z]+);/g, (whole, name) => {
+    if (name[0] !== '#') return NAMED[name] ?? whole;
+    const hex = name[1] === 'x' || name[1] === 'X';
+    return String.fromCodePoint(
+      hex ? parseInt(name.slice(2), 16) : Number(name.slice(1))
+    );
+  });
+
+test('nothing in a field links once GitHub decodes the comment', () => {
+  for (const text of [
+    'cc @allxsmith and @org/team',
+    '&commat;allxsmith &#64;allxsmith &#x40;allxsmith',
+    'see #2, &num;2, &#35;2 and \\#2',
+    'GH-2 gh-&#50; GH-1GH-2',
+    'allxsmith/bestax#2',
+    'https://github.com/allxsmith/bestax/issues/2',
+    'github.com/allxsmith/bestax/pull/2',
+    'https&#58;//github.com/allxsmith/bestax/issues/2',
+  ]) {
+    const read = asGitHubReads(
+      dedupe({ items: [{ number: 456, title: text, reason: text }] }).body
+    );
+    assert.ok(!/@[A-Za-z0-9]/.test(read), `a mention from ${text}`);
+    assert.ok(!/GH-\d/i.test(read), `a GH-N reference from ${text}`);
+    assert.ok(!/\/\d/.test(read), `a numbered path from ${text}`);
+    // The only `#N` left is the renderer's own bullet and duplicate line.
+    assert.deepEqual(
+      [...read.matchAll(/#(\d+)/g)].map(m => m[1]),
+      ['456', '456'],
+      `a reference from ${text}`
+    );
+  }
+});
+
+test('every GH-N is broken, including one a neighbouring rewrite exposes', () => {
+  // A boundary test reads the string before the replacement, so it cannot see
+  // a boundary the replacement makes: the second of `GH-1GH-2` follows a digit
+  // in the input and an inserted character in the output. With no boundary
+  // test there is nothing for a rewrite to expose.
+  for (const text of ['GH-1GH-2', 'gh-9gh-9', 'xGH-1', 'GH-12GH-3']) {
+    assert.ok(!/GH-\d/i.test(sanitizeField(text, 256)), text);
+  }
+});
+
+test('a defang never hides a live secret from the credential check', () => {
+  // The joiners land inside text, so a secret holding `@`, `#` or a `/` before
+  // a digit would no longer match itself. The check reads through them.
+  const secret = 'pa55@word#9/1GH-2';
+  const { body } = dedupe({ items: [{ number: 5, title: `x ${secret} y` }] });
+  assert.ok(!body.includes(secret));
+  assert.match(findCredentialLeak(body, [secret]) ?? '', /live credential/);
 });
 
 test('a stray # can never be spliced back into a fabricated reference', () => {
@@ -789,7 +867,9 @@ test('GFM delimiters are not JS word boundaries — `_` must still defang', () =
     );
   }
   // Mid-word is genuinely not a boundary, and GFM does not autolink it either,
-  // so leaving it alone is correct rather than a gap.
+  // so leaving it alone is correct rather than a gap. GH-N carries no
+  // boundary test at all, so it is broken mid-word too.
+  assert.ok(!/GH-\d/.test(sanitizeField('xGH-999', 256)));
   assert.ok(sanitizeField('xwww.evil.example', 256).includes('www.'));
 });
 
