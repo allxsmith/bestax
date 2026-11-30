@@ -1690,6 +1690,37 @@ describe('Lightbox', () => {
       expect(button('Pan left')).not.toHaveAttribute('aria-disabled');
     });
 
+    it('goes, and the arrow keys pan nothing, while a zoomed image fails to load', () => {
+      layOut();
+      const { rerender } = renderLoaded(
+        <Gallery defaultOpen defaultValue={1} panButtons />
+      );
+      zoomIn();
+      zoomIn();
+      expect(panBar()).not.toBeNull();
+      // A new `sizes` alone keeps the zoom, and the image it picks fails.
+      const resized = PHOTOS.map((photo, i) =>
+        i === 1 ? { ...photo, sizes: '50vw' } : photo
+      );
+      rerender(
+        <Gallery defaultOpen defaultValue={1} panButtons items={resized} />
+      );
+      expect(transformOf(shownImage())).toContain('scale(2.25)');
+      fireEvent.error(shownImage());
+      expect(panBar()).toBeNull();
+      // jsdom reports a listener's exception on the window, not to the
+      // caller.
+      const errors: unknown[] = [];
+      const onError = (event: ErrorEvent) => {
+        errors.push(event.error);
+        event.preventDefault();
+      };
+      window.addEventListener('error', onError);
+      fireEvent.keyDown(dialog(), { key: 'ArrowRight' });
+      window.removeEventListener('error', onError);
+      expect(errors).toEqual([]);
+    });
+
     it('pans from a disabled one when a resize has given it room', () => {
       layOut();
       renderLoaded(<Gallery defaultOpen panButtons />);

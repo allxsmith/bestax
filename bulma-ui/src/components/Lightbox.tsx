@@ -208,7 +208,8 @@ export interface LightboxProps
    * while the image can go no further that way, as the zoom buttons are at
    * their limits: at an edge, and both ways along an axis the zoomed image
    * still fits the viewer. Their names come from `labels`. They go
-   * as the image is fitted again, and focus on one then waits on the dialog.
+   * as the image is fitted again, or while it's loading again or failed, and
+   * focus on one then waits on the dialog.
    * With `zoomable` off there's no zoom, so there are none.
    * @defaultValue false
    */
@@ -1082,9 +1083,12 @@ const LightboxViewer = forwardRef<HTMLDivElement, LightboxViewerProps>(
     // The pan buttons show while zoomed, and say which ways the image can
     // still go, from the bounds a pan is kept to, so one that would do
     // nothing is aria-disabled. A zoom always measures first.
-    const showPan = zoomable && panButtons && zoomed && measured !== null;
+    const showPan = canZoom && panButtons && zoomed && measured !== null;
 
     const pan = (dx: number, dy: number) => {
+      // A zoom can outlive its image: a new `sizes` keeps it, and the new
+      // candidate can fail, which takes the image away.
+      if (!canZoom) return;
       const g = geometry();
       updateView(v =>
         fitView({ ...v, x: v.x + dx, y: v.y + dy, animate: true }, g)
