@@ -190,8 +190,8 @@ export interface LightboxProps
   /**
    * Zoom with the buttons, the wheel, a double click or tap, pinch and the
    * `+`, `-` and `0` keys, and pan a zoomed image by dragging or with the
-   * arrow keys. Zoom waits for the image to load. `false` drops the zoom
-   * buttons and all of it.
+   * arrow keys. Zoom waits for the image to load, and an image that fails
+   * to load is fitted again. `false` drops the zoom buttons and all of it.
    * @defaultValue true
    */
   zoomable?: boolean;
@@ -208,8 +208,8 @@ export interface LightboxProps
    * while the image can go no further that way, as the zoom buttons are at
    * their limits: at an edge, and both ways along an axis the zoomed image
    * still fits the viewer. Their names come from `labels`. They go
-   * as the image is fitted again, or while it's loading again or failed, and
-   * focus on one then waits on the dialog.
+   * as the image is fitted again, as it is when it fails to load, and focus
+   * on one then waits on the dialog.
    * With `zoomable` off there's no zoom, so there are none.
    * @defaultValue false
    */
@@ -892,9 +892,12 @@ const LightboxViewer = forwardRef<HTMLDivElement, LightboxViewerProps>(
       setView(FITTED);
     }
 
+    // A failed image has no zoom to keep. A new `sizes` alone keeps the
+    // zoom, and the image it picks can fail.
     const fail = () => {
       setStatus('error');
       setLeaving(undefined);
+      setView(FITTED);
     };
 
     // An image the server rendered loads or fails before hydration, so its
@@ -914,6 +917,7 @@ const LightboxViewer = forwardRef<HTMLDivElement, LightboxViewerProps>(
           if (!live) return;
           setStatus('error');
           setLeaving(undefined);
+          setView(FITTED);
         }
       );
       return () => {
@@ -1086,9 +1090,6 @@ const LightboxViewer = forwardRef<HTMLDivElement, LightboxViewerProps>(
     const showPan = canZoom && panButtons && zoomed && measured !== null;
 
     const pan = (dx: number, dy: number) => {
-      // A zoom can outlive its image: a new `sizes` keeps it, and the new
-      // candidate can fail, which takes the image away.
-      if (!canZoom) return;
       const g = geometry();
       updateView(v =>
         fitView({ ...v, x: v.x + dx, y: v.y + dy, animate: true }, g)
@@ -1313,18 +1314,21 @@ const LightboxViewer = forwardRef<HTMLDivElement, LightboxViewerProps>(
         return;
       }
       const forward = isRtl(event.currentTarget) ? -1 : 1;
+      // The arrows pan a zoomed image that can zoom, and otherwise left and
+      // right step, as when `zoomable` turns off on a zoomed one.
+      const panning = zoomed && canZoom;
       switch (event.key) {
         case 'ArrowLeft':
-          if (zoomed) pan(...PAN_MOVES.left);
+          if (panning) pan(...PAN_MOVES.left);
           else step(forward === 1 ? -1 : 1);
           break;
         case 'ArrowRight':
-          if (zoomed) pan(...PAN_MOVES.right);
+          if (panning) pan(...PAN_MOVES.right);
           else step(forward === 1 ? 1 : -1);
           break;
         case 'ArrowUp':
         case 'ArrowDown':
-          if (!zoomed) return;
+          if (!panning) return;
           pan(...PAN_MOVES[event.key === 'ArrowUp' ? 'up' : 'down']);
           break;
         case 'Home':

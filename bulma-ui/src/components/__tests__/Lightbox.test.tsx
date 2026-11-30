@@ -1595,6 +1595,10 @@ describe('Lightbox', () => {
       rerender(<Gallery defaultOpen panButtons zoomable={false} />);
       expect(screen.queryByRole('button', { name: 'Zoom out' })).toBeNull();
       expect(panBar()).toBeNull();
+      // With nothing to pan, up and down are left alone, and right steps.
+      expect(fireEvent.keyDown(dialog(), { key: 'ArrowUp' })).toBe(true);
+      fireEvent.keyDown(dialog(), { key: 'ArrowRight' });
+      expect(shownImage()).toHaveAttribute('alt', 'Boats along the quay');
     });
 
     it('puts left, up, down and right in a bar after the arrows, as buttons', () => {
@@ -1690,7 +1694,7 @@ describe('Lightbox', () => {
       expect(button('Pan left')).not.toHaveAttribute('aria-disabled');
     });
 
-    it('goes, and the arrow keys pan nothing, while a zoomed image fails to load', () => {
+    it('goes, and the zoom with it, when a zoomed image fails to load', () => {
       layOut();
       const { rerender } = renderLoaded(
         <Gallery defaultOpen defaultValue={1} panButtons />
@@ -1708,17 +1712,13 @@ describe('Lightbox', () => {
       expect(transformOf(shownImage())).toContain('scale(2.25)');
       fireEvent.error(shownImage());
       expect(panBar()).toBeNull();
-      // jsdom reports a listener's exception on the window, not to the
-      // caller.
-      const errors: unknown[] = [];
-      const onError = (event: ErrorEvent) => {
-        errors.push(event.error);
-        event.preventDefault();
-      };
-      window.addEventListener('error', onError);
+      // A failed image has no zoom, so the arrows step again.
+      expect(button('Zoom out')).toHaveAttribute('aria-disabled', 'true');
       fireEvent.keyDown(dialog(), { key: 'ArrowRight' });
-      window.removeEventListener('error', onError);
-      expect(errors).toEqual([]);
+      expect(shownImage()).toHaveAttribute(
+        'alt',
+        'Lighthouse on the breakwater'
+      );
     });
 
     it('pans from a disabled one when a resize has given it room', () => {
