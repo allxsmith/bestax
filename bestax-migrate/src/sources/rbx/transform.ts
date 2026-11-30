@@ -69,8 +69,6 @@ import { rewriteStylesheetImports } from '../_shared/css-imports.js';
 import {
   bestaxFloorFor,
   classNameWaitsFor,
-  heldAliasMessage,
-  heldAliasReaders,
   heldForRelease,
   releaseHoldMessage,
   makeReferenceHold,
@@ -256,25 +254,13 @@ export default function transform(
   const reExported = reExportedLocals(j, root);
 
   // ---- 1b. Resolve `const { Item } = Card` destructuring -----------------
-  const destructurings = makeDestructuringPlan(ctx, root, resolveMapping);
-  // The bestax target an rbx path converts to, as the element and value
-  // passes read it: a `todo` entry converts to nothing, and a `special` one
-  // to whatever its handler decides.
-  const convertsTo = (parts: string[]) => {
-    const mapping = resolveMapping(parts);
-    return mapping && mapping.status !== 'todo' && !mapping.special
-      ? mapping.target
-      : undefined;
-  };
-  // What reads a kept declaration's names where the release holds it back
-  // (`heldAliasReaders`), which stays rbx's like a reader of the import.
-  const heldThroughAlias = new WeakSet<object>();
-  // Each declaration the pass resolves, with the reasons it stays so far.
-  const declarators: {
-    path: any;
-    basePath: string[];
-    reasons: string[];
-  }[] = [];
+  // The plan keeps a declaration a use the release holds back reads too, so
+  // that use can stay rbx's like one through the import (`heldStays`).
+  const destructurings = makeDestructuringPlan(ctx, root, resolveMapping, {
+    floor: bestaxFloor,
+    source: 'rbx',
+    aliasAt: (name, at) => aliasAt(name, at),
+  });
   root.find(j.VariableDeclarator).forEach(path => {
     const node = path.node;
     if (node.id?.type !== 'ObjectPattern' || node.init?.type !== 'Identifier')
@@ -315,53 +301,19 @@ export default function transform(
     const kept = allResolved
       ? keptForExport(path, basePath, reExported, resolveMapping)
       : `could not resolve every name destructured from \`${base}\`; migrate the leftovers by hand`;
-    declarators.push({ path, basePath, reasons: kept ? [kept] : [] });
+    if (kept) destructurings.keep(path, basePath[0], kept, basePath);
+    else destructurings.prune(path, basePath);
   });
-
-  // Once every alias is registered, so a reader resolves the way the element
-  // and value passes will resolve it: the names read where the release holds
-  // them back keep their declaration too, so those readers can stay rbx's.
-  // Each reason a declaration stays gets its TODO, so migrating one of them
-  // doesn't read as the end of it.
-  for (const { path, basePath, reasons } of declarators) {
-    const held: string[] = [];
-    let since: string | undefined;
-    for (const prop of path.node.id.properties) {
-      if (prop.value?.type !== 'Identifier' || prop.key?.type !== 'Identifier')
-        continue;
-      const found = heldAliasReaders(
-        j,
-        root,
-        path,
-        prop.value,
-        [...basePath, nameOf(prop.key)],
-        bestaxFloor,
-        convertsTo,
-        (at, name) => aliasAt(name, at)
-      );
-      if (!found) continue;
-      since ??= found.since;
-      held.push(`\`${prop.value.name}\``);
-      for (const reader of found.readers) heldThroughAlias.add(reader);
-    }
-    if (since) reasons.push(heldAliasMessage(held, since, 'rbx'));
-    if (reasons.length === 0) {
-      destructurings.prune(path, basePath);
-    } else {
-      destructurings.keep(path, basePath[0], reasons[0]);
-      for (const reason of reasons.slice(1)) {
-        addTodo(ctx, path, 'imports', reason);
-      }
-    }
-  }
 
   /**
    * Whether an element `heldForRelease` names stays rbx's: one reached
    * through the import does, and one reached through an alias does where
-   * 1b kept the declaration for it (`heldThroughAlias`).
+   * the plan kept the declaration it reads for that (`heldAt`).
    */
   function heldStays(path: any, head: string): boolean {
-    return aliasAt(head, path) === undefined || heldThroughAlias.has(path.node);
+    return (
+      aliasAt(head, path) === undefined || destructurings.heldAt(path, head)
+    );
   }
 
   /** Resolve a JSX name into a canonical rbx component path, or null. */
@@ -801,7 +753,7 @@ export default function transform(
 
   // A reference to a target that waits for a release stays rbx's, retaining
   // its root, as one reached through an alias does where 1b kept its
-  // declaration (`heldThroughAlias`).
+  // declaration for it (`heldAt`).
   const holdReference = makeReferenceHold(ctx, bestaxFloor, 'rbx', imported => {
     if (imported === '*') namespaceStillReferenced = true;
     else ctx.retained.add(imported);
@@ -824,7 +776,7 @@ export default function transform(
     // Whether it can stay rbx's: always through the import, and through an
     // alias where 1b kept the declaration for it, where a `typeof` stays as
     // written too, describing the value beside it.
-    const canStay = !aliasPath || heldThroughAlias.has(path.node);
+    const canStay = !aliasPath || destructurings.heldAt(path, name);
     if (aliasPath && canStay && path.parent?.node?.type === 'TSTypeQuery') {
       return;
     }

@@ -622,7 +622,10 @@ describe('rbx value references to Pagination.Ellipsis and the release it needs (
       );
     });
 
-    it('keeps only the declaration in the block its reader sits in', () => {
+    it('keeps every declaration of the name in the scope its reader reads', () => {
+      // The scope tables give a function's blocks one scope, so the plan
+      // keeps each declaration of the name there (#2366's rule); neither
+      // reader is left reading nothing, and only the held one stays rbx's.
       const { output, todos } = migrateIn(
         [
           "import { Pagination } from 'rbx';",
@@ -639,9 +642,10 @@ describe('rbx value references to Pagination.Ellipsis and the release it needs (
       );
       expect(todos.map(t => t.rule)).toEqual([
         'imports',
+        'imports',
         'component:Pagination.Ellipsis',
       ]);
-      expect(output.match(/= Pagination;/g)).toHaveLength(1);
+      expect(output.match(/= Pagination;/g)).toHaveLength(2);
       expect(output).toContain('    return <Ellipsis className="x" />;');
       expect(output).toContain('  return <BulmaPagination.Ellipsis />;');
     });

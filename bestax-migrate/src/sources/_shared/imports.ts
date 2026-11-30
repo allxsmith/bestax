@@ -8,6 +8,11 @@
 
 import type { ASTPath, Collection, JSCodeshift } from 'jscodeshift';
 import type { ComponentMapping } from '../../types.js';
+import {
+  classNameWaitsFor,
+  heldAliasMessage,
+  heldForRelease,
+} from './bestax-floor.js';
 import { addTodo, type TransformContext } from './jsx-utils.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -182,12 +187,13 @@ const KEYED = new Set([
 
 /**
  * Whether the identifier at `path` names something rather than reading a
- * binding, so the value-reference passes, and `heldAliasReaders`, leave it:
+ * binding, so the value-reference passes leave it:
  * an import specifier, a JSX name (the element pass's), a qualified name in
  * a type, which is erased at runtime, an enum member, the key of a member,
  * method, signature or plain object property, or the property of a member
  * access, `?.` included. An export specifier reads its local, and the
- * passes handle it on their own.
+ * passes handle it on their own. A computed key does read its binding, so a
+ * namespace there stays imported, and the passes leave it as written.
  */
 export function namesRatherThanReads(path: ASTPath<any>): boolean {
   const node = path.node;
@@ -401,13 +407,17 @@ export function convertsAsValue(
  * when they convert it, and undefined when it reads no
  * binding (a member, key, label or private name, a JSX attribute or closing
  * tag, a name a type or class expression declares) or is an export specifier,
- * which the destructuring pass decides about itself.
+ * which the destructuring pass decides about itself. Given a `release`, a use
+ * it holds back stays the source's (`{ since }`, the release it waits for):
+ * an element `heldForRelease` names, or a value outside a type whose target
+ * waits for one (`makeReferenceHold`).
  */
 function leavesUse(
   ref: ASTPath<any>,
   target: string[],
-  resolveMapping: (parts: string[]) => ComponentMapping | undefined
-): boolean | 'quietly' | undefined {
+  resolveMapping: (parts: string[]) => ComponentMapping | undefined,
+  release?: ReleaseHolds
+): boolean | 'quietly' | { since: string } | undefined {
   const node = ref.node;
   const parts = [...target];
   if (node.type === 'JSXIdentifier') {
@@ -421,7 +431,11 @@ function leavesUse(
     if (up?.node?.type !== 'JSXOpeningElement' || up.node.name !== top) {
       return undefined;
     }
-    return !convertsAsElement(resolveMapping(parts));
+    const mapping = resolveMapping(parts);
+    if (!convertsAsElement(mapping)) return true;
+    const held =
+      release && heldForRelease(up.parent.node, mapping?.target, release.floor);
+    return held ? { since: held.since } : false;
   }
   const parent = ref.parent?.node;
   if (!parent) return undefined;
@@ -473,7 +487,27 @@ function leavesUse(
     outer = outer.parent;
     parts.push(nameOf(outer.node.property));
   }
-  return !convertsAsValue(resolveMapping(parts));
+  const mapping = resolveMapping(parts);
+  if (!convertsAsValue(mapping)) return true;
+  const since =
+    release &&
+    parent.type !== 'TSTypeQuery' &&
+    classNameWaitsFor(mapping.target, release.floor);
+  return since ? { since } : false;
+}
+
+/**
+ * What a source whose conversions wait for a bestax-bulma release gives the
+ * destructuring plan: the oldest release its file can count on, its own name
+ * for the release TODOs, and how its element and value passes resolve a
+ * name to a library path. A use counts as held only where they resolve it
+ * to the name's own path, so the plan never says a use stays that they
+ * convert.
+ */
+export interface ReleaseHolds {
+  floor: string | undefined;
+  source: string;
+  aliasAt: (name: string, at: ASTPath<any>) => string[] | undefined;
 }
 
 /**
@@ -510,6 +544,13 @@ export function keptForExport(
     : `kept for the re-export of ${names}; migrate that first`;
 }
 
+/** Whether a pattern's property binds one name to one member (`{ A: B }`). */
+const namesOnePath = (prop: any): boolean =>
+  (prop.type === 'ObjectProperty' || prop.type === 'Property') &&
+  !prop.computed &&
+  prop.key?.type === 'Identifier' &&
+  prop.value?.type === 'Identifier';
+
 /** What the destructuring pass decided about its declarations. */
 export interface DestructuringPlan {
   /**
@@ -520,8 +561,17 @@ export interface DestructuringPlan {
    * pattern and pointed the initialiser at bestax's root.
    */
   kept: WeakSet<object>;
-  /** Keep the declaration at `path`, destructured from `root`, with a TODO. */
-  keep(path: ASTPath<any>, root: string, message: string): void;
+  /**
+   * Keep the declaration at `path`, destructured from `root`, with a TODO.
+   * Given the library path `base` it was destructured from, `settle` also
+   * names a release its uses wait for (`ReleaseHolds`).
+   */
+  keep(
+    path: ASTPath<any>,
+    root: string,
+    message: string,
+    base?: string[]
+  ): void;
   /**
    * Prune the declaration at `path`, destructured from the library path
    * `base`, in `settle`, unless a use of its names stays as written.
@@ -532,20 +582,32 @@ export interface DestructuringPlan {
    * leave as written (`<Footer.Bogus />`, or a kept declaration that reads
    * it), then prune the rest. It runs once every declaration is decided,
    * before the scope tables change and before the bestax import's locals are
-   * chosen from the names the file still binds.
+   * chosen from the names the file still binds. A use a release holds back
+   * keeps its declaration too, with a TODO naming the release.
    */
   settle(): void;
+  /**
+   * Whether `name` at `path` reads a declaration kept for a use a release
+   * holds back, so that use can stay the source's, as one through the import
+   * does. Asked after `settle`, by binding at scope level, as `settle` keeps.
+   */
+  heldAt(path: ASTPath<any>, name: string): boolean;
 }
 
 /** A `DestructuringPlan` for the transform whose context is `ctx`. */
 export function makeDestructuringPlan(
   ctx: TransformContext,
   root: Collection<any>,
-  resolveMapping: (parts: string[]) => ComponentMapping | undefined
+  resolveMapping: (parts: string[]) => ComponentMapping | undefined,
+  release?: ReleaseHolds
 ): DestructuringPlan {
   const kept = new WeakSet<object>();
   const keptPaths: ASTPath<any>[] = [];
   const prunable: { path: ASTPath<any>; base: string[] }[] = [];
+  /** Kept declarations whose uses `settle` reads for a release hold. */
+  const keptBases: { path: ASTPath<any>; base: string[] }[] = [];
+  /** The names, by the scope that binds them, kept for a held use. */
+  const held = new Map<unknown, Set<string>>();
   /** Every decided declaration's pattern names and initialiser: no use. */
   const decided = new WeakSet<object>();
   const decide = (path: ASTPath<any>) => {
@@ -556,8 +618,14 @@ export function makeDestructuringPlan(
     }
     decided.add(path.node.init);
   };
-  const keep = (path: ASTPath<any>, root: string, message: string) => {
+  const keep = (
+    path: ASTPath<any>,
+    root: string,
+    message: string,
+    base?: string[]
+  ) => {
     decide(path);
+    if (base) keptBases.push({ path, base });
     const declarator = path.node;
     for (const prop of declarator.id.properties) {
       if (prop.value?.type !== 'Identifier') continue;
@@ -569,20 +637,37 @@ export function makeDestructuringPlan(
     keptPaths.push(path);
     addTodo(ctx, path, 'imports', message);
   };
-  /** The names of the declaration at `path` a use the passes leave reads. */
-  const leftUses = (path: ASTPath<any>, base: string[], refs: any) => {
+  /**
+   * The names of the declaration at `path` a use the passes leave reads,
+   * and those a use a release holds back reads, with the first release.
+   * `quiet` says whether to flag a use the passes leave with no TODO of their
+   * own, which only a declaration that would otherwise go needs.
+   */
+  const leftUses = (
+    path: ASTPath<any>,
+    base: string[],
+    refs: any,
+    quiet: boolean
+  ) => {
     // By binding, at scope level: the table has no blocks, so a use keeps
     // every declaration of its name in that scope. One kept too many costs
     // a TODO; pruning the one it reads leaves it reading nothing.
     const left: string[] = [];
+    const holds: string[] = [];
+    let since: string | undefined;
     for (const prop of path.node.id.properties) {
+      // A kept declaration can hold a rest element or a nested pattern,
+      // which names no single library path.
+      if (!namesOnePath(prop)) continue;
       const name: string = prop.value.name;
       const owner = bindingOwner(path, name);
+      const own = [...base, nameOf(prop.key)];
       let leaves = false;
+      let holding = false;
       for (const ref of refs.get(name) ?? []) {
         if ((ref as any).scope?.lookup(name)?.path?.node !== owner) continue;
-        const use = leavesUse(ref, [...base, nameOf(prop.key)], resolveMapping);
-        if (use === 'quietly') {
+        const use = leavesUse(ref, own, resolveMapping, release);
+        if (use === 'quietly' && quiet) {
           addTodo(
             ctx,
             ref,
@@ -590,17 +675,36 @@ export function makeDestructuringPlan(
             `\`${name}\` is read here as written; migrate this use by hand`
           );
         }
-        leaves ||= Boolean(use);
+        if (typeof use === 'object') {
+          // Held only where the passes resolve the use to this path.
+          if (release?.aliasAt(name, ref)?.join('.') !== own.join('.')) {
+            continue;
+          }
+          holding = true;
+          since ??= use.since;
+        } else {
+          leaves ||= Boolean(use);
+        }
       }
       if (leaves) left.push(`\`${name}\``);
+      if (holding) {
+        holds.push(`\`${name}\``);
+        const names = held.get(owner) ?? new Set<string>();
+        names.add(name);
+        held.set(owner, names);
+      }
     }
-    return left;
+    return { left, holds, since };
   };
   const settle = () => {
-    if (prunable.length > 0) {
+    // A kept declaration's uses matter only for a release hold.
+    const read = release ? [...prunable, ...keptBases] : prunable;
+    if (read.length > 0) {
       const names = new Set<string>();
-      for (const { path } of prunable) {
-        for (const prop of path.node.id.properties) names.add(prop.value.name);
+      for (const { path } of read) {
+        for (const prop of path.node.id.properties) {
+          if (namesOnePath(prop)) names.add(prop.value.name);
+        }
       }
       // Every identifier that may read one of those names, JSX ones included.
       const refs = new Map<string, ASTPath<any>[]>();
@@ -611,16 +715,38 @@ export function makeDestructuringPlan(
         if (list) list.push(ref);
         else refs.set(name, [ref]);
       });
+      for (const { path, base } of release ? keptBases : []) {
+        const { holds, since } = leftUses(path, base, refs, false);
+        if (since) {
+          addTodo(
+            ctx,
+            path,
+            'imports',
+            heldAliasMessage(holds, since, (release as ReleaseHolds).source)
+          );
+        }
+      }
       for (let k = prunable.length - 1; k >= 0; k--) {
         const { path, base } = prunable[k];
-        const left = leftUses(path, base, refs);
-        if (left.length === 0) continue;
+        const { left, holds, since } = leftUses(path, base, refs, true);
+        if (left.length === 0 && !since) continue;
         prunable.splice(k, 1);
-        keep(
-          path,
-          base[0],
-          `kept for the uses of ${left.join(', ')} that stay as written; migrate them first`
-        );
+        // Each reason it stays gets its TODO, so migrating one of them
+        // doesn't read as the end of it.
+        const reasons = [
+          ...(left.length > 0
+            ? [
+                `kept for the uses of ${left.join(', ')} that stay as written; migrate them first`,
+              ]
+            : []),
+          ...(since
+            ? [heldAliasMessage(holds, since, (release as ReleaseHolds).source)]
+            : []),
+        ];
+        keep(path, base[0], reasons[0]);
+        for (const reason of reasons.slice(1)) {
+          addTodo(ctx, path, 'imports', reason);
+        }
       }
     }
     // Then each declaration a kept one reads (`const { Item, Bogus } = Footer`
@@ -666,5 +792,8 @@ export function makeDestructuringPlan(
       prunable.push({ path, base });
     },
     settle,
+    heldAt: (path, name) =>
+      held.get((path as any).scope?.lookup(name)?.path?.node)?.has(name) ??
+      false,
   };
 }
