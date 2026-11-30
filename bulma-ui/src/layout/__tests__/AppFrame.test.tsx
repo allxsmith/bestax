@@ -2706,6 +2706,178 @@ describe('AppFrame.Nav resizable', () => {
     expect(screen.queryByRole('separator')).toBeNull();
   });
 
+  describe('stepButtons', () => {
+    const shrink = () =>
+      screen.getByRole('button', { name: 'Shrink navigation' });
+    const grow = () => screen.getByRole('button', { name: 'Grow navigation' });
+
+    it('puts two buttons after the handle that step the width as the arrow keys do, within its limits', () => {
+      mockViewport(DESKTOP);
+      const onWidthChange = vi.fn();
+      render(
+        <ResizeFrame
+          nav={{ stepButtons: true, onWidthChange, minWidth: 200, step: 20 }}
+        />
+      );
+      const box = handle().nextElementSibling as HTMLElement;
+      expect(box).toHaveClass('app-frame-buttons');
+      expect(box.querySelectorAll('.app-frame-buttons-group')).toHaveLength(2);
+      expect(box).toContainElement(shrink());
+      expect(grow()).toHaveClass('app-frame-button');
+      expect(grow()).toHaveAttribute('aria-controls', nav().id);
+      fireEvent.click(grow());
+      expect(onWidthChange).toHaveBeenLastCalledWith(276);
+      expect(handle()).toHaveAttribute('aria-valuenow', '276');
+      fireEvent.click(shrink(), { shiftKey: true });
+      expect(onWidthChange).toHaveBeenLastCalledWith(200);
+      // At the limit, the column doesn't collapse: the burger does that.
+      onWidthChange.mockClear();
+      fireEvent.click(shrink());
+      expect(onWidthChange).not.toHaveBeenCalled();
+      expect(burger()).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('marks each aria-disabled at its end of the width, and only there', () => {
+      mockViewport(DESKTOP);
+      render(
+        <ResizeFrame
+          nav={{ stepButtons: true, minWidth: 200, maxWidth: 300, step: 50 }}
+        />
+      );
+      // From 16rem, 256 pixels.
+      expect(shrink()).not.toHaveAttribute('aria-disabled');
+      expect(grow()).not.toHaveAttribute('aria-disabled');
+      fireEvent.click(grow());
+      expect(handle()).toHaveAttribute('aria-valuenow', '300');
+      expect(grow()).toHaveAttribute('aria-disabled', 'true');
+      expect(shrink()).not.toHaveAttribute('aria-disabled');
+      // A press there leaves the width, and keeps focus.
+      grow().focus();
+      fireEvent.click(grow());
+      expect(handle()).toHaveAttribute('aria-valuenow', '300');
+      expect(grow()).toHaveFocus();
+      fireEvent.click(shrink());
+      fireEvent.click(shrink());
+      expect(handle()).toHaveAttribute('aria-valuenow', '200');
+      expect(shrink()).toHaveAttribute('aria-disabled', 'true');
+      expect(grow()).not.toHaveAttribute('aria-disabled');
+    });
+
+    it('marks both aria-disabled for a step too small to move the width a pixel', () => {
+      mockViewport(DESKTOP);
+      const onWidthChange = vi.fn();
+      render(
+        <ResizeFrame nav={{ stepButtons: true, step: 0.4, onWidthChange }} />
+      );
+      expect(shrink()).toHaveAttribute('aria-disabled', 'true');
+      expect(grow()).toHaveAttribute('aria-disabled', 'true');
+      fireEvent.click(grow());
+      expect(onWidthChange).not.toHaveBeenCalled();
+    });
+
+    it('marks the button aria-disabled whose step would move a width past a limit the other way', () => {
+      mockViewport(DESKTOP);
+      const onWidthChange = vi.fn();
+      const { rerender } = render(
+        <ResizeFrame
+          nav={{ stepButtons: true, width: 400, maxWidth: 300, onWidthChange }}
+        />
+      );
+      expect(grow()).toHaveAttribute('aria-disabled', 'true');
+      expect(shrink()).not.toHaveAttribute('aria-disabled');
+      fireEvent.click(grow());
+      expect(onWidthChange).not.toHaveBeenCalled();
+      fireEvent.click(shrink());
+      expect(onWidthChange).toHaveBeenLastCalledWith(300);
+      onWidthChange.mockClear();
+      rerender(
+        <ResizeFrame
+          nav={{ stepButtons: true, width: 150, minWidth: 200, onWidthChange }}
+        />
+      );
+      expect(shrink()).toHaveAttribute('aria-disabled', 'true');
+      expect(grow()).not.toHaveAttribute('aria-disabled');
+      fireEvent.click(shrink());
+      expect(onWidthChange).not.toHaveBeenCalled();
+      fireEvent.click(grow());
+      expect(onWidthChange).toHaveBeenLastCalledWith(200);
+    });
+
+    it('takes them away while the column is collapsed, and back as the burger opens it', () => {
+      mockViewport(DESKTOP);
+      render(<ResizeFrame nav={{ stepButtons: true, rail: true }} />);
+      fireEvent.click(burger());
+      expect(
+        screen.queryByRole('button', { name: /^(Shrink|Grow) navigation$/ })
+      ).toBeNull();
+      // The handle stays for its keys, on the rail.
+      expect(handle()).toBeInTheDocument();
+      fireEvent.click(burger());
+      expect(grow()).toBeInTheDocument();
+    });
+
+    it('hands focus to the handle when the column collapses under a focused button', () => {
+      mockViewport(DESKTOP);
+      const { rerender } = render(
+        <ResizeFrame navCollapsed={false} nav={{ stepButtons: true }} />
+      );
+      grow().focus();
+      rerender(<ResizeFrame navCollapsed nav={{ stepButtons: true }} />);
+      expect(handle()).toHaveFocus();
+    });
+
+    it('reads a rem again as a button is pressed, so a click uses the page’s font size', () => {
+      mockViewport(DESKTOP);
+      const setSize = fontSized();
+      const onWidthChange = vi.fn();
+      render(<ResizeFrame nav={{ stepButtons: true, onWidthChange }} />);
+      setSize('20px');
+      fireEvent.pointerDown(grow());
+      fireEvent.click(grow());
+      // From 16rem at 20px, 320 pixels.
+      expect(onWidthChange).toHaveBeenLastCalledWith(330);
+    });
+
+    it('takes their names from the frame’s labels', () => {
+      mockViewport(DESKTOP);
+      render(
+        <ResizeFrame
+          labels={{ shrinkNav: 'Narrower', growNav: 'Wider' }}
+          nav={{ stepButtons: true }}
+        />
+      );
+      expect(screen.getByRole('button', { name: 'Narrower' })).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Wider' })).toBeVisible();
+    });
+
+    it('has none without stepButtons, or without resizable', () => {
+      mockViewport(DESKTOP);
+      const { unmount } = render(<ResizeFrame />);
+      expect(
+        screen.queryByRole('button', { name: /^(Shrink|Grow) navigation$/ })
+      ).toBeNull();
+      unmount();
+      render(<ResizeFrame nav={{ resizable: false, stepButtons: true }} />);
+      expect(
+        screen.queryByRole('button', { name: /^(Shrink|Grow) navigation$/ })
+      ).toBeNull();
+    });
+
+    it('prefixes their classes', () => {
+      mockViewport(DESKTOP);
+      render(
+        <ConfigProvider classPrefix="bestax-">
+          <ResizeFrame nav={{ stepButtons: true }} />
+        </ConfigProvider>
+      );
+      expect(
+        document.querySelector(
+          '.bestax-app-frame-buttons > .bestax-app-frame-buttons-group > .bestax-app-frame-button'
+        )
+      ).toBe(shrink());
+    });
+  });
+
   it('renders its handle on the server, with its values', () => {
     const html = renderToStaticMarkup(<ResizeFrame />);
     expect(html).toMatch(

@@ -50,7 +50,8 @@ import {
   NO_CLASSNAME_TARGETS,
   applyPropAction,
   applyUniversalProps,
-  mergeClass,
+  dropPropsTargetIgnores,
+  writeHelpersAsClasses,
 } from '../_shared/props.js';
 import { applyTextColor } from '../_shared/text-color-props.js';
 import { enforcePolymorphicProps } from '../_shared/polymorphic.js';
@@ -72,11 +73,13 @@ import {
   heldAliasReaders,
   heldForRelease,
   releaseHoldMessage,
-  releaseRaise,
   makeReferenceHold,
 } from '../_shared/bestax-floor.js';
 import {
+  bindingOwner,
   collectBoundNames,
+  convertsAsElement,
+  convertsAsValue,
   flatReExportTarget,
   keptForExport,
   makeAliasRegistry,
@@ -253,7 +256,7 @@ export default function transform(
   const reExported = reExportedLocals(j, root);
 
   // ---- 1b. Resolve `const { Item } = Card` destructuring -----------------
-  const destructurings = makeDestructuringPlan(ctx);
+  const destructurings = makeDestructuringPlan(ctx, root, resolveMapping);
   // The bestax target an rbx path converts to, as the element and value
   // passes read it: a `todo` entry converts to nothing, and a `special` one
   // to whatever its handler decides.
@@ -292,8 +295,7 @@ export default function transform(
         prop.key?.type === 'Identifier' &&
         prop.value?.type === 'Identifier'
       ) {
-        const owner = (path.scope as unknown as { path?: { node?: unknown } })
-          ?.path?.node;
+        const owner = bindingOwner(path, prop.value.name);
         const target = [...basePath, prop.key.name];
         registerAlias(owner, prop.value.name, target);
         aliases.set(prop.value.name, target);
@@ -305,14 +307,7 @@ export default function transform(
         // target (`Form.Label` becomes a bare <label>), so it counts as
         // resolved just as a target does. Requiring `target` alone kept every
         // declaration that mentioned one.
-        const targetMapping = resolveMapping(target);
-        if (
-          !targetMapping ||
-          targetMapping.status === 'todo' ||
-          !(targetMapping.target || targetMapping.special)
-        ) {
-          allResolved = false;
-        }
+        if (!convertsAsElement(resolveMapping(target))) allResolved = false;
       } else {
         allResolved = false;
       }
@@ -351,7 +346,7 @@ export default function transform(
     }
     if (since) reasons.push(heldAliasMessage(held, since, 'rbx'));
     if (reasons.length === 0) {
-      destructurings.prune(path, basePath[0]);
+      destructurings.prune(path, basePath);
     } else {
       destructurings.keep(path, basePath[0], reasons[0]);
       for (const reason of reasons.slice(1)) {
@@ -706,83 +701,17 @@ export default function transform(
 
     // Targets that extend only React's HTML attributes take none of rbx's
     // universal helpers, so each becomes the Bulma class it stood for, as
-    // bloomer's do. Where no `className` can carry it, each is named in a
-    // TODO instead: on a target that takes no props at all, and below the
-    // release a CLASSNAME_SINCE target keeps its own class beside a
-    // `className` from, where the `className` would replace that class.
-    const noProps = NO_CLASSNAME_TARGETS.has(target);
-    if (HELPERLESS_TARGETS.has(target) || noProps) {
-      const since = classNameWaitsFor(target, bestaxFloor);
-      // Why a class can't be written, and what to do about it.
-      const refusal = (what: string): string | undefined =>
-        noProps
-          ? `bestax \`${target}\` takes no props at all, so ${what} cannot be set on it: wrap it, or restyle by hand`
-          : since
-            ? `${releaseRaise(target, since)}, so ${what} isn't set on it: declare \`@allxsmith/bestax-bulma\` at \`^${since}\` or later and re-run, or restyle by hand`
-            : undefined;
-      const takesNone = `bestax \`${target}\` takes no Bulma helper props (it extends only React's HTML attributes)`;
-      // A spread after the `className`, or anywhere when there is none, can
-      // carry a `className` of its own that replaces the class written here.
-      const attributes: any[] = element.openingElement.attributes ?? [];
-      const classAt = attributes.indexOf(findAttr(element, 'className'));
-      const spread = attributes.some(
-        (a: any, i: number) => a.type === 'JSXSpreadAttribute' && i > classAt
-      );
-      for (const attr of [...attributesOf(element)]) {
-        const name: string = attr.name.name;
-        if (handled.has(name)) continue;
-        if (name === 'responsive') {
-          removeAttr(element, attr);
-          handled.add(name);
-          addTodo(
-            ctx,
-            path,
-            'prop:responsive',
-            refusal('the classes `responsive` stood for') ??
-              `${takesNone}; add the classes \`responsive\` stood for to \`className\` by hand`
-          );
-          continue;
-        }
-        const literal = literalValueOf(attr);
-        const cls = helperClassHint(
-          name,
-          literal.kind === 'expression' ? undefined : literal.value
-        );
-        if (!cls) continue;
-        removeAttr(element, attr);
-        handled.add(name);
-        // A falsy literal wrote no class in rbx; nothing to carry.
-        if (literal.kind !== 'expression' && !literal.value) continue;
-        const refused = refusal(`the \`${cls}\` class this became`);
-        if (refused) {
-          addTodo(ctx, path, `prop:${name}`, refused);
-        } else if (literal.kind === 'expression') {
-          addTodo(
-            ctx,
-            path,
-            `prop:${name}`,
-            `${takesNone}; add the \`${cls}\` class to \`className\` by hand, wherever its value set it`
-          );
-        } else if (cls.includes('<')) {
-          // A placeholder (`is-pulled-<side>`): the helper took a value and
-          // was given none, so there is no class to write.
-          addTodo(
-            ctx,
-            path,
-            `prop:${name}`,
-            `${takesNone}, and \`${name}\` carries no value here; add the \`${cls}\` class it takes to \`className\` by hand, with the value you meant`
-          );
-        } else if (spread) {
-          addTodo(
-            ctx,
-            path,
-            `prop:${name}`,
-            `${takesNone}; add the \`${cls}\` class to the \`className\` its spread may carry, by hand`
-          );
-        } else {
-          mergeClass(ctx, path, element, cls, name);
-        }
-      }
+    // bloomer's do (`writeHelpersAsClasses`).
+    if (HELPERLESS_TARGETS.has(target) || NO_CLASSNAME_TARGETS.has(target)) {
+      writeHelpersAsClasses(ctx, path, element, target, handled, {
+        classOf: helperClassHint,
+        isBreakpoints: name => name === 'responsive',
+        since: classNameWaitsFor(target, bestaxFloor),
+        // A tooltip or badge still becomes its wrapper.
+        keepForLater: name =>
+          Object.hasOwn(BADGE_PROPS, name) ||
+          Object.hasOwn(TOOLTIP_PROPS, name),
+      });
     }
 
     // Rename to the bestax name, aliasing the import root on collision.
@@ -851,6 +780,11 @@ export default function transform(
       'tooltip'
     );
     if (tooltip) wrapped = tooltip;
+    // Last, so every pass above takes what it can first: a target that takes
+    // no props keeps none of what they left.
+    if (NO_CLASSNAME_TARGETS.has(target)) {
+      dropPropsTargetIgnores(ctx, path, element, target, `component:${dotted}`);
+    }
     if (wrapped !== element) path.replace(wrapped);
   });
 
@@ -995,12 +929,7 @@ export default function transform(
       }
       const memberMapping = resolveMapping(memberPath);
       const dotted = memberPath.join('.');
-      if (
-        memberMapping &&
-        memberMapping.status !== 'todo' &&
-        memberMapping.target &&
-        !memberMapping.special
-      ) {
+      if (convertsAsValue(memberMapping)) {
         if (holdReference(outer, memberMapping.target, imported, canStay)) {
           return;
         }
@@ -1072,6 +1001,16 @@ export default function transform(
       else ctx.retained.add(imported);
       return;
     }
+    // A computed key reads the binding, but stays as written: its key is the
+    // component turned into a string, which converting would change. The
+    // destructuring plan keeps an alias's declaration for it (#2366).
+    if (
+      (parentType === 'ObjectProperty' || parentType === 'Property') &&
+      parentNode.computed &&
+      parentNode.key === path.node
+    ) {
+      return;
+    }
     // A shorthand property is both the key and the reference. Renaming the
     // node in place rewrote the object's PUBLIC key
     // (`{ Textarea }` → `{ TextArea }`), so expand it instead: the key keeps
@@ -1087,12 +1026,7 @@ export default function transform(
       const shorthandMapping = aliasPath
         ? resolveMapping(aliasPath)
         : MAPPING[imported];
-      if (
-        shorthandMapping &&
-        shorthandMapping.status !== 'todo' &&
-        shorthandMapping.target &&
-        !shorthandMapping.special
-      ) {
+      if (convertsAsValue(shorthandMapping)) {
         if (holdReference(path, shorthandMapping.target, imported, canStay)) {
           handledValueRefs.add(parentNode.key);
           handledValueRefs.add(parentNode.value);
@@ -1134,12 +1068,7 @@ export default function transform(
       return;
     }
     const mapping = aliasPath ? resolveMapping(aliasPath) : MAPPING[imported];
-    if (
-      mapping &&
-      mapping.status !== 'todo' &&
-      mapping.target &&
-      !mapping.special
-    ) {
+    if (convertsAsValue(mapping)) {
       if (holdReference(path, mapping.target, imported, canStay)) return;
       const [root, ...rest] = mapping.target.split('.');
       const local = ctx.reserve(root);

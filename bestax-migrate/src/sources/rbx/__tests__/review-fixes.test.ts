@@ -1608,6 +1608,143 @@ describe('a destructuring the pass keeps (#2350)', () => {
   });
 });
 
+describe('a destructuring with a use the later passes leave (#2366)', () => {
+  /** The output, which must parse. */
+  function migrated(lines: string[]) {
+    const result = migrate(lines.join('\n'));
+    expect(() => makeApi().j(result.output)).not.toThrow();
+    return result;
+  }
+  const stays = (names: string) =>
+    `kept for the uses of ${names} that stay as written; migrate them first`;
+
+  it('keeps one an unknown member reads through', () => {
+    // Pruning it left `<Footer.Bogus />` reading a name nothing declared. A
+    // use the value-reference pass leaves without a word gets a TODO here.
+    for (const [use, quietly] of [
+      ['export const A = () => <Footer.Bogus />;', false],
+      ['export const X = Footer.Bogus;', false],
+      ['type P = Footer.Props;', true],
+      ['export const K = { [Footer]: 1 };', true],
+      ['export enum E { A = Footer }', true],
+      ['const { [Footer]: { a } } = Card;', true],
+    ] as const) {
+      const { output, todos } = migrated([
+        "import { Card } from 'rbx';",
+        'const { Footer } = Card;',
+        use,
+        'export const B = () => <Card><Footer /></Card>;',
+      ]);
+      expect(output).toContain('const { Footer } = Card;');
+      expect(output.replace(/\s+/g, ' ')).toContain(use);
+      expect(output).toContain("import { Card } from 'rbx';");
+      expect(output).toContain('<BulmaCard><BulmaCard.Footer /></BulmaCard>');
+      expect(todos.map(t => t.message)).toContain(stays('`Footer`'));
+      expect(
+        todos.some(
+          t =>
+            t.message ===
+            '`Footer` is read here as written; migrate this use by hand'
+        )
+      ).toBe(quietly);
+    }
+  });
+
+  it('keeps one read as a value through a `special` mapping', () => {
+    // `Column.Group` converts as an element, through its handler, and not as
+    // a value.
+    const { output, todos } = migrated([
+      "import { Column } from 'rbx';",
+      'const { Group } = Column;',
+      'register(Group);',
+      'export const A = () => <Group><Column /></Group>;',
+    ]);
+    expect(output).toContain('const { Group } = Column;');
+    expect(output).toContain('register(Group);');
+    expect(todos.map(t => t.message)).toContain(stays('`Group`'));
+  });
+
+  it('names every name a use left as written reads', () => {
+    const { output, todos } = migrated([
+      "import { Card } from 'rbx';",
+      'const { Footer, Header, Content } = Card;',
+      'export const A = () => <Footer.Bogus><Content /></Footer.Bogus>;',
+      'export const X = Header.Bogus;',
+    ]);
+    expect(output).toContain('const { Footer, Header, Content } = Card;');
+    expect(todos.map(t => t.message)).toContain(stays('`Footer`, `Header`'));
+  });
+
+  it('lets a handler that takes an element over decide for it', () => {
+    // `Dropdown.Trigger`'s handler asks for its content to move into the
+    // bestax `Dropdown`'s `label`, through the alias as from the import, so
+    // the declaration goes as it does beside `<Dropdown.Trigger>`.
+    const { output, todos } = migrated([
+      "import { Dropdown } from 'rbx';",
+      'const { Trigger } = Dropdown;',
+      'export const A = () => <Dropdown><Trigger>x</Trigger></Dropdown>;',
+    ]);
+    expect(output).not.toContain('= Dropdown');
+    expect(output).not.toContain("'rbx'");
+    expect(todos.map(t => t.rule)).toEqual([
+      'component:Dropdown',
+      'component:Dropdown.Trigger',
+    ]);
+  });
+
+  it('keeps the declaration one kept that way reads', () => {
+    const { output, todos } = migrated([
+      "import { Card } from 'rbx';",
+      'const { Footer } = Card;',
+      'const { Item } = Footer;',
+      'export const A = () => <Item.Bogus />;',
+    ]);
+    expect(output).toContain('const { Footer } = Card;\n');
+    expect(output).toContain('const { Item } = Footer;\n');
+    expect(todos.map(t => t.message)).toEqual([
+      stays('`Item`'),
+      'kept for a destructuring of `Footer` that stays; migrate that one first',
+      '`Card.Footer.Item.Bogus` is not a known rbx v2 export; migrate it by hand',
+    ]);
+  });
+
+  it('reads a declaration in a catch body by the scope that binds it', () => {
+    // The clause is a scope of its own, and the declaration binds in the
+    // function around it, so its uses were checked against the wrong one.
+    const { output, todos } = migrated([
+      "import { Card } from 'rbx';",
+      'export function f() {',
+      '  try { return null; } catch (e) {',
+      '    const { Footer } = Card;',
+      '    return <Footer.Bogus><Footer.Item /></Footer.Bogus>;',
+      '  }',
+      '}',
+    ]);
+    expect(output).toContain('const { Footer } = Card;');
+    expect(output).toContain(
+      '<Footer.Bogus><BulmaCard.FooterItem /></Footer.Bogus>'
+    );
+    expect(todos.map(t => t.message)).toContain(stays('`Footer`'));
+  });
+
+  it('still prunes one whose every use converts', () => {
+    const { output, todos } = migrated([
+      "import { Card } from 'rbx';",
+      'const { Footer } = Card;',
+      'export const A = () => <Footer data-x={Footer}><Footer.Item /></Footer>;',
+      'export const X = { Footer, Item: Footer.Item, o: { Footer: 1 } };',
+      'export function F(Footer: unknown) { return Footer; }',
+    ]);
+    expect(output).not.toContain('= Card');
+    expect(output).not.toContain("'rbx'");
+    expect(output).toContain(
+      '<Card.Footer data-x={Card.Footer}><Card.FooterItem /></Card.Footer>'
+    );
+    expect(output).toContain('return Footer;');
+    expect(todos).toEqual([]);
+  });
+});
+
 describe('exports and the destructuring pass (#2365)', () => {
   it('keeps an exported destructuring, export and all', () => {
     // Pruning it took the module's `Header` export with it: `export {};`.

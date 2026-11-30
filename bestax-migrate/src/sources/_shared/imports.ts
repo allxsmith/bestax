@@ -241,6 +241,16 @@ export interface AliasRegistry {
   anyAlias(name: string): boolean;
 }
 
+/**
+ * The node owning the scope that binds `name` where `path` declares it. A
+ * declaration in a `catch` body binds in the function around it, not in the
+ * clause, which is a scope of its own.
+ */
+export function bindingOwner(path: ASTPath<any>, name: string): unknown {
+  const scope = (path as any).scope;
+  return (scope?.lookup(name) ?? scope)?.path?.node;
+}
+
 export function makeAliasRegistry(): AliasRegistry {
   const aliasesByOwner = new Map<unknown, Map<string, string[]>>();
   const ownersFor = (name: string): unknown[] => {
@@ -360,6 +370,113 @@ export function flatReExportTarget(
 }
 
 /**
+ * Whether an element of `mapping`'s component converts: the JSX pass renames
+ * it to the target, or its `special` handler rewrites it or says what to do.
+ */
+export function convertsAsElement(
+  mapping: ComponentMapping | undefined
+): boolean {
+  return Boolean(
+    mapping && mapping.status !== 'todo' && (mapping.target || mapping.special)
+  );
+}
+
+/**
+ * Whether a value reference to `mapping`'s component converts: the
+ * value-reference pass writes the target, which a `special` handler's
+ * component lacks a plain one of.
+ */
+export function convertsAsValue(
+  mapping: ComponentMapping | undefined
+): mapping is ComponentMapping & { target: string } {
+  return Boolean(
+    mapping && mapping.status !== 'todo' && mapping.target && !mapping.special
+  );
+}
+
+/**
+ * What the reference passes do with the identifier at `ref`, a use of a name
+ * that destructures the library path `target`: `true` when they leave it as
+ * written with a TODO, `'quietly'` when they leave it with none, `false`
+ * when they convert it, and undefined when it reads no
+ * binding (a member, key, label or private name, a JSX attribute or closing
+ * tag, a name a type or class expression declares) or is an export specifier,
+ * which the destructuring pass decides about itself.
+ */
+function leavesUse(
+  ref: ASTPath<any>,
+  target: string[],
+  resolveMapping: (parts: string[]) => ComponentMapping | undefined
+): boolean | 'quietly' | undefined {
+  const node = ref.node;
+  const parts = [...target];
+  if (node.type === 'JSXIdentifier') {
+    let top: any = node;
+    let up: any = ref.parent;
+    while (up?.node?.type === 'JSXMemberExpression' && up.node.object === top) {
+      parts.push(nameOf(up.node.property));
+      top = up.node;
+      up = up.parent;
+    }
+    if (up?.node?.type !== 'JSXOpeningElement' || up.node.name !== top) {
+      return undefined;
+    }
+    return !convertsAsElement(resolveMapping(parts));
+  }
+  const parent = ref.parent?.node;
+  if (!parent) return undefined;
+  switch (parent.type) {
+    case 'ImportSpecifier':
+    case 'ImportDefaultSpecifier':
+    case 'ImportNamespaceSpecifier':
+    case 'ExportSpecifier':
+    case 'LabeledStatement':
+    case 'BreakStatement':
+    case 'ContinueStatement':
+    case 'MetaProperty':
+    case 'PrivateName':
+      return undefined;
+    // The value-reference pass leaves these as written, and says nothing.
+    case 'TSQualifiedName':
+      return parent.left === node ? 'quietly' : undefined;
+    case 'TSEnumMember':
+      return parent.id === node ? undefined : 'quietly';
+    case 'ObjectProperty':
+    case 'Property':
+      if (parent.key === node && !parent.shorthand) {
+        return parent.computed ? 'quietly' : undefined;
+      }
+      break;
+    case 'MemberExpression':
+    case 'OptionalMemberExpression':
+      if (parent.property === node && !parent.computed) return undefined;
+      break;
+  }
+  if (
+    (parent.type.startsWith('TS') &&
+      (parent.id === node ||
+        parent.parameters?.includes(node) ||
+        parent.params?.includes(node))) ||
+    (parent.type === 'ClassExpression' && parent.id === node)
+  ) {
+    return undefined;
+  }
+  if (parent.key === node && !parent.computed) return undefined;
+  // The whole chain the value-reference pass reads: `Footer.Item` is one path.
+  let outer: any = ref;
+  while (
+    outer.parent?.node?.type === 'MemberExpression' &&
+    outer.parent.node.object === outer.node &&
+    !outer.parent.node.computed &&
+    outer.parent.node.property?.type === 'Identifier'
+  ) {
+    outer = outer.parent;
+    parts.push(nameOf(outer.node.property));
+  }
+  return !convertsAsValue(resolveMapping(parts));
+}
+
+/**
  * Why the destructuring at `path`, of the library path `base`, stays for an
  * export, or undefined when it exports nothing as it is. A name the
  * value-reference pass re-exports as bestax's own flat name needs no
@@ -405,24 +522,42 @@ export interface DestructuringPlan {
   kept: WeakSet<object>;
   /** Keep the declaration at `path`, destructured from `root`, with a TODO. */
   keep(path: ASTPath<any>, root: string, message: string): void;
-  /** Prune the declaration at `path` in `settle`, unless a kept one reads it. */
-  prune(path: ASTPath<any>, root: string): void;
   /**
-   * Keep each declaration a kept one reads (`const { Item, Bogus } = Footer`
-   * reads the one that destructures `Footer`), then prune the rest. It runs
-   * once every declaration is decided, before the scope tables change.
+   * Prune the declaration at `path`, destructured from the library path
+   * `base`, in `settle`, unless a use of its names stays as written.
+   */
+  prune(path: ASTPath<any>, base: string[]): void;
+  /**
+   * Keep each declaration a use of whose names the reference passes will
+   * leave as written (`<Footer.Bogus />`, or a kept declaration that reads
+   * it), then prune the rest. It runs once every declaration is decided,
+   * before the scope tables change and before the bestax import's locals are
+   * chosen from the names the file still binds.
    */
   settle(): void;
 }
 
 /** A `DestructuringPlan` for the transform whose context is `ctx`. */
 export function makeDestructuringPlan(
-  ctx: TransformContext
+  ctx: TransformContext,
+  root: Collection<any>,
+  resolveMapping: (parts: string[]) => ComponentMapping | undefined
 ): DestructuringPlan {
   const kept = new WeakSet<object>();
   const keptPaths: ASTPath<any>[] = [];
-  const prunable: { path: ASTPath<any>; root: string }[] = [];
+  const prunable: { path: ASTPath<any>; base: string[] }[] = [];
+  /** Every decided declaration's pattern names and initialiser: no use. */
+  const decided = new WeakSet<object>();
+  const decide = (path: ASTPath<any>) => {
+    for (const prop of path.node.id.properties) {
+      // A computed key reads its binding: `{ [Footer]: a }`.
+      if (prop.key && !prop.computed) decided.add(prop.key);
+      if (prop.value) decided.add(prop.value);
+    }
+    decided.add(path.node.init);
+  };
   const keep = (path: ASTPath<any>, root: string, message: string) => {
+    decide(path);
     const declarator = path.node;
     for (const prop of declarator.id.properties) {
       if (prop.value?.type !== 'Identifier') continue;
@@ -434,26 +569,78 @@ export function makeDestructuringPlan(
     keptPaths.push(path);
     addTodo(ctx, path, 'imports', message);
   };
+  /** The names of the declaration at `path` a use the passes leave reads. */
+  const leftUses = (path: ASTPath<any>, base: string[], refs: any) => {
+    // By binding, at scope level: the table has no blocks, so a use keeps
+    // every declaration of its name in that scope. One kept too many costs
+    // a TODO; pruning the one it reads leaves it reading nothing.
+    const left: string[] = [];
+    for (const prop of path.node.id.properties) {
+      const name: string = prop.value.name;
+      const owner = bindingOwner(path, name);
+      let leaves = false;
+      for (const ref of refs.get(name) ?? []) {
+        if ((ref as any).scope?.lookup(name)?.path?.node !== owner) continue;
+        const use = leavesUse(ref, [...base, nameOf(prop.key)], resolveMapping);
+        if (use === 'quietly') {
+          addTodo(
+            ctx,
+            ref,
+            'value-reference',
+            `\`${name}\` is read here as written; migrate this use by hand`
+          );
+        }
+        leaves ||= Boolean(use);
+      }
+      if (leaves) left.push(`\`${name}\``);
+    }
+    return left;
+  };
   const settle = () => {
+    if (prunable.length > 0) {
+      const names = new Set<string>();
+      for (const { path } of prunable) {
+        for (const prop of path.node.id.properties) names.add(prop.value.name);
+      }
+      // Every identifier that may read one of those names, JSX ones included.
+      const refs = new Map<string, ASTPath<any>[]>();
+      root.find(ctx.j.Identifier).forEach(ref => {
+        const name: string = ref.node.name;
+        if (!names.has(name) || decided.has(ref.node)) return;
+        const list = refs.get(name);
+        if (list) list.push(ref);
+        else refs.set(name, [ref]);
+      });
+      for (let k = prunable.length - 1; k >= 0; k--) {
+        const { path, base } = prunable[k];
+        const left = leftUses(path, base, refs);
+        if (left.length === 0) continue;
+        prunable.splice(k, 1);
+        keep(
+          path,
+          base[0],
+          `kept for the uses of ${left.join(', ')} that stay as written; migrate them first`
+        );
+      }
+    }
+    // Then each declaration a kept one reads (`const { Item, Bogus } = Footer`
+    // reads the one that destructures `Footer`), the newly kept ones included.
     for (let i = 0; i < keptPaths.length; i++) {
       const base: string = keptPaths[i].node.init.name;
-      // Every binding of the name in that scope, since its table has no
-      // blocks. One kept too many costs a TODO; pruning the one it reads
-      // would leave it reading nothing.
       const bindings = new Set(
         (
           (keptPaths[i] as any).scope?.lookup(base)?.getBindings()[base] ?? []
         ).map((binding: any) => binding.node)
       );
       for (let k = prunable.length - 1; k >= 0; k--) {
-        const { path, root } = prunable[k];
+        const { path, base: from } = prunable[k];
         if (!path.node.id.properties.some((p: any) => bindings.has(p.value))) {
           continue;
         }
         prunable.splice(k, 1);
         keep(
           path,
-          root,
+          from[0],
           `kept for a destructuring of \`${base}\` that stays; migrate that one first`
         );
       }
@@ -474,7 +661,10 @@ export function makeDestructuringPlan(
   return {
     kept,
     keep,
-    prune: (path, root) => prunable.push({ path, root }),
+    prune: (path, base) => {
+      decide(path);
+      prunable.push({ path, base });
+    },
     settle,
   };
 }
