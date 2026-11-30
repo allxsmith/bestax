@@ -558,13 +558,19 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
     const [internalSingle, setInternalSingle] = useState<number>(() =>
       !range ? ((defaultValue as number) ?? startInRange(min, max, step)) : 0
     );
-    const [showTooltip, setShowTooltip] = useState(false);
-    const [showTooltipHigh, setShowTooltipHigh] = useState(false);
+    // Hover and focus each keep their own flag. One ending must not hide
+    // the tooltip while the other still holds (#2362).
+    const [pointerOnLow, setPointerOnLow] = useState(false);
+    const [focusedLow, setFocusedLow] = useState(false);
+    const [pointerOnHigh, setPointerOnHigh] = useState(false);
+    const [focusedHigh, setFocusedHigh] = useState(false);
+    const showTooltip = pointerOnLow || focusedLow;
+    const showTooltipHigh = pointerOnHigh || focusedHigh;
     // The hover that shows each thumb's tooltip. The only thumb's, or the low
     // one's, goes after the caller's props there, so the caller's own mouse
     // handlers run as well rather than replacing these.
-    const hover = hoverHandlers<HTMLInputElement>(setShowTooltip, rest);
-    const hoverHigh = hoverHandlers<HTMLInputElement>(setShowTooltipHigh);
+    const hover = hoverHandlers<HTMLInputElement>(setPointerOnLow, rest);
+    const hoverHigh = hoverHandlers<HTMLInputElement>(setPointerOnHigh);
     const inputRef = useRef<HTMLInputElement>(null);
     const inputHighRef = useRef<HTMLInputElement>(null);
     const outputRef = useRef<HTMLOutputElement>(null);
@@ -985,8 +991,6 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
           disabled={disabled}
           onChange={handleSingleChange}
           onKeyDown={handleKeyDown}
-          onFocus={() => setShowTooltip(true)}
-          onBlur={() => setShowTooltip(false)}
           className={prefixedClassNames(classPrefix, 'slider-input')}
           style={
             {
@@ -1001,6 +1005,17 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
           {...getAriaProps(currentSingle)}
           {...rest}
           {...hover}
+          // After the spread, so a caller's onFocus or onBlur runs as well
+          // as the tooltip's, rather than replacing it (#2362). Set focused
+          // before the caller's handler so a synchronous blur() inside it wins.
+          onFocus={e => {
+            setFocusedLow(true);
+            rest.onFocus?.(e);
+          }}
+          onBlur={e => {
+            setFocusedLow(false);
+            rest.onBlur?.(e);
+          }}
           // After the spread: an undefined `id` key in rest would wipe it.
           id={controlId}
           aria-describedby={describedBy}
@@ -1069,8 +1084,6 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
           value={currentRange[0]}
           disabled={disabled}
           onChange={handleRangeLowChange}
-          onFocus={() => setShowTooltip(true)}
-          onBlur={() => setShowTooltip(false)}
           className={prefixedClassNames(
             classPrefix,
             'slider-input',
@@ -1084,6 +1097,14 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
           {...getAriaProps(currentRange[0])}
           {...thumbRest}
           {...hover}
+          onFocus={e => {
+            setFocusedLow(true);
+            thumbRest.onFocus?.(e);
+          }}
+          onBlur={e => {
+            setFocusedLow(false);
+            thumbRest.onBlur?.(e);
+          }}
           id={controlId}
           aria-describedby={describedBy}
           {...(nameLow !== undefined ? { name: nameLow } : {})}
@@ -1099,8 +1120,8 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
           disabled={disabled}
           onChange={handleRangeHighChange}
           {...hoverHigh}
-          onFocus={() => setShowTooltipHigh(true)}
-          onBlur={() => setShowTooltipHigh(false)}
+          onFocus={() => setFocusedHigh(true)}
+          onBlur={() => setFocusedHigh(false)}
           className={prefixedClassNames(
             classPrefix,
             'slider-input',
