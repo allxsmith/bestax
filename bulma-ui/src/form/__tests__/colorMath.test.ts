@@ -1,3 +1,4 @@
+import fc from 'fast-check';
 import {
   formatColor,
   hslaToHsva,
@@ -199,6 +200,178 @@ describe('colorMath', () => {
       expect(luminance(parseColor('#010101') as Hsva)).toBeGreaterThan(0);
       expect(prefersDarkInk(parseColor('#ffdd57') as Hsva)).toBe(true);
       expect(prefersDarkInk(parseColor('#1e6b99') as Hsva)).toBe(false);
+    });
+  });
+
+  // The cases above pin chosen colors. These state the same promises over
+  // generated ones: any color the picker can hold, any text a caller can
+  // pass. A failure prints the shrunk input and the seed to replay it.
+  describe('properties', () => {
+    const RUNS = { numRuns: 500 };
+
+    /** Any color the picker can hold. */
+    const anyColor: fc.Arbitrary<Hsva> = fc.record({
+      h: fc.double({ min: 0, max: 360, noNaN: true }),
+      s: fc.double({ min: 0, max: 100, noNaN: true }),
+      v: fc.double({ min: 0, max: 100, noNaN: true }),
+      a: fc.double({ min: 0, max: 1, noNaN: true }),
+    });
+
+    /** Text made of the pieces of CSS color syntax, in any order. */
+    const colorish = fc.string({
+      unit: fc.oneof(
+        fc.constantFrom(
+          '#',
+          'rgb(',
+          'rgba(',
+          'hsl(',
+          'HSLA(',
+          ')',
+          ',',
+          '/',
+          ' ',
+          '%',
+          '.',
+          '-',
+          'e',
+          'deg',
+          'turn',
+          '0',
+          '5',
+          '255',
+          '360',
+          '1e999',
+          'ff',
+          'transparent',
+          'tomato',
+          'var(--x)'
+        ),
+        fc.string({ unit: 'binary', minLength: 1, maxLength: 1 })
+      ),
+      maxLength: 16,
+    });
+
+    /** A color function's text, in the comma syntax or the space one. */
+    const writeFunction = ([name, args, commas]: [
+      string,
+      string[],
+      boolean,
+    ]) =>
+      commas
+        ? `${name}(${args.join(', ')})`
+        : `${name}(${args.slice(0, 3).join(' ')}${args[3] === undefined ? '' : ` / ${args[3]}`})`;
+
+    /** A function's parts: its name, three or four arguments, a syntax. */
+    const functionParts = fc.tuple(
+      fc.constantFrom('rgb', 'rgba', 'hsl', 'hsla'),
+      fc.array(
+        fc
+          .tuple(
+            fc.oneof(
+              fc.double({ noNaN: true }).map(String),
+              fc.integer({ min: -400, max: 400 }).map(String),
+              fc.constantFrom('1e999', '-1e999', '.5', '5.', '-0')
+            ),
+            fc.constantFrom('', '%', 'deg', 'turn')
+          )
+          .map(([number, unit]) => number + unit),
+        { minLength: 3, maxLength: 4 }
+      ),
+      fc.boolean()
+    );
+
+    /** Well-formed color functions with any number in each argument. */
+    const colorFunction = functionParts.map(writeFunction);
+
+    it('reads any text without throwing, and every color it reads is in range', () => {
+      fc.assert(
+        fc.property(fc.oneof(colorish, colorFunction), text => {
+          const color = parseColor(text);
+          if (color === null) return;
+          const { h, s, v, a } = color;
+          expect([h, s, v, a].every(Number.isFinite)).toBe(true);
+          expect(h >= 0 && h < 360).toBe(true);
+          expect(s >= 0 && s <= 100).toBe(true);
+          expect(v >= 0 && v <= 100).toBe(true);
+          expect(a >= 0 && a <= 1).toBe(true);
+        }),
+        RUNS
+      );
+    });
+
+    it('reads hex and rgb text at the precision it writes back unchanged', () => {
+      // 8-bit channels, and alpha in hundredths, as formatColor writes them.
+      const byte = fc.integer({ min: 0, max: 255 });
+      const hundredths = fc.integer({ min: 0, max: 100 }).map(n => n / 100);
+      fc.assert(
+        fc.property(
+          fc.array(byte, { minLength: 4, maxLength: 4 }),
+          hundredths,
+          ([r, g, b, a], alpha) => {
+            const hex = `#${[r, g, b, a].map(n => n.toString(16).padStart(2, '0')).join('')}`;
+            expect(roundTrip(hex, 'hex', true)).toBe(hex);
+            expect(roundTrip(hex.slice(0, 7), 'hex')).toBe(hex.slice(0, 7));
+            const rgba = `rgba(${r}, ${g}, ${b}, ${alpha})`;
+            expect(roundTrip(rgba, 'rgb', true)).toBe(rgba);
+          }
+        ),
+        RUNS
+      );
+    });
+
+    it('turns down a color function with any argument it cannot read as a number', () => {
+      // A word in place of a number is not a color the picker can know, so
+      // it reads as nothing rather than as a guess.
+      const word = fc.stringMatching(/^[a-z]{1,8}$/);
+      fc.assert(
+        fc.property(
+          functionParts,
+          word,
+          fc.nat(),
+          ([name, args, commas], replacement, pick) => {
+            const changed = args.map((arg, i) =>
+              i === pick % args.length ? replacement : arg
+            );
+            expect(
+              parseColor(writeFunction([name, changed, commas]))
+            ).toBeNull();
+          }
+        ),
+        RUNS
+      );
+    });
+
+    it('writes hex and rgb that read back as exactly the text written', () => {
+      fc.assert(
+        fc.property(
+          anyColor,
+          fc.constantFrom('hex' as const, 'rgb' as const),
+          fc.boolean(),
+          (color, format, alpha) => {
+            const text = formatColor(color, format, alpha);
+            expect(roundTrip(text, format, alpha)).toBe(text);
+          }
+        ),
+        RUNS
+      );
+    });
+
+    it('writes hsl that reads back as the same color, and settles after one read', () => {
+      // HSL is written in whole numbers, so a saturation written for a color
+      // a hair off black or white reads back as none: `hsl(0, 1%, 0%)` is
+      // black and is written again as `hsl(0, 0%, 0%)`. The color is the
+      // same, and the text written from it is then stable.
+      fc.assert(
+        fc.property(anyColor, fc.boolean(), (color, alpha) => {
+          const first = formatColor(color, 'hsl', alpha);
+          const second = roundTrip(first, 'hsl', alpha);
+          expect(
+            sameColor(parseColor(first) as Hsva, parseColor(second) as Hsva)
+          ).toBe(true);
+          expect(roundTrip(second, 'hsl', alpha)).toBe(second);
+        }),
+        RUNS
+      );
     });
   });
 });
