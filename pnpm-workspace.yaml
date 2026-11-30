@@ -107,11 +107,17 @@ overrides:
   # plugin pins its own dependencies exactly ("minimatch": "9.0.3" rather than
   # "^9.0.3"), so the range no longer floats to a patched release the way it did
   # on 0.4.x. 9.0.3 carries three high ReDoS advisories — GHSA-3ppc-4f35-3m26,
-  # GHSA-7r86-cg39-jmmj, GHSA-23c5-xmqv-rm74 — and the pinned yaml 2.8.1 carries
-  # GHSA-48c2-rrv3-qjmp (stack overflow on deeply nested collections). Scoped to
-  # the affected major so the minimatch 10.x already in the tree is untouched.
-  # Prune both once the plugin widens its ranges again.
-  'minimatch@9': '>=9.0.7 <10'
+  # GHSA-7r86-cg39-jmmj, GHSA-23c5-xmqv-rm74 — and every release from 7.0.0 and
+  # below 11.0.1 carries GHSA-g3hv-75wg-m249 (a DoS). The pinned yaml 2.8.1
+  # carries GHSA-48c2-rrv3-qjmp (stack overflow on deeply nested collections).
+  # Crossing two majors holds because the plugin only calls
+  # minimatch(path, pattern, { matchBase: true }), and 11 keeps that export and
+  # that option. 11 removes makeRe, Minimatch#regexp, the AST class and
+  # matchOne, so this is scoped to the plugin rather than to minimatch@9: another
+  # 9.x user could need what 11 removed. Capped at 11.x so 12 is vetted
+  # separately. Prune minimatch once the plugin asks for >=11.0.1 itself, and
+  # yaml once its range floats to a patched release.
+  'docusaurus-plugin-llms>minimatch': '>=11.0.5 <12'
   # bestax:review 2027-02-13 — quarterly sweep; same plugin, separate advisory
   'yaml@2': '>=2.8.3'
   # bestax:review 2027-02-13 — quarterly sweep; still load-bearing:
@@ -134,6 +140,19 @@ overrides:
   # so the require keeps working. Capped at 11.x: 12 and later are the lines to
   # vet separately.
   'uuid@<11.1.1': '>=11.1.1 <12'
+  # bestax:review 2027-02-13 — quarterly sweep; still load-bearing while
+  # @storybook/react-vite asks for ^0.7.0.
+  # Lift Storybook's react-docgen-typescript Vite plugin to 0.9.1, which replaced
+  # its glob dependency with tinyglobby. glob 13 brings a minimatch 10, which
+  # carries GHSA-g3hv-75wg-m249 (fixed only in 11.0.1), and glob relies on the
+  # minimatch internals 11 removed, so forcing minimatch 11 under glob is not an
+  # option. Storybook loads this plugin only when `typescript.reactDocgen` is
+  # 'react-docgen-typescript', not its default. Since 0.8 it runs before Vite
+  # strips TypeScript, so opting in also needs `import type` wherever a type is
+  # imported as a value and re-exported with `export type` (MISSING_EXPORT).
+  # The selector stops matching once Storybook asks for 0.9.1 or later itself.
+  # Capped below 0.10, the next minor to vet.
+  '@joshwooding/vite-plugin-react-docgen-typescript@<0.9.1': '>=0.9.1 <0.10'
 
 # --- Audit exceptions ---
 
