@@ -12,7 +12,7 @@ this automatically for literal values; dynamic values get TODOs.
 | `domRef`                          | flagged — rename to `ref` on the components that forward one, else use a DOM child                                                                                                                                                                                                                                   |
 | `backgroundColor`                 | `bgColor`, or `backgroundColor` on a component that takes only that (`Tag`, `Menu`, `Dropdown`, `Input`, `Select`, `TextArea`, `File`), and flagged on one that takes neither (`Notification`, `Table`, `Tabs`, `Checkbox`, `Radio` and others)                                                                      |
 | `textColor`                       | `textColor`, or `color` on `Table` (and its `Thead`, `Tbody` and `Tfoot`), `Menu` and its parts, and `Dropdown` and its `Item`, whose `color` sets the text; flagged on the other components with no `textColor` (`Tag`, `Tabs`, `Hero`, `Progress`, `Breadcrumb`, `Input`, `Select`, `TextArea`, `File` and others) |
-| `colorVariant`                    | `isLight` for a literal `light` on `Button`, `Notification` and `Tag`; flagged otherwise                                                                                                                                                                                                                             |
+| `colorVariant`                    | `isLight` for a literal `light` on `Button`, `Notification` and `Tag`, its class on a part that takes no helper props (below); flagged otherwise                                                                                                                                                                     |
 | `textSize={4}`                    | `textSize="4"` (string union `'1'`–`'7'`)                                                                                                                                                                                                                                                                            |
 | `textAlign="center"`              | `textAlign="centered"` (`justify`→`justified`)                                                                                                                                                                                                                                                                       |
 | `textFamily`                      | `fontFamily`                                                                                                                                                                                                                                                                                                         |
@@ -28,6 +28,20 @@ this automatically for literal values; dynamic values get TODOs.
 | `display="relative"`              | boolean `relative`                                                                                                                                                                                                                                                                                                   |
 | flexbox props                     | same names/values (`flexDirection`, `justifyContent`, …)                                                                                                                                                                                                                                                             |
 | `clearfix`, `overlay`             | same                                                                                                                                                                                                                                                                                                                 |
+
+A few bestax parts extend only React's HTML attributes and take no Bulma helper props at all:
+`Navbar.Dropdown`/`DropdownMenu`/`Divider`, `Panel.Heading`/`Tabs`/`Block`, `Tabs.Item`,
+`Message.Header`/`Body` and the `Modal` parts. A helper on one of those becomes the Bulma class it
+stood for in `className` (`pull="right"` → `is-pulled-right`, `m={2}` → `m-2`,
+`textAlign="center"` → `has-text-centered`, `textColor="primary"` → `has-text-primary`), since
+Bulma v1 still ships every one of them, and a falsy value wrote no class, so it goes. A dynamic
+value, a dynamic `className` or a spread the class cannot be merged into is flagged with the
+class to add, and a breakpoint object (`mobile={{ … }}`) is flagged too, each quoted, since it
+leaves the code. `hidden` stays as written: react-bulma-components passed it to the DOM as HTML's
+own attribute, which these parts take. `colorVariant` becomes its class too (`colorVariant="light"`
+→ `is-light`), as react-bulma-components drew it. `Dropdown.Divider` takes no props at all, so a helper on it is named in a `prop:` TODO, and
+whatever else it carries (a `className`, an `id`, `hidden`, `renderAs`) is removed and named once
+in a `component:Dropdown.Divider` TODO, apart from its `key`.
 
 ## `renderAs` → `as`, and the props that follow it
 

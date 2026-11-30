@@ -17,10 +17,17 @@
 
 import type { API, FileInfo } from 'jscodeshift';
 import type { TransformOptions } from '../../types.js';
-import { MAPPING, UNIVERSAL_PROPS, resolveMapping } from './mapping.js';
+import {
+  MAPPING,
+  RESPONSIVE_BREAKPOINTS,
+  UNIVERSAL_PROPS,
+  helperClassHint,
+  resolveMapping,
+} from './mapping.js';
 import {
   addTodo,
   attributesOf,
+  findAttr,
   forgetJsxParens,
   jsxNameParts,
   renameElement,
@@ -29,7 +36,14 @@ import {
   type TransformContext,
 } from '../_shared/jsx-utils.js';
 import { applyBackgroundColor } from '../_shared/background-props.js';
-import { applyPropAction, applyUniversalProps } from '../_shared/props.js';
+import {
+  HELPERLESS_TARGETS,
+  NO_CLASSNAME_TARGETS,
+  applyPropAction,
+  applyUniversalProps,
+  dropPropsTargetIgnores,
+  writeHelpersAsClasses,
+} from '../_shared/props.js';
 import { applyTextColor } from '../_shared/text-color-props.js';
 import { enforcePolymorphicProps } from '../_shared/polymorphic.js';
 import { keepBaseDisplay } from '../_shared/display.js';
@@ -44,7 +58,10 @@ import {
 } from '../_shared/bestax-import.js';
 import { rewriteStylesheetImports } from '../_shared/css-imports.js';
 import {
+  bindingOwner,
   collectBoundNames,
+  convertsAsElement,
+  convertsAsValue,
   flatReExportTarget,
   keptForExport,
   makeAliasRegistry,
@@ -176,7 +193,7 @@ export default function transform(
   const reExported = reExportedLocals(j, root);
 
   // ---- 1b. Resolve `const { Input, Field: F } = Form` destructuring -----
-  const destructurings = makeDestructuringPlan(ctx);
+  const destructurings = makeDestructuringPlan(ctx, root, resolveMapping);
   root.find(j.VariableDeclarator).forEach(path => {
     const node = path.node;
     if (node.id?.type !== 'ObjectPattern' || node.init?.type !== 'Identifier')
@@ -197,8 +214,7 @@ export default function transform(
         prop.key?.type === 'Identifier' &&
         prop.value?.type === 'Identifier'
       ) {
-        const owner = (path.scope as unknown as { path?: { node?: unknown } })
-          ?.path?.node;
+        const owner = bindingOwner(path, prop.value.name);
         const target = [...basePath, prop.key.name];
         registerAlias(owner, prop.value.name, target);
         aliases.set(prop.value.name, target);
@@ -210,14 +226,7 @@ export default function transform(
         // target (`Form.Label` becomes a bare <label>), so it counts as
         // resolved just as a target does. Requiring `target` alone kept every
         // declaration that mentioned one.
-        const targetMapping = resolveMapping(target);
-        if (
-          !targetMapping ||
-          targetMapping.status === 'todo' ||
-          !(targetMapping.target || targetMapping.special)
-        ) {
-          allResolved = false;
-        }
+        if (!convertsAsElement(resolveMapping(target))) allResolved = false;
       } else {
         allResolved = false;
       }
@@ -226,7 +235,7 @@ export default function transform(
       ? keptForExport(path, basePath, reExported, resolveMapping)
       : `could not resolve every name destructured from \`${base}\`; migrate the leftovers by hand`;
     if (kept) destructurings.keep(path, basePath[0], kept);
-    else destructurings.prune(path, basePath[0]);
+    else destructurings.prune(path, basePath);
   });
 
   /** Resolve a JSX name into a canonical RBC component path, or null. */
@@ -399,6 +408,21 @@ export default function transform(
 
     if (!target) return;
 
+    // Targets that extend only React's HTML attributes take none of RBC's
+    // universal helpers, so each becomes the Bulma class it stood for, as
+    // bloomer's and rbx's do (`writeHelpersAsClasses`).
+    if (HELPERLESS_TARGETS.has(target) || NO_CLASSNAME_TARGETS.has(target)) {
+      // RBC passed `hidden` to the DOM as HTML's own attribute, which these
+      // parts take as it is.
+      if (!NO_CLASSNAME_TARGETS.has(target) && findAttr(element, 'hidden')) {
+        handled.add('hidden');
+      }
+      writeHelpersAsClasses(ctx, path, element, target, handled, {
+        classOf: helperClassHint,
+        isBreakpoints: name => Object.hasOwn(RESPONSIVE_BREAKPOINTS, name),
+      });
+    }
+
     // Rename to the bestax name, aliasing the import root on collision.
     const [targetRoot, ...targetRest] = target.split('.');
     const localTarget = [ctx.reserve(targetRoot), ...targetRest].join('.');
@@ -439,6 +463,12 @@ export default function transform(
 
     // Read off the attributes the element ends up with.
     askForModalName(ctx, path, element, target);
+
+    // Last, so every pass above takes what it can first: a target that takes
+    // no props keeps none of what they left.
+    if (NO_CLASSNAME_TARGETS.has(target)) {
+      dropPropsTargetIgnores(ctx, path, element, target, `component:${dotted}`);
+    }
   });
 
   // ---- 2b. Value references to RBC components ---------------------------
@@ -604,12 +634,7 @@ export default function transform(
       }
       const memberMapping = resolveMapping(memberPath);
       const dotted = memberPath.join('.');
-      if (
-        memberMapping &&
-        memberMapping.status !== 'todo' &&
-        memberMapping.target &&
-        !memberMapping.special
-      ) {
+      if (convertsAsValue(memberMapping)) {
         if (memberMapping.target === dotted) {
           if (isNamespace) {
             // `RBC.Card.Header` → `Card.Header`: the namespace prefix has to
@@ -701,12 +726,7 @@ export default function transform(
       const shorthandMapping = aliasPath
         ? resolveMapping(aliasPath)
         : MAPPING[imported];
-      if (
-        shorthandMapping &&
-        shorthandMapping.status !== 'todo' &&
-        shorthandMapping.target &&
-        !shorthandMapping.special
-      ) {
+      if (convertsAsValue(shorthandMapping)) {
         const [root, ...rest] = shorthandMapping.target.split('.');
         const local = ctx.reserve(root);
         let value: any = j.identifier(local);
@@ -743,12 +763,7 @@ export default function transform(
       return;
     }
     const mapping = aliasPath ? resolveMapping(aliasPath) : MAPPING[imported];
-    if (
-      mapping &&
-      mapping.status !== 'todo' &&
-      mapping.target &&
-      !mapping.special
-    ) {
+    if (convertsAsValue(mapping)) {
       const [root, ...rest] = mapping.target.split('.');
       const local = ctx.reserve(root);
       if (rest.length > 0) {

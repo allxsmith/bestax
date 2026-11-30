@@ -17,7 +17,7 @@ export interface PaneBounds {
 export type SplitterLimit = number | string;
 
 // Rounding leaves sizes a hair off, so anything this close counts as equal.
-const EPS = 1e-6;
+export const EPS = 1e-6;
 
 const clamp = (value: number, low: number, high: number) =>
   Math.min(Math.max(value, low), high);
