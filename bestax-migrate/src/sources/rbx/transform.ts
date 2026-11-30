@@ -50,6 +50,7 @@ import {
   NO_CLASSNAME_TARGETS,
   applyPropAction,
   applyUniversalProps,
+  dropPropsTargetIgnores,
   mergeClass,
 } from '../_shared/props.js';
 import { applyTextColor } from '../_shared/text-color-props.js';
@@ -727,6 +728,18 @@ export default function transform(
           mergeClass(ctx, path, element, cls, name);
         }
       }
+      // What the later passes would only flag on a target that takes no
+      // props (`as`, `innerRef`, a color) is left to the last step, which
+      // removes it and names it once. A tooltip or badge still becomes its
+      // wrapper.
+      if (noProps) {
+        for (const attr of attributesOf(element)) {
+          const name: string = attr.name.name;
+          if (!(name in BADGE_PROPS) && !(name in TOOLTIP_PROPS)) {
+            handled.add(name);
+          }
+        }
+      }
     }
 
     // Rename to the bestax name, aliasing the import root on collision.
@@ -795,6 +808,11 @@ export default function transform(
       'tooltip'
     );
     if (tooltip) wrapped = tooltip;
+    // Last, so every pass above takes what it can first: a target that takes
+    // no props keeps none of what they left.
+    if (NO_CLASSNAME_TARGETS.has(target)) {
+      dropPropsTargetIgnores(ctx, path, element, target, `component:${dotted}`);
+    }
     if (wrapped !== element) path.replace(wrapped);
   });
 
