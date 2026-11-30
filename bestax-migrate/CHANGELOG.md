@@ -1,3 +1,28 @@
+## [2.41.2](https://github.com/allxsmith/bestax/compare/bestax-migrate@2.41.1...bestax-migrate@2.41.2) (2026-11-30)
+
+
+### Bug Fixes
+
+* **bestax-migrate:** decide which destructurings the rbx and RBC sources keep before pruning ([7ae8916](https://github.com/allxsmith/bestax/commit/7ae891648165c5e32df4e5de4d0c9aa245b25204))
+* **bestax-migrate:** keep a destructuring whose use the rbx and RBC passes leave as written ([6f5f2a9](https://github.com/allxsmith/bestax/commit/6f5f2a968ccc915a4b3fdb5f84fc7b5baffe14aa)), closes [#2366](https://github.com/allxsmith/bestax/issues/2366)
+* **bestax-migrate:** key a destructured alias on the scope that binds it, in a catch body too ([8499237](https://github.com/allxsmith/bestax/commit/8499237b50a5a77f02ad4b8281030b25a51a7e10))
+* **bestax-migrate:** mark a use the value pass leaves silently when it keeps a destructuring ([be7b05a](https://github.com/allxsmith/bestax/commit/be7b05addf0682effdacb95199dac5066c31323f))
+* **bestax-migrate:** name animation="fade" for bulma-carousel's fade in the carousel TODO ([690a54b](https://github.com/allxsmith/bestax/commit/690a54b88a15a0014308a9dae8c41546fdfcffaf))
+* **bestax-migrate:** name what rbx's Dropdown.Divider can't take once, not twice ([e7250e2](https://github.com/allxsmith/bestax/commit/e7250e2015da453f23e271cb05a46096e56bc6fe))
+* **bestax-migrate:** name what rbx's Dropdown.Divider carries, which bestax's takes none of ([0ca30bf](https://github.com/allxsmith/bestax/commit/0ca30bfd8ec88dd852f63a9e7383fdaecb877983)), closes [#2371](https://github.com/allxsmith/bestax/issues/2371)
+* **bestax-migrate:** write RBC helpers as classes on parts that take no helper props ([43e1517](https://github.com/allxsmith/bestax/commit/43e15170c8f7ae4a447b107da200b8ff70847851)), closes [#2372](https://github.com/allxsmith/bestax/issues/2372)
+* **bestax-migrate:** write RBC's colorVariant as its class on parts that take no helper props ([6c359f7](https://github.com/allxsmith/bestax/commit/6c359f7a91ef52dfd0fc0c1b487adca5520f6a74))
+* **bulma-ui:** draw Bulma's focus ring on a focused read-only field ([e078ff6](https://github.com/allxsmith/bestax/commit/e078ff68507e0772a984ce508a40f5be62c17e0a)), closes [#2128](https://github.com/allxsmith/bestax/issues/2128)
+* **bulma-ui:** judge AppFrame's step buttons by the move a step makes, as Splitter's ([ea1454e](https://github.com/allxsmith/bestax/commit/ea1454ed2485aa181c715feac8a9d46580a51d17))
+* **bulma-ui:** mark a step button aria-disabled where its step can't move the line its way ([b915cd7](https://github.com/allxsmith/bestax/commit/b915cd7840f11167f6caa971ea51561b59acd94d))
+* **bulma-ui:** name an unlabelled Splitter pane's step buttons with labels.pane ([75f358b](https://github.com/allxsmith/bestax/commit/75f358b6ca4f91303f5ce9705a1fa3526f31f63b))
+
+
+### Features
+
+* **bulma-ui:** add stepButtons, so Splitter and AppFrame resize with a click ([fd8d931](https://github.com/allxsmith/bestax/commit/fd8d931591651d46e94c1f3c553fb2301290e0dc))
+* **bulma-ui:** fade a Carousel with animation="fade" ([b18b504](https://github.com/allxsmith/bestax/commit/b18b5041f0c3b388a10e770c914d0d86921bfcad)), closes [#2368](https://github.com/allxsmith/bestax/issues/2368)
+
 ## [2.41.1](https://github.com/allxsmith/bestax/compare/bestax-migrate@2.41.0...bestax-migrate@2.41.1) (2026-11-29)
 
 
