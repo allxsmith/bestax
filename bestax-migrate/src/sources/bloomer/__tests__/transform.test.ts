@@ -266,6 +266,18 @@ describe('bloomer value references', () => {
     expect(output).not.toContain("from 'bloomer'");
   });
 
+  it('keeps a named import a computed key reads, and says so', () => {
+    // The key is the component as a string, which converting would change.
+    const { output, todos } = migrate(
+      "import { MenuLabel } from 'bloomer';\nexport const o = { [MenuLabel]: 1 };\n"
+    );
+    expect(todos.map(t => t.message)).toEqual([
+      '`MenuLabel` is read here as written; migrate this use by hand',
+    ]);
+    expect(output).toContain('{ [MenuLabel]: 1 }');
+    expect(output).toContain("import { MenuLabel } from 'bloomer';");
+  });
+
   it('leaves a name that reads no import: a `?.` property, a key named like the namespace', () => {
     const { output, rules } = migrate(
       "import { MenuLabel } from 'bloomer';\n" +

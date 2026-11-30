@@ -752,7 +752,7 @@ export default function transform(
   const handledValueRefs = new WeakSet<object>();
 
   // A reference to a target that waits for a release stays rbx's, retaining
-  // its root, as one reached through an alias does where 1b kept its
+  // its root, as one reached through an alias does where the plan kept its
   // declaration for it (`heldAt`).
   const holdReference = makeReferenceHold(ctx, bestaxFloor, 'rbx', imported => {
     if (imported === '*') namespaceStillReferenced = true;
@@ -774,7 +774,7 @@ export default function transform(
     const imported = aliasPath ? aliasPath[0] : imports.get(name);
     if (imported === undefined) return;
     // Whether it can stay rbx's: always through the import, and through an
-    // alias where 1b kept the declaration for it, where a `typeof` stays as
+    // alias where the plan kept the declaration for it, where a `typeof` stays as
     // written too, describing the value beside it.
     const canStay = !aliasPath || destructurings.heldAt(path, name);
     if (aliasPath && canStay && path.parent?.node?.type === 'TSTypeQuery') {
@@ -955,12 +955,22 @@ export default function transform(
     }
     // A computed key reads the binding, but stays as written: its key is the
     // component turned into a string, which converting would change. The
-    // destructuring plan keeps an alias's declaration for it (#2366).
+    // destructuring plan keeps an alias's declaration for it (#2366), and an
+    // import stays for it here.
     if (
       (parentType === 'ObjectProperty' || parentType === 'Property') &&
       parentNode.computed &&
       parentNode.key === path.node
     ) {
+      if (!aliasPath) {
+        ctx.retained.add(imported);
+        addTodo(
+          ctx,
+          path,
+          'value-reference',
+          `\`${name}\` is read here as written; migrate this use by hand`
+        );
+      }
       return;
     }
     // A shorthand property is both the key and the reference. Renaming the

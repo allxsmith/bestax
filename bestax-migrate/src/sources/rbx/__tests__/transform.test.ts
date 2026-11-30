@@ -599,6 +599,22 @@ describe('rbx value references to Pagination.Ellipsis and the release it needs (
       );
     });
 
+    it('keeps a named import a computed key reads, and says so', () => {
+      // The key is the component as a string, which converting would change.
+      const { output, todos } = migrateIn(
+        [
+          "import { Pagination } from 'rbx';",
+          'export const m = { [Pagination]: 1 };',
+        ].join('\n'),
+        added
+      );
+      expect(todos.map(t => t.message)).toEqual([
+        '`Pagination` is read here as written; migrate this use by hand',
+      ]);
+      expect(output).toContain("import { Pagination } from 'rbx';");
+      expect(output).toContain('export const m = { [Pagination]: 1 };');
+    });
+
     it('drops the declaration when its name appears only where it reads nothing', () => {
       // A key, a method name, a signature and a property of another object
       // name a thing of their own.

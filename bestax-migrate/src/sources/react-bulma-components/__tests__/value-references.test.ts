@@ -77,6 +77,18 @@ describe('member-expression value references', () => {
     expect(output).toContain("import * as RBC from 'react-bulma-components';");
   });
 
+  it('keeps a named import a computed key reads, and says so', () => {
+    // The key is the component as a string, which converting would change.
+    const { output, todos } = migrate(
+      "import { Box } from 'react-bulma-components';\nexport const o = { [Box]: 1 };\n"
+    );
+    expect(todos.map(t => t.message)).toEqual([
+      '`Box` is read here as written; migrate this use by hand',
+    ]);
+    expect(output).toContain('{ [Box]: 1 }');
+    expect(output).toContain("import { Box } from 'react-bulma-components';");
+  });
+
   it('flags an unmappable namespace member rather than rewriting it', () => {
     const { todos } = migrate(
       `import * as RBC from 'react-bulma-components';\nconst C = RBC.NotAThing;\n`

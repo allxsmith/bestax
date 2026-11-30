@@ -691,12 +691,19 @@ export default function transform(
     }
     // A computed key reads the binding, but stays as written: its key is the
     // component turned into a string, which converting would change. The
-    // destructuring plan keeps an alias's declaration for it (#2366).
+    // import stays for it.
     if (
       (parentType === 'ObjectProperty' || parentType === 'Property') &&
       parentNode.computed &&
       parentNode.key === path.node
     ) {
+      ctx.retained.add(imported);
+      addTodo(
+        ctx,
+        path,
+        'value-reference',
+        `\`${name}\` is read here as written; migrate this use by hand`
+      );
       return;
     }
     // A shorthand property is both the key and the reference. Renaming the

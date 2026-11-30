@@ -192,8 +192,9 @@ const KEYED = new Set([
  * a type, which is erased at runtime, an enum member, the key of a member,
  * method, signature or plain object property, or the property of a member
  * access, `?.` included. An export specifier reads its local, and the
- * passes handle it on their own. A computed key does read its binding, so a
- * namespace there stays imported, and the passes leave it as written.
+ * passes handle it on their own. An object literal's computed key does read
+ * its binding, so a namespace there stays imported, and the passes leave the
+ * key as written, retaining what it reads.
  */
 export function namesRatherThanReads(path: ASTPath<any>): boolean {
   const node = path.node;
@@ -433,8 +434,11 @@ function leavesUse(
     }
     const mapping = resolveMapping(parts);
     if (!convertsAsElement(mapping)) return true;
+    // A `special` handler can pick another target, so only a plain one holds.
     const held =
-      release && heldForRelease(up.parent.node, mapping?.target, release.floor);
+      release &&
+      !mapping?.special &&
+      heldForRelease(up.parent.node, mapping?.target, release.floor);
     return held ? { since: held.since } : false;
   }
   const parent = ref.parent?.node;
@@ -640,14 +644,14 @@ export function makeDestructuringPlan(
   /**
    * The names of the declaration at `path` a use the passes leave reads,
    * and those a use a release holds back reads, with the first release.
-   * `quiet` says whether to flag a use the passes leave with no TODO of their
+   * `flagSilentUses` says whether to flag a use the passes leave with no TODO of their
    * own, which only a declaration that would otherwise go needs.
    */
   const leftUses = (
     path: ASTPath<any>,
     base: string[],
     refs: any,
-    quiet: boolean
+    flagSilentUses: boolean
   ) => {
     // By binding, at scope level: the table has no blocks, so a use keeps
     // every declaration of its name in that scope. One kept too many costs
@@ -667,7 +671,7 @@ export function makeDestructuringPlan(
       for (const ref of refs.get(name) ?? []) {
         if ((ref as any).scope?.lookup(name)?.path?.node !== owner) continue;
         const use = leavesUse(ref, own, resolveMapping, release);
-        if (use === 'quietly' && quiet) {
+        if (use === 'quietly' && flagSilentUses) {
           addTodo(
             ctx,
             ref,
