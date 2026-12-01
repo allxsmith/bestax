@@ -100,7 +100,10 @@ export type CodeBlockTokenize = (
  * that isn't ready when CodeBlock first renders. Pass this object, or the
  * `tokenize` function on its own, as CodeBlock's `highlighter` or
  * `ConfigProvider`'s `codeHighlighter`. Both are called as methods of the
- * object, so a class instance keeps its `this`.
+ * object, so a class instance keeps its `this`. A plain object is told apart
+ * by its `tokenize`, so a new one written inline around the same function is
+ * the same highlighter, and a class instance by itself, so another instance
+ * of the class is another highlighter.
  */
 export interface CodeBlockHighlighter {
   /** Splits code in a language into lines of typed tokens. */
@@ -109,7 +112,7 @@ export interface CodeBlockHighlighter {
    * Gets a language ready, such as by importing its grammar. CodeBlock calls
    * it after it renders, when `tokenize` returns `null` for the block's
    * language, and tokenizes again once it settles, once for each language and
-   * `tokenize` function. Meanwhile the code renders plain, and stays plain if
+   * highlighter. Meanwhile the code renders plain, and stays plain if
    * it rejects or `tokenize` still returns `null`.
    * With `load` given, the server render and the render that hydrates it are
    * plain too, so they match whatever the server had loaded.
@@ -234,8 +237,10 @@ export interface CodeBlockProps
    * `codeHighlighter`, and without one the code renders plain. Pass one that
    * stays the same from render to render, defined at module scope or in a
    * `useMemo`: CodeBlock remembers the lines it tokenized, and the languages
-   * it loaded, only while its `tokenize` is the same, so a `tokenize` written
-   * inline tokenizes the whole code, and tries `load` again, every render.
+   * it loaded, only while it's the same highlighter, so a `tokenize` written
+   * inline tokenizes the whole code, and tries `load` again, every render. A
+   * plain object is the same while its `tokenize` is, and a class instance
+   * is its own: another instance of the class starts over.
    * Code with a line over 5,000 characters, such as minified code, renders
    * plain without a call to it.
    */
@@ -267,9 +272,27 @@ export interface CodeBlockProps
 // would leave the grammar's state wrong for the lines after it.
 const LONGEST_TOKENIZED_LINE = 5000;
 
+/**
+ * What tells one highlighter from another. A function is itself. A plain
+ * object, such as `{ tokenize, load }` written inline, is its `tokenize`, so
+ * a new object around the same function each render is the same highlighter.
+ * Any other object, such as a class instance, is itself, since every instance
+ * of a class shares the class's `tokenize`.
+ */
+function highlighterKey(
+  highlighter: CodeBlockHighlighter | CodeBlockTokenize
+): unknown {
+  if (typeof highlighter === 'function') return highlighter;
+  const prototype: unknown = Object.getPrototypeOf(highlighter);
+  return prototype === Object.prototype || prototype === null
+    ? highlighter.tokenize
+    : highlighter;
+}
+
 /** What the block keeps of the lines it tokenized, to carry on from. */
 interface TokenCache {
-  tokenize: CodeBlockTokenize;
+  /** The highlighter they were tokenized with, as `highlighterKey` tells it. */
+  key: unknown;
   language: string;
   /** Whether `tokenize` hands back a state; unknown until it's called. */
   resumable: boolean | undefined;
@@ -341,7 +364,7 @@ function tokenizeLines(
 function tokensFor(
   box: { current: TokenCache | null },
   highlighter: CodeBlockHighlighter | CodeBlockTokenize,
-  tokenize: CodeBlockTokenize,
+  key: unknown,
   language: string,
   code: string,
   lines: string[],
@@ -349,9 +372,9 @@ function tokensFor(
 ): CodeBlockToken[][] | typeof UNKNOWN | null {
   if (lines.some(line => line.length > LONGEST_TOKENIZED_LINE)) return null;
   let cache = box.current;
-  if (cache?.tokenize !== tokenize || cache.language !== language) {
+  if (!cache || cache.key !== key || cache.language !== language) {
     cache = box.current = {
-      tokenize,
+      key,
       language,
       resumable: undefined,
       text: '',
@@ -567,19 +590,19 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(
       typeof highlighter === 'function' ? highlighter : highlighter?.tokenize;
     const load =
       typeof highlighter === 'function' ? undefined : highlighter?.load;
+    // Which highlighter it is, which the lines it tokenized, and the
+    // languages it tried to load, are kept for.
+    const key = highlighter ? highlighterKey(highlighter) : undefined;
 
     // A highlighter that loads its languages may have loaded more on the
     // client than on the server, so with one, the code stays plain until
     // the page has hydrated. What it last tried to load, keyed on the
-    // language and the `tokenize` function rather than `load`, so a
-    // highlighter object written inline around a `tokenize` that stays the
-    // same isn't asked again each render, while another highlighter is.
+    // language and the highlighter rather than `load`, so a highlighter
+    // object written inline around a `tokenize` that stays the same isn't
+    // asked again each render, while another highlighter is.
     const hydrated = useIsHydrated();
-    const [tried, setTried] = useState<{
-      tokenize: CodeBlockTokenize;
-      language: string;
-    }>();
-    const loaded = tried?.tokenize === tokenize && tried?.language === language;
+    const [tried, setTried] = useState<{ key: unknown; language: string }>();
+    const loaded = tried?.key === key && tried?.language === language;
     // The object `load` is called on, the latest one, so an object written
     // inline doesn't run the effect again each render.
     const loaderRef = useLatestRef(
@@ -597,7 +620,7 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(
               // eslint-disable-next-line react-hooks/refs -- read and written in render on purpose: it's a memo checked against the highlighter, the language and the code it was made from, so a render it's stale for starts over rather than showing what it holds
               cacheRef,
               highlighter!,
-              tokenize!,
+              key,
               language!,
               shown,
               lines,
@@ -606,11 +629,10 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(
           : null,
       // `isStreaming` only says how to start with a highlighter that hasn't
       // been called yet, so it's left out: a stream that ends tokenizes
-      // nothing more. So is `highlighter`, an object written inline around a
-      // `tokenize` that stays the same. `loaded` tokenizes again once a
-      // language loads.
+      // nothing more. So is `highlighter`, which `key` stands for. `loaded`
+      // tokenizes again once a language loads.
       // eslint-disable-next-line react-hooks/exhaustive-deps
-      [canTokenize, tokenize, language, shown, lines, loaded]
+      [canTokenize, key, language, shown, lines, loaded]
     );
     const tokens = Array.isArray(tokenized) ? tokenized : null;
 
@@ -618,7 +640,7 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(
     useEffect(() => {
       if (!needsLoad) return;
       let live = true;
-      const attempt = { tokenize: tokenize!, language: language! };
+      const attempt = { key, language: language! };
       Promise.resolve()
         // A method call, so a class instance keeps its `this`.
         .then(() => loaderRef.current?.load?.(attempt.language))
@@ -635,7 +657,7 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(
       return () => {
         live = false;
       };
-    }, [needsLoad, tokenize, language, loaderRef]);
+    }, [needsLoad, key, language, loaderRef]);
 
     const added = new Set(addedLines);
     const removed = new Set(removedLines);

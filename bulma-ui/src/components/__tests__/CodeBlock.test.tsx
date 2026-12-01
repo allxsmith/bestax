@@ -625,6 +625,92 @@ describe('CodeBlock', () => {
       expect(line.querySelectorAll('span')).toHaveLength(1);
     });
 
+    describe('two instances of one highlighter class', () => {
+      /**
+       * Marks every word in one type of its own, carries a state that names
+       * the instance, and knows a language only once it has loaded it.
+       */
+      class Marker {
+        ready = new Set<string>();
+        calls: unknown[] = [];
+        constructor(
+          readonly type: 'keyword' | 'string',
+          readonly name: string,
+          preloaded = true
+        ) {
+          if (preloaded) this.ready.add('js');
+        }
+        tokenize(code: string, language: string, state?: unknown) {
+          this.calls.push(state);
+          if (!this.ready.has(language)) return null;
+          return {
+            lines: code
+              .split('\n')
+              .map(line => [{ content: line, type: this.type }]),
+            state: this.name,
+          };
+        }
+        async load(language: string) {
+          this.ready.add(language);
+        }
+      }
+
+      it('draws the second instance’s tokens for the same code', () => {
+        const a = new Marker('keyword', 'a');
+        const b = new Marker('string', 'b');
+        const { container, rerender } = render(
+          <CodeBlock code={'x\ny'} language="js" highlighter={a} />
+        );
+        expect(
+          container.querySelectorAll('.code-block-token-keyword')
+        ).toHaveLength(2);
+        rerender(<CodeBlock code={'x\ny'} language="js" highlighter={b} />);
+        expect(
+          container.querySelectorAll('.code-block-token-string')
+        ).toHaveLength(2);
+        expect(container.querySelector('.code-block-token-keyword')).toBeNull();
+      });
+
+      it('asks the second instance to load a language the first one loaded', async () => {
+        const a = new Marker('keyword', 'a', false);
+        const b = new Marker('string', 'b', false);
+        const loadA = vi.spyOn(a, 'load');
+        const loadB = vi.spyOn(b, 'load');
+        const { container, rerender } = render(
+          <CodeBlock code="x" language="js" highlighter={a} />
+        );
+        await act(async () => {});
+        expect(loadA).toHaveBeenCalledWith('js');
+        expect(
+          container.querySelector('.code-block-token-keyword')
+        ).not.toBeNull();
+        rerender(<CodeBlock code="x" language="js" highlighter={b} />);
+        await act(async () => {});
+        expect(loadB).toHaveBeenCalledWith('js');
+        expect(
+          container.querySelector('.code-block-token-string')
+        ).not.toBeNull();
+      });
+
+      it('doesn’t carry the first instance’s state into the second’s stream', () => {
+        const a = new Marker('keyword', 'a');
+        const b = new Marker('string', 'b');
+        const { rerender } = render(
+          <CodeBlock code={'x\ny'} language="js" highlighter={a} isStreaming />
+        );
+        rerender(
+          <CodeBlock
+            code={'x\ny\nz'}
+            language="js"
+            highlighter={b}
+            isStreaming
+          />
+        );
+        // B starts from nothing, and carries on from its own state.
+        expect(b.calls).toEqual([undefined, 'b']);
+      });
+    });
+
     it('calls a highlighter that’s a class instance as one, so it keeps its this', async () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       class Grammar {

@@ -83,9 +83,11 @@ export interface ConfigProviderProps {
    * highlighter: the CodeBlock docs build one on Prism and one on Shiki. Pass
    * one that stays the same from render to render, defined at module scope
    * or in a `useMemo`: a block remembers the lines it tokenized, and the
-   * languages it loaded, only while the `tokenize` function is the same, so
-   * one written inline tokenizes the whole code, and tries `load` again,
-   * every render.
+   * languages it loaded, only while it's the same highlighter, so a
+   * `tokenize` written inline tokenizes the whole code, and tries `load`
+   * again, every render. A plain object is the same while its `tokenize` is,
+   * and a class instance is its own: another instance of the class starts
+   * over.
    */
   codeHighlighter?: CodeBlockHighlighter | CodeBlockTokenize;
 }
