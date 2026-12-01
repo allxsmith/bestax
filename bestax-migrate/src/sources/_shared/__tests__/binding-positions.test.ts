@@ -43,6 +43,9 @@ const positions = (name: string) => [
   `type ${name}Fn = (${name}: string, { ${name} }: { ${name}: 1 }) => void;`,
   `export type T = { m(${name}: string): void; new (${name}: string): T };`,
   `export const g = (o: any) => o?.${name};`,
+  // A parameter property binds the name in its constructor, reads included.
+  `export class P { constructor(private ${name}: string, public x = 1) { void ${name}; } }`,
+  `export class Q { constructor(readonly ${name} = 1) { void ${name}; } }`,
 ];
 
 describe('a name that reads no binding (#2392)', () => {

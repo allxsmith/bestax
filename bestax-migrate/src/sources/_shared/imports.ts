@@ -193,6 +193,18 @@ function declaresInBlock(node: any, name: string): boolean {
 }
 
 /**
+ * Whether `node` is a constructor with a TypeScript parameter property
+ * named `name` (`constructor(private Tab: string)`), a parameter the scope
+ * table doesn't hold.
+ */
+const declaresParameterProperty = (node: any, name: string): boolean =>
+  (node.params ?? []).some(
+    (param: any) =>
+      param.type === 'TSParameterProperty' &&
+      patternNames(param.parameter).includes(name)
+  );
+
+/**
  * The node whose scope holds the binding `name` reads at `path`, or
  * undefined when nothing in the file binds it there: a function, a catch
  * clause or the program, or the block for a `let`, `const`, class or
@@ -206,7 +218,9 @@ function declaresInBlock(node: any, name: string): boolean {
  * (#2391). Here the table answers for the other bindings, and each block
  * around `path` for its own declarations, read off the tree, so the nearest
  * one wins. A class expression's own name, which the table doesn't hold,
- * binds in the class, as a function expression's binds in the function.
+ * binds in the class, as a function expression's binds in the function, and
+ * a constructor's parameter property binds in the constructor, as any other
+ * parameter does.
  *
  * A `catch` with no parameter binds nothing, and ast-types throws reading
  * its scope, which `scope.lookup` read for any name used in its body: a
@@ -228,6 +242,7 @@ export function bindingScopeOf(path: ASTPath<any>, name: string): unknown {
     if (
       scopes.has(node) ||
       declaresInBlock(node, name) ||
+      declaresParameterProperty(node, name) ||
       (node.type === 'ClassExpression' && node.id?.name === name)
     ) {
       return node;
