@@ -9,6 +9,7 @@ export * from './charts/FunnelChart';
 export * from './charts/LineChart';
 export * from './charts/PieChart';
 export * from './charts/RadarChart';
+export * from './charts/RadialBarChart';
 export * from './charts/ScatterChart';
 
 export type {
