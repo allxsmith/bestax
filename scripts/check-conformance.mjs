@@ -167,9 +167,9 @@ const HOME_EXEMPT = new Set(['Avatars', 'Collapses', 'FloatButtons', 'Stats']);
 
 // API categories whose pages no homepage surface lists, by category rather
 // than by name. Form controls are grouped and helpers are reference pages.
-// Charts are a package of their own, and the homepage cards list
-// bestax-bulma's components.
-const HOME_EXEMPT_CATEGORIES = new Set(['charts', 'form', 'helpers']);
+// The charts and the AI kit are packages of their own, and the homepage cards
+// list bestax-bulma's components.
+const HOME_EXEMPT_CATEGORIES = new Set(['ai', 'charts', 'form', 'helpers']);
 
 /** Whether the titled API page `title` in `cat` needs a homepage card. */
 export function needsHomepageCard(cat, title) {
@@ -354,8 +354,12 @@ async function checkDocsSections() {
   for (const file of await docFiles(API_DIR)) {
     const rel = relative(API_DIR, file).split('\\').join('/');
     const src = await readFile(file, 'utf8');
-    const isHelper = rel.startsWith('helpers/');
-    const required = isHelper
+    // A page nothing is generated into is a reference page, such as a helper
+    // hook's or the AI kit's overview, and has no props table or component
+    // footer to require.
+    const isReference =
+      GENERATED_EXEMPT.has(rel.split('/')[0]) || GENERATED_EXEMPT.has(rel);
+    const required = isReference
       ? ['Overview', 'Import']
       : ['Overview', 'Import', 'Props', 'Usage'];
     for (const section of required) {
@@ -366,7 +370,7 @@ async function checkDocsSections() {
         );
       }
     }
-    if (!isHelper) {
+    if (!isReference) {
       if (!ACCESSIBILITY_EXEMPT.has(rel) && !hasHeading(src, 'Accessibility')) {
         violations.push(
           `docs/docs/api/${rel} is missing a "## Accessibility" section ` +

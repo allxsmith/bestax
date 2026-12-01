@@ -663,7 +663,7 @@ test('a component the barrel re-exports with `export *` from another module reso
   );
   assert.throws(
     () => extractComponent('NotAnExport'),
-    /NotAnExport is not exported from bulma-ui\/src\/index\.ts or bestax-charts\/src\/index\.ts/
+    /NotAnExport is not exported from bulma-ui\/src\/index\.ts or bestax-charts\/src\/index\.ts or bestax-ai\/src\/index\.ts/
   );
 });
 

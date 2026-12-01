@@ -15,10 +15,11 @@ test('a library component needs a homepage card', () => {
   }
 });
 
-test('charts, form controls and helpers need none', () => {
-  // The charts are a package of their own, and the homepage lists the
-  // library's components.
+test('charts, the AI kit, form controls and helpers need none', () => {
+  // The charts and the AI kit are packages of their own, and the homepage
+  // lists the library's components.
   assert.equal(needsHomepageCard('charts', 'BarChart'), false);
+  assert.equal(needsHomepageCard('ai', 'AI kit'), false);
   assert.equal(needsHomepageCard('form', 'Input'), false);
   assert.equal(needsHomepageCard('helpers', 'Theme'), false);
 });

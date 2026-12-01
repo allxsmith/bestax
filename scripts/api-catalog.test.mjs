@@ -161,10 +161,13 @@ test('every exported component of every real package has a page', async () => {
     CATEGORY_ORDER.map(([dir]) => dir)
   );
   assert.deepEqual(await missingPackagePages(categories), []);
-  // Each package's barrel is read, the charts' included.
+  // Each package's barrel is read, the charts' included. A package with no
+  // component yet, as the AI kit started, says so with a bare `export {}`.
   for (const { dir } of API_PACKAGES) {
     const barrel = await readFile(repo(`${dir}/src/index.ts`), 'utf8');
-    assert.ok(parseExportedComponents(barrel).length, `${dir} exports nothing`);
+    const components = parseExportedComponents(barrel);
+    if (/^export \{\};$/m.test(barrel)) assert.deepEqual(components, [], dir);
+    else assert.ok(components.length, `${dir} exports nothing`);
   }
 });
 
@@ -179,31 +182,35 @@ test('the guard reads every package barrel against the same pages', async t => {
       "export * from './charts/BarChart';",
       "export * from './charts/LineChart';",
     ].join('\n'),
+    'bestax-ai': "export * from './ai/Markdown';",
   };
   const read = async pkg => barrels[pkg.dir];
   const categories = await readApiPages(dir);
   assert.deepEqual(await missingPackagePages(categories, read), [
+    'ai/Markdown',
     'charts/LineChart',
   ]);
   // Given only the categories a catalog lists, every chart reads as missing,
   // which is why the guard takes them all.
   assert.deepEqual(
     await missingPackagePages(catalogCategories(categories), read),
-    ['charts/BarChart', 'charts/LineChart']
+    ['ai/Markdown', 'charts/BarChart', 'charts/LineChart']
   );
 });
 
-test('the catalogs leave out the charts, and only them', async t => {
-  assert.deepEqual([...CATALOG_EXCLUDED_CATEGORIES], ['charts']);
+test('the catalogs leave out the charts and the AI kit, and only them', async t => {
+  assert.deepEqual([...CATALOG_EXCLUDED_CATEGORIES], ['charts', 'ai']);
   const dir = fixture(t, {
     'components/card.md': page('Card'),
     'charts/barchart.md': page('BarChart'),
+    'ai/overview.md': page('AI kit'),
   });
   const categories = await readApiPages(dir);
-  // The charts sit right after the components, as in the API sidebar.
+  // The charts sit right after the components, and the AI kit after them, as
+  // in the API sidebar.
   assert.deepEqual(
     categories.map(c => c.dir),
-    ['components', 'charts']
+    ['components', 'charts', 'ai']
   );
   assert.deepEqual(
     catalogCategories(categories).map(c => c.dir),

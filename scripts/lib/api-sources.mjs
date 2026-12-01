@@ -18,6 +18,7 @@
  * ordered but not generated — see `GENERATED_EXEMPT`.
  */
 export const ORDERED_CATEGORIES = new Set([
+  'ai',
   'charts',
   'columns',
   'components',
@@ -32,6 +33,7 @@ export const ORDERED_CATEGORIES = new Set([
  * Categories whose pages carry generated regions and are checked for staleness.
  */
 export const MANAGED_CATEGORIES = new Set([
+  'ai',
   'charts',
   'columns',
   'components',
@@ -54,8 +56,13 @@ export const MANAGED_CATEGORIES = new Set([
  * whose title is capitalised like a component (Theme, Portal), so such a title
  * must name a barrel export. `proseComponentInfo` in gen-mcp-index.mjs has the
  * rule.
+ *
+ * An entry is a category or one page's path from `docs/docs/api/`.
+ * `ai/overview.md` introduces the AI kit rather than documenting an export,
+ * and holds the AI category's place in the sidebar, which Docusaurus draws
+ * only around a page.
  */
-export const GENERATED_EXEMPT = new Set(['helpers']);
+export const GENERATED_EXEMPT = new Set(['helpers', 'ai/overview.md']);
 
 /**
  * Which SCSS partial(s) register a component's CSS variables.
