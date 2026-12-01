@@ -165,9 +165,12 @@ describe('ScatterChart', () => {
       expect(
         screen.getAllByRole('columnheader').map(cell => cell.textContent)
       ).toEqual(['Name', 'Height', 'Weight', 'Age', 'Series']);
-      expect(screen.getAllByRole('row')[1]).toHaveTextContent(
-        'Group A 1160553'
-      );
+      expect(
+        Array.from(
+          screen.getAllByRole('row')[1].querySelectorAll('th, td'),
+          cell => cell.textContent
+        )
+      ).toEqual(['Group A 1', '160', '55', '30', 'Group A']);
     });
 
     it('heads the sizes with their key without zAxisLabel', () => {
@@ -414,8 +417,13 @@ describe('ScatterChart', () => {
             `.recharts-${axis}-tick-labels .recharts-cartesian-axis-tick-value`
           )
         ).map(tick => tick.textContent);
-      expect(ticks('xAxis').every(tick => tick!.endsWith('x'))).toBe(true);
-      expect(ticks('yAxis').every(tick => tick!.endsWith('y'))).toBe(true);
+      for (const [axis, suffix] of [
+        ['xAxis', 'x'],
+        ['yAxis', 'y'],
+      ]) {
+        expect(ticks(axis).length).toBeGreaterThan(0);
+        expect(ticks(axis).every(tick => tick!.endsWith(suffix))).toBe(true);
+      }
     });
 
     it('titles the axes and hides them on request', () => {
@@ -467,20 +475,32 @@ describe('ScatterChart', () => {
       expect(container).toHaveTextContent('Tall');
     });
 
+    it('draws no points for an empty series, and every other series its own', () => {
+      // Recharts reads the chart's data for a Scatter given none, so a
+      // Scatter per series would draw Group B's points for an empty Group A.
+      const { container } = renderChart({
+        series: [{ ...series[0], data: [] }, series[1]],
+      });
+      expect(
+        points(container).map(point => point.getAttribute('fill'))
+      ).toEqual(['var(--bulma-info)', 'var(--bulma-info)']);
+    });
+
     it('passes scatterProps and chartProps through, and draws its children', () => {
       const { container } = renderChart({
         scatterProps: { className: 'my-scatter' },
         chartProps: { className: 'my-chart' },
         children: <ReferenceArea x1={160} x2={170} className="my-area" />,
       });
-      expect(container.querySelectorAll('.my-scatter')).toHaveLength(2);
+      // One Scatter draws every point.
+      expect(container.querySelectorAll('.my-scatter')).toHaveLength(1);
       expect(container.querySelector('.my-chart')).not.toBeNull();
       expect(container.querySelector('.my-area')).not.toBeNull();
     });
   });
 
   describe('the tooltip', () => {
-    it('shows the point under the keyboard focus, its series as its title', async () => {
+    it('shows the point under the keyboard focus, named by its series and place', async () => {
       const { container } = renderChart({
         dataKey: { x: 'height', y: 'weight', z: 'age' },
         xAxisLabel: 'Height',
@@ -493,7 +513,7 @@ describe('ScatterChart', () => {
       const box = tooltip(container)!;
       expect(box).toHaveClass('box');
       expect(box.querySelector('.chart-tooltip-title')).toHaveTextContent(
-        'Group A'
+        /^Group A 1$/
       );
       expect(box).toHaveTextContent('Height160 cm');
       expect(box).toHaveTextContent('weight55 kg');
@@ -513,6 +533,22 @@ describe('ScatterChart', () => {
       }
       // It stops on the last point.
       expect(seen).toEqual(['Ana', 'Ben', 'Cy', 'Dee', 'Eli', 'Eli']);
+    });
+
+    it('still steps through every series after the pointer leaves a point', async () => {
+      // Recharts' keys go on reading the Scatter a pointer last left, so with
+      // a Scatter per series they'd stop at the end of Group A.
+      const { container } = renderChart({ nameKey: 'person' });
+      const first = points(container)[0];
+      fireEvent.mouseEnter(first);
+      await act(async () => {});
+      expect(tooltip(container)).toHaveTextContent('Ana');
+      fireEvent.mouseLeave(first);
+      fireEvent.mouseLeave(container.querySelector('.recharts-wrapper')!);
+      await focusPoint(container, 4);
+      expect(
+        tooltip(container)!.querySelector('.chart-tooltip-title')
+      ).toHaveTextContent('Eli');
     });
 
     it('titles a named point by its name, with its series as a line', async () => {

@@ -6,10 +6,10 @@ import { ConfigProvider, LocaleProvider } from '@allxsmith/bestax-bulma';
 import { RadarChart, type RadarChartProps } from '../RadarChart';
 
 const data = [
-  { skill: 'Speed', ana: 80, ben: 60 },
-  { skill: 'Power', ana: 50, ben: 90 },
-  { skill: 'Range', ana: 70, ben: 40 },
-  { skill: 'Stamina', ana: 65, ben: 75 },
+  { skill: 'Speed', ana: 80, ben: 60, cam: 70 },
+  { skill: 'Power', ana: 50, ben: 90, cam: 60 },
+  { skill: 'Range', ana: 70, ben: 40, cam: 85 },
+  { skill: 'Stamina', ana: 65, ben: 75, cam: 55 },
 ];
 
 const series: RadarChartProps['series'] = [
@@ -165,7 +165,7 @@ describe('RadarChart', () => {
         series: [
           { name: 'ana', color: 'danger-60' },
           { name: 'ben', color: '#123456' },
-          { name: 'ana' },
+          { name: 'cam' },
         ],
       });
       expect(shapes(container).map(path => path.getAttribute('fill'))).toEqual([

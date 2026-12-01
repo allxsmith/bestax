@@ -4,12 +4,14 @@ import {
   CartesianGrid,
   Scatter,
   ScatterChart as RechartsScatterChart,
+  Symbols,
   Tooltip,
   XAxis,
   YAxis,
   ZAxis,
   type CartesianGridProps,
   type ScatterProps,
+  type ScatterShapeProps,
   type TooltipContentProps,
   type TooltipProps,
   type XAxisProps,
@@ -193,8 +195,8 @@ export interface ScatterChartProps extends ChartBaseProps, ChartLegendProps {
   /** Props passed to Recharts' `Tooltip`, after the chart's own. */
   tooltipProps?: Partial<TooltipProps> | undefined;
   /**
-   * Props passed to every Recharts `Scatter`, after the chart's own, such as
-   * `fillOpacity` for points that overlap.
+   * Props passed to the Recharts `Scatter` that draws every point, after the
+   * chart's own, such as `fillOpacity` for points that overlap.
    */
   scatterProps?: Partial<Omit<ScatterProps, 'ref'>> | undefined;
   /** Props passed to Recharts' `ScatterChart`, after the chart's own, such as `margin`. */
@@ -206,9 +208,6 @@ export interface ScatterChartProps extends ChartBaseProps, ChartLegendProps {
 const SERIES_KEY = '__bestaxSeries';
 /** The key each point's copy keeps its place in its series under. */
 const POSITION_KEY = '__bestaxPosition';
-
-/** Draws nothing: the shape of the keyboard's stand-in points. */
-const noShape = () => <g />;
 
 /**
  * The `ScatterChart` component draws points by two values, x across and y up, in groups, with an optional third value as each point's size for a bubble chart.
@@ -359,16 +358,28 @@ export const ScatterChart = forwardRef<HTMLElement, ScatterChartProps>(
           ? [{ key: 'z', name: z.header, value: formatZ(point[z.key]) }]
           : []),
       ];
-      return <ChartTooltip title={name ?? seriesLabel(item)} rows={rows} />;
+      return <ChartTooltip title={pointName(point)} rows={rows} />;
     };
 
-    // Recharts' keyboard layer steps through the first Scatter's points only,
-    // so the first is a stand-in that draws nothing and reads the chart's
-    // own data: every shown point, in series order. The arrow keys then reach
-    // each point the drawing shows.
+    // One Scatter draws every shown point, in series order, each in its
+    // series' color and shape. Recharts' arrow keys step through one Scatter's
+    // points only, and after a pointer leaves a point they go on reading the
+    // Scatter it left, so a Scatter per series would keep the keys from the
+    // other series. And a Scatter with no points reads the chart's data
+    // instead, so an empty series' would draw every other series' points.
     const shownPoints = points
       .filter((_, index) => !hidden.includes(series[index].name))
       .flat();
+    const drawPoint = (point: ScatterShapeProps) => {
+      const seriesIndex: number = point.payload[SERIES_KEY];
+      return (
+        <Symbols
+          {...point}
+          type={shapes[seriesIndex]}
+          fill={colors[seriesIndex]}
+        />
+      );
+    };
     const axisLine = { stroke: chartTokens.axis };
 
     // A point on the last tick is drawn on the plot's edge, which clips it,
@@ -460,22 +471,7 @@ export const ScatterChart = forwardRef<HTMLElement, ScatterChartProps>(
                 {...tooltipProps}
               />
             ) : null}
-            <Scatter
-              shape={noShape}
-              legendType="none"
-              isAnimationActive={false}
-            />
-            {series.map((item, index) => (
-              <Scatter
-                key={item.name}
-                name={seriesLabel(item)}
-                data={points[index]}
-                fill={colors[index]}
-                shape={shapes[index]}
-                hide={hidden.includes(item.name)}
-                {...scatterProps}
-              />
-            ))}
+            <Scatter shape={drawPoint} legendType="none" {...scatterProps} />
             {children}
           </RechartsScatterChart>
         )}
