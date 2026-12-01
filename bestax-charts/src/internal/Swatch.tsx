@@ -1,0 +1,30 @@
+interface SwatchProps {
+  /** The CSS color it shows. */
+  color: string;
+  /** Draws only the outline, for a series that's hidden. */
+  hollow?: boolean;
+}
+
+/** The small square that shows a series' color in the legend and tooltip. */
+export function Swatch({ color, hollow = false }: SwatchProps) {
+  return (
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      width="12"
+      height="12"
+      viewBox="0 0 12 12"
+    >
+      <rect
+        x="1"
+        y="1"
+        width="10"
+        height="10"
+        rx="2"
+        fill={hollow ? 'none' : color}
+        stroke={color}
+        strokeWidth="2"
+      />
+    </svg>
+  );
+}

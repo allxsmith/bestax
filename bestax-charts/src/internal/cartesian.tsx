@@ -1,0 +1,268 @@
+import React from 'react';
+import {
+  CartesianGrid,
+  ReferenceLine,
+  Tooltip,
+  XAxis,
+  YAxis,
+  type TooltipContentProps,
+} from 'recharts';
+import { chartTokens, colorAt, resolveColor } from './colors';
+import { ChartTooltip } from './ChartTooltip';
+import type { ChartFormat } from './format';
+import type { ChartTableData } from './ChartTable';
+import type { ChartLegendItem } from './ChartLegend';
+import type {
+  CartesianChartProps,
+  CartesianChartSeries,
+  ChartRow,
+} from '../types';
+
+/** The style of tick text on every axis. */
+export const tickStyle = { fill: chartTokens.text, fontSize: 12 } as const;
+
+/** The CSS colors of `series`, in order, defaults filled in. */
+export const seriesColors = (series: CartesianChartSeries[]) =>
+  series.map((item, index) => colorAt(item.color, index));
+
+/** What the legend, tooltip and table call a series. */
+export const seriesLabel = (item: CartesianChartSeries) =>
+  item.label ?? item.name;
+
+/** The legend's entries for `series`. */
+export const legendItems = (
+  series: CartesianChartSeries[],
+  colors: string[]
+): ChartLegendItem[] =>
+  series.map((item, index) => ({
+    name: item.name,
+    label: seriesLabel(item),
+    color: colors[index],
+  }));
+
+/**
+ * The data table of a chart drawn from rows: a row per category, a column per
+ * series, headed by `categoryLabel`.
+ */
+export const rowsTable = (
+  data: readonly ChartRow[],
+  dataKey: string,
+  series: CartesianChartSeries[],
+  categoryLabel: string,
+  format: ChartFormat
+): ChartTableData => ({
+  columns: [categoryLabel, ...series.map(seriesLabel)],
+  rows: data.map(row => ({
+    header: String(row[dataKey] ?? ''),
+    cells: series.map(item => format(row[item.name])),
+  })),
+});
+
+/**
+ * The tooltip's content for a chart drawn from rows: the category, then each
+ * shown series' value in the hovered row, read from the row itself, so a
+ * stacked, percent or waterfall chart still shows the value the data holds.
+ */
+export const rowsTooltip =
+  (
+    series: CartesianChartSeries[],
+    colors: string[],
+    hidden: string[],
+    format: ChartFormat
+  ) =>
+  ({ active, payload, label }: TooltipContentProps) => {
+    const row = payload?.[0]?.payload as ChartRow | undefined;
+    if (!active || !row) return null;
+    return (
+      <ChartTooltip
+        title={label === undefined ? undefined : String(label)}
+        rows={series.flatMap((item, index) =>
+          hidden.includes(item.name)
+            ? []
+            : [
+                {
+                  key: item.name,
+                  name: seriesLabel(item),
+                  value: format(row[item.name]),
+                  color: colors[index],
+                },
+              ]
+        )}
+      />
+    );
+  };
+
+/** The options `cartesianParts` draws from. */
+export interface CartesianPartsOptions extends Pick<
+  CartesianChartProps,
+  | 'dataKey'
+  | 'hasXAxis'
+  | 'hasYAxis'
+  | 'xAxisLabel'
+  | 'yAxisLabel'
+  | 'xAxisProps'
+  | 'yAxisProps'
+  | 'hasRightYAxis'
+  | 'rightYAxisLabel'
+  | 'rightYAxisProps'
+  | 'referenceLines'
+  | 'hasTooltip'
+  | 'tooltipProps'
+> {
+  orientation: 'horizontal' | 'vertical';
+  grid: 'horizontal' | 'vertical' | 'both' | 'none';
+  /** Writes the value axis' ticks. */
+  formatValueTick: (value: unknown) => string;
+  /** The tooltip's content. */
+  tooltipContent: (props: TooltipContentProps) => React.ReactNode;
+  /** What marks the hovered category: a band (bars) or a line (lines, areas). */
+  cursor: 'band' | 'line';
+}
+
+/**
+ * The grid, the axes, the reference lines and the tooltip of a chart drawn
+ * against two axes, styled from the `--bulma-chart-*` variables. The left
+ * value axis keeps Recharts' default id, so Recharts elements a caller adds as
+ * children find it without naming it; the right one is `right`.
+ */
+export function cartesianParts({
+  dataKey,
+  orientation,
+  grid,
+  hasXAxis = true,
+  hasYAxis = true,
+  xAxisLabel,
+  yAxisLabel,
+  xAxisProps,
+  yAxisProps,
+  hasRightYAxis = false,
+  rightYAxisLabel,
+  rightYAxisProps,
+  referenceLines,
+  hasTooltip = true,
+  tooltipProps,
+  formatValueTick,
+  tooltipContent,
+  cursor,
+}: CartesianPartsOptions) {
+  const vertical = orientation === 'vertical';
+  const axisLine = { stroke: chartTokens.axis };
+  const xLabel = xAxisLabel
+    ? {
+        value: xAxisLabel,
+        position: 'insideBottom' as const,
+        offset: 0,
+        fill: chartTokens.text,
+        fontSize: 12,
+      }
+    : undefined;
+  const yLabel = (value: string | undefined, side: 'left' | 'right') =>
+    value
+      ? {
+          value,
+          angle: side === 'left' ? -90 : 90,
+          position:
+            side === 'left'
+              ? ('insideLeft' as const)
+              : ('insideRight' as const),
+          fill: chartTokens.text,
+          fontSize: 12,
+          style: { textAnchor: 'middle' as const },
+        }
+      : undefined;
+  return (
+    <>
+      {grid === 'none' ? null : (
+        <CartesianGrid
+          stroke={chartTokens.grid}
+          strokeDasharray="3 3"
+          horizontal={grid === 'horizontal' || grid === 'both'}
+          vertical={grid === 'vertical' || grid === 'both'}
+        />
+      )}
+      <XAxis
+        {...(vertical
+          ? { type: 'number' as const, tickFormatter: formatValueTick }
+          : { type: 'category' as const, dataKey })}
+        hide={!hasXAxis}
+        tick={tickStyle}
+        tickLine={false}
+        axisLine={vertical ? false : axisLine}
+        height={xLabel ? 50 : 30}
+        label={xLabel}
+        {...xAxisProps}
+      />
+      <YAxis
+        {...(vertical
+          ? { type: 'category' as const, dataKey }
+          : { type: 'number' as const, tickFormatter: formatValueTick })}
+        hide={!hasYAxis}
+        tick={tickStyle}
+        tickLine={false}
+        axisLine={vertical ? axisLine : false}
+        width={yAxisLabel ? 80 : 60}
+        label={yLabel(yAxisLabel, 'left')}
+        {...yAxisProps}
+      />
+      {hasRightYAxis && !vertical ? (
+        <YAxis
+          yAxisId="right"
+          orientation="right"
+          type="number"
+          tickFormatter={formatValueTick}
+          tick={tickStyle}
+          tickLine={false}
+          axisLine={false}
+          width={rightYAxisLabel ? 80 : 60}
+          label={yLabel(rightYAxisLabel, 'right')}
+          {...rightYAxisProps}
+        />
+      ) : null}
+      {(referenceLines ?? []).map((line, index) => {
+        const color = line.color
+          ? resolveColor(line.color)
+          : chartTokens.reference;
+        return (
+          <ReferenceLine
+            key={index}
+            x={line.x}
+            y={line.y}
+            stroke={color}
+            strokeDasharray="4 4"
+            label={
+              line.label
+                ? {
+                    value: line.label,
+                    fill: color,
+                    fontSize: 12,
+                    position:
+                      line.x === undefined ? 'insideTopRight' : 'insideTopLeft',
+                  }
+                : undefined
+            }
+          />
+        );
+      })}
+      {hasTooltip ? (
+        <Tooltip
+          cursor={
+            cursor === 'band'
+              ? { fill: chartTokens.cursor }
+              : { stroke: chartTokens.axis }
+          }
+          isAnimationActive={false}
+          content={tooltipContent}
+          {...tooltipProps}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/** The header of a rows table's first column: the category axis' title. */
+export const categoryLabel = (
+  orientation: 'horizontal' | 'vertical',
+  dataKey: string,
+  xAxisLabel: string | undefined,
+  yAxisLabel: string | undefined
+) => (orientation === 'vertical' ? yAxisLabel : xAxisLabel) ?? dataKey;

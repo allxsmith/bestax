@@ -1,0 +1,188 @@
+import type React from 'react';
+import type { BulmaClassesProps } from '@allxsmith/bestax-bulma';
+import type { TooltipProps, XAxisProps, YAxisProps } from 'recharts';
+import type { ChartColor } from './internal/colors';
+import type { ChartValueFormatter } from './internal/format';
+
+export type { ChartColor, ChartValueFormatter };
+
+/**
+ * One row of a chart's `data`: an object whose keys the chart's `dataKey` and
+ * series name.
+ */
+// An interface type is assignable to an index signature of `any`, not of
+// `unknown`, so this is what lets a caller pass rows typed by an interface of
+// their own.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type ChartRow = Record<string, any>;
+
+/** A chart's width or height: pixels, or a percentage of its container. */
+export type ChartSize = number | `${number}%`;
+
+/**
+ * Props every chart takes. The helper props, the other attributes and the
+ * `ref` land on the chart's root `<figure>`.
+ */
+export interface ChartBaseProps
+  extends Omit<React.HTMLAttributes<HTMLElement>, 'color'>, BulmaClassesProps {
+  /** Additional CSS classes to apply. */
+  className?: string | undefined;
+  /**
+   * What the chart shows, such as "Monthly sales". It names the chart for
+   * assistive tech, and captions its data table. Shown above the chart with
+   * `showLabel`.
+   */
+  label: string;
+  /**
+   * A sentence or two on what the chart says, such as the trend it shows. A
+   * screen reader reads it with the chart's name. Not shown on screen.
+   */
+  description?: string | undefined;
+  /** Shows `label` above the chart as its caption. */
+  showLabel?: boolean;
+  /**
+   * Shows the chart's data table below it. The table is always there for
+   * screen readers, which read the numbers from it; this puts it on screen as
+   * well.
+   */
+  showTable?: boolean;
+  /**
+   * Shows a tooltip with the values under the pointer, or under the keyboard
+   * focus as the arrow keys move through the chart.
+   * @defaultValue true
+   */
+  hasTooltip?: boolean;
+  /**
+   * Writes each value on the axes, in the tooltip, on the labels and in the
+   * data table. Without one, values are written as `useNumberFormat` writes
+   * a number, in the `LocaleProvider`'s locale.
+   */
+  valueFormatter?: ChartValueFormatter | undefined;
+  /** Written after every value, such as `%` or ` kg`. */
+  unit?: string | undefined;
+  /**
+   * The chart's width, in pixels or as a percentage of its container. A
+   * percentage makes the chart follow its container's size, measured in the
+   * browser, so it draws once the page has loaded; pixels draw at once, on
+   * the server too.
+   * @defaultValue '100%'
+   */
+  width?: ChartSize | undefined;
+  /**
+   * The chart's height, in pixels or as a percentage of its container, which
+   * then needs a height of its own.
+   * @defaultValue 300
+   */
+  height?: ChartSize | undefined;
+  /**
+   * More Recharts elements to draw inside the chart, such as a `Brush`, a
+   * `ReferenceArea`, or `<defs>` for a pattern a color names with
+   * `url(#id)`.
+   */
+  children?: React.ReactNode;
+}
+
+/** Props of a chart whose legend lists its series. */
+export interface ChartLegendProps {
+  /**
+   * Shows a legend. Each entry is a toggle button that hides or shows its
+   * series.
+   */
+  hasLegend?: boolean;
+  /**
+   * Where the legend sits.
+   * @defaultValue 'bottom'
+   */
+  legendPosition?: 'top' | 'bottom' | undefined;
+  /** The names of the series that are hidden, when you hold that state. */
+  hiddenSeries?: string[] | undefined;
+  /** The names of the series hidden to begin with, when the chart holds it. */
+  defaultHiddenSeries?: string[] | undefined;
+  /** Called with the names of the hidden series when the legend changes them. */
+  onHiddenSeriesChange?: ((hiddenSeries: string[]) => void) | undefined;
+}
+
+/** One measure a chart draws: a key of every row of its `data`. */
+export interface ChartSeries {
+  /** The key of `data` that holds this series' values. */
+  name: string;
+  /** What the legend, the tooltip and the data table call it. Defaults to `name`. */
+  label?: string | undefined;
+  /** Its color. Without one, it takes the next of Bulma's palette colors. */
+  color?: ChartColor | undefined;
+}
+
+/** A series of a chart drawn against two axes. */
+export interface CartesianChartSeries extends ChartSeries {
+  /**
+   * Which value axis it's drawn against. `right` needs `hasRightYAxis`.
+   * @defaultValue 'left'
+   */
+  yAxisId?: 'left' | 'right' | undefined;
+}
+
+/** A line drawn across a chart at one value, such as a target. */
+export interface ChartReferenceLine {
+  /** Where it crosses the category axis, as a category of `data`. */
+  x?: string | number | undefined;
+  /** Where it crosses the value axis. */
+  y?: number | undefined;
+  /** Text written beside the line. */
+  label?: string | undefined;
+  /** Its color. */
+  color?: ChartColor | undefined;
+}
+
+/** Props of the charts that draw `data` rows against two axes. */
+export interface CartesianChartProps extends ChartBaseProps, ChartLegendProps {
+  /** The rows to draw: one per category, with a key per series. */
+  data: readonly ChartRow[];
+  /** The key of `data` that holds each row's category, such as `month`. */
+  dataKey: string;
+  /** The series to draw, in order. */
+  series: CartesianChartSeries[];
+  /**
+   * Which way the chart runs. `vertical` puts the categories down the side
+   * and the values across.
+   * @defaultValue 'horizontal'
+   */
+  orientation?: 'horizontal' | 'vertical' | undefined;
+  /**
+   * Which grid lines to draw.
+   * @defaultValue 'horizontal'
+   */
+  grid?: 'horizontal' | 'vertical' | 'both' | 'none' | undefined;
+  /**
+   * Draws the x axis.
+   * @defaultValue true
+   */
+  hasXAxis?: boolean;
+  /**
+   * Draws the y axis.
+   * @defaultValue true
+   */
+  hasYAxis?: boolean;
+  /** A title for the x axis. */
+  xAxisLabel?: string | undefined;
+  /** A title for the y axis. */
+  yAxisLabel?: string | undefined;
+  /** Props passed to Recharts' `XAxis`, after the chart's own. */
+  xAxisProps?: Partial<XAxisProps> | undefined;
+  /** Props passed to Recharts' `YAxis`, after the chart's own. */
+  yAxisProps?: Partial<YAxisProps> | undefined;
+  /**
+   * Draws a second value axis on the right, for the series whose `yAxisId`
+   * is `right`. Ignored with `orientation="vertical"`.
+   */
+  hasRightYAxis?: boolean;
+  /** A title for the right y axis. */
+  rightYAxisLabel?: string | undefined;
+  /** Props passed to Recharts' `YAxis` for the right axis, after the chart's own. */
+  rightYAxisProps?: Partial<YAxisProps> | undefined;
+  /** Lines drawn across the chart at given values, such as a target. */
+  referenceLines?: ChartReferenceLine[] | undefined;
+  /** Writes each value on the chart beside its mark. */
+  showLabels?: boolean;
+  /** Props passed to Recharts' `Tooltip`, after the chart's own. */
+  tooltipProps?: Partial<TooltipProps> | undefined;
+}
