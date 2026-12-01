@@ -54,8 +54,8 @@ export const ChartFrame = forwardRef<HTMLElement, ChartFrameProps>(
     },
     ref
   ) => {
-    const { bulmaHelperClasses, bulmaHelperStyles, rest } =
-      useBulmaClasses(props);
+    const { bulmaHelperClasses, rest } = useBulmaClasses(props);
+    const labelId = useId();
     const descriptionId = useId();
     const rootClass = usePrefixedClassNames('chart');
     const captionClass = usePrefixedClassNames('chart-label', {
@@ -68,7 +68,6 @@ export const ChartFrame = forwardRef<HTMLElement, ChartFrameProps>(
       'is-sr-only'
     );
     const plotClass = usePrefixedClassNames('chart-plot');
-    const { style, ...attributes } = rest;
     const legendNode = legend ? (
       <ChartLegend
         items={legend.items}
@@ -80,11 +79,13 @@ export const ChartFrame = forwardRef<HTMLElement, ChartFrameProps>(
       <figure
         ref={ref}
         className={classNames(rootClass, bulmaHelperClasses, className)}
-        style={bulmaHelperStyles ? { ...bulmaHelperStyles, ...style } : style}
+        aria-labelledby={labelId}
         aria-describedby={description ? descriptionId : undefined}
-        {...attributes}
+        {...rest}
       >
-        <figcaption className={captionClass}>{label}</figcaption>
+        <figcaption id={labelId} className={captionClass}>
+          {label}
+        </figcaption>
         {description ? (
           <p id={descriptionId} className={descriptionClass}>
             {description}

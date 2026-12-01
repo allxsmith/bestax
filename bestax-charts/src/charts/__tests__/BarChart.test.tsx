@@ -1,0 +1,610 @@
+import { createRef, useState } from 'react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { ReferenceArea } from 'recharts';
+import { ConfigProvider, LocaleProvider } from '@allxsmith/bestax-bulma';
+import { BarChart, type BarChartProps } from '../BarChart';
+
+const data = [
+  { month: 'Jan', online: 120, retail: 90 },
+  { month: 'Feb', online: 150, retail: 60 },
+  { month: 'Mar', online: 90, retail: 110 },
+];
+
+const series: BarChartProps['series'] = [
+  { name: 'online', label: 'Online', color: 'primary' },
+  { name: 'retail', label: 'Retail', color: 'info' },
+];
+
+/** A fixed size, so Recharts draws at once in jsdom with no ResizeObserver. */
+const renderChart = (props: Partial<BarChartProps> = {}) =>
+  render(
+    <BarChart
+      label="Monthly sales"
+      data={data}
+      dataKey="month"
+      series={series}
+      width={600}
+      height={300}
+      {...props}
+    />
+  );
+
+const bars = (container: HTMLElement, name?: string) =>
+  Array.from(
+    container.querySelectorAll<SVGPathElement>(
+      `${name ? `[data-series="${name}"] ` : ''}.recharts-bar-rectangle path`
+    )
+  );
+
+/** Moves the keyboard into the chart and onto the category at `steps`. */
+const focusCategory = async (container: HTMLElement, steps: number) => {
+  const surface = container.querySelector<SVGSVGElement>(
+    'svg.recharts-surface'
+  );
+  act(() => surface!.focus());
+  for (let i = 0; i < steps; i += 1) {
+    fireEvent.keyDown(surface!, { key: 'ArrowRight' });
+  }
+  await act(async () => {});
+};
+
+const tooltip = (container: HTMLElement) =>
+  container.querySelector<HTMLElement>('.chart-tooltip');
+
+describe('BarChart', () => {
+  describe('the figure', () => {
+    it('is a figure named by its label, with the chart named the same', () => {
+      renderChart();
+      expect(
+        screen.getByRole('figure', { name: 'Monthly sales' })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('application', { name: 'Monthly sales' })
+      ).toBeInTheDocument();
+    });
+
+    it('hides the caption on screen unless showLabel', () => {
+      const { container, rerender } = renderChart();
+      expect(container.querySelector('figcaption')).toHaveClass('is-sr-only');
+      rerender(
+        <BarChart
+          label="Monthly sales"
+          data={data}
+          dataKey="month"
+          series={series}
+          width={600}
+          height={300}
+          showLabel
+        />
+      );
+      expect(container.querySelector('figcaption')).not.toHaveClass(
+        'is-sr-only'
+      );
+    });
+
+    it('describes the figure and the drawing with description', () => {
+      const { container } = renderChart({
+        description: 'Online sales passed retail in February.',
+      });
+      expect(
+        screen.getByRole('figure', { name: 'Monthly sales' })
+      ).toHaveAccessibleDescription('Online sales passed retail in February.');
+      expect(container.querySelector('svg desc')).toHaveTextContent(
+        'Online sales passed retail in February.'
+      );
+    });
+
+    it('takes helper props, other attributes and a ref on the figure', () => {
+      const ref = createRef<HTMLElement>();
+      renderChart({ ref, mb: '4', id: 'sales', className: 'mine' } as never);
+      const figure = screen.getByRole('figure');
+      expect(ref.current).toBe(figure);
+      expect(figure).toHaveClass('chart', 'mb-4', 'mine');
+      expect(figure).toHaveAttribute('id', 'sales');
+    });
+  });
+
+  describe('the data table', () => {
+    it('lists every category and series, hidden on screen', () => {
+      renderChart();
+      const table = screen.getByRole('table', { name: 'Monthly sales' });
+      expect(table).toHaveClass('is-sr-only');
+      const rows = within(table).getAllByRole('row');
+      expect(rows[0]).toHaveTextContent('monthOnlineRetail');
+      expect(rows[1]).toHaveTextContent('Jan12090');
+      expect(within(rows[1]).getByRole('rowheader')).toHaveTextContent('Jan');
+    });
+
+    it('is shown with showTable, headed by the category axis title', () => {
+      renderChart({ showTable: true, xAxisLabel: 'Month' });
+      const table = screen.getByRole('table', { name: 'Monthly sales' });
+      expect(table).not.toHaveClass('is-sr-only');
+      expect(within(table).getAllByRole('columnheader')[0]).toHaveTextContent(
+        'Month'
+      );
+    });
+
+    it('heads the categories with the y axis title when vertical', () => {
+      renderChart({ orientation: 'vertical', yAxisLabel: 'Month' });
+      expect(screen.getAllByRole('columnheader')[0]).toHaveTextContent('Month');
+    });
+
+    it('writes values with valueFormatter and unit', () => {
+      renderChart({ valueFormatter: value => `$${value}`, unit: 'k' });
+      expect(screen.getAllByRole('row')[1]).toHaveTextContent('Jan$120k$90k');
+    });
+
+    it('writes values as the LocaleProvider locale writes numbers', () => {
+      render(
+        <LocaleProvider locale="de-DE">
+          <BarChart
+            label="Sales"
+            data={[{ month: 'Jan', online: 1234.5 }]}
+            dataKey="month"
+            series={[{ name: 'online' }]}
+            width={600}
+            height={300}
+          />
+        </LocaleProvider>
+      );
+      expect(screen.getAllByRole('row')[1]).toHaveTextContent('Jan1.234,5');
+    });
+
+    it('writes a gap in the data as an empty cell, and text as text', () => {
+      renderChart({
+        data: [{ month: 'Jan', online: null, retail: 'n/a' }, { online: 1 }],
+      });
+      const cells = screen.getAllByRole('cell');
+      expect(cells[0]).toHaveTextContent('');
+      expect(cells[1]).toHaveTextContent('n/a');
+      expect(screen.getAllByRole('rowheader')[1]).toHaveTextContent('');
+    });
+  });
+
+  describe('series and colors', () => {
+    it('draws a bar per category for each series in its color', () => {
+      const { container } = renderChart();
+      const paths = bars(container);
+      expect(paths).toHaveLength(6);
+      expect(paths[0]).toHaveAttribute('fill', 'var(--bulma-primary)');
+      expect(paths[3]).toHaveAttribute('fill', 'var(--bulma-info)');
+    });
+
+    it('takes shades and CSS colors, and the palette when none is named', () => {
+      const { container } = renderChart({
+        series: [
+          { name: 'online', color: 'danger-60' },
+          { name: 'retail', color: '#123456' },
+          { name: 'online' },
+        ],
+      });
+      const fills = bars(container).map(path => path.getAttribute('fill'));
+      expect(fills).toContain('var(--bulma-danger-60)');
+      expect(fills).toContain('#123456');
+      // The third series names no color, so it takes the palette's third.
+      expect(fills).toContain('var(--bulma-info)');
+    });
+
+    it('calls a series by its name when it has no label', () => {
+      renderChart({ series: [{ name: 'online' }] });
+      expect(screen.getAllByRole('columnheader')[1]).toHaveTextContent(
+        'online'
+      );
+    });
+  });
+
+  describe('types', () => {
+    it('stacks the series with stacked, and some of them by stackId', () => {
+      const { container, rerender } = renderChart({ type: 'stacked' });
+      const stacked = bars(container);
+      // Stacked bars of one category share an x position.
+      expect(stacked[0].getAttribute('x')).toBe(stacked[3].getAttribute('x'));
+
+      rerender(
+        <BarChart
+          label="Monthly sales"
+          data={data}
+          dataKey="month"
+          series={[
+            { name: 'online', stackId: 'a' },
+            { name: 'retail', stackId: 'a' },
+          ]}
+          width={600}
+          height={300}
+        />
+      );
+      const byId = bars(container);
+      expect(byId[0].getAttribute('x')).toBe(byId[3].getAttribute('x'));
+    });
+
+    it('draws each bar as a share of its category with percent', () => {
+      const { container } = renderChart({ type: 'percent' });
+      const ticks = Array.from(
+        container.querySelectorAll(
+          '.recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value'
+        )
+      ).map(tick => tick.textContent);
+      expect(ticks).toContain('100%');
+      expect(ticks).toContain('50%');
+    });
+
+    it('draws the first series as steps with waterfall', () => {
+      const { container } = renderChart({
+        type: 'waterfall',
+        data: [
+          { item: 'Start', amount: 100, standalone: true },
+          { item: 'Sales', amount: 50 },
+          { item: 'Costs', amount: -30, color: 'danger' },
+          { item: 'Unknown', amount: 'n/a' },
+          { item: 'End', amount: 120, standalone: true, color: 'success' },
+        ],
+        dataKey: 'item',
+        series: [{ name: 'amount', label: 'Amount' }, { name: 'other' }],
+      });
+      const paths = bars(container);
+      // A step that isn't a number spans nothing, so draws no bar.
+      expect(paths).toHaveLength(4);
+      expect(paths[2]).toHaveAttribute('fill', 'var(--bulma-danger)');
+      expect(paths[3]).toHaveAttribute('fill', 'var(--bulma-success)');
+      expect(paths[1]).toHaveAttribute('fill', 'var(--bulma-primary)');
+      // The table reads the steps the data holds, for the first series only.
+      expect(screen.getAllByRole('row')[3]).toHaveTextContent('Costs-30');
+      expect(screen.getAllByRole('columnheader')).toHaveLength(2);
+    });
+
+    it('draws nothing but the frame for a waterfall with no series', () => {
+      const { container } = renderChart({ type: 'waterfall', series: [] });
+      expect(bars(container)).toHaveLength(0);
+    });
+
+    it('lays the categories down the side when vertical', () => {
+      const { container } = renderChart({ orientation: 'vertical' });
+      const labels = Array.from(
+        container.querySelectorAll(
+          '.recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value'
+        )
+      ).map(tick => tick.textContent);
+      expect(labels).toEqual(['Jan', 'Feb', 'Mar']);
+    });
+  });
+
+  describe('axes, grid and marks', () => {
+    it('draws horizontal grid lines by default, and the others on request', () => {
+      const { container, rerender } = renderChart();
+      const has = (selector: string) =>
+        container.querySelector(selector) !== null;
+      expect(has('.recharts-cartesian-grid-horizontal')).toBe(true);
+      expect(has('.recharts-cartesian-grid-vertical')).toBe(false);
+      for (const grid of ['vertical', 'both', 'none'] as const) {
+        rerender(
+          <BarChart
+            label="Monthly sales"
+            data={data}
+            dataKey="month"
+            series={series}
+            width={600}
+            height={300}
+            grid={grid}
+          />
+        );
+        expect(has('.recharts-cartesian-grid-vertical')).toBe(grid !== 'none');
+        expect(has('.recharts-cartesian-grid-horizontal')).toBe(
+          grid === 'both'
+        );
+      }
+    });
+
+    it('titles the axes and hides them on request', () => {
+      const { container, rerender } = renderChart({
+        xAxisLabel: 'Month',
+        yAxisLabel: 'Sales',
+      });
+      const labels = Array.from(
+        container.querySelectorAll('.recharts-label')
+      ).map(label => label.textContent);
+      expect(labels).toEqual(expect.arrayContaining(['Month', 'Sales']));
+      rerender(
+        <BarChart
+          label="Monthly sales"
+          data={data}
+          dataKey="month"
+          series={series}
+          width={600}
+          height={300}
+          hasXAxis={false}
+          hasYAxis={false}
+        />
+      );
+      expect(container.querySelector('.recharts-xAxis')).toBeNull();
+      expect(container.querySelector('.recharts-yAxis')).toBeNull();
+    });
+
+    it('draws a right axis for the series that name it', () => {
+      const { container } = renderChart({
+        hasRightYAxis: true,
+        rightYAxisLabel: 'Retail',
+        series: [series[0], { ...series[1], yAxisId: 'right' }],
+      });
+      expect(container.querySelectorAll('.recharts-yAxis')).toHaveLength(2);
+      expect(
+        container.querySelector('.recharts-yAxis.yAxis[orientation]')
+      ).toBeDefined();
+    });
+
+    it('draws no right axis when vertical', () => {
+      const { container } = renderChart({
+        hasRightYAxis: true,
+        orientation: 'vertical',
+      });
+      expect(container.querySelectorAll('.recharts-yAxis')).toHaveLength(1);
+    });
+
+    it('passes the axis props through after its own', () => {
+      const { container } = renderChart({
+        xAxisProps: { hide: true },
+        yAxisProps: { hide: true },
+        hasRightYAxis: true,
+        rightYAxisProps: { hide: true },
+      });
+      expect(container.querySelector('.recharts-cartesian-axis')).toBeNull();
+    });
+
+    it('draws reference lines with their labels and colors', () => {
+      const { container } = renderChart({
+        referenceLines: [
+          { y: 100, label: 'Target', color: 'danger' },
+          { x: 'Feb', label: 'Launch' },
+          { y: 50 },
+        ],
+      });
+      const lines = container.querySelectorAll('.recharts-reference-line-line');
+      expect(lines).toHaveLength(3);
+      expect(lines[0]).toHaveAttribute('stroke', 'var(--bulma-danger)');
+      expect(lines[1].getAttribute('stroke')).toContain(
+        '--bulma-chart-reference-color'
+      );
+      expect(container).toHaveTextContent('Target');
+      expect(container).toHaveTextContent('Launch');
+    });
+
+    it('writes each value beside its bar with showLabels', () => {
+      const { container, rerender } = renderChart({ showLabels: true });
+      const values = () =>
+        Array.from(container.querySelectorAll('.recharts-label-list text')).map(
+          text => text.textContent
+        );
+      expect(values()).toEqual(expect.arrayContaining(['120', '90']));
+      rerender(
+        <BarChart
+          label="Monthly sales"
+          data={data}
+          dataKey="month"
+          series={series}
+          width={600}
+          height={300}
+          showLabels
+          type="stacked"
+        />
+      );
+      expect(values()).toHaveLength(6);
+      rerender(
+        <BarChart
+          label="Monthly sales"
+          data={data}
+          dataKey="month"
+          series={series}
+          width={600}
+          height={300}
+          showLabels
+          orientation="vertical"
+        />
+      );
+      expect(values()).toHaveLength(6);
+    });
+
+    it('passes barProps and chartProps through, and draws its children', () => {
+      const { container } = renderChart({
+        barProps: { className: 'my-bar' },
+        chartProps: { className: 'my-chart' },
+        children: <ReferenceArea y1={0} y2={50} className="my-area" />,
+      });
+      expect(container.querySelector('.my-bar')).not.toBeNull();
+      expect(container.querySelector('.my-chart')).not.toBeNull();
+      expect(container.querySelector('.my-area')).not.toBeNull();
+    });
+  });
+
+  describe('the tooltip', () => {
+    it('shows the category and each series value under the keyboard focus', async () => {
+      const { container } = renderChart({ unit: ' units' });
+      await focusCategory(container, 1);
+      const box = tooltip(container)!;
+      expect(box).toHaveClass('box');
+      expect(box).toHaveTextContent('Feb');
+      expect(box).toHaveTextContent('Online150 units');
+      expect(box).toHaveTextContent('Retail60 units');
+    });
+
+    it('shows the values the data holds, even stacked as shares', async () => {
+      const { container } = renderChart({ type: 'percent' });
+      await focusCategory(container, 1);
+      expect(tooltip(container)).toHaveTextContent('Online150');
+    });
+
+    it('leaves out a hidden series', async () => {
+      const { container } = renderChart({ defaultHiddenSeries: ['retail'] });
+      await focusCategory(container, 1);
+      expect(tooltip(container)).not.toHaveTextContent('Retail');
+    });
+
+    it('is not drawn with hasTooltip false', async () => {
+      const { container } = renderChart({ hasTooltip: false });
+      await focusCategory(container, 1);
+      expect(tooltip(container)).toBeNull();
+    });
+
+    it('passes tooltipProps through', async () => {
+      const { container } = renderChart({
+        tooltipProps: { content: () => <p className="custom-tip">mine</p> },
+      });
+      await focusCategory(container, 1);
+      expect(container.querySelector('.custom-tip')).toHaveTextContent('mine');
+    });
+  });
+
+  describe('the legend', () => {
+    it('is drawn below with hasLegend, a toggle per series', () => {
+      const { container } = renderChart({ hasLegend: true });
+      const legend = container.querySelector('.chart-legend')!;
+      expect(legend.previousElementSibling).toHaveClass('chart-plot');
+      const buttons = within(legend as HTMLElement).getAllByRole('button');
+      expect(buttons.map(button => button.textContent)).toEqual([
+        'Online',
+        'Retail',
+      ]);
+      expect(buttons[0]).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('is drawn above with legendPosition top', () => {
+      const { container } = renderChart({
+        hasLegend: true,
+        legendPosition: 'top',
+      });
+      expect(
+        container.querySelector('.chart-legend')!.nextElementSibling
+      ).toHaveClass('chart-plot');
+    });
+
+    it('is not drawn without hasLegend', () => {
+      const { container } = renderChart();
+      expect(container.querySelector('.chart-legend')).toBeNull();
+    });
+
+    it('hides and shows a series, and reports it', async () => {
+      const user = userEvent.setup();
+      const onHiddenSeriesChange = vi.fn();
+      const { container } = renderChart({
+        hasLegend: true,
+        onHiddenSeriesChange,
+      });
+      const online = screen.getByRole('button', { name: 'Online' });
+      await user.click(online);
+      expect(online).toHaveAttribute('aria-pressed', 'false');
+      expect(online).toHaveClass('has-text-grey');
+      expect(onHiddenSeriesChange).toHaveBeenLastCalledWith(['online']);
+      expect(bars(container)).toHaveLength(3);
+      await user.click(online);
+      expect(online).toHaveAttribute('aria-pressed', 'true');
+      expect(onHiddenSeriesChange).toHaveBeenLastCalledWith([]);
+      expect(bars(container)).toHaveLength(6);
+    });
+
+    it('starts from defaultHiddenSeries', () => {
+      renderChart({ hasLegend: true, defaultHiddenSeries: ['retail'] });
+      expect(screen.getByRole('button', { name: 'Retail' })).toHaveAttribute(
+        'aria-pressed',
+        'false'
+      );
+    });
+
+    it('follows hiddenSeries when the caller holds it', async () => {
+      const user = userEvent.setup();
+      function Controlled() {
+        const [hidden, setHidden] = useState<string[]>(['online']);
+        return (
+          <>
+            <BarChart
+              label="Monthly sales"
+              data={data}
+              dataKey="month"
+              series={series}
+              width={600}
+              height={300}
+              hasLegend
+              hiddenSeries={hidden}
+              onHiddenSeriesChange={setHidden}
+            />
+            <output>{hidden.join(',')}</output>
+          </>
+        );
+      }
+      render(<Controlled />);
+      expect(screen.getByRole('button', { name: 'Online' })).toHaveAttribute(
+        'aria-pressed',
+        'false'
+      );
+      await user.click(screen.getByRole('button', { name: 'Retail' }));
+      expect(screen.getByRole('status')).toHaveTextContent('online,retail');
+    });
+
+    it('ignores a click when hiddenSeries is held without a handler', async () => {
+      const user = userEvent.setup();
+      renderChart({ hasLegend: true, hiddenSeries: [] });
+      const online = screen.getByRole('button', { name: 'Online' });
+      await user.click(online);
+      expect(online).toHaveAttribute('aria-pressed', 'true');
+    });
+  });
+
+  describe('sizing and rendering', () => {
+    it('follows its container with a percentage width', () => {
+      const { container } = render(
+        <BarChart label="Sales" data={data} dataKey="month" series={series} />
+      );
+      // No ResizeObserver in jsdom, so there's no size to draw at yet; the
+      // figure, legend and table are there all the same.
+      expect(container.querySelector('.recharts-wrapper')).not.toBeNull();
+      expect(screen.getByRole('table', { name: 'Sales' })).toBeInTheDocument();
+    });
+
+    it('renders on the server, the data table included', () => {
+      const html = renderToStaticMarkup(
+        <BarChart
+          label="Sales"
+          data={data}
+          dataKey="month"
+          series={series}
+          width={600}
+          height={300}
+        />
+      );
+      expect(html).toContain('<figure');
+      expect(html).toContain('<table');
+    });
+
+    it('prefixes its classes under a ConfigProvider classPrefix', () => {
+      const { container } = render(
+        <ConfigProvider classPrefix="bestax-">
+          <BarChart
+            label="Sales"
+            data={data}
+            dataKey="month"
+            series={series}
+            width={600}
+            height={300}
+            hasLegend
+            mb="2"
+          />
+        </ConfigProvider>
+      );
+      expect(screen.getByRole('figure')).toHaveClass(
+        'bestax-chart',
+        'bestax-mb-2'
+      );
+      expect(container.querySelector('figcaption')).toHaveClass(
+        'bestax-is-sr-only'
+      );
+      expect(screen.getByRole('table')).toHaveClass(
+        'bestax-table',
+        'bestax-is-sr-only'
+      );
+      expect(screen.getByRole('button', { name: 'Online' })).toHaveClass(
+        'bestax-button',
+        'bestax-is-ghost'
+      );
+      expect(container.querySelector('.chart')).toBeNull();
+    });
+  });
+});
