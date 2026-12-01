@@ -130,6 +130,9 @@ export const SCSS_SOURCES = {
   Checkboxes: [],
   ClientOnly: [],
   Code: [{ pkg: 'bulma', path: 'sass/base/generic.scss' }],
+  CodeBlock: [
+    { pkg: 'repo', path: 'bulma-ui/src/scss/components/_codeblock.scss' },
+  ],
   Collapse: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_collapse.scss' },
   ],

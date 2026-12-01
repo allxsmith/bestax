@@ -246,6 +246,8 @@ Others draw on a stock Bulma component without adjusting it.
 
 - `components/dialog` is drawn inside Bulma's modal, which makes it an overlay, with Bulma's buttons for its actions, so a build that uses it wants `bulma/sass/components/modal`, `bulma/sass/elements/button` and `elements/button` too. Without the modal module the dialog sits in the page's flow with no backdrop. A `Command.Dialog` is drawn inside the modal too, and `components/lightbox`'s viewer is one as well, with the button, loader and delete modules its controls use.
 
+- `components/codeblock` draws its code in Bulma's `<pre>`, which Bulma's base draws in every build, with `elements/pre`'s focus ring, and its copy button and wrap toggle are Bulma buttons holding an icon, so a build that uses it wants `elements/pre`, `bulma/sass/elements/button`, `bulma/sass/elements/icon`, `elements/button` and `elements/iconbutton` too.
+
 - `components/tableofcontents` is Bulma's menu, so a build that uses it wants `bulma/sass/components/menu` and `components/menu` too.
 
 - `form/checkboxcard` and `form/radiocard` are Bulma cards, so a build that uses them wants `bulma/sass/components/card` too.

@@ -79,6 +79,8 @@ const BESTAX = {
   Breadcrumb: 'components/breadcrumb',
   Card: 'components/card',
   Carousel: 'components/carousel',
+  CodeBlock: 'components/codeblock',
+  'CodeBlock (diff lines)': 'components/codeblock#diff-lines',
   Collapse: 'components/collapse',
   Collapses: 'components/collapses',
   Command: 'components/command',
@@ -1937,7 +1939,7 @@ export const categories = [
       ],
       [
         'Code block (syntax highlight)',
-        '~Pre',
+        'CodeBlock',
         'CodeHighlight',
         0,
         0,
@@ -1948,7 +1950,7 @@ export const categories = [
       ],
       [
         'Diff viewer',
-        0,
+        '~CodeBlock (diff lines)',
         'Diff',
         0,
         0,

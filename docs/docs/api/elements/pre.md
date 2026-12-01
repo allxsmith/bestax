@@ -143,6 +143,8 @@ For code blocks, wrap content in both `<Pre>` and `<Code>` for proper semantics:
 ## Related Components
 
 - [`Code`](./code.md): For inline code snippets (often used inside Pre).
+- [`CodeBlock`](../components/codeblock.md): Code under a header with its language and a copy
+  button, with line numbers, highlighted and diff lines, and highlighting, rendered through Pre.
 - [`Figure`](./figure.md): For code figures with captions.
 - [Helper Props](../helpers/usebulmaclasses.md): Bulma helper props for spacing, color, etc.
 
