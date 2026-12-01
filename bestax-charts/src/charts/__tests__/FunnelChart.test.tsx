@@ -100,13 +100,15 @@ describe('FunnelChart', () => {
   });
 
   describe('the data table', () => {
-    it('lists every stage with its value and share, hidden on screen', () => {
+    it('lists every stage with its value and share of the first, hidden on screen', () => {
       renderChart();
       const table = screen.getByRole('table', { name: 'Sign-up funnel' });
       expect(table).toHaveClass('is-sr-only');
       const rows = within(table).getAllByRole('row');
-      expect(rows[0]).toHaveTextContent('NameValueShare');
-      expect(rows[1]).toHaveTextContent('Visited5,00069.3%');
+      expect(rows[0]).toHaveTextContent('NameValueOf first stage');
+      expect(rows[1]).toHaveTextContent('Visited5,000100%');
+      expect(rows[2]).toHaveTextContent('Signed up1,80036%');
+      expect(rows[3]).toHaveTextContent('Paid4208.4%');
       expect(within(rows[3]).getByRole('rowheader')).toHaveTextContent('Paid');
     });
 
@@ -260,7 +262,7 @@ describe('FunnelChart', () => {
       const box = tooltip(container)!;
       expect(box).toHaveClass('box');
       expect(box).toHaveTextContent('Visited5,000 people');
-      expect(box).toHaveTextContent('Share69.3%');
+      expect(box).toHaveTextContent('Of first stage100%');
     });
 
     it('moves through the stages with the arrow keys', async () => {
@@ -277,11 +279,11 @@ describe('FunnelChart', () => {
       expect(container.querySelector('.recharts-tooltip-cursor')).toBeNull();
     });
 
-    it('leaves out a hidden stage, giving shares of the stages shown', async () => {
+    it('leaves out a hidden stage, still reading shares against the first', async () => {
       const { container } = renderChart({ defaultHiddenSeries: ['Visited'] });
       await press(container);
       expect(tooltip(container)).toHaveTextContent('Signed up1,800');
-      expect(tooltip(container)).toHaveTextContent('Share81.1%');
+      expect(tooltip(container)).toHaveTextContent('Of first stage36%');
     });
 
     it('is not drawn with hasTooltip false', async () => {

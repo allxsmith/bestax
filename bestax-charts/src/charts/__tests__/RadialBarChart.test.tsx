@@ -129,13 +129,15 @@ describe('RadialBarChart', () => {
   });
 
   describe('the data table', () => {
-    it('lists every bar with its value and share, hidden on screen', () => {
+    it('lists every bar with its value and share of max, hidden on screen', () => {
       renderChart();
       const table = screen.getByRole('table', { name: 'Daily goals' });
       expect(table).toHaveClass('is-sr-only');
       const rows = within(table).getAllByRole('row');
-      expect(rows[0]).toHaveTextContent('NameValueShare');
-      expect(rows[1]).toHaveTextContent('Move30030%');
+      expect(rows[0]).toHaveTextContent('NameValueOf maximum');
+      // With no max, the largest value is the full ring.
+      expect(rows[1]).toHaveTextContent('Move30050%');
+      expect(rows[2]).toHaveTextContent('Exercise600100%');
       expect(within(rows[2]).getByRole('rowheader')).toHaveTextContent(
         'Exercise'
       );
@@ -322,7 +324,7 @@ describe('RadialBarChart', () => {
       const box = tooltip(container)!;
       expect(box).toHaveClass('box');
       expect(box).toHaveTextContent('Move300 kcal');
-      expect(box).toHaveTextContent('Share30%');
+      expect(box).toHaveTextContent('Of maximum50%');
     });
 
     it('moves through the bars with the arrow keys, marking no cursor', async () => {
@@ -334,11 +336,14 @@ describe('RadialBarChart', () => {
       expect(container.querySelector('.recharts-tooltip-cursor')).toBeNull();
     });
 
-    it('leaves out a hidden bar, giving shares of the bars shown', async () => {
-      const { container } = renderChart({ defaultHiddenSeries: ['Move'] });
+    it('leaves out a hidden bar, still reading shares against max', async () => {
+      const { container } = renderChart({
+        defaultHiddenSeries: ['Move'],
+        max: 800,
+      });
       await press(container);
       expect(tooltip(container)).toHaveTextContent('Exercise600');
-      expect(tooltip(container)).toHaveTextContent('Share85.7%');
+      expect(tooltip(container)).toHaveTextContent('Of maximum75%');
     });
 
     it('is not drawn with hasTooltip false', async () => {

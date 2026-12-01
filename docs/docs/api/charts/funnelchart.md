@@ -203,7 +203,7 @@ function example() {
 ### Showing the Data Table
 
 The data table is always there for screen readers: a row per stage, with its value and its share
-of the total of every stage. `showTable` puts it on screen too, below the chart, and `showLabel`
+of the first stage, the conversion a funnel shows. `showTable` puts it on screen too, below the chart, and `showLabel`
 shows the chart's label above it as a caption. `labels` renames the table's columns, and the
 share in the tooltip, for a page in another language.
 
@@ -318,8 +318,8 @@ it follows `Theme` and dark mode with nothing set. A funnel uses these, and the
 - A data table of every stage renders beside the drawing, visually hidden with Bulma's
   `is-sr-only`, so a screen reader reads the numbers the funnel shows
   ([WAI: complex images](https://www.w3.org/WAI/tutorials/images/complex/)). Each row has the
-  stage's name as its row header, then its value and its share of the total. A hidden stage stays
-  in it. `showTable` puts it on screen.
+  stage's name as its row header, then its value and its share of the first stage. A hidden stage
+  stays in it. `showTable` puts it on screen.
 - The drawing is a tab stop. Once it has focus, the tooltip shows the first stage, the right and
   left arrow keys move through the stages in the order of `data`, and Enter hides and shows the
   tooltip

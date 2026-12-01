@@ -39,8 +39,9 @@ export interface ChartSliceLabels {
   value?: string | undefined;
   /**
    * Heads the data table's column of shares, and names the share in the
-   * tooltip.
-   * @defaultValue 'Share'
+   * tooltip. Defaults to "Share" on a `PieChart`, "Of first stage" on a
+   * `FunnelChart` and "Of maximum" on a `RadialBarChart`, after what each
+   * one's share is a share of.
    */
   share?: string | undefined;
 }
@@ -73,7 +74,8 @@ export interface SliceChartProps extends ChartBaseProps, ChartLegendProps {
   /**
    * The data table's column headers and the tooltip's name for a share, for
    * a page in another language. The table lists each slice's name, its value
-   * and its share of the total of every slice.
+   * and its share: of the whole on a `PieChart`, of the first stage on a
+   * `FunnelChart`, and of `max` on a `RadialBarChart`.
    */
   labels?: ChartSliceLabels | undefined;
   /** Props passed to Recharts' `Tooltip`, after the chart's own. */
@@ -88,9 +90,17 @@ export interface ShownSlice {
   fill: string;
   /** The color of text written on it. */
   textFill: string;
-  /** Its share of the total of the slices shown, from 0 to 1. */
+  /** Its share, from 0 to 1, of what `ShareBase` names. */
   share: number;
 }
+
+/**
+ * What a slice's share is a share of: the whole, as a pie divides it (the
+ * slices shown, in the drawing and the tooltip, and every slice in the
+ * table); the first stage, as a funnel converts it; or a fixed maximum, as a
+ * radial bar fills toward it.
+ */
+export type ShareBase = 'total' | 'first' | { max: number };
 
 /** A value as a number to add up: anything else counts as nothing. */
 const amount = (value: unknown) => Number(value) || 0;
@@ -103,18 +113,38 @@ const totalOf = (slices: readonly ChartSlice[]) =>
   slices.reduce((sum, slice) => sum + amount(slice.value), 0);
 
 /**
+ * The amount `base` measures shares against, among `slices`: their total,
+ * the first stage of `data`, or the maximum.
+ */
+const baseAmount = (
+  base: ShareBase,
+  slices: readonly ChartSlice[],
+  data: readonly ChartSlice[]
+) =>
+  base === 'total'
+    ? totalOf(slices)
+    : base === 'first'
+      ? amount(data[0]?.value)
+      : base.max;
+
+/**
  * The slices to draw: those not hidden, each with its color, the color of
- * text written on it and its share of the slices shown, which is what the
- * drawing gives it.
+ * text written on it and its share. A share of the whole is of the slices
+ * shown, which is what the drawing gives it.
  */
 export const shownSlices = (
   data: readonly ChartSlice[],
-  hidden: string[]
+  hidden: string[],
+  base: ShareBase = 'total'
 ): ShownSlice[] => {
   const shown = data.flatMap((slice, index) =>
     hidden.includes(slice.name) ? [] : [{ slice, index }]
   );
-  const total = totalOf(shown.map(({ slice }) => slice));
+  const total = baseAmount(
+    base,
+    shown.map(({ slice }) => slice),
+    data
+  );
   return shown.map(({ slice, index }) => ({
     name: slice.name,
     value: slice.value,
@@ -126,20 +156,22 @@ export const shownSlices = (
 
 /**
  * The data table of a chart of slices: a row per slice, hidden or not, with
- * its value and its share of the total of every slice.
+ * its value and its share, a share of the whole being of every slice.
  */
 export const slicesTable = (
   data: readonly ChartSlice[],
   labels: ChartSliceLabels | undefined,
   format: (value: unknown) => string,
-  formatPercent: (share: number) => string
+  formatPercent: (share: number) => string,
+  base: ShareBase,
+  shareLabel: string
 ): ChartTableData => {
-  const total = totalOf(data);
+  const total = baseAmount(base, data, data);
   return {
     columns: [
       labels?.name ?? 'Name',
       labels?.value ?? 'Value',
-      labels?.share ?? 'Share',
+      labels?.share ?? shareLabel,
     ],
     rows: data.map(slice => ({
       header: slice.name,
@@ -157,7 +189,8 @@ export const slicesTooltip =
     shown: ShownSlice[],
     labels: ChartSliceLabels | undefined,
     format: (value: unknown) => string,
-    formatPercent: (share: number) => string
+    formatPercent: (share: number) => string,
+    shareLabel = 'Share'
   ) =>
   ({ active, payload }: TooltipContentProps) => {
     // Every Recharts part of this family keeps the slice's name on the item
@@ -176,7 +209,7 @@ export const slicesTooltip =
           },
           {
             key: 'share',
-            name: labels?.share ?? 'Share',
+            name: labels?.share ?? shareLabel,
             value: formatPercent(slice.share),
           },
         ]}
@@ -204,8 +237,14 @@ export const sliceLabel =
     );
   };
 
-/** The options `useSlices` reads, all of them a chart of slices' own props. */
-type UseSlicesOptions = Pick<
+/**
+ * The options `useSlices` reads: a chart of slices' own props, and what its
+ * shares are a share of, with the header that says so.
+ */
+type UseSlicesOptions = {
+  shareBase?: ShareBase;
+  shareLabel?: string;
+} & Pick<
   SliceChartProps,
   | 'data'
   | 'labels'
@@ -236,6 +275,8 @@ export function useSlices({
   onHiddenSeriesChange,
   hasTooltip = true,
   tooltipProps,
+  shareBase = 'total',
+  shareLabel = 'Share',
 }: UseSlicesOptions) {
   const format = useChartFormat(valueFormatter, unit);
   const formatPercent = usePercentFormat();
@@ -244,7 +285,7 @@ export function useSlices({
     defaultHiddenSeries,
     onHiddenSeriesChange,
   });
-  const shown = shownSlices(data, hidden);
+  const shown = shownSlices(data, hidden, shareBase);
   const legend: ChartFrameLegend | null = hasLegend
     ? {
         items: data.map((slice, index) => ({
@@ -263,7 +304,7 @@ export function useSlices({
       // A pie or a funnel marks no cursor, and a radial bar's would be a
       // grey hairline around the ring: the tooltip names the slice.
       cursor={false}
-      content={slicesTooltip(shown, labels, format, formatPercent)}
+      content={slicesTooltip(shown, labels, format, formatPercent, shareLabel)}
       {...tooltipProps}
     />
   ) : null;
@@ -273,7 +314,14 @@ export function useSlices({
     shown,
     /** The rows Recharts draws: the slices shown. */
     entries: shown.map(({ name, value }) => ({ name, value })),
-    table: slicesTable(data, labels, format, formatPercent),
+    table: slicesTable(
+      data,
+      labels,
+      format,
+      formatPercent,
+      shareBase,
+      shareLabel
+    ),
     legend,
     tooltip,
   };

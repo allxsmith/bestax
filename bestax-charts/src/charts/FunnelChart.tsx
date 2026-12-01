@@ -125,6 +125,10 @@ export const FunnelChart = forwardRef<HTMLElement, FunnelChartProps>(
       onHiddenSeriesChange,
       hasTooltip,
       tooltipProps,
+      // A funnel's stages are each a part of the one before, so a share of
+      // their sum means nothing: each stage is read against the first.
+      shareBase: 'first',
+      shareLabel: 'Of first stage',
     });
     const inside = labelsPosition === 'inside';
     const room = (side: 'left' | 'right') =>

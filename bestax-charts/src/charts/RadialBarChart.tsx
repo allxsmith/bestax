@@ -126,6 +126,10 @@ export const RadialBarChart = forwardRef<HTMLElement, RadialBarChartProps>(
     },
     ref
   ) => {
+    const amounts = data.map(slice => Number(slice.value) || 0);
+    // A scale of nothing would draw nothing at all, so a chart of zeros
+    // measures its empty bars against 1.
+    const full = max ?? (Math.max(0, ...amounts) || 1);
     const { format, shown, entries, table, legend, tooltip } = useSlices({
       data,
       labels,
@@ -138,11 +142,10 @@ export const RadialBarChart = forwardRef<HTMLElement, RadialBarChartProps>(
       onHiddenSeriesChange,
       hasTooltip,
       tooltipProps,
+      // Each bar fills toward `max`, so that's what its share is of.
+      shareBase: { max: full },
+      shareLabel: 'Of maximum',
     });
-    const amounts = data.map(slice => Number(slice.value) || 0);
-    // A scale of nothing would draw nothing at all, so a chart of zeros
-    // measures its empty bars against 1.
-    const full = max ?? (Math.max(0, ...amounts) || 1);
     // Recharts stretches a polar axis to fit every value, so a value past
     // `max` is drawn at `max`: a full ring. The tooltip, the labels and the
     // table read the value itself.

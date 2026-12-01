@@ -259,8 +259,8 @@ function example() {
 
 ### Showing the Data Table
 
-The data table is always there for screen readers: a row per bar, with its value and its share of
-the total of every bar. `showTable` puts it on screen too, below the chart, and `showLabel` shows
+The data table is always there for screen readers: a row per bar, with its value and how much of
+`max` it fills. `showTable` puts it on screen too, below the chart, and `showLabel` shows
 the chart's label above it as a caption. `labels` renames the table's columns, and the share in
 the tooltip, for a page in another language.
 
@@ -379,8 +379,8 @@ it follows `Theme` and dark mode with nothing set. Radial bars use these, and th
 - A data table of every bar renders beside the drawing, visually hidden with Bulma's
   `is-sr-only`, so a screen reader reads the numbers the rings show
   ([WAI: complex images](https://www.w3.org/WAI/tutorials/images/complex/)). Each row has the
-  bar's name as its row header, then its value and its share of the total. A hidden bar stays in
-  it. `showTable` puts it on screen.
+  bar's name as its row header, then its value and how much of `max` it fills. A hidden bar stays
+  in it. `showTable` puts it on screen.
 - The drawing is a tab stop. Once it has focus, the tooltip shows the innermost bar, the right
   and left arrow keys move out and in through the bars, and Enter hides and shows the tooltip
   (Recharts' keyboard layer).
