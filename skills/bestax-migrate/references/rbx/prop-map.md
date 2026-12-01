@@ -30,6 +30,10 @@ rbx mixes these into every component via `HelpersProps`.
 
 Every name in rbx's `colors` and `shades` unions exists in bestax verbatim.
 
+rbx wrote a value helper's class only for a truthy value, so a falsy one (`textSize={0}`,
+`textColor=""`, `pull=""`) set no class and goes, in a `responsive` object too. A dynamic `textSize`
+stays as written, with a TODO that says to leave the prop off where the value is falsy.
+
 A few bestax parts extend only React's HTML attributes and take no Bulma helper props at all:
 `Pagination.Previous`/`Next`/`Ellipsis`, `Navbar.Dropdown`/`DropdownMenu`/`Divider`,
 `Panel.Heading`/`Tabs`/`Block`, `Tabs.Item`, `Message.Header`/`Body` and the `Modal` parts. An rbx

@@ -29,6 +29,9 @@ bloomer's `withHelpersModifiers` mixed these into every component.
 | `tag`                       | `as`                                                           | where bestax declares one — see below                                                                                                                                                                                                                                                            |
 | `render`                    | —                                                              | always a TODO                                                                                                                                                                                                                                                                                    |
 
+bloomer wrote `hasTextAlign`, `hasTextColor` and `isPulled` as classes only for a truthy value, so
+an empty one (`hasTextColor=""`) set no class and goes.
+
 ## `isDisplay` and `isHidden`
 
 Both take three shapes in bloomer; all three flatten onto bestax's per-viewport props. bestax
