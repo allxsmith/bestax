@@ -73,7 +73,7 @@ const meta: Meta<typeof FunnelChart> = {
       options: ['inside', 'right', 'left'],
       description: 'Where the labels sit',
     },
-    reversed: {
+    isReversed: {
       control: 'boolean',
       description: 'Draws the funnel upside down, narrowing upward',
     },
@@ -158,7 +158,7 @@ export const Default: Story = {
   },
 };
 
-export const Reversed: Story = { args: { reversed: true } };
+export const Reversed: Story = { args: { isReversed: true } };
 
 export const LabelsRight: Story = { args: { labelsPosition: 'right' } };
 

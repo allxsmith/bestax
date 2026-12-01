@@ -98,7 +98,7 @@ function example() {
 
 ### Reversed
 
-`reversed` draws the funnel upside down, the first stage at the bottom, so it narrows upward.
+`isReversed` draws the funnel upside down, the first stage at the bottom, so it narrows upward.
 
 ```tsx live
 function example() {
@@ -108,7 +108,7 @@ function example() {
     { name: 'Maintainers', value: 300, color: 'info-60' },
   ];
 
-  return <FunnelChart label="Community levels" data={levels} reversed />;
+  return <FunnelChart label="Community levels" data={levels} isReversed />;
 }
 ```
 

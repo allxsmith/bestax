@@ -44,8 +44,10 @@ export interface FunnelChartProps extends SliceChartProps {
    * left, where the chart leaves them room.
    */
   labelsPosition?: 'inside' | 'right' | 'left' | undefined;
-  /** Draws the funnel upside down, narrowing upward. */
-  reversed?: boolean;
+  /**
+   * Draws the funnel upside down, narrowing upward (Recharts' `reversed`).
+   */
+  isReversed?: boolean;
   /**
    * Props passed to Recharts' `Funnel`, after the chart's own, such as
    * `lastShapeType="rectangle"` for a last stage drawn at its own width.
@@ -92,7 +94,7 @@ export const FunnelChart = forwardRef<HTMLElement, FunnelChartProps>(
       labels,
       showLabels = true,
       labelsPosition = 'inside',
-      reversed = false,
+      isReversed = false,
       hasTooltip,
       tooltipProps,
       hasLegend,
@@ -161,7 +163,7 @@ export const FunnelChart = forwardRef<HTMLElement, FunnelChartProps>(
             <Funnel
               dataKey="value"
               nameKey="name"
-              reversed={reversed}
+              reversed={isReversed}
               stroke={chartTokens.stroke}
               {...funnelProps}
             >

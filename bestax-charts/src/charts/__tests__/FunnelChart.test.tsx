@@ -176,7 +176,7 @@ describe('FunnelChart', () => {
       ]);
     });
 
-    it('draws the first stage at the bottom with reversed', () => {
+    it('draws the first stage at the bottom with isReversed', () => {
       const { container, rerender } = renderChart();
       const top = (path: SVGPathElement) => Number(path.getAttribute('y'));
       expect(top(stages(container)[0])).toBe(5);
@@ -186,7 +186,7 @@ describe('FunnelChart', () => {
           data={data}
           width={600}
           height={300}
-          reversed
+          isReversed
         />
       );
       expect(top(stages(container)[0])).toBeGreaterThan(
