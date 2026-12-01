@@ -39,14 +39,17 @@ export function collectBoundNames(
     for (const name of patternNames(node)) bound.add(name);
   };
 
-  root.find(j.VariableDeclarator).forEach(path => collectPattern(path.node.id));
-  root.find(j.FunctionDeclaration).forEach(path => {
+  // Through `findAll`, so a declaration in a decorator, whose names the
+  // value-reference passes reach, counts too.
+  const all = (type: any) => findAll(j, root, type);
+  all(j.VariableDeclarator).forEach(path => collectPattern(path.node.id));
+  all(j.FunctionDeclaration).forEach(path => {
     if (path.node.id) bound.add(nameOf(path.node.id));
     for (const param of path.node.params ?? []) collectPattern(param);
   });
-  root
-    .find(j.ClassDeclaration)
-    .forEach(path => path.node.id && bound.add(nameOf(path.node.id)));
+  all(j.ClassDeclaration).forEach(
+    path => path.node.id && bound.add(nameOf(path.node.id))
+  );
   // TypeScript declaration forms that occupy a name an import would collide
   // with. An `enum Button` next to a generated `import { Button }` is a
   // duplicate-identifier build break, and the alias pass could not see it.
@@ -59,17 +62,17 @@ export function collectBoundNames(
     'TSInterfaceDeclaration',
     'TSTypeAliasDeclaration',
   ]) {
-    root.find(j[kind as 'TSEnumDeclaration']).forEach((path: ASTPath<any>) => {
+    all(j[kind as 'TSEnumDeclaration']).forEach((path: ASTPath<any>) => {
       const id = path.node.id;
       if (id && (id.type === 'Identifier' || id.type === 'StringLiteral')) {
         bound.add(nameOf(id));
       }
     });
   }
-  root.find(j.FunctionExpression).forEach(path => {
+  all(j.FunctionExpression).forEach(path => {
     for (const param of path.node.params ?? []) collectPattern(param);
   });
-  root.find(j.ArrowFunctionExpression).forEach(path => {
+  all(j.ArrowFunctionExpression).forEach(path => {
     for (const param of path.node.params ?? []) collectPattern(param);
   });
   root.find(j.ImportDeclaration).forEach(path => {
@@ -739,14 +742,11 @@ export function forEachDestructuring(
   root: Collection<any>,
   visit: (path: ASTPath<any>) => boolean
 ): void {
-  let pending = root
-    .find(j.VariableDeclarator)
-    .filter(
-      path =>
-        path.node.id?.type === 'ObjectPattern' &&
-        path.node.init?.type === 'Identifier'
-    )
-    .paths();
+  let pending = findAll(j, root, j.VariableDeclarator).filter(
+    path =>
+      path.node.id?.type === 'ObjectPattern' &&
+      path.node.init?.type === 'Identifier'
+  );
   while (pending.length > 0) {
     const unresolved = pending.filter(path => !visit(path));
     if (unresolved.length === pending.length) return;
@@ -764,20 +764,21 @@ export function forEachDestructuring(
 const UNDEFINED_FIELDS = ['decorators', 'typeParameters'];
 
 /**
- * Every identifier `root.find(j.Identifier)` reaches, JSX names included,
- * then every one in a field ast-types leaves out (`UNDEFINED_FIELDS`), which
- * it never reaches. Read through `find` alone, `@decorate(Tab) class D {}`
- * and `decorate<Tab>()` stayed as written while the import they read was
- * pruned (#2451).
+ * Every node of `type` that `root.find(type)` reaches, then every one in a
+ * field ast-types leaves out (`UNDEFINED_FIELDS`), which `find` never
+ * enters. Read through `find` alone, `@decorate(Tab) class D {}`,
+ * `@decorate(<Tab />) class D {}` and `decorate<Tab>()` stayed as written
+ * while the import they read was pruned (#2451).
  */
-export function findIdentifiers(
+export function findAll(
   j: JSCodeshift,
-  root: Collection<any>
+  root: Collection<any>,
+  type: any
 ): ASTPath<any>[] {
   const found: ASTPath<any>[] = [];
   const pending: Collection<any>[] = [root];
   for (let next = pending.shift(); next; next = pending.shift()) {
-    next.find(j.Identifier).forEach(path => found.push(path));
+    next.find(type).forEach((path: ASTPath<any>) => found.push(path));
     next.find(j.Node).forEach((path: ASTPath<any>) => {
       const defined = j.types.getFieldNames(path.node);
       for (const field of UNDEFINED_FIELDS) {
@@ -793,6 +794,12 @@ export function findIdentifiers(
   }
   return found;
 }
+
+/** Every identifier, JSX names included, `findAll` reaches. */
+export const findIdentifiers = (
+  j: JSCodeshift,
+  root: Collection<any>
+): ASTPath<any>[] => findAll(j, root, j.Identifier);
 
 /**
  * The locals `export { … }` names. Pruning the declaration that binds one of

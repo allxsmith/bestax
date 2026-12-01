@@ -76,6 +76,7 @@ import { rewriteStylesheetImports } from '../_shared/css-imports.js';
 import {
   assignedAt,
   collectBoundNames,
+  findAll,
   findIdentifiers,
   flatReExportTarget,
   makeReserve,
@@ -250,7 +251,7 @@ export default function transform(
   // Scanned rather than reserved wholesale: adding every partial root to
   // `bound` would alias them in every file that uses one, whether or not
   // anything is actually retained.
-  root.find(j.JSXElement).forEach(path => {
+  findAll(j, root, j.JSXElement).forEach(path => {
     const head = jsxNameParts(path.node.openingElement.name)?.[0];
     if (!head || !imports.has(head)) return;
     const parts = resolveJsxPath(path.node.openingElement.name);
@@ -329,7 +330,7 @@ export default function transform(
   );
 
   // ---- 2. Transform JSX elements ----------------------------------------
-  root.find(j.JSXElement).forEach(path => {
+  findAll(j, root, j.JSXElement).forEach(path => {
     const element = path.node;
     const sourcePath = resolveJsxPath(element.openingElement.name);
     if (!sourcePath) return;

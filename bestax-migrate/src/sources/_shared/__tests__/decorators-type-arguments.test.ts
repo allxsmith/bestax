@@ -53,7 +53,9 @@ describe("a decorator's arguments and a call's type arguments (#2451)", () => {
         `export const n = new Map<${name}, 0>();`,
         `export const t = dec<${name}>\`x\`;`,
         `export const j = <M<${name}> />;`,
+        `@dec(<${name} />) export class X {}`,
       ]);
+      expect(output).toContain(`@dec(<${local} />) export class X {}`);
       expect(output).toContain(`@dec(${local}) export class D {}`);
       expect(output).toContain(`export const E = @dec(${local}) class {};`);
       expect(output).toContain(`  @dec(${local}) p = 1;`);
@@ -75,11 +77,14 @@ describe("a decorator's arguments and a call's type arguments (#2451)", () => {
         'declare function dec(...a: any[]): any;',
         `@dec(${none}) export class D {}`,
         `export const c = dec<${none}>();`,
+        `@dec(<${none} />) export class E {}`,
       ]);
       expect(output).toContain(`import { ${none} } from '${library}';`);
       expect(output).toContain(`@dec(${none})`);
       expect(output).toContain(`export const c = dec<${none}>();`);
+      expect(output).toContain(`@dec(<${none} />)`);
       expect(todos.map(t => t.rule)).toEqual([
+        `component:${none}`,
         'value-reference',
         'value-reference',
       ]);
@@ -105,6 +110,21 @@ describe("a decorator's arguments and a call's type arguments (#2451)", () => {
     );
     expect(output).toContain('  constructor(@dec(Tabs.Item) Tab: any) {}');
     expect(output).toContain('@dec<Tabs.Item>() class G<Tab> { v?: Tab; }');
+  });
+
+  it("give bestax's import another name beside a local a decorator declares", () => {
+    // Unseen, the decorator's `Tabs` took the import's name, and its `Tab`
+    // became `Tabs.Item`, reading the local.
+    const { output } = migrate(rbxTransform, [
+      "import { Tab } from 'rbx';",
+      'declare function dec(...a: any[]): any;',
+      'export const a = <Tab />;',
+      '@dec(() => { const Tabs = 0; return [Tabs, Tab]; }) export class F {}',
+    ]);
+    expect(output).toContain(
+      'import { Tabs as BulmaTabs } from "@allxsmith/bestax-bulma";'
+    );
+    expect(output).toContain('return [Tabs, BulmaTabs.Item];');
   });
 
   it('count as uses of a destructured alias, which converts there too', () => {

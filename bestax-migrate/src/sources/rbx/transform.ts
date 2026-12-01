@@ -82,6 +82,7 @@ import {
   convertsAsElement,
   convertsAsValue,
   flatReExportTarget,
+  findAll,
   findIdentifiers,
   forEachDestructuring,
   keptForExport,
@@ -434,7 +435,7 @@ export default function transform(
   // anything is actually retained.
   // An element the release keeps rbx's (`heldForRelease`, `heldStays`)
   // retains its root too.
-  root.find(j.JSXElement).forEach(path => {
+  findAll(j, root, j.JSXElement).forEach(path => {
     const head = jsxNameParts(path.node.openingElement.name)?.[0];
     if (!head || !imports.has(head)) return;
     const parts = resolveJsxPath(path.node.openingElement.name, path);
@@ -601,7 +602,7 @@ export default function transform(
   }
 
   // ---- 2. Transform JSX elements ----------------------------------------
-  root.find(j.JSXElement).forEach(path => {
+  findAll(j, root, j.JSXElement).forEach(path => {
     const element = path.node;
     const rbxPath = resolveJsxPath(element.openingElement.name, path);
     if (!rbxPath) return;

@@ -65,6 +65,7 @@ import {
   convertsAsElement,
   convertsAsValue,
   flatReExportTarget,
+  findAll,
   findIdentifiers,
   forEachDestructuring,
   keptForExport,
@@ -312,7 +313,7 @@ export default function transform(
   // Scanned rather than reserved wholesale: adding every partial root to
   // `bound` would alias them in every file that uses one, whether or not
   // anything is actually retained.
-  root.find(j.JSXElement).forEach(path => {
+  findAll(j, root, j.JSXElement).forEach(path => {
     const head = jsxNameParts(path.node.openingElement.name)?.[0];
     if (!head || !imports.has(head)) return;
     const parts = resolveJsxPath(path.node.openingElement.name, path);
@@ -373,7 +374,7 @@ export default function transform(
   const bestaxImportState = seedBestaxImport(ctx, root);
 
   // ---- 2. Transform JSX elements ----------------------------------------
-  root.find(j.JSXElement).forEach(path => {
+  findAll(j, root, j.JSXElement).forEach(path => {
     const element = path.node;
     const rbcPath = resolveJsxPath(element.openingElement.name, path);
     if (!rbcPath) return;
