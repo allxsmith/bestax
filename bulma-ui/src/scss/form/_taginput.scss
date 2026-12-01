@@ -323,7 +323,9 @@ $-focus-shadow-alpha: cv.getVarWithBackup("input-focus-shadow-alpha", "focus-sha
   }
 }
 
-// Color variants (for input focus state)
+// Color variants (for input focus state). The forced-colors block below ranks
+// its focus border with these rules and wins by coming after them, so a class
+// added here, or this loop moved below it, undoes that.
 @each $name in "primary", "link", "info", "success", "warning", "danger" {
   .#{iv.$class-prefix}taginput.#{iv.$class-prefix}is-#{$name} {
     .#{iv.$class-prefix}taginput-container:focus-within {
@@ -335,13 +337,20 @@ $-focus-shadow-alpha: cv.getVarWithBackup("input-focus-shadow-alpha", "focus-sha
 
 // High Contrast Mode support
 @media (forced-colors: active) {
+  // While focus is in it, the box takes the highlight color for its border,
+  // since its focus ring, a box-shadow, doesn't show here. A Taginput with a
+  // `color` gets its focus border from the color loop above, whose color
+  // class ranks that rule above one on the box alone. The `:not()` ranks this
+  // the same, so it wins by coming later, whatever the color. It also leaves
+  // out a disabled box, which only a `tagTemplate`'s own link can focus in.
+  .#{iv.$class-prefix}taginput:not(.#{iv.$class-prefix}is-disabled)
+    .#{iv.$class-prefix}taginput-container:focus-within {
+    border-color: Highlight;
+  }
+
   .#{iv.$class-prefix}taginput {
     .#{iv.$class-prefix}taginput-container {
       border-color: ButtonText;
-
-      &:focus-within {
-        border-color: Highlight;
-      }
 
       // The box's focus ring is a box-shadow, which doesn't show here, and a
       // read-only text box, as it is with `readonly` or at `maxTags`, can't
