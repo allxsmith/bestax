@@ -91,6 +91,7 @@ export const GENERATED_EXEMPT = new Set(['helpers']);
 export const SCSS_SOURCES = {
   Affix: [{ pkg: 'repo', path: 'bulma-ui/src/scss/components/_affix.scss' }],
   AppFrame: [{ pkg: 'repo', path: 'bulma-ui/src/scss/layout/_appframe.scss' }],
+  AreaChart: [],
   Autocomplete: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/form/_autocomplete.scss' },
   ],
@@ -147,6 +148,7 @@ export const SCSS_SOURCES = {
   Command: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_command.scss' },
   ],
+  ComposedChart: [],
   Config: [],
   Container: [],
   Content: [{ pkg: 'bulma', path: 'sass/elements/content.scss' }],
@@ -238,6 +240,7 @@ export const SCSS_SOURCES = {
   Lightbox: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_lightbox.scss' },
   ],
+  LineChart: [],
   Link: [],
   LinkButton: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/elements/_linkbutton.scss' },
