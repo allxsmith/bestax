@@ -3,6 +3,7 @@
 // Everything exported here is public.
 
 export * from './charts/BarChart';
+export * from './charts/RadarChart';
 export * from './charts/ScatterChart';
 
 export type {
