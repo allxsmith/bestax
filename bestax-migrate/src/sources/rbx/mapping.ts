@@ -60,17 +60,19 @@ export const UNIVERSAL_PROPS: Record<string, PropAction> = {
   // Every rbx colour and shade name now exists in bestax verbatim, so both
   // pass through unchanged. `white-bis`/`white-ter` were the exception and
   // carried a TODO saying they were not bestax colours; they are.
-  backgroundColor: { rename: 'bgColor' },
-  textColor: {},
-  textAlign: {}, // centered | justified | left | right — same union
-  textTransform: {}, // capitalized | lowercase | uppercase — bestax adds italic
-  textWeight: {}, // light | medium | normal | semibold | bold — same union
-  textSize: numeric, // rbx 1–7 as numbers, bestax as strings
+  // rbx wrote each value helper's class only for a truthy value, so a falsy
+  // one goes (`dropFalsy`, #2442).
+  backgroundColor: { rename: 'bgColor', dropFalsy: true },
+  textColor: { dropFalsy: true },
+  textAlign: { dropFalsy: true }, // centered | justified | left | right — same union
+  textTransform: { dropFalsy: true }, // capitalized | lowercase | uppercase — bestax adds italic
+  textWeight: { dropFalsy: true }, // light | medium | normal | semibold | bold — same union
+  textSize: { ...numeric, dropFalsy: true }, // rbx 1–7 as numbers, bestax as strings
   italic: { booleanToProp: { name: 'textTransform', value: 'italic' } },
 
   // --- float / overflow / overlay -----------------------------------------
   clearfix: {},
-  pull: { rename: 'float' }, // left | right — same union
+  pull: { rename: 'float', dropFalsy: true }, // left | right — same union
   clipped: { booleanToProp: { name: 'overflow', value: 'clipped' } },
   overlay: {}, // boolean on both sides
 

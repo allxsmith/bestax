@@ -71,6 +71,7 @@ const FULLWIDTH: PropAction = { rename: 'isFullwidth' };
  */
 const TEXT_COLOR_OK: PropAction = {
   rename: 'textColor',
+  dropFalsy: true,
 };
 
 const size: PropAction = { rename: 'size' };
@@ -107,12 +108,14 @@ const MESSAGE_COLOR_TODO = Object.fromEntries(
  */
 export const UNIVERSAL_PROPS: Record<string, PropAction> = {
   // --- typography ----------------------------------------------------------
-  hasTextAlign: { rename: 'textAlign' }, // left | right | centered — same union
+  // bloomer wrote these classes only for a truthy value, so a falsy one goes
+  // (`dropFalsy`, #2442).
+  hasTextAlign: { rename: 'textAlign', dropFalsy: true }, // left | right | centered — same union
   // Per-component maps override this wherever the target declares `textColor`.
-  hasTextColor: { toClassPrefix: 'has-text-' },
+  hasTextColor: { toClassPrefix: 'has-text-', dropFalsy: true },
 
   // --- float / overlay -----------------------------------------------------
-  isPulled: { rename: 'float' }, // left | right — same union
+  isPulled: { rename: 'float', dropFalsy: true }, // left | right — same union
   isClearfix: { booleanToProp: { name: 'clearfix' } },
   isOverlay: { booleanToProp: { name: 'overlay' } },
   isUnselectable: {

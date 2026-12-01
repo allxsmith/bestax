@@ -1,6 +1,6 @@
 import type { ASTPath } from 'jscodeshift';
 import { findAttr, type TransformContext } from './jsx-utils.js';
-import { applyPropAction } from './props.js';
+import { applyPropAction, followsSpread, isFalsyLiteral } from './props.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -97,6 +97,18 @@ export function applyBackgroundColor(
   const attr = findAttr(element, 'backgroundColor');
   if (!attr) return;
   handled.add('backgroundColor');
+  // Neither source that calls this wrote a class for a falsy value. After a
+  // spread, a target that keeps `backgroundColor` takes `{undefined}` in its
+  // place, which still overrides the spread.
+  if (isFalsyLiteral(attr)) {
+    if (BACKGROUND_PROPS[target] !== null && followsSpread(element, attr)) {
+      attr.value = ctx.j.jsxExpressionContainer(ctx.j.identifier('undefined'));
+      ctx.dirty = true;
+    } else {
+      applyPropAction(ctx, path, element, attr, { drop: true });
+    }
+    return;
+  }
   if (BACKGROUND_PROPS[target] === null) {
     applyPropAction(ctx, path, element, attr, { todo: NO_BACKGROUND_TODO });
   }

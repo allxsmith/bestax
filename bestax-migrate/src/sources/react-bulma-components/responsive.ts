@@ -27,6 +27,14 @@ import {
 
 export type ResponsiveKind = 'generic' | 'columns' | 'column';
 
+/** The breakpoint keys RBC wrote a class for only with a truthy value. */
+const FALSY_SETS_NOTHING: ReadonlySet<string> = new Set([
+  'display',
+  'textAlign',
+  'textSize',
+  'invisible',
+]);
+
 const TEXT_ALIGN_MAP: Record<string, string> = {
   center: 'centered',
   justify: 'justified',
@@ -81,6 +89,11 @@ export function flattenResponsiveProps(
       const key = prop.key?.name ?? prop.key?.value;
       const literal = literalOf(prop.value);
 
+      // RBC wrote these classes only for a truthy value, so a falsy one set
+      // nothing and goes (#2442).
+      if (FALSY_SETS_NOTHING.has(key) && literal !== undefined && !literal) {
+        continue;
+      }
       if (key === 'display' && typeof literal === 'string') {
         if (literal === 'hidden') {
           addAttr(element, makeAttr(j, `visibility${suffix}`, 'hidden'));

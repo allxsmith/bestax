@@ -41,6 +41,7 @@ import {
   applyPropAction,
   applyUniversalProps,
   dropPropsTargetIgnores,
+  removeFalsyHelpers,
   writeHelpersAsClasses,
 } from '../_shared/props.js';
 import { applyTextColor } from '../_shared/text-color-props.js';
@@ -449,6 +450,8 @@ export default function transform(
       : 'generic';
     flattenResponsiveProps(ctx, path, element, kind);
 
+    // A falsy helper set no class, so it goes before any pass names it.
+    removeFalsyHelpers(ctx, element, handled, UNIVERSAL_PROPS);
     // Component-specific prop actions, then the universal modifier pass.
     if (mapping.props) {
       for (const attr of [...attributesOf(element)]) {
