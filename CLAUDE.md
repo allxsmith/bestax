@@ -285,49 +285,19 @@ issue. The other packages may take a major of their own when a change needs one:
 
 ## Other libraries: references, never sources
 
-Research for a bestax change can read any library's site and docs, and its source where the
-license allows (below), to learn what to build and how it should behave. Nothing from another library goes into bestax: don't copy or port its
-code, tests, CSS or docs prose. Read it, then write bestax's version from scratch. A research
-note or proposal cites the source behind each claim it makes about another library, and the PR
-body names the libraries the change used as references.
+Use AI and other libraries freely to work out what to build. A feature another library has is
+fair game to build for bestax, with the behavior and the prop names its users expect. Write the
+code, tests, CSS and docs as bestax's own, the way the bestax code beside them is written. Don't
+paste or port another library's.
 
-**What may match and what may not.** A bestax component can behave the way another library's
-does, and can use the prop names and API shape that library's users expect. Behavior and public
-API are what the research is for. The implementation is bestax's own, and a close paraphrase is a
-copy too: don't carry over another library's internal structure, its private helper and variable
-names, its comments, its test names and cases, or its CSS selectors and values. That holds for
-code recalled from memory as much as for code just read, so don't recreate another library's
-implementation either way. General knowledge of how a pattern works is fine to use.
+One hard line: don't open or reproduce the source of paid, commercial or unlicensed code (a Pro or
+enterprise package, a paid theme or template, a source-available product). Its docs and how it
+behaves are fine to use. An MIT repository can hold such packages, so when in doubt check the
+license of the package itself.
 
-**A behavior checklist gets the first build right.** Before building, turn the research into a
-list of what the component does (its keyboard map, states, ARIA and edge cases) and test against
-it, with the nearest existing bestax component as the model for structure and style. Web platform
-references are always fine: MDN, the WHATWG and W3C specs, and the ARIA Authoring Practices.
-
-**Check the license before opening a project's source,** so the note can say which kind of source
-it is: `gh api repos/<owner>/<repo>/license -q .license.spdx_id` and `npm view <package> license`.
-The first reports the repository's root license only, and a repository that is MIT at its root
-can hold packages under a commercial license, so also read the `LICENSE` file and the `license`
-field of the package or directory you mean to read. What the license is decides what you read:
-
-- **Permissive (MIT, ISC, BSD, Apache-2.0):** the site, the docs and the source.
-- **Anything else:** the site, the docs and how the library behaves when you use it, and not its
-  source. That covers copyleft licenses (GPL, AGPL, LGPL, MPL), commercial and proprietary ones,
-  and a project with no license, or one the lookup reports as `null` or `NOASSERTION`. A license
-  can restrict what its source is used for, and source never read can't have been copied. Paid
-  code is where this matters most: a Pro or enterprise package, a paid theme or template, a
-  source-available product. Don't open its source, and don't rebuild it from memory.
-
-Among projects you may read, reach for references in this order:
-
-1. Permissively licensed projects that don't sell a paid version, the ones community and
-   individual maintainers run.
-2. Permissively licensed projects from companies that also sell a paid tier.
-3. Anything else, when those don't answer the question, through its docs and behavior.
-
-**In review,** code that looks ported is a finding: naming or structure that follows an upstream
-rather than the bestax code beside it, or a comment or test name carried over. Ask where it came
-from.
+The PR's "Origin and references" section says what the change drew on: fill it in and tick only
+what is true. In review, code that follows an upstream's structure, names or comments rather than
+the bestax code beside it is a finding, and so is that section left empty.
 
 MIT would allow a copy that keeps the upstream's copyright notice, and we still don't copy: it
 keeps bestax's code its own and keeps third-party notices out of the packages. The ported

@@ -40,7 +40,17 @@ Related to #
 - [ ] All new and existing tests passed
 - [ ] Any relevant dependencies are updated
 - [ ] If this PR changes commands, conventions, or package structure, the affected `CLAUDE.md` files are updated
-- [ ] Nothing in this PR is copied or ported from another library, and the description names any library used as a reference (see "Other libraries: references, never sources" in `CLAUDE.md`)
+
+## Origin and references
+
+- [ ] I wrote this change, or an AI tool wrote it under my direction, for bestax
+- [ ] Nothing in it is copied or ported from another library's code, tests, CSS or docs
+- [ ] No paid, commercial or unlicensed source was read or reproduced to make it
+- [ ] I have the right to contribute it under this project's MIT license
+
+References used (libraries, docs or specs, each with its license, or "none"):
+
+AI tools used (or "none"):
 
 ## Screenshots / Demos
 
