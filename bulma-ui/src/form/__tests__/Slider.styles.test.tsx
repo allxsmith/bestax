@@ -1377,6 +1377,9 @@ describe.each([
       '--slider-thumb-drawn':
         'var(--slider-size-thumb-size, var(--bulma-slider-thumb-size))',
       '--slider-thumb-band': 'max(0px, (24px - var(--slider-thumb-drawn)) / 2)',
+      // The slider's box holds the 24px box too (#2345).
+      '--slider-thumb-extent':
+        'max(24px, var(--slider-thumb-drawn) + var(--slider-thumb-outset, 0px))',
     });
   });
 
@@ -1638,21 +1641,59 @@ describe.each([
   const extent = (ui: ReactElement) =>
     styleOf(ui).getPropertyValue('--slider-thumb-extent').replace(/\s+/g, '');
 
+  // A default or small range slider's thumbs take presses on a box 24px
+  // square, grown by a clear band, which its box holds as well.
+  const pressed =
+    'max(24px,var(--slider-thumb-drawn)+var(--slider-thumb-outset,0px))';
+
   it.each([
-    ['default', undefined, ''],
-    ['small', 'small', 'var(--bulma-slider-thumb-size-small)'],
-    ['medium', 'medium', 'var(--bulma-slider-thumb-size-medium)'],
-    ['large', 'large', 'var(--bulma-slider-thumb-size-large)'],
+    ['default', undefined, '', pressed],
+    ['small', 'small', 'var(--bulma-slider-thumb-size-small)', pressed],
+    [
+      'medium',
+      'medium',
+      'var(--bulma-slider-thumb-size-medium)',
+      `calc(${drawn}+${outset})`,
+    ],
+    [
+      'large',
+      'large',
+      'var(--bulma-slider-thumb-size-large)',
+      `calc(${drawn}+${outset})`,
+    ],
   ] as const)(
-    'measures a %s slider’s thumbs by its size',
-    (_n, size, thumb) => {
+    'measures a %s range slider’s thumbs by its size',
+    (_n, size, thumb, measured) => {
       const ui = <Slider range size={size} />;
       expect(styleOf(ui).getPropertyValue('--slider-size-thumb-size')).toBe(
         thumb
       );
-      expect(extent(ui)).toBe(`calc(${drawn}+${outset})`);
+      expect(extent(ui)).toBe(measured);
     }
   );
+
+  it.each([
+    ['a single slider', <Slider key="1" />],
+    [
+      'a small vertical one',
+      <Slider key="v" orientation="vertical" size="small" />,
+    ],
+  ])('measures the thumb of %s as it’s drawn, with no press box', (_n, ui) => {
+    expect(extent(ui)).toBe(`calc(${drawn}+${outset})`);
+  });
+
+  it.each([
+    [
+      'a default vertical range slider',
+      <Slider key="v" range orientation="vertical" />,
+    ],
+    [
+      'a small circle range slider',
+      <Slider key="c" range size="small" isCircle />,
+    ],
+  ])('holds the 24px press boxes of %s', (_n, ui) => {
+    expect(extent(ui)).toBe(pressed);
+  });
 
   it('measures a circle thumb at the 1.2 times its size it’s drawn at', () => {
     expect(extent(<Slider range isCircle size="large" />)).toBe(
