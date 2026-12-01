@@ -218,12 +218,12 @@ either one is fixed.
   deletes the story's exemption and its entry. The same test pins the project-wide
   setting in `.storybook/preview.ts`, where axe's `color-contrast` rule is off for every story
   until #2188 settles Bulma's stock colors.
-- This Storybook also shows `bestax-charts`' stories, under Charts. `.storybook/main.ts` loads
-  them from `bestax-charts/src` and points the library's package name at `src/index.ts`, so a
-  chart and a library story share one copy of each component and no build is needed. The
-  argType and axe tests above read them too, from every directory a `stories` glob names
-  (`storybookStoryFiles` in `src/__tests__/sourceFiles.ts`), and key a chart story by its path
-  from the repo root.
+- This Storybook also shows `bestax-charts`' stories, under Charts, and `bestax-ai`'s, under AI.
+  `.storybook/main.ts` loads them from each package's `src` and points the library's package name
+  at `src/index.ts`, so their stories and the library's share one copy of each component and no
+  build is needed. The argType and axe tests above read them too, from every directory a
+  `stories` glob names (`storybookStoryFiles` in `src/__tests__/sourceFiles.ts`), and key such a
+  story by its path from the repo root.
 - Must pass tests on **React 18 and 19** (CI matrix) — avoid single-major APIs.
 - Bundle size is part of the pitch (the READMEs sell the library as tree-shakeable), so check
   `pnpm bundle:stats` (writes `dist/stats.html`) when adding anything with real runtime weight.

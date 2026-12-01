@@ -52,10 +52,10 @@ export interface StorybookStoryFile {
 
 /**
  * Every story file this Storybook shows, from each directory a `stories` glob
- * in `.storybook/main.ts` reads, so the stories of another package it shows,
- * the charts', are held to the same checks as the library's. A library story
- * is named by its path from `src`, as the checks' registers have it, and
- * another package's by its path from the repo root
+ * in `.storybook/main.ts` reads, so the stories of the other packages it
+ * shows, the charts' and the AI kit's, are held to the same checks as the
+ * library's. A library story is named by its path from `src`, as the checks'
+ * registers have it, and another package's by its path from the repo root
  * (`bestax-charts/src/charts/BarChart.stories.tsx`).
  */
 export async function storybookStoryFiles(): Promise<StorybookStoryFile[]> {

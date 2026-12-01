@@ -15,9 +15,10 @@
  * file's meta, which would reach every story in it) counts as a relaxation
  * the register can't hold, so it fails.
  *
- * It reads every story file the Storybook shows, the charts package's as
- * well as the library's (`storybookStoryFiles`), each named in the register
- * by its path from `src`, or from the repo root for another package's.
+ * It reads every story file the Storybook shows, the charts' and the AI
+ * kit's as well as the library's (`storybookStoryFiles`), each named in the
+ * register by its path from `src`, or from the repo root for another
+ * package's.
  *
  * The test compares the stories with the register in both directions: a
  * relaxation with no entry fails, and so does an entry whose story no longer

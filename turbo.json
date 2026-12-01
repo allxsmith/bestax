@@ -18,14 +18,26 @@
       "outputs": ["coverage/**"]
     },
     "@allxsmith/bestax-bulma#test": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/bestax-charts/src/**"]
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/bestax-charts/src/**",
+        "$TURBO_ROOT$/bestax-ai/src/**"
+      ]
     },
     "@allxsmith/bestax-bulma#test:coverage": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/bestax-charts/src/**"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/bestax-charts/src/**",
+        "$TURBO_ROOT$/bestax-ai/src/**"
+      ],
       "outputs": ["coverage/**"]
     },
     "@allxsmith/bestax-bulma#build-storybook": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/bestax-charts/src/**"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/bestax-charts/src/**",
+        "$TURBO_ROOT$/bestax-ai/src/**"
+      ],
       "outputs": ["storybook-static/**"]
     },
     "bestax-mcp#build": {
