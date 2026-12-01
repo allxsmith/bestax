@@ -109,6 +109,15 @@ export function mergeClass(
   );
 }
 
+/**
+ * Whether `attr` has a falsy literal value (`0`, `false`, `''`), which a
+ * `dropFalsy` action removes, since the source wrote no class for one.
+ */
+export function dropsAsFalsy(attr: any): boolean {
+  const literal = literalValueOf(attr);
+  return literal.kind !== 'expression' && !literal.value;
+}
+
 /** Apply one PropAction to `attr` on `element`. */
 export function applyPropAction(
   ctx: TransformContext,
@@ -176,6 +185,12 @@ export function applyPropAction(
   }
 
   const literal = literalValueOf(attr);
+
+  if (action.dropFalsy && dropsAsFalsy(attr)) {
+    removeAttr(element, attr);
+    ctx.dirty = true;
+    return;
+  }
 
   // A number literal is keyed by its string form (`delta={0}` by `'0'`).
   const todoKey =
@@ -306,7 +321,7 @@ export function applyPropAction(
         ctx,
         path,
         `prop:${originalName}`,
-        `\`${renamedTo}\` takes a string in bestax-bulma ('${originalName}={4}' → '${renamedTo}="4"'); convert the dynamic value`
+        `\`${renamedTo}\` takes a string in bestax-bulma ('${originalName}={4}' → '${renamedTo}="4"'); convert the dynamic value${action.dropFalsy ? ', and leave the prop off where the value is falsy (`0`), which set no class in the source library' : ''}`
       );
     }
     return;
@@ -551,7 +566,9 @@ export function dropPropsTargetIgnores(
 /**
  * Apply the source library's universal modifier-prop conversions to every
  * attribute that was not already handled by the component's own prop map.
- * `universalProps` is the calling source's `UNIVERSAL_PROPS` table.
+ * `universalProps` is the calling source's `UNIVERSAL_PROPS` table. A falsy
+ * `dropFalsy` one goes first, so a conversion that writes the same prop
+ * (`marginless` → `m="0"` beside `m={0}`) finds it gone rather than refusing.
  */
 export function applyUniversalProps(
   ctx: TransformContext,
@@ -560,11 +577,16 @@ export function applyUniversalProps(
   handled: Set<string>,
   universalProps: Record<string, PropAction>
 ): void {
+  const pending = (attr: any): PropAction | undefined =>
+    handled.has(attr.name.name) ? undefined : universalProps[attr.name.name];
   for (const attr of [...attributesOf(element)]) {
-    const name: string = attr.name.name;
-    if (handled.has(name)) continue;
-    const action = universalProps[name];
-    if (!action) continue;
-    applyPropAction(ctx, path, element, attr, action);
+    if (pending(attr)?.dropFalsy && dropsAsFalsy(attr)) {
+      removeAttr(element, attr);
+      ctx.dirty = true;
+    }
+  }
+  for (const attr of [...attributesOf(element)]) {
+    const action = pending(attr);
+    if (action) applyPropAction(ctx, path, element, attr, action);
   }
 }

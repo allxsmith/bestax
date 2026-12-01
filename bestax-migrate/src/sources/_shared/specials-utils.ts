@@ -10,7 +10,7 @@
 
 import type { ASTPath } from 'jscodeshift';
 import type { PropAction } from '../../types.js';
-import { addAttrOnce } from './props.js';
+import { addAttrOnce, dropsAsFalsy } from './props.js';
 import {
   LINK_ATTRS,
   elementTakesLinkAttr,
@@ -124,6 +124,11 @@ export function makeStripModifierProps(
         attr.name = ctx.j.jsxIdentifier('ref');
         ctx.dirty = true;
         kept.push(attr);
+        continue;
+      }
+      // One that set no class with a falsy value has nothing to restyle.
+      if (name && universalProps[name]?.dropFalsy && dropsAsFalsy(attr)) {
+        ctx.dirty = true;
         continue;
       }
       if (name && (universalProps[name] || name in responsiveBreakpoints)) {
