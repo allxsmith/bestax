@@ -344,6 +344,37 @@ export function namesNoLocal(path: ASTPath<any>): boolean {
 }
 
 /**
+ * Visit each `const { … } = Name` declarator, one that destructures an alias
+ * after the declarator that makes it one, wherever the two sit in the file.
+ * A function can read a destructuring declared further down, since it runs
+ * after the module has loaded. Read in source order, one in a function above
+ * `const { Footer } = Card` found no alias, so it wasn't taken for a
+ * destructuring of the library, and its initialiser was rewritten as a plain
+ * reference to a chain bestax doesn't have (#2405). `visit` returns false for
+ * a declarator whose initialiser it can't resolve yet; it is visited again
+ * after a round that resolved another, until a round resolves none.
+ */
+export function forEachDestructuring(
+  j: JSCodeshift,
+  root: Collection<any>,
+  visit: (path: ASTPath<any>) => boolean
+): void {
+  let pending = root
+    .find(j.VariableDeclarator)
+    .filter(
+      path =>
+        path.node.id?.type === 'ObjectPattern' &&
+        path.node.init?.type === 'Identifier'
+    )
+    .paths();
+  while (pending.length > 0) {
+    const unresolved = pending.filter(path => !visit(path));
+    if (unresolved.length === pending.length) return;
+    pending = unresolved;
+  }
+}
+
+/**
  * The locals `export { … }` names. Pruning the declaration that binds one of
  * them (`const { Header } = Card; export { Header };`) leaves the specifier
  * naming nothing.
