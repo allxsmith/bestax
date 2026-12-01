@@ -83,7 +83,9 @@ export const UNIVERSAL_PROPS: Record<string, PropAction> = {
     booleanToProp: { name: 'interaction', value: 'unselectable' },
   },
   invisible: { booleanToProp: { name: 'visibility', value: 'invisible' } },
-  hidden: { booleanToProp: { name: 'visibility', value: 'hidden' } },
+  // `hidden` is left out: RBC's `Element` reads no `hidden`, so it reached the
+  // DOM as HTML's own attribute, and it stays one wherever the target takes
+  // HTML attributes (#2434).
   srOnly: { booleanToProp: { name: 'visibility', value: 'sr-only' } },
   // FlexboxProps carry identical names and values in bestax
   flexDirection: {},
@@ -127,8 +129,7 @@ const SPACING_HELPERS = [
 /**
  * The Bulma class each of the universal helpers above stood for, written on
  * a target that takes no helper props (`HELPERLESS_TARGETS` in
- * `_shared/props.ts`) or named in its TODO. `hidden` has none: RBC passed it
- * to the DOM as HTML's own attribute, which those parts take.
+ * `_shared/props.ts`) or named in its TODO.
  */
 export const HELPER_CLASSES: HelperClasses = {
   // The spacing helpers, each its own class prefix.
@@ -161,7 +162,6 @@ export const HELPER_CLASSES: HelperClasses = {
   clearfix: 'is-clearfix',
   overlay: 'is-overlay',
   clipped: 'is-clipped',
-  hidden: null,
   invisible: 'is-invisible',
   srOnly: 'is-sr-only',
   // Bulma v1 removed `is-marginless` and `is-paddingless`; these do their job.
