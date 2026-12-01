@@ -127,7 +127,11 @@ export function makeStripModifierProps(
         continue;
       }
       // One that set no class with a falsy value has nothing to restyle.
-      if (name && universalProps[name]?.dropFalsy && dropsAsFalsy(attr)) {
+      if (
+        name &&
+        universalProps[name]?.dropFalsy &&
+        dropsAsFalsy(path.node, attr)
+      ) {
         ctx.dirty = true;
         continue;
       }

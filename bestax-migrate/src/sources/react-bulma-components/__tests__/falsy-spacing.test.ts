@@ -41,6 +41,22 @@ describe('react-bulma-components falsy spacing (#2433)', () => {
     }
   });
 
+  it("keeps the override of a spread before it, which the spread's own value would take", () => {
+    const after = migrate('<Box {...p} mb={0} mt={0}>x</Box>');
+    expect(after.rules).toEqual([]);
+    expect(after.output).toContain(
+      '<Box {...p} mb={undefined} mt={undefined}>x</Box>'
+    );
+    // A spread after it wins either way.
+    expect(migrate('<Box mb={0} {...p}>x</Box>').output).toContain(
+      '<Box {...p}>x</Box>'
+    );
+    // Plain markup can't carry it, so it is named as before.
+    expect(migrate('<Form.Help {...p} mb={0}>x</Form.Help>').rules).toEqual([
+      'plain-element',
+    ]);
+  });
+
   it('writes nothing on a part that takes none, as before', () => {
     const { output, rules } = migrate(
       '<Panel><Panel.Header mb={0} mt={2}>x</Panel.Header></Panel>'

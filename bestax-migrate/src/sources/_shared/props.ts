@@ -109,13 +109,28 @@ export function mergeClass(
   );
 }
 
-/**
- * Whether `attr` has a falsy literal value (`0`, `false`, `''`), which a
- * `dropFalsy` action removes, since the source wrote no class for one.
- */
-export function dropsAsFalsy(attr: any): boolean {
+/** Whether `attr` has a falsy literal value (`0`, `false`, `''`). */
+function isFalsyLiteral(attr: any): boolean {
   const literal = literalValueOf(attr);
   return literal.kind !== 'expression' && !literal.value;
+}
+
+/** Whether a spread comes before `attr` on `element`. */
+function followsSpread(element: any, attr: any): boolean {
+  const attributes: any[] = element?.openingElement?.attributes ?? [];
+  return attributes
+    .slice(0, attributes.indexOf(attr))
+    .some((a: any) => a.type === 'JSXSpreadAttribute');
+}
+
+/**
+ * Whether a `dropFalsy` action can remove `attr` from `element` with nothing
+ * in its place: its literal value is falsy, which the source wrote no class
+ * for, and no spread comes before it, whose own value of the prop it would
+ * otherwise be overriding.
+ */
+export function dropsAsFalsy(element: any, attr: any): boolean {
+  return isFalsyLiteral(attr) && !followsSpread(element, attr);
 }
 
 /** Apply one PropAction to `attr` on `element`. */
@@ -186,8 +201,14 @@ export function applyPropAction(
 
   const literal = literalValueOf(attr);
 
-  if (action.dropFalsy && dropsAsFalsy(attr)) {
-    removeAttr(element, attr);
+  if (action.dropFalsy && isFalsyLiteral(attr)) {
+    if (followsSpread(element, attr)) {
+      // It overrides the spread's value, which `undefined` still does, so the
+      // prop sets no class either way.
+      attr.value = j.jsxExpressionContainer(j.identifier('undefined'));
+    } else {
+      removeAttr(element, attr);
+    }
     ctx.dirty = true;
     return;
   }
@@ -580,7 +601,7 @@ export function applyUniversalProps(
   const pending = (attr: any): PropAction | undefined =>
     handled.has(attr.name.name) ? undefined : universalProps[attr.name.name];
   for (const attr of [...attributesOf(element)]) {
-    if (pending(attr)?.dropFalsy && dropsAsFalsy(attr)) {
+    if (pending(attr)?.dropFalsy && dropsAsFalsy(element, attr)) {
       removeAttr(element, attr);
       ctx.dirty = true;
     }
