@@ -8,6 +8,7 @@ import { cascade, compilePartial, rulesOf } from '../../__tests__/css-cascade';
 import { ConfigProvider } from '../../helpers/Config';
 import { TimeInput } from '../TimeInput';
 import type { TimeInputProps } from '../TimeInput';
+import { dayPeriods } from './dayPeriods';
 
 let styleEl: HTMLStyleElement;
 
@@ -275,10 +276,9 @@ describe('TimeInput AM/PM wheel width', () => {
     const sizers = ampm.querySelectorAll(`.${prefix}timeinput-wheel-sizer`);
     // The words are in attributes, which the stylesheet draws, so the page's
     // text holds each once, as its item.
-    expect(Array.from(sizers, s => s.getAttribute('data-label'))).toEqual([
-      '午前',
-      '午後',
-    ]);
+    expect(Array.from(sizers, s => s.getAttribute('data-label'))).toEqual(
+      dayPeriods('ja-JP')
+    );
     for (const sizer of Array.from(sizers)) {
       expect(sizer).toBeEmptyDOMElement();
       const style = getComputedStyle(sizer);
