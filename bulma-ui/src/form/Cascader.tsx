@@ -439,14 +439,19 @@ function CascaderList({ context, column, at, name }: ColumnProps) {
             {status === 'loading' ? context.loadingLabel : parent!.loadError}
           </span>
           {retry && (
-            // Drawn, but the row is what's pressed and its name says so.
-            <span
-              className={retryClass}
-              id={`${statusId}-retry`}
-              aria-hidden="true"
-            >
-              {context.retryLabel}
-            </span>
+            // Drawn, but the row is what's pressed and its name says so. A
+            // space before it, which the flex row doesn't draw, keeps the
+            // message and Retry two words in the row's text, as they show.
+            <>
+              {' '}
+              <span
+                className={retryClass}
+                id={`${statusId}-retry`}
+                aria-hidden="true"
+              >
+                {context.retryLabel}
+              </span>
+            </>
           )}
         </li>
       )}

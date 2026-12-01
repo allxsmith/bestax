@@ -687,9 +687,14 @@ function StatusRow({
           {kind === 'loading' ? tree.loadingLabel : message}
         </span>
         {retry && (
-          <span className={retryClass} id={retryId} aria-hidden="true">
-            {tree.retryLabel}
-          </span>
+          // A space before the button, which the flex row doesn't draw, keeps
+          // the message and Retry two words in the row's text, as they show.
+          <>
+            {' '}
+            <span className={retryClass} id={retryId} aria-hidden="true">
+              {tree.retryLabel}
+            </span>
+          </>
         )}
       </div>
     </li>
