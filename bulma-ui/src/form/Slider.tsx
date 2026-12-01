@@ -18,6 +18,7 @@ import { warnIfUnnamed, warnOnce } from '../helpers/devWarnings';
 import { useScopedNumberFormat } from '../helpers/localeFormat';
 import { useClientLayoutEffect } from '../helpers/useClientLayoutEffect';
 import { hoverHandlers } from '../helpers/hoverHandlers';
+import { isEventInside } from '../helpers/shadowDom';
 import {
   useInsideField,
   useInsideControl,
@@ -824,11 +825,56 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
       }
     };
 
+    // Escape puts away a bubble that hover or focus shows, without moving
+    // either, as WCAG 1.4.13 asks of content that can cover what's around it
+    // (#2458): the bubble draws outside the Slider, over a label above it,
+    // and a range's two bubbles can cover each other. A thumb's bubble stays
+    // away until the pointer comes onto that thumb again or focus arrives on
+    // it, as a Tooltip's does. A bubble `always` shows is the page's choice,
+    // so Escape leaves it.
+    const [dismissedLow, setDismissedLow] = useState(false);
+    const [dismissedHigh, setDismissedHigh] = useState(false);
+    const autoTipLow = tooltipMode === 'auto' && showTooltip && !dismissedLow;
+    const autoTipHigh =
+      tooltipMode === 'auto' && showTooltipHigh && !dismissedHigh;
+
     // Tooltip show/hide for auto mode
-    const showTipLow =
-      tooltipMode === 'always' || (tooltipMode === 'auto' && showTooltip);
-    const showTipHigh =
-      tooltipMode === 'always' || (tooltipMode === 'auto' && showTooltipHigh);
+    const showTipLow = tooltipMode === 'always' || autoTipLow;
+    const showTipHigh = tooltipMode === 'always' || autoTipHigh;
+
+    // Escape is listened for on the document only while a bubble shows, so
+    // with none showing the key goes on untouched, to a Modal around the
+    // Slider too. With focus on a thumb, the Escape that puts a bubble away
+    // is marked used, so a Modal around it waits for the next one, as it
+    // does for a Dropdown's menu. With focus elsewhere it puts away the
+    // bubble the pointer shows and goes on to what has focus. An IME's Escape
+    // cancels its composition and nothing more.
+    useEffect(() => {
+      if (!autoTipLow && !autoTipHigh) return undefined;
+      const wrapper = wrapperRef.current as HTMLDivElement;
+      const doc = wrapper.ownerDocument;
+      const handleEscape = (e: KeyboardEvent) => {
+        if (e.key !== 'Escape' || e.isComposing || e.keyCode === 229) return;
+        if (autoTipLow) setDismissedLow(true);
+        if (autoTipHigh) setDismissedHigh(true);
+        if (isEventInside(e, wrapper)) e.preventDefault();
+      };
+      doc.addEventListener('keydown', handleEscape);
+      return () => doc.removeEventListener('keydown', handleEscape);
+    }, [autoTipLow, autoTipHigh]);
+
+    // A new hover or focus on a thumb brings back the bubble Escape put away.
+    // Read on the wrapper, where both thumbs' events arrive. A thumb has
+    // nothing inside it to move between, so a mouseover on one is the
+    // pointer coming onto it.
+    const rearmTip = (target: EventTarget) => {
+      if (target === inputRef.current) setDismissedLow(false);
+      else if (target === inputHighRef.current) setDismissedHigh(false);
+    };
+    const rearmTips = {
+      onFocus: (e: React.FocusEvent<HTMLDivElement>) => rearmTip(e.target),
+      onMouseOver: (e: React.MouseEvent<HTMLDivElement>) => rearmTip(e.target),
+    };
 
     // The thumb's value text: `getAriaValueText`'s, or else the output's
     // text when `formatOutput` or `scale` is set.
@@ -984,7 +1030,12 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
 
     // --- Single slider ---
     const sliderElement = !range ? (
-      <div ref={wrapperRef} className={combinedClasses} style={wrapperStyle}>
+      <div
+        ref={wrapperRef}
+        className={combinedClasses}
+        style={wrapperStyle}
+        {...rearmTips}
+      >
         <input
           ref={combinedRef}
           type="range"
@@ -1053,7 +1104,12 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
       </div>
     ) : (
       // --- Range slider ---
-      <div ref={wrapperRef} className={combinedClasses} style={wrapperStyle}>
+      <div
+        ref={wrapperRef}
+        className={combinedClasses}
+        style={wrapperStyle}
+        {...rearmTips}
+      >
         {/* Visible track background */}
         <div
           className={prefixedClassNames(classPrefix, 'slider-track')}
