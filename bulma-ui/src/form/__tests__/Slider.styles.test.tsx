@@ -326,9 +326,10 @@ describe.each([
   });
 
   it('places a single slider’s ticks half its track up from the default track’s bottom edge', () => {
-    // That edge is the line's baseline, which a theme's thumb or track
-    // doesn't move, so it's written from the Sass defaults rather than the
-    // theme's variables. The half track is the theme's.
+    // That edge was the line's baseline, which a theme's thumb or track
+    // didn't move, so it's written from the Sass defaults rather than the
+    // theme's variables, as the input's margins below set it. The half track
+    // is the theme's.
     const { ticks } = ticksOf(<Slider ticks step={10} />);
     expect(getComputedStyle(ticks).top.replace(/\s+/g, ' ')).toBe(
       'calc(0.5rem + 1.25rem / 2 + 0.5rem - var(--slider-size-track-height, var(--bulma-slider-track-height)) / 2)'
@@ -360,6 +361,52 @@ describe.each([
       );
     }
   );
+
+  // The input sat on its line's baseline, so the type around the slider
+  // placed its track, and another line height, font size or font left the
+  // ticks off it (#2295). It's a block, set off the top by its margins.
+  it.each([
+    ['default', undefined],
+    ['small', 'small'],
+    ['large', 'large'],
+  ] as const)(
+    'sets a %s single slider’s track off its top by margins, where its ticks are',
+    (_name, size) => {
+      const { slider } = ticksOf(<Slider ticks step={10} size={size} />);
+      const style = getComputedStyle(
+        slider.querySelector(`.${prefix}slider-input`)!
+      );
+      expect(style.display).toBe('block');
+      // Its bottom edge goes half the default thumb and the default track
+      // down, the edge the ticks are placed from, and the box keeps room
+      // under it for the rest of the default thumb, half the thumb less
+      // half the track, so it's Bulma's 1.5rem line high.
+      expect(style.marginTop.replace(/\s+/g, ' ')).toBe(
+        'calc(1.25rem / 2 + 0.5rem - var(--slider-size-track-height, var(--bulma-slider-track-height)))'
+      );
+      expect(style.marginBottom).toBe('6px');
+    }
+  );
+
+  it.each([
+    ['a range slider', <Slider key="r" range ticks step={10} />],
+    [
+      'a vertical slider',
+      <Slider key="v" orientation="vertical" ticks step={10} />,
+    ],
+    [
+      'a vertical range slider',
+      <Slider key="vr" range orientation="vertical" ticks step={10} />,
+    ],
+  ])('leaves the inputs of %s where they were', (_name, ui) => {
+    const { slider } = ticksOf(ui);
+    for (const input of Array.from(
+      slider.querySelectorAll(`.${prefix}slider-input`)
+    )) {
+      expect(getComputedStyle(input).marginTop).not.toContain('calc(');
+      expect(getComputedStyle(input).marginBottom).not.toContain('calc(');
+    }
+  });
 });
 
 // Firefox draws a thumb's border outside its size, where Chromium and Safari
