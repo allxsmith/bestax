@@ -10,6 +10,7 @@
 import rbcTransform from '../../react-bulma-components/transform.js';
 import rbxTransform from '../../rbx/transform.js';
 import bloomerTransform from '../../bloomer/transform.js';
+import bulmaClassesTransform from '../../bulma-classes/transform.js';
 import { makeApi, runTransform } from '../../../runner.js';
 import type { TodoEntry, Transform } from '../../../types.js';
 
@@ -200,5 +201,51 @@ describe('a `catch` with no parameter', () => {
       '}',
     ]);
     expect(output).toContain('catch { return <Level.Item>x</Level.Item>; }');
+  });
+});
+
+describe('bulma-classes, which reads the bestax import and a joiner by binding', () => {
+  it("reads a bestax part past a block's local of its name", () => {
+    // Read through the block's `Card`, `Card.Content` was no part, and the
+    // card stayed markup.
+    const { output, todos } = migrate(bulmaClassesTransform, [
+      'import { Card } from "@allxsmith/bestax-bulma";',
+      'export const A = ({ x }: { x: boolean }) => {',
+      '  if (x) { const Card = 1; void Card; }',
+      '  return <div className="card"><Card.Content>x</Card.Content></div>;',
+      '};',
+    ]);
+    expect(output).toContain(
+      '  return <Card><Card.Content>x</Card.Content></Card>;'
+    );
+    expect(todos).toEqual([]);
+  });
+
+  it("reads a joiner past a block's local of its name", () => {
+    const { output, todos } = migrate(bulmaClassesTransform, [
+      "import clsx from 'clsx';",
+      'export const A = ({ x }: { x: boolean }) => {',
+      "  if (x) { const clsx = () => ''; void clsx; }",
+      "  return <button className={clsx('button', x && 'is-primary')}>y</button>;",
+      '};',
+    ]);
+    expect(output).toContain(
+      "  return <Button className={clsx(x && 'is-primary')}>y</Button>;"
+    );
+    expect(todos).toEqual([]);
+  });
+
+  it('reads one in a `catch` with no parameter', () => {
+    const { output } = migrate(bulmaClassesTransform, [
+      "import clsx from 'clsx';",
+      'export function L({ x }: { x: boolean }) {',
+      '  try { return null; } catch {',
+      "    return <button className={clsx('button', x && 'is-primary')}>y</button>;",
+      '  }',
+      '}',
+    ]);
+    expect(output).toContain(
+      "    return <Button className={clsx(x && 'is-primary')}>y</Button>;"
+    );
   });
 });
