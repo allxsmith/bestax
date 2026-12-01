@@ -7,6 +7,7 @@ import {
   type CodeBlockHighlighter,
   type CodeBlockToken,
   type CodeBlockTokenize,
+  type CodeBlockTokenType,
 } from '../CodeBlock';
 import { ConfigProvider } from '../../helpers/Config';
 import { resetDevWarnings } from '../../helpers/devWarnings';
@@ -605,6 +606,33 @@ describe('CodeBlock', () => {
       expect(codeOf(container).textContent).toBe(
         'const a = "hi"; // ok\nreturn 1'
       );
+    });
+
+    it('gives each token type a class of its own', () => {
+      const types: CodeBlockTokenType[] = [
+        'keyword',
+        'string',
+        'number',
+        'comment',
+        'function',
+        'type',
+        'property',
+        'tag',
+        'attribute',
+        'operator',
+        'punctuation',
+        'variable',
+      ];
+      const every: CodeBlockTokenize = () => ({
+        lines: [types.map(type => ({ content: type, type }))],
+        state: null,
+      });
+      const { container } = render(
+        <CodeBlock code={types.join('')} language="js" highlighter={every} />
+      );
+      expect(
+        Array.from(linesOf(container)[0].children, span => span.className)
+      ).toEqual(types.map(type => `code-block-token-${type}`));
     });
 
     it('renders a type it doesn’t know as plain text', () => {

@@ -28,27 +28,42 @@ import { CopyButton } from '../elements/CopyButton';
 import { ToggleButton } from '../elements/ToggleButton';
 import { Icon } from '../elements/Icon';
 
-const codeBlockTokenTypes = [
-  'keyword',
-  'string',
-  'number',
-  'comment',
-  'function',
-  'type',
-  'property',
-  'tag',
-  'attribute',
-  'operator',
-  'punctuation',
-  'variable',
-] as const;
-
+// Spelled out rather than read off a list, so the API page can show the
+// values. The record below is held to it both ways by the compiler.
 /**
  * What a token is, which picks its color: each has a class of CodeBlock's own,
  * `code-block-token-<type>`, colored by a `--bulma-code-block-token-<type>-color`
  * variable.
  */
-export type CodeBlockTokenType = (typeof codeBlockTokenTypes)[number];
+export type CodeBlockTokenType =
+  | 'keyword'
+  | 'string'
+  | 'number'
+  | 'comment'
+  | 'function'
+  | 'type'
+  | 'property'
+  | 'tag'
+  | 'attribute'
+  | 'operator'
+  | 'punctuation'
+  | 'variable';
+
+/** Every token type, a key each. */
+const codeBlockTokenTypes: Record<CodeBlockTokenType, true> = {
+  keyword: true,
+  string: true,
+  number: true,
+  comment: true,
+  function: true,
+  type: true,
+  property: true,
+  tag: true,
+  attribute: true,
+  operator: true,
+  punctuation: true,
+  variable: true,
+};
 
 /** A run of text in one line of code, and what it is. */
 export interface CodeBlockToken {
@@ -700,10 +715,12 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(
     const tokenClasses = useMemo(
       () =>
         new Map(
-          codeBlockTokenTypes.map(type => [
-            type,
-            prefixedClassNames(classPrefix, `code-block-token-${type}`),
-          ])
+          (Object.keys(codeBlockTokenTypes) as CodeBlockTokenType[]).map(
+            type => [
+              type,
+              prefixedClassNames(classPrefix, `code-block-token-${type}`),
+            ]
+          )
         ),
       [classPrefix]
     );
