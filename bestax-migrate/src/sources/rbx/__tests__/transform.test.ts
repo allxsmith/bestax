@@ -659,10 +659,9 @@ describe('rbx value references to Pagination.Ellipsis and the release it needs (
       );
     });
 
-    it('keeps every declaration of the name in the scope its reader reads', () => {
-      // The scope tables give a function's blocks one scope, so the plan
-      // keeps each declaration of the name there (#2366's rule); neither
-      // reader is left reading nothing, and only the held one stays rbx's.
+    it('keeps only the declaration its held reader reads, block by block', () => {
+      // The block's declaration binds in the block (#2391): it stays for the
+      // held reader there, and the function's goes, its reader converted.
       const { output, todos } = migrateIn(
         [
           "import { Pagination } from 'rbx';",
@@ -679,19 +678,18 @@ describe('rbx value references to Pagination.Ellipsis and the release it needs (
       );
       expect(todos.map(t => t.rule)).toEqual([
         'imports',
-        'imports',
         'component:Pagination.Ellipsis',
       ]);
-      expect(output.match(/= Pagination;/g)).toHaveLength(2);
+      expect(output.match(/= Pagination;/g)).toHaveLength(1);
+      expect(output).toContain('    const { Ellipsis } = Pagination;');
       expect(output).toContain('    return <Ellipsis className="x" />;');
       expect(output).toContain('  return <BulmaPagination.Ellipsis />;');
     });
 
-    it('claims nothing stays for a reader the passes resolve to another name', () => {
-      // The element pass resolves a name by function, the later declaration
-      // winning, so the reader in the block converts as `Link`; no TODO may
-      // say it stays rbx's.
-      const { todos } = migrateIn(
+    it("reads a block's reader through the block's own declaration", () => {
+      // Read by function, the later `Link: Ellipsis` won, and the block's
+      // reader converted as bestax's `Pagination.Link`.
+      const { output, todos } = migrateIn(
         [
           "import { Pagination } from 'rbx';",
           'export function A(f: boolean) {',
@@ -705,6 +703,30 @@ describe('rbx value references to Pagination.Ellipsis and the release it needs (
         ].join('\n'),
         older
       );
+      expect(output).toContain('    return <Ellipsis className="x" />;');
+      expect(output).toContain('  return <BulmaPagination.Link />;');
+      expect(todos.map(t => t.rule)).toEqual([
+        'imports',
+        'component:Pagination.Ellipsis',
+      ]);
+    });
+
+    it('claims nothing stays for a reader the passes resolve to another name', () => {
+      // `var` declares the name twice in one scope, and the element pass
+      // reads the later one, so the reader converts as `Link`; no TODO may
+      // say it stays rbx's.
+      const { output, todos } = migrateIn(
+        [
+          "import { Pagination } from 'rbx';",
+          'export function A() {',
+          '  var { Ellipsis } = Pagination;',
+          '  var { Link: Ellipsis } = Pagination;',
+          '  return <Ellipsis className="x" />;',
+          '}',
+        ].join('\n'),
+        older
+      );
+      expect(output).toContain('<Pagination.Link className="x" />');
       expect(todos.filter(t => t.message.includes("stays rbx's"))).toEqual([]);
     });
 
