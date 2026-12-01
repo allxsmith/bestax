@@ -105,6 +105,10 @@ interface SliderBaseProps
    * Custom labeled marks along the track. Each mark has `{ value: number; label?: ReactNode }`.
    * A mark's label sits inside its tick, so outside forced colors `--bulma-slider-tick-opacity`
    * dims the label along with the tick's line, whatever `--bulma-slider-tick-label-color` is.
+   * On a horizontal Slider the labels at `min` and `max` align inward from the track's ends, so
+   * they stay inside the Slider. On a vertical one the labels sit to the right of the track, and
+   * the Slider keeps margins for them: half a line above and below, and
+   * `--bulma-slider-vertical-label-room` (2rem) to the right. A longer label reaches past that room.
    */
   marks?: SliderMark[];
   /** Orientation of the slider. */
@@ -946,6 +950,9 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
                 key={i}
                 className={prefixedClassNames(classPrefix, 'slider-tick', {
                   'is-endpoint': isEndpoint,
+                  // The ends' labels align inward (`_slider.scss`, #2444).
+                  'is-min': tick.value === min,
+                  'is-max': tick.value === max,
                 })}
                 style={posStyle}
               >
