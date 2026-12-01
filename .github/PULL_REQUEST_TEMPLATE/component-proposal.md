@@ -20,6 +20,7 @@ List use cases or scenarios for this component.
 - [ ] Unit tests included, full coverage of new component
 - [ ] Storybook stories included
 - [ ] Documentation added
+- [ ] Nothing is copied or ported from another library, and the description names any library used as a reference (see "Other libraries: references, never sources" in `CLAUDE.md`)
 
 ## Additional Context
 

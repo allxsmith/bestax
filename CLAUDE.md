@@ -285,25 +285,48 @@ issue. The other packages may take a major of their own when a change needs one:
 
 ## Other libraries: references, never sources
 
-Research for a bestax change can read any library's site, docs and source to learn what to build
-and how it should behave. Nothing from another library goes into bestax: don't copy or port its
-code, tests, CSS or docs prose, and don't follow it line by line. Read it, then write bestax's
-version from scratch. A research note or proposal cites the source behind each claim it makes
-about another library.
+Research for a bestax change can read any library's site and docs, and its source where the
+license allows (below), to learn what to build and how it should behave. Nothing from another library goes into bestax: don't copy or port its
+code, tests, CSS or docs prose. Read it, then write bestax's version from scratch. A research
+note or proposal cites the source behind each claim it makes about another library, and the PR
+body names the libraries the change used as references.
 
-Reach for references in this order, and check a project's license first
-(`gh api repos/<owner>/<repo>/license -q .license.spdx_id`, `npm view <package> license`) so the
-note can say which kind of source it is:
+**What may match and what may not.** A bestax component can behave the way another library's
+does, and can use the prop names and API shape that library's users expect. Behavior and public
+API are what the research is for. The implementation is bestax's own, and a close paraphrase is a
+copy too: don't carry over another library's internal structure, its private helper and variable
+names, its comments, its test names and cases, or its CSS selectors and values. That holds for
+code recalled from memory as much as for code just read, so don't recreate another library's
+implementation either way. General knowledge of how a pattern works is fine to use.
 
-1. MIT-licensed projects that don't sell a paid version, the ones community and individual
-   maintainers run.
-2. MIT-licensed projects from companies that also sell a paid tier.
-3. Anything else, including commercial and proprietary libraries, when those don't answer the
-   question. Prefer their docs and behavior to their source: a license can restrict what its
-   source is used for, and reading less of it makes independent work easier to show.
+**Build from notes on behavior, not from the source.** Turn the research into a checklist of what
+the component does (its keyboard map, states, ARIA and edge cases), close the source, and build
+from the checklist: the tests first, then the implementation, with the nearest existing bestax
+component as the model for structure and style. Web platform references are always fine to keep
+open: MDN, the WHATWG and W3C specs, and the ARIA Authoring Practices.
 
-Web platform references are always fine: MDN, the WHATWG and W3C specs, and the ARIA Authoring
-Practices.
+**Check the license before opening a project's source,** so the note can say which kind of source
+it is: `gh api repos/<owner>/<repo>/license -q .license.spdx_id` and `npm view <package> license`.
+The first reports the repository's root license only, and a repository that is MIT at its root
+can hold packages under a commercial license, so also read the `LICENSE` file and the `license`
+field of the package or directory you mean to read. What the license is decides what you read:
+
+- **Permissive (MIT, ISC, BSD, Apache-2.0):** the site, the docs and the source.
+- **Anything else:** the site, the docs and how the library behaves when you use it, and not its
+  source. That covers copyleft licenses (GPL, AGPL, LGPL, MPL), commercial and proprietary ones,
+  and a project with no license, or one the lookup reports as `null` or `NOASSERTION`. A license
+  can restrict what its source is used for, and source never read can't have been copied.
+
+Among projects you may read, reach for references in this order:
+
+1. Permissively licensed projects that don't sell a paid version, the ones community and
+   individual maintainers run.
+2. Permissively licensed projects from companies that also sell a paid tier.
+3. Anything else, when those don't answer the question, through its docs and behavior.
+
+**In review,** code that looks ported is a finding: naming or structure that follows an upstream
+rather than the bestax code beside it, or a comment or test name carried over. Ask where it came
+from.
 
 MIT would allow a copy that keeps the upstream's copyright notice, and we still don't copy: it
 keeps bestax's code its own and keeps third-party notices out of the packages. The ported

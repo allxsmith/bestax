@@ -40,6 +40,7 @@ Related to #
 - [ ] All new and existing tests passed
 - [ ] Any relevant dependencies are updated
 - [ ] If this PR changes commands, conventions, or package structure, the affected `CLAUDE.md` files are updated
+- [ ] Nothing in this PR is copied or ported from another library, and the description names any library used as a reference (see "Other libraries: references, never sources" in `CLAUDE.md`)
 
 ## Screenshots / Demos
 
