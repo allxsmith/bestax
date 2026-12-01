@@ -271,7 +271,9 @@ export const Treemap = forwardRef<HTMLElement, TreemapProps>(
         {surface => (
           <>
             {nest ? (
-              <div className={breadcrumbClass}>
+              // A navigation landmark named by the chart, as Bulma's
+              // breadcrumb is a <nav>, so the trail is found and told apart.
+              <nav className={breadcrumbClass} aria-label={label}>
                 <ul>
                   {steps.map((step, index) =>
                     index < steps.length - 1 ? (
@@ -298,7 +300,7 @@ export const Treemap = forwardRef<HTMLElement, TreemapProps>(
                     )
                   )}
                 </ul>
-              </div>
+              </nav>
             ) : null}
             <FitChart width={width} height={height}>
               {size => (

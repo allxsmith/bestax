@@ -336,8 +336,9 @@ variables the charts draw with.
   and its tooltip follows the pointer only. The data table holds every value the tooltip shows.
 - In a nest treemap each group is a button. Tab reaches it, and Enter or Space opens it; the
   focus then moves to the breadcrumb's last step, which says where you are
-  (`aria-current="location"`), and the steps before it are buttons that go back up. A focused
-  group is ringed in a color readable on it.
+  (`aria-current="location"`), and the steps before it are buttons that go back up. The
+  breadcrumb is a navigation landmark named by the chart's `label`. A focused group is ringed in
+  a color readable on it.
 - The names written on the tiles take the `-invert` color of a Bulma color, so they read on it in
   light and dark mode. A name that doesn't fit its tile is left off; the data table names every
   node.

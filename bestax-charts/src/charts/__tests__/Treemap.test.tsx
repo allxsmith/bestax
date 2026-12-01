@@ -349,6 +349,8 @@ describe('Treemap', () => {
           .map(button => button.getAttribute('aria-label'))
       ).toEqual(['Fruit', 'Vegetables']);
       const crumb = container.querySelector('.chart-breadcrumb')!;
+      // A navigation landmark named by the chart, as Bulma's breadcrumb is.
+      expect(screen.getByRole('navigation', { name: 'Spending' })).toBe(crumb);
       expect(crumb).toHaveClass('breadcrumb', 'is-small');
       expect(crumb.nextElementSibling).toHaveClass('recharts-wrapper');
       expect(
