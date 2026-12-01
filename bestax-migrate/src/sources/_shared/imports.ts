@@ -280,7 +280,11 @@ function infers(node: any, name: string): boolean {
   if (Array.isArray(node)) return node.some(item => infers(item, name));
   if (typeof node?.type !== 'string') return false;
   if (node.type === 'TSInferType') {
-    return typeParameterName(node.typeParameter) === name;
+    // `infer U extends { a: infer Tab }` infers `Tab` for the same conditional.
+    return (
+      typeParameterName(node.typeParameter) === name ||
+      infers(node.typeParameter.constraint, name)
+    );
   }
   if (node.type === 'TSConditionalType') {
     return [node.checkType, node.trueType, node.falseType].some(part =>
@@ -320,6 +324,14 @@ function typeParameterScopeOf(path: ASTPath<any>, name: string): unknown {
       node.type === 'TSConditionalType' &&
       node.trueType === child &&
       infers(node.extendsType, name)
+    ) {
+      return node;
+    }
+    // An `infer`'s own constraint: `infer Tab extends { next?: Tab }`.
+    if (
+      node.type === 'TSInferType' &&
+      typeParameterName(node.typeParameter) === name &&
+      child === node.typeParameter
     ) {
       return node;
     }

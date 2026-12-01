@@ -44,6 +44,8 @@ const generics = (name: string) => [
   `interface J<${name}> extends Array<${name}> { w: ${name} }`,
   `export const r = <${name},>(x: ${name}) => x;`,
   `type M<K extends string> = { [${name} in K]: ${name} };`,
+  `type IC<X> = X extends (infer U extends { item: infer ${name} }) ? [U, ${name}] : never;`,
+  `type IO<X> = X extends (infer ${name} extends { next?: ${name} }) ? ${name} : never;`,
 ];
 
 describe('a type parameter named like an import (#2446)', () => {
