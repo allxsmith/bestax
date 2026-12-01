@@ -157,6 +157,23 @@ describe('a name an assignment writes (#2392)', () => {
         Array(3).fill(`\`${name}\` is assigned here; migrate this use by hand`)
       );
     }
+    // A namespace import stays for an assignment to it the same way, once
+    // its other uses convert.
+    for (const [transform, library, name] of SOURCES) {
+      const { output, todos } = migrate(transform, [
+        `import * as ns from '${library}';`,
+        `export const A = () => <ns.${name} />;`,
+        'export function reset(x: any) {',
+        '  ns ||= x;',
+        '}',
+      ]);
+      expect(output).toContain(`import * as ns from '${library}';`);
+      expect(output).toContain('\n  ns ||= x;\n');
+      expect(output).not.toContain(`<ns.${name} />`);
+      expect(todos.map(t => t.message)).toEqual([
+        '`ns` is assigned here; migrate this use by hand',
+      ]);
+    }
     // A flat target of the same name gets another local beside the import.
     const { output } = migrate(rbxTransform, [
       "import { Button } from 'rbx';",
