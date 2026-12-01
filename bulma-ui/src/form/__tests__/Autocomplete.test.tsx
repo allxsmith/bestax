@@ -1538,6 +1538,10 @@ describe('Autocomplete', () => {
       fireEvent.mouseEnter(banana);
 
       expect(banana).toHaveClass('is-active');
+
+      // Leaving it keeps the highlight, as the keys' does.
+      fireEvent.mouseLeave(banana);
+      expect(banana).toHaveClass('is-active');
     });
   });
 

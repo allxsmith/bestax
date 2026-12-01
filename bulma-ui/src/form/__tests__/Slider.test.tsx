@@ -1573,7 +1573,7 @@ describe('Slider', () => {
           <Slider value={50} showOutput min={0} max={100} />
         );
         // Force a re-render-triggering interaction so useLayoutEffect
-        // re-runs getThumbSizePx and traverses the rem branch.
+        // re-runs measureThumb and traverses the rem branch.
         const input = container.querySelector(
           'input[type="range"]'
         ) as HTMLInputElement;
@@ -1876,6 +1876,75 @@ describe('Slider', () => {
         }
       }
     );
+
+    // The stylesheet sets the outset on the slider, and it's inherited, so
+    // the thumb's computed style, which its size is read from, has it too.
+    // The bubbles are placed after every render, each a drag moves a thumb
+    // through included, so the slider's style isn't computed a second time
+    // for it there (#2399). Each placement still reads the slider's direction.
+    it('reads the outset from the thumb’s own computed style as a thumb moves', () => {
+      const firefox = document.createElement('style');
+      firefox.textContent =
+        '.slider { --bulma-slider-thumb-size: 22px; --slider-thumb-outset: 4px; }';
+      document.head.appendChild(firefox);
+      const original = window.getComputedStyle;
+      const reads: [Element, string][] = [];
+      const computed: Element[] = [];
+      window.getComputedStyle = ((el: Element, pseudo?: string | null) => {
+        computed.push(el);
+        const style = original.call(window, el, pseudo);
+        return new Proxy(style, {
+          get(target, key) {
+            if (key === 'getPropertyValue') {
+              return (name: string) => {
+                reads.push([el, name]);
+                return target.getPropertyValue(name);
+              };
+            }
+            const value = Reflect.get(target, key, target);
+            return typeof value === 'function' ? value.bind(target) : value;
+          },
+        });
+      }) as typeof window.getComputedStyle;
+      try {
+        withMockedLayout({ left: 0, right: 100, width: 100 }, 80, () => {
+          const { container } = render(
+            <Slider range defaultValue={[0, 100]} showOutput />
+          );
+          const slider = container.querySelector('.slider') as HTMLElement;
+          const [low] = Array.from(container.querySelectorAll('input'));
+          reads.length = 0;
+          computed.length = 0;
+          fireEvent.change(low, { target: { value: '50' } });
+          const outsets = reads.filter(
+            ([, name]) => name === '--slider-thumb-outset'
+          );
+          expect(outsets.length).toBeGreaterThan(0);
+          expect(outsets.every(([el]) => el === low)).toBe(true);
+          expect(reads.filter(([el]) => el === slider)).toEqual([]);
+          // Each placement computes the thumb's style once and the slider's
+          // once, for its direction, where it computed the slider's twice.
+          const count = (el: Element) => computed.filter(c => c === el).length;
+          expect(count(low)).toBeGreaterThan(0);
+          expect(count(slider)).toBe(count(low));
+          // And the bubbles still take it: the thumb is 26px, so the high
+          // bubble is centred 13px in from the end and nudged back by 27px,
+          // and the low one, at the middle now, isn't nudged.
+          const outputs = Array.from(
+            container.querySelectorAll<HTMLElement>('.slider-output')
+          );
+          expect(outputs.map(output => output.style.transform)).toEqual(
+            ['0px', '-27px'].map(
+              nudge =>
+                `translateX(calc(var(--slider-output-shift, -50%) + ${nudge}))`
+            )
+          );
+        });
+      } finally {
+        window.getComputedStyle = original;
+        firefox.remove();
+      }
+    });
 
     // A range thumb at the default size takes presses on a 24px box, which
     // the browser insets it by, so the bubble is centred 12px in (#2195).

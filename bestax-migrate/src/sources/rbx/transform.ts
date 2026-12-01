@@ -36,11 +36,11 @@ import {
   attributesOf,
   findAttr,
   forgetJsxParens,
+  isDetached,
   jsxNameParts,
   literalValueOf,
   removeAttr,
   renameElement,
-  replaceChain,
   reprintDirectives,
   type TransformContext,
 } from '../_shared/jsx-utils.js';
@@ -88,6 +88,7 @@ import {
   namesRatherThanReads,
   prefersTabs,
   reExportedLocals,
+  reExportSpecifier,
   resolvesToBinding,
 } from '../_shared/imports.js';
 import { flattenResponsiveProps, RESPONSIVE_KINDS } from './responsive.js';
@@ -777,6 +778,8 @@ export default function transform(
     // find(Identifier) also matches JSXIdentifier (a subtype) — JSX names
     // were already handled by the element walker above.
     if (path.node.type !== 'Identifier') return;
+    // A rewrite above it took it out: its parent is now the new code.
+    if (isDetached(path)) return;
     if (handledValueRefs.has(path.node)) return;
     if (destructurings.kept.has(path.node)) return;
     const name = path.node.name;
@@ -832,21 +835,11 @@ export default function transform(
     // target keeps the public name (\`export { SubTitle as Subtitle }\`), a
     // dotted one cannot be re-exported under a member name and is flagged.
     if (parentType === 'ExportSpecifier') {
-      const exportedName = nameOf(parentNode.exported ?? parentNode.local);
       const mapping = aliasPath ? resolveMapping(aliasPath) : MAPPING[imported];
       const flat = flatReExportTarget(mapping);
       if (flat) {
-        const local = ctx.reserve(flat);
-        // Replace the node: recast reprints a specifier whose identifiers were
-
-        // swapped in place in its original shorthand form, dropping the `as`.
-
         path.parent.replace(
-          j.exportSpecifier.from({
-            local: j.identifier(local),
-
-            exported: j.identifier(exportedName),
-          })
+          reExportSpecifier(j, parentNode, ctx.reserve(flat))
         );
         ctx.dirty = true;
         return;
@@ -910,7 +903,7 @@ export default function transform(
             for (const part of rest) {
               rebuilt = j.memberExpression(rebuilt, j.identifier(part));
             }
-            replaceChain(outer, rebuilt, handledValueRefs);
+            outer.replace(rebuilt);
             ctx.dirty = true;
             return;
           }
@@ -925,7 +918,7 @@ export default function transform(
             for (const part of aliasRest) {
               rebuilt = j.memberExpression(rebuilt, j.identifier(part));
             }
-            replaceChain(outer, rebuilt, handledValueRefs);
+            outer.replace(rebuilt);
             ctx.dirty = true;
             return;
           }
@@ -940,7 +933,7 @@ export default function transform(
         if (!memberMapping.target.includes('.')) {
           // Flat target (Column.Group → Columns): swap the whole chain.
           const local = ctx.reserve(memberMapping.target);
-          replaceChain(outer, j.identifier(local), handledValueRefs);
+          outer.replace(j.identifier(local));
           ctx.dirty = true;
           return;
         }
@@ -953,7 +946,7 @@ export default function transform(
         for (const part of targetRest) {
           rebuilt = j.memberExpression(rebuilt, j.identifier(part));
         }
-        replaceChain(outer, rebuilt, handledValueRefs);
+        outer.replace(rebuilt);
         ctx.dirty = true;
         return;
       }

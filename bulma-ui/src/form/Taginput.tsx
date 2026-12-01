@@ -11,6 +11,7 @@ import { useConfig, useIconLibrary } from '../helpers/Config';
 import { DeleteTarget } from '../helpers/deleteTarget';
 import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { getActiveElementInTree, isEventInside } from '../helpers/shadowDom';
+import { hoverHandlers } from '../helpers/hoverHandlers';
 import {
   useLocaleMatcher,
   useScopedNumberFormat,
@@ -944,11 +945,11 @@ export const Taginput = forwardRef<HTMLInputElement, TaginputProps>(
                     'is-active': index === highlightedIndex,
                   })}
                   onClick={() => addTags([item])}
-                  // On a mouseover rather than the enter. React makes the
-                  // enter out of the mouseout on the element the pointer
-                  // left, and coming from a React page around a shadow root,
-                  // that mouseout names only the shadow host.
-                  onMouseOver={() => setHighlightedIndex(index)}
+                  // A pointer coming onto the option highlights it, from a
+                  // page around a shadow root too.
+                  {...hoverHandlers<HTMLAnchorElement>(hovered => {
+                    if (hovered) setHighlightedIndex(index);
+                  })}
                   role="option"
                   aria-selected={optionId(index) === activeOptionId}
                 >

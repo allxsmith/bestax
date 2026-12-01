@@ -35,11 +35,11 @@ import {
   addTodo,
   attributesOf,
   forgetJsxParens,
+  isDetached,
   jsxNameParts,
   literalValueOf,
   removeAttr,
   renameElement,
-  replaceChain,
   reprintDirectives,
   type TransformContext,
 } from '../_shared/jsx-utils.js';
@@ -74,11 +74,13 @@ import {
 import { rewriteStylesheetImports } from '../_shared/css-imports.js';
 import {
   collectBoundNames,
+  flatReExportTarget,
   makeReserve,
   nameOf,
   namesNoLocal,
   namesRatherThanReads,
   prefersTabs,
+  reExportSpecifier,
   resolvesToBinding,
 } from '../_shared/imports.js';
 import { flattenResponsiveProps, RESPONSIVE_KINDS } from './responsive.js';
@@ -558,6 +560,8 @@ export default function transform(
     // find(Identifier) also matches JSXIdentifier (a subtype) — JSX names
     // were already handled by the element walker above.
     if (path.node.type !== 'Identifier') return;
+    // A rewrite above it took it out: its parent is now the new code.
+    if (isDetached(path)) return;
     if (handledValueRefs.has(path.node)) return;
     const name = path.node.name;
     const imported = imports.get(name);
@@ -600,25 +604,11 @@ export default function transform(
     // target keeps the public name (\`export { SubTitle as Subtitle }\`), a
     // dotted one cannot be re-exported under a member name and is flagged.
     if (parentType === 'ExportSpecifier') {
-      const exportedName = nameOf(parentNode.exported ?? parentNode.local);
       const mapping = MAPPING[imported];
-      if (
-        mapping &&
-        mapping.status !== 'todo' &&
-        mapping.target &&
-        !mapping.target.includes('.')
-      ) {
-        const local = ctx.reserve(mapping.target);
-        // Replace the node: recast reprints a specifier whose identifiers were
-
-        // swapped in place in its original shorthand form, dropping the `as`.
-
+      const flat = flatReExportTarget(mapping);
+      if (flat) {
         path.parent.replace(
-          j.exportSpecifier.from({
-            local: j.identifier(local),
-
-            exported: j.identifier(exportedName),
-          })
+          reExportSpecifier(j, parentNode, ctx.reserve(flat))
         );
         ctx.dirty = true;
         return;
@@ -685,7 +675,7 @@ export default function transform(
         for (const part of targetRest) {
           rebuilt = j.memberExpression(rebuilt, j.identifier(part));
         }
-        replaceChain(outer, rebuilt, handledValueRefs);
+        outer.replace(rebuilt);
         ctx.dirty = true;
         return;
       }
