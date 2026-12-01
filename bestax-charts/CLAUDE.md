@@ -59,3 +59,7 @@ Independent semantic-release keyed off the `bestax-charts` commit scope (`releas
 range on `@allxsmith/bestax-bulma` is written by hand rather than `workspace:`, so raise its floor
 in the same change that starts using a newer bestax-bulma export. Recharts is a peer with one caret
 arm per major, as bulma-ui's peer ranges are (`bulma-ui/CLAUDE.md`).
+
+Recharts 3 marks `Cell` deprecated, to be removed in 4.0, and the charts still color their bars,
+slices and stages with it. A 4.x arm on the peer range means moving them to Recharts' `shape`
+prop or a color on each data entry first.

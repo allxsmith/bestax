@@ -391,3 +391,73 @@ function example() {
   );
 }
 ```
+
+### PieChart
+
+Parts of a whole as the slices of a pie or, with `isDonut`, a donut, with each slice's share in
+the tooltip and the data table. [View full documentation.](../../api/charts/piechart.md)
+
+```tsx live
+function example() {
+  const browsers = [
+    { name: 'Chrome', value: 640, color: 'primary' },
+    { name: 'Safari', value: 210, color: 'link' },
+    { name: 'Firefox', value: 90, color: 'warning' },
+    { name: 'Other', value: 60, color: 'grey-light' },
+  ];
+
+  return (
+    <PieChart
+      label="Visits by browser"
+      data={browsers}
+      isDonut
+      centerLabel="1,000 visits"
+      hasLegend
+      height={260}
+    />
+  );
+}
+```
+
+### FunnelChart
+
+The stages of a process, each as wide as its value, with each stage read against the first.
+[View full documentation.](../../api/charts/funnelchart.md)
+
+```tsx live
+function example() {
+  const signUp = [
+    { name: 'Visited', value: 5000, color: 'primary' },
+    { name: 'Started', value: 2600, color: 'link' },
+    { name: 'Signed up', value: 1800, color: 'info' },
+    { name: 'Paid', value: 420, color: 'success' },
+  ];
+
+  return <FunnelChart label="Sign-up funnel" data={signUp} height={260} />;
+}
+```
+
+### RadialBarChart
+
+Values as bars bent into rings, each filled as far as its value goes toward `max`.
+[View full documentation.](../../api/charts/radialbarchart.md)
+
+```tsx live
+function example() {
+  const goals = [
+    { name: 'Move', value: 420, color: 'danger' },
+    { name: 'Exercise', value: 310, color: 'success' },
+    { name: 'Stand', value: 240, color: 'info' },
+  ];
+
+  return (
+    <RadialBarChart
+      label="Daily goals"
+      data={goals}
+      max={500}
+      hasLegend
+      height={260}
+    />
+  );
+}
+```
