@@ -3,6 +3,9 @@
 // Everything exported here is public.
 
 export * from './charts/BarChart';
+export * from './charts/FunnelChart';
+export * from './charts/PieChart';
+export * from './charts/RadialBarChart';
 
 export type {
   CartesianChartProps,

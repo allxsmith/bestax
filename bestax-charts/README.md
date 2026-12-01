@@ -37,7 +37,7 @@ export function Sales() {
 
 ## Charts
 
-`BarChart`, named after the
+`BarChart`, `FunnelChart`, `PieChart` and `RadialBarChart`, each named after the
 Recharts chart it wraps.
 
 ## What it adds to Recharts
