@@ -1090,6 +1090,14 @@ test('a type a cell spells out gets no footnote, though a name inside its shape 
   assert.ok(!avatar.typeDefs.some(t => t.name === 'AvatarColor'));
 });
 
+test('a scatter chart footnotes its series, and not the shapes its cells inline', () => {
+  // ScatterChartDataKey and ScatterChartLabels are inlined as object shapes.
+  const notes = notesOf('ScatterChart');
+  assert.equal(notes.has('ScatterChartDataKey'), false);
+  assert.equal(notes.has('ScatterChartLabels'), false);
+  assert.ok(notes.has('ScatterChartSeries'));
+});
+
 test('a short alias inside a function reads by name, so it gets a footnote', () => {
   const notes = notesOf('DataTable');
   // Inside `(sort: DataTableSort[]) => void`, and inside the shape the state
