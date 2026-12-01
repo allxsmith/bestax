@@ -17,8 +17,12 @@ import { SIZE_UNIONS } from '../_shared/size-unions.js';
 
 const DOCS = 'https://bestax.io/docs';
 
-/** Bulma spacing values are string unions in bestax ('0'–'6'). */
-const spacing: PropAction = { numberToString: true };
+/**
+ * Bulma spacing values are string unions in bestax ('0'–'6'). RBC wrote a
+ * spacing class only for a truthy value (`[`m-${m}`]: m`), so `m={0}` set
+ * none, and a falsy one goes (#2433).
+ */
+const spacing: PropAction = { numberToString: true, dropFalsy: true };
 
 /**
  * Universal RBC modifier props (ElementProps) → bestax useBulmaClasses props.

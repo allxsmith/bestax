@@ -109,6 +109,30 @@ export function mergeClass(
   );
 }
 
+/** Whether `attr` has a falsy literal value (`0`, `false`, `''`). */
+function isFalsyLiteral(attr: any): boolean {
+  const literal = literalValueOf(attr);
+  return literal.kind !== 'expression' && !literal.value;
+}
+
+/** Whether a spread comes before `attr` on `element`. */
+function followsSpread(element: any, attr: any): boolean {
+  const attributes: any[] = element?.openingElement?.attributes ?? [];
+  return attributes
+    .slice(0, attributes.indexOf(attr))
+    .some((a: any) => a.type === 'JSXSpreadAttribute');
+}
+
+/**
+ * Whether a `dropFalsy` action can remove `attr` from `element` with nothing
+ * in its place: its literal value is falsy, which the source wrote no class
+ * for, and no spread comes before it, whose own value of the prop it would
+ * otherwise be overriding.
+ */
+export function dropsAsFalsy(element: any, attr: any): boolean {
+  return isFalsyLiteral(attr) && !followsSpread(element, attr);
+}
+
 /** Apply one PropAction to `attr` on `element`. */
 export function applyPropAction(
   ctx: TransformContext,
@@ -176,6 +200,18 @@ export function applyPropAction(
   }
 
   const literal = literalValueOf(attr);
+
+  if (action.dropFalsy && isFalsyLiteral(attr)) {
+    if (followsSpread(element, attr)) {
+      // It overrides the spread's value, which `undefined` still does, so the
+      // prop sets no class either way.
+      attr.value = j.jsxExpressionContainer(j.identifier('undefined'));
+    } else {
+      removeAttr(element, attr);
+    }
+    ctx.dirty = true;
+    return;
+  }
 
   // A number literal is keyed by its string form (`delta={0}` by `'0'`).
   const todoKey =
@@ -306,7 +342,7 @@ export function applyPropAction(
         ctx,
         path,
         `prop:${originalName}`,
-        `\`${renamedTo}\` takes a string in bestax-bulma ('${originalName}={4}' → '${renamedTo}="4"'); convert the dynamic value`
+        `\`${renamedTo}\` takes a string in bestax-bulma ('${originalName}={4}' → '${renamedTo}="4"'); convert the dynamic value${action.dropFalsy ? ', and leave the prop off where the value is falsy (`0`), which set no class in the source library' : ''}`
       );
     }
     return;
@@ -545,7 +581,9 @@ export function dropPropsTargetIgnores(
 /**
  * Apply the source library's universal modifier-prop conversions to every
  * attribute that was not already handled by the component's own prop map.
- * `universalProps` is the calling source's `UNIVERSAL_PROPS` table.
+ * `universalProps` is the calling source's `UNIVERSAL_PROPS` table. A falsy
+ * `dropFalsy` one goes first, so a conversion that writes the same prop
+ * (`marginless` → `m="0"` beside `m={0}`) finds it gone rather than refusing.
  */
 export function applyUniversalProps(
   ctx: TransformContext,
@@ -554,11 +592,16 @@ export function applyUniversalProps(
   handled: Set<string>,
   universalProps: Record<string, PropAction>
 ): void {
+  const pending = (attr: any): PropAction | undefined =>
+    handled.has(attr.name.name) ? undefined : universalProps[attr.name.name];
   for (const attr of [...attributesOf(element)]) {
-    const name: string = attr.name.name;
-    if (handled.has(name)) continue;
-    const action = universalProps[name];
-    if (!action) continue;
-    applyPropAction(ctx, path, element, attr, action);
+    if (pending(attr)?.dropFalsy && dropsAsFalsy(element, attr)) {
+      removeAttr(element, attr);
+      ctx.dirty = true;
+    }
+  }
+  for (const attr of [...attributesOf(element)]) {
+    const action = pending(attr);
+    if (action) applyPropAction(ctx, path, element, attr, action);
   }
 }
