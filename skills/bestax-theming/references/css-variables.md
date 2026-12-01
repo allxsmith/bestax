@@ -1150,6 +1150,11 @@ colors neither `--bulma-slider-tick-opacity` nor `--bulma-slider-disabled-opacit
 system's colors replace the tick and label colors. Where a tick's line crosses the track there, it
 has a hairline in the page's color as long as the track is thick.
 
+A vertical Slider's tick labels sit to the right of its track, and the Slider keeps room for them
+with margins: half a label's line above and below, and to its right the labels' gap plus
+`--bulma-slider-vertical-label-room` (2rem). Raise it for longer labels, since a label longer than
+that room reaches past it.
+
 A Slider's track, a range or vertical one's too, is as thick as its size's variable:
 `--bulma-slider-track-height-small`, `--bulma-slider-track-height-medium` or
 `--bulma-slider-track-height-large`. With no size it's `--bulma-slider-track-height`.
@@ -1180,7 +1185,7 @@ so a shadow starts a little further out than the circle's edge.
 `--bulma-slider-tick-width`, `--bulma-slider-track-color`, `--bulma-slider-track-height`,
 `--bulma-slider-track-height-large`, `--bulma-slider-track-height-medium`,
 `--bulma-slider-track-height-small`, `--bulma-slider-transition-duration`,
-`--bulma-slider-vertical-height`
+`--bulma-slider-vertical-height`, `--bulma-slider-vertical-label-room`
 
 ### Splitter
 
