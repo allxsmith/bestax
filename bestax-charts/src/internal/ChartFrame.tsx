@@ -19,7 +19,9 @@ export interface ChartFrameLegend {
 }
 
 export interface ChartFrameProps
-  extends Omit<React.HTMLAttributes<HTMLElement>, 'color'>, BulmaClassesProps {
+  extends
+    Omit<React.HTMLAttributes<HTMLElement>, 'color' | 'children'>,
+    BulmaClassesProps {
   className?: string | undefined;
   label: string;
   description?: string | undefined;
@@ -29,15 +31,30 @@ export interface ChartFrameProps
   table: ChartTableData;
   /** The legend, or nothing for none. */
   legend?: ChartFrameLegend | null | undefined;
-  /** The Recharts chart. */
-  children: React.ReactNode;
+  /**
+   * Draws the Recharts chart, spreading the attributes it's given onto the
+   * Recharts root chart, which passes them to its `<svg>`.
+   */
+  children: (surface: ChartSurfaceProps) => React.ReactNode;
+}
+
+/**
+ * The attributes a chart's `<svg>` takes from its frame: named and described
+ * by the figure's own caption and description. Not Recharts' `title` and
+ * `desc`, which would write the name into a `<title>` the browser shows as a
+ * tooltip over the whole drawing, on top of the chart's own.
+ */
+export interface ChartSurfaceProps {
+  'aria-labelledby': string;
+  'aria-describedby': string | undefined;
 }
 
 /**
  * The `<figure>` every chart renders: its name as the caption (visually
  * hidden unless `showLabel`), its description, the legend, the Recharts chart
  * and the data table. The chart's helper props and other attributes land
- * here.
+ * here. Its children are a function, so the chart's `<svg>` can be named by
+ * the same caption.
  */
 export const ChartFrame = forwardRef<HTMLElement, ChartFrameProps>(
   (
@@ -92,7 +109,12 @@ export const ChartFrame = forwardRef<HTMLElement, ChartFrameProps>(
           </p>
         ) : null}
         {legend?.position === 'top' ? legendNode : null}
-        <div className={plotClass}>{children}</div>
+        <div className={plotClass}>
+          {children({
+            'aria-labelledby': labelId,
+            'aria-describedby': description ? descriptionId : undefined,
+          })}
+        </div>
         {legend?.position === 'bottom' ? legendNode : null}
         <ChartTable
           caption={label}

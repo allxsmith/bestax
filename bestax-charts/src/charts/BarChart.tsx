@@ -183,75 +183,78 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
         }
         {...rest}
       >
-        <RechartsBarChart
-          data={rows}
-          layout={vertical ? 'vertical' : 'horizontal'}
-          stackOffset={type === 'percent' ? 'expand' : undefined}
-          title={label}
-          desc={description}
-          {...chartSize(width, height)}
-          {...chartProps}
-        >
-          {cartesianParts({
-            dataKey,
-            orientation,
-            grid,
-            hasXAxis,
-            hasYAxis,
-            xAxisLabel,
-            yAxisLabel,
-            xAxisProps,
-            yAxisProps,
-            hasRightYAxis,
-            rightYAxisLabel,
-            rightYAxisProps,
-            referenceLines,
-            hasTooltip,
-            tooltipProps,
-            formatValueTick: value =>
-              type === 'percent' ? formatPercent(Number(value)) : format(value),
-            tooltipContent: rowsTooltip(drawn, colors, hidden, format),
-            cursor: 'band',
-          })}
-          {drawn.map((item, index) => (
-            <Bar
-              key={item.name}
-              dataKey={waterfall ? WATERFALL_KEY : item.name}
-              name={seriesLabel(item)}
-              fill={colors[index]}
-              stackId={stackId(item)}
-              yAxisId={item.yAxisId === 'right' ? 'right' : undefined}
-              hide={hidden.includes(item.name)}
-              {...barProps}
-            >
-              {waterfall
-                ? rows.map((row, rowIndex) => (
-                    <Cell
-                      key={rowIndex}
-                      fill={
-                        row.color
-                          ? resolveColor(row.color as ChartColor)
-                          : colors[index]
-                      }
-                    />
-                  ))
-                : null}
-              {showLabels ? (
-                <LabelList
-                  dataKey={item.name}
-                  position={
-                    type === 'stacked' || type === 'percent'
-                      ? 'center'
-                      : labelPosition
-                  }
-                  formatter={format}
-                  {...tickStyle}
-                />
-              ) : null}
-            </Bar>
-          ))}
-          {children}
-        </RechartsBarChart>
+        {surface => (
+          <RechartsBarChart
+            data={rows}
+            layout={vertical ? 'vertical' : 'horizontal'}
+            stackOffset={type === 'percent' ? 'expand' : undefined}
+            {...surface}
+            {...chartSize(width, height)}
+            {...chartProps}
+          >
+            {cartesianParts({
+              dataKey,
+              orientation,
+              grid,
+              hasXAxis,
+              hasYAxis,
+              xAxisLabel,
+              yAxisLabel,
+              xAxisProps,
+              yAxisProps,
+              hasRightYAxis,
+              rightYAxisLabel,
+              rightYAxisProps,
+              referenceLines,
+              hasTooltip,
+              tooltipProps,
+              formatValueTick: value =>
+                type === 'percent'
+                  ? formatPercent(Number(value))
+                  : format(value),
+              tooltipContent: rowsTooltip(drawn, colors, hidden, format),
+              cursor: 'band',
+            })}
+            {drawn.map((item, index) => (
+              <Bar
+                key={item.name}
+                dataKey={waterfall ? WATERFALL_KEY : item.name}
+                name={seriesLabel(item)}
+                fill={colors[index]}
+                stackId={stackId(item)}
+                yAxisId={item.yAxisId === 'right' ? 'right' : undefined}
+                hide={hidden.includes(item.name)}
+                {...barProps}
+              >
+                {waterfall
+                  ? rows.map((row, rowIndex) => (
+                      <Cell
+                        key={rowIndex}
+                        fill={
+                          row.color
+                            ? resolveColor(row.color as ChartColor)
+                            : colors[index]
+                        }
+                      />
+                    ))
+                  : null}
+                {showLabels ? (
+                  <LabelList
+                    dataKey={item.name}
+                    position={
+                      type === 'stacked' || type === 'percent'
+                        ? 'center'
+                        : labelPosition
+                    }
+                    formatter={format}
+                    {...tickStyle}
+                  />
+                ) : null}
+              </Bar>
+            ))}
+            {children}
+          </RechartsBarChart>
+        )}
       </ChartFrame>
     );
   }

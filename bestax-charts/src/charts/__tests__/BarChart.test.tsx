@@ -91,9 +91,12 @@ describe('BarChart', () => {
       expect(
         screen.getByRole('figure', { name: 'Monthly sales' })
       ).toHaveAccessibleDescription('Online sales passed retail in February.');
-      expect(container.querySelector('svg desc')).toHaveTextContent(
-        'Online sales passed retail in February.'
-      );
+      expect(
+        screen.getByRole('application', { name: 'Monthly sales' })
+      ).toHaveAccessibleDescription('Online sales passed retail in February.');
+      // The name comes from the caption, not a <title>, which a browser
+      // would show as a tooltip over the whole drawing.
+      expect(container.querySelector('svg title')).toBeEmptyDOMElement();
     });
 
     it('takes helper props, other attributes and a ref on the figure', () => {
