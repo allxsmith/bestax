@@ -184,6 +184,17 @@ function flattenResponsiveHelper(
       }
 
       const literal = literalOf(cell.value);
+      // rbx wrote these classes only for a truthy value, so a falsy one set
+      // nothing and goes (#2442).
+      if (
+        (helper === 'display' ||
+          helper === 'textAlign' ||
+          helper === 'textSize') &&
+        literal !== undefined &&
+        !literal
+      ) {
+        continue;
+      }
       if (helper === 'hide') {
         if (literal === true) {
           addAttr(element, makeAttr(j, `visibility${suffix}`, 'hidden'));

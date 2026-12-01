@@ -36,9 +36,10 @@ export interface PropAction {
   /**
    * Remove the attribute when its literal value is falsy (`0`, `false`,
    * `''`), for a helper the source wrote no class for with one. After a
-   * spread, whose own value it overrides, it becomes `{undefined}` instead. A
-   * dynamic value stays as written, and its TODO says to leave the prop off
-   * where the value is falsy.
+   * spread, whose own value it overrides, it becomes `{undefined}` instead,
+   * where the prop keeps its name in bestax. A dynamic value stays as
+   * written, and a `numberToString` TODO says to leave the prop off where the
+   * value is falsy.
    */
   dropFalsy?: boolean;
   /**

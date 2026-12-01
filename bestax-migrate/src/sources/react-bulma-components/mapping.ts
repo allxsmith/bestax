@@ -39,15 +39,19 @@ export const UNIVERSAL_PROPS: Record<string, PropAction> = {
   domRef: {
     todo: 'bestax-bulma has no `domRef`. The form controls, plus `Affix`, `AppFrame`, `AppFrame.Aside`, `AppFrame.Burger`, `AppFrame.Footer`, `AppFrame.Header`, `AppFrame.Main`, `AppFrame.Nav`, `Avatar`, `Button`, `Carousel`, `CarouselItem`, `Center`, `ColorSwatch`, `Command`, `Command.Dialog`, `Command.Input`, `CopyButton`, `DataTable`, `DescriptionList`, `DescriptionList.Item`, `DescriptionList.Label`, `DescriptionList.Value`, `Dialog`, `Dropdown`, `EmptyState`, `Flex`, `FloatButton`, `FloatButton.BackToTop`, `FloatButton.SpeedDial`, `FloatButtons`, `Group`, `IconButton`, `Kbd`, `Kbd.Group`, `Lightbox`, `Lightbox.Trigger`, `Link`, `LinkButton`, `Loader`, `LocaleProvider`, `Menu.Item`, `Modal`, `Navbar`, `Navbar.Burger`, `Navbar.Dropdown`, `Navbar.Item`, `Navbar.Link`, `NumberFormatter`, `RingProgress`, `ScrollArea`, `SegmentedControl`, `SegmentedControl.Segment`, `Sidebar`, `Splitter`, `Splitter.Pane`, `Stack`, `Stat`, `Stat.Change`, `Stat.Description`, `Stat.Label`, `Stat.Value`, `Stats`, `TableOfContents`, `Timeline`, `Timeline.Item`, `Toast`, `ToggleButton`, `Tour`, `Tour.Back`, `Tour.Next`, `Tour.Skip`, `Tour.Step`, `TreeView` and `TreeView.Item` forward a ref — on those, rename `domRef` to `ref`, though not on the `Field`, `Field.Label`, `Field.Body`, `Checkboxes` and `Radios` wrappers, which forward none. Mind the `Navbar.Dropdown` collision: the `Navbar.Item` that wrapped your dropdown became bestax `Navbar.Dropdown` and forwards one, while your `Navbar.Dropdown` became `Navbar.DropdownMenu` and does not. The rest forward no ref: React 18 drops it with a warning, React 19 leaves it wherever the rest props go, so put the ref on a DOM child or wrap the component',
   },
+  // RBC wrote each value helper's class only for a truthy value, so a falsy
+  // one goes (`dropFalsy`, #2433, #2442).
   // ColorProps
-  backgroundColor: { rename: 'bgColor' },
-  textColor: {},
+  backgroundColor: { rename: 'bgColor', dropFalsy: true },
+  textColor: { dropFalsy: true },
   colorVariant: {
+    dropFalsy: true,
     todo: "no direct equivalent; for 'light', use isLight (Button/Notification/Tag) or a color shade like bgColor='primary' backgroundColorShade='90'",
   },
   // TypographyProps
-  textSize: { numberToString: true },
+  textSize: { numberToString: true, dropFalsy: true },
   textAlign: {
+    dropFalsy: true,
     valueMap: {
       center: 'centered',
       justify: 'justified',
@@ -55,9 +59,9 @@ export const UNIVERSAL_PROPS: Record<string, PropAction> = {
       right: 'right',
     },
   },
-  textTransform: {},
-  textWeight: {},
-  textFamily: { rename: 'fontFamily' },
+  textTransform: { dropFalsy: true },
+  textWeight: { dropFalsy: true },
+  textFamily: { rename: 'fontFamily', dropFalsy: true },
   italic: { booleanToProp: { name: 'textTransform', value: 'italic' } },
   // SpacingProps
   m: spacing,
@@ -76,7 +80,7 @@ export const UNIVERSAL_PROPS: Record<string, PropAction> = {
   py: spacing,
   // HelperProps
   clearfix: {},
-  pull: { rename: 'float' },
+  pull: { rename: 'float', dropFalsy: true },
   marginless: { booleanToProp: { name: 'm', value: '0' } },
   paddingless: { booleanToProp: { name: 'p', value: '0' } },
   overlay: {},
@@ -92,13 +96,14 @@ export const UNIVERSAL_PROPS: Record<string, PropAction> = {
   // HTML attributes (#2434).
   srOnly: { booleanToProp: { name: 'visibility', value: 'sr-only' } },
   // FlexboxProps carry identical names and values in bestax
-  flexDirection: {},
-  flexWrap: {},
-  justifyContent: {},
-  alignContent: {},
-  alignItems: {},
+  flexDirection: { dropFalsy: true },
+  flexWrap: { dropFalsy: true },
+  justifyContent: { dropFalsy: true },
+  alignContent: { dropFalsy: true },
+  alignItems: { dropFalsy: true },
   // ResponsiveProps.display (top-level)
   display: {
+    dropFalsy: true,
     valueMap: {
       block: 'block',
       flex: 'flex',
