@@ -325,14 +325,15 @@ describe.each([
     expect(getComputedStyle(ticks).top).toBe('0px');
   });
 
-  it('places a single slider’s ticks half its track up from the default track’s bottom edge', () => {
-    // That edge was the line's baseline, which a theme's thumb or track
-    // didn't move, so it's written from the Sass defaults rather than the
-    // theme's variables, as the input's margins below set it. The half track
-    // is the theme's.
+  it('places a single slider’s ticks half its track down from where its track starts', () => {
+    // The track's bottom edge goes where the line's baseline was, which a
+    // theme's thumb or track didn't move, so it's written from the Sass
+    // defaults rather than the theme's variables, as the input's top margin
+    // sets it. The track is the theme's, and one too thick for the room above
+    // that edge starts at the top.
     const { ticks } = ticksOf(<Slider ticks step={10} />);
     expect(getComputedStyle(ticks).top.replace(/\s+/g, ' ')).toBe(
-      'calc(0.5rem + 1.25rem / 2 + 0.5rem - var(--slider-size-track-height, var(--bulma-slider-track-height)) / 2)'
+      'calc(0.5rem + max(0px, 1.25rem / 2 + 0.5rem - var(--slider-size-track-height, var(--bulma-slider-track-height))) + var(--slider-size-track-height, var(--bulma-slider-track-height)) / 2)'
     );
   });
 
@@ -349,11 +350,11 @@ describe.each([
         '--slider-size-track-height'
       );
       expect(own).toBe(height);
-      // The ticks go up half that height from the bottom edge, falling back
-      // to the default track's, and the input the track is drawn on is that
-      // height.
+      // The ticks go half that height down from where the track starts,
+      // falling back to the default track's, and the input the track is
+      // drawn on is that height.
       expect(getComputedStyle(ticks).top.replace(/\s+/g, ' ')).toContain(
-        '- var(--slider-size-track-height, var(--bulma-slider-track-height)) / 2)'
+        '+ var(--slider-size-track-height, var(--bulma-slider-track-height)) / 2)'
       );
       const input = slider.querySelector(`.${prefix}slider-input`)!;
       expect(getComputedStyle(input).height).toBe(
@@ -378,11 +379,12 @@ describe.each([
       );
       expect(style.display).toBe('block');
       // Its bottom edge goes half the default thumb and the default track
-      // down, the edge the ticks are placed from, and the box keeps room
-      // under it for the rest of the default thumb, half the thumb less
-      // half the track, so it's Bulma's 1.5rem line high.
+      // down, the edge the ticks are placed from, or it starts at the top
+      // when it's thicker than that, and the box keeps room under it for the
+      // rest of the default thumb, half the thumb less half the track, so
+      // it's Bulma's 1.5rem line high.
       expect(style.marginTop.replace(/\s+/g, ' ')).toBe(
-        'calc(1.25rem / 2 + 0.5rem - var(--slider-size-track-height, var(--bulma-slider-track-height)))'
+        'max(0px, 1.25rem / 2 + 0.5rem - var(--slider-size-track-height, var(--bulma-slider-track-height)))'
       );
       expect(style.marginBottom).toBe('6px');
     }
@@ -400,11 +402,17 @@ describe.each([
     ],
   ])('leaves the inputs of %s where they were', (_name, ui) => {
     const { slider } = ticksOf(ui);
+    const range = slider.matches(`.${prefix}is-range`);
     for (const input of Array.from(
       slider.querySelectorAll(`.${prefix}slider-input`)
     )) {
-      expect(getComputedStyle(input).marginTop).not.toContain('calc(');
-      expect(getComputedStyle(input).marginBottom).not.toContain('calc(');
+      const style = getComputedStyle(input);
+      // A range slider's inputs are placed absolutely with no margin, and a
+      // vertical one's input is a flex item of the slider with no margin of
+      // its own, so neither takes the block or its margins.
+      expect([style.display, style.marginTop, style.marginBottom]).toEqual(
+        range ? ['inline-block', '0px', '0px'] : ['inline-block', '0', '0']
+      );
     }
   });
 });
