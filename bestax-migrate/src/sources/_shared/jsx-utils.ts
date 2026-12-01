@@ -94,10 +94,11 @@ export function buildJsxName(j: JSCodeshift, dotted: string): any {
 export function isDetached(path: ASTPath<any>): boolean {
   for (let p: any = path; p.parentPath; p = p.parentPath) {
     const container = p.parentPath.value;
+    // A list can have lost an earlier entry, so a node no longer at its
+    // index is looked for in the whole list, and only then.
     if (
-      Array.isArray(container)
-        ? !container.includes(p.value)
-        : container?.[p.name] !== p.value
+      container?.[p.name] !== p.value &&
+      !(Array.isArray(container) && container.includes(p.value))
     ) {
       return true;
     }
