@@ -227,6 +227,9 @@ const declaresParameterProperty = (node: any, name: string): boolean =>
  * component there stopped the whole file's migration.
  */
 export function bindingScopeOf(path: ASTPath<any>, name: string): unknown {
+  // A type parameter binds for a type alone (`typeParameterScopeOf`).
+  const typeParameter = typeParameterScopeOf(path, name);
+  if (typeParameter) return typeParameter;
   const scopes = new Set<unknown>();
   for (let scope = (path as any).scope; scope; scope = scope.parent) {
     if (scope.node.type === 'CatchClause' && !scope.node.param) continue;
@@ -244,6 +247,103 @@ export function bindingScopeOf(path: ASTPath<any>, name: string): unknown {
       declaresInBlock(node, name) ||
       declaresParameterProperty(node, name) ||
       (node.type === 'ClassExpression' && node.id?.name === name)
+    ) {
+      return node;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Whether the identifier at `path` names a type rather than a value: `Tab`
+ * in `x: Tab`, `Tab[]` or `interface I extends Tab`, where `typeof Tab`
+ * names the value.
+ */
+function namesAType(path: ASTPath<any>): boolean {
+  const parent = path.parent?.node;
+  switch (parent?.type) {
+    case 'TSTypeReference':
+      return parent.typeName === path.node;
+    case 'TSExpressionWithTypeArguments':
+    case 'TSInterfaceHeritage':
+      return parent.expression === path.node;
+    default:
+      return false;
+  }
+}
+
+/** A type parameter's name: a string, or an identifier in later Babels. */
+const typeParameterName = (parameter: any): unknown =>
+  typeof parameter?.name === 'string' ? parameter.name : parameter?.name?.name;
+
+/**
+ * Whether the type `node` holds an `infer` of `name` its conditional type
+ * binds: one in a conditional type inside it belongs to that one.
+ */
+function infers(node: any, name: string): boolean {
+  if (Array.isArray(node)) return node.some(item => infers(item, name));
+  if (typeof node?.type !== 'string') return false;
+  if (node.type === 'TSInferType') {
+    // `infer U extends { a: infer Tab }` infers `Tab` for the same conditional.
+    return (
+      typeParameterName(node.typeParameter) === name ||
+      infers(node.typeParameter.constraint, name)
+    );
+  }
+  if (node.type === 'TSConditionalType') {
+    return [node.checkType, node.trueType, node.falseType].some(part =>
+      infers(part, name)
+    );
+  }
+  return Object.entries(node).some(
+    ([key, value]) =>
+      key !== 'loc' && typeof value === 'object' && infers(value, name)
+  );
+}
+
+/**
+ * The node whose type parameter `name` is, where the identifier at `path`
+ * is a type that reads it: a generic type alias, interface, class or
+ * function (`type G<Tab> = Tab[]`), or a conditional type whose `extends`
+ * clause infers it, for its true branch (`X extends (infer Tab)[] ? Tab :
+ * never`). ast-types scopes neither, so the type read as the import named
+ * like it and was rewritten to bestax's (#2446). A type parameter names
+ * only types, so a value of the same name inside the declaration still
+ * reads the import.
+ */
+function typeParameterScopeOf(path: ASTPath<any>, name: string): unknown {
+  if (!namesAType(path)) return undefined;
+  let child: unknown = path.node;
+  for (let at: any = path.parent; at; child = at.node, at = at.parent) {
+    const node = at.node;
+    if (
+      node.typeParameters?.type === 'TSTypeParameterDeclaration' &&
+      node.typeParameters.params.some(
+        (parameter: any) => typeParameterName(parameter) === name
+      )
+    ) {
+      return node;
+    }
+    if (
+      node.type === 'TSConditionalType' &&
+      node.trueType === child &&
+      infers(node.extendsType, name)
+    ) {
+      return node;
+    }
+    // An `infer`'s own constraint: `infer Tab extends { next?: Tab }`.
+    if (
+      node.type === 'TSInferType' &&
+      typeParameterName(node.typeParameter) === name &&
+      child === node.typeParameter
+    ) {
+      return node;
+    }
+    // A mapped type's key, outside its own constraint: `{ [Tab in K]: Tab }`.
+    if (
+      node.type === 'TSMappedType' &&
+      typeParameterName(node.typeParameter) === name &&
+      child !== node.typeParameter
     ) {
       return node;
     }
