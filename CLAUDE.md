@@ -283,6 +283,33 @@ issue. The other packages may take a major of their own when a change needs one:
   the ESLint plugin on `@allxsmith/bestax-bulma`, the way bulma-ui declares `bulma`); the test holds that declaration
   to the real manifests, so a removed dependency cannot leave a standing exemption.
 
+## Other libraries: references, never sources
+
+Research for a bestax change can read any library's site, docs and source to learn what to build
+and how it should behave. Nothing from another library goes into bestax: don't copy or port its
+code, tests, CSS or docs prose, and don't follow it line by line. Read it, then write bestax's
+version from scratch. A research note or proposal cites the source behind each claim it makes
+about another library.
+
+Reach for references in this order, and check a project's license first
+(`gh api repos/<owner>/<repo>/license -q .license.spdx_id`, `npm view <package> license`) so the
+note can say which kind of source it is:
+
+1. MIT-licensed projects that don't sell a paid version, the ones community and individual
+   maintainers run.
+2. MIT-licensed projects from companies that also sell a paid tier.
+3. Anything else, including commercial and proprietary libraries, when those don't answer the
+   question. Prefer their docs and behavior to their source: a license can restrict what its
+   source is used for, and reading less of it makes independent work easier to show.
+
+Web platform references are always fine: MDN, the WHATWG and W3C specs, and the ARIA Authoring
+Practices.
+
+MIT would allow a copy that keeps the upstream's copyright notice, and we still don't copy: it
+keeps bestax's code its own and keeps third-party notices out of the packages. The ported
+templates under `templates/` and the docs content adapted from bulma.io are the exceptions: each
+keeps its upstream's license, and `NOTICE` credits them.
+
 ## Workflow
 
 PRs target `main`; direct pushes to `main` are not allowed — a repository ruleset enforces
