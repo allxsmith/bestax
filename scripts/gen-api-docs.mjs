@@ -5,7 +5,7 @@
  * Four regions per page, delimited by `<!-- bestax:generated <id> -->` markers:
  *
  *   overview  the one-line summary, from the component's TSDoc
- *   import    the import statement, from the public barrel
+ *   import    the import statement, from the package whose barrel exports it
  *   props     the prop table(s), from the `<X>Props` interfaces
  *   cssvars   the CSS/Sass variable table, parsed from the SCSS
  *
@@ -30,6 +30,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 
 import {
+  escapeProse,
   readRegions,
   replaceRegion,
   openMarker,
@@ -40,7 +41,11 @@ import {
   frontmatterTitle,
 } from './lib/api-page.mjs';
 import { mdFiles } from './lib/api-catalog.mjs';
-import { extractComponent, varRootCandidates } from './lib/props-extract.mjs';
+import {
+  codeSpan,
+  extractComponent,
+  varRootCandidates,
+} from './lib/props-extract.mjs';
 import { componentVars } from './lib/scss-vars.mjs';
 import {
   SCSS_SOURCES,
@@ -53,7 +58,6 @@ const require = createRequire(import.meta.url);
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '..');
 const API_DIR = join(REPO, 'docs', 'docs', 'api');
-const PACKAGE = '@allxsmith/bestax-bulma';
 
 /**
  * Component name -> the API page that documents it, e.g. `Column` ->
@@ -107,12 +111,66 @@ function renderOverview(info) {
   return `\n${firstSentence(text)}\n`;
 }
 
-function renderImport(info) {
+/**
+ * The import line, from the package `extractComponent` found the component
+ * in. Exported for its tests.
+ */
+export function renderImport(info) {
   const names = IMPORT_COMPANIONS[info.name] ?? [info.name];
   const list = names.join(', ');
-  const single = `import { ${list} } from '${PACKAGE}';`;
+  const single = `import { ${list} } from '${info.package}';`;
   // Let prettier decide the final wrapping; emit the one-line form.
   return ['', '```tsx', single, '```', ''].join('\n');
+}
+
+/**
+ * A summary or a description on one line, safe to splice into the page's
+ * MDX (`escapeProse`).
+ */
+const oneLine = text => escapeProse((text ?? '').replace(/\s+/g, ' ').trim());
+
+/**
+ * A `**Types:**` entry: the type's name, its definition, and its whole
+ * summary, not just the first sentence. This list IS the definition, and the
+ * sentences after the first are where a type explains its value space.
+ */
+function typeNote(name, definition, summary) {
+  return `- \`${name}\`: ${definition}${summary ? ` — ${oneLine(summary)}` : ''}`;
+}
+
+/**
+ * The `**Types:**` entry for one of a table's `typeDefs`: an alias as its
+ * definition, an interface as its fields, one nested item each, with the
+ * type, the description and the default a props table would give it.
+ * Exported for its tests.
+ */
+export function typeDef(def) {
+  if (def.kind === 'alias') {
+    return typeNote(def.name, def.definition, def.summary);
+  }
+  // A base outside the packages brings fields this list can't show, so the
+  // list says where the rest come from.
+  const beside = def.extends?.length
+    ? `, beside those of ${def.extends.join(' and ')}`
+    : '';
+  const lead = def.summary
+    ? `${oneLine(def.summary)} Its fields${beside}:`
+    : `An object with these fields${beside}:`;
+  const fields = def.fields.map(f => {
+    const description = oneLine(f.description);
+    const about = [
+      // Some TSDoc says so itself, as a props table would.
+      f.required && !description.startsWith('**Required.**')
+        ? '**Required.**'
+        : '',
+      description,
+      f.default ? `Default ${codeSpan(f.default)}.` : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    return `  - \`${f.name}\`: ${f.type}${about ? ` — ${about}` : ''}`;
+  });
+  return [`- \`${def.name}\`: ${lead}`, ...fields].join('\n');
 }
 
 function renderProps(info, { pages, relPath }) {
@@ -174,24 +232,18 @@ function renderProps(info, { pages, relPath }) {
   // say `BulmaGapValue` instead of listing 18 members — without it the cell is
   // strictly less informative than the prose it replaced.
   const types = t => {
-    if (!t.types?.length) return null;
-    return [
-      '**Types:**',
-      '',
-      ...t.types.map(a => {
+    const notes = [
+      ...(t.types ?? []).map(a => {
         const expansion = a.expansion
           .split(' | ')
           .map(p => `\`${p}\``)
           .join(' | ');
-        // Whole summary, not just the first sentence: this list IS the
-        // definition, and the sentences after the first are where the alias
-        // explains its value space.
-        const summary = a.summary
-          ? ` — ${a.summary.replace(/\s+/g, ' ').trim()}`
-          : '';
-        return `- \`${a.name}\`: ${expansion}${summary}`;
+        return { name: a.name, text: typeNote(a.name, expansion, a.summary) };
       }),
-    ].join('\n');
+      ...(t.typeDefs ?? []).map(d => ({ name: d.name, text: typeDef(d) })),
+    ].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    if (!notes.length) return null;
+    return ['**Types:**', '', ...notes.map(n => n.text)].join('\n');
   };
 
   const withTypes = t => [table(t), types(t)].filter(Boolean);

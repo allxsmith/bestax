@@ -438,6 +438,12 @@ written in its locale, and the list follows its direction.
 | `ref`                 | `React.Ref<HTMLInputElement>`                                                                                                      | —       | Forwarded to the `<input>`, so `ref.current.showPicker()` opens the picker from a button of your own. A script that writes the input through it, such as `value = ''` to clear it or a form library setting `files`, changes what the input holds and what the next pick, drop or paste adds to, but no event reports the write, so the list shows it only from the next change. To clear the list at once, reset the form, or control it with `files` and set that to `[]`. |
 | `...`                 | All standard `<input>` attributes and Bulma helper props                                                                           | —       | Helper props go on the `.dropzone` root `<div>`, with `className`. The other attributes go on the `<input>`. See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                               |
 
+**Types:**
+
+- `DropzoneRejection`: A file a Dropzone refused, and why. Its fields:
+  - `file`: `File` — **Required.** The file.
+  - `code`: `'file-invalid-type'` | `'file-too-large'` | `'too-many-files'` — **Required.** Why it was refused: `file-invalid-type` when `accept` doesn't take it, or it's a folder; `file-too-large` when it's over `maxSize`; `too-many-files` when the list is full.
+
 <!-- /bestax:generated props -->
 
 ---

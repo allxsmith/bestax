@@ -128,8 +128,8 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   the rest of the page is still checked, and it fails once nothing in the fence is reported,
   so it goes when the mistake does. A fence the test cannot parse fails too, marked or not,
   since no rule can read it. An example that is not code at all belongs in a `text` fence.
-  A `jsx live` or `tsx live` fence is also type-checked against the library's build, in
-  `pnpm test` (`scripts/docs-fence-types.test.mjs`, whose header says how a live fence is
+  A `jsx live` or `tsx live` fence is also type-checked against the builds of the library and
+  the charts package, in `pnpm test` (`scripts/docs-fence-types.test.mjs`, whose header says how a live fence is
   read), so a prop the component does not take fails even though the page renders. One that
   is wrong on purpose takes `notypecheck` in its info string (` ```tsx live notypecheck `),
   which also changes nothing on the page. It holds only while the fence still has a type
@@ -144,13 +144,18 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   `bestax.css`, and an example's import lines are dropped. An example that imports the
   prefixed build gets that stylesheet in its own preview as well, after `bestax.css`.
   `FENCE_STYLESHEETS` in `src/components/ShadowPreview/shadowStyles.js` lists the builds that
-  load this way, and says which builds can.
+  load this way, and says which builds can. A chart needs nothing more: the charts package
+  ships no stylesheet, and Recharts draws its tooltip inside the chart, so it stays in the root.
 - **A live example opens in StackBlitz and CodeSandbox** from the two buttons beside its copy
   button (`src/theme/CodeBlock/SandboxButtons`, builders in `src/theme/CodeBlock/sandbox/`).
   The project is built in the reader's browser when they click, from the code in the editor:
   the fence becomes an `App.tsx` with exactly the imports it uses, its `/img/...` paths in
   strings and CSS `url()`s pointed at the site since a sandbox has no `static/img`, inside the
   create-bestax `vite-ts` template (StackBlitz; CodeSandbox gets a Create React App layout), installing the library release this build read or a later compatible one.
+  An example that uses a chart imports it from `@allxsmith/bestax-charts` and installs that
+  package and its peers too (`CHART_PEERS` and `releaseRange` in `sandbox/projects.mjs`). The
+  live scope holds the chart exports beside the library's, and `scope.js` stops the build if
+  the two packages ever export the same name.
   An example that imports a prefixed build opens with the library stylesheets it imports in place
   of the template's `bestax.css` (`librarySheetsIn` in `sandbox/projects.mjs`, which says how that
   differs from the page's preview).

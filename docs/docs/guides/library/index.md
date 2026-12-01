@@ -368,6 +368,18 @@ Utilities for working with Bulma classes and configuration:
 
 ---
 
+## Charts
+
+Recharts' charts drawn with Bulma's colors, from a package of its own,
+`@allxsmith/bestax-charts`, with a legend that hides and shows series and a data table that
+screen readers read.
+
+[BarChart](/docs/api/charts/barchart)
+
+[Read the Charts guide &rarr;](./charts.md)
+
+---
+
 ## Extras — free forever
 
 :::tip 🍺 Free as in beer

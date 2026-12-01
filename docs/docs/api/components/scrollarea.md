@@ -431,6 +431,10 @@ function example() {
 | `onScroll`        | `React.UIEventHandler<HTMLDivElement>`                                  | —        | Called as the viewport scrolls.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `...`             | All standard `<div>` attributes and Bulma helper props                  | —        | The helper props go on the outer `<div>`, the `.scroll-area` frame, with `className` and `style`. The `ref`, the name, `onScroll` and the other attributes go on the `<div>` inside it, the viewport that scrolls. See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                    |
 
+**Types:**
+
+- `ScrollAreaEdge`: `'top'` | `'bottom'` | `'start'` | `'end'` — An edge of the content: the block's top and bottom, the line's start and end.
+
 <!-- /bestax:generated props -->
 
 ---

@@ -628,6 +628,27 @@ field's right edge. A `position` you pass stays physical.
 | `ref`               | `React.Ref<HTMLInputElement>`                                                    | —               | Ref forwarded to the field, the read-only `<input role="combobox">`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `...`               | All standard `<div>` attributes and Bulma helper props                           | —               | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
+**Types:**
+
+- `TreeItemData`: One node in a TreeSelect's `data`: Combobox's item fields plus TreeView.Item's, with `children` for the nodes under it. Its fields:
+  - `value`: `string` — **Required.** What the value holds and `name` posts. Unique in the whole tree.
+  - `label`: `string` — What the row, the field and the tags show, and what search matches. The `value` when it's left out.
+  - `disabled`: `boolean` — Reachable, but never picked, checked, opened or closed. Default `false`.
+  - `icon`: `React.ReactNode` — A picture before the label: an `Icon` name, or a node. Hidden from assistive tech.
+  - `children`: `TreeItemData[]` — The nodes under this one.
+  - `hasChildren`: `boolean` — Shows the node as a parent before its children are known, for a branch that loads when it opens. Default `false`.
+  - `isLoading`: `boolean` — Its children are on their way: an open branch ends in a row that says so, and the live region says it too. Default `false`.
+  - `loadError`: `React.ReactNode` — Its children didn't load: an open branch ends in this message, with a Retry button when there's an `onRetry`.
+  - `onRetry`: `() => void` — Called by the Retry button on a failed load's row. Set `isLoading` while the retry runs.
+- `TreeSelectLabels`: The visible and accessible strings, in your app's language. Its fields:
+  - `choose`: `string` — Names the panel and the tree in it. Default `the field's label`.
+  - `search`: `string` — Names the search box. Default `'Search'`.
+  - `clear`: `string` — Names the clear button. Default `'Clear'`.
+  - `loading`: `string` — What a loading branch's row says, as on TreeView. Default `'Loading…'`.
+  - `retry`: `string` — The Retry button's text on a failed load's row, as on TreeView. Default `'Retry'`.
+  - `loadingAnnouncement`: `(name: string) => string` — What the live region says when an open branch starts loading, built from its name, as on TreeView. Default `` name => `Loading ${name}` ``.
+  - `loadedAnnouncement`: `(name: string) => string` — What the live region says when that load finishes, as on TreeView. Default `` name => `${name} loaded` ``.
+
 <!-- /bestax:generated props -->
 
 ---

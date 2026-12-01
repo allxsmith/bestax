@@ -325,6 +325,7 @@ jobs:
             bestax-migrate/coverage
             bestax-mcp/coverage
             eslint-plugin/coverage
+            bestax-charts/coverage
           retention-days: 7
 
   storybook:
@@ -406,11 +407,12 @@ jobs:
           jq -e 'all(.[]; .result == "success")' <<<"$NEEDS" > /dev/null
 
   react-compat:
-    # bestax-bulma supports React 18 and 19 (see peerDependencies). Each leg
-    # re-resolves its major to the newest release the cooldown admits and
-    # runs bulma-ui's tests on it, so a change that depends on a React-19-only
-    # API, breaks React 18, or meets a new minor that breaks the library fails
-    # here, before Dependabot brings that minor into the lockfile.
+    # bestax-bulma supports React 18 and 19 (see peerDependencies), and so
+    # does bestax-charts. Each leg re-resolves its major to the newest release
+    # the cooldown admits and runs both packages' tests on it, so a change
+    # that depends on a React-19-only API, breaks React 18, or meets a new
+    # minor that breaks either fails here, before Dependabot brings that minor
+    # into the lockfile.
     name: React ${{ matrix.react }} compatibility
     runs-on: ubuntu-latest
     # Same reason as the checks job's cap.
@@ -470,6 +472,27 @@ jobs:
       # per major, the two typechecks belong back in this leg.
       - name: Test bulma-ui
         run: pnpm --filter @allxsmith/bestax-bulma run test
+
+      # The charts render Recharts, which reads React elements through
+      # react-is, so the leg checks that the charts package resolves the
+      # pinned major of each before running its tests. Through turbo,
+      # because the suite imports the built bestax-bulma.
+      - name: Verify bestax-charts' React major
+        run: |
+          pnpm --filter @allxsmith/bestax-charts exec node -e "
+            const major = process.argv[1];
+            for (const name of ['react', 'react-dom', 'react-is']) {
+              const { version } = require(name + '/package.json');
+              console.log(name, version);
+              if (version.split('.')[0] !== major) {
+                console.log('::error::bestax-charts resolves ' + name + ' ' + version + ', not ' + major + '.x');
+                process.exitCode = 1;
+              }
+            }
+          " ${{ matrix.react }}
+
+      - name: Test bestax-charts
+        run: pnpm exec turbo run test --filter=@allxsmith/bestax-charts
 
   publish:
     name: Publish to npm
@@ -692,6 +715,21 @@ jobs:
       # that can do that rather than a new way for it to happen.
       - name: Semantic Release (eslint-plugin)
         working-directory: eslint-plugin
+        env:
+          GIT_COMMITTER_EMAIL: ${{ secrets.GIT_COMMITTER_EMAIL }}
+          GIT_COMMITTER_NAME: ${{ secrets.GIT_COMMITTER_NAME }}
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          git log -1 --show-signature
+          pnpm exec semantic-release
+
+      # The charts declare @allxsmith/bestax-bulma as a peer with a written
+      # range rather than `workspace:`, so nothing is computed from
+      # bulma-ui/package.json at pack time and this step's place after the
+      # bulma-ui one is not load-bearing. It shares the eslint-plugin step's
+      # constraint of preceding the MCP restamp below.
+      - name: Semantic Release (bestax-charts)
+        working-directory: bestax-charts
         env:
           GIT_COMMITTER_EMAIL: ${{ secrets.GIT_COMMITTER_EMAIL }}
           GIT_COMMITTER_NAME: ${{ secrets.GIT_COMMITTER_NAME }}

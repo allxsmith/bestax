@@ -32,9 +32,11 @@
  * gen-api-docs.mjs it READS node_modules/bulma for the stock SCSS, so
  * `pnpm install` must have run.
  *
- * Completeness guard: cross-checks `bulma-ui/src/index.ts` and FAILS if an
- * exported component has no entry — a component an agent cannot look up is a
- * component it will reinvent.
+ * Completeness guard: cross-checks every package's barrel (`API_PACKAGES`) and
+ * FAILS if an exported component has no API page — a component an agent cannot
+ * look up is a component it will reinvent. The index itself leaves out the
+ * categories in `CATALOG_EXCLUDED_CATEGORIES` (scripts/lib/api-catalog.mjs),
+ * such as the charts, whose components import from a package of their own.
  *
  * Regenerate with `pnpm gen:mcp` (or `pnpm gen`, which runs all three).
  */
@@ -60,11 +62,12 @@ import {
   skillSlug,
 } from './lib/skills.mjs';
 import {
+  catalogCategories,
   clipAtWord,
   firstProseLine,
   mdFiles,
-  missingApiPages,
   missingApiPagesMessage,
+  missingPackagePages,
   readApiPages,
 } from './lib/api-catalog.mjs';
 import { docsRoute } from './lib/docs-url.mjs';
@@ -93,7 +96,6 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '..');
 const API_DIR = join(REPO, 'docs', 'docs', 'api');
 const SKILLS_DIR = join(REPO, 'skills');
-const INDEX_TS = join(REPO, 'bulma-ui', 'src', 'index.ts');
 const OUT_DIR = join(REPO, 'bestax-mcp', 'data');
 const CLASS_MAP = join(
   REPO,
@@ -1078,8 +1080,10 @@ export async function bulmaClassTable(records) {
 export async function build() {
   // Category dirs in display order, each with its titled pages. The
   // completeness guard reads the same list, so a page it counts as
-  // documented is a page this index serves.
-  const categories = await readApiPages(API_DIR);
+  // documented is a page this index serves, in every category the index
+  // does not leave out.
+  const allCategories = await readApiPages(API_DIR);
+  const categories = catalogCategories(allCategories);
 
   // Page path -> frontmatter title, for resolving Related Components links.
   const pageByPath = new Map();
@@ -1294,7 +1298,7 @@ export async function build() {
   return {
     catalog,
     components,
-    missing: missingApiPages(await readFile(INDEX_TS, 'utf8'), categories),
+    missing: await missingPackagePages(allCategories),
     skills: { skills: await readSkills() },
     bulmaClasses: await bulmaClassTable(components),
   };

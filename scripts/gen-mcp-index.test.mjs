@@ -42,6 +42,7 @@ import {
 } from '../docs/src/theme/CodeBlock/sandbox/site-images.mjs';
 import { sections } from '../bestax-mcp/src/fences.ts';
 import { RENDERS_ELEMENT_OF } from './lib/api-sources.mjs';
+import { API_PACKAGES } from './lib/api-packages.mjs';
 import { barrelExports } from './lib/props-extract.mjs';
 import { failureText, skillRefusal, skillSlug } from './lib/skills.mjs';
 
@@ -75,6 +76,20 @@ test('every exported component reaches the index', () => {
     assert.ok(components.has(name), `${name} missing from the index`);
   }
   assert.equal(catalog.components.length, components.size);
+});
+
+test('the index leaves the charts out, with every record a bestax-bulma import', () => {
+  // Every record would say `from '@allxsmith/bestax-bulma'`, which a chart is
+  // not (CATALOG_EXCLUDED_CATEGORIES). The guard above still holds each
+  // chart to its page.
+  assert.equal(components.has('BarChart'), false);
+  assert.ok(!catalog.categories.some(c => c.id === 'charts'));
+  for (const [name, record] of components) {
+    assert.ok(
+      record.import.includes("from '@allxsmith/bestax-bulma'"),
+      `${name} imports from elsewhere: ${record.import}`
+    );
+  }
 });
 
 test('no markdown escaping leaks into props', () => {
@@ -743,7 +758,8 @@ test('related components resolve to real component names', () => {
 /**
  * Every id the built Storybook answers to, derived the way its indexer derives
  * them: Storybook's own CSF parser, from bulma-ui's `storybook`, run over the
- * files bulma-ui's `.storybook/main.ts` globs. Borrowing the parser rather than
+ * story files in each API package's source, the charts' (`Charts/BarChart`)
+ * beside the library's. Borrowing the parser rather than
  * re-implementing its id rules is the point, since a hand-written link that
  * squashed `MutuallyExclusive` to `mutuallyexclusive` is the bug this guards,
  * and resolving it from bulma-ui adds no dependency to the root.
@@ -765,10 +781,15 @@ async function storybookIds() {
     pathToFileURL(uiRequire.resolve('storybook/internal/csf')).href
   );
   const ids = new Set();
-  const entries = await readdir(join(ui, 'src'), {
-    recursive: true,
-    withFileTypes: true,
-  });
+  const entries = [];
+  for (const { dir } of API_PACKAGES) {
+    entries.push(
+      ...(await readdir(join(REPO, dir, 'src'), {
+        recursive: true,
+        withFileTypes: true,
+      }))
+    );
+  }
   for (const entry of entries) {
     if (!entry.isFile() || !/\.stories\.[cm]?[jt]sx?$/.test(entry.name)) {
       continue;

@@ -2,9 +2,18 @@ import type { StorybookConfig } from '@storybook/react-vite';
 import { mergeConfig } from 'vite';
 import { join, dirname } from 'path';
 import { createRequire } from 'module';
+import { fileURLToPath } from 'url';
 import type { RollupLog } from 'rollup'; // Import RollupLog type
 
 const require = createRequire(import.meta.url);
+
+/** The library's source entry, which its package name resolves to in here. */
+const LIBRARY_SOURCE = join(
+  dirname(fileURLToPath(import.meta.url)),
+  '..',
+  'src',
+  'index.ts'
+);
 
 /**
  * This function is used to resolve the absolute path of a package.
@@ -14,7 +23,13 @@ function getAbsolutePath(value: string): string {
   return dirname(require.resolve(join(value, 'package.json')));
 }
 const config: StorybookConfig = {
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  stories: [
+    '../src/**/*.mdx',
+    '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)',
+    // The charts package's stories, in this Storybook beside the library's.
+    // The story checks in src/__tests__ read these globs to find the files.
+    '../../bestax-charts/src/**/*.stories.@(js|jsx|mjs|ts|tsx)',
+  ],
 
   staticDirs: [{ from: '../images', to: '/img' }],
 
@@ -32,9 +47,19 @@ const config: StorybookConfig = {
   viteFinal: async config => {
     return mergeConfig(config, {
       resolve: {
-        alias: {
-          '@allxsmith/bestax': '/src/index.ts',
-        },
+        alias: [
+          { find: '@allxsmith/bestax', replacement: '/src/index.ts' },
+          // The charts import the library by its package name, which would
+          // resolve to bulma-ui's build: a second copy of every component and
+          // context beside the source the library's stories use, and one
+          // that needs a build the Storybook job never runs. The exact name
+          // only, so the package's stylesheet paths resolve as they do.
+          { find: /^@allxsmith\/bestax-bulma$/, replacement: LIBRARY_SOURCE },
+        ],
+        // The charts would resolve React from their own package's
+        // dependencies. Deduped, their stories and the library's share one
+        // copy, as hooks need.
+        dedupe: ['react', 'react-dom'],
       },
       build: {
         rollupOptions: {

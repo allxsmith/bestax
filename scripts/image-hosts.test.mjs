@@ -73,6 +73,7 @@ test('the rule reads stories, docs pages and skills, each with its fix', async (
     'bulma-ui/src/components/Tag.stories.jsx': HOTLINK,
     'bulma-ui/src/components/Title.stories.mjs': HOTLINK,
     'bulma-ui/src/Introduction.mdx': HOTLINK,
+    'bestax-charts/src/charts/BarChart.stories.tsx': HOTLINK,
     'docs/docs/api/components/card.md': `# Card\n\n${FENCE}tsx live\n${HOTLINK}${FENCE}\n`,
     'docs/docs/skills/layout-scaffold.mdx': HOTLINK,
     'docs/src/pages/index.js': HOTLINK,
@@ -82,7 +83,7 @@ test('the rule reads stories, docs pages and skills, each with its fix', async (
       '<image href="https://images.unsplash.com/photo-1" />\n',
   });
   const violations = await checkImageHosts(root);
-  assert.equal(violations.length, 12);
+  assert.equal(violations.length, 13);
   const byFile = Object.fromEntries(
     violations.map(v => [v.slice(0, v.indexOf(' ')), v])
   );
@@ -99,6 +100,11 @@ test('the rule reads stories, docs pages and skills, each with its fix', async (
     assert.ok(byFile[`bulma-ui/src/${story}:1`], story);
   }
   assert.ok(byFile['bulma-ui/src/Introduction.mdx:1']);
+  // The charts' stories are read as the library's are, with the same fix.
+  assert.match(
+    byFile['bestax-charts/src/charts/BarChart.stories.tsx:1'],
+    /import a picture from bulma-ui\/images/
+  );
   assert.match(
     byFile['docs/docs/api/components/card.md:4'],
     /docs\/static\/img/
@@ -120,6 +126,7 @@ test('files outside the areas are not read', async () => {
   const root = await tree({
     'bulma-ui/src/components/Card.tsx': HOTLINK,
     'bulma-ui/src/components/__tests__/Card.test.tsx': HOTLINK,
+    'bestax-charts/src/internal/ChartFrame.tsx': HOTLINK,
     'docs/blog/2026-11-01-post.md': HOTLINK,
     'docs/static/img/carousel/LICENSE.md': HOTLINK,
     'templates/hotel/src/App.tsx': HOTLINK,

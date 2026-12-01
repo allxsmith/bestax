@@ -14,13 +14,17 @@ const manifests = [
   'bulma-ui/package.json',
   'docs/package.json',
   'create-bestax/package.json',
+  'bestax-charts/package.json',
 ];
 // Only rewrite direct version pins, never bulma-ui's peerDependencies range
 // (that range intentionally spans the supported React majors, 18–19). We pin only the runtime
 // packages — the @types/* peer-couple to each other and the runtime matrix is
 // about runtime behavior; types are already checked in the main build job.
 const sections = ['dependencies', 'devDependencies'];
-const pkgs = ['react', 'react-dom'];
+// react-is moves with them: Recharts (bestax-charts, the docs site) reads React
+// elements through it, and a react-is of one major misreads the elements of the
+// other.
+const pkgs = ['react', 'react-dom', 'react-is'];
 
 for (const file of manifests) {
   const json = JSON.parse(readFileSync(file, 'utf8'));

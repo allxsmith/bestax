@@ -15,15 +15,16 @@
  * file's meta, which would reach every story in it) counts as a relaxation
  * the register can't hold, so it fails.
  *
+ * It reads every story file the Storybook shows, the charts package's as
+ * well as the library's (`storybookStoryFiles`), each named in the register
+ * by its path from `src`, or from the repo root for another package's.
+ *
  * The test compares the stories with the register in both directions: a
  * relaxation with no entry fails, and so does an entry whose story no longer
  * relaxes that rule. It can't see whether a cited issue is still open, so
  * the PR that fixes one deletes the story's exemption and its entry here.
  */
-import { relative } from 'path';
-import { storyFiles } from './sourceFiles';
-
-const SRC = `${__dirname}/..`;
+import { storybookStoryFiles } from './sourceFiles';
 
 /** An open issue's number, or the reason axe is wrong about the story. */
 type Why = number | string;
@@ -168,8 +169,7 @@ describe('the axe check on the stories', () => {
 
   it('is relaxed only where the register says why', async () => {
     const found: Record<string, string[]> = {};
-    for (const file of storyFiles(SRC)) {
-      const rel = relative(SRC, file).split('\\').join('/');
+    for (const { file, key: rel } of await storybookStoryFiles()) {
       const mod: Record<string, unknown> = await import(file);
       for (const [name, value] of Object.entries(mod)) {
         // A meta's relaxation would reach every story in the file, new ones

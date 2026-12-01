@@ -628,6 +628,13 @@ Set `allowNew={false}` when you need strict control over allowed values, such as
 | `ref`               | `React.Ref<HTMLInputElement>`                                                                            | —                | Ref forwarded to the input element.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `...`               | All standard `<div>` attributes and Bulma helper props                                                   | —                | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
+**Types:**
+
+- `TaginputItem`: Represents a tag item object with a value and optional label. Its fields:
+  - `value`: `string` — **Required.** The tag value.
+  - `label`: `string` — Display label (optional).
+- `TaginputTag`: `TaginputItem` | `string` — A tag can be either a TaginputItem object or a plain string.
+
 <!-- /bestax:generated props -->
 
 ### TaginputTag

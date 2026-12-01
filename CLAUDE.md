@@ -11,6 +11,8 @@ React component library for **Bulma v1** in TypeScript. pnpm monorepo orchestrat
   (has its own CLAUDE.md)
 - `eslint-plugin/` — `@allxsmith/eslint-plugin-bestax`, lint rules for the library;
   its `src/generated/` metadata is **generated** (has its own CLAUDE.md)
+- `bestax-charts/` — `@allxsmith/bestax-charts`, Recharts' charts drawn with Bulma's colors and a
+  data table screen readers read (has its own CLAUDE.md)
 - `skills/` — Agent Skills, a **shipped product** bundled into create-bestax (has its own CLAUDE.md)
 - `templates/`: Bulma templates rebuilt with bestax, each a create-bestax project the docs
   Templates page lists, published to a mirror StackBlitz opens; **not** workspace packages (has
@@ -71,7 +73,8 @@ pnpm exec turbo run test --filter=@allxsmith/bestax-bulma   # scope any task to 
 Enforced by CI (`.github/workflows/ci.yml`):
 
 - Coverage thresholds from each package's `vitest.config.ts`: **bulma-ui 99%** (all
-  metrics); every other published package 95% (78% branches). `docs` has none.
+  metrics); bestax-charts 95% (all metrics); every other published package 95% (78%
+  branches). `docs` has none.
 - The root `scripts/` suite has a coverage floor per file in `scripts/coverage-floors.json`,
   checked by `pnpm test:scripts` (which `pnpm test` and `pnpm all` run). Per file because a
   total hides a small script losing most of its coverage. A floor is where the file stood,
@@ -214,7 +217,7 @@ Conventional Commits, enforced by commitlint (husky `commit-msg` hook) and consu
 semantic-release. Two repo-specific rules:
 
 - Commits of type `feat|fix|perf|refactor|style|revert` **must** use a scope of `bulma-ui`, `docs`,
-  `create-bestax`, `bestax-migrate`, `bestax-mcp`, or `eslint-plugin` — an unscoped commit of any of these
+  `create-bestax`, `bestax-migrate`, `bestax-mcp`, `eslint-plugin`, or `bestax-charts` — an unscoped commit of any of these
   scope-gated types is rejected
   (`RELEASE_SCOPES` in `commitlint.config.js` is the source of truth). One exception worth
   knowing: commitlint's default ignores skip git's own `Revert "…"` messages, so the hook cannot

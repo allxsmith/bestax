@@ -1,0 +1,161 @@
+import { act, fireEvent, render } from '@testing-library/react';
+import {
+  Line,
+  LineChart as RechartsLineChart,
+  type TooltipContentProps,
+} from 'recharts';
+import {
+  chartTokens,
+  colorAt,
+  defaultColor,
+  readableTextOn,
+  resolveColor,
+} from '../colors';
+import { ChartTooltip } from '../ChartTooltip';
+import { Swatch } from '../Swatch';
+import {
+  cartesianParts,
+  referenceLineElements,
+  rowsTooltip,
+} from '../cartesian';
+
+describe('colors', () => {
+  it('draws Bulma names with their variables and anything else as written', () => {
+    expect(resolveColor('primary')).toBe('var(--bulma-primary)');
+    expect(resolveColor('grey-light')).toBe('var(--bulma-grey-light)');
+    expect(resolveColor('info-dark')).toBe('var(--bulma-info-dark)');
+    expect(resolveColor('success-05')).toBe('var(--bulma-success-05)');
+    expect(resolveColor('#abcdef')).toBe('#abcdef');
+    expect(resolveColor('url(#stripes)')).toBe('url(#stripes)');
+  });
+
+  it('runs through the palette, then its dark shades, then its light ones', () => {
+    expect(defaultColor(0)).toBe('primary');
+    expect(defaultColor(5)).toBe('danger');
+    expect(defaultColor(6)).toBe('primary-dark');
+    expect(defaultColor(12)).toBe('primary-light');
+    expect(defaultColor(18)).toBe('primary');
+    expect(colorAt(undefined, 1)).toBe('var(--bulma-link)');
+    expect(colorAt('warning', 1)).toBe('var(--bulma-warning)');
+  });
+});
+
+describe('ChartTooltip', () => {
+  it('draws nothing with no title and no rows', () => {
+    const { container } = render(<ChartTooltip rows={[]} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('draws rows without a swatch when they have no color', () => {
+    const { container } = render(
+      <ChartTooltip rows={[{ key: 'a', name: 'Total', value: '3' }]} />
+    );
+    expect(container.querySelector('svg')).toBeNull();
+    expect(container.querySelector('.chart-tooltip-title')).toBeNull();
+    expect(container).toHaveTextContent('Total3');
+  });
+});
+
+describe('rowsTooltip', () => {
+  const content = rowsTooltip([{ name: 'a', label: 'A' }], ['red'], [], value =>
+    String(value)
+  );
+  const props = (over: Partial<TooltipContentProps>) =>
+    ({ active: true, payload: [], ...over }) as TooltipContentProps;
+
+  it('draws nothing while inactive or with no row', () => {
+    expect(content(props({ active: false }))).toBeNull();
+    expect(content(props({}))).toBeNull();
+  });
+
+  it('draws the row with no heading when there is no label', () => {
+    const { container } = render(
+      <>{content(props({ payload: [{ payload: { a: 1 } }] as never }))}</>
+    );
+    expect(container.querySelector('.chart-tooltip-title')).toBeNull();
+    expect(container).toHaveTextContent('A1');
+  });
+});
+
+describe('readableTextOn', () => {
+  it('writes on a Bulma color with its invert, and on a shade of invert with the color', () => {
+    expect(readableTextOn('primary')).toBe('var(--bulma-primary-invert)');
+    expect(readableTextOn('info-60')).toBe('var(--bulma-info-60-invert)');
+    expect(readableTextOn('link-invert')).toBe('var(--bulma-link)');
+    expect(readableTextOn('success-on-scheme')).toBe(
+      'var(--bulma-scheme-main)'
+    );
+  });
+
+  it('writes on a grey in black or white, and on any other color in the text token', () => {
+    expect(readableTextOn('grey-dark')).toBe('var(--bulma-white)');
+    expect(readableTextOn('grey-lighter')).toBe('var(--bulma-black)');
+    expect(readableTextOn('#123456')).toBe(chartTokens.text);
+  });
+});
+
+describe('Swatch', () => {
+  it('draws a point shape in place of the square, hollow when hidden', () => {
+    const { container, rerender } = render(
+      <Swatch color="red" shape="triangle" />
+    );
+    const symbol = () => container.querySelector('.recharts-symbols');
+    expect(symbol()).toHaveAttribute('fill', 'red');
+    rerender(<Swatch color="red" shape="triangle" hollow />);
+    expect(symbol()).toHaveAttribute('fill', 'none');
+  });
+
+  it('draws two colors in halves, and one outline when hidden', () => {
+    const { container, rerender } = render(
+      <Swatch color="red" split={['red', 'blue']} />
+    );
+    const fills = () =>
+      Array.from(container.querySelectorAll('rect')).map(rect =>
+        rect.getAttribute('fill')
+      );
+    expect(fills()).toEqual(['red', 'blue']);
+    rerender(<Swatch color="red" split={['red', 'blue']} hollow />);
+    expect(fills()).toEqual(['none']);
+  });
+});
+
+describe('cartesian parts', () => {
+  it('draws reference lines as given, on a chart left horizontal', () => {
+    const [line] = referenceLineElements([{ y: 3 }]);
+    expect(line.props).toMatchObject({ y: 3, x: undefined });
+  });
+
+  it('marks the hovered category with a line in the axis color for lines', async () => {
+    const { container } = render(
+      <RechartsLineChart
+        data={[
+          { x: 'a', y: 1 },
+          { x: 'b', y: 2 },
+        ]}
+        width={400}
+        height={200}
+      >
+        {cartesianParts({
+          dataKey: 'x',
+          orientation: 'horizontal',
+          grid: 'none',
+          formatValueTick: String,
+          tooltipContent: () => null,
+          cursor: 'line',
+        })}
+        <Line dataKey="y" />
+      </RechartsLineChart>
+    );
+    const surface = container.querySelector<SVGSVGElement>(
+      'svg.recharts-surface'
+    )!;
+    act(() => surface.focus());
+    fireEvent.keyDown(surface, { key: 'ArrowRight' });
+    await act(async () => {});
+    expect(
+      container
+        .querySelector('.recharts-tooltip-cursor')
+        ?.getAttribute('stroke')
+    ).toContain('--bulma-chart-axis-color');
+  });
+});

@@ -612,6 +612,18 @@ leaves it in `<body>`, under the tour, so keep such content in place inside a no
 | `ref`                 | `React.Ref<HTMLDivElement>`                             | —                             | Forwarded to the underlying element.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `...`                 | All standard `<div>` attributes and Bulma helper props  | —                             | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
+**Types:**
+
+- `TourLabels`: The words a Tour writes. Each is English unless you give your own, and the numbers in the default progress line are written in the `LocaleProvider`'s locale. Its fields:
+  - `skip`: `string` — The button that ends the tour early. Default `'Skip'`.
+  - `back`: `string` — The button to the step before. Default `'Back'`.
+  - `next`: `string` — The button to the next step. Default `'Next'`.
+  - `done`: `string` — Next on the last step, which finishes the tour, and on a beacon's step, which closes the step. Default `'Done'`.
+  - `close`: `string` — The close button's name. Default `'Close'`.
+  - `progress`: `(step: number, total: number) => string` — The progress line, which also starts the announcement after the step changes ("Step 2 of 5: Filters"). `step` counts from 1. It isn't called with `mode="beacon"`, whose steps show no progress. Default ``(step, total) => `Step ${step} of ${total}`, the numbers in the LocaleProvider's locale``.
+  - `beacon`: `string` — A beacon's name, read before its step's title, or its `aria-label`. A step named only by `aria-labelledby` gives its beacon this alone, since what that points at isn't on the page while the beacons show. Default `'Show tip'`.
+  - `beacons`: `string` — The name of the group the beacons sit in. Default `'Tips'`.
+
 **Subcomponents:**
 
 - `Tour.Step`: One step of the tour: a title, a body and the element it points at. It renders nothing where it's written.
@@ -634,6 +646,10 @@ leaves it in `<body>`, under the tour, so keep such content in place inside a no
 | `className` | `string`                                               | —            | Additional CSS classes.                                                                                                                                                                                                                                                                            |
 | `ref`       | `React.Ref<HTMLDivElement>`                            | —            | Forwarded to the underlying element.                                                                                                                                                                                                                                                               |
 | `...`       | All standard `<div>` attributes and Bulma helper props | —            | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                  |
+
+**Types:**
+
+- `TourTarget`: `string` | `HTMLElement` | `React.RefObject<HTMLElement | null>` — What a step points at: a CSS selector, looked up again until it matches, in the shadow root the tour renders into and then the document, an element, or a ref to one.
 
 ### Tour.Skip
 
