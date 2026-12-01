@@ -70,6 +70,8 @@ kind:
 - **Rows and series**, for the charts that plot measures against categories, such as `BarChart`.
   Each row of `data` is a category, `dataKey` names the key that holds it, and `series` lists the
   keys to draw, each with a `label` and a `color`.
+- **Trees and flows**: `Treemap` and `SunburstChart` take nested `{ name, value, children }`
+  nodes, and `Sankey` takes `nodes` and the `links` between them.
 
 Every chart takes a `label`, which names it. It's required, because it's what a screen reader
 announces, and `showLabel` puts it on screen as a caption.
@@ -212,6 +214,114 @@ function example() {
       series={[{ name: 'amount', label: 'Amount', color: 'info' }]}
       showLabels
       height={240}
+    />
+  );
+}
+```
+
+### Treemap
+
+A tree of values as nested tiles, each sized by its share of the whole. With `type="nest"`, a
+group opens into its children, by keyboard as well as by pointer.
+[View full documentation.](../../api/charts/treemap.md)
+
+```tsx live
+function example() {
+  const storage = [
+    {
+      name: 'Media',
+      color: 'primary',
+      children: [
+        { name: 'Photos', value: 420 },
+        { name: 'Video', value: 680 },
+      ],
+    },
+    {
+      name: 'Documents',
+      color: 'info',
+      children: [
+        { name: 'Work', value: 210 },
+        { name: 'Personal', value: 90 },
+      ],
+    },
+    { name: 'Apps', value: 300, color: 'warning' },
+  ];
+
+  return (
+    <Treemap label="Storage by folder" data={storage} unit=" MB" height={260} />
+  );
+}
+```
+
+### SunburstChart
+
+The same tree of values as rings, each node a sector of its parent's.
+[View full documentation.](../../api/charts/sunburstchart.md)
+
+```tsx live
+function example() {
+  const storage = [
+    {
+      name: 'Media',
+      color: 'primary',
+      children: [
+        { name: 'Photos', value: 420 },
+        { name: 'Video', value: 680 },
+      ],
+    },
+    {
+      name: 'Documents',
+      color: 'info',
+      children: [
+        { name: 'Work', value: 210 },
+        { name: 'Personal', value: 90 },
+      ],
+    },
+    { name: 'Apps', value: 300, color: 'warning' },
+  ];
+
+  return (
+    <SunburstChart
+      label="Storage by folder"
+      data={storage}
+      unit=" MB"
+      height={300}
+    />
+  );
+}
+```
+
+### Sankey
+
+Flows between nodes, each link as wide as the amount that runs along it, such as energy from its
+sources to its uses. [View full documentation.](../../api/charts/sankey.md)
+
+```tsx live
+function example() {
+  const energy = {
+    nodes: [
+      { name: 'Solar', color: 'warning' },
+      { name: 'Wind', color: 'info' },
+      { name: 'Gas', color: 'danger' },
+      { name: 'Grid', color: 'link' },
+      { name: 'Homes', color: 'success' },
+      { name: 'Industry', color: 'primary' },
+    ],
+    links: [
+      { source: 0, target: 3, value: 120 },
+      { source: 1, target: 3, value: 180 },
+      { source: 2, target: 3, value: 260 },
+      { source: 3, target: 4, value: 250 },
+      { source: 3, target: 5, value: 310 },
+    ],
+  };
+
+  return (
+    <Sankey
+      label="Electricity, from source to use"
+      data={energy}
+      unit=" TWh"
+      height={280}
     />
   );
 }
