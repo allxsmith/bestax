@@ -75,7 +75,10 @@ export interface SankeyChartLabels {
 export interface SankeyProps extends ChartBaseProps {
   /**
    * The nodes, and the links that flow between them. A link whose `source`
-   * or `target` isn't the index of a node is left out.
+   * or `target` isn't the index of a node is left out, and so is one that
+   * runs from a node to itself or back to a node its flow came from: a
+   * Sankey draws flows that only move forward, and a loop leaves Recharts
+   * nowhere to put its nodes.
    */
   data: SankeyChartData;
   /**
@@ -121,9 +124,27 @@ const LINK_INDEX = 'bestaxLink';
 const flows = (data: SankeyChartData) => {
   const isNode = (index: number) =>
     Number.isInteger(index) && index >= 0 && index < data.nodes.length;
-  const links = data.links.filter(
-    link => isNode(link.source) && isNode(link.target)
-  );
+  // Links are kept in order, each unless the ones kept already lead from
+  // its target back to its source, which would close a loop.
+  const next = data.nodes.map((): number[] => []);
+  const reaches = (from: number, to: number): boolean => {
+    const seen = new Set<number>();
+    const stack = [from];
+    while (stack.length) {
+      const node = stack.pop()!;
+      if (node === to) return true;
+      if (seen.has(node)) continue;
+      seen.add(node);
+      stack.push(...next[node]);
+    }
+    return false;
+  };
+  const links = data.links.filter(link => {
+    if (!isNode(link.source) || !isNode(link.target)) return false;
+    if (reaches(link.target, link.source)) return false;
+    next[link.source].push(link.target);
+    return true;
+  });
   const into = data.nodes.map(() => 0);
   const out = data.nodes.map(() => 0);
   for (const link of links) {

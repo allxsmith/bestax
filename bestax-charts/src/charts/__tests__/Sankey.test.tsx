@@ -133,6 +133,26 @@ describe('Sankey', () => {
       expect(links(container)).toHaveLength(4);
     });
 
+    it('leaves out a link that would close a loop, and keeps the drawing whole', () => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { container } = renderChart({
+        data: {
+          nodes: data.nodes,
+          links: [
+            ...data.links,
+            // Back to a node the flow came from, and from a node to itself.
+            { source: 3, target: 0, value: 5 },
+            { source: 2, target: 2, value: 5 },
+          ],
+        },
+      });
+      expect(screen.getAllByRole('row')).toHaveLength(5);
+      expect(links(container)).toHaveLength(4);
+      // A loop left Recharts nowhere to put the nodes: NaN coordinates.
+      expect(error).not.toHaveBeenCalled();
+      error.mockRestore();
+    });
+
     it('is shown with showTable, with headers from labels', () => {
       renderChart({
         showTable: true,
