@@ -143,6 +143,28 @@ describe("a decorator's arguments and a call's type arguments (#2451)", () => {
     }
   });
 
+  it("give bestax's import another name beside any parameter of its name", () => {
+    // A method's, an object method's, a catch clause's and a parameter
+    // property's parameter weren't reserved, so `Tab` inside one became
+    // `Tabs.Item`, reading the parameter.
+    for (const holder of [
+      'export class K { m(Tabs: any) { return Tab; } }',
+      'export const o = { m(Tabs: any) { return Tab; } };',
+      'export function c() { try { return 0; } catch (Tabs) { return Tab; } }',
+      'export class P { constructor(private Tabs: any) { void Tab; } }',
+    ]) {
+      const { output } = migrate(rbxTransform, [
+        "import { Tab } from 'rbx';",
+        'export const a = <Tab />;',
+        holder,
+      ]);
+      expect(output).toContain(
+        'import { Tabs as BulmaTabs } from "@allxsmith/bestax-bulma";'
+      );
+      expect(output).toContain('BulmaTabs.Item;');
+    }
+  });
+
   it('count as uses of a destructured alias, which converts there too', () => {
     // Pruning the declaration left `@dec(Footer)` reading nothing.
     for (const [transform, library] of [

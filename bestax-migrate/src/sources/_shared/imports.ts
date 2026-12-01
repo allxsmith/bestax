@@ -43,10 +43,15 @@ export function collectBoundNames(
   // value-reference passes reach, counts too.
   const all = (type: any) => findAll(j, root, type);
   all(j.VariableDeclarator).forEach(path => collectPattern(path.node.id));
-  all(j.FunctionDeclaration).forEach(path => {
-    if (path.node.id) bound.add(nameOf(path.node.id));
+  // Every function's parameters, a method's and an object method's
+  // included, and a catch clause's.
+  all(j.Function).forEach(path => {
     for (const param of path.node.params ?? []) collectPattern(param);
   });
+  all(j.CatchClause).forEach(path => collectPattern(path.node.param));
+  all(j.FunctionDeclaration).forEach(
+    path => path.node.id && bound.add(nameOf(path.node.id))
+  );
   // A class or function expression's own name binds inside it, where a
   // bestax import of that name would be out of reach.
   all(j.ClassDeclaration).forEach(
@@ -74,13 +79,9 @@ export function collectBoundNames(
       }
     });
   }
-  all(j.FunctionExpression).forEach(path => {
-    if (path.node.id) bound.add(nameOf(path.node.id));
-    for (const param of path.node.params ?? []) collectPattern(param);
-  });
-  all(j.ArrowFunctionExpression).forEach(path => {
-    for (const param of path.node.params ?? []) collectPattern(param);
-  });
+  all(j.FunctionExpression).forEach(
+    path => path.node.id && bound.add(nameOf(path.node.id))
+  );
   root.find(j.ImportDeclaration).forEach(path => {
     if (String(path.node.source.value) === skipImportSource) return;
     for (const spec of path.node.specifiers ?? []) {
@@ -419,6 +420,9 @@ export function patternNames(node: any): string[] {
       return patternNames(node.argument);
     case 'AssignmentPattern':
       return patternNames(node.left);
+    // `constructor(private Tab: string)`
+    case 'TSParameterProperty':
+      return patternNames(node.parameter);
     default:
       return [];
   }
