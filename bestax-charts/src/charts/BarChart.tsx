@@ -4,6 +4,7 @@ import {
   BarChart as RechartsBarChart,
   Cell,
   LabelList,
+  type TooltipContentProps,
   type BarProps,
 } from 'recharts';
 import { ChartFrame, chartSize, useHiddenSeries } from '../internal/ChartFrame';
@@ -18,6 +19,7 @@ import {
   seriesLabel,
   tickStyle,
 } from '../internal/cartesian';
+import { ChartTooltip } from '../internal/ChartTooltip';
 import { resolveColor, type ChartColor } from '../internal/colors';
 import { useChartFormat, usePercentFormat } from '../internal/format';
 import type {
@@ -34,6 +36,16 @@ export interface BarChartSeries extends CartesianChartSeries {
    * `percent`, a series without one stacks with the rest.
    */
   stackId?: string | undefined;
+}
+
+/** The text a BarChart writes in its data table and tooltip. */
+export interface BarChartLabels {
+  /**
+   * Heads a waterfall's running total, in the data table's last column and
+   * in the tooltip.
+   * @defaultValue 'Total'
+   */
+  total?: string | undefined;
 }
 
 /**
@@ -57,6 +69,11 @@ export interface BarChartProps extends CartesianChartProps {
   type?: 'default' | 'stacked' | 'percent' | 'waterfall' | undefined;
   /** Props passed to every Recharts `Bar`, after the chart's own, such as `radius`. */
   barProps?: Partial<Omit<BarProps, 'ref'>> | undefined;
+  /**
+   * The data table's and tooltip's words for a waterfall's running total, for
+   * a page in another language.
+   */
+  labels?: BarChartLabels | undefined;
   /** Props passed to Recharts' `BarChart`, after the chart's own, such as `barGap`. */
   chartProps?:
     Partial<React.ComponentProps<typeof RechartsBarChart>> | undefined;
@@ -135,6 +152,7 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
       height,
       barProps,
       chartProps,
+      labels,
       label,
       description,
       children,
@@ -156,6 +174,42 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
       waterfall && drawn[0] ? waterfallRows(data, drawn[0].name) : data;
     const vertical = orientation === 'vertical';
     const labelPosition = vertical ? 'right' : 'top';
+    const totalLabel = labels?.total ?? 'Total';
+    // A waterfall's bars reach a running total the steps alone don't give,
+    // so the table and the tooltip write it beside each step.
+    const runningTotal = (row: ChartRow | undefined) =>
+      format((row?.[WATERFALL_KEY] as [number, number] | undefined)?.[1]);
+    const table = rowsTable(
+      data,
+      dataKey,
+      drawn,
+      categoryLabel(orientation, dataKey, xAxisLabel, yAxisLabel),
+      format
+    );
+    const tooltipContent =
+      waterfall && drawn[0]
+        ? ({ active, payload, label: category }: TooltipContentProps) => {
+            const row = payload?.[0]?.payload as ChartRow | undefined;
+            if (!active || !row) return null;
+            const step = drawn[0];
+            return (
+              <ChartTooltip
+                title={String(category)}
+                // A hidden step draws no bar, so Recharts hands the tooltip no
+                // row for it and it shows nothing.
+                rows={[
+                  {
+                    key: step.name,
+                    name: seriesLabel(step),
+                    value: format(row[step.name]),
+                    color: colors[0],
+                  },
+                  { key: 'total', name: totalLabel, value: runningTotal(row) },
+                ]}
+              />
+            );
+          }
+        : rowsTooltip(drawn, colors, hidden, format);
     const stackId = (item: BarChartSeries) =>
       type === 'stacked' || type === 'percent'
         ? (item.stackId ?? 'stack')
@@ -166,13 +220,17 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
         ref={ref}
         label={label}
         description={description}
-        table={rowsTable(
-          data,
-          dataKey,
-          drawn,
-          categoryLabel(orientation, dataKey, xAxisLabel, yAxisLabel),
-          format
-        )}
+        table={
+          waterfall && drawn[0]
+            ? {
+                columns: [...table.columns, totalLabel],
+                rows: table.rows.map((row, index) => ({
+                  ...row,
+                  cells: [...row.cells, runningTotal(rows[index])],
+                })),
+              }
+            : table
+        }
         legend={
           hasLegend
             ? {
@@ -215,7 +273,7 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
                 type === 'percent'
                   ? formatPercent(Number(value))
                   : format(value),
-              tooltipContent: rowsTooltip(drawn, colors, hidden, format),
+              tooltipContent,
               cursor: 'band',
             })}
             {drawn.map((item, index) => (

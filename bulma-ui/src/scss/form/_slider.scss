@@ -36,6 +36,7 @@ $slider-tick-label-font-size: 0.75rem !default;
 $slider-tick-label-color: cv.getVar("text-light") !default;
 // Vertical
 $slider-vertical-height: 200px !default;
+$slider-vertical-label-room: 2rem !default;
 
 // Register CSS custom properties
 .#{iv.$class-prefix}slider {
@@ -68,6 +69,7 @@ $slider-vertical-height: 200px !default;
       "slider-tick-label-font-size": #{$slider-tick-label-font-size},
       "slider-tick-label-color": #{$slider-tick-label-color},
       "slider-vertical-height": #{$slider-vertical-height},
+      "slider-vertical-label-room": #{$slider-vertical-label-room},
     )
   );
 }
@@ -358,6 +360,26 @@ $-track-offset: "max(0px, #{$slider-thumb-size} / 2 + #{$slider-track-height} - 
   opacity: 1;
 }
 
+// The minimum's and the maximum's labels sat centred on the ends of a
+// horizontal slider's track, so half of each reached past its box (#2444).
+// They align inward instead, the minimum's from where the track starts and
+// the maximum's to where it ends. Both are measured from the inline start,
+// so a right-to-left page mirrors them as it mirrors the ticks. The other
+// labels stay centred on their ticks.
+.#{iv.$class-prefix}slider:not(.#{iv.$class-prefix}is-vertical) {
+  .#{iv.$class-prefix}slider-tick.#{iv.$class-prefix}is-min .#{iv.$class-prefix}slider-tick-label {
+    inset-inline-start: 50%;
+    inset-inline-end: auto;
+    transform: none;
+  }
+
+  .#{iv.$class-prefix}slider-tick.#{iv.$class-prefix}is-max .#{iv.$class-prefix}slider-tick-label {
+    inset-inline-start: auto;
+    inset-inline-end: 50%;
+    transform: none;
+  }
+}
+
 // Extra padding when tick labels are present. A horizontal range slider
 // keeps the same room under its thumbs (see The box around the thumbs, below).
 $-tick-label-room: 1.5rem;
@@ -513,10 +535,14 @@ $-tick-label-room: 1.5rem;
     left: calc(-1 * cv.getVar("slider-tick-height") / 2);
   }
 
+  // A label sits beside its tick, centred on it and 4px clear of the tick's
+  // line. It hung below its tick, over the line, kept down by the
+  // horizontal label's top margin (#2444).
   .#{iv.$class-prefix}slider-tick-label {
-    top: auto;
-    left: calc(cv.getVar("slider-tick-height") / 2 + 4px);
-    transform: translateY(50%);
+    top: 50%;
+    left: calc(cv.getVar("slider-tick-height") + 4px);
+    margin-top: 0;
+    transform: translateY(-50%);
   }
 
   // Vertical range
@@ -730,6 +756,20 @@ $-range-row: "max(#{cv.getVar("slider-thumb-size")}, var(--slider-thumb-extent))
 
 .#{iv.$class-prefix}slider.#{iv.$class-prefix}is-vertical {
   min-width: var(--slider-thumb-extent);
+}
+
+// A vertical slider's labels sit to the right of its track, from about its
+// box's edge, and the first and last reach half a line past its bottom and
+// top (#2444). Its box keeps the track's size, so the slider keeps room for
+// them with margins: half a label's line above and below, at Bulma's 1.5
+// line height, and `--bulma-slider-vertical-label-room` to its right. The
+// labels' gap from the tick's line falls inside the box at the stock sizes.
+// A longer label still reaches past that room. The labels sit on the right in
+// either direction, so the room does too. `:where()` keeps the rule as light
+// as `.slider`, so an app's own margins for the slider still win.
+.#{iv.$class-prefix}slider:where(.#{iv.$class-prefix}is-vertical.#{iv.$class-prefix}has-tick-labels) {
+  margin-block: calc(cv.getVar("slider-tick-label-font-size") * 0.75);
+  margin-right: cv.getVar("slider-vertical-label-room");
 }
 
 // A range slider centres its track, its thumbs and its ticks in its box, so
