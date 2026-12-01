@@ -290,6 +290,22 @@ those yourself.
 | `ref`                | `React.Ref<HTMLInputElement>`                                                    | —                | Forwarded to the text `<input>`.                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `...`                | All standard `<input>` attributes and Bulma helper props                         | —                | Helper props go on the `.colorinput` `<div>`, with `className`, except that the background helpers go on the text `<input>`, and the text helpers on both, since Bulma's `.input` sets its own background and font, and the popover inside the `<div>` takes the text ones. The other attributes go on the `<input>`. See [Helper Props](../helpers/usebulmaclasses.md)                                                                                  |
 
+**Types:**
+
+- `ColorPickerLabels`: The strings a color picker says, each with an English default. A key left out, or set to an empty string, keeps its default. Its fields:
+  - `area`: `string` — Names the saturation and brightness square. Default `'Saturation and brightness'`.
+  - `areaRoleDescription`: `string` — What a screen reader calls the square in place of "slider". Default `'2D slider'`.
+  - `saturation`: `string` — The square's horizontal channel, in its value text. Default `'Saturation'`.
+  - `brightness`: `string` — The square's vertical channel, in its value text. Default `'Brightness'`.
+  - `hue`: `string` — Names the hue slider. Default `'Hue'`.
+  - `alpha`: `string` — Names the alpha slider. Default `'Alpha'`.
+  - `degrees`: `string` — The unit after the hue's number in its value text, "171 degrees". Inside a `LocaleProvider` with a `locale`, that locale writes the number and its unit, and this isn't used. Default `'degrees'`.
+  - `value`: `string` — Names the field that shows the value as text. Default `'Color value'`.
+  - `swatches`: `string` — Names the group of swatches. Default `'Swatches'`.
+  - `eyeDropper`: `string` — Names the eye dropper button. Default `'Pick a color from the screen'`.
+  - `chooseColor`: `string` — Names `ColorInput`'s launcher and the panel it opens. Default `'Choose color'`.
+- `ColorPickerSwatch`: `string` | `{ color: string; label?: string }` — A preset color for a picker's swatches: a CSS color, or a CSS color with a name. The name labels the swatch for a screen reader and shows as its tooltip; without one, the color as written does.
+
 <!-- /bestax:generated props -->
 
 ---

@@ -503,6 +503,30 @@ field in a caption are the field's.
 | `ref`                 | `React.Ref<HTMLDivElement>`                            | —                | Ref forwarded to the viewer's `.modal` element, `null` while it's closed.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `...`                 | All standard `<div>` attributes and Bulma helper props | —                | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
+**Types:**
+
+- `LightboxItem`: One image a Lightbox shows. Its fields:
+  - `src`: `string` — **Required.** The full-size image's URL.
+  - `alt`: `string` — **Required.** The image's text alternative, which the status line reads after each move. In a viewer the image is the content, so `''` is almost never right; a development build warns once for an item without one.
+  - `caption`: `React.ReactNode` — Shown under the image as its `<figcaption>`.
+  - `srcSet`: `string` — The `<img>`'s `srcSet`, so the browser picks a size for the screen. Preloading uses it too.
+  - `sizes`: `string` — The `<img>`'s `sizes`, read with `srcSet`.
+- `LightboxLabels`: The words a Lightbox writes. Each is English unless you give your own, and the numbers in the default progress line are written in the `LocaleProvider`'s locale. Its fields:
+  - `close`: `string` — The close button's name. Default `'Close'`.
+  - `previous`: `string` — The previous button's name. Default `'Previous image'`.
+  - `next`: `string` — The next button's name. Default `'Next image'`.
+  - `zoomIn`: `string` — The zoom-in button's name. Default `'Zoom in'`.
+  - `zoomOut`: `string` — The zoom-out button's name. Default `'Zoom out'`.
+  - `resetZoom`: `string` — The button that fits the image again. Default `'Reset zoom'`.
+  - `panLeft`: `string` — The name of the pan button that shows more of a zoomed image's left side, as Left Arrow does. Default `'Pan left'`.
+  - `panRight`: `string` — The name of the pan button that shows more of its right side. Default `'Pan right'`.
+  - `panUp`: `string` — The name of the pan button that shows more of its top. Default `'Pan up'`.
+  - `panDown`: `string` — The name of the pan button that shows more of its bottom. Default `'Pan down'`.
+  - `loading`: `string` — The `Loader`'s name while an image loads. Default `'Loading image'`.
+  - `loadError`: `string` — Shown, above the alt text, when an image fails to load. The status line for a failed image starts with it, then a space and the line a loaded image gets, so write it as a whole sentence, punctuated as your language does. Default `"This image didn't load."`.
+  - `retry`: `string` — The button that tries a failed image again. Default `'Retry'`.
+  - `progress`: `(current: number, total: number) => string` — The start of the status line read after each move, which goes on with a colon and the image's alt: "Image 3 of 10: Harbour at dusk". For a failed image, `loadError` and a space come first. It gets the image's place counting from 1, and the number of images. Default `(current, total) => 'Image ' + current + ' of ' + total`.
+
 **Subcomponents:**
 
 - `Lightbox.Trigger`: A button around a thumbnail, or a line of text, that opens the viewer at its `index`.

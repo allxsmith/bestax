@@ -269,6 +269,17 @@ function SavingForm() {
 | `name`             | `string`                                                                        | —           | The fieldset's name in its form's `elements`. Nothing is submitted under it.                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `...`              | All standard HTML attributes and Bulma helper props                             | —           | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
+**Types:**
+
+- `FormFieldProps`: Shared props for form components that render an optional Field wrapper. When these props are provided and the component is not already inside a Field, it will automatically render a Field around itself. Its fields:
+  - `label`: `React.ReactNode` — Field label, rendered above the widget.
+  - `labelSize`: `'small'` | `'normal'` | `'medium'` | `'large'` — Size for the label (used in horizontal layouts).
+  - `labelProps`: `React.LabelHTMLAttributes<HTMLLabelElement> & { [key: string]: unknown; }` — Props for the label element.
+  - `horizontal`: `boolean` — Horizontal field layout. Default `false`.
+  - `message`: `React.ReactNode` — Help or validation text under the widget. It describes the control its label names through `aria-describedby`, so a screen reader reads it there.
+  - `messageColor`: `'primary'` | `'link'` | `'info'` | `'success'` | `'warning'` | `'danger'` — Bulma color for the message.
+  - `fieldClassName`: `string` — Additional CSS classes for the Field wrapper.
+
 <!-- /bestax:generated props -->
 
 ---
