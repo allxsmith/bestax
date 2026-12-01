@@ -386,7 +386,7 @@ describe.each([
 describe.each([
   ['no prefix', ''],
   ['a class prefix', 'bestax-'],
-])('the focused border in forced colors, with %s', (_n, prefix) => {
+])("the box's border in forced colors, with %s", (_n, prefix) => {
   const css = compilePartial('form/taginput', prefix);
   const COLORS = [
     'primary',
@@ -439,9 +439,10 @@ describe.each([
 
   // Its text box and remove buttons are disabled or gone, so only content of
   // the app's own, here a tagTemplate's link, can take focus in it. It keeps
-  // the rules for a disabled box rather than taking the highlight.
-  it.each([undefined, 'primary'] as const)(
-    'leaves a disabled box without the highlight, with color %s',
+  // GrayText rather than taking the highlight or its color's focus border
+  // (#2426).
+  it.each([undefined, ...COLORS])(
+    'leaves a disabled box GrayText with focus in it, with color %s',
     color => {
       const disabled = box({
         color,
@@ -451,18 +452,57 @@ describe.each([
       });
       (disabled.querySelector('a') as HTMLAnchorElement).focus();
       expect(disabled.matches(':focus-within')).toBe(true);
-      expect(borderOf(disabled, true)).not.toBe('highlight');
+      expect(borderOf(disabled, true)).toBe('graytext');
     }
   );
 
-  it('leaves a disabled box GrayText with focus in it', () => {
-    const disabled = box({
-      disabled: true,
-      defaultValue: ['alpha'],
-      tagTemplate: tag => <a href="#tag">{String(tag)}</a>,
+  // jsdom matches no `:hover`, so these read the sheet with a class in its
+  // place, which ranks the same, on the box the pointer is over. The box's
+  // hover rules outranked the forced-colors ones, so a disabled box lost
+  // GrayText under the pointer (#2426).
+  describe('hovered', () => {
+    const HOVER = 'hover-under-test';
+    const hovered = css.replace(/:hover/g, `.${HOVER}`);
+    const hoverBorderOf = (el: Element, forcedColors: boolean) =>
+      cascade(
+        el,
+        hovered,
+        ['border-color'],
+        (style, p) => style.getPropertyValue(p) || undefined,
+        { forcedColors }
+      );
+
+    /** The box, rendered with `props`, with the pointer over it. */
+    const under = (props: ComponentProps<typeof Taginput>) => {
+      const { container } = render(
+        <ConfigProvider classPrefix={prefix}>
+          <Taginput label="Tags" defaultValue={['alpha']} {...props} />
+        </ConfigProvider>
+      );
+      const el = container.querySelector(`.${prefix}taginput-container`)!;
+      el.classList.add(HOVER);
+      return el;
+    };
+
+    it.each([undefined, 'primary'] as const)(
+      'keeps a disabled box GrayText, with color %s',
+      color => {
+        expect(hoverBorderOf(under({ color, disabled: true }), true)).toBe(
+          'graytext'
+        );
+      }
+    );
+
+    it('keeps a box that can be typed in ButtonText', () => {
+      expect(hoverBorderOf(under({}), true)).toBe('buttontext');
     });
-    (disabled.querySelector('a') as HTMLAnchorElement).focus();
-    expect(borderOf(disabled, true)).toBe('graytext');
+
+    it('keeps the hover borders outside forced colors', () => {
+      expect(hoverBorderOf(under({}), false)).toBe('var(--bulma-border-hover)');
+      expect(hoverBorderOf(under({ disabled: true }), false)).toBe(
+        'var(--bulma-taginput-border-color)'
+      );
+    });
   });
 });
 
