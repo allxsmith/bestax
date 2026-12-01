@@ -140,7 +140,8 @@ function example() {
 ### Labels
 
 `showLabels` writes each bar's value at its start, in its Bulma color's `-invert` color, which
-stays readable on the bar.
+stays readable on the bar. A bar too short for its value, such as one of 0, leaves the label on
+the track, so it's written in the chart's strong text color there.
 
 ```tsx live
 function example() {
@@ -392,7 +393,8 @@ it follows `Theme` and dark mode with nothing set. Radial bars use these, and th
   legend lists them from the innermost ring out, and the tooltip and the data table name them.
   `max` is shown only by the track; say what a full ring means in `description` when it matters.
 - A label takes its Bulma color's `-invert` color; on a CSS color it takes the chart's text
-  color, so check that it reads.
+  color, so check that it reads. A label too long for its bar sits on the track instead, in the
+  chart's strong text color.
 
 ---
 
@@ -430,7 +432,7 @@ it follows `Theme` and dark mode with nothing set. Radial bars use these, and th
 | `endAngle`             | `number`                                                       | `-270`                                                                                           | Where a bar of value `max` ends, in degrees counter-clockwise from three o'clock.                                                                                                                                                                                                                                      |
 | `hasBackground`        | `boolean`                                                      | `true`                                                                                           | Draws each bar's track, the full ring a bar of value `max` fills.                                                                                                                                                                                                                                                      |
 | `max`                  | `number`                                                       | `the largest value in `data`, hidden bars included, so hiding one leaves the others as they are` | The value a full ring stands for. A larger value still draws a full ring, and one below zero an empty one. A `max` that isn't more than 0 is ignored.                                                                                                                                                                  |
-| `showLabels`           | `boolean`                                                      | `false`                                                                                          | Writes each bar's value at its start. The label takes the `-invert` color of a Bulma color, which stays readable on the bar; on a CSS color it takes the chart's text color, so check that it reads.                                                                                                                   |
+| `showLabels`           | `boolean`                                                      | `false`                                                                                          | Writes each bar's value at its start. The label takes the `-invert` color of a Bulma color, which stays readable on the bar; on a CSS color it takes the chart's text color, so check that it reads. A bar too short for its label, such as one of 0, leaves it on the track, in the chart's strong text color.        |
 | `radialBarProps`       | `Partial<Omit<RadialBarProps, 'ref'>>`                         | —                                                                                                | Props passed to Recharts' `RadialBar`, after the chart's own, such as `cornerRadius`.                                                                                                                                                                                                                                  |
 | `chartProps`           | `Partial<React.ComponentProps<typeof RechartsRadialBarChart>>` | —                                                                                                | Props passed to Recharts' `RadialBarChart`, after the chart's own, such as `innerRadius` for the size of the hole in the middle.                                                                                                                                                                                       |
 | `hasLegend`            | `boolean`                                                      | `false`                                                                                          | Shows a legend of the slices. Each entry is a toggle button that hides or shows its slice.                                                                                                                                                                                                                             |
