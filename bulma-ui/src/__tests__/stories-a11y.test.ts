@@ -34,10 +34,6 @@ const each = (file: string, stories: string[], rules: Record<string, Why>) =>
 
 /** The story file, `#`, and the story's export name. */
 const A11Y_EXEMPT: Record<string, Record<string, Why>> = {
-  'components/Carousel.stories.tsx#MaterialSymbols': {
-    'label-content-name-mismatch':
-      "axe can tell an icon font's ligature from text only once the font has loaded, so the arrows' Material Symbols names (arrow_back) can read as text the button shows, though the icon is aria-hidden.",
-  },
   ...each(
     'components/TreeView.stories.tsx',
     [
