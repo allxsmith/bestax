@@ -84,7 +84,7 @@ guide's Option C shows a short example and links here for the full list:
 **Components** (`@allxsmith/bestax-bulma/scss/components/<name>`):
 `loading`, `collapse`, `tooltip`, `popover`, `hovercard`, `contextmenu`, `dropdown`, `steps`, `sidebar`,
 `toast`, `dialog`, `modal`, `carousel`, `lightbox`, `tabs`, `menu`, `tableofcontents`, `reveal`, `avatar`, `avatars`,
-`badge`, `emptystate`, `timeline`, `treeview`, `scrollarea`, `command`, `datatable`,
+`badge`, `emptystate`, `timeline`, `treeview`, `scrollarea`, `codeblock`, `command`, `datatable`,
 `pagination`, `affix`, `floatbutton`, `navbar`, `panel`, `card`, `tour`
 
 **Layout** (`@allxsmith/bestax-bulma/scss/layout/<name>`): `appframe`, `splitter`, `stack`
@@ -296,6 +296,11 @@ Notes:
 - `CopyButton` is a Bulma button holding an icon and a label, with no partial of its own, so an app
   using it needs `bulma/sass/elements/button` and `bulma/sass/elements/icon`. With
   `showLabel={false}` it's an `IconButton`, so add `iconbutton` for a rounded one to be a circle.
+- `CodeBlock` draws its code in Bulma's `<pre>`, from `bulma/sass/base`, which every build has,
+  with the `pre` partial's focus ring, and its copy button and wrap toggle are Bulma buttons
+  holding an icon, so an app using it needs `bulma/sass/elements/button`,
+  `bulma/sass/elements/icon`, and the `pre`, `button` and `iconbutton` partials next to
+  `scss/components/codeblock`.
 - `AppFrame.Nav rail` shows each label of its rail in a `Tooltip`, so an app with a rail needs
   `scss/components/tooltip` next to `scss/layout/appframe`, plus Menu's two partials (above),
   which set the menu's icons.
