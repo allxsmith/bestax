@@ -1,0 +1,438 @@
+---
+title: PieChart
+sidebar_label: PieChart
+description: The `PieChart` component draws parts of a whole as the slices of a pie or a donut, with each slice's share in the tooltip and the data table.
+---
+
+# PieChart
+
+## Overview
+
+<!-- bestax:generated overview -->
+
+The `PieChart` component draws parts of a whole as the slices of a pie or a donut, with each slice's share in the tooltip and the data table.
+
+<!-- /bestax:generated overview -->
+
+It wraps [Recharts' `PieChart`](https://recharts.github.io/en-US/api/PieChart/) and comes from
+the `@allxsmith/bestax-charts` package, which the [Charts guide](../../guides/library/charts.md)
+shows how to install. You give it `data`, a list of slices each with a `name`, a `value` and an
+optional `color`, and it draws them with Bulma's colors, a legend whose entries hide and show
+slices, a tooltip in a Bulma box, and a data table screen readers read.
+
+---
+
+## Import
+
+<!-- bestax:generated import -->
+
+```tsx
+import { PieChart } from '@allxsmith/bestax-charts';
+```
+
+<!-- /bestax:generated import -->
+
+---
+
+## Usage
+
+### Basic Usage
+
+Each slice of `data` has a `name` and a `value`, and the pie gives it its share of the whole.
+`label` names the chart; it's required, because it's what a screen reader announces.
+
+```tsx live
+function example() {
+  const visits = [
+    { name: 'Search', value: 4200, color: 'primary' },
+    { name: 'Direct', value: 2600, color: 'info' },
+    { name: 'Social', value: 1500, color: 'success' },
+    { name: 'Email', value: 900, color: 'warning' },
+  ];
+
+  return <PieChart label="Visits by source" data={visits} hasLegend />;
+}
+```
+
+### Donut
+
+`isDonut` draws the pie as a ring, `thickness` pixels wide, and `centerLabel` writes text in the
+middle of it, such as a total. The center label is drawn only, so say what it says in
+`description` too when it matters.
+
+```tsx live
+function example() {
+  const visits = [
+    { name: 'Search', value: 4200, color: 'primary' },
+    { name: 'Direct', value: 2600, color: 'info' },
+    { name: 'Social', value: 1500, color: 'success' },
+  ];
+
+  return (
+    <Columns>
+      <Column>
+        <PieChart
+          label="Visits by source"
+          data={visits}
+          isDonut
+          centerLabel="8,300"
+          description="8,300 visits in all, half of them from search."
+          height={240}
+        />
+      </Column>
+      <Column>
+        <PieChart
+          label="Visits by source, thin ring"
+          data={visits}
+          isDonut
+          thickness={16}
+          paddingAngle={2}
+          height={240}
+        />
+      </Column>
+    </Columns>
+  );
+}
+```
+
+### Angles and Half Pies
+
+The slices run clockwise from the top, as `RingProgress` draws its ring. `startAngle` and
+`endAngle` set where they start and end, in degrees counter-clockwise from three o'clock, so
+`startAngle={180}` and `endAngle={0}` draw a half pie. `paddingAngle` leaves a gap between
+slices.
+
+```tsx live
+function example() {
+  const storage = [
+    { name: 'Photos', value: 48, color: 'link' },
+    { name: 'Apps', value: 22, color: 'info' },
+    { name: 'Mail', value: 9, color: 'warning' },
+  ];
+
+  return (
+    <PieChart
+      label="Storage used"
+      data={storage}
+      unit=" GB"
+      isDonut
+      startAngle={180}
+      endAngle={0}
+      paddingAngle={2}
+      centerLabel="79 GB"
+      hasLegend
+    />
+  );
+}
+```
+
+### Labels
+
+`showLabels` writes each slice's value beside it, with a line to it. `labelsType="percent"`
+writes its share instead, and `labelsPosition="inside"` writes the labels on the slices. A label
+on a slice takes its Bulma color's `-invert` color, which stays readable on it.
+
+```tsx live
+function example() {
+  const visits = [
+    { name: 'Search', value: 4200, color: 'primary' },
+    { name: 'Direct', value: 2600, color: 'info' },
+    { name: 'Social', value: 1500, color: 'success' },
+    { name: 'Email', value: 900, color: 'warning' },
+  ];
+
+  return (
+    <Columns>
+      <Column>
+        <PieChart
+          label="Visits by source"
+          data={visits}
+          showLabels
+          height={240}
+        />
+      </Column>
+      <Column>
+        <PieChart
+          label="Share of visits by source"
+          data={visits}
+          showLabels
+          labelsType="percent"
+          labelsPosition="inside"
+          height={240}
+        />
+      </Column>
+    </Columns>
+  );
+}
+```
+
+### Legend and Hidden Slices
+
+`hasLegend` draws a legend below the chart, or above it with `legendPosition="top"`. Each entry
+is a toggle button that hides or shows its slice, and the slices shown share the whole pie. A
+hidden slice stays in the data table. The chart keeps that state itself, starting from
+`defaultHiddenSeries`, or you hold it with `hiddenSeries` and `onHiddenSeriesChange`.
+
+```tsx live
+function example() {
+  const visits = [
+    { name: 'Search', value: 4200, color: 'primary' },
+    { name: 'Direct', value: 2600, color: 'info' },
+    { name: 'Social', value: 1500, color: 'success' },
+    { name: 'Email', value: 900, color: 'warning' },
+  ];
+  const [hidden, setHidden] = useState(['Search']);
+
+  return (
+    <>
+      <Buttons mb="3">
+        <Button size="small" onClick={() => setHidden([])}>
+          Show all
+        </Button>
+      </Buttons>
+      <PieChart
+        label="Visits by source"
+        data={visits}
+        hasLegend
+        legendPosition="top"
+        showLabels
+        labelsType="percent"
+        hiddenSeries={hidden}
+        onHiddenSeriesChange={setHidden}
+      />
+    </>
+  );
+}
+```
+
+With slices hidden, the labels and the tooltip give each slice's share of the slices shown, as
+the pie draws it. The data table always gives its share of every slice.
+
+### Formatting Values
+
+Values are written as [`useNumberFormat`](../helpers/localeprovider.md) writes a number, in the
+`LocaleProvider`'s locale, and shares as it writes a percentage. `valueFormatter` writes the
+values your way instead, in the tooltip, on the labels and in the data table, and `unit` is
+written after each one.
+
+```tsx live
+function example() {
+  const spending = [
+    { name: 'Payroll', value: 48250 },
+    { name: 'Rent', value: 12000 },
+    { name: 'Software', value: 6400 },
+    { name: 'Travel', value: 3100 },
+  ];
+  const dollars = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    maximumFractionDigits: 0,
+  });
+
+  return (
+    <PieChart
+      label="Spending by category"
+      data={spending}
+      valueFormatter={value => dollars.format(value)}
+      showLabels
+    />
+  );
+}
+```
+
+### Colors
+
+A slice's `color` takes a Bulma color name (`primary`, `info`, `grey-dark` and the rest), a shade
+of one of Bulma's six palette colors (`primary-30`, `info-dark`), or any CSS color. Bulma names
+draw with Bulma's own CSS variables, so they follow [`Theme`](../helpers/theme.md) and dark mode.
+A slice with no color takes the next of Bulma's palette colors.
+
+```tsx live
+function example() {
+  const visits = [
+    { name: 'Search', value: 4200, color: 'primary-30' },
+    { name: 'Direct', value: 2600, color: 'primary-45' },
+    { name: 'Social', value: 1500, color: 'primary-60' },
+    { name: 'Email', value: 900, color: 'primary-75' },
+  ];
+
+  return (
+    <PieChart
+      label="Visits by source"
+      data={visits}
+      isDonut
+      showLabels
+      labelsPosition="inside"
+      hasLegend
+    />
+  );
+}
+```
+
+### Showing the Data Table
+
+The data table is always there for screen readers: a row per slice, with its value and its share
+of the whole. `showTable` puts it on screen too, below the chart, and `showLabel` shows the
+chart's label above it as a caption. `labels` renames the table's columns, and the share in the
+tooltip, for a page in another language.
+
+```tsx live
+function example() {
+  const visits = [
+    { name: 'Recherche', value: 4200 },
+    { name: 'Direct', value: 2600 },
+    { name: 'Réseaux', value: 1500 },
+  ];
+
+  return (
+    <PieChart
+      label="Visites par source"
+      showLabel
+      showTable
+      data={visits}
+      labels={{ name: 'Source', value: 'Visites', share: 'Part' }}
+      height={220}
+    />
+  );
+}
+```
+
+### Recharts Props and Children
+
+Each slice is edged with a border in the page's background color, `strokeWidth` pixels wide, or
+none with `0`. Each Recharts part the chart draws takes its own props after the chart's:
+`pieProps` for Recharts' `Pie` (here, rounded corners), `chartProps` for its `PieChart`, and
+`tooltipProps`. `children` adds more Recharts elements, such as `<defs>` for a pattern a slice
+names with `url(#id)`.
+
+```tsx live
+function example() {
+  const visits = [
+    { name: 'Search', value: 4200, color: 'url(#search-stripes)' },
+    { name: 'Direct', value: 2600, color: 'info' },
+    { name: 'Social', value: 1500, color: 'success' },
+  ];
+
+  return (
+    <PieChart
+      label="Visits by source"
+      data={visits}
+      isDonut
+      paddingAngle={3}
+      strokeWidth={0}
+      pieProps={{ cornerRadius: 6 }}
+      hasLegend
+    >
+      <defs>
+        <pattern
+          id="search-stripes"
+          width="8"
+          height="8"
+          patternUnits="userSpaceOnUse"
+          patternTransform="rotate(45)"
+        >
+          <rect width="8" height="8" fill="var(--bulma-primary)" />
+          <line
+            x1="0"
+            y1="0"
+            x2="0"
+            y2="8"
+            stroke="var(--bulma-scheme-main)"
+            strokeWidth="3"
+          />
+        </pattern>
+      </defs>
+    </PieChart>
+  );
+}
+```
+
+### Size
+
+The chart fills its container's width and is 300 pixels tall, and the pie fills the room that
+leaves. `width` and `height` take pixels or a percentage of the container. A chart sized in
+pixels draws on the server as well; one sized in percent draws once the browser has measured its
+container, and its legend and data table render on the server either way.
+
+```tsx live
+<PieChart
+  label="Two sources"
+  data={[
+    { name: 'Search', value: 4200 },
+    { name: 'Direct', value: 2600 },
+  ]}
+  width={240}
+  height={180}
+/>
+```
+
+---
+
+## Theming
+
+The chart draws its own lines and text from CSS variables that fall back to Bulma's tokens, so
+it follows `Theme` and dark mode with nothing set. A pie uses these, and the
+[`BarChart` Theming section](./barchart.md#theming) lists the rest:
+
+```css
+:root {
+  --bulma-chart-stroke-color: var(--bulma-scheme-main); /* slice borders */
+  --bulma-chart-text-color: var(--bulma-text-weak); /* labels beside slices */
+  --bulma-chart-label-color: var(--bulma-text-strong); /* a donut's center */
+}
+```
+
+---
+
+## Accessibility
+
+- The chart is a `<figure>` named by `label`. The drawing is named by the same caption, and the
+  data table's caption is the same name. `description` is read with the name of both.
+- A data table of every slice renders beside the drawing, visually hidden with Bulma's
+  `is-sr-only`, so a screen reader reads the numbers the pie shows
+  ([WAI: complex images](https://www.w3.org/WAI/tutorials/images/complex/)). Each row has the
+  slice's name as its row header, then its value and its share of the whole. A hidden slice stays
+  in it. `showTable` puts it on screen.
+- The drawing is one tab stop: the chart turns off the extra stop Recharts gives a `Pie`. Once
+  it has focus, the tooltip shows the first slice, the right and left arrow keys move through the
+  slices in the order they're drawn (clockwise from the top by default), and Enter hides and
+  shows the tooltip (Recharts' keyboard layer).
+- Each legend entry is a `button` with `aria-pressed`. A hidden slice's swatch is drawn hollow
+  and its label greyed, so its state isn't told by color alone.
+- The swatches in the legend and tooltip are `aria-hidden`; each entry's text says which slice it
+  is.
+- Slices are told apart by color alone in the drawing. When that matters, write the values on
+  them with `showLabels`, or tell slices apart with a pattern fill (see Recharts Props and
+  Children). A label on a slice takes its Bulma color's `-invert` color; on a CSS color it takes
+  the chart's text color, so check that it reads.
+- `centerLabel` is drawn only, and a screen reader doesn't read it. Put what it says in
+  `description` when it matters.
+
+---
+
+## Related Components
+
+- [`FunnelChart`](./funnelchart.md): The stages of a process, each as wide as its value.
+- [`RadialBarChart`](./radialbarchart.md): Values as bars bent into rings.
+- [`BarChart`](./barchart.md): Values as bars, one group per category.
+- [`RingProgress`](../elements/ringprogress.md): One value, or a few, drawn as a ring.
+- [`Table`](../elements/table.md): The Bulma table the chart's data table is drawn with.
+- [`LocaleProvider`](../helpers/localeprovider.md): The locale the chart writes its numbers in.
+- [Helper Props](../helpers/usebulmaclasses.md): Bulma helper props for spacing, color, etc.
+
+---
+
+## Additional Resources
+
+- [Charts guide](../../guides/library/charts.md)
+- [Recharts: PieChart](https://recharts.github.io/en-US/api/PieChart/)
+- [Recharts: Pie](https://recharts.github.io/en-US/api/Pie/)
+- [Storybook: PieChart Stories](https://bestax.io/storybook/?path=/docs/charts-piechart--docs)
+
+---
+
+## Props
+
+<!-- bestax:generated props -->
+
+<!-- /bestax:generated props -->
