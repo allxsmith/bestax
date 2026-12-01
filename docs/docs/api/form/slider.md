@@ -247,7 +247,7 @@ function example() {
 
 ### Disabled Slider
 
-A disabled slider that cannot be interacted with.
+A disabled slider that cannot be interacted with. It's drawn at `--bulma-slider-disabled-opacity`, its track and thumbs together. A range Slider is dimmed as a whole, so its ticks, their labels and its value bubbles dim with it, where a single Slider's keep their strength.
 
 ```tsx live
 <Slider aria-label="Value" defaultValue={30} disabled color="primary" />

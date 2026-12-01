@@ -10,6 +10,7 @@
 import type { ASTPath } from 'jscodeshift';
 import type { PropAction } from '../../types.js';
 import { releaseRaise } from './bestax-floor.js';
+import { helperClassHint, type HelperClasses } from './helper-classes.js';
 import {
   addAttr,
   addTodo,
@@ -19,6 +20,7 @@ import {
   jsxNameParts,
   jsxStringValue,
   literalValueOf,
+  type LiteralValue,
   makeAttr,
   removeAttr,
   resolveBooleanish,
@@ -337,7 +339,7 @@ export function applyPropAction(
  * bestax targets that extend only React's HTML attributes, with no
  * `BulmaClassesProps`, so a source's universal helpers have no prop to land
  * on there. A source writes each as the Bulma class it stood for instead,
- * from its own `helperClassHint`.
+ * from its own table (`writeHelpersAsClasses`).
  */
 export const HELPERLESS_TARGETS: ReadonlySet<string> = new Set([
   'Pagination.Previous',
@@ -373,19 +375,20 @@ export const NO_CLASSNAME_TARGETS: ReadonlySet<string> = new Set([
 
 /**
  * On a `HELPERLESS_TARGETS` or `NO_CLASSNAME_TARGETS` element, write each of
- * the source's helpers as the Bulma class it stood for (`classOf`, the
- * source's `helperClassHint`), as bestax renders it on a part that takes the
- * prop, and add it to `handled` so the universal pass leaves it alone. Where
- * no `className` can carry the class, it is named in a TODO instead: a
- * dynamic value, a value helper given none, a dynamic `className`, a spread
- * that could replace the `className`, a target that takes no props at all,
- * and below `since`, the release a CLASSNAME_SINCE target keeps its own class
- * beside a `className` from. A literal that wrote no class, which `classOf`
- * gives null for, goes quietly. On
- * a target that takes no props, the rest is marked handled for
+ * the source's helpers as the Bulma class it stood for (from `classes`, the
+ * source's table, through `helperClassHint`), as bestax renders it on a part
+ * that takes the prop, and add it to `handled` so the universal pass leaves it
+ * alone. Where no `className` can carry the class, it is named in a TODO
+ * instead: a dynamic value, a value helper given none, a dynamic `className`,
+ * a spread that could replace the `className`, a target that takes no props
+ * at all, and below `since`, the release a CLASSNAME_SINCE target keeps its
+ * own class beside a `className` from. A literal that set no class goes
+ * quietly, and a prop the table gives no class (`null`), which the source
+ * passed to the DOM, is left as written, marked so the universal pass skips
+ * it. On a target that takes no props, the rest is marked handled for
  * `dropPropsTargetIgnores`, apart from what `keepForLater` names.
- * `isBreakpoints` names the source's breakpoint-object props, which
- * stand for several classes, so each of those is named in a TODO.
+ * `isBreakpoints` picks out a helper whose value stands for several classes,
+ * such as a breakpoint object, so each of those is named in a TODO.
  */
 export function writeHelpersAsClasses(
   ctx: TransformContext,
@@ -394,16 +397,13 @@ export function writeHelpersAsClasses(
   target: string,
   handled: Set<string>,
   {
-    classOf,
+    classes,
     isBreakpoints,
     since,
     keepForLater = () => false,
   }: {
-    classOf: (
-      name: string,
-      value: string | number | boolean | undefined
-    ) => string | null;
-    isBreakpoints: (name: string) => boolean;
+    classes: HelperClasses;
+    isBreakpoints: (name: string, literal: LiteralValue) => boolean;
     since?: string;
     keepForLater?: (name: string) => boolean;
   }
@@ -427,9 +427,10 @@ export function writeHelpersAsClasses(
   for (const attr of [...attributesOf(element)]) {
     const name: string = attr.name.name;
     if (handled.has(name)) continue;
+    const literal = literalValueOf(attr);
     // Quoted wherever it goes, since what decided the class leaves the file.
     const quoted = (): string => `\`${attrSource(ctx.j, attr) || name}\``;
-    if (isBreakpoints(name)) {
+    if (isBreakpoints(name, literal)) {
       removeAttr(element, attr);
       handled.add(name);
       addTodo(
@@ -441,15 +442,19 @@ export function writeHelpersAsClasses(
       );
       continue;
     }
-    // A helper has a class with no value given; `classOf` gives null for a
-    // literal that wrote no class (`hidden={false}`).
-    const hint = classOf(name, undefined);
-    if (hint === null) continue;
+    if (!Object.hasOwn(classes, name)) continue;
+    if (classes[name] === null) {
+      handled.add(name);
+      continue;
+    }
     removeAttr(element, attr);
     handled.add(name);
-    const literal = literalValueOf(attr);
-    const cls =
-      literal.kind === 'expression' ? hint : classOf(name, literal.value);
+    const cls = helperClassHint(
+      classes,
+      name,
+      literal.kind === 'expression' ? undefined : literal.value
+    );
+    // A literal that set no class (`hidden={false}`) goes quietly.
     if (cls === null) continue;
     const refused = refusal(
       literal.kind === 'expression'

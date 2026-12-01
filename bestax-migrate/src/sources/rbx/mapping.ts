@@ -14,6 +14,7 @@
  */
 
 import type { ComponentMapping, PropAction } from '../../types.js';
+import type { HelperClasses } from '../_shared/helper-classes.js';
 import { SIZE_UNIONS } from '../_shared/size-unions.js';
 
 const DOCS = 'https://bestax.io/docs';
@@ -101,67 +102,33 @@ export const UNIVERSAL_PROPS: Record<string, PropAction> = {
 };
 
 /**
- * The Bulma class one of the universal helpers above stood for, written on
+ * The Bulma class each of the universal helpers above stood for, written on
  * a target that takes no helper props (`HELPERLESS_TARGETS` in
- * `_shared/props.ts`) or named in its TODO. `value` is the helper's literal
- * value, undefined when it is dynamic, and a falsy one wrote no class in rbx,
- * so it gets null.
+ * `_shared/props.ts`) or named in its TODO.
  */
-export function helperClassHint(
-  name: string,
-  value: string | number | boolean | undefined
-): string | null {
-  if (value !== undefined && !value) return null;
-  const v =
-    typeof value === 'string' || typeof value === 'number'
-      ? String(value)
-      : undefined;
-  switch (name) {
-    case 'textColor':
-      return `has-text-${v ?? '<color>'}`;
-    case 'backgroundColor':
-      return `has-background-${v ?? '<color>'}`;
-    case 'textAlign':
-      return `has-text-${v ?? '<alignment>'}`;
-    case 'textTransform':
-      return `is-${v ?? '<transform>'}`;
-    case 'textWeight':
-      return `has-text-weight-${v ?? '<weight>'}`;
-    case 'textSize':
-      return `is-size-${v ?? '<size>'}`;
-    case 'pull':
-      return `is-pulled-${v ?? '<side>'}`;
-    case 'italic':
-      return 'is-italic';
-    case 'clearfix':
-      return 'is-clearfix';
-    case 'clipped':
-      return 'is-clipped';
-    case 'overlay':
-      return 'is-overlay';
-    case 'hidden':
-      return 'is-hidden';
-    case 'invisible':
-      return 'is-invisible';
-    case 'srOnly':
-      return 'is-sr-only';
-    // Bulma v1 removed `is-marginless` and `is-paddingless`; these do their job.
-    case 'marginless':
-      return 'm-0';
-    case 'paddingless':
-      return 'p-0';
-    case 'radiusless':
-      return 'is-radiusless';
-    case 'shadowless':
-      return 'is-shadowless';
-    case 'unselectable':
-      return 'is-unselectable';
-    case 'relative':
-      return 'is-relative';
-    default:
-      return null;
-  }
-}
+export const HELPER_CLASSES: HelperClasses = {
+  textColor: { prefix: 'has-text-', placeholder: '<color>' },
+  backgroundColor: { prefix: 'has-background-', placeholder: '<color>' },
+  textAlign: { prefix: 'has-text-', placeholder: '<alignment>' },
+  textTransform: { prefix: 'is-', placeholder: '<transform>' },
+  textWeight: { prefix: 'has-text-weight-', placeholder: '<weight>' },
+  textSize: { prefix: 'is-size-', placeholder: '<size>' },
+  pull: { prefix: 'is-pulled-', placeholder: '<side>' },
+  italic: 'is-italic',
+  clearfix: 'is-clearfix',
+  clipped: 'is-clipped',
+  overlay: 'is-overlay',
+  hidden: 'is-hidden',
+  invisible: 'is-invisible',
+  srOnly: 'is-sr-only',
+  // Bulma v1 removed `is-marginless` and `is-paddingless`; these do their job.
+  marginless: 'm-0',
+  paddingless: 'p-0',
+  radiusless: 'is-radiusless',
+  shadowless: 'is-shadowless',
+  unselectable: 'is-unselectable',
+  relative: 'is-relative',
+};
 
 /** rbx badge helper props → bestax `<Badge>` props. */
 export const BADGE_PROPS: Record<string, string | null> = {

@@ -9,6 +9,7 @@ import { ConfigProvider } from '../../helpers/Config';
 import { LocaleProvider } from '../../helpers/LocaleProvider';
 import { __resetAudioTickForTest } from '../_pickerInternals/audioTick';
 import { makeDate } from '../_pickerInternals/dateUtils';
+import { dayPeriods } from './dayPeriods';
 
 beforeAll(() => {
   if (!window.matchMedia) {
@@ -2308,13 +2309,27 @@ describe('TimeInput wheels in a locale', () => {
     };
   };
 
-  it.each([
-    ['en-US', 'AM', 'PM'],
-    ['ar-EG', 'ص', 'م'],
-    ['ja-JP', '午前', '午後'],
-    ['zh-CN', '上午', '下午'],
-    ['fa-IR', 'ق.ظ.', 'ب.ظ.'],
-  ])('writes AM and PM as %s does', (locale, am, pm) => {
+  /** Locales whose words for AM and PM are their own. */
+  const OWN_WORDS = ['ar-EG', 'ja-JP', 'zh-CN', 'fa-IR'];
+
+  it.each(OWN_WORDS)(
+    'has words of its own for AM and PM in %s, on this runtime',
+    locale => {
+      // So each row below fails a wheel that falls back to AM and PM.
+      const [am, pm] = dayPeriods(locale);
+      expect(am).not.toMatch(/^(?:AM|PM)?$/);
+      expect(pm).not.toMatch(/^(?:AM|PM)?$/);
+      expect(am).not.toBe(pm);
+    }
+  );
+
+  it.each<[string, [string, string]]>([
+    ['en-US', ['AM', 'PM']],
+    ...OWN_WORDS.map((locale): [string, [string, string]] => [
+      locale,
+      dayPeriods(locale),
+    ]),
+  ])('writes AM and PM as %s does', (locale, [am, pm]) => {
     const { getByRole } = render(
       <TimeInput
         inline
@@ -2329,6 +2344,48 @@ describe('TimeInput wheels in a locale', () => {
     expect(items).toEqual(expect.arrayContaining([am, pm]));
   });
 
+  it('writes the words the runtime spells, whichever spelling that is', () => {
+    // This stands in for a runtime whose locale data writes Persian's long
+    // words, where another writes ق.ظ. and ب.ظ. The first holds a zero-width
+    // non-joiner, as Persian writes it.
+    const LONG = ['قبل\u200cازظهر', 'بعدازظهر'];
+    const DateTimeFormat = Intl.DateTimeFormat;
+    const dates = vi.spyOn(Intl, 'DateTimeFormat').mockImplementation(function (
+      locales?: Intl.LocalesArgument,
+      options?: Intl.DateTimeFormatOptions
+    ) {
+      const format = new DateTimeFormat(locales, options);
+      const parts = format.formatToParts.bind(format);
+      format.formatToParts = (date?: Date | number) =>
+        parts(date).map(part =>
+          part.type === 'dayPeriod'
+            ? {
+                ...part,
+                value:
+                  LONG[new Date(date ?? Date.now()).getHours() < 12 ? 0 : 1],
+              }
+            : part
+        );
+      return format;
+    } as typeof Intl.DateTimeFormat);
+    try {
+      const { getByRole } = render(
+        <TimeInput
+          inline
+          aria-label="Time"
+          locale="fa-IR"
+          hourFormat="12"
+          defaultValue={at(13, 5)}
+        />
+      );
+      const { value, items } = ampm(getByRole);
+      expect(value).toBe(LONG[1]);
+      expect(items).toEqual(expect.arrayContaining(LONG));
+    } finally {
+      dates.mockRestore();
+    }
+  });
+
   it('writes each AM/PM word once in the page’s text', () => {
     // The copies that size the wheel draw their words from an attribute, so
     // a query for the word finds the item alone.
@@ -2341,8 +2398,9 @@ describe('TimeInput wheels in a locale', () => {
         defaultValue={at(13, 5)}
       />
     );
-    expect(getAllByText('午後')).toHaveLength(1);
-    expect(getAllByText('午前')).toHaveLength(1);
+    const [am, pm] = dayPeriods('ja-JP');
+    expect(getAllByText(pm)).toHaveLength(1);
+    expect(getAllByText(am)).toHaveLength(1);
   });
 
   it('lets a word written right to left take its own direction', () => {
@@ -2389,7 +2447,7 @@ describe('TimeInput wheels in a locale', () => {
         />
       </LocaleProvider>
     );
-    expect(ampm(getByRole).value).toBe('م');
+    expect(ampm(getByRole).value).toBe(dayPeriods('ar-EG')[1]);
   });
 
   it('keeps AM and PM with no locale, whatever the runtime writes', () => {

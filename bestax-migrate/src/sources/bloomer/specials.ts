@@ -13,11 +13,12 @@
 
 import type { ASTPath } from 'jscodeshift';
 import {
-  helperClassHint,
+  HELPER_CLASSES,
   RENDER_TODO,
   RESPONSIVE_PROPS,
   UNIVERSAL_PROPS,
 } from './mapping.js';
+import { helperClassHint } from '../_shared/helper-classes.js';
 import {
   addAttr,
   attrSource,
@@ -1159,15 +1160,16 @@ const SPECIALS: Record<string, SpecialHandler> = {
     const classes: string[] = [];
     for (const attr of attributesOf(element)) {
       const literal = literalValueOf(attr);
-      if (literal.kind !== 'string' && literal.kind !== 'boolean') continue;
-      const cls = helperClassHint(attr.name.name, literal.value);
-      if (!cls) continue;
-      // A helper set to false did nothing in bloomer, and a bare boolean on
-      // one that takes a value hints a placeholder rather than a class.
-      if (literal.value !== false && cls.includes('<')) continue;
+      const name: string = attr.name.name;
+      if (literal.kind === 'expression') continue;
+      if (!Object.hasOwn(HELPER_CLASSES, name)) continue;
+      // A falsy helper did nothing in bloomer, and a bare boolean on one that
+      // takes a value hints a placeholder rather than a class.
+      const cls = helperClassHint(HELPER_CLASSES, name, literal.value);
+      if (cls?.includes('<')) continue;
       removeAttr(element, attr);
       ctx.dirty = true;
-      if (literal.value !== false) classes.push(cls);
+      if (cls) classes.push(cls);
     }
     // A dynamic `className` stays as written. `replaceWithPlain` would drop
     // it, since it can merge only a literal one with a class of its own.

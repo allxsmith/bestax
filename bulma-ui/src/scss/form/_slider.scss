@@ -203,6 +203,20 @@ $slider-vertical-height: 200px !default;
   }
 }
 
+// A single slider's input paints its track and its thumb, so the rule above
+// dims them together. A range slider paints its track on `.slider-track`,
+// and its inputs show only their thumbs, so that rule dimmed the thumbs alone,
+// and the fill showed through them (#2355). The slider is dimmed as one piece
+// instead, so its track and thumbs dim together, and its inputs aren't dimmed
+// again. Its ticks and value bubbles sit inside it, so they dim with it.
+.#{iv.$class-prefix}slider.#{iv.$class-prefix}is-range.#{iv.$class-prefix}is-disabled {
+  opacity: cv.getVar("slider-disabled-opacity");
+
+  .#{iv.$class-prefix}slider-input {
+    opacity: 1;
+  }
+}
+
 // Output tooltip
 .#{iv.$class-prefix}slider-output {
   position: absolute;
@@ -908,9 +922,13 @@ $-input: ".#{iv.$class-prefix}slider-input.#{iv.$class-prefix}slider-input";
     }
   }
 
-  // A disabled slider is drawn in GrayText, so its usual opacity would only
-  // halve that, and in range mode only on the thumbs. It draws at full
-  // strength here, the track and thumbs alike.
+  // A disabled slider is drawn in GrayText, so its usual opacity, on the
+  // input, or on the whole of a range slider, would only halve that. It draws
+  // at full strength here, the track and thumbs alike.
+  .#{iv.$class-prefix}slider.#{iv.$class-prefix}is-range.#{iv.$class-prefix}is-disabled {
+    opacity: 1;
+  }
+
   .#{iv.$class-prefix}slider.#{iv.$class-prefix}is-disabled .#{iv.$class-prefix}slider-input {
     opacity: 1;
 

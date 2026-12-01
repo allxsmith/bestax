@@ -732,14 +732,19 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
     // Vertical tooltip offset: position to the right or left of the thumb
     const verticalTooltipOffset = `calc(50% + ${effectiveThumbExpr} / 2 + 0.5rem)`;
 
-    // Get effective thumb size in px for nudge computation
-    const getThumbSizePx = (): number => {
+    // The thumb's effective size in px for nudge computation, and the outset
+    // Firefox draws it by. The outset is set on the slider and inherited, so
+    // one read of the thumb's computed style has both, where reading the
+    // slider's too cost a second read on every render.
+    const measureThumb = (): { size: number; outset: number } => {
       const el = inputRef.current;
-      if (!el) return 0;
+      if (!el) return { size: 0, outset: 0 };
       const style = getComputedStyle(el);
+      const outset =
+        parseFloat(style.getPropertyValue('--slider-thumb-outset')) || 0;
       const raw = style.getPropertyValue(`--bulma-${thumbVarName}`).trim();
       const value = parseFloat(raw);
-      if (isNaN(value)) return 0;
+      if (isNaN(value)) return { size: 0, outset };
       let px: number;
       if (raw.includes('rem')) {
         const rootFs =
@@ -748,17 +753,14 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
       } else {
         px = value;
       }
-      return isCircle ? px * 1.2 : px;
+      return { size: isCircle ? px * 1.2 : px, outset };
     };
 
     // The thumb's box in px, which a horizontal bubble's position is measured
     // by, as `travelThumbExpr` is.
-    const getThumbTravelPx = (wrapper: HTMLElement): number => {
-      const outset =
-        parseFloat(
-          getComputedStyle(wrapper).getPropertyValue('--slider-thumb-outset')
-        ) || 0;
-      const px = getThumbSizePx() + outset;
+    const getThumbTravelPx = (): number => {
+      const { size, outset } = measureThumb();
+      const px = size + outset;
       return boxedThumb ? Math.max(24, px) : px;
     };
 
@@ -881,7 +883,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
         const tooltipHeight = el.offsetHeight + 10;
         setFlipped(wrapperTop < tooltipHeight);
         const pct = range ? progressLow : progressSingle;
-        const thumbPx = getThumbTravelPx(wrapper);
+        const thumbPx = getThumbTravelPx();
         setNudgeX(computeNudge(el, wrapper, pct, thumbPx));
       }
     });
@@ -894,7 +896,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
         const wrapperTop = wrapper.getBoundingClientRect().top;
         const tooltipHeight = el.offsetHeight + 10;
         setFlippedHigh(wrapperTop < tooltipHeight);
-        const thumbPx = getThumbTravelPx(wrapper);
+        const thumbPx = getThumbTravelPx();
         setNudgeXHigh(computeNudge(el, wrapper, progressHigh, thumbPx));
       }
     });
@@ -907,7 +909,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
       if (!wrapper || !el) return;
       const wrapperRect = wrapper.getBoundingClientRect();
       const tooltipWidth = el.offsetWidth;
-      const thumbPx = getThumbSizePx();
+      const thumbPx = measureThumb().size;
       const gap = 8; // 0.5rem
       // Tooltip right edge if placed to the right of the thumb
       const tooltipRightEdge =

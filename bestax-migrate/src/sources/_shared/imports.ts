@@ -377,6 +377,30 @@ export function flatReExportTarget(
 }
 
 /**
+ * The export specifier `specifier` with `local` in place of the name it
+ * re-exports, as a new node: recast reprints a specifier whose local was
+ * swapped in place in its original shorthand form, dropping the `as`. It
+ * keeps the public name's own node, which can be a string
+ * (`export { Textarea as 'my-ta' }`), and a `type` on the specifier
+ * (`export { type Group }`), so the module exports the same name, the same
+ * kind of way.
+ */
+export function reExportSpecifier(
+  j: JSCodeshift,
+  specifier: any,
+  local: string
+): any {
+  const rebuilt: any = j.exportSpecifier.from({
+    local: j.identifier(local),
+    exported: j.identifier(local),
+  });
+  // The builder takes an identifier only.
+  rebuilt.exported = specifier.exported;
+  rebuilt.exportKind = specifier.exportKind;
+  return rebuilt;
+}
+
+/**
  * Whether an element of `mapping`'s component converts: the JSX pass renames
  * it to the target, or its `special` handler rewrites it or says what to do.
  */
