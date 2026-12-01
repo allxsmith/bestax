@@ -164,6 +164,17 @@ const BASELINE = join(HERE, 'conformance-baseline.json');
 // lists them.
 const HOME_EXEMPT = new Set(['Avatars', 'Collapses', 'FloatButtons', 'Stats']);
 
+// API categories whose pages no homepage surface lists, by category rather
+// than by name. Form controls are grouped and helpers are reference pages.
+// Charts are a package of their own, and the homepage cards list
+// bestax-bulma's components.
+const HOME_EXEMPT_CATEGORIES = new Set(['charts', 'form', 'helpers']);
+
+/** Whether the titled API page `title` in `cat` needs a homepage card. */
+export function needsHomepageCard(cat, title) {
+  return !HOME_EXEMPT_CATEGORIES.has(cat) && !HOME_EXEMPT.has(title);
+}
+
 // Legacy API pages missing `## Accessibility`. New pages must have it.
 const ACCESSIBILITY_EXEMPT = new Set([
   'columns/column.md',
@@ -297,15 +308,7 @@ async function checkListingsSync() {
 
   for (const [cat, comps] of byCat) {
     for (const { title } of comps) {
-      // Homepage cards: everything except form controls and helpers (neither
-      // is part of the homepage-cards convention — form inputs are grouped,
-      // helpers are reference pages) and HOME_EXEMPT.
-      if (
-        cat !== 'form' &&
-        cat !== 'helpers' &&
-        !HOME_EXEMPT.has(title) &&
-        !homeNames.has(title)
-      ) {
+      if (needsHomepageCard(cat, title) && !homeNames.has(title)) {
         violations.push(
           `${title} (${cat}) is not on any homepage surface. Add it to ` +
             `docs/src/data/componentCategories.js (stock Bulma / gap element) ` +

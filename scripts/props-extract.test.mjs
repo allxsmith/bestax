@@ -18,9 +18,13 @@ import assert from 'node:assert/strict';
 import {
   barrelExports,
   createProgram,
+  exportOwners,
+  exportedModules,
   extractComponent,
   extractHelperProps,
   helperPropsNoteOf,
+  locateExport,
+  overrides,
   readsOwnChildren,
   renderTypeText,
   topLevelInitializers,
@@ -29,6 +33,9 @@ import {
   unnameablePropsError,
   unwrapPropsTypeName,
 } from './lib/props-extract.mjs';
+import { API_PACKAGES, LIBRARY } from './lib/api-packages.mjs';
+
+const CHARTS = API_PACKAGES.find(p => p.dir === 'bestax-charts');
 
 // One Program construction dominates this file's runtime (~3 s), and
 // extractComponent caches it — so extract each fixture once, up front.
@@ -654,7 +661,7 @@ test('a component the barrel re-exports with `export *` from another module reso
   );
   assert.throws(
     () => extractComponent('NotAnExport'),
-    /NotAnExport is not exported from bulma-ui\/src\/index\.ts/
+    /NotAnExport is not exported from bulma-ui\/src\/index\.ts or bestax-charts\/src\/index\.ts/
   );
 });
 
@@ -917,4 +924,102 @@ test('structured mode leaks no markdown into any documented component', () => {
       }
     }
   }
+});
+
+test('a chart resolves from its own package, with its shared bases expanded', () => {
+  const info = extractComponent('BarChart');
+  assert.equal(info.package, '@allxsmith/bestax-charts');
+  assert.match(info.sourceFile, /\/bestax-charts\/src\/charts\/BarChart\.tsx$/);
+  assert.equal(extractComponent('Button').package, '@allxsmith/bestax-bulma');
+  const [table] = info.tables;
+  const rows = new Map(table.rows.map(r => [r.name, r]));
+  // One prop from each interface in bestax-charts/src/types.ts that BarChart
+  // reaches: CartesianChartProps, and the ChartBaseProps and
+  // ChartLegendProps it extends.
+  for (const name of ['data', 'label', 'hasLegend']) {
+    assert.equal(rows.get(name)?.inherited, true, `${name} is not inherited`);
+  }
+  assert.equal(rows.get('type').inherited, false);
+  assert.equal(rows.get('hasTooltip').default, 'true');
+  // The DOM attributes and the library's helper props stay in the catch-all.
+  assert.deepEqual(table.catchAll, {
+    text: 'All standard HTML attributes and Bulma helper props',
+    helpers: true,
+  });
+  assert.equal(table.helpersLink, '../helpers/usebulmaclasses.md');
+  assert.deepEqual(
+    table.extraProps.map(e => [e.name, e.type]),
+    [['ref', '`React.Ref<HTMLElement>`']]
+  );
+});
+
+test('a member an interface redeclares overrides the one its base declares', () => {
+  // BarChartProps narrows the `series` of the CartesianChartProps it
+  // extends. Merged like a union branch's, its cell read
+  // `BarChartSeries[] | CartesianChartSeries[]`.
+  const series = row('BarChart', 'series', { markdown: false });
+  assert.equal(series.type, 'BarChartSeries[]');
+
+  const [own, base, deeper, branch] = ['own', 'base', 'deeper', 'branch'];
+  const reachedFrom = new Map([
+    [base, own],
+    [deeper, base],
+    [branch, own],
+  ]);
+  assert.equal(overrides(own, base, reachedFrom), true);
+  assert.equal(overrides(own, deeper, reachedFrom), true);
+  assert.equal(overrides(base, deeper, reachedFrom), true);
+  // The other way round, and between two branches, is no override.
+  assert.equal(overrides(base, own, reachedFrom), false);
+  assert.equal(overrides(base, branch, reachedFrom), false);
+});
+
+test("the library's readers still read the library alone by default", () => {
+  assert.equal(exportedModules().has('BarChart'), false);
+  assert.equal(barrelExports().has('BarChart'), false);
+  assert.ok(exportedModules(CHARTS).has('BarChart'));
+  assert.ok(barrelExports(CHARTS).has('BarChart'));
+  // Types are not values, in the charts' barrel too.
+  assert.equal(barrelExports(CHARTS).has('ChartBaseProps'), false);
+  assert.deepEqual(locateExport('BarChart'), {
+    pkg: CHARTS,
+    cat: 'charts',
+    mod: 'BarChart',
+  });
+  assert.equal(locateExport('Config').pkg, LIBRARY);
+  assert.equal(locateExport('NotAnExport'), null);
+});
+
+test('a name two barrels export stops the build', () => {
+  const owners = exportOwners();
+  assert.equal(owners.get('BarChart'), CHARTS);
+  assert.equal(owners.get('Button'), LIBRARY);
+  assert.throws(
+    () => exportOwners(pkg => ['Shared', pkg.dir]),
+    /Shared is exported by both bulma-ui\/src\/index\.ts and bestax-charts\/src\/index\.ts/
+  );
+  // A package naming the same thing twice, as a module key and an export, is
+  // one owner.
+  assert.doesNotThrow(() => exportOwners(pkg => [pkg.dir, pkg.dir]));
+});
+
+test("the charts read the library's source, so no build is needed", () => {
+  // CI checks the generated pages before it builds, so an import that
+  // resolved to bulma-ui/dist would find nothing there.
+  const { ts, program } = createProgram();
+  const types = program
+    .getSourceFiles()
+    .find(f => f.fileName.endsWith('/bestax-charts/src/types.ts'));
+  assert.ok(types, 'bestax-charts/src/types.ts is not in the program');
+  const resolved = ts.resolveModuleName(
+    '@allxsmith/bestax-bulma',
+    types.fileName,
+    program.getCompilerOptions(),
+    ts.sys
+  ).resolvedModule?.resolvedFileName;
+  assert.match(resolved ?? '', /\/bulma-ui\/src\/index\.ts$/);
+  assert.equal(
+    program.getSourceFiles().some(f => f.fileName.includes('/bulma-ui/dist/')),
+    false
+  );
 });

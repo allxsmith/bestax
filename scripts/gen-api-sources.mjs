@@ -7,7 +7,8 @@
  *   SCSS_SOURCES       component -> the SCSS partial(s) registering its CSS
  *                      variables, discovered by matching the component's root
  *                      class (from `usePrefixedClassNames`) against every
- *                      partial in bulma's sass tree and bulma-ui/src/scss.
+ *                      partial in bulma's sass tree and bulma-ui/src/scss,
+ *                      for every package in API_PACKAGES.
  *   IMPORT_COMPANIONS  pages whose `## Import` deliberately imports more than
  *                      the page's own component, read from the page itself.
  *
@@ -33,10 +34,12 @@ import { createRequire } from 'node:module';
 
 import { componentVars } from './lib/scss-vars.mjs';
 import {
+  exportOwners,
   extractComponent,
   exportedModules,
   varRootCandidates,
 } from './lib/props-extract.mjs';
+import { API_PACKAGES } from './lib/api-packages.mjs';
 import { GENERATED_EXEMPT } from './lib/api-sources.mjs';
 import { frontmatterTitle } from './lib/api-page.mjs';
 import { mdFiles } from './lib/api-catalog.mjs';
@@ -121,6 +124,26 @@ export function resolveScssHits(candidates, partials) {
   return [...hits.values()].sort((a, b) => byCodePoint(a.path, b.path));
 }
 
+/**
+ * The names SCSS_SOURCES is keyed by: each capitalised name a package's
+ * barrel keys (`exportedModules`), from every package in API_PACKAGES,
+ * sorted. Hooks and utilities are not components.
+ *
+ * A package with no stylesheet of its own, such as the charts, needs nothing
+ * more: its components render no root class a partial registers variables
+ * on, so each comes out `[]`.
+ *
+ * `exportOwners` runs first, so a name two barrels export stops the run here.
+ * Left to `extractComponent` in the loop below, its error would be caught
+ * and the name skipped as a type-only export.
+ */
+export function sourceNames() {
+  exportOwners();
+  return API_PACKAGES.flatMap(pkg => [...exportedModules(pkg).keys()])
+    .filter(name => /^[A-Z]/.test(name))
+    .sort(byCodePoint);
+}
+
 function fmt(v) {
   return JSON.stringify(v);
 }
@@ -132,13 +155,11 @@ function key(name) {
 
 async function main() {
   const partials = await candidatePartials();
-  const mods = exportedModules();
 
   // ----- SCSS_SOURCES -------------------------------------------------------
   const scss = [];
   const unresolved = [];
-  for (const name of [...mods.keys()].sort(byCodePoint)) {
-    if (!/^[A-Z]/.test(name)) continue; // hooks/utils are not components
+  for (const name of sourceNames()) {
     let info;
     try {
       info = extractComponent(name);

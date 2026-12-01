@@ -5,7 +5,7 @@
  * Four regions per page, delimited by `<!-- bestax:generated <id> -->` markers:
  *
  *   overview  the one-line summary, from the component's TSDoc
- *   import    the import statement, from the public barrel
+ *   import    the import statement, from the package whose barrel exports it
  *   props     the prop table(s), from the `<X>Props` interfaces
  *   cssvars   the CSS/Sass variable table, parsed from the SCSS
  *
@@ -53,7 +53,6 @@ const require = createRequire(import.meta.url);
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '..');
 const API_DIR = join(REPO, 'docs', 'docs', 'api');
-const PACKAGE = '@allxsmith/bestax-bulma';
 
 /**
  * Component name -> the API page that documents it, e.g. `Column` ->
@@ -107,10 +106,14 @@ function renderOverview(info) {
   return `\n${firstSentence(text)}\n`;
 }
 
-function renderImport(info) {
+/**
+ * The import line, from the package `extractComponent` found the component
+ * in. Exported for its tests.
+ */
+export function renderImport(info) {
   const names = IMPORT_COMPANIONS[info.name] ?? [info.name];
   const list = names.join(', ');
-  const single = `import { ${list} } from '${PACKAGE}';`;
+  const single = `import { ${list} } from '${info.package}';`;
   // Let prettier decide the final wrapping; emit the one-line form.
   return ['', '```tsx', single, '```', ''].join('\n');
 }

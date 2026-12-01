@@ -14,18 +14,22 @@ import { fileURLToPath } from 'node:url';
 
 import { firstSentence } from './lib/api-page.mjs';
 import {
+  CATALOG_EXCLUDED_CATEGORIES,
   CATEGORY_ORDER,
   MAX_PURPOSE,
+  catalogCategories,
   clipAtClause,
   clipAtWord,
   firstProseLine,
   mdFiles,
   missingApiPages,
   missingApiPagesMessage,
+  missingPackagePages,
   orderCategories,
   parseExportedComponents,
   readApiPages,
 } from './lib/api-catalog.mjs';
+import { API_PACKAGES } from './lib/api-packages.mjs';
 
 const repo = rel => fileURLToPath(new URL(`../${rel}`, import.meta.url));
 
@@ -150,18 +154,60 @@ test('mdFiles walks every depth, sorts by code point, and takes a pattern', asyn
   ]);
 });
 
-test('every exported component of the real library has a page', async () => {
+test('every exported component of every real package has a page', async () => {
   const categories = await readApiPages(repo('docs/docs/api'));
   assert.deepEqual(
     categories.slice(0, CATEGORY_ORDER.length).map(c => c.dir),
     CATEGORY_ORDER.map(([dir]) => dir)
   );
+  assert.deepEqual(await missingPackagePages(categories), []);
+  // Each package's barrel is read, the charts' included.
+  for (const { dir } of API_PACKAGES) {
+    const barrel = await readFile(repo(`${dir}/src/index.ts`), 'utf8');
+    assert.ok(parseExportedComponents(barrel).length, `${dir} exports nothing`);
+  }
+});
+
+test('the guard reads every package barrel against the same pages', async t => {
+  const dir = fixture(t, {
+    'components/card.md': page('Card'),
+    'charts/barchart.md': page('BarChart'),
+  });
+  const barrels = {
+    'bulma-ui': "export * from './components/Card';",
+    'bestax-charts': [
+      "export * from './charts/BarChart';",
+      "export * from './charts/LineChart';",
+    ].join('\n'),
+  };
+  const read = async pkg => barrels[pkg.dir];
+  const categories = await readApiPages(dir);
+  assert.deepEqual(await missingPackagePages(categories, read), [
+    'charts/LineChart',
+  ]);
+  // Given only the categories a catalog lists, every chart reads as missing,
+  // which is why the guard takes them all.
   assert.deepEqual(
-    missingApiPages(
-      await readFile(repo('bulma-ui/src/index.ts'), 'utf8'),
-      categories
-    ),
-    []
+    await missingPackagePages(catalogCategories(categories), read),
+    ['charts/BarChart', 'charts/LineChart']
+  );
+});
+
+test('the catalogs leave out the charts, and only them', async t => {
+  assert.deepEqual([...CATALOG_EXCLUDED_CATEGORIES], ['charts']);
+  const dir = fixture(t, {
+    'components/card.md': page('Card'),
+    'charts/barchart.md': page('BarChart'),
+  });
+  const categories = await readApiPages(dir);
+  // The charts sit right after the components, as in the API sidebar.
+  assert.deepEqual(
+    categories.map(c => c.dir),
+    ['components', 'charts']
+  );
+  assert.deepEqual(
+    catalogCategories(categories).map(c => c.dir),
+    ['components']
   );
 });
 

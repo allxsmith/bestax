@@ -86,6 +86,10 @@ test('the real catalog covers every export and is a prettier fixpoint', async ()
   const { text, total, missing } = await build();
   assert.deepEqual(missing, []);
   assert.ok(total >= 80, `only ${total} components`);
+  // The charts have pages, and the catalog, whose every import is
+  // bestax-bulma's, leaves them out (CATALOG_EXCLUDED_CATEGORIES).
+  assert.ok(!text.includes('BarChart'), 'the catalog lists a chart');
+  assert.ok(!/^## Charts$/m.test(text), 'the catalog has a Charts section');
   assert.equal(
     (text.match(/^- \[/gm) || []).length,
     total,

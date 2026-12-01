@@ -12,11 +12,13 @@
  * llms.txt is a gitignored build artifact that requires a full docs build,
  * whereas this must run from source with no build and commit a tracked file.)
  *
- * Completeness guard: after writing, cross-check `bulma-ui/src/index.ts` and FAIL
- * if any exported component lacks an API page — so a new component can't be
- * silently missing from the catalog (which would let an agent reinvent it).
- * The page walk and the guard live in scripts/lib/api-catalog.mjs, shared with
- * gen-mcp-index.mjs, so the two catalogs agree on what counts as documented.
+ * Completeness guard: after writing, cross-check every package's barrel
+ * (`API_PACKAGES`) and FAIL if any exported component lacks an API page — so a
+ * new component can't be silently missing from the catalog (which would let an
+ * agent reinvent it). The page walk and the guard live in
+ * scripts/lib/api-catalog.mjs, shared with gen-mcp-index.mjs, so the two
+ * catalogs agree on what counts as documented, and on the categories they
+ * leave out (`CATALOG_EXCLUDED_CATEGORIES`).
  *
  * Output (committed, names + one-line purpose only — full props stay in the API
  * pages, loaded on demand):
@@ -30,7 +32,7 @@
  * formats its output with prettier before writing, so the committed bytes are
  * what `format:check` wants.
  */
-import { readFile, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { join, relative, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
@@ -38,10 +40,11 @@ import { createRequire } from 'node:module';
 import { docsRoute } from './lib/docs-url.mjs';
 import { firstSentence } from './lib/api-page.mjs';
 import {
+  catalogCategories,
   clipAtClause,
   firstProseLine,
-  missingApiPages,
   missingApiPagesMessage,
+  missingPackagePages,
   readApiPages,
 } from './lib/api-catalog.mjs';
 import { byCodePoint } from './lib/skills.mjs';
@@ -50,7 +53,6 @@ const require = createRequire(import.meta.url);
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '..');
 const API_DIR = join(REPO, 'docs', 'docs', 'api');
-const INDEX_TS = join(REPO, 'bulma-ui', 'src', 'index.ts');
 const OUT = join(
   REPO,
   'skills',
@@ -150,17 +152,18 @@ ${sections.join('\n\n')}
  * The catalog as it is committed, formatted through prettier, with the
  * exported components that have no API page. Category dirs come in display
  * order, each with its titled pages, and the guard reads the same list, so a
- * page it counts as documented is a page the catalog lists.
+ * page it counts as documented is a page the catalog lists, in every
+ * category the catalog does not leave out.
  */
 export async function build() {
   const categories = await readApiPages(API_DIR);
-  const { markdown, total } = renderCatalog(categories);
+  const { markdown, total } = renderCatalog(catalogCategories(categories));
   const prettier = require('prettier');
   const text = await prettier.format(markdown, {
     ...(await prettier.resolveConfig(OUT)),
     filepath: OUT,
   });
-  const missing = missingApiPages(await readFile(INDEX_TS, 'utf8'), categories);
+  const missing = await missingPackagePages(categories);
   return { text, total, missing };
 }
 
