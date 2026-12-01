@@ -21,7 +21,9 @@ import type { ChartBaseProps, ChartLegendProps } from '../types';
 export interface ChartSlice {
   /**
    * What the legend, the tooltip and the data table call it, and the name
-   * `hiddenSeries` holds. Each slice's name is its own.
+   * `hiddenSeries` holds. Give each slice a name no other has: the chart
+   * tells its slices apart by name, so two of one name share a legend entry
+   * and a tooltip.
    */
   name: string;
   /** Its value. */

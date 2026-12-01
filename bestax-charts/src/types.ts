@@ -105,7 +105,10 @@ export interface ChartLegendProps {
 
 /** One measure a chart draws: a key of every row of its `data`. */
 export interface ChartSeries {
-  /** The key of `data` that holds this series' values. */
+  /**
+   * The key of `data` that holds this series' values, and the name
+   * `hiddenSeries` holds. No two series share one.
+   */
   name: string;
   /** What the legend, the tooltip and the data table call it. Defaults to `name`. */
   label?: string | undefined;
