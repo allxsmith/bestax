@@ -159,6 +159,15 @@ describe('isDetached', () => {
     expect(isDetached(kept)).toBe(false);
   });
 
+  it('reads a removed path as detached, the last in its list too', () => {
+    const root = j('[kept, last];');
+    const [kept, last] = root.find(j.Identifier).paths();
+    last.prune();
+    expect(isDetached(last)).toBe(true);
+    expect(isDetached(kept)).toBe(false);
+    expect(root.toSource()).toBe('[kept];');
+  });
+
   it('reads a node swapped out in place as detached, and repairs nothing', () => {
     const root = j('a.b;');
     const [, property] = root.find(j.Identifier).paths();
