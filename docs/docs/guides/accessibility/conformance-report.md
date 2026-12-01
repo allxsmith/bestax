@@ -18,7 +18,7 @@ International Edition
 **Name of Product/Version:** `@allxsmith/bestax-bulma` 5.x, the release on npm at the report
 date, and the bestax.io site
 
-**Report Date:** November 2026
+**Report Date:** December 2026
 
 **Product Description:** Bestax is a React component library for the Bulma CSS framework,
 published to npm as `@allxsmith/bestax-bulma`, and bestax.io is its documentation site, with
