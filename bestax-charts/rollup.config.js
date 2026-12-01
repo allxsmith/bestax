@@ -16,8 +16,11 @@ const banner =
 const external = id =>
   /^(react|react-dom|recharts|@allxsmith\/bestax-bulma)(\/|$)/.test(id);
 
-export default commandLineArgs => {
-  const isVisualizerEnabled = commandLineArgs.configPlugin === 'visualizer';
+export default () => {
+  // `--environment BUNDLE_STATS`, not bulma-ui's `--configPlugin` flag: a
+  // config plugin makes rollup bundle this file into this directory first,
+  // where the bulma-ui helpers above can't find bulma-ui's own plugins.
+  const isVisualizerEnabled = process.env.BUNDLE_STATS === 'true';
   return [
     {
       input: 'src/index.ts',

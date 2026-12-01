@@ -17,7 +17,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "bundle:stats": "rollup -c --configPlugin visualizer",
+    "bundle:stats": "rollup -c --environment BUNDLE_STATS",
     "lint": "eslint src vitest.config.ts rollup.config.js",
     "typecheck": "tsc --noEmit",
     "typecheck:tests": "tsc -p tsconfig.test.json --noEmit",
