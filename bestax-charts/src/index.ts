@@ -6,6 +6,7 @@ export * from './charts/AreaChart';
 export * from './charts/BarChart';
 export * from './charts/ComposedChart';
 export * from './charts/LineChart';
+export * from './charts/PieChart';
 export * from './charts/RadarChart';
 export * from './charts/ScatterChart';
 

@@ -70,4 +70,40 @@ export const chartTokens = {
   reference: 'var(--bulma-chart-reference-color, var(--bulma-text))',
   /** The edges between slices, cells and nodes. */
   stroke: 'var(--bulma-chart-stroke-color, var(--bulma-scheme-main))',
+  /**
+   * The unfilled track behind a radial bar, the color Bulma gives a progress
+   * bar's track, as `RingProgress` draws its own.
+   */
+  track: 'var(--bulma-chart-track-color, var(--bulma-border-weak))',
+  /** Text written large in the drawing, such as a donut's center label. */
+  label: 'var(--bulma-chart-label-color, var(--bulma-text-strong))',
 } as const;
+
+/**
+ * The Bulma colors that have an `-invert` variable: Bulma's six palette
+ * colors, their shades but `invert` and `on-scheme`, and white, black, light
+ * and dark. The greys have none.
+ */
+const invertibleColorNames = new Set<string>([
+  ...paletteColors,
+  'white',
+  'black',
+  'light',
+  'dark',
+  ...paletteColors.flatMap(color =>
+    validColorShades
+      .filter(shade => shade !== 'invert' && shade !== 'on-scheme')
+      .map(shade => `${color}-${shade}`)
+  ),
+]);
+
+/**
+ * The color of text written on a mark drawn in `color`: the Bulma color's
+ * `-invert` variable, which Bulma keeps readable on it under `Theme` and in
+ * dark mode, or the chart's text color for a color Bulma has no invert for,
+ * such as a grey or a CSS color.
+ */
+export const textColorOn = (color: ChartColor): string =>
+  invertibleColorNames.has(color)
+    ? `var(--bulma-${color}-invert)`
+    : chartTokens.text;
