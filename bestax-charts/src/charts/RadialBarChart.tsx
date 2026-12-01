@@ -50,7 +50,9 @@ export interface RadialBarChartProps extends SliceChartProps {
   /** Draws each bar's track, the full ring a bar of value `max` fills. */
   hasBackground?: boolean;
   /**
-   * The value a full ring stands for. A larger value still draws a full ring.
+   * The value a full ring stands for. A larger value still draws a full ring,
+   * and one below zero an empty one. A `max` that isn't more than 0 is
+   * ignored.
    * @defaultValue the largest value in `data`, hidden bars included, so
    * hiding one leaves the others as they are
    */
@@ -127,9 +129,10 @@ export const RadialBarChart = forwardRef<HTMLElement, RadialBarChartProps>(
     ref
   ) => {
     const amounts = data.map(slice => Number(slice.value) || 0);
-    // A scale of nothing would draw nothing at all, so a chart of zeros
-    // measures its empty bars against 1.
-    const full = max ?? (Math.max(0, ...amounts) || 1);
+    // A scale of nothing would draw nothing at all, so a max that isn't more
+    // than 0, or a chart of zeros, measures its bars against 1.
+    const full =
+      max !== undefined && max > 0 ? max : Math.max(0, ...amounts) || 1;
     const { format, shown, entries, table, legend, tooltip } = useSlices({
       data,
       labels,
@@ -147,11 +150,11 @@ export const RadialBarChart = forwardRef<HTMLElement, RadialBarChartProps>(
       shareLabel: 'Of maximum',
     });
     // Recharts stretches a polar axis to fit every value, so a value past
-    // `max` is drawn at `max`: a full ring. The tooltip, the labels and the
-    // table read the value itself.
+    // `max` is drawn at `max`, a full ring, and one below zero at zero. The
+    // tooltip, the labels and the table read the value itself.
     const bars = entries.map(entry => ({
       ...entry,
-      value: Math.min(Number(entry.value) || 0, full),
+      value: Math.min(Math.max(Number(entry.value) || 0, 0), full),
     }));
 
     return (

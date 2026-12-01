@@ -498,4 +498,22 @@ describe('RadialBarChart', () => {
       expect(container.querySelector('.chart')).toBeNull();
     });
   });
+  describe('max that measures nothing', () => {
+    it('ignores a max that is not more than 0, and draws below zero as empty', () => {
+      for (const max of [0, -5]) {
+        const { unmount } = renderChart({
+          max,
+          data: [
+            { name: 'Move', value: 300 },
+            { name: 'Debt', value: -50 },
+          ],
+        });
+        // The largest value stands for the full ring instead.
+        const rows = screen.getAllByRole('row');
+        expect(rows[1]).toHaveTextContent('Move300100%');
+        expect(rows[2]).toHaveTextContent('Debt-50');
+        unmount();
+      }
+    });
+  });
 });
