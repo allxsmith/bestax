@@ -23,6 +23,7 @@ import {
   stripModuleLines,
 } from '../src/theme/CodeBlock/sandbox/moduleLines.mjs';
 import {
+  CHART_PEERS,
   ICON_LIBRARIES,
   SANDBOX_TYPESCRIPT,
   TEMPLATE_FILES,
@@ -30,6 +31,7 @@ import {
   iconLibrariesIn,
   librarySheetsIn,
   publishedSheet,
+  releaseRange,
   sandboxVersions,
   stackblitzProject,
 } from '../src/theme/CodeBlock/sandbox/projects.mjs';
@@ -46,6 +48,10 @@ const docsPackage = createRequire(import.meta.url)('../package.json');
 const libraryPackage = JSON.parse(
   readFileSync(join(DOCS, '..', 'bulma-ui', 'package.json'), 'utf8')
 );
+const chartsPackage = JSON.parse(
+  readFileSync(join(DOCS, '..', 'bestax-charts', 'package.json'), 'utf8')
+);
+const CHARTS = '@allxsmith/bestax-charts';
 
 const OPTIONS = {
   libraryExports: [
@@ -66,6 +72,7 @@ const OPTIONS = {
     'toast',
     'useConfig',
   ],
+  chartExports: ['BarChart', 'LineChart'],
   reactNames: ['useState', 'useEffect'],
   docsOnlyNames: ['ProfileCard'],
 };
@@ -341,6 +348,47 @@ describe('toExampleModule', () => {
     const result = convert('<Box>\n  <Button>Go</Butto\n</Box>');
     assert.deepEqual(result.libraryImports, ['Box', 'Button']);
   });
+
+  it('imports each chart from the charts package, beside the library', () => {
+    const result = convert(
+      [
+        "import { BarChart } from '@allxsmith/bestax-charts';",
+        '',
+        '<Box>',
+        '  <BarChart label="Sales" data={[]} dataKey="month" series={[]} />',
+        '</Box>',
+      ].join('\n')
+    );
+    assert.deepEqual(result.libraryImports, ['Box']);
+    assert.deepEqual(result.chartImports, ['BarChart']);
+    assert.equal(result.usesCharts, true);
+    assert.deepEqual(importsOf(result.source), [
+      "import { Box } from '@allxsmith/bestax-bulma';",
+      `import { BarChart } from '${CHARTS}';`,
+    ]);
+  });
+
+  it('says a module uses the charts package when it imports only a type from it', () => {
+    const result = convert(
+      [
+        `import type { ChartRow } from "${CHARTS}";`,
+        '',
+        'function A() {',
+        "  const rows: ChartRow[] = [{ month: 'Jan' }];",
+        '  return <Box>{rows.length}</Box>;',
+        '}',
+      ].join('\n')
+    );
+    assert.deepEqual(result.chartImports, []);
+    assert.equal(result.usesCharts, true);
+  });
+
+  it('leaves the charts package out of an example that draws no chart', () => {
+    const result = convert('<Box>BarChart, in words</Box>');
+    assert.deepEqual(result.chartImports, []);
+    assert.equal(result.usesCharts, false);
+    assert.ok(!result.source.includes(CHARTS));
+  });
 });
 
 describe('librarySheetsIn', () => {
@@ -448,6 +496,9 @@ const INPUT = {
   template: TEMPLATE,
   versions: {
     '@allxsmith/bestax-bulma': '^5.16.8',
+    [CHARTS]: '^1.2.0',
+    recharts: docsPackage.dependencies.recharts,
+    'react-is': docsPackage.dependencies['react-is'],
     '@fortawesome/fontawesome-free':
       docsPackage.dependencies['@fortawesome/fontawesome-free'],
     '@mdi/font': docsPackage.dependencies['@mdi/font'],
@@ -486,6 +537,19 @@ describe('stackblitzProject', () => {
       ),
       []
     );
+  });
+
+  it('installs the charts package and its peers only for an example that uses it', () => {
+    const charted = JSON.parse(
+      stackblitzProject({ ...INPUT, charts: true }).files['package.json']
+    );
+    assert.equal(charted.dependencies[CHARTS], '^1.2.0');
+    for (const peer of CHART_PEERS) {
+      assert.equal(charted.dependencies[peer], INPUT.versions[peer]);
+    }
+    for (const name of [CHARTS, ...CHART_PEERS]) {
+      assert.equal(pkg.dependencies[name], undefined, name);
+    }
   });
 
   it('installs TypeScript 6, which WebContainers can run', () => {
@@ -690,6 +754,18 @@ describe('codesandboxFiles', () => {
     assert.equal(files['src/App.tsx'].content, INPUT.app);
   });
 
+  it('installs the charts package and its peers only for an example that uses it', () => {
+    const charted = codesandboxFiles({ ...INPUT, charts: true })['package.json']
+      .content;
+    assert.equal(charted.dependencies[CHARTS], '^1.2.0');
+    for (const peer of CHART_PEERS) {
+      assert.equal(charted.dependencies[peer], INPUT.versions[peer]);
+    }
+    for (const name of [CHARTS, ...CHART_PEERS]) {
+      assert.equal(pkg.dependencies[name], undefined, name);
+    }
+  });
+
   it('reads a CRLF checkout of the template the same way', () => {
     // The template comes off disk, so a Windows checkout hands these reads
     // CRLF lines that the LF fixture never exercises.
@@ -801,23 +877,77 @@ describe('codesandboxFiles', () => {
  * links name on the day a reader opens it. A dist-tag such as `latest`, or a
  * URL, would change under the reader with nothing changing here. So both
  * projects are built from the versions open.js passes, through the same
- * `sandboxVersions` call on the same inputs, every icon library included, and
- * held to plain semver.
+ * `sandboxVersions` call on the same inputs, every icon library and the
+ * charts package included, and held to plain semver.
  */
 describe('what a sandbox installs', () => {
   const site = {
     ...INPUT,
     icons: Object.keys(ICON_LIBRARIES),
-    // The docs build reads the release from bulma-ui's package.json.
-    versions: sandboxVersions(libraryPackage.version, docsPackage.dependencies),
+    charts: true,
+    // The docs build reads each release from its package's package.json.
+    versions: sandboxVersions(
+      libraryPackage.version,
+      docsPackage.dependencies,
+      chartsPackage.version
+    ),
   };
   const stackblitz = stackblitzProject(site);
   const codesandbox = codesandboxFiles(site);
 
-  it('names each icon package docs/package.json must declare', () => {
+  it('names each icon package and chart peer docs/package.json must declare', () => {
     assert.throws(
-      () => sandboxVersions(libraryPackage.version, {}),
+      () => sandboxVersions(libraryPackage.version, {}, chartsPackage.version),
       /docs\/package\.json must declare @fortawesome\/fontawesome-free/
+    );
+    const withoutRecharts = { ...docsPackage.dependencies };
+    delete withoutRecharts.recharts;
+    assert.throws(
+      () =>
+        sandboxVersions(
+          libraryPackage.version,
+          withoutRecharts,
+          chartsPackage.version
+        ),
+      /docs\/package\.json must declare recharts/
+    );
+  });
+
+  it('installs a bestax release or a later compatible one, from 1.0.0 before the first', () => {
+    assert.equal(releaseRange('x', '5.83.0'), '^5.83.0');
+    // semantic-release's placeholder until the first release commit.
+    assert.equal(releaseRange('x', '0.0.0-development'), '^1.0.0');
+    assert.throws(
+      () => sandboxVersions(libraryPackage.version, docsPackage.dependencies),
+      /No release of @allxsmith\/bestax-charts was given/
+    );
+  });
+
+  it("installs a Recharts the charts package takes, and a react-is of the template's React", () => {
+    // Both are caret ranges, so one admits the other's versions when it has
+    // the same major and starts no lower.
+    const caret = range => {
+      const match = range.match(/^\^(\d+)\.(\d+)\.(\d+)$/);
+      assert.ok(match, `${range} is not a caret range this test can read`);
+      return match.slice(1).map(Number);
+    };
+    const within = (range, peer) => {
+      const [a, b] = [caret(range), caret(peer)];
+      return a[0] === b[0] && (a[1] - b[1] || a[2] - b[2]) >= 0;
+    };
+    assert.ok(
+      within(
+        docsPackage.dependencies.recharts,
+        chartsPackage.peerDependencies.recharts
+      ),
+      'docs/package.json must declare a recharts range inside the charts ' +
+        "package's peer range, since a chart's sandbox installs it"
+    );
+    const react = JSON.parse(TEMPLATE['package.json']).dependencies.react;
+    assert.equal(
+      caret(docsPackage.dependencies['react-is'])[0],
+      caret(react)[0],
+      "Recharts reads React's elements through react-is, so the two share a major"
     );
   });
 

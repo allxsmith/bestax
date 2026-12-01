@@ -153,7 +153,12 @@ either one is fixed.
   A sub-component's own summary sentence becomes its line in the page's `**Subcomponents:**`
   list, so write it for a reader ("Top bar for navigation or branding"), not for the compiler.
   Type aliases get the same treatment: a union too long to inline in a cell is rendered as its
-  name plus a `**Types:**` footnote built from the alias's own TSDoc.
+  name plus a `**Types:**` footnote built from the alias's own TSDoc. Any other type of ours a
+  cell shows by name gets a footnote too: an interface lists its fields, each with its member's
+  TSDoc, and an alias gives its definition. So the members of an item, label or series
+  interface a prop takes (`TaginputItem`, `CarouselLabels`) need TSDoc as a props member does.
+  A component's props type and a generic alias get none; `typeNotes` in
+  `scripts/lib/props-extract.mjs` has the rules.
   An optional prop under a name React's `AllHTMLAttributes` declares keeps `undefined` as
   React's does, whether it redeclares React's to give it TSDoc, replaces one its base omits, or
   stands in for the element's in a polymorphic component: `className?: string | undefined`, or
@@ -213,6 +218,12 @@ either one is fixed.
   deletes the story's exemption and its entry. The same test pins the project-wide
   setting in `.storybook/preview.ts`, where axe's `color-contrast` rule is off for every story
   until #2188 settles Bulma's stock colors.
+- This Storybook also shows `bestax-charts`' stories, under Charts. `.storybook/main.ts` loads
+  them from `bestax-charts/src` and points the library's package name at `src/index.ts`, so a
+  chart and a library story share one copy of each component and no build is needed. The
+  argType and axe tests above read them too, from every directory a `stories` glob names
+  (`storybookStoryFiles` in `src/__tests__/sourceFiles.ts`), and key a chart story by its path
+  from the repo root.
 - Must pass tests on **React 18 and 19** (CI matrix) — avoid single-major APIs.
 - Bundle size is part of the pitch (the READMEs sell the library as tree-shakeable), so check
   `pnpm bundle:stats` (writes `dist/stats.html`) when adding anything with real runtime weight.

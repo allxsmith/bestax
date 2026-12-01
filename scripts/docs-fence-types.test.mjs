@@ -21,10 +21,11 @@
  * stays, since the site drops it only because types do not run, and it is how
  * an example names a library type. Every other name comes from what the site
  * puts in scope (`docs/src/theme/CodeBlock/scope.js`): `React`, every export
- * of the library, and the names listed in
+ * of the library and of the charts package, and the names listed in
  * `docs/src/theme/CodeBlock/sandbox/scope-names.mjs`, which the header here
  * binds too. A fence that uses something else, such as a bare `useRef`, fails
- * here as it would on the page.
+ * here as it would on the page. The charts package is read from its build as
+ * the library is, and resolved the way an app that installed it resolves it.
  *
  * Because the fence's own value imports are dropped, a missing or extra name
  * in one is not caught. Unused locals are, as the template's
@@ -63,6 +64,10 @@ import {
 const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
 const LIBRARY = '@allxsmith/bestax-bulma';
 const LIBRARY_DIR = join(REPO, 'bulma-ui');
+const CHARTS = '@allxsmith/bestax-charts';
+const CHARTS_DIR = join(REPO, 'bestax-charts');
+/** The declarations the charts package's `exports` give an app's import. */
+const CHARTS_TYPES = join(CHARTS_DIR, 'dist', 'types', 'index.d.ts');
 const ROOT = 'docs/docs';
 const OPT_OUT = 'notypecheck';
 /**
@@ -93,6 +98,11 @@ function fenceCompilerOptions() {
     types: [],
     // The docs-only `ProfileCard` the live scope binds is a `.jsx` file.
     allowJs: true,
+    // The modules sit in the library's directory, which does not depend on
+    // the charts package, so its name is pointed at the declarations its
+    // `exports` give an app. Their own imports then resolve from the charts
+    // package, to the same library and React declarations as the module's.
+    paths: { [CHARTS]: [CHARTS_TYPES] },
   };
 }
 
@@ -120,10 +130,11 @@ export function liveFences(src) {
  * every line where it was, so a diagnostic's line maps straight back to the
  * page. Returns the source and how many header lines precede the body.
  */
-function asModule(body, { libraryNames, docsOnlyModule }) {
+function asModule(body, { libraryNames, chartNames, docsOnlyModule }) {
   const header = [
     `import React, { ${REACT_SCOPE_NAMES.join(', ')} } from 'react';`,
     `import { ${libraryNames.join(', ')} } from '${LIBRARY}';`,
+    `import { ${chartNames.join(', ')} } from '${CHARTS}';`,
     `import { ${DOCS_ONLY_NAMES.join(', ')} } from ${JSON.stringify(docsOnlyModule)};`,
   ];
   const lines = body.map(line => {
@@ -151,6 +162,14 @@ function asModule(body, { libraryNames, docsOnlyModule }) {
   };
 }
 
+/** The runtime exports of a package's CommonJS build that a module can name. */
+function exportNames(dir) {
+  const built = createRequire(join(dir, 'package.json'))(
+    join(dir, 'dist', 'index.cjs')
+  );
+  return Object.keys(built).filter(name => /^[A-Za-z_$][\w$]*$/.test(name));
+}
+
 /** Everything a check needs, built once. */
 function loadTools() {
   const types = join(LIBRARY_DIR, 'dist', 'types', 'index.d.ts');
@@ -159,15 +178,15 @@ function loadTools() {
     'bulma-ui/dist is absent, so the docs examples cannot be type-checked ' +
       'against the library. Build first, or run `pnpm all`.'
   );
-  const library = createRequire(join(LIBRARY_DIR, 'package.json'))(
-    join(LIBRARY_DIR, 'dist', 'index.cjs')
-  );
-  const libraryNames = Object.keys(library).filter(name =>
-    /^[A-Za-z_$][\w$]*$/.test(name)
+  assert.ok(
+    existsSync(CHARTS_TYPES),
+    'bestax-charts/dist is absent, so the docs examples cannot be ' +
+      'type-checked against the charts. Build first, or run `pnpm all`.'
   );
   return {
     options: fenceCompilerOptions(),
-    libraryNames,
+    libraryNames: exportNames(LIBRARY_DIR),
+    chartNames: exportNames(CHARTS_DIR),
     docsOnlyModule: DOCS_ONLY_MODULE,
   };
 }
@@ -279,6 +298,7 @@ export function checkSandboxes(pages, tools) {
       if (fence.optOut) continue;
       const example = toExampleModule(fence.body.join('\n'), {
         libraryExports: tools.libraryNames,
+        chartExports: tools.chartNames,
         reactNames: REACT_SCOPE_NAMES,
         docsOnlyNames: DOCS_ONLY_NAMES,
         // A page address, as the buttons pass one, so the module checked is
@@ -377,6 +397,31 @@ const FIXTURES = [
   ),
   page('fixture/scope-only.md', '<ProfileCard name="Ada" />;'),
   page(
+    'fixture/chart.md',
+    [
+      `import { BarChart } from '${CHARTS}';`,
+      `import type { ChartRow } from '${CHARTS}';`,
+      '',
+      'function example() {',
+      "  const data: ChartRow[] = [{ month: 'Jan', sales: 4 }];",
+      '  return (',
+      '    <Box>',
+      '      <BarChart',
+      '        label="Sales"',
+      '        data={data}',
+      '        dataKey="month"',
+      "        series={[{ name: 'sales', color: 'primary' }]}",
+      '      />',
+      '    </Box>',
+      '  );',
+      '}',
+    ].join('\n')
+  ),
+  page(
+    'fixture/chart-wrong-prop.md',
+    '<BarChart data={[]} dataKey="month" series={[]} />'
+  ),
+  page(
     'fixture/marked-and-wrong.md',
     '<Button outlined>Go</Button>',
     `tsx live ${OPT_OUT}`
@@ -399,6 +444,30 @@ describe('the docs live examples type-check', () => {
       tools.libraryNames.includes('Box') &&
         tools.libraryNames.includes('useBulmaClasses'),
       'the library exports read from the build look wrong'
+    );
+  });
+
+  it('binds the chart exports beside them, under names of their own', () => {
+    assert.ok(
+      tools.chartNames.includes('BarChart'),
+      'the chart exports read from the build look wrong'
+    );
+    // scope.js spreads both packages into one scope and stops the site's
+    // build on a clash; this says so before the build does.
+    assert.deepEqual(
+      tools.chartNames.filter(name => tools.libraryNames.includes(name)),
+      [],
+      'a chart export has the name of a library export, so a live example ' +
+        'could use only one of them'
+    );
+  });
+
+  it('type-checks a chart fence against the charts build, its imports or none', () => {
+    assert.deepEqual(about('fixture/chart.md'), []);
+    // `label` is required, which only the charts' own types know.
+    assert.match(
+      about('fixture/chart-wrong-prop.md').join('\n'),
+      /^fixture\/chart-wrong-prop\.md:4: TS2741 .*'label'/
     );
   });
 
@@ -493,6 +562,10 @@ describe('every live example converts into a sandbox App.tsx that type-checks', 
   it('writes exactly the imports a fence uses, type imports included', () => {
     assert.deepEqual(about('fixture/imports.md'), []);
     assert.deepEqual(about('fixture/jsx-live.md').length, 1);
+  });
+
+  it('imports a chart from the charts package, which then resolves', () => {
+    assert.deepEqual(about('fixture/chart.md'), []);
   });
 
   it('skips a docs-only example and a notypecheck one', () => {

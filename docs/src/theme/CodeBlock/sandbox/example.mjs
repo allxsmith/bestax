@@ -1,10 +1,11 @@
 /**
  * Turns a docs live example into the source of a standalone `App.tsx`.
  *
- * A live example is evaluated with the whole library in scope, so most of
- * them carry no imports, and it is either a bare JSX element or a function
- * component. A real project needs both fixed: this module writes the imports
- * the example actually uses and gives it a default export, so StackBlitz and
+ * A live example is evaluated with the whole library and the charts package
+ * in scope, so most of them carry no imports, and it is either a bare JSX
+ * element or a function component. A real project needs both fixed: this
+ * module writes the imports the example actually uses, each from the package
+ * that exports it, and gives it a default export, so StackBlitz and
  * CodeSandbox can mount it as the app.
  *
  * Pure and dependency-light on purpose: the docs bundle loads it on demand,
@@ -15,6 +16,7 @@ import { stripModuleLines } from './moduleLines.mjs';
 import { withSiteImages } from './site-images.mjs';
 
 const LIBRARY = '@allxsmith/bestax-bulma';
+const CHARTS = '@allxsmith/bestax-charts';
 
 /** Keywords after which a `/` starts a regex literal rather than dividing. */
 const REGEX_KEYWORDS = new Set([
@@ -336,18 +338,32 @@ function importLine(defaultName, names, from) {
  *   reader has since edited it.
  * @param {object} options
  * @param {string[]} options.libraryExports Every runtime export of the library.
+ * @param {string[]} [options.chartExports] Every runtime export of the charts
+ *   package, which the live scope provides bare beside the library's.
  * @param {string[]} [options.reactNames] React exports the live scope provides
  *   bare, such as `useState`.
  * @param {string[]} [options.docsOnlyNames] Scope names that exist only in the
  *   docs site. An example using one cannot run anywhere else.
  * @param {string} [options.sourceUrl] The docs page, linked from the header,
  *   and the address the example's site images load from (`withSiteImages`).
- * @returns {{ source: string, libraryImports: string[] } | null} `null` when
- *   the example depends on a docs-only name.
+ * @returns {{
+ *   source: string,
+ *   libraryImports: string[],
+ *   chartImports: string[],
+ *   usesCharts: boolean,
+ * } | null} `null` when the example depends on a docs-only name.
+ *   `usesCharts` says whether the module imports from the charts package at
+ *   all, a type included, so its project has to install it.
  */
 export function toExampleModule(
   code,
-  { libraryExports, reactNames = [], docsOnlyNames = [], sourceUrl } = {}
+  {
+    libraryExports,
+    chartExports = [],
+    reactNames = [],
+    docsOnlyNames = [],
+    sourceUrl,
+  } = {}
 ) {
   // The site drops `import type` lines only because types do not run. They
   // are how an example names a library type, so the sandbox keeps them.
@@ -364,6 +380,7 @@ export function toExampleModule(
   if (docsOnlyNames.some(uses)) return null;
 
   const libraryImports = libraryExports.filter(uses).sort();
+  const chartImports = chartExports.filter(uses).sort();
   const hooks = reactNames.filter(uses).sort();
   // Type positions are compiled away before the scan, so a `React.ChangeEvent`
   // annotation has to be caught in the source.
@@ -380,11 +397,19 @@ export function toExampleModule(
   if (libraryImports.length > 0) {
     imports.push(importLine('', libraryImports, LIBRARY));
   }
+  if (chartImports.length > 0) {
+    imports.push(importLine('', chartImports, CHARTS));
+  }
   imports.push(...typeImports);
 
   const preamble = [header.join('\n'), imports.join('\n')]
     .filter(Boolean)
     .join('\n\n');
   const source = preamble ? `${preamble}\n\n${component}` : component;
-  return { source, libraryImports };
+  const usesCharts =
+    chartImports.length > 0 ||
+    typeImports.some(
+      line => line.includes(`'${CHARTS}'`) || line.includes(`"${CHARTS}"`)
+    );
+  return { source, libraryImports, chartImports, usesCharts };
 }

@@ -2,15 +2,14 @@
  * House conformance for Storybook stories: every argType must carry a
  * `description` (it feeds the autodocs prop table). Enforced at runtime by
  * importing each story's meta — argTypes are usually multiline objects, so
- * a regex can't check this reliably.
+ * a regex can't check this reliably. It reads every story file the Storybook
+ * shows, the charts package's as well as the library's
+ * (`storybookStoryFiles`).
  *
  * LEGACY_EXEMPT lists story files that predate the rule. Shrink it as they
  * are backfilled; never add a new file to it.
  */
-import { join, relative } from 'path';
-import { storyFiles } from './sourceFiles';
-
-const SRC = join(__dirname, '..');
+import { storybookStoryFiles } from './sourceFiles';
 
 const LEGACY_EXEMPT = new Set<string>([
   'components/Breadcrumb.stories.tsx',
@@ -33,8 +32,7 @@ const LEGACY_EXEMPT = new Set<string>([
 describe('story conformance', () => {
   it('every argType has a description (autodocs prop table)', async () => {
     const failures: Record<string, string[]> = {};
-    for (const file of storyFiles(SRC)) {
-      const rel = relative(SRC, file).split('\\').join('/');
+    for (const { file, key: rel } of await storybookStoryFiles()) {
       if (LEGACY_EXEMPT.has(rel)) continue;
       const meta = (await import(file)).default;
       const argTypes: Record<string, { description?: string }> =

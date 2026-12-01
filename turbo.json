@@ -17,6 +17,17 @@
     "test:coverage": {
       "outputs": ["coverage/**"]
     },
+    "@allxsmith/bestax-bulma#test": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/bestax-charts/src/**"]
+    },
+    "@allxsmith/bestax-bulma#test:coverage": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/bestax-charts/src/**"],
+      "outputs": ["coverage/**"]
+    },
+    "@allxsmith/bestax-bulma#build-storybook": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/bestax-charts/src/**"],
+      "outputs": ["storybook-static/**"]
+    },
     "bestax-mcp#build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/skills/**"],
@@ -53,7 +64,8 @@
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/create-bestax/templates/vite-ts/**",
         "$TURBO_ROOT$/templates/**",
-        "$TURBO_ROOT$/scripts/lib/**"
+        "$TURBO_ROOT$/scripts/lib/**",
+        "$TURBO_ROOT$/bestax-charts/package.json"
       ]
     },
     "@allxsmith/bestax-docs#test:coverage": {
@@ -62,7 +74,8 @@
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/create-bestax/templates/vite-ts/**",
         "$TURBO_ROOT$/templates/**",
-        "$TURBO_ROOT$/scripts/lib/**"
+        "$TURBO_ROOT$/scripts/lib/**",
+        "$TURBO_ROOT$/bestax-charts/package.json"
       ],
       "outputs": []
     },
@@ -113,6 +126,19 @@
       "dependsOn": ["@allxsmith/bestax-bulma#build"]
     },
     "@allxsmith/eslint-plugin-bestax#test:coverage": {
+      "dependsOn": ["@allxsmith/bestax-bulma#build"],
+      "outputs": ["coverage/**"]
+    },
+    "@allxsmith/bestax-charts#typecheck": {
+      "dependsOn": ["@allxsmith/bestax-bulma#build"]
+    },
+    "@allxsmith/bestax-charts#typecheck:tests": {
+      "dependsOn": ["@allxsmith/bestax-bulma#build"]
+    },
+    "@allxsmith/bestax-charts#test": {
+      "dependsOn": ["@allxsmith/bestax-bulma#build"]
+    },
+    "@allxsmith/bestax-charts#test:coverage": {
       "dependsOn": ["@allxsmith/bestax-bulma#build"],
       "outputs": ["coverage/**"]
     },
