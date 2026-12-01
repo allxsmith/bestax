@@ -424,6 +424,18 @@ describe('CodeBlock', () => {
       expect(root).not.toHaveAttribute('aria-busy');
       expect(root).not.toHaveClass('is-streaming');
     });
+
+    it('stays busy while streaming whatever aria-busy says, and takes yours otherwise', () => {
+      const { container, rerender } = render(
+        <CodeBlock code="x" isStreaming aria-busy={false} />
+      );
+      const root = container.firstElementChild!;
+      expect(root).toHaveAttribute('aria-busy', 'true');
+      rerender(<CodeBlock code="x" aria-busy />);
+      expect(root).toHaveAttribute('aria-busy', 'true');
+      rerender(<CodeBlock code="x" aria-busy={false} />);
+      expect(root).toHaveAttribute('aria-busy', 'false');
+    });
   });
 
   describe('wrapping', () => {
@@ -611,6 +623,38 @@ describe('CodeBlock', () => {
       const line = linesOf(container)[0];
       expect(line.childNodes[0].nodeType).toBe(Node.TEXT_NODE);
       expect(line.querySelectorAll('span')).toHaveLength(1);
+    });
+
+    it('calls a highlighter that’s a class instance as one, so it keeps its this', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      class Grammar {
+        keyword = 'return';
+        ready = new Set<string>();
+        tokenize(code: string, language: string) {
+          if (!this.ready.has(language)) return null;
+          return {
+            lines: code.split('\n').map(line =>
+              line.split(/\b/).map(content => ({
+                content,
+                type:
+                  content === this.keyword ? ('keyword' as const) : undefined,
+              }))
+            ),
+            state: null,
+          };
+        }
+        async load(language: string) {
+          this.ready.add(language);
+        }
+      }
+      const { container } = render(
+        <CodeBlock code="return 1" language="js" highlighter={new Grammar()} />
+      );
+      await act(async () => {});
+      expect(
+        container.querySelector('.code-block-token-keyword')
+      ).toHaveTextContent('return');
+      expect(warn).not.toHaveBeenCalled();
     });
 
     it('takes a highlighter object as well as a function', () => {
@@ -1214,6 +1258,25 @@ describe('CodeBlock', () => {
     it('is named by its language label without a title', () => {
       render(<CodeBlock code={'x'.repeat(200)} language="ts" />);
       expect(screen.getByRole('region', { name: 'ts' })).toBeInTheDocument();
+    });
+
+    it('is named by its language with neither the title nor the label shown', () => {
+      const { container, rerender } = render(
+        <CodeBlock code={'x'.repeat(200)} language="ts" showLanguage={false} />
+      );
+      const region = screen.getByRole('region', { name: 'ts' });
+      expect(region).toHaveAttribute('aria-label', 'ts');
+      expect(region).not.toHaveAttribute('aria-labelledby');
+
+      // A shown label names it by reference instead, and with no language
+      // either, it's the unnamed scroller Pre is.
+      rerender(<CodeBlock code={'x'.repeat(200)} language="ts" />);
+      expect(container.querySelector('pre')).not.toHaveAttribute('aria-label');
+      rerender(<CodeBlock code={'x'.repeat(200)} />);
+      const pre = container.querySelector('pre')!;
+      expect(pre).not.toHaveAttribute('aria-label');
+      expect(pre).not.toHaveAttribute('role');
+      expect(pre).toHaveAttribute('tabindex', '0');
     });
   });
 

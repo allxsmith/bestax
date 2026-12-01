@@ -87,7 +87,7 @@ const meta: Meta<typeof CodeBlock> = {
     docs: {
       description: {
         component:
-          'A block of code under a header with its language and a copy button, for docs and chat replies. It renders through Pre, so while a line runs past the edge it is a tab stop the keyboard can scroll, named by the title or the language. Highlighting is a tokenizer you pass, here or on ConfigProvider: CodeBlock renders its tokens as text in its own classes, colored from Bulma’s on-scheme colors, never as HTML. It adds line numbers, highlighted lines, added and removed lines, a wrap toggle and a maximum height, and while isStreaming it tokenizes only the lines that arrive.',
+          'A block of code under a header with its language and a copy button, for docs and chat replies. It renders through Pre, so while a line runs past the edge it is a tab stop the keyboard can scroll, named by the title or the language. Highlighting is a tokenizer you pass, here or on ConfigProvider: CodeBlock renders its tokens as text in its own classes, colored from Bulma’s on-scheme colors, never as HTML. It adds line numbers, highlighted lines, added and removed lines, a wrap toggle and a maximum height, and while isStreaming it tokenizes only the lines that arrive when the highlighter hands back a state, and the whole block when it does not.',
       },
     },
   },
@@ -309,8 +309,8 @@ export const CustomHighlighter: Story = {
 
 /**
  * A reply streaming in. Each press adds a line; the block says it's busy and
- * holds the copy button until the stream ends, and tokenizes only the lines
- * that arrive.
+ * holds the copy button until the stream ends. Its tokenizer hands back a
+ * state, so only the lines that arrive are tokenized.
  */
 export const Streaming: Story = {
   render: function StreamingExample() {

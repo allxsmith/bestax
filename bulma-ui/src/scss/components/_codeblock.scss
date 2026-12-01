@@ -346,7 +346,9 @@ $-gutter-start: calc(
 // color and drops the line backgrounds, which leaves the diff markers to tell
 // added and removed lines apart. A highlighted line has no marker, so it's
 // drawn in Mark and MarkText, the system's colors for highlighted text, with
-// forcing off so Chromium keeps them, and everything in it takes MarkText.
+// forcing off so Chromium keeps them, and everything in it takes MarkText:
+// its tokens, and its gutter's number and rule, which the gutter's own rules
+// above would otherwise color, since they name a class more.
 @media (forced-colors: active) {
   .#{iv.$class-prefix}code-block-line.#{iv.$class-prefix}is-highlighted {
     forced-color-adjust: none;
@@ -354,7 +356,6 @@ $-gutter-start: calc(
     color: MarkText;
     box-shadow: none;
 
-    &::before,
     * {
       color: MarkText;
     }
@@ -365,5 +366,9 @@ $-gutter-start: calc(
   .#{iv.$class-prefix}code-block.#{iv.$class-prefix}has-diff
     .#{iv.$class-prefix}code-block-line.#{iv.$class-prefix}is-highlighted {
     background-image: linear-gradient(MarkText, MarkText);
+
+    &::before {
+      color: MarkText;
+    }
   }
 }

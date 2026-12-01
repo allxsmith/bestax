@@ -99,7 +99,8 @@ export type CodeBlockTokenize = (
  * A highlighter: a `tokenize` function, and an optional `load` for a language
  * that isn't ready when CodeBlock first renders. Pass this object, or the
  * `tokenize` function on its own, as CodeBlock's `highlighter` or
- * `ConfigProvider`'s `codeHighlighter`.
+ * `ConfigProvider`'s `codeHighlighter`. Both are called as methods of the
+ * object, so a class instance keeps its `this`.
  */
 export interface CodeBlockHighlighter {
   /** Splits code in a language into lines of typed tokens. */
@@ -171,7 +172,8 @@ export interface CodeBlockProps
   /**
    * A caption, such as a file name, at the start of the header. It names the
    * code, which is a region a keyboard can scroll while its lines run past
-   * the edge. Without one, the language label names it.
+   * the edge. Without one, the language label names it, and with that
+   * hidden too, the language.
    */
   title?: React.ReactNode;
   /** Shows `language` in the header. */
@@ -242,8 +244,9 @@ export interface CodeBlockProps
    * Set while the code is still arriving, such as in a chat reply. The block
    * says it's busy through `aria-busy`, so a screen reader doesn't read each
    * change, and holds the copy button until it's cleared. While the code
-   * only grows, the lines already tokenized are kept and only new ones are
-   * tokenized, streaming or not.
+   * only grows, streaming or not, the lines already tokenized are kept and
+   * only new ones are tokenized, when the highlighter's `tokenize` returns a
+   * `state`. When it doesn't, the whole code is tokenized each time.
    */
   isStreaming?: boolean;
   /** Sizes the code, the header and its buttons together. */
@@ -294,14 +297,20 @@ interface Tokenized {
  * Either renders the code plain, but only an unknown language is loaded.
  */
 function tokenizeLines(
-  tokenize: CodeBlockTokenize,
+  highlighter: CodeBlockHighlighter | CodeBlockTokenize,
   language: string,
   lines: string[],
   state: unknown
 ): Tokenized | typeof UNKNOWN | null {
+  const code = lines.join('\n');
   let result: CodeBlockTokenizeResult | null;
   try {
-    result = tokenize(lines.join('\n'), language, state);
+    // A method call on an object, so a highlighter that's a class instance
+    // keeps its `this`.
+    result =
+      typeof highlighter === 'function'
+        ? highlighter(code, language, state)
+        : highlighter.tokenize(code, language, state);
   } catch (error) {
     warnOnce(
       'CodeBlock:tokenize-threw',
@@ -331,6 +340,7 @@ function tokenizeLines(
  */
 function tokensFor(
   box: { current: TokenCache | null },
+  highlighter: CodeBlockHighlighter | CodeBlockTokenize,
   tokenize: CodeBlockTokenize,
   language: string,
   code: string,
@@ -357,7 +367,7 @@ function tokensFor(
     }
     const finished = lines.slice(cache.lines.length, -1);
     if (finished.length > 0) {
-      const done = tokenizeLines(tokenize, language, finished, cache.state);
+      const done = tokenizeLines(highlighter, language, finished, cache.state);
       if (!done || done === UNKNOWN) return done;
       cache.resumable = done.resumable;
       if (done.resumable) {
@@ -368,7 +378,7 @@ function tokensFor(
     }
     if (cache.resumable !== false) {
       const last = tokenizeLines(
-        tokenize,
+        highlighter,
         language,
         lines.slice(-1),
         cache.state
@@ -377,7 +387,7 @@ function tokensFor(
       return cache.lines.concat(last.lines);
     }
   }
-  const whole = tokenizeLines(tokenize, language, lines, undefined);
+  const whole = tokenizeLines(highlighter, language, lines, undefined);
   if (!whole || whole === UNKNOWN) return whole;
   cache.resumable = whole.resumable;
   return whole.lines;
@@ -570,7 +580,7 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(
       language: string;
     }>();
     const loaded = tried?.tokenize === tokenize && tried?.language === language;
-    const loadRef = useLatestRef(load);
+    const highlighterRef = useLatestRef(highlighter);
 
     // What the block tokenized last, for the highlighter and language it
     // was tokenized with, so a stream tokenizes only the lines it adds.
@@ -579,12 +589,22 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(
     const tokenized = useMemo(
       () =>
         canTokenize
-          ? // eslint-disable-next-line react-hooks/refs -- read and written in render on purpose: it's a memo checked against the highlighter, the language and the code it was made from, so a render it's stale for starts over rather than showing what it holds
-            tokensFor(cacheRef, tokenize!, language!, shown, lines, isStreaming)
+          ? tokensFor(
+              // eslint-disable-next-line react-hooks/refs -- read and written in render on purpose: it's a memo checked against the highlighter, the language and the code it was made from, so a render it's stale for starts over rather than showing what it holds
+              cacheRef,
+              highlighter!,
+              tokenize!,
+              language!,
+              shown,
+              lines,
+              isStreaming
+            )
           : null,
       // `isStreaming` only says how to start with a highlighter that hasn't
       // been called yet, so it's left out: a stream that ends tokenizes
-      // nothing more. `loaded` tokenizes again once a language loads.
+      // nothing more. So is `highlighter`, an object written inline around a
+      // `tokenize` that stays the same. `loaded` tokenizes again once a
+      // language loads.
       // eslint-disable-next-line react-hooks/exhaustive-deps
       [canTokenize, tokenize, language, shown, lines, loaded]
     );
@@ -596,7 +616,13 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(
       let live = true;
       const attempt = { tokenize: tokenize!, language: language! };
       Promise.resolve()
-        .then(() => loadRef.current?.(attempt.language))
+        .then(() => {
+          // A method call, so a class instance keeps its `this`.
+          const current = highlighterRef.current;
+          return typeof current === 'function'
+            ? undefined
+            : current?.load?.(attempt.language);
+        })
         .then(undefined, error => {
           warnOnce(
             `CodeBlock:load-failed:${attempt.language}`,
@@ -610,7 +636,7 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(
       return () => {
         live = false;
       };
-    }, [needsLoad, tokenize, language, loadRef]);
+    }, [needsLoad, tokenize, language, highlighterRef]);
 
     const added = new Set(addedLines);
     const removed = new Set(removedLines);
@@ -687,8 +713,8 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(
     return (
       <div
         className={classNames(rootClass, bulmaHelperClasses, className)}
-        aria-busy={isStreaming || undefined}
         {...rest}
+        aria-busy={isStreaming || rest['aria-busy']}
         ref={ref}
       >
         {hasHeader && (
@@ -745,6 +771,8 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(
           aria-labelledby={
             hasTitle ? titleId : hasLanguage ? languageId : undefined
           }
+          // With neither shown, the language still names it.
+          aria-label={(!hasTitle && !hasLanguage && language) || undefined}
           style={maxHeight !== undefined ? { maxHeight } : undefined}
         >
           <code

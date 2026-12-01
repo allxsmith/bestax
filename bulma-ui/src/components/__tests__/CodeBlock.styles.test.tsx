@@ -13,7 +13,24 @@ import {
   cascade,
   compilePartial,
   compileSource,
+  rulesOf,
 } from '../../__tests__/css-cascade';
+
+/**
+ * The rules of `css` that style a `::before`, with the pseudo-element taken
+ * off their selectors, so they match its element. jsdom matches no
+ * pseudo-element, and the element's own rules are left out, since the
+ * `::before` takes from them only what it inherits.
+ */
+function beforeRulesOf(css: string) {
+  return rulesOf(css)
+    .all.filter(({ rule }) => rule.selectorText.includes('::before'))
+    .map(({ rule, within }) =>
+      within.reduceRight((inner, at) => `${at} { ${inner} }`, rule.cssText)
+    )
+    .join('\n')
+    .replace(/::before/g, '');
+}
 
 /** Each innermost `selector { declarations }` block, with the at-rules around it. */
 function blocksOf(css: string) {
@@ -265,10 +282,46 @@ describe.each([
       color: ['MarkText'],
       'box-shadow': ['none'],
     });
-    expect(find(`${highlighted}::before, ${highlighted} *`, forced)).toEqual({
+    expect(find(`${highlighted} *`, forced)).toEqual({
       color: ['MarkText'],
     });
   });
+
+  it.each([
+    ['line numbers', { showLineNumbers: true }],
+    ['a diff gutter', { addedLines: [2] }],
+    ['both', { showLineNumbers: true, removedLines: [2] }],
+  ])(
+    'draws the gutter of a highlighted line in MarkText in forced colors, with %s',
+    (_label, gutter) => {
+      const { container } = render(
+        <ConfigProvider classPrefix={prefix}>
+          <CodeBlock code={'a\nb\nc'} highlightLines={[1]} {...gutter} />
+        </ConfigProvider>
+      );
+      const [highlightedLine, , plainLine] = Array.from(
+        container.querySelectorAll(c('code-block-line'))
+      );
+      const css = beforeRulesOf(partial);
+      const color = (el: Element, forcedColors: boolean) =>
+        cascade(
+          el,
+          css,
+          ['color'],
+          (style, p) => style.getPropertyValue(p) || undefined,
+          { forcedColors }
+        );
+      // jsdom writes a system color in lower case.
+      expect(color(highlightedLine, true)?.toLowerCase()).toBe('marktext');
+      // Elsewhere the gutter keeps its own color.
+      expect(color(plainLine, true)).toBe(
+        'var(--bulma-code-block-line-number-color)'
+      );
+      expect(color(highlightedLine, false)).toBe(
+        'var(--bulma-code-block-line-number-color)'
+      );
+    }
+  );
 
   it('uses only prefixed classes', () => {
     if (!prefix) return;
