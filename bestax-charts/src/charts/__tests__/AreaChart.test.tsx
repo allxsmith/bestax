@@ -537,6 +537,22 @@ describe('AreaChart', () => {
         ).toBeCloseTo(tickAt(container, 'y', '0'), 3);
       });
 
+      it('meets at zero on the right axis for a series drawn against it', () => {
+        const { container } = renderSplit({
+          hasRightYAxis: true,
+          series: [{ name: 'balance', label: 'Balance', yAxisId: 'right' }],
+        });
+        const gradient = paintServer(
+          container,
+          fills(container)[0].getAttribute('fill')
+        );
+        const plot = plotArea(container);
+        // The left axis draws no series, so the ticks are the right axis'.
+        expect(
+          plot.y + Number(stops(gradient)[0].offset) * plot.height
+        ).toBeCloseTo(tickAt(container, 'y', '0'), 3);
+      });
+
       it('splits across the chart when vertical', () => {
         const { container } = renderSplit({ orientation: 'vertical' });
         const gradient = paintServer(
@@ -554,16 +570,15 @@ describe('AreaChart', () => {
       });
 
       it('shows both colors in its legend swatch', () => {
-        const { container } = renderSplit({ hasLegend: true });
-        const swatch = screen
-          .getByRole('button', { name: 'Balance' })
-          .querySelector('rect')!;
-        // An svg of its own, so a half-and-half gradient of its own.
-        const gradient = paintServer(container, swatch.getAttribute('fill'));
-        expect(stops(gradient)).toEqual([
-          { offset: '0.5', color: 'var(--bulma-success)', opacity: null },
-          { offset: '0.5', color: 'var(--bulma-danger)', opacity: null },
-        ]);
+        renderSplit({ hasLegend: true });
+        // An svg of its own, so two plain halves, which need nothing the
+        // chart's svg defines and so show before the chart has drawn.
+        const halves = Array.from(
+          screen
+            .getByRole('button', { name: 'Balance' })
+            .querySelectorAll('rect')
+        ).map(rect => rect.getAttribute('fill'));
+        expect(halves).toEqual(['var(--bulma-success)', 'var(--bulma-danger)']);
       });
 
       it('colors the tooltip, the dots and the focused dot by the sign', async () => {

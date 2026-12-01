@@ -10,13 +10,19 @@ interface SwatchProps {
    * are told apart by the shape of their marks as well as their color.
    */
   shape?: SymbolType | undefined;
+  /**
+   * Draws the swatch in two halves, the upper in the first color and the
+   * lower in the second, for a series drawn in two colors. Plain fills, so
+   * the swatch needs nothing the chart's own svg defines.
+   */
+  split?: [string, string] | undefined;
 }
 
 /**
  * The small square, or the series' point shape, that shows a series' color in
  * the legend and tooltip.
  */
-export function Swatch({ color, hollow = false, shape }: SwatchProps) {
+export function Swatch({ color, hollow = false, shape, split }: SwatchProps) {
   return (
     <svg
       aria-hidden="true"
@@ -25,7 +31,12 @@ export function Swatch({ color, hollow = false, shape }: SwatchProps) {
       height="12"
       viewBox="0 0 12 12"
     >
-      {shape ? (
+      {split && !hollow ? (
+        <>
+          <rect x="1" y="1" width="10" height="5" fill={split[0]} />
+          <rect x="1" y="6" width="10" height="5" fill={split[1]} />
+        </>
+      ) : shape ? (
         <Symbols
           cx={6}
           cy={6}

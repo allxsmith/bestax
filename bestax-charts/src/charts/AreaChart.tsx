@@ -129,6 +129,8 @@ interface SplitGradientProps {
   above: string;
   /** The color below zero. */
   below: string;
+  /** The value axis the split series is drawn against. */
+  yAxisId: 'right' | undefined;
 }
 
 /**
@@ -139,10 +141,16 @@ interface SplitGradientProps {
  * the box and the data's range differ, as they do for a curve that overshoots
  * its points, and would paint nothing on a flat line.
  */
-function SplitGradient({ id, vertical, above, below }: SplitGradientProps) {
+function SplitGradient({
+  id,
+  vertical,
+  above,
+  below,
+  yAxisId,
+}: SplitGradientProps) {
   const plot = usePlotArea();
   const xScale = useXAxisScale();
-  const yScale = useYAxisScale();
+  const yScale = useYAxisScale(yAxisId);
   const zero = (vertical ? xScale : yScale)?.(0);
   if (!plot || zero === undefined) return null;
   // Larger values lie up the chart, or to the right of a vertical one, so the
@@ -280,12 +288,8 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
     const above = resolveColor(splitColors[0]);
     const below = resolveColor(splitColors[1]);
     const splitFill = `url(#${defsId}-split)`;
-    // The legend's swatch is an svg of its own, outside the plot the split
-    // gradient lies over, so it takes a half-and-half one of its own.
-    const splitSwatch = `url(#${defsId}-swatch)`;
     // A split series draws its fill and edge in the two colors.
     const colors = split ? drawn.map(() => splitFill) : seriesColors(series);
-    const legendColors = split ? drawn.map(() => splitSwatch) : colors;
     const gradient = hasGradient && !split;
     const stackId = (item: AreaChartSeries) =>
       type === 'stacked' || type === 'percent'
@@ -320,7 +324,14 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
         legend={
           hasLegend
             ? {
-                items: legendItems(drawn, legendColors),
+                // The swatch is an svg of its own, outside the plot the split
+                // gradient lies over, so it's drawn in two plain halves.
+                items: split
+                  ? legendItems(drawn, [above]).map(item => ({
+                      ...item,
+                      split: [above, below] as [string, string],
+                    }))
+                  : legendItems(drawn, colors),
                 hidden,
                 onToggle: toggle,
                 position: legendPosition,
@@ -338,42 +349,35 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
             {...chartSize(width, height)}
             {...chartProps}
           >
-            {split || gradient ? (
+            {gradient ? (
               <defs>
-                {split ? (
-                  <linearGradient id={`${defsId}-swatch`} {...direction}>
-                    <stop offset={0.5} stopColor={above} />
-                    <stop offset={0.5} stopColor={below} />
+                {drawn.map((item, index) => (
+                  <linearGradient
+                    key={item.name}
+                    id={`${defsId}-${index}`}
+                    {...direction}
+                  >
+                    <stop
+                      offset={0}
+                      stopColor={colors[index]}
+                      stopOpacity={fillOpacity}
+                    />
+                    <stop
+                      offset={1}
+                      stopColor={colors[index]}
+                      stopOpacity={0}
+                    />
                   </linearGradient>
-                ) : null}
-                {gradient
-                  ? drawn.map((item, index) => (
-                      <linearGradient
-                        key={item.name}
-                        id={`${defsId}-${index}`}
-                        {...direction}
-                      >
-                        <stop
-                          offset={0}
-                          stopColor={colors[index]}
-                          stopOpacity={fillOpacity}
-                        />
-                        <stop
-                          offset={1}
-                          stopColor={colors[index]}
-                          stopOpacity={0}
-                        />
-                      </linearGradient>
-                    ))
-                  : null}
+                ))}
               </defs>
             ) : null}
-            {split ? (
+            {split && drawn[0] ? (
               <SplitGradient
                 id={`${defsId}-split`}
                 vertical={vertical}
                 above={above}
                 below={below}
+                yAxisId={seriesAxisId(drawn[0], hasRightYAxis, orientation)}
               />
             ) : null}
             {cartesianParts({

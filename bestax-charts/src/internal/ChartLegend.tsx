@@ -12,6 +12,8 @@ export interface ChartLegendItem {
   color: string;
   /** The shape of the series' marks, drawn in place of the square. */
   shape?: SymbolType | undefined;
+  /** Two colors, for a series drawn in two: see `Swatch`'s `split`. */
+  split?: [string, string] | undefined;
 }
 
 interface ChartLegendViewProps {
@@ -57,7 +59,12 @@ export function ChartLegend({ items, hidden, onToggle }: ChartLegendViewProps) {
             onClick={() => onToggle(item.name)}
           >
             <span className={iconClass}>
-              <Swatch color={item.color} hollow={isHidden} shape={item.shape} />
+              <Swatch
+                color={item.color}
+                hollow={isHidden}
+                shape={item.shape}
+                split={item.split}
+              />
             </span>
             <span>{item.label}</span>
           </button>
