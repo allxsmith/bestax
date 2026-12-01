@@ -1,0 +1,74 @@
+import { pnpmPublishPlugins } from '../scripts/lib/pnpm-publish.mjs';
+
+export default {
+  branches: ['main'],
+  tagFormat: '@allxsmith/bestax-charts@${version}',
+  plugins: [
+    [
+      '@semantic-release/commit-analyzer',
+      {
+        preset: 'angular',
+        // commit-analyzer evaluates EVERY matching rule, so rules are not
+        // first-match-wins. Values are micromatch globs, hence the negated
+        // glob below.
+        releaseRules: [
+          // Any commit scoped to something other than bestax-charts never
+          // releases this package. Without this, commits matching no rule
+          // fall back to the angular defaults and would bump this package
+          // too. (Does not match unscoped commits — a scope on releasing
+          // types is enforced by commitlint instead.)
+          { scope: '!(bestax-charts)', release: false },
+
+          // bestax-charts releases. Breaking changes need a "BREAKING CHANGE:"
+          // footer — the angular preset does not parse "feat(x)!:".
+          { breaking: true, scope: 'bestax-charts', release: 'major' },
+          { type: 'feat', scope: 'bestax-charts', release: 'minor' },
+          { type: 'fix', scope: 'bestax-charts', release: 'patch' },
+          { type: 'perf', scope: 'bestax-charts', release: 'patch' },
+          { type: 'refactor', scope: 'bestax-charts', release: 'patch' },
+          { type: 'style', scope: 'bestax-charts', release: 'patch' },
+
+          // Non-releasing types, any scope (safe: never release-triggering)
+          { type: 'docs', release: false },
+          { type: 'test', release: false },
+          { type: 'chore', release: false },
+          { type: 'ci', release: false },
+          { type: 'build', release: false },
+        ],
+      },
+    ],
+    '@semantic-release/release-notes-generator',
+    [
+      '@semantic-release/changelog',
+      {
+        changelogFile: 'CHANGELOG.md',
+      },
+    ],
+    // Publishing goes to `pnpm publish` rather than `npm publish` (#436, #532).
+    // The two plugins are one decision and every flag they pass is load-bearing
+    // in a way that fails quietly, so both live in the helper with the reasons.
+    ...pnpmPublishPlugins(import.meta.dirname),
+    [
+      '@semantic-release/git',
+      {
+        assets: ['package.json', 'pnpm-lock.yaml', 'CHANGELOG.md'],
+        message:
+          'chore(release): ${nextRelease.version} [skip ci]\n\n${nextRelease.notes}',
+        commitArgs: ['-S'],
+        author: 'Alex Smith <asmith62378@gmail.com>',
+      },
+    ],
+    [
+      '@semantic-release/github',
+      {
+        // This package's first release has no earlier tag, so its commit
+        // range is the whole repository history, and the plugin's default
+        // would comment "included in version 1.0.0" on every PR in it.
+        // eslint-plugin's release.config.js gives the full reasoning for
+        // both options; they stay until a tag bounds the range.
+        successCommentCondition: false,
+        releasedLabels: false,
+      },
+    ],
+  ],
+};

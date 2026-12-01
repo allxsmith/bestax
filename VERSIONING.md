@@ -1,7 +1,7 @@
 # Independent Versioning Strategy
 
-`@allxsmith/bestax-bulma`, `create-bestax`, `bestax-migrate`, `bestax-mcp`, and
-`@allxsmith/eslint-plugin-bestax` are versioned
+`@allxsmith/bestax-bulma`, `create-bestax`, `bestax-migrate`, `bestax-mcp`,
+`@allxsmith/eslint-plugin-bestax` and `@allxsmith/bestax-charts` are versioned
 and released **independently**. Each package releases when a commit is scoped to it, except that
 bestax-mcp also releases with bestax-bulma ([below](#bestax-mcp-releases-with-bestax-bulma)). The
 version numbers are unrelated (e.g. bestax-bulma 5.x alongside create-bestax 3.x).
@@ -10,8 +10,9 @@ The source of truth is the `releaseRules` in each package's semantic-release con
 [`bulma-ui/release.config.js`](./bulma-ui/release.config.js),
 [`create-bestax/release.config.js`](./create-bestax/release.config.js),
 [`bestax-migrate/release.config.js`](./bestax-migrate/release.config.js),
-[`bestax-mcp/release.config.js`](./bestax-mcp/release.config.js), and
-[`eslint-plugin/release.config.js`](./eslint-plugin/release.config.js).
+[`bestax-mcp/release.config.js`](./bestax-mcp/release.config.js),
+[`eslint-plugin/release.config.js`](./eslint-plugin/release.config.js), and
+[`bestax-charts/release.config.js`](./bestax-charts/release.config.js).
 
 ## Release Rules
 
@@ -20,24 +21,25 @@ follows every bestax-bulma release ([below](#bestax-mcp-releases-with-bestax-bul
 examples follow, and the same `feat`/`fix`/`perf`/`refactor`/`style` and `BREAKING CHANGE:` rules
 apply to every package through its own scope:
 
-| Commit                                          | bestax-bulma | create-bestax | bestax-migrate | bestax-mcp | eslint-plugin |
-| ----------------------------------------------- | ------------ | ------------- | -------------- | ---------- | ------------- |
-| `feat(bulma-ui): …`                             | minor        | —             | —              | patch      | —             |
-| `fix(bulma-ui): …`                              | patch        | —             | —              | patch      | —             |
-| `perf/refactor/style(bulma-ui): …`              | patch        | —             | —              | patch      | —             |
-| `feat(create-bestax): …`                        | —            | minor         | —              | —          | —             |
-| `fix(bestax-migrate): …`                        | —            | —             | patch          | —          | —             |
-| `feat(bestax-mcp): …`                           | —            | —             | —              | minor      | —             |
-| `feat(eslint-plugin): …`                        | —            | —             | —              | —          | minor         |
-| `feat(bulma-ui): …` + `BREAKING CHANGE:` footer | major        | —             | —              | patch      | —             |
+| Commit                                          | bestax-bulma | create-bestax | bestax-migrate | bestax-mcp | eslint-plugin | bestax-charts |
+| ----------------------------------------------- | ------------ | ------------- | -------------- | ---------- | ------------- | ------------- |
+| `feat(bulma-ui): …`                             | minor        | —             | —              | patch      | —             | —             |
+| `fix(bulma-ui): …`                              | patch        | —             | —              | patch      | —             | —             |
+| `perf/refactor/style(bulma-ui): …`              | patch        | —             | —              | patch      | —             | —             |
+| `feat(create-bestax): …`                        | —            | minor         | —              | —          | —             | —             |
+| `fix(bestax-migrate): …`                        | —            | —             | patch          | —          | —             | —             |
+| `feat(bestax-mcp): …`                           | —            | —             | —              | minor      | —             | —             |
+| `feat(eslint-plugin): …`                        | —            | —             | —              | —          | minor         | —             |
+| `fix(bestax-charts): …`                         | —            | —             | —              | —          | —             | patch         |
+| `feat(bulma-ui): …` + `BREAKING CHANGE:` footer | major        | —             | —              | patch      | —             | —             |
 
 Notes:
 
 - **Breaking changes require a `BREAKING CHANGE:` footer** in the commit body. The angular
   commit-analyzer preset does **not** parse `feat(bulma-ui)!:` bang headers.
 - Commits of a scope-gated type (`feat`, `fix`, `perf`, `refactor`, `style`, `revert`) **must**
-  carry a scope of `bulma-ui`, `docs`, `create-bestax`, `bestax-migrate`, `bestax-mcp`, or
-  `eslint-plugin` —
+  carry a scope of `bulma-ui`, `docs`, `create-bestax`, `bestax-migrate`, `bestax-mcp`,
+  `eslint-plugin`, or `bestax-charts` —
   enforced by commitlint ([`commitlint.config.js`](./commitlint.config.js)) via the husky
   `commit-msg` hook. This is what guarantees the per-scope release rules can't be bypassed by
   an unscoped commit.
@@ -73,6 +75,7 @@ Each package tags and logs its own releases:
 - `bestax-mcp@X.Y.Z` tags, changelog at `bestax-mcp/CHANGELOG.md`
 - `@allxsmith/eslint-plugin-bestax@X.Y.Z` tags, changelog at
   `eslint-plugin/CHANGELOG.md`
+- `@allxsmith/bestax-charts@X.Y.Z` tags, changelog at `bestax-charts/CHANGELOG.md`
 
 ## Release Process
 

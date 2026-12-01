@@ -1,0 +1,482 @@
+import { useState } from 'react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, userEvent, within } from 'storybook/test';
+import { ReferenceArea } from 'recharts';
+import {
+  Button,
+  Buttons,
+  ConfigProvider,
+  LocaleProvider,
+} from '@allxsmith/bestax-bulma';
+import { BarChart } from './BarChart';
+
+const sales = [
+  { month: 'Jan', online: 1200, retail: 900, wholesale: 400 },
+  { month: 'Feb', online: 1900, retail: 1200, wholesale: 500 },
+  { month: 'Mar', online: 400, retail: 1000, wholesale: 700 },
+  { month: 'Apr', online: 1000, retail: 200, wholesale: 900 },
+  { month: 'May', online: 800, retail: 1400, wholesale: 600 },
+  { month: 'Jun', online: 750, retail: 600, wholesale: 1000 },
+];
+
+const series = [
+  { name: 'online', label: 'Online', color: 'primary' },
+  { name: 'retail', label: 'Retail', color: 'info' },
+  { name: 'wholesale', label: 'Wholesale', color: 'warning' },
+];
+
+const budget = [
+  { item: 'Opening', amount: 1000, standalone: true },
+  { item: 'Sales', amount: 600 },
+  { item: 'Services', amount: 250 },
+  { item: 'Payroll', amount: -700, color: 'danger' },
+  { item: 'Rent', amount: -200, color: 'danger' },
+  { item: 'Closing', amount: 950, standalone: true, color: 'success' },
+];
+
+const COLORS = [
+  'primary',
+  'link',
+  'info',
+  'success',
+  'warning',
+  'danger',
+] as const;
+
+const meta: Meta<typeof BarChart> = {
+  title: 'Charts/BarChart',
+  component: BarChart,
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Values drawn as bars, one group per category: side by side, stacked, as shares of a whole or as a waterfall. A figure named by its label, with a legend of toggle buttons, a tooltip in a Bulma box and a data table screen readers read.',
+      },
+    },
+  },
+  args: {
+    label: 'Monthly sales',
+    data: sales,
+    dataKey: 'month',
+    series,
+    hasLegend: true,
+  },
+  argTypes: {
+    label: {
+      control: 'text',
+      description: 'What the chart shows; names it and captions its table',
+    },
+    description: {
+      control: 'text',
+      description: 'A sentence on what the chart says, read with its name',
+    },
+    showLabel: {
+      control: 'boolean',
+      description: 'Shows the label above the chart',
+    },
+    showTable: {
+      control: 'boolean',
+      description: 'Shows the data table below the chart',
+    },
+    data: {
+      control: false,
+      description: 'The rows to draw: one per category, a key per series',
+    },
+    dataKey: {
+      control: 'text',
+      description: 'The key of data that holds each row’s category',
+    },
+    series: {
+      control: false,
+      description: 'The series to draw, each with a name, label and color',
+    },
+    type: {
+      control: 'inline-radio',
+      options: ['default', 'stacked', 'percent', 'waterfall'],
+      description: 'How the series share a category',
+    },
+    orientation: {
+      control: 'inline-radio',
+      options: ['horizontal', 'vertical'],
+      description: 'Which way the chart runs',
+    },
+    grid: {
+      control: 'inline-radio',
+      options: ['horizontal', 'vertical', 'both', 'none'],
+      description: 'Which grid lines to draw',
+    },
+    hasXAxis: { control: 'boolean', description: 'Draws the x axis' },
+    hasYAxis: { control: 'boolean', description: 'Draws the y axis' },
+    xAxisLabel: { control: 'text', description: 'A title for the x axis' },
+    yAxisLabel: { control: 'text', description: 'A title for the y axis' },
+    hasRightYAxis: {
+      control: 'boolean',
+      description: 'Draws a right axis for series with yAxisId right',
+    },
+    rightYAxisLabel: {
+      control: 'text',
+      description: 'A title for the right axis',
+    },
+    referenceLines: {
+      control: false,
+      description: 'Lines across the chart at given values',
+    },
+    showLabels: {
+      control: 'boolean',
+      description: 'Writes each value beside its bar',
+    },
+    hasTooltip: {
+      control: 'boolean',
+      description: 'Shows the values under the pointer or keyboard focus',
+    },
+    hasLegend: {
+      control: 'boolean',
+      description: 'Shows a legend whose entries hide and show series',
+    },
+    legendPosition: {
+      control: 'inline-radio',
+      options: ['top', 'bottom'],
+      description: 'Where the legend sits',
+    },
+    hiddenSeries: {
+      control: false,
+      description: 'The hidden series’ names, when you hold that state',
+    },
+    defaultHiddenSeries: {
+      control: false,
+      description: 'The series hidden to begin with',
+    },
+    onHiddenSeriesChange: {
+      control: false,
+      description: 'Called with the hidden series’ names when they change',
+    },
+    valueFormatter: {
+      control: false,
+      description: 'Writes each value on the axes, tooltip, labels and table',
+    },
+    unit: { control: 'text', description: 'Written after every value' },
+    width: {
+      control: 'text',
+      description: 'Width in pixels, or a percentage of the container',
+    },
+    height: {
+      control: 'number',
+      description: 'Height in pixels, or a percentage of the container',
+    },
+    barProps: {
+      control: false,
+      description: 'Props passed to every Recharts Bar',
+    },
+    chartProps: {
+      control: false,
+      description: 'Props passed to Recharts’ BarChart',
+    },
+    xAxisProps: {
+      control: false,
+      description: 'Props passed to Recharts’ XAxis',
+    },
+    yAxisProps: {
+      control: false,
+      description: 'Props passed to Recharts’ YAxis',
+    },
+    rightYAxisProps: {
+      control: false,
+      description: 'Props passed to the right YAxis',
+    },
+    tooltipProps: {
+      control: false,
+      description: 'Props passed to Recharts’ Tooltip',
+    },
+    children: {
+      control: false,
+      description: 'More Recharts elements to draw inside the chart',
+    },
+    className: {
+      control: 'text',
+      description: 'Additional CSS classes to apply',
+    },
+  },
+};
+
+export default meta;
+type Story = StoryObj<typeof BarChart>;
+
+export const Default: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole('figure', { name: 'Monthly sales' })
+    ).toBeInTheDocument();
+    const table = canvas.getByRole('table', { name: 'Monthly sales' });
+    await expect(within(table).getAllByRole('row')).toHaveLength(7);
+    const online = canvas.getByRole('button', { name: 'Online' });
+    await userEvent.click(online);
+    await expect(online).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(online);
+    await expect(online).toHaveAttribute('aria-pressed', 'true');
+  },
+};
+
+export const SingleSeries: Story = {
+  args: {
+    series: [{ name: 'online', label: 'Online', color: 'primary' }],
+    hasLegend: false,
+  },
+};
+
+export const Stacked: Story = { args: { type: 'stacked' } };
+
+export const Percent: Story = { args: { type: 'percent' } };
+
+export const MixedStacks: Story = {
+  args: {
+    series: [
+      { name: 'online', label: 'Online', color: 'primary', stackId: 'shop' },
+      { name: 'retail', label: 'Retail', color: 'info', stackId: 'shop' },
+      { name: 'wholesale', label: 'Wholesale', color: 'warning' },
+    ],
+  },
+};
+
+export const Waterfall: Story = {
+  args: {
+    label: 'Cash flow',
+    type: 'waterfall',
+    data: budget,
+    dataKey: 'item',
+    series: [{ name: 'amount', label: 'Amount', color: 'info' }],
+    hasLegend: false,
+    showLabels: true,
+  },
+};
+
+export const Vertical: Story = { args: { orientation: 'vertical' } };
+
+export const VerticalStacked: Story = {
+  args: { orientation: 'vertical', type: 'stacked', grid: 'vertical' },
+};
+
+export const WithLabels: Story = { args: { showLabels: true } };
+
+export const StackedWithLabels: Story = {
+  args: { type: 'stacked', showLabels: true },
+};
+
+export const GridBoth: Story = { args: { grid: 'both' } };
+
+export const GridVertical: Story = { args: { grid: 'vertical' } };
+
+export const NoGrid: Story = { args: { grid: 'none' } };
+
+export const AxisLabels: Story = {
+  args: { xAxisLabel: 'Month', yAxisLabel: 'Units sold' },
+};
+
+export const WithoutAxes: Story = {
+  args: { hasXAxis: false, hasYAxis: false, grid: 'none' },
+};
+
+export const RightYAxis: Story = {
+  args: {
+    series: [
+      { name: 'online', label: 'Online', color: 'primary' },
+      {
+        name: 'wholesale',
+        label: 'Wholesale',
+        color: 'warning',
+        yAxisId: 'right',
+      },
+    ],
+    hasRightYAxis: true,
+    yAxisLabel: 'Online',
+    rightYAxisLabel: 'Wholesale',
+  },
+};
+
+export const ReferenceLines: Story = {
+  args: {
+    referenceLines: [
+      { y: 1500, label: 'Target', color: 'danger' },
+      { x: 'Apr', label: 'Launch' },
+    ],
+  },
+};
+
+export const LegendTop: Story = { args: { legendPosition: 'top' } };
+
+export const DefaultHiddenSeries: Story = {
+  args: { defaultHiddenSeries: ['wholesale'] },
+};
+
+export const ControlledHiddenSeries: Story = {
+  render: function ControlledExample(args) {
+    const [hidden, setHidden] = useState<string[]>(['retail']);
+    return (
+      <>
+        <Buttons mb="3">
+          <Button size="small" onClick={() => setHidden([])}>
+            Show all
+          </Button>
+          <Button
+            size="small"
+            onClick={() => setHidden(['online', 'retail', 'wholesale'])}
+          >
+            Hide all
+          </Button>
+        </Buttons>
+        <BarChart
+          {...args}
+          hiddenSeries={hidden}
+          onHiddenSeriesChange={setHidden}
+        />
+      </>
+    );
+  },
+};
+
+export const WithoutTooltip: Story = { args: { hasTooltip: false } };
+
+export const CurrencyFormat: Story = {
+  args: {
+    valueFormatter: value =>
+      new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD',
+        maximumFractionDigits: 0,
+      }).format(value),
+    showLabels: true,
+    type: 'stacked',
+  },
+};
+
+export const Unit: Story = { args: { unit: ' units' } };
+
+export const Locale: Story = {
+  render: args => (
+    <LocaleProvider locale="de-DE">
+      <BarChart
+        {...args}
+        data={sales.map(row => ({ ...row, online: row.online + 0.5 }))}
+      />
+    </LocaleProvider>
+  ),
+};
+
+export const VisibleTable: Story = { args: { showTable: true } };
+
+export const CaptionAndDescription: Story = {
+  args: {
+    showLabel: true,
+    description:
+      'Online sales peaked in February, and wholesale grew every month from March.',
+  },
+};
+
+export const BulmaShades: Story = {
+  args: {
+    series: [
+      { name: 'online', label: 'Online', color: 'primary-30' },
+      { name: 'retail', label: 'Retail', color: 'primary-50' },
+      { name: 'wholesale', label: 'Wholesale', color: 'primary-70' },
+    ],
+  },
+};
+
+export const CssColors: Story = {
+  args: {
+    series: [
+      { name: 'online', label: 'Online', color: '#2a9d8f' },
+      { name: 'retail', label: 'Retail', color: 'hsl(12, 76%, 61%)' },
+      { name: 'wholesale', label: 'Wholesale', color: 'grey-dark' },
+    ],
+  },
+};
+
+export const DefaultPalette: Story = {
+  args: {
+    data: sales.map(row => ({ ...row, a: 300, b: 500, c: 700, d: 400 })),
+    series: [
+      { name: 'online' },
+      { name: 'retail' },
+      { name: 'wholesale' },
+      { name: 'a' },
+      { name: 'b' },
+      { name: 'c' },
+      { name: 'd' },
+    ],
+  },
+};
+
+export const EveryBulmaColor: Story = {
+  args: {
+    data: sales.map(row =>
+      Object.fromEntries([
+        ['month', row.month],
+        ...COLORS.map((color, index) => [color, 200 + index * 150]),
+      ])
+    ),
+    series: COLORS.map(color => ({ name: color, color })),
+  },
+};
+
+export const RoundedBars: Story = {
+  args: { barProps: { radius: [4, 4, 0, 0] } },
+};
+
+export const PatternFill: Story = {
+  args: {
+    series: [
+      { name: 'online', label: 'Online', color: 'url(#bestax-stripes)' },
+      { name: 'retail', label: 'Retail', color: 'info' },
+    ],
+    children: (
+      <defs>
+        <pattern
+          id="bestax-stripes"
+          width="8"
+          height="8"
+          patternUnits="userSpaceOnUse"
+          patternTransform="rotate(45)"
+        >
+          <rect width="8" height="8" fill="var(--bulma-primary)" />
+          <line
+            x1="0"
+            y1="0"
+            x2="0"
+            y2="8"
+            stroke="var(--bulma-scheme-main)"
+            strokeWidth="4"
+          />
+        </pattern>
+      </defs>
+    ),
+  },
+};
+
+export const WithChildren: Story = {
+  args: {
+    children: (
+      <ReferenceArea
+        x1="Feb"
+        x2="Apr"
+        fill="var(--bulma-warning)"
+        fillOpacity={0.15}
+      />
+    ),
+  },
+};
+
+export const FixedSize: Story = { args: { width: 480, height: 240 } };
+
+export const PrefixedClasses: Story = {
+  render: args => (
+    <ConfigProvider classPrefix="bestax-">
+      <BarChart {...args} />
+    </ConfigProvider>
+  ),
+};
+
+export const HelperProps: Story = {
+  args: { p: '4', mb: '5', backgroundColor: 'light' },
+};

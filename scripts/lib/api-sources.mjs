@@ -18,6 +18,7 @@
  * ordered but not generated — see `GENERATED_EXEMPT`.
  */
 export const ORDERED_CATEGORIES = new Set([
+  'charts',
   'columns',
   'components',
   'elements',
@@ -31,6 +32,7 @@ export const ORDERED_CATEGORIES = new Set([
  * Categories whose pages carry generated regions and are checked for staleness.
  */
 export const MANAGED_CATEGORIES = new Set([
+  'charts',
   'columns',
   'components',
   'elements',
@@ -97,6 +99,7 @@ export const SCSS_SOURCES = {
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_avatars.scss' },
   ],
   Badge: [{ pkg: 'repo', path: 'bulma-ui/src/scss/components/_badge.scss' }],
+  BarChart: [],
   Block: [],
   Box: [{ pkg: 'bulma', path: 'sass/elements/box.scss' }],
   Breadcrumb: [{ pkg: 'bulma', path: 'sass/components/breadcrumb.scss' }],

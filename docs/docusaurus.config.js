@@ -18,6 +18,12 @@ const __dirname = path.dirname(__filename);
 const bestaxVersion = JSON.parse(
   readFileSync(path.join(__dirname, '../bulma-ui/package.json'), 'utf8')
 ).version;
+// The same for the charts package, which a chart example's sandbox installs
+// too. Before its first release this is a placeholder, and `releaseRange` in
+// src/theme/CodeBlock/sandbox/projects.mjs says what a sandbox installs then.
+const chartsVersion = JSON.parse(
+  readFileSync(path.join(__dirname, '../bestax-charts/package.json'), 'utf8')
+).version;
 
 // Compact security posture for generated llms.txt / llms-full.txt. Keep in
 // sync with the same block in bulma-ui/llms.txt and bulma-ui/AGENTS.md (#413).
@@ -58,6 +64,7 @@ const config = {
 
   customFields: {
     bestaxVersion,
+    chartsVersion,
   },
 
   onBrokenLinks: 'throw',

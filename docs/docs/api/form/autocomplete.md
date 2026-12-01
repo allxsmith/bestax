@@ -554,6 +554,13 @@ Use `keepFirst` combined with `Enter` to quickly select the first matching resul
 | `ref`                    | `React.Ref<HTMLInputElement>`                                                   | —         | Ref forwarded to the input element.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `...`                    | All standard `<div>` attributes and Bulma helper props                          | —         | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
+**Types:**
+
+- `AutocompleteItem`: An item in the Autocomplete dropdown list. Its fields:
+  - `value`: `string` — **Required.** The value used for filtering and selection.
+  - `label`: `string` — Display label (optional).
+  - `disabled`: `boolean` — Whether the item is disabled and unselectable. Default `false`.
+
 <!-- /bestax:generated props -->
 
 ### AutocompleteItem

@@ -914,6 +914,14 @@ and a click in the field opens the list. A press in the list never takes focus f
 | `ref`             | `React.Ref<HTMLDivElement>`                                                      | —               | Ref forwarded to the `div.combobox` around the field and the list.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `...`             | All standard `<div>` attributes and Bulma helper props                           | —               | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
+**Types:**
+
+- `ComboboxItemData`: One item in a Combobox's `data`. A string there is an item whose label is its value. Its fields:
+  - `value`: `string` — **Required.** What `onSelect` and `onChange` hand back, and what `name` posts. Unique within the Combobox.
+  - `label`: `string` — What the item shows, and what typing matches. The `value` when it's left out.
+  - `disabled`: `boolean` — Can't be picked. The arrows still reach it, so a screen reader user finds it. Default `false`.
+  - `group`: `string` — The heading the item goes under. Groups show in the order `data` first names them, and the items with no group show together where the first of them is.
+
 **Subcomponents:**
 
 - `Combobox.Input`: The text field, with the combobox role and the keys, rendered as an `Input`.

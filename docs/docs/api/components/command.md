@@ -728,6 +728,19 @@ A press in the list never takes focus from the field.
 | `ref`           | `React.Ref<HTMLDivElement>`                                    | —              | Ref forwarded to the `div.command` around the field and the list.                                                                                                                                                                                                                                                                                                        |
 | `...`           | All standard `<div>` attributes and Bulma helper props         | —              | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                        |
 
+**Types:**
+
+- `CommandAction`: One action in a Command's `actions`. Its fields:
+  - `id`: `string` — **Required.** Unique within the Command. It's the item's `value`, so `onSelect` hands it back.
+  - `label`: `string` — **Required.** What the item shows, and what typing matches first.
+  - `description`: `string` — A line under the label, such as what the action does or where it goes. Typing matches it too, after the labels. A screen reader hears it after the label, as the item's description.
+  - `keywords`: `string[]` — More words typing matches, after the labels, such as `['theme']` for "Dark mode". They aren't shown.
+  - `group`: `string` — The heading the action goes under. Groups show in the order the matches first name them, so the best match is always on top, and the actions with no group show together where the first of them is.
+  - `icon`: `React.ReactNode` — Shown before the label, and hidden from assistive tech.
+  - `hint`: `React.ReactNode` — Shown at the end of the row, such as the action's own keyboard shortcut in a `Kbd.Group`, or a `Tag`. It only shows: nothing listens for a shortcut written here. A screen reader hears it after the label, with the description.
+  - `disabled`: `boolean` — Shown, and reached with the arrows so a screen reader user finds it, but never run. Default `false`.
+  - `onSelect`: `() => void` — Runs the action, when it's picked with Enter or a click, before the Command's `onSelect`.
+
 **Subcomponents:**
 
 - `Command.Input`: The search field, with the combobox role and the keys, rendered as an `Input` with a search icon.
@@ -828,6 +841,19 @@ A press in the list never takes focus from the field.
 | `className`     | `string`                                                       | —              | Additional CSS classes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `ref`           | `React.Ref<HTMLDivElement>`                                    | —              | Ref forwarded to the `div.command` that is the dialog.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `...`           | All standard `<div>` attributes and Bulma helper props         | —              | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+
+**Types:**
+
+- `CommandAction`: One action in a Command's `actions`. Its fields:
+  - `id`: `string` — **Required.** Unique within the Command. It's the item's `value`, so `onSelect` hands it back.
+  - `label`: `string` — **Required.** What the item shows, and what typing matches first.
+  - `description`: `string` — A line under the label, such as what the action does or where it goes. Typing matches it too, after the labels. A screen reader hears it after the label, as the item's description.
+  - `keywords`: `string[]` — More words typing matches, after the labels, such as `['theme']` for "Dark mode". They aren't shown.
+  - `group`: `string` — The heading the action goes under. Groups show in the order the matches first name them, so the best match is always on top, and the actions with no group show together where the first of them is.
+  - `icon`: `React.ReactNode` — Shown before the label, and hidden from assistive tech.
+  - `hint`: `React.ReactNode` — Shown at the end of the row, such as the action's own keyboard shortcut in a `Kbd.Group`, or a `Tag`. It only shows: nothing listens for a shortcut written here. A screen reader hears it after the label, with the description.
+  - `disabled`: `boolean` — Shown, and reached with the arrows so a screen reader user finds it, but never run. Default `false`.
+  - `onSelect`: `() => void` — Runs the action, when it's picked with Enter or a click, before the Command's `onSelect`.
 
 <!-- /bestax:generated props -->
 

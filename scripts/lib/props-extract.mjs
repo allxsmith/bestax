@@ -22,10 +22,23 @@
  * place this library states them (there are no defaultProps anywhere). Computed
  * defaults — `Field.tsx`'s `labelSize ?? (horizontal ? 'normal' : undefined)` —
  * are deliberately out of reach; use an explicit `@defaultValue` TSDoc tag.
+ *
+ * Every package in `API_PACKAGES` (api-packages.mjs) is read the same way, and
+ * a component's result names the package it comes from. The readers that take
+ * a package default to the library, so a caller that serves the library alone,
+ * as the ESLint plugin's metadata does, never meets a chart.
  */
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+import {
+  API_PACKAGES,
+  LIBRARY,
+  barrelPath,
+  packageOfFile,
+  packageScope,
+} from './api-packages.mjs';
 
 const require = createRequire(import.meta.url);
 const REPO = join(import.meta.dirname, '..', '..');
@@ -112,23 +125,36 @@ const DOM_ELEMENT_LABELS = {
 
 let cachedProgram = null;
 
-/** One Program for the whole run — construction dominates runtime (~3 s). */
+/**
+ * One Program for the whole run — construction dominates runtime (~3 s).
+ *
+ * It holds every package's source, compiled with the library's options. A
+ * package that imports the library by name reaches its source through
+ * `paths` rather than its build: CI checks the generated pages before it
+ * builds anything, so there is no `bulma-ui/dist` to resolve to, and a build
+ * read instead would hand the readers `.d.ts` declarations outside any
+ * package's source, which they do not expand.
+ */
 export function createProgram() {
   if (cachedProgram) return cachedProgram;
   const ts = loadTs();
-  const configPath = join(REPO, 'bulma-ui', 'tsconfig.json');
-  const config = ts.readConfigFile(configPath, ts.sys.readFile);
-  if (config.error) {
-    throw new Error(`cannot read ${configPath}: ${config.error.messageText}`);
+  const fileNames = [];
+  let options = null;
+  for (const pkg of API_PACKAGES) {
+    const dir = join(REPO, pkg.dir);
+    const configPath = join(dir, 'tsconfig.json');
+    const config = ts.readConfigFile(configPath, ts.sys.readFile);
+    if (config.error) {
+      throw new Error(`cannot read ${configPath}: ${config.error.messageText}`);
+    }
+    const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, dir);
+    fileNames.push(...parsed.fileNames);
+    options ??= parsed.options;
   }
-  const parsed = ts.parseJsonConfigFileContent(
-    config.config,
-    ts.sys,
-    join(REPO, 'bulma-ui')
-  );
-  const program = ts.createProgram(parsed.fileNames, {
-    ...parsed.options,
+  const program = ts.createProgram(fileNames, {
+    ...options,
     noEmit: true,
+    paths: { ...options.paths, [LIBRARY.name]: [barrelPath(LIBRARY)] },
   });
   cachedProgram = { ts, program, checker: program.getTypeChecker() };
   return cachedProgram;
@@ -140,8 +166,8 @@ export function createProgram() {
  * `api/form/datetime/*` pages resolve for free: they carry `title: DateInput`,
  * which the barrel maps to `src/form/DateInput.tsx`.
  */
-export function exportedModules() {
-  const src = readFileSync(join(REPO, 'bulma-ui', 'src', 'index.ts'), 'utf8');
+export function exportedModules(pkg = LIBRARY) {
+  const src = readFileSync(barrelPath(pkg), 'utf8');
   const out = new Map();
   for (const line of src.split(/\r?\n/)) {
     let m = line.match(/^export \* from '\.\/([^/]+)\/([^'/]+)'/);
@@ -171,8 +197,8 @@ export function exportedModules() {
  * exports and where each is declared, so ask it rather than parse the module.
  * Null when the barrel does not export the name.
  */
-function starExportedModule(ts, program, checker, name) {
-  const index = join(REPO, 'bulma-ui', 'src', 'index.ts').replace(/\\/g, '/');
+function starExportedModule(ts, program, checker, name, pkg = LIBRARY) {
+  const index = barrelPath(pkg);
   const sf = program.getSourceFiles().find(f => f.fileName === index);
   const barrel = sf && checker.getSymbolAtLocation(sf);
   if (!barrel) return null;
@@ -185,8 +211,18 @@ function starExportedModule(ts, program, checker, name) {
       ? checker.getAliasedSymbol(symbol)
       : symbol;
   const file = target.declarations?.[0]?.getSourceFile().fileName ?? '';
-  const m = file.match(/\/bulma-ui\/src\/([^/]+)\/([^/]+)\.tsx?$/);
-  return m ? { cat: m[1], mod: m[2] } : null;
+  const m = file.match(/\/([^/]+)\/src\/([^/]+)\/([^/]+)\.tsx?$/);
+  return m && m[1] === pkg.dir ? { cat: m[2], mod: m[3] } : null;
+}
+
+/** The symbols a package's barrel exports, `export *` ones included. */
+function barrelSymbols(pkg) {
+  const { program, checker } = createProgram();
+  const index = barrelPath(pkg);
+  const sf = program.getSourceFiles().find(f => f.fileName === index);
+  const barrel = sf && checker.getSymbolAtLocation(sf);
+  if (!barrel) throw new Error(`cannot read the exports of ${index}`);
+  return checker.getExportsOfModule(barrel);
 }
 
 /**
@@ -194,15 +230,10 @@ function starExportedModule(ts, program, checker, name) {
  * reads them. `exportedModules` keys an `export *` by its module, so it knows
  * `Navbar` and not the `NavbarItem` beside it in the same file.
  */
-export function barrelExports() {
-  const { ts, program, checker } = createProgram();
-  const index = join(REPO, 'bulma-ui', 'src', 'index.ts').replace(/\\/g, '/');
-  const sf = program.getSourceFiles().find(f => f.fileName === index);
-  const barrel = sf && checker.getSymbolAtLocation(sf);
-  if (!barrel) throw new Error(`cannot read the exports of ${index}`);
+export function barrelExports(pkg = LIBRARY) {
+  const { ts, checker } = createProgram();
   return new Set(
-    checker
-      .getExportsOfModule(barrel)
+    barrelSymbols(pkg)
       .filter(symbol => {
         const target =
           symbol.flags & ts.SymbolFlags.Alias
@@ -214,8 +245,66 @@ export function barrelExports() {
   );
 }
 
-function sourceFileFor(program, cat, mod) {
-  const want = join(REPO, 'bulma-ui', 'src', cat, `${mod}.tsx`).replace(
+/**
+ * Every name a lookup can find in a package: its exports, types included, and
+ * the module names its barrel's `export *` lines are keyed by.
+ */
+function lookupNames(pkg) {
+  return [
+    ...barrelSymbols(pkg).map(symbol => String(symbol.escapedName)),
+    ...exportedModules(pkg).keys(),
+  ];
+}
+
+/**
+ * Each name a package can be asked for, mapped to that package, refusing a
+ * name that more than one package answers to. A page is found by its title
+ * alone, so a name two barrels export could be documented from either, and
+ * its import line would name whichever package was read first.
+ *
+ * @param {(pkg) => Iterable<string>} [namesOf] A package's names, a test seam.
+ * @returns {Map<string, {dir: string, name: string}>}
+ */
+export function exportOwners(namesOf = lookupNames) {
+  const owners = new Map();
+  for (const pkg of API_PACKAGES) {
+    for (const name of namesOf(pkg)) {
+      const other = owners.get(name);
+      if (other && other !== pkg) {
+        throw new Error(
+          `${name} is exported by both ${other.dir}/src/index.ts and ` +
+            `${pkg.dir}/src/index.ts. An API page is found by its title ` +
+            `alone, so each name may come from one package only: rename one, ` +
+            `or stop re-exporting it.`
+        );
+      }
+      owners.set(name, pkg);
+    }
+  }
+  return owners;
+}
+
+let ownersCache = null;
+
+/**
+ * The package that exports `name`, with the module it reaches that package's
+ * barrel through, as `{ pkg, cat, mod }`, or null when no package exports
+ * it. The first lookup runs `exportOwners` over every package, so a name two
+ * barrels share stops the run whichever name was asked for.
+ */
+export function locateExport(name) {
+  ownersCache ??= exportOwners();
+  const pkg = ownersCache.get(name);
+  if (!pkg) return null;
+  const { ts, program, checker } = createProgram();
+  const entry =
+    exportedModules(pkg).get(name) ??
+    starExportedModule(ts, program, checker, name, pkg);
+  return entry ? { pkg, ...entry } : null;
+}
+
+function sourceFileFor(program, pkg, cat, mod) {
+  const want = join(REPO, pkg.dir, 'src', cat, `${mod}.tsx`).replace(
     /\\/g,
     '/'
   );
@@ -718,19 +807,34 @@ function unionExpansion(ts, decl, resolve = () => null) {
 }
 
 /**
- * Every type alias in the program that a props table might name, keyed by name.
+ * The source files of the packages `pkg`'s tables may name, in the order a
+ * lookup searches them (`packageScope`), each package's in program order.
+ */
+function scopeFiles(program, pkg) {
+  const files = program.getSourceFiles();
+  return packageScope(pkg).flatMap(each =>
+    files.filter(sf => packageOfFile(sf.fileName) === each)
+  );
+}
+
+/**
+ * Every type alias a props table of `pkg` might name, keyed by name.
  * Cross-module by design: `BulmaGapValue` is declared in `grid/Grid.tsx` and
  * used by `columns/Columns.tsx`, so a same-file-only index leaves it as a bare
  * name on columns.md — strictly less than the prose it replaced.
+ *
+ * Read from `pkg` and the packages it builds on, its own first, so a chart's
+ * table finds the library's aliases and a library table never finds a
+ * chart's.
  */
-let aliasIndex = null;
-function allAliases(ts, program) {
-  if (aliasIndex) return aliasIndex;
-  aliasIndex = new Map();
+const aliasIndexes = new Map();
+function allAliases(ts, program, pkg = LIBRARY) {
+  if (aliasIndexes.has(pkg)) return aliasIndexes.get(pkg);
+  const aliasIndex = new Map();
+  aliasIndexes.set(pkg, aliasIndex);
   const indirect = new Map(); // alias -> alias it forwards to
   const mixed = new Map(); // alias -> decl, unions naming other aliases
-  for (const sf of program.getSourceFiles()) {
-    if (!sf.fileName.includes('/bulma-ui/src/')) continue;
+  for (const sf of scopeFiles(program, pkg)) {
     for (const stmt of sf.statements) {
       // A small local INTERFACE named in a type cell, rendered as its object
       // shape. `IconTextItem` is declared (not exported) in IconText.tsx, so a
@@ -857,15 +961,18 @@ const ownPropsName = name => name && name.replace(/Props$/, 'OwnProps');
 
 /**
  * Source text of `<Interface>['<prop>']`, for lookup types. Indexed lazily over
- * the whole program because the interface usually lives in another module.
+ * the whole program because the interface usually lives in another module,
+ * and per package as `allAliases` is: `pkg` is the package of the member
+ * whose type names the lookup.
  */
-let interfaceMemberIndex = null;
-function lookupMemberType(ts, ifaceName, propName) {
+const interfaceMemberIndexes = new Map();
+function lookupMemberType(ts, ifaceName, propName, pkg = LIBRARY) {
+  let interfaceMemberIndex = interfaceMemberIndexes.get(pkg);
   if (!interfaceMemberIndex) {
     const { program } = createProgram();
     interfaceMemberIndex = new Map();
-    for (const sf of program.getSourceFiles()) {
-      if (!sf.fileName.includes('/bulma-ui/src/')) continue;
+    interfaceMemberIndexes.set(pkg, interfaceMemberIndex);
+    for (const sf of scopeFiles(program, pkg)) {
       for (const stmt of sf.statements) {
         if (!ts.isInterfaceDeclaration(stmt)) continue;
         if (interfaceMemberIndex.has(stmt.name.text)) continue;
@@ -982,7 +1089,12 @@ export function renderTypeText(ts, member, aliases, linkBase, used, opts = {}) {
     // literals; leaving the lookup unexpanded shows the reader nothing.
     const lookup = part.match(/^(\w+)\[['"](\w+)['"]\]$/);
     if (!lookup) return null;
-    const member = lookupMemberType(ts, lookup[1], lookup[2]);
+    const member = lookupMemberType(
+      ts,
+      lookup[1],
+      lookup[2],
+      packageOfFile(sf.fileName) ?? LIBRARY
+    );
     return member ? splitUnion(member) : null;
   };
 
@@ -1060,9 +1172,21 @@ export function renderTypeText(ts, member, aliases, linkBase, used, opts = {}) {
           ? `[${display.label}](${linkBase}${display.link}.md)`
           : display.label;
       }
-      return markdown ? `\`${member}\`` : member;
+      return markdown ? codeSpan(member) : member;
     })
     .join(' | ');
+}
+
+/**
+ * `text` as a markdown code span, fenced with one more backtick than the
+ * longest run inside it, so a template literal type (`` `${number}%` ``)
+ * keeps its own backticks. Text with none gets single backticks.
+ */
+export function codeSpan(text) {
+  const longest = Math.max(0, ...(text.match(/`+/g) ?? []).map(r => r.length));
+  const fence = '`'.repeat(longest + 1);
+  const pad = /^`|`$/.test(text) ? ' ' : '';
+  return `${fence}${pad}${text}${pad}${fence}`;
 }
 
 /**
@@ -1098,7 +1222,9 @@ function resolveInterface(ts, checker, node) {
     d => ts.isInterfaceDeclaration(d) || ts.isTypeAliasDeclaration(d)
   );
   if (!decl) return null;
-  return decl.getSourceFile().fileName.includes('/bulma-ui/src/') ? decl : null;
+  // Any package's, so a chart's props expand the shared bases in
+  // `bestax-charts/src/types.ts` as a library component's expand its own.
+  return packageOfFile(decl.getSourceFile().fileName) ? decl : null;
 }
 
 /**
@@ -1479,6 +1605,20 @@ function defaultsForInterface(ts, decl) {
 }
 
 /**
+ * Whether `derived` reaches `base` through its heritage, so that a member
+ * `derived` declares overrides the one `base` declares under the same name.
+ * `reachedFrom` maps each base to the declaration whose heritage reached it.
+ * Two branches of a union props type reach neither the other, so neither
+ * overrides. Exported for its tests.
+ */
+export function overrides(derived, base, reachedFrom) {
+  for (let d = reachedFrom.get(base); d; d = reachedFrom.get(d)) {
+    if (d === derived) return true;
+  }
+  return false;
+}
+
+/**
  * Whether a member forbids its prop rather than typing it: a property typed
  * exactly `undefined` or `never`, which is how one branch of a union props
  * type says the prop is absent on that path (`name?: undefined`).
@@ -1828,6 +1968,202 @@ export function unnameablePropsError(impl, ifaceName, fn) {
 }
 
 /**
+ * `decl` and the package declarations it is built on, nearest first, each
+ * with the filter an `Omit` or a `Pick` on the way puts on its members, and
+ * whether any of them reaches a component's props: the helper props, a
+ * polymorphic element's props, or React's attribute types. `others` holds
+ * the rest of what it is built on, the bases outside the packages, such as
+ * `Required<…>`, whose members this reader does not list.
+ *
+ * A base reached through a `Pick` gives only the keys it names, so what lies
+ * behind it outside the packages is neither: picking `dataKey` from a chart's
+ * props does not make a props type, and a key picked from the DOM's
+ * attributes is not listed.
+ */
+function packageBases(ts, checker, decl) {
+  const owners = [{ decl, filter: () => true, picked: false }];
+  const seen = new Set([decl]);
+  const others = [];
+  let props = false;
+  for (let i = 0; i < owners.length; i++) {
+    const { decl: owner, filter, picked } = owners[i];
+    const nodes = ts.isTypeAliasDeclaration(owner)
+      ? [owner.type]
+      : (owner.heritageClauses ?? []).flatMap(c => [...c.types]);
+    for (const node of nodes) {
+      const out = { expand: [], external: [], literals: [] };
+      classifyTypeNode(ts, checker, node, out, seen);
+      const name = (node.expression ?? node.typeName)?.getText?.();
+      const picks = picked || name === 'Pick';
+      for (const e of picks ? [] : out.external) {
+        if (e.kind !== 'dom' || /Attributes\b|ComponentProps/.test(e.text)) {
+          props = true;
+        } else {
+          others.push(node);
+        }
+      }
+      for (const next of out.expand) {
+        owners.push({
+          decl: next.decl,
+          filter: n => filter(n) && next.filter(n),
+          picked: picks,
+        });
+      }
+    }
+  }
+  return { owners, props, others: [...new Set(others)] };
+}
+
+/**
+ * The package-declared types a table names but shows by name alone, each
+ * with what a reader needs to use it: an interface's fields, read through
+ * its bases in the packages, and an alias's definition, each with its TSDoc.
+ * A cell that names `BarChartSeries[]`, or a `ChartColor` inside the object
+ * shape it inlines, otherwise leaves the reader with a name and no way to
+ * learn what it holds.
+ *
+ * The names are read off each type node through the checker, and then off
+ * each footnote's own fields and definition, so a field's type gets a
+ * footnote of its own. A name counts where the text shows it: a union member
+ * or an array of an object shape that `renderTypeText` spells out from
+ * `aliases` shows none, though the names inside the shape it spells out do,
+ * and the same alias inside a function or a type argument shows by name.
+ * Left out, each for a reason:
+ *
+ * - a long union `listed` in the table's own `types`, which has its
+ *   footnote there;
+ * - a component's props type (`IconProps`, `DataTableRowProps`), built on
+ *   the helper props or React's attributes, which its own table documents;
+ * - a generic alias, whose definition is written in terms of a parameter the
+ *   cell fills in (`PolymorphicRef<T>`). A generic interface stays: its
+ *   fields read the same whatever the parameter is.
+ *
+ * @returns {Array<{name, kind: 'alias', definition, summary} |
+ *   {name, kind: 'interface', summary, extends?: string[], fields:
+ *   Array<{name, type, required, default, description}>}>} sorted by name.
+ */
+export function typeNotes(ts, checker, nodes, opts) {
+  const { aliases, listed, linkBase, markdown } = opts;
+  const notes = new Map();
+  const queue = [];
+  const seen = new Set();
+  const localTo = sf =>
+    new Map([...aliases, ...localStringUnionAliases(ts, sf)]);
+  const byName = node => {
+    if (!node) return;
+    if (ts.isTypeReferenceNode(node)) {
+      const decl = resolveInterface(ts, checker, node);
+      if (decl) queue.push(decl);
+    }
+    ts.forEachChild(node, byName);
+  };
+  // A type as a cell renders it: a union member that `renderTypeText` spells
+  // out shows no name, though the members of an object shape it inlines
+  // show theirs.
+  const shown = node => {
+    if (!node) return;
+    const local = localTo(node.getSourceFile());
+    for (const member of ts.isUnionTypeNode(node) ? node.types : [node]) {
+      const ref = ts.isTypeReferenceNode(member)
+        ? member
+        : ts.isArrayTypeNode(member) &&
+            ts.isTypeReferenceNode(member.elementType)
+          ? member.elementType
+          : null;
+      const name =
+        ref && ts.isIdentifier(ref.typeName) ? ref.typeName.text : null;
+      const expansion = name ? local.get(name) : null;
+      if (expansion && (ref === member || expansion.startsWith('{'))) {
+        const decl = resolveInterface(ts, checker, ref);
+        if (decl && ts.isInterfaceDeclaration(decl)) {
+          for (const m of decl.members) byName(m.type);
+        }
+        continue;
+      }
+      byName(member);
+    }
+  };
+  nodes.forEach(shown);
+  while (queue.length) {
+    const decl = queue.shift();
+    if (seen.has(decl)) continue;
+    seen.add(decl);
+    const name = decl.name.text;
+    if (listed.has(name) || notes.has(name)) continue;
+    const { owners, props, others } = packageBases(ts, checker, decl);
+    if (props) continue;
+    const local = localTo(decl.getSourceFile());
+    if (ts.isTypeAliasDeclaration(decl)) {
+      if (decl.typeParameters?.length) continue;
+      notes.set(name, {
+        name,
+        kind: 'alias',
+        definition: renderTypeText(ts, decl, local, linkBase, null, {
+          markdown,
+        }),
+        summary: jsdocText(ts, decl),
+      });
+      shown(decl.type);
+      continue;
+    }
+    // A member the interface declares again wins over the one it inherits.
+    const fields = new Map();
+    for (const { decl: owner, filter } of owners) {
+      if (!ts.isInterfaceDeclaration(owner)) continue;
+      const rows = memberRows(
+        ts,
+        owner,
+        local,
+        new Map(),
+        linkBase,
+        false,
+        null,
+        {
+          markdown,
+        }
+      );
+      for (const row of rows) {
+        if (fields.has(row.name) || !filter(row.name)) continue;
+        fields.set(row.name, {
+          name: row.name,
+          type: row.type,
+          required: !row.node.questionToken,
+          default: row.default,
+          description: row.description,
+        });
+        shown(row.node.type);
+      }
+    }
+    if (!fields.size) continue;
+    // What else it is built on, so a list of its own fields does not read as
+    // all of them (`DataTableResolvedLabels` takes `Required<…>` of
+    // DataTableLabels'), with the package types named there footnoted too.
+    others.forEach(byName);
+    const text = node =>
+      node
+        .getText()
+        .replace(/\s+/g, ' ')
+        .replace(/([<([]) /g, '$1')
+        .replace(/ ([>)\]])/g, '$1')
+        .trim();
+    notes.set(name, {
+      name,
+      kind: 'interface',
+      summary: jsdocText(ts, decl),
+      fields: [...fields.values()],
+      ...(others.length
+        ? {
+            extends: others.map(n => (markdown ? codeSpan(text(n)) : text(n))),
+          }
+        : {}),
+    });
+  }
+  return [...notes.values()].sort((a, b) =>
+    a.name < b.name ? -1 : a.name > b.name ? 1 : 0
+  );
+}
+
+/**
  * Extract everything an API page needs for one component.
  *
  * @param {string} name    Exported component name (the page's frontmatter title).
@@ -1840,35 +2176,42 @@ export function unnameablePropsError(impl, ifaceName, fn) {
  *   type text, and `deprecated` / `deprecationNote` / `valuesRef` as their own
  *   row fields. A row carries `required` in both modes. Defaults to `true` so
  *   the docs generator's output is unaffected.
- * @returns {{name, tsdoc, rootClass, varPrefix, tables: [{path, rows, catchAll: {text, helpers, helperPropsNote?}|null, extraProps, flexContainer?}]}}
+ * @returns {{name, package, tsdoc, rootClass, varPrefix, tables: [{path, rows, catchAll: {text, helpers, helperPropsNote?}|null, extraProps, flexContainer?}]}}
+ *   `package` is the name the component's package publishes under, which
+ *   its import line names.
  */
 export function extractComponent(
   name,
   { depth = 1, _depth = 0, markdown = true } = {}
 ) {
   const { ts, program, checker } = createProgram();
-  const mods = exportedModules();
-  const entry =
-    mods.get(name) ?? starExportedModule(ts, program, checker, name);
+  const entry = locateExport(name);
   if (!entry) {
     // The code lets a caller that reads a title by choice say what to change.
     throw Object.assign(
       new Error(
-        `${name} is not exported from bulma-ui/src/index.ts — the API page's ` +
-          `frontmatter title: must match an exported name.`
+        `${name} is not exported from ` +
+          `${API_PACKAGES.map(p => `${p.dir}/src/index.ts`).join(' or ')} — ` +
+          `the API page's frontmatter title: must match an exported name.`
       ),
       { code: 'BESTAX_NOT_EXPORTED' }
     );
   }
-  const sf = sourceFileFor(program, entry.cat, entry.mod);
-  if (!sf) throw new Error(`no source file for ${entry.cat}/${entry.mod}`);
+  const { pkg } = entry;
+  const mods = exportedModules(pkg);
+  const sf = sourceFileFor(program, pkg, entry.cat, entry.mod);
+  if (!sf) {
+    throw new Error(
+      `no source file for ${pkg.dir}/src/${entry.cat}/${entry.mod}`
+    );
+  }
 
   const inits = topLevelInitializers(ts, sf);
   // Short aliases inline wherever they are declared: `Avatars` types `shape` as
   // `AvatarShape`, declared in Avatar.tsx, and a same-file-only map left it as
   // a bare name where avatars.md listed the three literals.
   const aliases = new Map([
-    ...[...allAliases(ts, program)]
+    ...[...allAliases(ts, program, pkg)]
       .filter(([, a]) => a.expansion.length <= ALIAS_INLINE_MAX)
       .map(([n, a]) => [n, a.expansion]),
     ...localStringUnionAliases(ts, sf),
@@ -1949,7 +2292,8 @@ export function extractComponent(
         _depth === 0 &&
         impl !== name &&
         (mods.has(impl) ||
-          (!inits.get(impl) && starExportedModule(ts, program, checker, impl)))
+          (!inits.get(impl) &&
+            starExportedModule(ts, program, checker, impl, pkg)))
       ) {
         const sub = extractComponent(impl, { depth, _depth: 1, markdown });
         const rootTable = sub.tables[0];
@@ -2012,6 +2356,15 @@ export function extractComponent(
     );
     const used = new Set();
     const rowOpts = { markdown };
+    // The declaration each row comes from, and the declaration whose heritage
+    // reached each base, so the dedupe below can tell a member an interface
+    // redeclares from the one its base declares.
+    const origins = new WeakMap();
+    const reachedFrom = new Map();
+    const from = (origin, list) => {
+      for (const row of list) origins.set(row, origin);
+      return list;
+    };
     const rows = memberRows(
       ts,
       decl,
@@ -2022,20 +2375,16 @@ export function extractComponent(
       used,
       rowOpts
     );
+    from(decl, rows);
     for (const lit of literals) {
       rows.push(
-        ...memberRows(
-          ts,
-          lit,
-          aliases,
-          defaults,
-          linkBase,
-          false,
-          used,
-          rowOpts
+        ...from(
+          decl,
+          memberRows(ts, lit, aliases, defaults, linkBase, false, used, rowOpts)
         )
       );
     }
+    for (const { decl: base } of expand) reachedFrom.set(base, decl);
 
     // Bases nest (DateInputProps -> DateInputBaseProps -> …), so walk the chain
     // rather than one level. `seen` is shared, so a diamond is expanded once and
@@ -2061,35 +2410,42 @@ export function extractComponent(
       // they are not INHERITED — flagging them so would flip every row of the
       // eight polymorphic components to `inherited: true` in the MCP index.
       const ownBase = base.name.text === ownPropsName(ifaceName);
-      for (const row of memberRows(
-        ts,
+      for (const row of from(
         base,
-        merged,
-        baseDefaults,
-        linkBase,
-        !ownBase,
-        used,
-        rowOpts
+        memberRows(
+          ts,
+          base,
+          merged,
+          baseDefaults,
+          linkBase,
+          !ownBase,
+          used,
+          rowOpts
+        )
       )) {
         if (filter(row.name)) rows.push(row);
       }
       const nested = classifyHeritage(ts, checker, base, seen);
       external.push(...nested.external);
       for (const lit of nested.literals) {
-        for (const row of memberRows(
-          ts,
-          lit,
-          merged,
-          baseDefaults,
-          linkBase,
-          true,
-          used,
-          rowOpts
+        for (const row of from(
+          base,
+          memberRows(
+            ts,
+            lit,
+            merged,
+            baseDefaults,
+            linkBase,
+            true,
+            used,
+            rowOpts
+          )
         ))
           if (filter(row.name)) rows.push(row);
       }
       // A key omitted from an outer Omit stays omitted further up the chain.
       for (const next of nested.expand) {
+        reachedFrom.set(next.decl, base);
         queue.push({
           decl: next.decl,
           filter: n => filter(n) && next.filter(n),
@@ -2119,6 +2475,11 @@ export function extractComponent(
         byName.set(row.name, row);
         continue;
       }
+      // A member the declaration it came from redeclares, directly or through
+      // the bases between them, is overridden rather than another branch:
+      // `BarChartProps` narrows the `series` of the `CartesianChartProps` it
+      // extends, and a caller passes the narrower type.
+      if (overrides(origins.get(prev), origins.get(row), reachedFrom)) continue;
       // The branches of a discriminated union each declare the prop with their
       // own type — `ControlProps` says `as?: 'div'` in one and `as: 'p'` in the
       // other. The table documents what a user may pass, which is both.
@@ -2242,11 +2603,26 @@ export function extractComponent(
 
     // Type aliases named in this table that were too long to inline, with the
     // definition the page renders as a footnote.
-    const defs = allAliases(ts, program);
+    const defs = allAliases(ts, program, pkg);
     const types = [...used]
       .filter(n => defs.has(n) && !aliases.has(n))
       .sort()
       .map(n => ({ name: n, ...defs.get(n) }));
+    // Every other package type the table names by name alone, footnoted
+    // beside `types`. Kept apart from it, because the MCP index reads
+    // `types` as a union's members and has no shape yet for an interface's
+    // fields.
+    const typeDefs = typeNotes(
+      ts,
+      checker,
+      rows.map(r => r.node?.type).filter(Boolean),
+      {
+        aliases,
+        listed: new Set(types.map(t => t.name)),
+        linkBase,
+        markdown,
+      }
+    );
 
     // Drop a synthetic row an @extraProp replaced.
     const claimed = new Set(extraProps.map(e => e.name));
@@ -2272,6 +2648,7 @@ export function extractComponent(
       path,
       impl,
       types,
+      typeDefs,
       interfaceName: literal ? null : ifaceName,
       // The sub-component's own TSDoc summary, which becomes its line in the
       // `**Subcomponents:**` list. The hand-written pages described each sub
@@ -2321,6 +2698,7 @@ export function extractComponent(
 
   return {
     name,
+    package: pkg.name,
     tsdoc,
     rootClass,
     varPrefix: VAR_PREFIX_OVERRIDES[name] ?? rootClass,
@@ -2354,7 +2732,7 @@ export function extractHelperProps({
   const where =
     exportedModules().get(type) ??
     starExportedModule(ts, program, checker, type);
-  const sf = where && sourceFileFor(program, where.cat, where.mod);
+  const sf = where && sourceFileFor(program, LIBRARY, where.cat, where.mod);
   const decl = sf?.statements.find(
     s => ts.isInterfaceDeclaration(s) && s.name.text === type
   );
