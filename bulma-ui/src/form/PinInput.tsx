@@ -10,6 +10,7 @@ import {
   prefixedClassNames,
   usePrefixedClassNames,
 } from '../helpers/classNames';
+import { useMergedRef } from '../helpers/mergeRefs';
 import { useClassPrefix } from '../helpers/Config';
 import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useClientLayoutEffect } from '../helpers/useClientLayoutEffect';
@@ -246,14 +247,7 @@ export const PinInput = forwardRef<HTMLInputElement, PinInputProps>(
     };
 
     const inputRef = useRef<HTMLInputElement | null>(null);
-    const setRefs = useCallback(
-      (node: HTMLInputElement | null) => {
-        inputRef.current = node;
-        if (typeof ref === 'function') return ref(node);
-        if (ref) ref.current = node;
-      },
-      [ref]
-    );
+    const setRefs = useMergedRef(inputRef, ref);
 
     // The input's selection while it has focus, which the boxes draw.
     const [selection, setSelection] = useState<Selection | null>(null);

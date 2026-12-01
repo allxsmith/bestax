@@ -12,6 +12,7 @@ import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { withSubComponents } from '../helpers/withSubComponents';
 import { PopupPortal } from '../helpers/portal';
 import { useIsHydrated } from '../helpers/useIsHydrated';
+import { useMergedRef } from '../helpers/mergeRefs';
 import { useClientLayoutEffect } from '../helpers/useClientLayoutEffect';
 import { flattenChildren } from '../helpers/flattenChildren';
 import { warnOnce } from '../helpers/devWarnings';
@@ -546,17 +547,6 @@ const ComboboxContext = createContext<ComboboxContextValue | null>(null);
 
 const useCombobox = () => useContext(ComboboxContext) ?? standalone;
 
-/** Hands a node to a forwarded ref and to one of the component's own. */
-function setRefs<T>(
-  node: T | null,
-  own: React.MutableRefObject<T | null>,
-  forwarded: React.ForwardedRef<T>
-) {
-  own.current = node;
-  if (typeof forwarded === 'function') forwarded(node);
-  else if (forwarded) forwarded.current = node;
-}
-
 /**
  * The Combobox built from parts: the field, the menu, the list and the
  * keys, with the data, the filtering and the value left to the app.
@@ -743,10 +733,7 @@ const ComboboxParts = forwardRef<HTMLDivElement, ComboboxPartsRootProps>(
     };
 
     const { rootRef } = engine;
-    const rootRefs = useCallback(
-      (node: HTMLDivElement | null) => setRefs(node, rootRef, ref),
-      [rootRef, ref]
-    );
+    const rootRefs = useMergedRef(rootRef, ref);
 
     const comboboxElement = (
       // The ref after the spread, so the element stays the Combobox's.
@@ -840,10 +827,7 @@ export const ComboboxInput = forwardRef<HTMLInputElement, ComboboxInputProps>(
       return () => reportLoading(false);
     }, [reportLoading, isLoading]);
     const { inputRef } = engine;
-    const inputRefs = useCallback(
-      (node: HTMLInputElement | null) => setRefs(node, inputRef, ref),
-      [inputRef, ref]
-    );
+    const inputRefs = useMergedRef(inputRef, ref);
     const { expanded, highlighted } = engine;
     // An `id` of the field's own reaches the label from a layout effect, so
     // in server markup, and the first render, the label's `for` still names

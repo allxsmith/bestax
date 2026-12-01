@@ -11,6 +11,7 @@ import {
   usePrefixedClassNames,
   prefixedClassNames,
 } from '../helpers/classNames';
+import { useMergedRef } from '../helpers/mergeRefs';
 import { useConfig } from '../helpers/Config';
 import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useFieldsetDisabled, useInsideField } from './FormContext';
@@ -553,19 +554,7 @@ export const Autocomplete = forwardRef<HTMLInputElement, AutocompleteProps>(
     }, [highlightedIndex]);
 
     // Combined ref
-    const combinedRef = useCallback(
-      (node: HTMLInputElement | null) => {
-        (inputRef as React.MutableRefObject<HTMLInputElement | null>).current =
-          node;
-        if (typeof ref === 'function') {
-          ref(node);
-        } else if (ref) {
-          (ref as React.MutableRefObject<HTMLInputElement | null>).current =
-            node;
-        }
-      },
-      [ref]
-    );
+    const combinedRef = useMergedRef(inputRef, ref);
 
     // Generate classes
     const autocompleteClasses = usePrefixedClassNames('autocomplete', {

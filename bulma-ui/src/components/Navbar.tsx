@@ -2,11 +2,11 @@ import React, {
   forwardRef,
   useContext,
   useEffect,
-  useImperativeHandle,
   useRef,
   useState,
 } from 'react';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
+import { useMergedRef } from '../helpers/mergeRefs';
 import { withSubComponents } from '../helpers/withSubComponents';
 import type { PolymorphicComponent } from '../helpers/polymorphic';
 import { buttonType } from '../helpers/buttonType';
@@ -934,7 +934,7 @@ export const NavbarDropdown = forwardRef<HTMLDivElement, NavbarDropdownProps>(
   ) {
     const [active, setActive] = useState<boolean>(!!activeProp);
     const rootRef = useRef<HTMLDivElement>(null);
-    useImperativeHandle(ref, () => rootRef.current as HTMLDivElement, []);
+    const setRoot = useMergedRef(rootRef, ref);
     // Bulma shows a `hoverable` dropdown's menu while the pointer is on it or
     // focus is in it, on a desktop-wide window; narrower, the menu is always
     // shown under the burger. Escape puts a menu shown that way away (WCAG
@@ -1040,7 +1040,7 @@ export const NavbarDropdown = forwardRef<HTMLDivElement, NavbarDropdownProps>(
         value={{ active, toggle, close: closeOnEscape }}
       >
         <div
-          ref={rootRef}
+          ref={setRoot}
           className={classNames(
             usePrefixedClassNames('navbar-item', 'has-dropdown', {
               'has-dropdown-up': up,
