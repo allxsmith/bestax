@@ -926,14 +926,6 @@ export const MaterialDesignIcons: Story = {
  * Carousel with Material Symbols icons.
  */
 export const MaterialSymbols: Story = {
-  parameters: {
-    // An axe exemption, with its reason in src/__tests__/stories-a11y.test.ts.
-    a11y: {
-      config: {
-        rules: [{ id: 'label-content-name-mismatch', enabled: false }],
-      },
-    },
-  },
   render: function MaterialSymbolsExample() {
     return (
       <Block p="5">
@@ -958,6 +950,16 @@ export const MaterialSymbols: Story = {
         </Carousel>
       </Block>
     );
+  },
+  // axe tells an icon font's ligature from text only once the font has
+  // loaded, and reads the arrows' icon names (arrow_back) as text they show
+  // until then. So the story waits for the font, as a reader sees the arrows,
+  // before axe checks it.
+  play: async ({ canvasElement }) => {
+    const faces = await canvasElement.ownerDocument.fonts.load(
+      '1em "Material Symbols Rounded"'
+    );
+    await expect(faces.length).toBeGreaterThan(0);
   },
 };
 
