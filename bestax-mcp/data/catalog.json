@@ -3210,6 +3210,7 @@
     "--bulma-slider-track-height-small": ["Slider"],
     "--bulma-slider-transition-duration": ["Slider"],
     "--bulma-slider-vertical-height": ["Slider"],
+    "--bulma-slider-vertical-label-room": ["Slider"],
     "--bulma-splitter-button-background": ["Splitter"],
     "--bulma-splitter-button-border-color": ["Splitter"],
     "--bulma-splitter-button-border-width": ["Splitter"],
