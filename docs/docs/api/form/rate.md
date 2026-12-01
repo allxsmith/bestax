@@ -424,6 +424,15 @@ Use the `texts` prop to provide context for each rating level, helping users und
 | `ref`            | `React.Ref<HTMLElement>`                                                        | —       | Ref forwarded to the container element.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `...`            | All standard `<div>` attributes and Bulma helper props                          | —       | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
+**Types:**
+
+- `RateIconProps`: Props for individual rate icons. Its fields:
+  - `index`: `number` — **Required.** The index of this icon (0-based)
+  - `isActive`: `boolean` — **Required.** Whether this icon is currently active (filled)
+  - `isHovered`: `boolean` — **Required.** Whether this icon is currently hovered
+  - `value`: `number` — **Required.** The current value
+  - `fillPercent`: `number` — **Required.** Fill percentage for partial icons (0-100). Used with precision < 1. On a right-to-left page the pointer reads a star's fraction from its right edge, so fill from the icon's inline start, for example with `inset-inline-start`, to fill the side the pointer is over.
+
 <!-- /bestax:generated props -->
 
 ### RateIconProps

@@ -1000,6 +1000,117 @@ commands move through the cells, since no cell takes focus and the reader stays 
 | `ref`              | `React.Ref<HTMLDivElement>`                            | —        | Ref forwarded to the wrapper `<div>`.                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `...`              | All standard `<div>` attributes and Bulma helper props | —        | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                                                              |
 
+**Types:**
+
+- `DataTableCSVOptions`: What `toCSV` writes. Its fields:
+  - `rows`: `'all'` | `'filtered'` | `'page'` | `'selected'` — Which rows, in the order the table shows them: the ones the search and filters let through, from every page, by default, or `all`, `page` or `selected`. Default `'filtered'`.
+  - `columns`: `string[]` — The ids of the columns to write, in that order. Every column, in the order shown, by default.
+  - `header`: `boolean` — Writes the columns' headers as the first line. Default `true`.
+  - `delimiter`: `string` — What separates the fields. A semicolon suits a spreadsheet that reads a comma as the decimal point, as Excel does in much of Europe. Default `','`.
+- `DataTableCellContext`: What a column's `cell` is given beside the row. Its fields:
+  - `value`: `unknown` — **Required.** The column's raw value for the row, from its `accessor`.
+  - `text`: `string` — **Required.** The column's text for the row, from its `format`.
+  - `rowId`: `string` — **Required.** The row's id, from `getRowId`.
+- `DataTableCellProps`: The props `getCellProps` gives a row's `Td`, or its `Th` for the row header. Its fields:
+  - `scope`: `'row'`
+  - `isAligned`: `'left'` | `'right'` | `'centered'`
+- `DataTableCheckboxProps`: The props `getSelectAllProps` and `getSelectRowProps` give a `Checkbox`. Its fields:
+  - `aria-label`: `string` — **Required.**
+  - `checked`: `boolean` — **Required.**
+  - `indeterminate`: `boolean` — Default `false`.
+  - `disabled`: `boolean` — Default `false`.
+  - `onChange`: `() => void` — **Required.**
+- `DataTableColumn`: One column of a DataTable. A column keeps three things apart: its raw value (`accessor`), which sorting and `filterFn` read; its text (`format`), which the cell shows, the search matches and an export writes; and its rich content (`cell`), which only the screen sees. Its fields:
+  - `id`: `string` — **Required.** Names the column for good: the sort, the filters and an export refer to it by this id. Unique within the table, and stable across renders.
+  - `header`: `string` — **Required.** The column's name, as text: the header, the sort button's name, the row checkboxes' names when it's the row header, and the header an export writes.
+  - `accessor`: `keyof TRow` | `((row: TRow) => unknown)` — The raw value, for sorting and filtering: a key of the row, or a function of it. Left out, it's the row's property named `id`.
+  - `format`: `(value: unknown, row: TRow) => string` — The text for the value: what the cell shows when there's no `cell`, what the search matches, and what an export writes. Left out, it's the value as a string, and nothing for `null` or `undefined`. Give one for numbers and dates you want written a certain way.
+  - `cell`: `(row: TRow, context: DataTableCellContext) => React.ReactNode` — Rich content for the cell, such as a tag or a link. Only the screen reads it: sorting, the search and an export use the value and its text.
+  - `sortable`: `boolean` — Makes the header a button that sorts by this column: ascending, then descending, then unsorted. Default `false`.
+  - `sortDescFirst`: `boolean` — Sorts descending on the first press, for a column read from the top, such as a score. Default `false`.
+  - `sortFn`: `(a: TRow, b: TRow) => number` — Compares two rows for an ascending sort, returning a negative number, zero or a positive one. Descending reverses it. Without it, numbers, dates and booleans compare by value, anything else by its text in the `LocaleProvider`'s locale with numbers inside it read as numbers ("Item 9" before "Item 10"), and an empty value goes last either way.
+  - `filterable`: `boolean` — Whether the column takes part in filtering: the search matches its text, and `filters` can hold a value for it. `false` leaves it out of both, as for a column of actions. Default `false`.
+  - `filterFn`: `(row: TRow, filterValue: unknown) => boolean` — Decides whether a row passes this column's value in `filters`. Without it, the column's text has to contain the value's text, compared as the search compares.
+  - `align`: `'left'` | `'right'` | `'centered'` — Aligns the header and the cells (`isAligned` on `Th` and `Td`).
+  - `width`: `string` | `number` — The column's width, on its header cell: a number is pixels, a string any CSS length.
+  - `isRowHeader`: `boolean` — Renders this column's cells as row headers (`th scope="row"`), which a screen reader reads out with the other cells of the row. The row's checkbox is named from it. Mark one column, usually the first. Default `false`.
+  - `meta`: `DataTableColumnMeta<TRow>` — Options of an add-on's own, as `DataTableColumnMeta` declares them.
+- `DataTableFilters`: `Record<string, unknown>` — The values per column `filters` holds, keyed by column `id`.
+- `DataTableHeaderCellProps`: The props `getHeaderCellProps` gives a column's `Th`. Its fields:
+  - `scope`: `'col'` — **Required.**
+  - `aria-sort`: `'ascending'` | `'descending'`
+  - `isAligned`: `'left'` | `'right'` | `'centered'`
+  - `width`: `string` | `number`
+- `DataTableLabels`: The words a DataTable writes. Each is English unless you give your own, and the numbers in the default messages are written in the `LocaleProvider`'s locale. Its fields:
+  - `selectAll`: `string` — The header checkbox's name. "Select all rows", or "Select all rows on this page" when there's more than one page, since it then covers the page shown.
+  - `selectRow`: `(rowLabel: string) => string` — A row checkbox's name, from the row's label (`label => 'Select ' + label`).
+  - `sortHint`: `string` — Says that headers with buttons sort: hidden at the end of the caption, after a comma, or as a hidden caption of its own. "column headers with buttons are sortable".
+  - `search`: `string` — The search field's label. "Search".
+  - `results`: `(count: number) => string` — Announced after the search or a filter changes ("12 rows match").
+  - `pageRange`: `(first: number, last: number, total: number) => string` — Announced after the page changes ("Showing 11 to 20 of 57").
+  - `loading`: `string` — Announced while `loading`, once the search, a filter or the page has changed. "Loading".
+  - `pagination`: `string` — The pager's name. "\{the table's name\} pages" when the table is named by `aria-label` or a text `caption`, so two tables' pagers have different names, else `Pagination`'s own.
+  - `empty`: `string` — What the table shows with no rows at all. "No rows to show."
+  - `noResults`: `string` — What the table shows when the search and filters let no row through. "No rows match."
+- `DataTableModel`: A table: what `useDataTable` returns, what `DataTable`'s `toolbar` is given, and what its `table` takes. It reads the rows and the state, changes the state, and hands out props for bestax's own `Th`, `Tr`, `Td`, `Checkbox` and `Pagination`, so markup of your own behaves as DataTable's does. Its fields:
+  - `columns`: `DataTableColumn<TRow>[]` — **Required.** The columns, in the order they're shown.
+  - `state`: `DataTableState` — **Required.** The state as it stands.
+  - `selectionMode`: `'none'` | `'multiple'` — **Required.** Whether rows have checkboxes.
+  - `manual`: `boolean` — **Required.** Whether a server sorts, filters and pages (`manual`).
+  - `rowCount`: `number` — **Required.** How many rows the search and filters let through, or `rowCount` with `manual`.
+  - `pageCount`: `number` — **Required.** How many pages there are, at least 1.
+  - `labels`: `DataTableResolvedLabels` — **Required.** The words the table writes, with the defaults filled in.
+  - `getRows`: `(scope?: DataTableRowScope) => TRow[]` — **Required.** The rows in `scope` (`filtered` by default), in the order the table shows them.
+  - `getRowId`: `(row: TRow) => string` — **Required.** A row's id.
+  - `getValue`: `(row: TRow, columnId: string) => unknown` — **Required.** A column's raw value for a row, or `undefined` for a column it doesn't have.
+  - `getText`: `(row: TRow, columnId: string) => string` — **Required.** A column's text for a row, or `''` for a column it doesn't have.
+  - `getRowLabel`: `(row: TRow) => string` — **Required.** What names a row: its row header's text, or its first column's.
+  - `toCSV`: `(options?: DataTableCSVOptions) => string` — **Required.** The rows as CSV, from the columns' text (`format`, not `cell`), with a line break of `\r\n` between rows and fields quoted as RFC 4180 asks. A field that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a `'` in front, so a spreadsheet shows it as text rather than running it as a formula, unless it's a plain number such as `-12.5`. Excel takes a file as UTF-8 only when it starts with a byte order mark, so put `\uFEFF` in front of the text when you save it for Excel.
+  - `isSelected`: `(row: TRow) => boolean` — **Required.** Whether a row is selected.
+  - `setSort`: `(sort: DataTableSort[]) => void` — **Required.** Sets the sort.
+  - `toggleSort`: `(columnId: string) => void` — **Required.** Moves a column through its sort, as its header button does.
+  - `setSelected`: `(selected: string[]) => void` — **Required.** Sets the selected ids.
+  - `toggleRowSelected`: `(row: TRow, selected?: boolean) => void` — **Required.** Selects a row, or clears it, or with no `selected` flips it. Called twice in one handler, the second call builds on the first while the table holds the selection. While you hold it, each call builds on the selection as rendered, so make several changes at once with `setSelected`.
+  - `togglePageSelected`: `(selected?: boolean) => void` — **Required.** Selects every row on the page, or clears them, or with no `selected` does what the header checkbox does. It builds on earlier calls as `toggleRowSelected` does.
+  - `setPage`: `(page: number) => void` — **Required.** Goes to a page, counting from 1.
+  - `setSearch`: `(search: string) => void` — **Required.** Sets the search, and goes back to page 1, calling `onPageChange` with 1 unless the page held is 1 already.
+  - `setFilter`: `(columnId: string, value: unknown) => void` — **Required.** Sets one column's filter value, and goes back to page 1. Called twice in one handler, the second call builds on the first while the table holds the filters. While you hold them, each call builds on the filters as rendered, so set several at once with `setFilters`.
+  - `setFilters`: `(filters: DataTableFilters) => void` — **Required.** Sets every filter value, and goes back to page 1, as `setSearch` does.
+  - `getHeaderCellProps`: `( column: DataTableColumn<TRow> ) => DataTableHeaderCellProps` — **Required.** Props for a column's `Th`: its scope, its `aria-sort` while sorted, its alignment and width.
+  - `getSortButtonProps`: `( column: DataTableColumn<TRow> ) => DataTableSortButtonProps` — **Required.** Props for the `<button>` in a sortable column's header.
+  - `getRowProps`: `(row: TRow) => { isSelected: boolean }` — **Required.** Props for a row's `Tr`: Bulma's selected look while it's selected.
+  - `getCellProps`: `( row: TRow, column: DataTableColumn<TRow> ) => DataTableCellProps` — **Required.** Props for a row's cell in a column: its alignment, and `scope="row"` for the row header.
+  - `getSelectAllProps`: `() => DataTableCheckboxProps` — **Required.** Props for the header's "select all" `Checkbox`, which covers the page shown.
+  - `getSelectRowProps`: `(row: TRow) => DataTableCheckboxProps` — **Required.** Props for a row's `Checkbox`, named for the row.
+  - `getPaginationProps`: `() => DataTablePaginationProps` — **Required.** Props for `Pagination`: the page count, the page and the handler.
+  - `getSearchProps`: `() => DataTableSearchProps` — **Required.** Props for a search field, bound to the search.
+- `DataTablePaginationProps`: The props `getPaginationProps` gives `Pagination`. Its fields:
+  - `total`: `number` — **Required.**
+  - `current`: `number` — **Required.**
+  - `onPageChange`: `(page: number) => void` — **Required.**
+- `DataTableResolvedLabels`: The words a DataTable writes, with every default filled in. Its fields, beside those of `Required<Omit<DataTableLabels, 'pagination'>>`:
+  - `pagination`: `string` — The pager's name, when one was given.
+- `DataTableRowScope`: `'all'` | `'filtered'` | `'page'` | `'selected'` — Which of a table's rows to read: `all` of `data`, `filtered` (the ones the search and the filters let through, from every page), the `page` shown, or the `selected` ones the filters let through. Each comes in the order the table shows them.
+- `DataTableSearchProps`: The props `getSearchProps` gives a search `<input>` or bestax `Input`. Its fields:
+  - `type`: `'search'` — **Required.**
+  - `value`: `string` — **Required.**
+  - `onChange`: `(event: React.ChangeEvent<HTMLInputElement>) => void` — **Required.**
+- `DataTableSort`: One column a DataTable sorts by. Its fields:
+  - `id`: `string` — **Required.** The column's `id`.
+  - `direction`: `'ascending'` | `'descending'` — **Required.** Which way it sorts.
+- `DataTableSortButtonProps`: The props `getSortButtonProps` gives a header's `<button>`. Its fields:
+  - `type`: `'button'` — **Required.**
+  - `className`: `string` — **Required.**
+  - `onClick`: `() => void` — **Required.**
+- `DataTableSortDirection`: `'ascending'` | `'descending'` — The direction of a sort, in `aria-sort`'s words.
+- `DataTableState`: The table's state, as it stands. Its fields:
+  - `sort`: `{ id: string; direction: DataTableSortDirection }[]` — **Required.** The sort, the first entry deciding.
+  - `selected`: `string[]` — **Required.** The selected rows' ids.
+  - `page`: `number` — **Required.** The page shown, counting from 1.
+  - `pageSize`: `number` | `undefined` — **Required.** Rows per page, or `undefined` when it doesn't page.
+  - `search`: `string` — **Required.** The search.
+  - `filters`: `DataTableFilters` — **Required.** The filter values, by column id.
+
 <!-- /bestax:generated props -->
 
 ---

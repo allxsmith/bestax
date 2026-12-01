@@ -424,6 +424,48 @@ The month grid and the year list take the keys of [`DateInput`'s](./dateinput.md
 | `aria-labelledby`   | `string`                                                                        | —          | The ids of what names the Calendar, such as a heading above it, which makes its root a `role="group"`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `...`               | All standard `<div>` attributes and Bulma helper props                          | —          | See [Helper Props](../../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
+**Types:**
+
+- `CalendarDayState`: What `Calendar`'s `dayTemplate` is told about the day it draws. Its fields:
+  - `isToday`: `boolean` — **Required.** It's today. Always `false` on the server and until the page hydrates.
+  - `isSelected`: `boolean` — **Required.** It's picked, or it's an end of the picked range or inside it.
+  - `isDisabled`: `boolean` — **Required.** It can't be picked: the Calendar is `disabled`, or the day is outside `min` and `max`, or ruled out by `shouldDisableDate` or `unselectableDates`.
+  - `isOutsideMonth`: `boolean` — **Required.** It belongs to the month before or after, shown because of `nearbyMonthDays`.
+- `PickerLabels`: Translatable strings used across all four pickers. Pass via the `labels` prop to override defaults; consumers manage their own locale-driven mapping. Its fields:
+  - `prevMonth`: `string`
+  - `nextMonth`: `string`
+  - `prevYear`: `string` — Month grid header: steps back a year.
+  - `nextYear`: `string` — Month grid header: steps forward a year.
+  - `chooseDate`: `string`
+  - `chooseMonth`: `string` — Launcher and popover name when the picker selects a month.
+  - `chooseYear`: `string` — Launcher, popover and year list name when the picker selects a year.
+  - `rangeStart`: `string` — Range picking: names the start of a range, in the calendar and the field.
+  - `rangeEnd`: `string` — Range picking: names the end of a range, in the calendar and the field.
+  - `rangePreviewEnd`: `string` — Range picking: describes the day a pending range would end on, the one the pointer or the keyboard is on, until it is picked.
+  - `rangeSeparator`: `string` — Range picking: shown between the start and end inputs.
+  - `chooseDateRange`: `string` — Range picking: names the launcher and the popover.
+  - `hours`: `string`
+  - `minutes`: `string`
+  - `seconds`: `string`
+  - `ampm`: `string` — Time wheels: names the AM/PM column a 12-hour picker shows. Default `'AM/PM'`.
+  - `increaseHours`: `string` — **Deprecated.** Rendered nowhere: no picker reads it. It goes in the next major.
+  - `decreaseHours`: `string` — **Deprecated.** Rendered nowhere: no picker reads it. It goes in the next major.
+  - `increaseMinutes`: `string` — **Deprecated.** Rendered nowhere: no picker reads it. It goes in the next major.
+  - `decreaseMinutes`: `string` — **Deprecated.** Rendered nowhere: no picker reads it. It goes in the next major.
+  - `increaseSeconds`: `string` — **Deprecated.** Rendered nowhere: no picker reads it. It goes in the next major.
+  - `decreaseSeconds`: `string` — **Deprecated.** Rendered nowhere: no picker reads it. It goes in the next major.
+  - `toggleAmPm`: `string` — **Deprecated.** Rendered nowhere: no picker reads it. It goes in the next major.
+  - `chooseTime`: `string`
+  - `chooseDateTime`: `string`
+  - `now`: `string`
+  - `today`: `string`
+  - `clear`: `string`
+  - `cancel`: `string`
+  - `ok`: `string`
+  - `reset`: `string` — Mobile footer: text link that reverts to the value at open (like iOS).
+  - `done`: `string` — Mobile footer: aria-label for the circular checkmark commit button.
+  - `time`: `string` — DateTimeInput footer: label preceding the selected-time display.
+
 <!-- /bestax:generated props -->
 
 ---
