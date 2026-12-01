@@ -668,12 +668,14 @@ $slider-vertical-height: 200px !default;
 // sits next to it (#2345). A vertical slider's box was its track and its
 // side padding across, or its padding alone for a range one, so its thumbs
 // reached past it the same way. Each box is now at least as big across its
-// track as its thumbs are drawn: its size's thumb, or the theme's without a
-// size, 1.2 times that for a circle, and in Firefox with the border it draws
-// outside that (see `--slider-thumb-outset`, below). A horizontal range
-// slider keeps the default thumb's height as its least, as before. A single
-// horizontal slider's box, its line and its padding, holds every thumb with
-// Bulma's type.
+// track as its thumbs are drawn at rest: its size's thumb, or the theme's
+// without a size, 1.2 times that for a circle, and in Firefox with the border
+// it draws outside that (see `--slider-thumb-outset`, below). A hovered or
+// pressed thumb still scales past it, and the clear band that grows a small
+// thumb's target to 24px (see Range thumbs' target, below) isn't counted,
+// since it draws nothing. A horizontal range slider keeps the default thumb's
+// height as its least, as before. A single horizontal slider's box, its line
+// and its padding, holds every thumb with Bulma's type.
 .#{iv.$class-prefix}slider {
   --slider-thumb-extent: calc(
     var(--slider-size-thumb-size, #{cv.getVar("slider-thumb-size")}) + var(--slider-thumb-outset, 0px)
