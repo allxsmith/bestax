@@ -14,7 +14,7 @@ export interface ChartLegendItem {
   shape?: SymbolType | undefined;
 }
 
-interface ChartLegendProps {
+interface ChartLegendViewProps {
   items: ChartLegendItem[];
   /** The names of the series that are hidden. */
   hidden: string[];
@@ -27,7 +27,7 @@ interface ChartLegendProps {
  * toggle (`aria-pressed`) that hides or shows it. A hidden series' swatch is
  * drawn hollow and its label greyed, so the state isn't told by color alone.
  */
-export function ChartLegend({ items, hidden, onToggle }: ChartLegendProps) {
+export function ChartLegend({ items, hidden, onToggle }: ChartLegendViewProps) {
   const legendClass = usePrefixedClassNames(
     'chart-legend',
     'is-flex',
