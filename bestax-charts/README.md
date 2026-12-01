@@ -37,7 +37,7 @@ export function Sales() {
 
 ## Charts
 
-`BarChart`, named after the
+`BarChart`, `Sankey`, `SunburstChart` and `Treemap`, each named after the
 Recharts chart it wraps.
 
 ## What it adds to Recharts

@@ -3,6 +3,9 @@
 // Everything exported here is public.
 
 export * from './charts/BarChart';
+export * from './charts/Sankey';
+export * from './charts/SunburstChart';
+export * from './charts/Treemap';
 
 export type {
   CartesianChartProps,
