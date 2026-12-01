@@ -631,6 +631,17 @@ createRoot(document.getElementById('root')!).render(<App />);`}
 | `ref`             | `React.Ref<HTMLDivElement>`                                                                                       | —       | Ref forwarded to the root `<div>`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `...`             | All standard `<div>` attributes and Bulma helper props                                                            | —       | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
+**Types:**
+
+- `CodeBlockToken`: A run of text in one line of code, and what it is. Its fields:
+  - `content`: `string` — **Required.** The text, rendered as text, never as HTML.
+  - `type`: `CodeBlockTokenType` — What the text is, which picks its color. Without one, or with a type CodeBlock doesn't know, the text renders in the code's own color.
+- `CodeBlockTokenType`: `(typeof codeBlockTokenTypes)[number]` — What a token is, which picks its color: each has a class of CodeBlock's own, `code-block-token-<type>`, colored by a `--bulma-code-block-token-<type>-color` variable.
+- `CodeBlockTokenize`: `( code: string, language: string, state?: unknown ) => CodeBlockTokenizeResult | null` — Splits code in a language into lines of typed tokens, or returns `null` for a language it doesn't know, which renders the code plain. It's called while CodeBlock renders, so it must not wait on anything: a language that loads later goes in the highlighter's `load`. `state` is what an earlier call returned for the lines before this code, or `undefined` at the start.
+- `CodeBlockTokenizeResult`: What a highlighter's `tokenize` returns for the code it was given. Its fields:
+  - `lines`: `CodeBlockToken[][]` — **Required.** The tokens of each line of the code, one array per line and in order, so there are as many as the code has lines. A line's tokens together hold its text, without the newline that ends it. A result with a different number of lines renders that code plain.
+  - `state`: `unknown` — Where the grammar stopped at the end of the code, such as inside a block comment. CodeBlock hands it back with the lines that follow, so as the code grows, while it streams in, only the new lines are tokenized. Return one, `null` included, whenever lines tokenized from it come out as they would inside the whole code, such as when no line depends on the ones before it. Left out, CodeBlock tokenizes the whole code each time it changes.
+
 <!-- /bestax:generated props -->
 
 ---
