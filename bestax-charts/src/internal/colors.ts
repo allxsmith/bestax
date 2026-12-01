@@ -79,31 +79,38 @@ export const chartTokens = {
   label: 'var(--bulma-chart-label-color, var(--bulma-text-strong))',
 } as const;
 
-/**
- * The Bulma colors that have an `-invert` variable: Bulma's six palette
- * colors, their shades but `invert` and `on-scheme`, and white, black, light
- * and dark. The greys have none.
- */
-const invertibleColorNames = new Set<string>([
-  ...paletteColors,
-  'white',
-  'black',
-  'light',
-  'dark',
-  ...paletteColors.flatMap(color =>
-    validColorShades
-      .filter(shade => shade !== 'invert' && shade !== 'on-scheme')
-      .map(shade => `${color}-${shade}`)
-  ),
+/** Bulma's greys too dark for dark text, which keep their color in dark mode. */
+const darkGreys = new Set([
+  'black-bis',
+  'black-ter',
+  'grey-darker',
+  'grey-dark',
+]);
+
+/** Bulma's greys too light for light text. */
+const lightGreys = new Set([
+  'grey',
+  'grey-light',
+  'grey-lighter',
+  'white-ter',
+  'white-bis',
 ]);
 
 /**
- * The color of text written on a mark drawn in `color`: the Bulma color's
- * `-invert` variable, which Bulma keeps readable on it under `Theme` and in
- * dark mode, or the chart's text color for a color Bulma has no invert for,
- * such as a grey or a CSS color.
+ * A text color readable on a mark drawn in `color`, such as a name written
+ * inside a cell. A Bulma color takes its `-invert` variable, so it follows
+ * `Theme` and dark mode; a shade's `-invert` is the color itself, an
+ * `-on-scheme` color takes the scheme's main color it was made to read on,
+ * and a grey takes black or white. Any other CSS color can't be read, so it
+ * takes the chart's text color.
  */
-export const textColorOn = (color: ChartColor): string =>
-  invertibleColorNames.has(color)
-    ? `var(--bulma-${color}-invert)`
-    : chartTokens.text;
+export const readableTextOn = (color: ChartColor): string => {
+  if (!bulmaColorNames.has(color)) return chartTokens.text;
+  if (darkGreys.has(color)) return 'var(--bulma-white)';
+  if (lightGreys.has(color)) return 'var(--bulma-black)';
+  if (color.endsWith('-on-scheme')) return 'var(--bulma-scheme-main)';
+  if (color.endsWith('-invert')) {
+    return `var(--bulma-${color.slice(0, -'-invert'.length)})`;
+  }
+  return `var(--bulma-${color}-invert)`;
+};

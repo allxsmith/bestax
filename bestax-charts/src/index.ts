@@ -11,6 +11,7 @@ export * from './charts/PieChart';
 export * from './charts/RadarChart';
 export * from './charts/RadialBarChart';
 export * from './charts/ScatterChart';
+export * from './charts/Treemap';
 
 export type {
   CartesianChartProps,
