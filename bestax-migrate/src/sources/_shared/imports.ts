@@ -240,8 +240,7 @@ export function bindingScopeOf(path: ASTPath<any>, name: string): unknown {
       scopes.add(scope.node);
     }
   }
-  for (let at: any = path; at; at = at.parent) {
-    const node = at.node;
+  for (const [node] of enclosing(path)) {
     if (
       scopes.has(node) ||
       declaresInBlock(node, name) ||
@@ -252,6 +251,27 @@ export function bindingScopeOf(path: ASTPath<any>, name: string): unknown {
     }
   }
   return undefined;
+}
+
+/**
+ * The nodes from `path` up, each with the node below it on the way. A
+ * decorator runs outside what it decorates, so the walk leaves out a class,
+ * member or parameter it comes up through a decorator of, and the function
+ * whose parameter that is: neither's names, parameters nor type parameters
+ * bind in its decorators.
+ */
+function* enclosing(path: ASTPath<any>): Generator<[any, unknown]> {
+  let child: unknown;
+  let decorated: unknown;
+  for (let at: any = path; at; child = at.node, at = at.parent) {
+    const node = at.node;
+    if (node.decorators?.includes(child)) {
+      decorated = node;
+      continue;
+    }
+    if (decorated !== undefined && node.params?.includes(decorated)) continue;
+    yield [node, child];
+  }
 }
 
 /**
@@ -313,9 +333,7 @@ function infers(node: any, name: string): boolean {
  */
 function typeParameterScopeOf(path: ASTPath<any>, name: string): unknown {
   if (!namesAType(path)) return undefined;
-  let child: unknown = path.node;
-  for (let at: any = path.parent; at; child = at.node, at = at.parent) {
-    const node = at.node;
+  for (const [node, child] of enclosing(path)) {
     if (
       node.typeParameters?.type === 'TSTypeParameterDeclaration' &&
       node.typeParameters.params.some(
@@ -513,13 +531,12 @@ export function assignedAnywhere(
   name: string
 ): boolean {
   const owner = bindingOwner(path, name);
-  return root
-    .find(j.Identifier, { name })
-    .some(
-      ref =>
-        (assignedAt(ref) || redeclaredAt(ref, path.node)) &&
-        bindingOwner(ref, name) === owner
-    );
+  return findIdentifiers(j, root).some(
+    ref =>
+      ref.node.name === name &&
+      (assignedAt(ref) || redeclaredAt(ref, path.node)) &&
+      bindingOwner(ref, name) === owner
+  );
 }
 
 /**
@@ -680,15 +697,10 @@ export function makeAliasRegistry(): AliasRegistry {
     // prunes the alias's declaration, the lookup no longer finds it, and
     // the walk still reaches its owner.)
     const nearest = bindingScopeOf(at as ASTPath<any>, name);
-    type Anc = { parent?: Anc; node?: unknown };
-    let cursor = at as Anc | undefined;
-    while (cursor) {
-      if (cursor.node !== undefined) {
-        const hit = aliasesByOwner.get(cursor.node)?.get(name);
-        if (hit) return hit;
-        if (cursor.node === nearest) return undefined;
-      }
-      cursor = cursor.parent;
+    for (const [node] of enclosing(at as ASTPath<any>)) {
+      const hit = aliasesByOwner.get(node)?.get(name);
+      if (hit) return hit;
+      if (node === nearest) return undefined;
     }
     return undefined;
   };
@@ -740,6 +752,46 @@ export function forEachDestructuring(
     if (unresolved.length === pending.length) return;
     pending = unresolved;
   }
+}
+
+/**
+ * Fields of a node that ast-types' definitions can leave out, where Babel
+ * puts a class's, a class property's or a parameter's `decorators`, and a
+ * call's, `new`'s, tagged template's or JSX element's type arguments
+ * (`typeParameters`). `find` never enters a field its node's definition
+ * lacks.
+ */
+const UNDEFINED_FIELDS = ['decorators', 'typeParameters'];
+
+/**
+ * Every identifier `root.find(j.Identifier)` reaches, JSX names included,
+ * then every one in a field ast-types leaves out (`UNDEFINED_FIELDS`), which
+ * it never reaches. Read through `find` alone, `@decorate(Tab) class D {}`
+ * and `decorate<Tab>()` stayed as written while the import they read was
+ * pruned (#2451).
+ */
+export function findIdentifiers(
+  j: JSCodeshift,
+  root: Collection<any>
+): ASTPath<any>[] {
+  const found: ASTPath<any>[] = [];
+  const pending: Collection<any>[] = [root];
+  for (let next = pending.shift(); next; next = pending.shift()) {
+    next.find(j.Identifier).forEach(path => found.push(path));
+    next.find(j.Node).forEach((path: ASTPath<any>) => {
+      const defined = j.types.getFieldNames(path.node);
+      for (const field of UNDEFINED_FIELDS) {
+        const value = path.node[field];
+        if (!value || defined.includes(field)) continue;
+        if (Array.isArray(value)) {
+          value.forEach((_, i) => pending.push(j(path.get(field, i))));
+        } else {
+          pending.push(j(path.get(field)));
+        }
+      }
+    });
+  }
+  return found;
 }
 
 /**
@@ -1120,7 +1172,7 @@ export function makeDestructuringPlan(
       }
       // Every identifier that may read one of those names, JSX ones included.
       const refs = new Map<string, ASTPath<any>[]>();
-      root.find(ctx.j.Identifier).forEach(ref => {
+      findIdentifiers(ctx.j, root).forEach(ref => {
         const name: string = ref.node.name;
         if (!names.has(name) || decided.has(ref.node)) return;
         const list = refs.get(name);

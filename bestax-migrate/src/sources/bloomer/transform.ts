@@ -76,6 +76,7 @@ import { rewriteStylesheetImports } from '../_shared/css-imports.js';
 import {
   assignedAt,
   collectBoundNames,
+  findIdentifiers,
   flatReExportTarget,
   makeReserve,
   nameOf,
@@ -259,7 +260,7 @@ export default function transform(
   // The same root can be retained by a VALUE chain -- `const X = Icon.Unknown`
   // -- which only the value-reference pass discovers, after `reserve` has
   // already handed the plain local to bestax. Scan those chains here too.
-  root.find(j.Identifier).forEach(path => {
+  findIdentifiers(j, root).forEach(path => {
     if (path.node.type !== 'Identifier') return;
     const head: string = path.node.name;
     const imported = imports.get(head);
@@ -515,7 +516,7 @@ export default function transform(
     }
   );
 
-  root.find(j.Identifier).forEach(path => {
+  findIdentifiers(j, root).forEach(path => {
     // find(Identifier) also matches JSXIdentifier (a subtype) — JSX names
     // were already handled by the element walker above.
     if (path.node.type !== 'Identifier') return;
