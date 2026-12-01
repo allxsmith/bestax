@@ -1,3 +1,61 @@
+## [1.18.105](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.18.104...bestax-mcp@1.18.105) (2026-12-01)
+
+
+### Bug Fixes
+
+* **bestax-charts:** give a waterfall's running totals in its table and tooltip ([b69f2fe](https://github.com/allxsmith/bestax/commit/b69f2fe19ab5505786844069571e312ba319fb5a))
+* **bestax-migrate:** bind a constructor's parameter property in the constructor ([0daa030](https://github.com/allxsmith/bestax/commit/0daa030c1f573532671863372b8588123992f469))
+* **bestax-migrate:** bind a mapped type's key in the mapped type ([65f1751](https://github.com/allxsmith/bestax/commit/65f175153bdd1f62e2530e1c793b83ca1add5f68))
+* **bestax-migrate:** give bestax another name beside an import a computed key keeps ([d93cca6](https://github.com/allxsmith/bestax/commit/d93cca63479914bb4a41d8e4e1af6af226a2d161))
+* **bestax-migrate:** keep a destructuring by computed key, which names no member ([df158f9](https://github.com/allxsmith/bestax/commit/df158f94ac6d47c45f13235c143d48e654db9211))
+* **bestax-migrate:** keep a falsy spacing value that overrides a spread ([2e88fc8](https://github.com/allxsmith/bestax/commit/2e88fc83b6409d8d54ab3555639da739605a2a97)), closes [#2433](https://github.com/allxsmith/bestax/issues/2433)
+* **bestax-migrate:** keep a library import an object's computed key reads, and say so ([433c30e](https://github.com/allxsmith/bestax/commit/433c30e88183df9e0bf871e239098a96813f977f)), closes [#2366](https://github.com/allxsmith/bestax/issues/2366)
+* **bestax-migrate:** keep a re-export's string public name and its type modifier ([22a2ec8](https://github.com/allxsmith/bestax/commit/22a2ec876cadbfc18ce17c83f2e94b11d0ae927a)), closes [#2383](https://github.com/allxsmith/bestax/issues/2383)
+* **bestax-migrate:** keep bestax's import off a function or class expression's own name ([723aded](https://github.com/allxsmith/bestax/commit/723aded54570985477e07a5706745bce2429797c))
+* **bestax-migrate:** keep bestax's import off any parameter's name ([c2bf17b](https://github.com/allxsmith/bestax/commit/c2bf17bfe12f7e9d2883816c5ec5e18cd575bc08))
+* **bestax-migrate:** keep rbx's ellipsis reached through an alias below bestax-bulma 5.78.4 ([1854862](https://github.com/allxsmith/bestax/commit/18548621387040c84ca41dfb1cd31622cc1e16f9)), closes [#2399](https://github.com/allxsmith/bestax/issues/2399)
+* **bestax-migrate:** keep react-bulma-components' hidden as the HTML attribute ([c9a7478](https://github.com/allxsmith/bestax/commit/c9a7478df190b869569fce5dabed9beee1d26c15)), closes [#2434](https://github.com/allxsmith/bestax/issues/2434)
+* **bestax-migrate:** keep the import an assignment names, and read a redeclaration as a write ([95eed33](https://github.com/allxsmith/bestax/commit/95eed3396d111c5ff5acd874b2627eba5bb55e38))
+* **bestax-migrate:** leave a label, private name, declared name or assignment target as written ([168856a](https://github.com/allxsmith/bestax/commit/168856ac01563f69a8d3d0813eb7142c2b92d6ce)), closes [#2392](https://github.com/allxsmith/bestax/issues/2392)
+* **bestax-migrate:** migrate a decorator's arguments and a call's type arguments ([9a8a4bb](https://github.com/allxsmith/bestax/commit/9a8a4bbfc972d861a363d4e03962037f2e30741d)), closes [#2451](https://github.com/allxsmith/bestax/issues/2451)
+* **bestax-migrate:** reach a JSX element and a declaration in a decorator too ([7327365](https://github.com/allxsmith/bestax/commit/732736561f6135e6f361438461baca40e98f5609))
+* **bestax-migrate:** read a type named like a type parameter or infer as that parameter ([2a2869c](https://github.com/allxsmith/bestax/commit/2a2869ca0780086b355a9f2cfd22dabf93c77f7c)), closes [#2446](https://github.com/allxsmith/bestax/issues/2446)
+* **bestax-migrate:** read an infer in an infer's constraint, and an infer in its own ([96e9d05](https://github.com/allxsmith/bestax/commit/96e9d05d35c723270001e2d1e7c8b0d29496bbeb))
+* **bestax-migrate:** read TextAreaBase's new hasAutoSize, minRows and maxRows props as its own ([df1e26a](https://github.com/allxsmith/bestax/commit/df1e26a007dab7e9bc01bc962a41f5b4769ee7d7))
+* **bestax-migrate:** resolve a destructuring of an alias declared later in the file ([5036f18](https://github.com/allxsmith/bestax/commit/5036f1824e5b529c1ddf3a6a8c61a97a0b9006f8)), closes [#2405](https://github.com/allxsmith/bestax/issues/2405)
+* **bestax-migrate:** resolve a name by the block that binds it, not the function ([de3bc23](https://github.com/allxsmith/bestax/commit/de3bc2372bd13d293f7a4d09507127bca7d3198b)), closes [#2391](https://github.com/allxsmith/bestax/issues/2391)
+* **bestax-migrate:** write every source's helper classes through one hint ([e265802](https://github.com/allxsmith/bestax/commit/e26580291e5967412061b7fe66de03bf26eecc7c)), closes [#2399](https://github.com/allxsmith/bestax/issues/2399)
+* **bestax-migrate:** write nothing for a falsy value helper in every source ([268ea5b](https://github.com/allxsmith/bestax/commit/268ea5bad63262b3835fdc8dd70ccad9cdc03596)), closes [#2433](https://github.com/allxsmith/bestax/issues/2433) [#2442](https://github.com/allxsmith/bestax/issues/2442)
+* **bestax-migrate:** write nothing for react-bulma-components' falsy spacing ([9331fbd](https://github.com/allxsmith/bestax/commit/9331fbde616f9de0e61e8d059404ec5b72cf5c3d)), closes [#2433](https://github.com/allxsmith/bestax/issues/2433)
+* **bulma-ui:** dim a disabled range Slider's track with its thumbs ([7b26314](https://github.com/allxsmith/bestax/commit/7b26314027a937b79c1e5811136bc681919ca0ae)), closes [#2355](https://github.com/allxsmith/bestax/issues/2355)
+* **bulma-ui:** give a colored Taginput's focused box the highlight border in forced colors ([75a4d76](https://github.com/allxsmith/bestax/commit/75a4d7621e33689507f162579d5f72aa368b437f)), closes [#2385](https://github.com/allxsmith/bestax/issues/2385)
+* **bulma-ui:** give bold text and links in a Tooltip its own text color ([91d77d6](https://github.com/allxsmith/bestax/commit/91d77d696cd6d7ca66ec206a5990548af92dba2a)), closes [#2191](https://github.com/allxsmith/bestax/issues/2191)
+* **bulma-ui:** hold a default or small range Slider's press boxes in its box ([3eb471a](https://github.com/allxsmith/bestax/commit/3eb471ad3ac0237954ecffcffb7d184e614863c9)), closes [#2195](https://github.com/allxsmith/bestax/issues/2195)
+* **bulma-ui:** keep a disabled Taginput's GrayText border in forced colors under the pointer ([c314867](https://github.com/allxsmith/bestax/commit/c314867d7896260753a526c41149fc7f18975e91)), closes [#2426](https://github.com/allxsmith/bestax/issues/2426)
+* **bulma-ui:** keep a failed load's message and Retry two words in the row's text ([3d5ea04](https://github.com/allxsmith/bestax/commit/3d5ea04bb2f0c4ed42ea74499ce8cdbb7bc0cf54))
+* **bulma-ui:** keep a range Slider's tick labels inside its box ([805feea](https://github.com/allxsmith/bestax/commit/805feea33d9a3fe6306e21cd610ec06b118cabc5)), closes [#2439](https://github.com/allxsmith/bestax/issues/2439)
+* **bulma-ui:** keep a single Slider's ticks on its track whatever the type ([57465c2](https://github.com/allxsmith/bestax/commit/57465c2a801105e473e634cbfb88084c06d9b5e7)), closes [#2295](https://github.com/allxsmith/bestax/issues/2295)
+* **bulma-ui:** keep a Slider's end and vertical tick labels in their room ([d948a14](https://github.com/allxsmith/bestax/commit/d948a14356725d38d9491bbe30813f1d1808e1c3)), closes [#2444](https://github.com/allxsmith/bestax/issues/2444)
+* **bulma-ui:** keep a thick single Slider track in its box, and its rule light ([fd25487](https://github.com/allxsmith/bestax/commit/fd25487adf3187de115c54828621c1d320f581a3))
+* **bulma-ui:** keep a vertical Slider's label room light and where they start ([475a53c](https://github.com/allxsmith/bestax/commit/475a53c0a1cde1b329e0edc6d46f74c48e6db822))
+* **bulma-ui:** keep a zoomed Lightbox image to its edges as the viewer resizes ([8bf487e](https://github.com/allxsmith/bestax/commit/8bf487e7533bfb910ed3bdf81d2a5842fa448239)), closes [#2410](https://github.com/allxsmith/bestax/issues/2410)
+* **bulma-ui:** make a range or vertical Slider's box hold its thumbs ([8018586](https://github.com/allxsmith/bestax/commit/8018586ccb9b29b76c76249876f4c915a9d2f104)), closes [#2345](https://github.com/allxsmith/bestax/issues/2345)
+* **create-bestax:** bump vite to ^8.4.0 in the vite starters ([417f26b](https://github.com/allxsmith/bestax/commit/417f26bb45578f4b22def870ffcfc8adee4d89c8)), closes [#1624](https://github.com/allxsmith/bestax/issues/1624)
+
+
+### Features
+
+* **bestax-charts:** add LineChart, AreaChart and ComposedChart ([3bc851a](https://github.com/allxsmith/bestax/commit/3bc851a17b5e370bf4f551efb52e705cd2d89fbd))
+* **bestax-charts:** add the package with BarChart ([778e68c](https://github.com/allxsmith/bestax/commit/778e68cbcc6fa026488d3885b66969ace1c31da0)), closes [#1324](https://github.com/allxsmith/bestax/issues/1324)
+* **bulma-ui:** grow a TextArea with its content, with hasAutoSize, minRows and maxRows ([7752b7b](https://github.com/allxsmith/bestax/commit/7752b7b679b6d397eea3ab9e452053a2f8cd5ac9)), closes [#2464](https://github.com/allxsmith/bestax/issues/2464)
+
+
+### Performance Improvements
+
+* **bestax-migrate:** look for a detached path's node at its index first ([c907e88](https://github.com/allxsmith/bestax/commit/c907e881c84fbd15ddc6ebe6b565652cab2d6c33)), closes [#2399](https://github.com/allxsmith/bestax/issues/2399)
+* **bestax-migrate:** walk the tree once in findAll ([f4a824b](https://github.com/allxsmith/bestax/commit/f4a824b8fb023d04b290a6d3068ccd5b5bcc2f64))
+* **bulma-ui:** read a Slider thumb's outset from the style its size comes from ([b3b2f05](https://github.com/allxsmith/bestax/commit/b3b2f053754e6aceeafc8922a6cdfd83f8c39102))
+
 ## [1.18.104](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.18.103...bestax-mcp@1.18.104) (2026-11-30)
 
 
