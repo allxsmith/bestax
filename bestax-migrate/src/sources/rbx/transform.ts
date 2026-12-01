@@ -25,10 +25,10 @@ import type { API, FileInfo } from 'jscodeshift';
 import type { TransformOptions } from '../../types.js';
 import {
   BADGE_PROPS,
+  HELPER_CLASSES,
   MAPPING,
   TOOLTIP_PROPS,
   UNIVERSAL_PROPS,
-  helperClassHint,
   resolveMapping,
 } from './mapping.js';
 import {
@@ -670,7 +670,7 @@ export default function transform(
     // bloomer's do (`writeHelpersAsClasses`).
     if (HELPERLESS_TARGETS.has(target) || NO_CLASSNAME_TARGETS.has(target)) {
       writeHelpersAsClasses(ctx, path, element, target, handled, {
-        classOf: helperClassHint,
+        classes: HELPER_CLASSES,
         isBreakpoints: name => name === 'responsive',
         since: classNameWaitsFor(target, bestaxFloor),
         // A tooltip or badge still becomes its wrapper.

@@ -6,7 +6,7 @@
  */
 
 import transform from '../transform.js';
-import { UNIVERSAL_PROPS, helperClassHint } from '../mapping.js';
+import { HELPER_CLASSES, UNIVERSAL_PROPS } from '../mapping.js';
 import { runTransform } from '../../../runner.js';
 import type { TodoEntry } from '../../../types.js';
 
@@ -80,14 +80,14 @@ describe('react-bulma-components helpers on a part that takes no helper props (#
   });
 
   it('knows a class for every universal helper but the ones other passes handle', () => {
-    // `renderAs` and `domRef` aren't helpers,
-    // and RBC passed `hidden` to the DOM as HTML's own attribute.
-    const elsewhere = new Set(['renderAs', 'domRef', 'hidden']);
-    for (const name of Object.keys(UNIVERSAL_PROPS)) {
-      expect({ name, known: helperClassHint(name, 'x') !== null }).toEqual({
-        name,
-        known: !elsewhere.has(name),
-      });
-    }
+    // `renderAs` and `domRef` aren't helpers.
+    const elsewhere = new Set(['renderAs', 'domRef']);
+    expect(Object.keys(HELPER_CLASSES).sort()).toEqual(
+      Object.keys(UNIVERSAL_PROPS)
+        .filter(name => !elsewhere.has(name))
+        .sort()
+    );
+    // RBC passed `hidden` to the DOM as HTML's own attribute, so it has none.
+    expect(HELPER_CLASSES.hidden).toBeNull();
   });
 });

@@ -18,16 +18,15 @@
 import type { API, FileInfo } from 'jscodeshift';
 import type { TransformOptions } from '../../types.js';
 import {
+  HELPER_CLASSES,
   MAPPING,
   RESPONSIVE_BREAKPOINTS,
   UNIVERSAL_PROPS,
-  helperClassHint,
   resolveMapping,
 } from './mapping.js';
 import {
   addTodo,
   attributesOf,
-  findAttr,
   forgetJsxParens,
   jsxNameParts,
   renameElement,
@@ -427,13 +426,8 @@ export default function transform(
     // universal helpers, so each becomes the Bulma class it stood for, as
     // bloomer's and rbx's do (`writeHelpersAsClasses`).
     if (HELPERLESS_TARGETS.has(target) || NO_CLASSNAME_TARGETS.has(target)) {
-      // RBC passed `hidden` to the DOM as HTML's own attribute, which these
-      // parts take as it is.
-      if (!NO_CLASSNAME_TARGETS.has(target) && findAttr(element, 'hidden')) {
-        handled.add('hidden');
-      }
       writeHelpersAsClasses(ctx, path, element, target, handled, {
-        classOf: helperClassHint,
+        classes: HELPER_CLASSES,
         isBreakpoints: name => Object.hasOwn(RESPONSIVE_BREAKPOINTS, name),
       });
     }
