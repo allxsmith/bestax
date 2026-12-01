@@ -1,0 +1,444 @@
+---
+title: RadarChart
+sidebar_label: RadarChart
+description: The `RadarChart` component draws each series as a shape through its values on spokes, one spoke per category, to compare a few measures at a glance.
+---
+
+# RadarChart
+
+## Overview
+
+<!-- bestax:generated overview -->
+
+The `RadarChart` component draws each series as a shape through its values on spokes, one spoke per category, to compare a few measures at a glance.
+
+<!-- /bestax:generated overview -->
+
+It wraps [Recharts' `RadarChart`](https://recharts.github.io/en-US/api/RadarChart/) and comes from
+the `@allxsmith/bestax-charts` package, which the [Charts guide](../../guides/library/charts.md)
+shows how to install. You give it rows of `data`, the `dataKey` that holds each row's category,
+and the `series` to draw, and it draws them with Bulma's colors, a legend whose entries hide and
+show series, a tooltip in a Bulma box, and a data table screen readers read.
+
+---
+
+## Import
+
+<!-- bestax:generated import -->
+
+```tsx
+import { RadarChart } from '@allxsmith/bestax-charts';
+```
+
+<!-- /bestax:generated import -->
+
+---
+
+## Usage
+
+### Basic Usage
+
+Each row of `data` is a category, a spoke of the chart, and each series names the key of the rows
+that holds its values. `label` names the chart; it's required, because it's what a screen reader
+announces.
+
+```tsx live
+function example() {
+  const skills = [
+    { skill: 'Speed', ana: 82, ben: 61 },
+    { skill: 'Strength', ana: 54, ben: 88 },
+    { skill: 'Stamina', ana: 76, ben: 72 },
+    { skill: 'Agility', ana: 90, ben: 48 },
+    { skill: 'Accuracy', ana: 68, ben: 79 },
+  ];
+
+  return (
+    <RadarChart
+      label="Player skills"
+      data={skills}
+      dataKey="skill"
+      series={[
+        { name: 'ana', label: 'Ana', color: 'primary' },
+        { name: 'ben', label: 'Ben', color: 'info' },
+      ]}
+      angleAxisLabel="Skill"
+      hasLegend
+    />
+  );
+}
+```
+
+`angleAxisLabel` says what the categories are. The chart draws no title for it; it heads the data
+table's first column, which `dataKey` heads without one.
+
+### Grid and Axes
+
+`grid` shapes the grid: `polygon` rings with a corner at each category (the default), round
+`circle` rings, or `none`. `hasRadiusAxis` draws the value scale up from the center to the first
+category, and `hasAngleAxis={false}` leaves out the categories written around the chart.
+
+```tsx live
+function example() {
+  const skills = [
+    { skill: 'Speed', ana: 82 },
+    { skill: 'Strength', ana: 54 },
+    { skill: 'Stamina', ana: 76 },
+    { skill: 'Agility', ana: 90 },
+    { skill: 'Accuracy', ana: 68 },
+  ];
+  const series = [{ name: 'ana', label: 'Ana', color: 'primary' }];
+
+  return (
+    <Columns>
+      <Column>
+        <RadarChart
+          label="Polygon grid with a scale"
+          showLabel
+          data={skills}
+          dataKey="skill"
+          series={series}
+          hasRadiusAxis
+          radiusAxisProps={{ domain: [0, 100] }}
+          height={260}
+        />
+      </Column>
+      <Column>
+        <RadarChart
+          label="Round grid"
+          showLabel
+          grid="circle"
+          data={skills}
+          dataKey="skill"
+          series={series}
+          height={260}
+        />
+      </Column>
+    </Columns>
+  );
+}
+```
+
+### Dots and Labels
+
+`hasDots` draws a dot at each value, and `showLabels` writes each value beside its point.
+
+```tsx live
+function example() {
+  const week = [
+    { day: 'Mon', steps: 6200 },
+    { day: 'Tue', steps: 8400 },
+    { day: 'Wed', steps: 7100 },
+    { day: 'Thu', steps: 9800 },
+    { day: 'Fri', steps: 5600 },
+    { day: 'Sat', steps: 11200 },
+    { day: 'Sun', steps: 4300 },
+  ];
+
+  return (
+    <RadarChart
+      label="Steps by day"
+      data={week}
+      dataKey="day"
+      series={[{ name: 'steps', label: 'Steps', color: 'success' }]}
+      hasDots
+      showLabels
+    />
+  );
+}
+```
+
+### Fills and Dashes
+
+`fillOpacity` sets how opaque every series' fill is, from 0 for an outline alone to 1, and a
+series' own `fillOpacity` wins over it. A series' `strokeDasharray` dashes its outline, which tells
+it apart by more than color; say in its label that it's the dashed one, since the legend shows only
+the color.
+
+```tsx live
+function example() {
+  const budget = [
+    { area: 'Housing', planned: 1400, spent: 1450 },
+    { area: 'Food', planned: 600, spent: 720 },
+    { area: 'Transport', planned: 300, spent: 260 },
+    { area: 'Leisure', planned: 250, spent: 410 },
+    { area: 'Savings', planned: 500, spent: 350 },
+  ];
+
+  return (
+    <RadarChart
+      label="Budget, planned and spent"
+      data={budget}
+      dataKey="area"
+      angleAxisLabel="Area"
+      series={[
+        {
+          name: 'planned',
+          label: 'Planned (dashed)',
+          color: 'grey',
+          fillOpacity: 0,
+          strokeDasharray: '6 4',
+        },
+        { name: 'spent', label: 'Spent', color: 'danger' },
+      ]}
+      fillOpacity={0.4}
+      hasDots
+      hasLegend
+    />
+  );
+}
+```
+
+### Legend and Hidden Series
+
+`hasLegend` draws a legend below the chart, or above it with `legendPosition="top"`. Each entry
+is a toggle button that hides or shows its series. The chart keeps that state itself, starting
+from `defaultHiddenSeries`, or you hold it with `hiddenSeries` and `onHiddenSeriesChange`.
+
+```tsx live
+function example() {
+  const skills = [
+    { skill: 'Speed', ana: 82, ben: 61, cam: 70 },
+    { skill: 'Strength', ana: 54, ben: 88, cam: 66 },
+    { skill: 'Stamina', ana: 76, ben: 72, cam: 90 },
+    { skill: 'Agility', ana: 90, ben: 48, cam: 74 },
+  ];
+  const [hidden, setHidden] = useState(['cam']);
+
+  return (
+    <>
+      <Buttons mb="3">
+        <Button size="small" onClick={() => setHidden([])}>
+          Show all
+        </Button>
+      </Buttons>
+      <RadarChart
+        label="Player skills"
+        data={skills}
+        dataKey="skill"
+        series={[
+          { name: 'ana', label: 'Ana', color: 'primary' },
+          { name: 'ben', label: 'Ben', color: 'info' },
+          { name: 'cam', label: 'Cam', color: 'warning' },
+        ]}
+        hasLegend
+        legendPosition="top"
+        hiddenSeries={hidden}
+        onHiddenSeriesChange={setHidden}
+      />
+    </>
+  );
+}
+```
+
+### Formatting Values
+
+Values are written as [`useNumberFormat`](../helpers/localeprovider.md) writes a number, in the
+`LocaleProvider`'s locale. `valueFormatter` writes them your way instead, on the value scale, in
+the tooltip, on the labels and in the data table, and `unit` is written after each one.
+
+```tsx live
+function example() {
+  const scores = [
+    { topic: 'Design', score: 72 },
+    { topic: 'Speed', score: 88 },
+    { topic: 'Support', score: 64 },
+    { topic: 'Price', score: 79 },
+    { topic: 'Docs', score: 91 },
+  ];
+
+  return (
+    <RadarChart
+      label="Satisfaction by topic"
+      data={scores}
+      dataKey="topic"
+      series={[{ name: 'score', label: 'Satisfied', color: 'link' }]}
+      unit="%"
+      hasRadiusAxis
+      radiusAxisProps={{ domain: [0, 100] }}
+      showLabels
+    />
+  );
+}
+```
+
+### Colors
+
+A series' `color` takes a Bulma color name (`primary`, `info`, `grey-dark` and the rest), a shade
+of one of Bulma's six palette colors (`primary-30`, `info-dark`), or any CSS color. Bulma names
+draw with Bulma's own CSS variables, so they follow [`Theme`](../helpers/theme.md) and dark mode.
+A series with no color takes the next of Bulma's palette colors.
+
+```tsx live
+function example() {
+  const seasons = [
+    { stat: 'Goals', y2024: 12, y2025: 18 },
+    { stat: 'Assists', y2024: 9, y2025: 11 },
+    { stat: 'Tackles', y2024: 20, y2025: 16 },
+    { stat: 'Saves', y2024: 6, y2025: 10 },
+  ];
+
+  return (
+    <RadarChart
+      label="Two seasons"
+      data={seasons}
+      dataKey="stat"
+      series={[
+        { name: 'y2024', label: '2024', color: 'primary-30' },
+        { name: 'y2025', label: '2025', color: 'primary-60' },
+      ]}
+      hasLegend
+      height={260}
+    />
+  );
+}
+```
+
+### Showing the Data Table
+
+The data table is always there for screen readers. `showTable` puts it on screen too, below the
+chart, and `showLabel` shows the chart's label above it as a caption.
+
+```tsx live
+function example() {
+  const skills = [
+    { skill: 'Speed', ana: 82, ben: 61 },
+    { skill: 'Strength', ana: 54, ben: 88 },
+    { skill: 'Stamina', ana: 76, ben: 72 },
+  ];
+
+  return (
+    <RadarChart
+      label="Player skills"
+      showLabel
+      showTable
+      data={skills}
+      dataKey="skill"
+      angleAxisLabel="Skill"
+      series={[
+        { name: 'ana', label: 'Ana' },
+        { name: 'ben', label: 'Ben' },
+      ]}
+      height={240}
+    />
+  );
+}
+```
+
+### Recharts Props and Children
+
+Each Recharts part the chart draws takes its own props after the chart's: `radarProps` for every
+`Radar` (here, thicker outlines), `chartProps` for Recharts' `RadarChart` (here, a smaller chart
+that starts from the right), `angleAxisProps` (here, the categories in capitals), and
+`radiusAxisProps` and `tooltipProps`. `children`
+adds more Recharts elements, or SVG of your own.
+
+```tsx live
+function example() {
+  const skills = [
+    { skill: 'Speed', ana: 82 },
+    { skill: 'Strength', ana: 54 },
+    { skill: 'Stamina', ana: 76 },
+    { skill: 'Agility', ana: 90 },
+  ];
+
+  return (
+    <RadarChart
+      label="Player skills"
+      data={skills}
+      dataKey="skill"
+      series={[{ name: 'ana', label: 'Ana', color: 'primary' }]}
+      radarProps={{ strokeWidth: 3 }}
+      chartProps={{ outerRadius: '65%', startAngle: 0, endAngle: 360 }}
+      angleAxisProps={{ tickFormatter: (skill: string) => skill.toUpperCase() }}
+    >
+      <text
+        x="50%"
+        y={16}
+        textAnchor="middle"
+        fontSize={12}
+        fill="var(--bulma-text-weak)"
+      >
+        Season average
+      </text>
+    </RadarChart>
+  );
+}
+```
+
+### Size
+
+The chart fills its container's width and is 300 pixels tall. `height` changes that, and `width`
+and `height` take pixels or a percentage of the container. A chart sized in percent draws once the
+browser has measured its container, and its legend and data table render on the server either
+way.
+
+```tsx live
+<RadarChart
+  label="Three skills"
+  data={[
+    { skill: 'Speed', ana: 82 },
+    { skill: 'Strength', ana: 54 },
+    { skill: 'Stamina', ana: 76 },
+  ]}
+  dataKey="skill"
+  series={[{ name: 'ana', label: 'Ana' }]}
+  width={320}
+  height={220}
+/>
+```
+
+---
+
+## Theming
+
+The chart draws its grid, axes and text from the same `--bulma-chart-*` variables as every chart
+in the package; [BarChart's Theming section](./barchart.md#theming) lists them. The ring around a
+point under the keyboard or the pointer takes `--bulma-chart-stroke-color`, which falls back to
+`--bulma-scheme-main`.
+
+---
+
+## Accessibility
+
+- The chart is a `<figure>` named by `label`, and its drawing is named by the same caption.
+  `description` is read with the name of both. The data table takes the label as its caption.
+- A data table of every category and series renders beside the drawing, visually hidden with
+  Bulma's `is-sr-only`, so a screen reader reads the values the shapes show
+  ([WAI: complex images](https://www.w3.org/WAI/tutorials/images/complex/)). Its first column is
+  a row header, headed by `angleAxisLabel`. `showTable` puts it on screen.
+- The drawing is a tab stop. Once it has focus, the left and right arrow keys move around the
+  categories, and the tooltip shows each one's values, with a dot on each series' point.
+- Each legend entry is a `button` with `aria-pressed`. A hidden series' swatch is drawn hollow and
+  its label greyed, so its state isn't told by color alone. A hidden series stays in the data
+  table.
+- The swatches in the legend and tooltip are `aria-hidden`; each entry's text says which series
+  it is.
+- Series colors are told apart by color alone in the drawing. When that matters, dash some series
+  with `strokeDasharray` and say so in their labels, write the values with `showLabels`, or point
+  readers to the data table.
+
+---
+
+## Related Components
+
+- [`BarChart`](./barchart.md): Values drawn as bars, one group per category.
+- [`ScatterChart`](./scatterchart.md): Points placed by two values, in groups.
+- [`Table`](../elements/table.md): The Bulma table the chart's data table is drawn with.
+- [`LocaleProvider`](../helpers/localeprovider.md): The locale the chart writes its numbers in.
+- [Helper Props](../helpers/usebulmaclasses.md): Bulma helper props for spacing, color, etc.
+
+---
+
+## Additional Resources
+
+- [Charts guide](../../guides/library/charts.md)
+- [Recharts: RadarChart](https://recharts.github.io/en-US/api/RadarChart/)
+- [Storybook: RadarChart Stories](https://bestax.io/storybook/?path=/docs/charts-radarchart--docs)
+
+---
+
+## Props
+
+<!-- bestax:generated props -->
+
+<!-- /bestax:generated props -->
