@@ -829,6 +829,41 @@ describe('Slider', () => {
       expect(tickContainer!.querySelectorAll('.slider-tick').length).toBe(3);
     });
 
+    // The ends' labels align inward from the track's ends, so the ticks at
+    // `min` and `max` say which they are, whatever order the marks come in
+    // (#2444).
+    it('marks the ticks at the minimum and the maximum, in any order', () => {
+      const { container } = render(
+        <Slider
+          aria-label="Value"
+          min={10}
+          max={90}
+          marks={[
+            { value: 90, label: 'High' },
+            { value: 50, label: 'Mid' },
+            { value: 10, label: 'Low' },
+          ]}
+        />
+      );
+      const classesOf = (label: string) =>
+        Array.from(
+          (
+            Array.from(container.querySelectorAll('.slider-tick-label')).find(
+              el => el.textContent === label
+            )!.parentElement as HTMLElement
+          ).classList
+        );
+      expect(classesOf('Low')).toEqual(
+        expect.arrayContaining(['slider-tick', 'is-endpoint', 'is-min'])
+      );
+      expect(classesOf('Low')).not.toContain('is-max');
+      expect(classesOf('High')).toEqual(
+        expect.arrayContaining(['slider-tick', 'is-endpoint', 'is-max'])
+      );
+      expect(classesOf('High')).not.toContain('is-min');
+      expect(classesOf('Mid')).toEqual(['slider-tick']);
+    });
+
     it('renders mark labels', () => {
       const marks = [
         { value: 0, label: 'Start' },

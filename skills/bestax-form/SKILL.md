@@ -114,7 +114,7 @@ All import from `@allxsmith/bestax-bulma`. Convenience components auto-wrap Fiel
 | `Fieldset`                                              | A section named by its `legend`; `disabled` switches off all of it.        |
 | `Input` / `InputBase`                                   | Text input (convenience / raw).                                            |
 | `Select` / `SelectBase`                                 | Dropdown select.                                                           |
-| `TextArea` / `TextAreaBase`                             | Multiline text.                                                            |
+| `TextArea` / `TextAreaBase`                             | Multiline text; `hasAutoSize` grows it with its content.                   |
 | `Checkbox` / `Checkboxes`                               | Single checkbox / managed group (array value).                             |
 | `Radio` / `Radios`                                      | Single radio / managed single-select group.                                |
 | `CheckboxCard` / `RadioCard`                            | A checkbox or radio as a card with a title and a description.              |

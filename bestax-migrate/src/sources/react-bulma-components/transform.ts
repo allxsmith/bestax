@@ -65,6 +65,8 @@ import {
   convertsAsElement,
   convertsAsValue,
   flatReExportTarget,
+  findAll,
+  findIdentifiers,
   forEachDestructuring,
   keptForExport,
   makeAliasRegistry,
@@ -311,7 +313,7 @@ export default function transform(
   // Scanned rather than reserved wholesale: adding every partial root to
   // `bound` would alias them in every file that uses one, whether or not
   // anything is actually retained.
-  root.find(j.JSXElement).forEach(path => {
+  findAll(j, root, j.JSXElement).forEach(path => {
     const head = jsxNameParts(path.node.openingElement.name)?.[0];
     if (!head || !imports.has(head)) return;
     const parts = resolveJsxPath(path.node.openingElement.name, path);
@@ -321,7 +323,7 @@ export default function transform(
   // The same root can be retained by a VALUE chain -- `const X = Icon.Unknown`
   // -- which only the value-reference pass discovers, after `reserve` has
   // already handed the plain local to bestax. Scan those chains here too.
-  root.find(j.Identifier).forEach(path => {
+  findIdentifiers(j, root).forEach(path => {
     if (path.node.type !== 'Identifier') return;
     const head: string = path.node.name;
     const imported = imports.get(head);
@@ -372,7 +374,7 @@ export default function transform(
   const bestaxImportState = seedBestaxImport(ctx, root);
 
   // ---- 2. Transform JSX elements ----------------------------------------
-  root.find(j.JSXElement).forEach(path => {
+  findAll(j, root, j.JSXElement).forEach(path => {
     const element = path.node;
     const rbcPath = resolveJsxPath(element.openingElement.name, path);
     if (!rbcPath) return;
@@ -502,7 +504,7 @@ export default function transform(
   // and marking the root retained when it was not.
   const handledValueRefs = new WeakSet<object>();
 
-  root.find(j.Identifier).forEach(path => {
+  findIdentifiers(j, root).forEach(path => {
     // find(Identifier) also matches JSXIdentifier (a subtype) — JSX names
     // were already handled by the element walker above.
     if (path.node.type !== 'Identifier') return;

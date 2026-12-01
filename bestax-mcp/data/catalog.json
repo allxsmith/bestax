@@ -1514,12 +1514,12 @@
       "name": "TextArea",
       "kind": "component",
       "category": "form",
-      "purpose": "The `TextArea` component provides a Bulma-styled multi-line text input, supporting color, size, hover/focus/loading states, fixed size, and Bulma helper props.",
+      "purpose": "The `TextArea` component provides a Bulma-styled multi-line text input, supporting color, size, hover/focus/loading states, a fixed size or one that grows with…",
       "slug": "form/textarea",
       "import": "import { TextArea, Field, Control } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 23,
-      "exampleCount": 12
+      "propCount": 26,
+      "exampleCount": 14
     },
     {
       "name": "Theme",
@@ -3210,6 +3210,7 @@
     "--bulma-slider-track-height-small": ["Slider"],
     "--bulma-slider-transition-duration": ["Slider"],
     "--bulma-slider-vertical-height": ["Slider"],
+    "--bulma-slider-vertical-label-room": ["Slider"],
     "--bulma-splitter-button-background": ["Splitter"],
     "--bulma-splitter-button-border-color": ["Splitter"],
     "--bulma-splitter-button-border-width": ["Splitter"],
