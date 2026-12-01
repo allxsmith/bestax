@@ -358,9 +358,12 @@ $-track-offset: "max(0px, #{$slider-thumb-size} / 2 + #{$slider-track-height} - 
   opacity: 1;
 }
 
-// Extra padding when tick labels are present
+// Extra padding when tick labels are present. A horizontal range slider
+// keeps the same room under its thumbs (see The box around the thumbs, below).
+$-tick-label-room: 1.5rem;
+
 .#{iv.$class-prefix}slider.#{iv.$class-prefix}has-tick-labels {
-  padding-bottom: 1.5rem;
+  padding-bottom: $-tick-label-room;
 }
 
 // --- Range mode ---
@@ -719,12 +722,30 @@ $-track-offset: "max(0px, #{$slider-thumb-size} / 2 + #{$slider-track-height} - 
   }
 }
 
+$-range-row: "max(#{cv.getVar("slider-thumb-size")}, var(--slider-thumb-extent))";
+
 .#{iv.$class-prefix}slider.#{iv.$class-prefix}is-range:not(.#{iv.$class-prefix}is-vertical) {
-  min-height: max(#{cv.getVar("slider-thumb-size")}, var(--slider-thumb-extent));
+  min-height: #{$-range-row};
 }
 
 .#{iv.$class-prefix}slider.#{iv.$class-prefix}is-vertical {
   min-width: var(--slider-thumb-extent);
+}
+
+// A range slider centres its track, its thumbs and its ticks in its box, so
+// with tick labels, whose bottom padding was all the box's height, they sat
+// in its middle and the labels hung below it (#2439). A single slider keeps
+// them in its line and hangs the labels in that padding. A horizontal range
+// slider with tick labels does the same: they sit in the middle of the room
+// an unlabelled one is high, and the labels take the same room under it.
+.#{iv.$class-prefix}slider.#{iv.$class-prefix}is-range.#{iv.$class-prefix}has-tick-labels:not(.#{iv.$class-prefix}is-vertical) {
+  min-height: calc(#{$-range-row} + #{$-tick-label-room});
+
+  .#{iv.$class-prefix}slider-track,
+  .#{iv.$class-prefix}slider-input,
+  .#{iv.$class-prefix}slider-ticks {
+    top: calc(#{$-range-row} / 2);
+  }
 }
 
 // Firefox draws a thumb's 2px border outside its size, where Chromium and
