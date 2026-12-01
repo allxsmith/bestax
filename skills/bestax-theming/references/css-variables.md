@@ -1151,9 +1151,9 @@ system's colors replace the tick and label colors. Where a tick's line crosses t
 has a hairline in the page's color as long as the track is thick.
 
 A vertical Slider's tick labels sit to the right of its track, and the Slider keeps room for them
-with margins: half a label's line above and below, and to its right the labels' gap plus
-`--bulma-slider-vertical-label-room` (2rem). Raise it for longer labels, since a label longer than
-that room reaches past it.
+with margins: half a label's line above and below, and `--bulma-slider-vertical-label-room` (2rem)
+to its right, where the labels start. Raise it for longer labels, since a label longer than that
+room reaches past it.
 
 A Slider's track, a range or vertical one's too, is as thick as its size's variable:
 `--bulma-slider-track-height-small`, `--bulma-slider-track-height-medium` or
