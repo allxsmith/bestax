@@ -415,8 +415,8 @@ function example() {
 
 ### Recharts Props and Children
 
-Each Recharts part the chart draws takes its own props after the chart's: `scatterProps` for every
-`Scatter` (here, see-through points with an outline), `chartProps` for Recharts' `ScatterChart`,
+Each Recharts part the chart draws takes its own props after the chart's: `scatterProps` for the
+`Scatter` that draws every point (here, see-through points with an outline), `chartProps` for Recharts' `ScatterChart`,
 and `xAxisProps`, `yAxisProps` and `tooltipProps`. `children` adds more Recharts elements, such as
 a `ReferenceArea`.
 
@@ -425,9 +425,9 @@ function example() {
   const points = [
     { x: 2, y: 40 },
     { x: 3, y: 44 },
-    { x: 3.5, y: 41 },
+    { x: 3.05, y: 44.5 },
     { x: 5, y: 52 },
-    { x: 5.2, y: 50 },
+    { x: 5.04, y: 51.6 },
   ];
 
   return (
@@ -437,7 +437,6 @@ function example() {
       series={[
         { name: 'points', label: 'Points', color: 'link', data: points },
       ]}
-      pointSizeRange={[400, 400]}
       scatterProps={{ fillOpacity: 0.4, stroke: 'var(--bulma-link)' }}
       chartProps={{ margin: { top: 20, right: 20, bottom: 0, left: 0 } }}
       xAxisProps={{ domain: [0, 6] }}
@@ -550,7 +549,7 @@ in the package; [BarChart's Theming section](./barchart.md#theming) lists them.
 | `zUnit`                | `string`                                                                     | —           | Written after every z value, such as ` people`.                                                                                                                                                                                                                                                                        |
 | `labels`               | `{ name?: string; series?: string }`                                         | —           | The headings the chart writes itself, in the data table and the tooltip, to translate them.                                                                                                                                                                                                                            |
 | `tooltipProps`         | `Partial<TooltipProps>`                                                      | —           | Props passed to Recharts' `Tooltip`, after the chart's own.                                                                                                                                                                                                                                                            |
-| `scatterProps`         | `Partial<Omit<ScatterProps, 'ref'>>`                                         | —           | Props passed to every Recharts `Scatter`, after the chart's own, such as `fillOpacity` for points that overlap.                                                                                                                                                                                                        |
+| `scatterProps`         | `Partial<Omit<ScatterProps, 'ref'>>`                                         | —           | Props passed to the Recharts `Scatter` that draws every point, after the chart's own, such as `fillOpacity` for points that overlap.                                                                                                                                                                                   |
 | `chartProps`           | `Partial<React.ComponentProps<typeof RechartsScatterChart>>`                 | —           | Props passed to Recharts' `ScatterChart`, after the chart's own, such as `margin`.                                                                                                                                                                                                                                     |
 | `className`            | `string`                                                                     | —           | Additional CSS classes to apply.                                                                                                                                                                                                                                                                                       |
 | `label`                | `string`                                                                     | —           | **Required.** What the chart shows, such as "Monthly sales". It names the chart for assistive tech, and captions its data table. Shown above the chart with `showLabel`.                                                                                                                                               |
