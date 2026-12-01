@@ -21,7 +21,9 @@ import { fileURLToPath } from 'node:url';
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 
-import { resolveScssHits } from './gen-api-sources.mjs';
+import { resolveScssHits, sourceNames } from './gen-api-sources.mjs';
+import { SCSS_SOURCES } from './lib/api-sources.mjs';
+import { byCodePoint } from './lib/skills.mjs';
 import { varRootCandidates } from './lib/props-extract.mjs';
 import { componentVars } from './lib/scss-vars.mjs';
 
@@ -189,4 +191,23 @@ test('componentVars attributes the depth-1 popover variables, not the nested tri
     '--bulma-picker-popover-shadow',
     '--bulma-picker-popover-z-index',
   ]);
+});
+
+// --- sourceNames ----------------------------------------------------------
+
+test('SCSS_SOURCES is keyed by the components of every package', () => {
+  const names = sourceNames();
+  // One from each barrel, the charts' included.
+  for (const name of ['Button', 'Config', 'BarChart']) {
+    assert.ok(names.includes(name), `${name} is missing`);
+  }
+  assert.ok(
+    names.every(name => /^[A-Z]/.test(name)),
+    'a hook got in'
+  );
+  assert.deepEqual(names, [...names].sort(byCodePoint));
+  assert.equal(new Set(names).size, names.length);
+  // The charts ship no stylesheet, so their entries are empty, and the
+  // committed map holds one.
+  assert.deepEqual(SCSS_SOURCES.BarChart, []);
 });

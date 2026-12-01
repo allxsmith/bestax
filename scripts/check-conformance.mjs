@@ -116,6 +116,7 @@ import {
   splitLines,
 } from './lib/api-page.mjs';
 import { mdFiles } from './lib/api-catalog.mjs';
+import { API_PACKAGES } from './lib/api-packages.mjs';
 import {
   SKILL_DIR_NAME,
   bundledSkillNames,
@@ -163,6 +164,17 @@ const BASELINE = join(HERE, 'conformance-baseline.json');
 // cards (owner call on #257: Avatar yes, Avatars no). The guide page still
 // lists them.
 const HOME_EXEMPT = new Set(['Avatars', 'Collapses', 'FloatButtons', 'Stats']);
+
+// API categories whose pages no homepage surface lists, by category rather
+// than by name. Form controls are grouped and helpers are reference pages.
+// Charts are a package of their own, and the homepage cards list
+// bestax-bulma's components.
+const HOME_EXEMPT_CATEGORIES = new Set(['charts', 'form', 'helpers']);
+
+/** Whether the titled API page `title` in `cat` needs a homepage card. */
+export function needsHomepageCard(cat, title) {
+  return !HOME_EXEMPT_CATEGORIES.has(cat) && !HOME_EXEMPT.has(title);
+}
 
 // Legacy API pages missing `## Accessibility`. New pages must have it.
 const ACCESSIBILITY_EXEMPT = new Set([
@@ -235,6 +247,24 @@ async function walk(dir, ext) {
   return out;
 }
 
+/**
+ * Every `.stories.tsx` file in the source of each package in API_PACKAGES,
+ * the library's and the charts', so the story rules hold a chart's stories
+ * to what they hold the library's to. `root` is injectable for the tests.
+ */
+async function storyFiles(root = REPO) {
+  const out = [];
+  for (const { dir } of API_PACKAGES) {
+    out.push(
+      ...(await ifPresent(join(root, dir, 'src'), d => walk(d, '.stories.tsx')))
+    );
+  }
+  return out;
+}
+
+/** A path from `root`, with forward slashes. */
+const fromRoot = (root, file) => relative(root, file).split(sep).join('/');
+
 function parseExportedModules(src) {
   const out = [];
   for (const line of src.split(/\r?\n/)) {
@@ -297,15 +327,7 @@ async function checkListingsSync() {
 
   for (const [cat, comps] of byCat) {
     for (const { title } of comps) {
-      // Homepage cards: everything except form controls and helpers (neither
-      // is part of the homepage-cards convention — form inputs are grouped,
-      // helpers are reference pages) and HOME_EXEMPT.
-      if (
-        cat !== 'form' &&
-        cat !== 'helpers' &&
-        !HOME_EXEMPT.has(title) &&
-        !homeNames.has(title)
-      ) {
+      if (needsHomepageCard(cat, title) && !homeNames.has(title)) {
         violations.push(
           `${title} (${cat}) is not on any homepage surface. Add it to ` +
             `docs/src/data/componentCategories.js (stock Bulma / gap element) ` +
@@ -1892,29 +1914,36 @@ async function checkReleaseDocsSync() {
   return releaseDocViolations(docs, packages);
 }
 
-async function checkStoryPerComponent() {
+// Each component a package's barrel exports from a `./<cat>/<Mod>` module has
+// a story beside it. Read from the barrel, so what it exports no other way
+// needs none: the charts' `internal/` parts, and the types it re-exports
+// from their `types.ts`. `root` is injectable so
+// scripts/story-conformance.test.mjs can walk a temporary tree.
+export async function checkStoryPerComponent(root = REPO) {
   const violations = [];
-  const modules = parseExportedModules(await readFile(INDEX_TS, 'utf8'));
-  const seen = new Set();
-  for (const { cat, mod } of modules) {
-    const key = `${cat}/${mod}`;
-    if (
-      seen.has(key) ||
-      !/^[A-Z]/.test(mod) ||
-      mod.endsWith('Base') ||
-      STORY_EXEMPT.has(mod)
-    )
-      continue;
-    seen.add(key);
-    const story = join(REPO, 'bulma-ui', 'src', cat, `${mod}.stories.tsx`);
-    try {
-      await access(story);
-    } catch {
-      violations.push(
-        `bulma-ui/src/${cat}/${mod}.tsx has no story. Add ` +
-          `bulma-ui/src/${cat}/${mod}.stories.tsx (tags: ['autodocs'], a ` +
-          `description on every argType, no inline style={{}}).`
-      );
+  for (const { dir } of API_PACKAGES) {
+    const barrel = await readFile(join(root, dir, 'src', 'index.ts'), 'utf8');
+    const seen = new Set();
+    for (const { cat, mod } of parseExportedModules(barrel)) {
+      const key = `${cat}/${mod}`;
+      if (
+        seen.has(key) ||
+        !/^[A-Z]/.test(mod) ||
+        mod.endsWith('Base') ||
+        STORY_EXEMPT.has(mod)
+      )
+        continue;
+      seen.add(key);
+      const story = join(root, dir, 'src', cat, `${mod}.stories.tsx`);
+      try {
+        await access(story);
+      } catch {
+        violations.push(
+          `${dir}/src/${cat}/${mod}.tsx has no story. Add ` +
+            `${dir}/src/${cat}/${mod}.stories.tsx (tags: ['autodocs'], a ` +
+            `description on every argType, no inline style={{}}).`
+        );
+      }
     }
   }
   return violations;
@@ -2003,14 +2032,13 @@ async function checkCompoundFamily() {
   return violations;
 }
 
-async function checkAutodocsTag() {
+export async function checkAutodocsTag(root = REPO) {
   const violations = [];
-  const stories = await walk(join(REPO, 'bulma-ui', 'src'), '.stories.tsx');
-  for (const file of stories) {
+  for (const file of await storyFiles(root)) {
     const src = await readFile(file, 'utf8');
     if (!/tags:\s*\[[^\]]*'autodocs'[^\]]*\]/.test(src)) {
       violations.push(
-        `${relative(REPO, file)} is missing \`tags: ['autodocs']\` in its ` +
+        `${fromRoot(root, file)} is missing \`tags: ['autodocs']\` in its ` +
           `meta — the component gets no generated docs page in Storybook.`
       );
     }
@@ -2018,14 +2046,18 @@ async function checkAutodocsTag() {
   return violations;
 }
 
-async function countInlineStyles() {
+/**
+ * Each story or docs file holding an inline `style={{}}`, by its path from
+ * `root`, with how many it holds. Exported for its tests.
+ */
+export async function countInlineStyles(root = REPO) {
   const counts = {};
-  const stories = await walk(join(REPO, 'bulma-ui', 'src'), '.stories.tsx');
-  const docs = await docFiles(join(REPO, 'docs', 'docs'));
+  const stories = await storyFiles(root);
+  const docs = await ifPresent(join(root, 'docs', 'docs'), docFiles);
   for (const file of [...stories, ...docs]) {
     const n = ((await readFile(file, 'utf8')).match(/style=\{\{/g) || [])
       .length;
-    if (n > 0) counts[relative(REPO, file).split('\\').join('/')] = n;
+    if (n > 0) counts[fromRoot(root, file)] = n;
   }
   return counts;
 }
@@ -2283,6 +2315,7 @@ const PNPM_PUBLISHED = new Set([
   'bestax-migrate',
   'bestax-mcp',
   'eslint-plugin',
+  'bestax-charts',
 ]);
 
 /**
@@ -4184,12 +4217,14 @@ export async function checkFragileProse(root = REPO) {
 // picture there comes from instead.
 const DOCS_IMAGE_FIX = 'use a picture the site serves from docs/static/img';
 const IMAGE_HOST_AREAS = [
-  {
-    // The files bulma-ui/.storybook/main.ts loads as stories.
-    dir: ['bulma-ui', 'src'],
+  // The story and MDX files in each package's source, the charts' beside the
+  // library's. A story's picture is one bulma-ui keeps: the charts keep no
+  // images of their own.
+  ...API_PACKAGES.map(({ dir }) => ({
+    dir: [dir, 'src'],
     list: d => mdFiles(d, /\.(mdx|stories\.(jsx?|mjs|tsx?))$/),
     fix: 'import a picture from bulma-ui/images and credit it in bulma-ui/images/LICENSE.md',
-  },
+  })),
   { dir: ['docs', 'docs'], list: docFiles, fix: DOCS_IMAGE_FIX },
   { dir: ['docs', 'src'], list: d => mdFiles(d, /./), fix: DOCS_IMAGE_FIX },
   {

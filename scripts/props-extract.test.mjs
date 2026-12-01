@@ -17,18 +17,27 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import {
   barrelExports,
+  codeSpan,
   createProgram,
+  exportOwners,
+  exportedModules,
   extractComponent,
   extractHelperProps,
   helperPropsNoteOf,
+  locateExport,
+  overrides,
   readsOwnChildren,
   renderTypeText,
   topLevelInitializers,
   transparentPropWrapper,
+  typeNotes,
   unsupportedPropWrapper,
   unnameablePropsError,
   unwrapPropsTypeName,
 } from './lib/props-extract.mjs';
+import { API_PACKAGES, LIBRARY } from './lib/api-packages.mjs';
+
+const CHARTS = API_PACKAGES.find(p => p.dir === 'bestax-charts');
 
 // One Program construction dominates this file's runtime (~3 s), and
 // extractComponent caches it — so extract each fixture once, up front.
@@ -654,7 +663,7 @@ test('a component the barrel re-exports with `export *` from another module reso
   );
   assert.throws(
     () => extractComponent('NotAnExport'),
-    /NotAnExport is not exported from bulma-ui\/src\/index\.ts/
+    /NotAnExport is not exported from bulma-ui\/src\/index\.ts or bestax-charts\/src\/index\.ts/
   );
 });
 
@@ -917,4 +926,304 @@ test('structured mode leaks no markdown into any documented component', () => {
       }
     }
   }
+});
+
+test('a chart resolves from its own package, with its shared bases expanded', () => {
+  const info = extractComponent('BarChart');
+  assert.equal(info.package, '@allxsmith/bestax-charts');
+  assert.match(info.sourceFile, /\/bestax-charts\/src\/charts\/BarChart\.tsx$/);
+  assert.equal(extractComponent('Button').package, '@allxsmith/bestax-bulma');
+  const [table] = info.tables;
+  const rows = new Map(table.rows.map(r => [r.name, r]));
+  // One prop from each interface in bestax-charts/src/types.ts that BarChart
+  // reaches: CartesianChartProps, and the ChartBaseProps and
+  // ChartLegendProps it extends.
+  for (const name of ['data', 'label', 'hasLegend']) {
+    assert.equal(rows.get(name)?.inherited, true, `${name} is not inherited`);
+  }
+  assert.equal(rows.get('type').inherited, false);
+  assert.equal(rows.get('hasTooltip').default, 'true');
+  // The DOM attributes and the library's helper props stay in the catch-all.
+  assert.deepEqual(table.catchAll, {
+    text: 'All standard HTML attributes and Bulma helper props',
+    helpers: true,
+  });
+  assert.equal(table.helpersLink, '../helpers/usebulmaclasses.md');
+  assert.deepEqual(
+    table.extraProps.map(e => [e.name, e.type]),
+    [['ref', '`React.Ref<HTMLElement>`']]
+  );
+});
+
+test('a member an interface redeclares overrides the one its base declares', () => {
+  // BarChartProps narrows the `series` of the CartesianChartProps it
+  // extends. Merged like a union branch's, its cell read
+  // `BarChartSeries[] | CartesianChartSeries[]`.
+  const series = row('BarChart', 'series', { markdown: false });
+  assert.equal(series.type, 'BarChartSeries[]');
+
+  const [own, base, deeper, branch] = ['own', 'base', 'deeper', 'branch'];
+  const reachedFrom = new Map([
+    [base, own],
+    [deeper, base],
+    [branch, own],
+  ]);
+  assert.equal(overrides(own, base, reachedFrom), true);
+  assert.equal(overrides(own, deeper, reachedFrom), true);
+  assert.equal(overrides(base, deeper, reachedFrom), true);
+  // The other way round, and between two branches, is no override.
+  assert.equal(overrides(base, own, reachedFrom), false);
+  assert.equal(overrides(base, branch, reachedFrom), false);
+});
+
+test("the library's readers still read the library alone by default", () => {
+  assert.equal(exportedModules().has('BarChart'), false);
+  assert.equal(barrelExports().has('BarChart'), false);
+  assert.ok(exportedModules(CHARTS).has('BarChart'));
+  assert.ok(barrelExports(CHARTS).has('BarChart'));
+  // Types are not values, in the charts' barrel too.
+  assert.equal(barrelExports(CHARTS).has('ChartBaseProps'), false);
+  assert.deepEqual(locateExport('BarChart'), {
+    pkg: CHARTS,
+    cat: 'charts',
+    mod: 'BarChart',
+  });
+  assert.equal(locateExport('Config').pkg, LIBRARY);
+  assert.equal(locateExport('NotAnExport'), null);
+});
+
+test('a name two barrels export stops the build', () => {
+  const owners = exportOwners();
+  assert.equal(owners.get('BarChart'), CHARTS);
+  assert.equal(owners.get('Button'), LIBRARY);
+  assert.throws(
+    () => exportOwners(pkg => ['Shared', pkg.dir]),
+    /Shared is exported by both bulma-ui\/src\/index\.ts and bestax-charts\/src\/index\.ts/
+  );
+  // A package naming the same thing twice, as a module key and an export, is
+  // one owner.
+  assert.doesNotThrow(() => exportOwners(pkg => [pkg.dir, pkg.dir]));
+});
+
+test("the charts read the library's source, so no build is needed", () => {
+  // CI checks the generated pages before it builds, so an import that
+  // resolved to bulma-ui/dist would find nothing there.
+  const { ts, program } = createProgram();
+  const types = program
+    .getSourceFiles()
+    .find(f => f.fileName.endsWith('/bestax-charts/src/types.ts'));
+  assert.ok(types, 'bestax-charts/src/types.ts is not in the program');
+  const resolved = ts.resolveModuleName(
+    '@allxsmith/bestax-bulma',
+    types.fileName,
+    program.getCompilerOptions(),
+    ts.sys
+  ).resolvedModule?.resolvedFileName;
+  assert.match(resolved ?? '', /\/bulma-ui\/src\/index\.ts$/);
+  assert.equal(
+    program.getSourceFiles().some(f => f.fileName.includes('/bulma-ui/dist/')),
+    false
+  );
+});
+
+// --- type footnotes ----------------------------------------------------------
+
+const notesOf = (name, path = name) =>
+  new Map(
+    extractComponent(name)
+      .tables.find(t => t.path === path)
+      .typeDefs.map(d => [d.name, d])
+  );
+
+test('a chart table footnotes each package type it names by name alone', () => {
+  const notes = notesOf('BarChart');
+  assert.deepEqual(
+    [...notes.keys()],
+    [
+      'BarChartSeries',
+      'ChartColor',
+      'ChartRow',
+      'ChartSize',
+      'ChartValueFormatter',
+    ]
+  );
+  // An interface lists its fields, the ones its bases in the package give
+  // included, each with whether a caller must pass it.
+  const series = notes.get('BarChartSeries');
+  assert.equal(series.kind, 'interface');
+  assert.equal(series.summary, 'One series of bars.');
+  const fields = new Map(series.fields.map(f => [f.name, f]));
+  assert.deepEqual(
+    [...fields.keys()],
+    ['stackId', 'yAxisId', 'name', 'label', 'color']
+  );
+  assert.equal(fields.get('name').required, true);
+  assert.equal(fields.get('label').required, false);
+  assert.equal(fields.get('yAxisId').default, "'left'");
+  assert.equal(fields.get('color').type, '`ChartColor`');
+  // An alias that is no plain union gives its definition. A template literal
+  // keeps its own backticks inside a longer fence.
+  assert.equal(
+    notes.get('ChartSize').definition,
+    '`number` | `` `${number}%` ``'
+  );
+  assert.equal(
+    notes.get('ChartValueFormatter').definition,
+    '`(value: number) => string`'
+  );
+  assert.match(
+    notes.get('ChartColor').definition,
+    /^\[Bulma color\]\(\.\.\/helpers\/valid-values\.md\)/
+  );
+});
+
+test('a type a cell spells out gets no footnote, though a name inside its shape does', () => {
+  // `referenceLines` inlines ChartReferenceLine as an object shape, which
+  // names ChartColor; the series interface is named by itself.
+  const notes = notesOf('BarChart');
+  assert.equal(notes.has('ChartReferenceLine'), false);
+  assert.ok(notes.has('ChartColor'));
+  assert.ok(notes.has('BarChartSeries'));
+  // A long union the table's own `types` lists keeps its footnote there.
+  const avatar = extractComponent('Avatar').tables[0];
+  assert.ok(avatar.types.some(t => t.name === 'AvatarColor'));
+  assert.ok(!avatar.typeDefs.some(t => t.name === 'AvatarColor'));
+});
+
+test('a short alias inside a function reads by name, so it gets a footnote', () => {
+  const notes = notesOf('DataTable');
+  // Inside `(sort: DataTableSort[]) => void`, and inside the shape the state
+  // footnote inlines for DataTableSort.
+  assert.ok(notes.has('DataTableSort'));
+  assert.equal(
+    notes.get('DataTableSortDirection').definition,
+    "`'ascending'` | `'descending'`"
+  );
+  // A generic interface keeps its footnote, written in its parameter.
+  assert.ok(
+    notes.get('DataTableColumn').fields.some(f => f.type.includes('TRow'))
+  );
+  // A base outside the packages is named, not left out of the list silently.
+  assert.deepEqual(notes.get('DataTableResolvedLabels').extends, [
+    "`Required<Omit<DataTableLabels, 'pagination'>>`",
+  ]);
+});
+
+test("a component's props type and a generic alias get no footnote", () => {
+  // Icon's own page documents IconProps, and Tr's DataTableRowProps.
+  assert.equal(notesOf('IconText').has('IconProps'), false);
+  assert.equal(notesOf('DataTable').has('DataTableRowProps'), false);
+  // PolymorphicRef<T> is both: generic, and built on React's props. The
+  // fixture below holds the generic rule on its own.
+  assert.equal(notesOf('Button').has('PolymorphicRef'), false);
+});
+
+test('type footnotes read Pick, generic and outside bases as written', () => {
+  const { ts } = createProgram();
+  const files = {
+    '/fixture/bulma-ui/src/fixture.ts': [
+      '/** A base the series picks from. */',
+      'export interface Base {',
+      '  /** The id. */ id: string;',
+      '  /** Its title. */ title?: string;',
+      '  /** Left out by the pick. */ dropped?: boolean;',
+      '}',
+      '/** One series. */',
+      "export interface Series extends Pick<Base, 'id' | 'title'> {",
+      '  /** Its color. */ color?: Color;',
+      '}',
+      '/** A color. */',
+      "export type Color = `#${string}` | 'red';",
+      "export type Short = 'x' | 'y';",
+      '/** A props type. */',
+      'export interface WidgetProps extends FakeHTMLAttributes<HTMLElement> { size?: number }',
+      '/** Picks from the attributes, which makes no props type. */',
+      "export interface Narrow extends Pick<FakeHTMLAttributes<HTMLElement>, 'id'> {",
+      '  /** Its own. */ own: string;',
+      '}',
+      '/** Built on a base outside the packages. */',
+      'export interface Wrapped extends Required<Base> {',
+      '  /** Its own. */ own: string;',
+      '}',
+      'export type Gen<T> = T[];',
+      'export interface Holder {',
+      '  series: Series[];',
+      '  props: WidgetProps;',
+      '  callback: (value: Short) => void;',
+      '  short: Short;',
+      '  gen: Gen<string>;',
+      '  narrow: Narrow;',
+      '  wrapped: Wrapped;',
+      '}',
+    ].join('\n'),
+    '/fixture/lib/dom.d.ts':
+      'interface FakeHTMLAttributes<T> { id?: string; title?: string; el?: T }',
+  };
+  const options = {
+    lib: ['lib.es2020.d.ts', 'lib.dom.d.ts'],
+    noEmit: true,
+    strict: true,
+    target: ts.ScriptTarget.ES2020,
+  };
+  const host = ts.createCompilerHost(options);
+  const read = host.getSourceFile.bind(host);
+  host.getSourceFile = (name, version, ...rest) =>
+    files[name] !== undefined
+      ? ts.createSourceFile(name, files[name], version, true)
+      : read(name, version, ...rest);
+  const program = ts.createProgram(Object.keys(files), options, host);
+  assert.deepEqual(
+    ts
+      .getPreEmitDiagnostics(program)
+      .map(d => ts.flattenDiagnosticMessageText(d.messageText, '\n')),
+    []
+  );
+  const checker = program.getTypeChecker();
+  const holder = program
+    .getSourceFile('/fixture/bulma-ui/src/fixture.ts')
+    .statements.find(st => st.name?.text === 'Holder');
+  const type = name => holder.members.find(m => m.name.text === name).type;
+  const opts = {
+    aliases: new Map([['Short', "'x' | 'y'"]]),
+    listed: new Set(),
+    linkBase: '../',
+    markdown: true,
+  };
+  const notes = new Map(
+    typeNotes(
+      ts,
+      checker,
+      holder.members.map(m => m.type),
+      opts
+    ).map(n => [n.name, n])
+  );
+  // Not WidgetProps, a props type, nor Gen, a generic alias. Base comes from
+  // what Wrapped is built on.
+  assert.deepEqual(
+    [...notes.keys()],
+    ['Base', 'Color', 'Narrow', 'Series', 'Short', 'Wrapped']
+  );
+  // A Pick gives only the keys it names.
+  assert.deepEqual(
+    notes.get('Series').fields.map(f => f.name),
+    ['color', 'id', 'title']
+  );
+  // Picking from the attributes makes no props type and names no base.
+  assert.deepEqual(
+    notes.get('Narrow').fields.map(f => f.name),
+    ['own']
+  );
+  assert.equal(notes.get('Narrow').extends, undefined);
+  assert.deepEqual(notes.get('Wrapped').extends, ['`Required<Base>`']);
+  assert.equal(notes.get('Color').definition, "`` `#${string}` `` | `'red'`");
+  // Inside a function the short union reads by name; standing alone, a cell
+  // spells it out, and nothing is footnoted.
+  assert.equal(notes.get('Short').definition, "`'x'` | `'y'`");
+  assert.deepEqual(typeNotes(ts, checker, [type('short')], opts), []);
+});
+
+test('a code span fences past the backticks it holds', () => {
+  assert.equal(codeSpan('string'), '`string`');
+  assert.equal(codeSpan('`${number}%`'), '`` `${number}%` ``');
+  assert.equal(codeSpan('a `` b'), '```a `` b```');
 });

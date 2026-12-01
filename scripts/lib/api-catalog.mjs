@@ -16,6 +16,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { basename, join, relative } from 'node:path';
 
 import { frontmatter } from './api-page.mjs';
+import { API_PACKAGES, readBarrel } from './api-packages.mjs';
 import { byCodePoint } from './skills.mjs';
 
 /**
@@ -27,6 +28,7 @@ import { byCodePoint } from './skills.mjs';
 export const CATEGORY_ORDER = [
   ['elements', 'Elements'],
   ['components', 'Components'],
+  ['charts', 'Charts'],
   ['form', 'Form'],
   ['columns', 'Columns'],
   ['grid', 'Grid'],
@@ -48,6 +50,21 @@ export const UNDOCUMENTED_EXPORTS = new Set([
   'Thead',
   'Tr', // documented on the Table page
 ]);
+
+/**
+ * Categories both catalogs leave out for now: the charts. The skill's
+ * catalog tells an agent to import everything it lists from
+ * `@allxsmith/bestax-bulma`, and the MCP index stamps that package's name
+ * and version on every record, so a chart listed in either would come with
+ * an import that fails. They join once each catalog can name a component's
+ * own package. The completeness guard still holds every chart to its page.
+ */
+export const CATALOG_EXCLUDED_CATEGORIES = new Set(['charts']);
+
+/** The categories from readApiPages that the catalogs list. */
+export function catalogCategories(categories) {
+  return categories.filter(({ dir }) => !CATALOG_EXCLUDED_CATEGORIES.has(dir));
+}
 
 /**
  * Catalog one-liners are for scanning, not reading. The full summary is one
@@ -239,6 +256,25 @@ export function missingApiPages(indexSrc, categories) {
     )
     .map(e => `${e.cat}/${e.name}`)
     .sort(byCodePoint);
+}
+
+/**
+ * missingApiPages over every package in API_PACKAGES, each barrel against
+ * the same `categories`, so a chart missing its page under
+ * docs/docs/api/charts/ is flagged as a library component missing its own
+ * is. Pass every category readApiPages found, the ones the catalogs leave
+ * out included, or each of their exports reads as missing.
+ *
+ * @param {Array} categories From readApiPages.
+ * @param {(pkg) => Promise<string>} [read] A package's barrel source, a seam
+ *   for the tests.
+ */
+export async function missingPackagePages(categories, read = readBarrel) {
+  const missing = [];
+  for (const pkg of API_PACKAGES) {
+    missing.push(...missingApiPages(await read(pkg), categories));
+  }
+  return missing.sort(byCodePoint);
 }
 
 /** What a generator prints when `missing` is not empty. `from` names its output. */
