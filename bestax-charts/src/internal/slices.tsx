@@ -8,7 +8,12 @@ import {
 import { useHiddenSeries, type ChartFrameLegend } from './ChartFrame';
 import type { ChartTableData } from './ChartTable';
 import { ChartTooltip } from './ChartTooltip';
-import { colorAt, defaultColor, textColorOn, type ChartColor } from './colors';
+import {
+  colorAt,
+  defaultColor,
+  readableTextOn,
+  type ChartColor,
+} from './colors';
 import { useChartFormat, usePercentFormat } from './format';
 import type { ChartBaseProps, ChartLegendProps } from '../types';
 
@@ -149,7 +154,7 @@ export const shownSlices = (
     name: slice.name,
     value: slice.value,
     fill: colorAt(slice.color, index),
-    textFill: textColorOn(slice.color ?? defaultColor(index)),
+    textFill: readableTextOn(slice.color ?? defaultColor(index)),
     share: shareOf(slice.value, total),
   }));
 };

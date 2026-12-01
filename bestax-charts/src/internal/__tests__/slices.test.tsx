@@ -1,28 +1,28 @@
 import { render } from '@testing-library/react';
 import type { LabelProps, TooltipContentProps } from 'recharts';
-import { chartTokens, textColorOn } from '../colors';
+import { chartTokens, readableTextOn } from '../colors';
 import { shownSlices, sliceLabel, slicesTooltip } from '../slices';
 
-describe('textColorOn', () => {
+describe('readableTextOn', () => {
   it('writes on a Bulma color with its invert variable', () => {
-    expect(textColorOn('primary')).toBe('var(--bulma-primary-invert)');
-    expect(textColorOn('danger-60')).toBe('var(--bulma-danger-60-invert)');
-    expect(textColorOn('info-dark')).toBe('var(--bulma-info-dark-invert)');
-    expect(textColorOn('link-light')).toBe('var(--bulma-link-light-invert)');
-    expect(textColorOn('success-soft')).toBe(
+    expect(readableTextOn('primary')).toBe('var(--bulma-primary-invert)');
+    expect(readableTextOn('danger-60')).toBe('var(--bulma-danger-60-invert)');
+    expect(readableTextOn('info-dark')).toBe('var(--bulma-info-dark-invert)');
+    expect(readableTextOn('link-light')).toBe('var(--bulma-link-light-invert)');
+    expect(readableTextOn('success-soft')).toBe(
       'var(--bulma-success-soft-invert)'
     );
-    expect(textColorOn('white')).toBe('var(--bulma-white-invert)');
-    expect(textColorOn('dark')).toBe('var(--bulma-dark-invert)');
+    expect(readableTextOn('white')).toBe('var(--bulma-white-invert)');
+    expect(readableTextOn('dark')).toBe('var(--bulma-dark-invert)');
   });
 
   it('writes on anything Bulma has no invert for with the text token', () => {
-    expect(textColorOn('grey-dark')).toBe(chartTokens.text);
-    expect(textColorOn('black-bis')).toBe(chartTokens.text);
-    expect(textColorOn('primary-invert')).toBe(chartTokens.text);
-    expect(textColorOn('primary-on-scheme')).toBe(chartTokens.text);
-    expect(textColorOn('#123456')).toBe(chartTokens.text);
-    expect(textColorOn('var(--brand)')).toBe(chartTokens.text);
+    expect(readableTextOn('grey-dark')).toBe(chartTokens.text);
+    expect(readableTextOn('black-bis')).toBe(chartTokens.text);
+    expect(readableTextOn('primary-invert')).toBe(chartTokens.text);
+    expect(readableTextOn('primary-on-scheme')).toBe(chartTokens.text);
+    expect(readableTextOn('#123456')).toBe(chartTokens.text);
+    expect(readableTextOn('var(--brand)')).toBe(chartTokens.text);
   });
 });
 
