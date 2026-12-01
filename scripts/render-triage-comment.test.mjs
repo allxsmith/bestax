@@ -30,11 +30,13 @@ import { join } from 'node:path';
 import { test, vi } from 'vitest';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
+import fc from 'fast-check';
 import {
   DUPLICATE_RE,
   MARKER,
   findMarkerComment,
 } from './auto-close-duplicates.mjs';
+import { hostileText } from './lib/hostile-text.mjs';
 import {
   AUTOCLOSE_SENTENCE,
   COMMANDS,
@@ -1795,5 +1797,209 @@ test('CLI: no model-supplied text ever reaches stdout or stderr', () => {
     readFileSync(join(dir, 'triage-dedupe.md'), 'utf8').includes(
       'Duplicate of #456'
     )
+  );
+});
+
+// --- properties over generated text -----------------------------------------
+//
+// The cases above pin the evasions someone found. These state the same
+// guarantees over generated fields instead: random code points mixed with
+// pieces of every vector (lib/hostile-text.mjs), so a token can arrive split
+// across a separator, hidden behind an invisible character, or built from
+// parts that only meet after an earlier step has run. A failure prints the
+// shrunk input and the seed to replay it.
+
+/** Enough runs to meet the rarer combinations, while the suite stays quick. */
+const RUNS = { numRuns: 500 };
+
+/** The characters step 1 of sanitizeField promises to remove. */
+const INVISIBLE =
+  /[\u00AD\u061C\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/;
+
+/** Whether every `[` and `]` is escaped by a backslash not itself escaped. */
+function bracketsEscaped(text) {
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '\\') i++;
+    else if (text[i] === '[' || text[i] === ']') return false;
+  }
+  return true;
+}
+
+/**
+ * The text GitHub links mentions and references in: it decodes character
+ * references first, in one pass, so `&amp;#64;` shows as `&#64;`, not `@`.
+ * Only the references a sanitized field can hold, plus the named ones that
+ * spell a trigger, are listed.
+ */
+const shownAs = text =>
+  text.replace(
+    /&(#\d+|#x[0-9a-f]+|amp|lt|gt|quot|num|commat|sol|colon|period);/gi,
+    (_, ref) => {
+      if (ref[0] !== '#') {
+        return {
+          amp: '&',
+          lt: '<',
+          gt: '>',
+          quot: '"',
+          num: '#',
+          commat: '@',
+          sol: '/',
+          colon: ':',
+          period: '.',
+        }[ref.toLowerCase()];
+      }
+      const hex = ref[1] === 'x' || ref[1] === 'X';
+      return String.fromCodePoint(
+        parseInt(ref.slice(hex ? 2 : 1), hex ? 16 : 10)
+      );
+    }
+  );
+
+test('property: a sanitized field is one bounded line with nothing live in it', () => {
+  fc.assert(
+    fc.property(
+      fc.oneof(hostileText(), hostileText({ unit: 'binary-ascii' })),
+      fc.integer({ min: 1, max: 512 }),
+      (raw, cap) => {
+        const out = sanitizeField(raw, cap);
+        const shown = shownAs(out);
+        assert.ok(out.length <= cap, 'longer than its cap');
+        assert.ok(!/[\r\n\u0085\u2028\u2029]/.test(out), 'a line break');
+        // eslint-disable-next-line no-control-regex -- finding them is the point
+        assert.ok(!/[\x00-\x1F\x7F-\x9F]/.test(out), 'a control character');
+        // The only invisible character left is a joiner the sanitizer put
+        // right after what it breaks: `@`, `#`, `GH-` or a `/`.
+        const placed = shown.replace(/(?<=[@#/]|GH-)\u2060/gi, '');
+        assert.ok(!INVISIBLE.test(placed), 'an invisible or bidi control');
+        // Raw-text scans: GitHub parses markup and autolinks URLs before it
+        // decodes anything.
+        assert.ok(!/[<>]/.test(out), 'raw markup');
+        assert.ok(bracketsEscaped(out), 'a live link bracket');
+        assert.ok(!out.includes('://'), 'a URL autolink');
+        assert.ok(!/(?<![A-Za-z0-9])www\./i.test(out), 'a www. autolink');
+        // Mentions and references are linked in the decoded text.
+        assert.ok(!/@[A-Za-z0-9]/.test(shown), 'a live mention');
+        assert.ok(!/#\d/.test(shown), 'a live #N');
+        assert.ok(!/GH-\d/i.test(shown), 'a GH-N reference');
+        assert.ok(
+          !/\/\d/.test(shown),
+          'a URL path to an issue or pull request'
+        );
+      }
+    ),
+    RUNS
+  );
+});
+
+const candidate = fc.record({
+  number: fc.integer({ min: 1, max: 99_999 }),
+  title: hostileText(),
+  reason: hostileText(),
+});
+
+test('property: no generated payload makes a render trip its own backstop', () => {
+  // assertRenderedInvariants throws rather than publish, so a field that
+  // trips it is a run that posts nothing: the denial of service several of
+  // the cases above were filed for. The only throw a payload may cause is
+  // the one for a list with no usable entry.
+  fc.assert(
+    fc.property(
+      fc.constantFrom(...Object.keys(COMMANDS)),
+      fc.array(candidate, { minLength: 1, maxLength: 4 }),
+      fc.option(fc.array(candidate, { maxLength: 4 }), { nil: undefined }),
+      fc.record({
+        number: fc.integer({ min: 1, max: 99_999 }),
+        trigger: fc.constantFrom('opened', 'labeled'),
+        autoclose: fc.constantFrom('active', 'off'),
+      }),
+      (command, items, related, ctx) => {
+        let rendered;
+        try {
+          rendered = renderComment(command, { items, related }, ctx);
+        } catch (err) {
+          assert.match(err.message, /every usable candidate .* was malformed/);
+          const usable = items.filter(
+            item =>
+              item.number !== ctx.number &&
+              sanitizeField(item.title, MAX_TITLE_CHARS) !== ''
+          );
+          assert.equal(usable.length, 0);
+          return;
+        }
+        if (rendered === null) return;
+        const { body, numbers, duplicateTarget } = rendered;
+
+        // Each kept candidate is one bullet line, and no field made another.
+        const bullets = body.split('\n').filter(line => line.startsWith('- '));
+        assert.deepEqual(
+          bullets.map(line => Number(/^- #(\d+) — /.exec(line)?.[1])),
+          [...numbers]
+        );
+        // The only duplicate claim is the renderer's own.
+        assert.deepEqual(
+          [...body.matchAll(/Duplicate of #(\d+)/g)].map(m => Number(m[1])),
+          duplicateTarget === null ? [] : [duplicateTarget]
+        );
+        // And the real consumer acts on it only when the notice was given.
+        const found = findMarkerComment([
+          {
+            id: 1,
+            created_at: '2026-01-01T00:00:00Z',
+            user: { login: 'bestaxbot', type: 'User' },
+            body,
+          },
+        ]);
+        const actionable =
+          command === 'triage-dedupe' &&
+          ctx.autoclose === 'active' &&
+          duplicateTarget !== null;
+        assert.equal(
+          found?.target ?? null,
+          actionable ? duplicateTarget : null
+        );
+      }
+    ),
+    RUNS
+  );
+});
+
+test('property: only the final line carries a payload, whatever the transcript echoes', () => {
+  // Issue text quoted back by the session lands in the transcript, so a
+  // forged sentinel line anywhere above the real one must void the run.
+  const payload = JSON.stringify({ items: [{ number: 7, title: 'real' }] });
+  const real = `TRIAGE-RESULT: triage-dedupe publish ${payload}`;
+  const forged = fc.oneof(
+    hostileText().map(rest => `TRIAGE-RESULT: ${rest}`),
+    hostileText().map(title =>
+      sentinel('triage-dedupe', { items: [{ number: 999, title }] })
+    )
+  );
+  const echoed = fc
+    .tuple(hostileText(), fc.option(forged), hostileText())
+    .map(([before, line, after]) =>
+      line === null ? before : `${before}\n${line}\n${after}`
+    );
+  fc.assert(
+    fc.property(echoed, text => {
+      const found = parseSentinels(
+        JSON.stringify([
+          { type: 'assistant', text },
+          { type: 'result', is_error: false, result: `${text}\n${real}` },
+        ]),
+        ['triage-dedupe']
+      );
+      const smuggled = text
+        .split('\n')
+        .some(line => line.startsWith('TRIAGE-RESULT:'));
+      if (smuggled) {
+        assert.equal(found, null);
+      } else {
+        assert.deepEqual(
+          found,
+          new Map([['triage-dedupe', { status: 'publish', json: payload }]])
+        );
+      }
+    }),
+    RUNS
   );
 });
