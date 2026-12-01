@@ -43,6 +43,7 @@ const generics = (name: string) => [
   `export class K<${name}> implements Iterable<${name}> { v?: ${name}; [Symbol.iterator]: any; }`,
   `interface J<${name}> extends Array<${name}> { w: ${name} }`,
   `export const r = <${name},>(x: ${name}) => x;`,
+  `type M<K extends string> = { [${name} in K]: ${name} };`,
 ];
 
 describe('a type parameter named like an import (#2446)', () => {
@@ -71,7 +72,10 @@ describe('a type parameter named like an import (#2446)', () => {
         `export const v = <${name},>() => ${name};`,
         `type O<X> = X extends (infer ${name})[] ? X : ${name};`,
         `type N<X, Y> = X extends (Y extends infer ${name} ? ${name} : 0) ? ${name} : 0;`,
+        // A mapped type's key binds outside its own constraint only.
+        `type P = { [${name} in keyof ${name}]: 0 };`,
       ]);
+      expect(output).toContain(`type P = { [${name} in keyof ${local}]: 0 };`);
       expect(output).toContain(
         `type N<X, Y> = X extends (Y extends infer ${name} ? ${name} : 0) ? ${local} : 0;`
       );

@@ -323,6 +323,14 @@ function typeParameterScopeOf(path: ASTPath<any>, name: string): unknown {
     ) {
       return node;
     }
+    // A mapped type's key, outside its own constraint: `{ [Tab in K]: Tab }`.
+    if (
+      node.type === 'TSMappedType' &&
+      typeParameterName(node.typeParameter) === name &&
+      child !== node.typeParameter
+    ) {
+      return node;
+    }
   }
   return undefined;
 }
