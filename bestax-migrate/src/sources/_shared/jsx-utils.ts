@@ -82,25 +82,27 @@ export function buildJsxName(j: JSCodeshift, dotted: string): any {
 }
 
 /**
- * Replace the member chain at `chain` with `replacement`, putting the old
- * chain's names in `handled`. A walk over the file's identifiers still
- * reaches them, and the last one then reads as a child of `replacement`:
- * `B.PageEllipsis` beside a named `PageEllipsis` import became
- * `Pagination.Pagination.Ellipsis`.
+ * Whether `path` no longer leads from the root to its node, because something
+ * above it was replaced after the path was collected. A walk that collects
+ * every identifier before it rewrites any still reaches the ones a rewrite
+ * took out, and such a path's parent is the replacement, so the old name reads
+ * as part of the new code: `B.PageEllipsis` beside a named `PageEllipsis`
+ * import became `Pagination.Pagination.Ellipsis` (#2370). Each value-reference
+ * pass skips such a path, so a rewrite needs no marker. This only reads the
+ * tree, and changes no link in it.
  */
-export function replaceChain(
-  chain: ASTPath<any>,
-  replacement: any,
-  handled: WeakSet<object>
-): void {
-  for (
-    let node = chain.node;
-    node?.type === 'MemberExpression' && !node.computed;
-    node = node.object
-  ) {
-    handled.add(node.property);
+export function isDetached(path: ASTPath<any>): boolean {
+  for (let p: any = path; p.parentPath; p = p.parentPath) {
+    const container = p.parentPath.value;
+    if (
+      Array.isArray(container)
+        ? !container.includes(p.value)
+        : container?.[p.name] !== p.value
+    ) {
+      return true;
+    }
   }
-  chain.replace(replacement);
+  return false;
 }
 
 /** Rename both the opening and (when present) closing element. */

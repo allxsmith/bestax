@@ -3,6 +3,7 @@ import {
   attributesOf,
   buildJsxName,
   findAttr,
+  isDetached,
   jsxNameParts,
   literalValueOf,
   makeAttr,
@@ -115,5 +116,54 @@ describe('plainElement / makeAttr', () => {
     expect(printed).toContain(
       '<li className="is-active"><a href="/">x</a></li>'
     );
+  });
+});
+
+describe('isDetached', () => {
+  // A walk in the value-reference passes' shape: every identifier collected
+  // first, then a member chain rewritten with a plain `replace`, and the bare
+  // name the chain ends in rewritten too. Nothing marks the old chain's names.
+  const walk = (source: string) => {
+    const root = j(source);
+    const chain = () =>
+      j.memberExpression(j.identifier('Pagination'), j.identifier('Ellipsis'));
+    root.find(j.Identifier).forEach(path => {
+      if (isDetached(path)) return;
+      const parent = path.parent.node;
+      if (path.node.name === 'B' && parent.object === path.node) {
+        path.parent.replace(chain());
+      } else if (
+        path.node.name === 'PageEllipsis' &&
+        !(parent.type === 'MemberExpression' && parent.property === path.node)
+      ) {
+        path.replace(chain());
+      }
+    });
+    return root.toSource();
+  };
+
+  it('skips the names a rewritten chain took out, so each is written once', () => {
+    // Without the check, the old chain's `PageEllipsis` read as the bare
+    // name, its parent now the new chain: `Pagination.Pagination.Ellipsis`.
+    expect(walk('[B.PageEllipsis, PageEllipsis];')).toBe(
+      '[Pagination.Ellipsis, Pagination.Ellipsis];'
+    );
+  });
+
+  it('keeps a name whose list lost an earlier entry attached', () => {
+    // Taken out of the array itself, so no path learns its new index.
+    const root = j('[gone, kept];');
+    const [gone, kept] = root.find(j.Identifier).paths();
+    kept.parent.node.elements.shift();
+    expect(isDetached(gone)).toBe(true);
+    expect(isDetached(kept)).toBe(false);
+  });
+
+  it('reads a node swapped out in place as detached, and repairs nothing', () => {
+    const root = j('a.b;');
+    const [, property] = root.find(j.Identifier).paths();
+    property.parent.node.property = j.identifier('c');
+    expect(isDetached(property)).toBe(true);
+    expect(root.toSource()).toBe('a.c;');
   });
 });

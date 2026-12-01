@@ -35,11 +35,11 @@ import {
   addTodo,
   attributesOf,
   forgetJsxParens,
+  isDetached,
   jsxNameParts,
   literalValueOf,
   removeAttr,
   renameElement,
-  replaceChain,
   reprintDirectives,
   type TransformContext,
 } from '../_shared/jsx-utils.js';
@@ -558,6 +558,8 @@ export default function transform(
     // find(Identifier) also matches JSXIdentifier (a subtype) — JSX names
     // were already handled by the element walker above.
     if (path.node.type !== 'Identifier') return;
+    // A rewrite above it took it out: its parent is now the new code.
+    if (isDetached(path)) return;
     if (handledValueRefs.has(path.node)) return;
     const name = path.node.name;
     const imported = imports.get(name);
@@ -685,7 +687,7 @@ export default function transform(
         for (const part of targetRest) {
           rebuilt = j.memberExpression(rebuilt, j.identifier(part));
         }
-        replaceChain(outer, rebuilt, handledValueRefs);
+        outer.replace(rebuilt);
         ctx.dirty = true;
         return;
       }

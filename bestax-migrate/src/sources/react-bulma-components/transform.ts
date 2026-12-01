@@ -29,9 +29,9 @@ import {
   attributesOf,
   findAttr,
   forgetJsxParens,
+  isDetached,
   jsxNameParts,
   renameElement,
-  replaceChain,
   reprintDirectives,
   type TransformContext,
 } from '../_shared/jsx-utils.js';
@@ -501,6 +501,8 @@ export default function transform(
     // find(Identifier) also matches JSXIdentifier (a subtype) — JSX names
     // were already handled by the element walker above.
     if (path.node.type !== 'Identifier') return;
+    // A rewrite above it took it out: its parent is now the new code.
+    if (isDetached(path)) return;
     if (handledValueRefs.has(path.node)) return;
     if (destructurings.kept.has(path.node)) return;
     const name = path.node.name;
@@ -626,7 +628,7 @@ export default function transform(
             for (const part of rest) {
               rebuilt = j.memberExpression(rebuilt, j.identifier(part));
             }
-            replaceChain(outer, rebuilt, handledValueRefs);
+            outer.replace(rebuilt);
             ctx.dirty = true;
             return;
           }
@@ -642,7 +644,7 @@ export default function transform(
             for (const part of aliasRest) {
               rebuilt = j.memberExpression(rebuilt, j.identifier(part));
             }
-            replaceChain(outer, rebuilt, handledValueRefs);
+            outer.replace(rebuilt);
             ctx.dirty = true;
             return;
           }
@@ -657,7 +659,7 @@ export default function transform(
         if (!memberMapping.target.includes('.')) {
           // Flat target (Icon.Text → IconText): swap the whole chain.
           const local = ctx.reserve(memberMapping.target);
-          replaceChain(outer, j.identifier(local), handledValueRefs);
+          outer.replace(j.identifier(local));
           ctx.dirty = true;
           return;
         }
@@ -670,7 +672,7 @@ export default function transform(
         for (const part of targetRest) {
           rebuilt = j.memberExpression(rebuilt, j.identifier(part));
         }
-        replaceChain(outer, rebuilt, handledValueRefs);
+        outer.replace(rebuilt);
         ctx.dirty = true;
         return;
       }
