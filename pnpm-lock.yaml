@@ -522,6 +522,9 @@ importers:
 
   docs:
     dependencies:
+      '@allxsmith/bestax-ai':
+        specifier: workspace:*
+        version: link:../bestax-ai
       '@allxsmith/bestax-bulma':
         specifier: workspace:*
         version: link:../bulma-ui

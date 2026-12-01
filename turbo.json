@@ -77,7 +77,8 @@
         "$TURBO_ROOT$/create-bestax/templates/vite-ts/**",
         "$TURBO_ROOT$/templates/**",
         "$TURBO_ROOT$/scripts/lib/**",
-        "$TURBO_ROOT$/bestax-charts/package.json"
+        "$TURBO_ROOT$/bestax-charts/package.json",
+        "$TURBO_ROOT$/bestax-ai/package.json"
       ]
     },
     "@allxsmith/bestax-docs#test:coverage": {
@@ -87,7 +88,8 @@
         "$TURBO_ROOT$/create-bestax/templates/vite-ts/**",
         "$TURBO_ROOT$/templates/**",
         "$TURBO_ROOT$/scripts/lib/**",
-        "$TURBO_ROOT$/bestax-charts/package.json"
+        "$TURBO_ROOT$/bestax-charts/package.json",
+        "$TURBO_ROOT$/bestax-ai/package.json"
       ],
       "outputs": []
     },

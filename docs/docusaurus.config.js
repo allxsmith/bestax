@@ -8,6 +8,7 @@ import { themes as prismThemes } from 'prism-react-renderer';
 import { readFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { EXTRA_PACKAGES } from './src/theme/CodeBlock/sandbox/packages.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -18,12 +19,18 @@ const __dirname = path.dirname(__filename);
 const bestaxVersion = JSON.parse(
   readFileSync(path.join(__dirname, '../bulma-ui/package.json'), 'utf8')
 ).version;
-// The same for the charts package, which a chart example's sandbox installs
-// too. Before its first release this is a placeholder, and `releaseRange` in
+// The same for each package beside the library in the live scope, which the
+// sandbox of an example that imports it installs too. Before a package's first
+// release this is a placeholder, and `releaseRange` in
 // src/theme/CodeBlock/sandbox/projects.mjs says what a sandbox installs then.
-const chartsVersion = JSON.parse(
-  readFileSync(path.join(__dirname, '../bestax-charts/package.json'), 'utf8')
-).version;
+const packageVersions = Object.fromEntries(
+  EXTRA_PACKAGES.map(({ name, dir }) => [
+    name,
+    JSON.parse(
+      readFileSync(path.join(__dirname, '..', dir, 'package.json'), 'utf8')
+    ).version,
+  ])
+);
 
 // Compact security posture for generated llms.txt / llms-full.txt. Keep in
 // sync with the same block in bulma-ui/llms.txt and bulma-ui/AGENTS.md (#413).
@@ -64,7 +71,7 @@ const config = {
 
   customFields: {
     bestaxVersion,
-    chartsVersion,
+    packageVersions,
   },
 
   onBrokenLinks: 'throw',

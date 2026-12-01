@@ -129,11 +129,12 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   so it goes when the mistake does. A fence the test cannot parse fails too, marked or not,
   since no rule can read it. An example that is not code at all belongs in a `text` fence.
   A `jsx live` or `tsx live` fence is also type-checked against the builds of the library and
-  the charts package, in `pnpm test` (`scripts/docs-fence-types.test.mjs`, whose header says how a live fence is
-  read), so a prop the component does not take fails even though the page renders. One that
-  is wrong on purpose takes `notypecheck` in its info string (` ```tsx live notypecheck `),
-  which also changes nothing on the page. It holds only while the fence still has a type
-  error, so it goes when the mistake does, the way `nolint` does.
+  of each package in `EXTRA_PACKAGES` (the charts and the AI kit), in `pnpm test`
+  (`scripts/docs-fence-types.test.mjs`, whose header says how a live fence is read), so a prop
+  the component does not take fails even though the page renders. One that is wrong on purpose
+  takes `notypecheck` in its info string (` ```tsx live notypecheck `), which also changes
+  nothing on the page. It holds only while the fence still has a type error, so it goes when the
+  mistake does, the way `nolint` does.
 - **Live examples render in a shadow root**, and the preview
   (`src/theme/CodeBlock/ShadowLivePreview.js`) wraps each one in a `ConfigProvider` whose
   `portalContainer` is an element inside that root, so what an example portals keeps the
@@ -152,10 +153,13 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   the fence becomes an `App.tsx` with exactly the imports it uses, its `/img/...` paths in
   strings and CSS `url()`s pointed at the site since a sandbox has no `static/img`, inside the
   create-bestax `vite-ts` template (StackBlitz; CodeSandbox gets a Create React App layout), installing the library release this build read or a later compatible one.
-  An example that uses a chart imports it from `@allxsmith/bestax-charts` and installs that
-  package and its peers too (`CHART_PEERS` and `releaseRange` in `sandbox/projects.mjs`). The
-  live scope holds the chart exports beside the library's, and `scope.js` stops the build if
-  the two packages ever export the same name.
+  The packages beside the library that the live scope holds, the charts and the AI kit, are
+  listed once, in `EXTRA_PACKAGES` in `src/theme/CodeBlock/sandbox/packages.mjs`, with the peers
+  a sandbox installs with each. An example that uses one of their exports imports it from that
+  package and installs the package and its peers too (`releaseRange` in `sandbox/projects.mjs`
+  says which release). `scope.js` imports each listed package and stops the build if it misses
+  one, or if two packages ever export the same name. A package added to the list also needs its
+  `import * as` line in `scope.js` and a `workspace:*` dependency in `package.json`.
   An example that imports a prefixed build opens with the library stylesheets it imports in place
   of the template's `bestax.css` (`librarySheetsIn` in `sandbox/projects.mjs`, which says how that
   differs from the page's preview).

@@ -98,7 +98,7 @@ export default function SandboxButtons({ code }) {
       code,
       sourceUrl: new URL(pathname, siteConfig.url).href,
       bestaxVersion: siteConfig.customFields.bestaxVersion,
-      chartsVersion: siteConfig.customFields.chartsVersion,
+      packageVersions: siteConfig.customFields.packageVersions,
     };
     // A window opened after the builder loads is refused as a popup, so the
     // CodeSandbox tab is opened here, inside the click, and pointed at the

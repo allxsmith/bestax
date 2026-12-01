@@ -23,7 +23,10 @@ import {
   stripModuleLines,
 } from '../src/theme/CodeBlock/sandbox/moduleLines.mjs';
 import {
-  CHART_PEERS,
+  EXTRA_PACKAGES,
+  exportClashes,
+} from '../src/theme/CodeBlock/sandbox/packages.mjs';
+import {
   ICON_LIBRARIES,
   SANDBOX_TYPESCRIPT,
   TEMPLATE_FILES,
@@ -52,6 +55,21 @@ const chartsPackage = JSON.parse(
   readFileSync(join(DOCS, '..', 'bestax-charts', 'package.json'), 'utf8')
 );
 const CHARTS = '@allxsmith/bestax-charts';
+const AI = '@allxsmith/bestax-ai';
+const CHARTS_ENTRY = EXTRA_PACKAGES.find(p => p.name === CHARTS);
+const AI_ENTRY = EXTRA_PACKAGES.find(p => p.name === AI);
+/** The peers a sandbox installs with the charts package. */
+const CHART_PEERS = CHARTS_ENTRY.peers;
+/**
+ * Each package with the version docusaurus.config.js reads from its
+ * package.json, as open.js hands them to sandboxVersions.
+ */
+const WITH_VERSIONS = EXTRA_PACKAGES.map(pkg => ({
+  ...pkg,
+  version: JSON.parse(
+    readFileSync(join(DOCS, '..', pkg.dir, 'package.json'), 'utf8')
+  ).version,
+}));
 
 const OPTIONS = {
   libraryExports: [
@@ -72,7 +90,10 @@ const OPTIONS = {
     'toast',
     'useConfig',
   ],
-  chartExports: ['BarChart', 'LineChart'],
+  packageExports: {
+    [CHARTS]: ['BarChart', 'LineChart'],
+    [AI]: ['Markdown'],
+  },
   reactNames: ['useState', 'useEffect'],
   docsOnlyNames: ['ProfileCard'],
 };
@@ -84,6 +105,31 @@ const convert = (code, extra = {}) =>
 
 const importsOf = source =>
   source.split('\n').filter(line => line.startsWith('import '));
+
+describe('EXTRA_PACKAGES', () => {
+  it('names real packages, each one the docs site depends on', () => {
+    for (const { name, dir } of EXTRA_PACKAGES) {
+      const manifest = JSON.parse(
+        readFileSync(join(DOCS, '..', dir, 'package.json'), 'utf8')
+      );
+      assert.equal(manifest.name, name, dir);
+      // scope.js imports the package, so the site has to install it.
+      assert.equal(docsPackage.dependencies[name], 'workspace:*', name);
+    }
+  });
+
+  it('finds each name more than one package exports', () => {
+    assert.deepEqual(
+      exportClashes({
+        '@allxsmith/bestax-bulma': ['Box', 'Button'],
+        [CHARTS]: ['BarChart', 'Box'],
+        [AI]: ['Markdown', 'Box'],
+      }),
+      [`Box (@allxsmith/bestax-bulma, ${CHARTS}, ${AI})`]
+    );
+    assert.deepEqual(exportClashes({ [CHARTS]: ['BarChart'], [AI]: [] }), []);
+  });
+});
 
 describe('stripModuleLines', () => {
   it('drops import and export default lines, as the live editor does', () => {
@@ -360,11 +406,28 @@ describe('toExampleModule', () => {
       ].join('\n')
     );
     assert.deepEqual(result.libraryImports, ['Box']);
-    assert.deepEqual(result.chartImports, ['BarChart']);
-    assert.equal(result.usesCharts, true);
+    assert.deepEqual(result.packageImports, { [CHARTS]: ['BarChart'] });
+    assert.deepEqual(result.packages, [CHARTS]);
     assert.deepEqual(importsOf(result.source), [
       "import { Box } from '@allxsmith/bestax-bulma';",
       `import { BarChart } from '${CHARTS}';`,
+    ]);
+  });
+
+  it('imports from each package the example uses, in the order they are given', () => {
+    const result = convert(
+      [
+        '<Box>',
+        '  <Markdown>{"**Sales**"}</Markdown>',
+        '  <BarChart label="Sales" data={[]} dataKey="month" series={[]} />',
+        '</Box>',
+      ].join('\n')
+    );
+    assert.deepEqual(result.packages, [CHARTS, AI]);
+    assert.deepEqual(importsOf(result.source), [
+      "import { Box } from '@allxsmith/bestax-bulma';",
+      `import { BarChart } from '${CHARTS}';`,
+      `import { Markdown } from '${AI}';`,
     ]);
   });
 
@@ -379,15 +442,16 @@ describe('toExampleModule', () => {
         '}',
       ].join('\n')
     );
-    assert.deepEqual(result.chartImports, []);
-    assert.equal(result.usesCharts, true);
+    assert.deepEqual(result.packageImports, {});
+    assert.deepEqual(result.packages, [CHARTS]);
   });
 
-  it('leaves the charts package out of an example that draws no chart', () => {
-    const result = convert('<Box>BarChart, in words</Box>');
-    assert.deepEqual(result.chartImports, []);
-    assert.equal(result.usesCharts, false);
+  it('leaves out a package the example does not use', () => {
+    const result = convert('<Box>BarChart and Markdown, in words</Box>');
+    assert.deepEqual(result.packageImports, {});
+    assert.deepEqual(result.packages, []);
     assert.ok(!result.source.includes(CHARTS));
+    assert.ok(!result.source.includes(AI));
   });
 });
 
@@ -497,6 +561,7 @@ const INPUT = {
   versions: {
     '@allxsmith/bestax-bulma': '^5.16.8',
     [CHARTS]: '^1.2.0',
+    [AI]: '^1.0.0',
     recharts: docsPackage.dependencies.recharts,
     'react-is': docsPackage.dependencies['react-is'],
     '@fortawesome/fontawesome-free':
@@ -539,16 +604,29 @@ describe('stackblitzProject', () => {
     );
   });
 
-  it('installs the charts package and its peers only for an example that uses it', () => {
+  it('installs a package and its peers only for an example that uses it', () => {
     const charted = JSON.parse(
-      stackblitzProject({ ...INPUT, charts: true }).files['package.json']
+      stackblitzProject({ ...INPUT, packages: [CHARTS_ENTRY] }).files[
+        'package.json'
+      ]
     );
     assert.equal(charted.dependencies[CHARTS], '^1.2.0');
     for (const peer of CHART_PEERS) {
       assert.equal(charted.dependencies[peer], INPUT.versions[peer]);
     }
-    for (const name of [CHARTS, ...CHART_PEERS]) {
+    assert.equal(charted.dependencies[AI], undefined);
+    for (const name of [CHARTS, AI, ...CHART_PEERS]) {
       assert.equal(pkg.dependencies[name], undefined, name);
+    }
+    // A package with no peers of its own brings none of another's.
+    const ai = JSON.parse(
+      stackblitzProject({ ...INPUT, packages: [AI_ENTRY] }).files[
+        'package.json'
+      ]
+    );
+    assert.equal(ai.dependencies[AI], '^1.0.0');
+    for (const name of [CHARTS, ...CHART_PEERS]) {
+      assert.equal(ai.dependencies[name], undefined, name);
     }
   });
 
@@ -754,15 +832,24 @@ describe('codesandboxFiles', () => {
     assert.equal(files['src/App.tsx'].content, INPUT.app);
   });
 
-  it('installs the charts package and its peers only for an example that uses it', () => {
-    const charted = codesandboxFiles({ ...INPUT, charts: true })['package.json']
-      .content;
+  it('installs a package and its peers only for an example that uses it', () => {
+    const charted = codesandboxFiles({ ...INPUT, packages: [CHARTS_ENTRY] })[
+      'package.json'
+    ].content;
     assert.equal(charted.dependencies[CHARTS], '^1.2.0');
     for (const peer of CHART_PEERS) {
       assert.equal(charted.dependencies[peer], INPUT.versions[peer]);
     }
-    for (const name of [CHARTS, ...CHART_PEERS]) {
+    assert.equal(charted.dependencies[AI], undefined);
+    for (const name of [CHARTS, AI, ...CHART_PEERS]) {
       assert.equal(pkg.dependencies[name], undefined, name);
+    }
+    const ai = codesandboxFiles({ ...INPUT, packages: [AI_ENTRY] })[
+      'package.json'
+    ].content;
+    assert.equal(ai.dependencies[AI], '^1.0.0');
+    for (const name of [CHARTS, ...CHART_PEERS]) {
+      assert.equal(ai.dependencies[name], undefined, name);
     }
   });
 
@@ -877,38 +964,34 @@ describe('codesandboxFiles', () => {
  * links name on the day a reader opens it. A dist-tag such as `latest`, or a
  * URL, would change under the reader with nothing changing here. So both
  * projects are built from the versions open.js passes, through the same
- * `sandboxVersions` call on the same inputs, every icon library and the
- * charts package included, and held to plain semver.
+ * `sandboxVersions` call on the same inputs, every icon library and every
+ * package in EXTRA_PACKAGES included, and held to plain semver.
  */
 describe('what a sandbox installs', () => {
   const site = {
     ...INPUT,
     icons: Object.keys(ICON_LIBRARIES),
-    charts: true,
+    packages: EXTRA_PACKAGES,
     // The docs build reads each release from its package's package.json.
     versions: sandboxVersions(
       libraryPackage.version,
       docsPackage.dependencies,
-      chartsPackage.version
+      WITH_VERSIONS
     ),
   };
   const stackblitz = stackblitzProject(site);
   const codesandbox = codesandboxFiles(site);
 
-  it('names each icon package and chart peer docs/package.json must declare', () => {
+  it('names each icon package and package peer docs/package.json must declare', () => {
     assert.throws(
-      () => sandboxVersions(libraryPackage.version, {}, chartsPackage.version),
+      () => sandboxVersions(libraryPackage.version, {}, WITH_VERSIONS),
       /docs\/package\.json must declare @fortawesome\/fontawesome-free/
     );
     const withoutRecharts = { ...docsPackage.dependencies };
     delete withoutRecharts.recharts;
     assert.throws(
       () =>
-        sandboxVersions(
-          libraryPackage.version,
-          withoutRecharts,
-          chartsPackage.version
-        ),
+        sandboxVersions(libraryPackage.version, withoutRecharts, WITH_VERSIONS),
       /docs\/package\.json must declare recharts/
     );
   });
@@ -917,9 +1000,14 @@ describe('what a sandbox installs', () => {
     assert.equal(releaseRange('x', '5.83.0'), '^5.83.0');
     // semantic-release's placeholder until the first release commit.
     assert.equal(releaseRange('x', '0.0.0-development'), '^1.0.0');
+    // Every package needs its version, not only the first.
     assert.throws(
-      () => sandboxVersions(libraryPackage.version, docsPackage.dependencies),
-      /No release of @allxsmith\/bestax-charts was given/
+      () =>
+        sandboxVersions(libraryPackage.version, docsPackage.dependencies, [
+          { ...CHARTS_ENTRY, version: chartsPackage.version },
+          AI_ENTRY,
+        ]),
+      /No release of @allxsmith\/bestax-ai was given/
     );
   });
 
