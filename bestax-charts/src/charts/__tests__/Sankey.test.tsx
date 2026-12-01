@@ -133,6 +133,23 @@ describe('Sankey', () => {
       expect(links(container)).toHaveLength(4);
     });
 
+    it('keeps every link of flows that split and meet again', () => {
+      // Two routes from A meet at D, and E feeds A: no loop anywhere.
+      renderChart({
+        data: {
+          nodes: ['A', 'B', 'C', 'D', 'E'].map(name => ({ name })),
+          links: [
+            { source: 0, target: 1, value: 5 },
+            { source: 0, target: 2, value: 5 },
+            { source: 1, target: 3, value: 5 },
+            { source: 2, target: 3, value: 5 },
+            { source: 4, target: 0, value: 10 },
+          ],
+        },
+      });
+      expect(screen.getAllByRole('row')).toHaveLength(6);
+    });
+
     it('leaves out a link that would close a loop, and keeps the drawing whole', () => {
       const error = vi.spyOn(console, 'error').mockImplementation(() => {});
       const { container } = renderChart({
