@@ -259,6 +259,114 @@ describe('Slider in the cascade', () => {
   });
 });
 
+// A disabled slider was dimmed on its input. A single slider's input paints
+// its track and its thumb, so they dimmed together, but a range slider's
+// track is `.slider-track`, so only its thumbs dimmed, and its fill showed
+// through them (#2355). jsdom works out no opacity, so this reads which
+// element the cascade dims, with no prefix and under one, and the forced
+// colors reset off the compiled sheet.
+describe.each([
+  ['no prefix', ''],
+  ['a class prefix', 'bestax-'],
+])('A disabled Slider’s dimming, with %s', (_label, prefix) => {
+  const p = (name: string) => `.${prefix}${name}`;
+  const compiled = sass.compileString(
+    `@use 'bulma/sass/utilities/initial-variables' with ($class-prefix: '${prefix}');
+     @use 'form/slider';`,
+    {
+      loadPaths: [SCSS, NODE_MODULES],
+      quietDeps: true,
+      logger: sass.Logger.silent,
+    }
+  ).css;
+  const DIM = 'var(--bulma-slider-disabled-opacity)';
+
+  let sheet: HTMLStyleElement;
+  beforeAll(() => {
+    sheet = document.createElement('style');
+    sheet.textContent = compiled;
+    document.head.appendChild(sheet);
+  });
+  afterAll(() => sheet.remove());
+
+  /** The opacity the cascade gives the slider, its track and its inputs. */
+  const opacities = (ui: ReactElement) => {
+    const { container } = render(
+      <ConfigProvider classPrefix={prefix}>{ui}</ConfigProvider>
+    );
+    const slider = container.querySelector(p('slider')) as HTMLElement;
+    const opacity = (el: Element | null) =>
+      el ? getComputedStyle(el).opacity || '1' : null;
+    return {
+      slider: opacity(slider),
+      track: opacity(slider.querySelector(p('slider-track'))),
+      inputs: Array.from(slider.querySelectorAll(p('slider-input')), opacity),
+    };
+  };
+
+  it.each([
+    ['a range slider', <Slider key="r" range disabled />],
+    [
+      'a vertical range slider',
+      <Slider key="v" range disabled orientation="vertical" />,
+    ],
+    [
+      'a large circle one',
+      <Slider key="l" range disabled size="large" isCircle />,
+    ],
+  ])('dims %s as one piece, its track and thumbs together', (_name, ui) => {
+    // The track sits inside the slider, so it dims with it, under thumbs
+    // that are dimmed with it rather than on their own.
+    expect(opacities(ui)).toEqual({
+      slider: DIM,
+      track: '1',
+      inputs: ['1', '1'],
+    });
+  });
+
+  it('dims a single slider’s input, which paints its track and its thumb', () => {
+    expect(opacities(<Slider disabled />)).toEqual({
+      slider: '1',
+      track: null,
+      inputs: [DIM],
+    });
+  });
+
+  it.each([
+    ['a range slider', <Slider key="r" range />],
+    ['a single slider', <Slider key="1" />],
+  ])('leaves %s that isn’t disabled at full strength', (_name, ui) => {
+    const { slider, track, inputs } = opacities(ui);
+    expect(new Set([slider, ...inputs, track ?? '1'])).toEqual(new Set(['1']));
+  });
+
+  it('draws a disabled range slider at full strength in forced colors', () => {
+    // Its track and thumbs are GrayText there, which the opacity would halve.
+    // The reset ties with the rule that dims it, so it wins by coming later.
+    const range = `${p('slider')}${p('is-range')}${p('is-disabled')}`;
+    const found: [string, string][] = [];
+    const walk = (list: CSSRuleList, within: string) => {
+      for (const rule of Array.from(list)) {
+        if (rule instanceof CSSStyleRule) {
+          if (rule.selectorText === range) {
+            found.push([within, rule.style.getPropertyValue('opacity')]);
+          }
+        } else if ('cssRules' in rule) {
+          walk(
+            (rule as CSSGroupingRule).cssRules,
+            rule.cssText.split('{')[0].trim()
+          );
+        }
+      }
+    };
+    walk((sheet.sheet as CSSStyleSheet).cssRules, '');
+    expect(found).toEqual([
+      ['', DIM],
+      ['@media (forced-colors: active)', '1'],
+    ]);
+  });
+});
+
 // A range slider's ticks were placed for a single slider's track, so they hung
 // below the range track (#2101), and a single slider of another size had its
 // ticks placed for the default track, a pixel or two off its own. jsdom works
