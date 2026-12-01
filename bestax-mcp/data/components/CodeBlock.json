@@ -211,7 +211,7 @@
           "name": "highlighter",
           "type": "{ tokenize: CodeBlockTokenize; load?: (language: string) => Promise<unknown> } | CodeBlockTokenize | null",
           "default": null,
-          "description": "Tokenizes the code: a highlighter object, or its `tokenize` function on its own. `null` renders plain text. Left out, it's the `ConfigProvider`'s `codeHighlighter`, and without one the code renders plain. Pass one that stays the same from render to render, defined at module scope or in a `useMemo`: CodeBlock remembers the lines it tokenized, and the languages it loaded, only while its `tokenize` is the same, so a `tokenize` written inline tokenizes the whole code, and tries `load` again, every render. Code with a line over 5,000 characters, such as minified code, renders plain without a call to it.",
+          "description": "Tokenizes the code: a highlighter object, or its `tokenize` function on its own. `null` renders plain text. Left out, it's the `ConfigProvider`'s `codeHighlighter`, and without one the code renders plain. Pass one that stays the same from render to render, defined at module scope or in a `useMemo`: CodeBlock remembers the lines it tokenized, and the languages it loaded, only while it's the same highlighter, so a `tokenize` written inline tokenizes the whole code, and tries `load` again, every render. A plain object is the same while its `tokenize` is, and a class instance is its own: another instance of the class starts over. Code with a line over 5,000 characters, such as minified code, renders plain without a call to it.",
           "required": false,
           "inherited": false,
           "deprecated": false
