@@ -1,0 +1,321 @@
+import React, { forwardRef } from 'react';
+import {
+  Area,
+  Bar,
+  ComposedChart as RechartsComposedChart,
+  LabelList,
+  Line,
+  type AreaProps,
+  type BarProps,
+  type LineProps,
+} from 'recharts';
+import { ChartFrame, chartSize, useHiddenSeries } from '../internal/ChartFrame';
+import {
+  cartesianParts,
+  categoryLabel,
+  legendItems,
+  rowsTable,
+  rowsTooltip,
+  seriesColors,
+  seriesLabel,
+  tickStyle,
+} from '../internal/cartesian';
+import { useChartFormat } from '../internal/format';
+import {
+  activePointDot,
+  pointDot,
+  pointLabels,
+  type ChartCurveType,
+} from '../internal/lines';
+import type {
+  CartesianChartProps,
+  CartesianChartSeries,
+  ChartRow,
+} from '../types';
+
+/** One series of a composed chart, drawn as bars, a line or an area. */
+export interface ComposedChartSeries extends CartesianChartSeries {
+  /**
+   * How the series is drawn: as `bar`s, a `line` or an `area`.
+   * @defaultValue 'line'
+   */
+  type?: 'bar' | 'line' | 'area' | undefined;
+  /**
+   * How a line or an area's edge runs between its points. Defaults to the
+   * chart's `curveType`. Bars ignore it.
+   */
+  curveType?: ChartCurveType | undefined;
+  /**
+   * Draws a line or an area's edge dashed, as an SVG `stroke-dasharray` such
+   * as `5 5`: the length of each dash, then of each gap. Bars ignore it.
+   */
+  strokeDasharray?: string | undefined;
+  /**
+   * Bars, or areas, with the same `stackId` stack one on another. Lines
+   * ignore it.
+   */
+  stackId?: string | undefined;
+}
+
+/**
+ * Props for the ComposedChart component. The helper props, the other
+ * attributes and the `ref` land on its root `<figure>`.
+ *
+ * @extraProp {React.Ref<HTMLElement>} [ref] - Ref forwarded to the root `<figure>`.
+ */
+export interface ComposedChartProps extends CartesianChartProps {
+  /** The series to draw, in order, each as bars, a line or an area. */
+  series: ComposedChartSeries[];
+  /**
+   * How every line and area's edge runs between its points, unless its
+   * series names its own.
+   * @defaultValue 'monotone'
+   */
+  curveType?: ChartCurveType | undefined;
+  /**
+   * Draws a dot on each point of the lines. The point under the pointer or
+   * keyboard focus is marked with a larger dot either way.
+   * @defaultValue true
+   */
+  hasDots?: boolean;
+  /**
+   * Draws the lines and areas across a gap in the data, a row whose value is
+   * missing or `null`, rather than breaking them there.
+   * @defaultValue true
+   */
+  connectNulls?: boolean;
+  /**
+   * How thick each line and area's edge is, in pixels.
+   * @defaultValue 2
+   */
+  strokeWidth?: number | undefined;
+  /**
+   * How opaque each area's fill is, from 0 to 1.
+   * @defaultValue 0.2
+   */
+  fillOpacity?: number | undefined;
+  /** Props passed to every Recharts `Bar`, after the chart's own, such as `radius`. */
+  barProps?: Partial<Omit<BarProps, 'ref'>> | undefined;
+  /** Props passed to every Recharts `Line`, after the chart's own, such as `dot`. */
+  lineProps?: Partial<Omit<LineProps, 'ref'>> | undefined;
+  /** Props passed to every Recharts `Area`, after the chart's own, such as `baseValue`. */
+  areaProps?: Partial<Omit<AreaProps<ChartRow, unknown>, 'ref'>> | undefined;
+  /** Props passed to Recharts' `ComposedChart`, after the chart's own, such as `barGap`. */
+  chartProps?:
+    Partial<React.ComponentProps<typeof RechartsComposedChart>> | undefined;
+}
+
+/**
+ * The `ComposedChart` component draws several series against the same categories, each as bars, a line or an area, such as sales as bars with their trend as a line.
+ *
+ * It wraps Recharts' `ComposedChart` with Bulma colors, a legend that hides
+ * and shows series, a tooltip in a Bulma box, and a data table that screen
+ * readers read. The arrow keys move through the categories once the chart has
+ * focus.
+ *
+ * @function
+ * @param {ComposedChartProps} props - Props for the ComposedChart component.
+ * @param {React.Ref<HTMLElement>} ref - Forwarded ref to the root `<figure>`.
+ * @returns {JSX.Element} The rendered chart.
+ *
+ * @example
+ * <ComposedChart
+ *   label="Sales and target"
+ *   data={[{ month: 'Jan', sales: 1200, target: 1000 }]}
+ *   dataKey="month"
+ *   series={[
+ *     { name: 'sales', label: 'Sales', color: 'primary', type: 'bar' },
+ *     { name: 'target', label: 'Target', color: 'danger', type: 'line' },
+ *   ]}
+ *   hasLegend
+ * />
+ */
+export const ComposedChart = forwardRef<HTMLElement, ComposedChartProps>(
+  (
+    {
+      data,
+      dataKey,
+      series,
+      curveType = 'monotone',
+      hasDots = true,
+      connectNulls = true,
+      strokeWidth = 2,
+      fillOpacity = 0.2,
+      orientation = 'horizontal',
+      grid = 'horizontal',
+      hasXAxis,
+      hasYAxis,
+      xAxisLabel,
+      yAxisLabel,
+      xAxisProps,
+      yAxisProps,
+      hasRightYAxis,
+      rightYAxisLabel,
+      rightYAxisProps,
+      referenceLines,
+      showLabels = false,
+      hasTooltip,
+      tooltipProps,
+      hasLegend = false,
+      legendPosition = 'bottom',
+      hiddenSeries,
+      defaultHiddenSeries,
+      onHiddenSeriesChange,
+      valueFormatter,
+      unit,
+      width,
+      height,
+      barProps,
+      lineProps,
+      areaProps,
+      chartProps,
+      label,
+      description,
+      children,
+      ...rest
+    },
+    ref
+  ) => {
+    const format = useChartFormat(valueFormatter, unit);
+    const [hidden, toggle] = useHiddenSeries({
+      hiddenSeries,
+      defaultHiddenSeries,
+      onHiddenSeriesChange,
+    });
+    const colors = seriesColors(series);
+
+    return (
+      <ChartFrame
+        ref={ref}
+        label={label}
+        description={description}
+        table={rowsTable(
+          data,
+          dataKey,
+          series,
+          categoryLabel(orientation, dataKey, xAxisLabel, yAxisLabel),
+          format
+        )}
+        legend={
+          hasLegend
+            ? {
+                items: legendItems(series, colors),
+                hidden,
+                onToggle: toggle,
+                position: legendPosition,
+              }
+            : null
+        }
+        {...rest}
+      >
+        {surface => (
+          <RechartsComposedChart
+            data={data}
+            layout={orientation}
+            {...surface}
+            {...chartSize(width, height)}
+            {...chartProps}
+          >
+            {cartesianParts({
+              dataKey,
+              orientation,
+              grid,
+              hasXAxis,
+              hasYAxis,
+              xAxisLabel,
+              yAxisLabel,
+              xAxisProps,
+              yAxisProps,
+              hasRightYAxis,
+              rightYAxisLabel,
+              rightYAxisProps,
+              referenceLines,
+              hasTooltip,
+              tooltipProps,
+              formatValueTick: format,
+              tooltipContent: rowsTooltip(series, colors, hidden, format),
+              // Recharts draws a ComposedChart's cursor as a line above
+              // every mark, bars or not: it draws a band only in a BarChart.
+              cursor: 'line',
+            })}
+            {series.map((item, index) => {
+              const color = colors[index];
+              const shared = {
+                dataKey: item.name,
+                name: seriesLabel(item),
+                yAxisId: item.yAxisId === 'right' ? 'right' : undefined,
+                hide: hidden.includes(item.name),
+              };
+              if (item.type === 'bar') {
+                return (
+                  <Bar
+                    key={item.name}
+                    {...shared}
+                    fill={color}
+                    stackId={item.stackId}
+                    {...barProps}
+                  >
+                    {showLabels ? (
+                      <LabelList
+                        dataKey={item.name}
+                        position={
+                          item.stackId
+                            ? 'center'
+                            : orientation === 'vertical'
+                              ? 'right'
+                              : 'top'
+                        }
+                        formatter={format}
+                        {...tickStyle}
+                      />
+                    ) : null}
+                  </Bar>
+                );
+              }
+              const labels = showLabels
+                ? pointLabels(item.name, orientation, format)
+                : null;
+              const stroke = {
+                type: item.curveType ?? curveType,
+                stroke: color,
+                strokeWidth,
+                strokeDasharray: item.strokeDasharray,
+                activeDot: activePointDot(color),
+                connectNulls,
+              };
+              if (item.type === 'area') {
+                return (
+                  <Area
+                    key={item.name}
+                    {...shared}
+                    {...stroke}
+                    fill={color}
+                    fillOpacity={fillOpacity}
+                    stackId={item.stackId}
+                    dot={false}
+                    {...areaProps}
+                  >
+                    {labels}
+                  </Area>
+                );
+              }
+              return (
+                <Line
+                  key={item.name}
+                  {...shared}
+                  {...stroke}
+                  dot={hasDots ? pointDot(color) : false}
+                  {...lineProps}
+                >
+                  {labels}
+                </Line>
+              );
+            })}
+            {children}
+          </RechartsComposedChart>
+        )}
+      </ChartFrame>
+    );
+  }
+);
+ComposedChart.displayName = 'ComposedChart';
