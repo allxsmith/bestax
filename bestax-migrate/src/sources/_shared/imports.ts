@@ -185,18 +185,135 @@ const KEYED = new Set([
   'TSMethodSignature',
 ]);
 
+/** Wrappers TypeScript allows around an assignment's target. */
+const TARGET_WRAPPERS = new Set([
+  'TSAsExpression',
+  'TSSatisfiesExpression',
+  'TSNonNullExpression',
+  'TSTypeAssertion',
+  'ParenthesizedExpression',
+]);
+
+/**
+ * The path of the outermost pattern the identifier at `path` is a binding
+ * or a target in (`{ a: [Tab = 1] }`), or `path` itself in none.
+ */
+function patternTop(path: ASTPath<any>): any {
+  let top: any = path;
+  for (;;) {
+    const up = top.parent;
+    const parent = up?.node;
+    if (
+      parent?.type === 'ObjectPattern' ||
+      parent?.type === 'ArrayPattern' ||
+      parent?.type === 'RestElement' ||
+      (parent?.type === 'AssignmentPattern' && parent.left === top.node) ||
+      (TARGET_WRAPPERS.has(parent?.type) && parent.expression === top.node) ||
+      ((parent?.type === 'ObjectProperty' || parent?.type === 'Property') &&
+        parent.value === top.node &&
+        up.parent?.node.type === 'ObjectPattern')
+    ) {
+      top = up;
+    } else {
+      return top;
+    }
+  }
+}
+
+/**
+ * Whether the identifier at `path` is a binding an assignment writes rather
+ * than reads: `Tab = x`, `Tab += 1`, `Tab++`, `[Tab] = a`, `({ Tab } = o)`,
+ * `for (Tab of xs)`.
+ */
+export function assignedAt(path: ASTPath<any>): boolean {
+  const top = patternTop(path);
+  const parent = top.parent?.node;
+  switch (parent?.type) {
+    case 'AssignmentExpression':
+    case 'ForInStatement':
+    case 'ForOfStatement':
+      return parent.left === top.node;
+    case 'UpdateExpression':
+      return true;
+    default:
+      return false;
+  }
+}
+
+/**
+ * Whether anything in the file assigns the binding the declaration at `path`
+ * gives `name` (`assignedAt`). A name that can come to hold something else
+ * reads as no one library path, so it is no alias:
+ * `let { Footer } = Card; Footer = x;` became `Card.Footer = x`, writing over
+ * bestax's own `Card.Footer`.
+ */
+export function assignedAnywhere(
+  j: JSCodeshift,
+  root: Collection<any>,
+  path: ASTPath<any>,
+  name: string
+): boolean {
+  const owner = bindingOwner(path, name);
+  return root
+    .find(j.Identifier, { name })
+    .some(ref => assignedAt(ref) && bindingOwner(ref, name) === owner);
+}
+
+/**
+ * Whether the identifier at `path` is a name that reads no binding: a label
+ * and the label of a `break` or `continue`, a private name, a part of
+ * `new.target` or `import.meta`, the name a TypeScript declaration or a class
+ * expression gives itself, a parameter of a type's signature, and a property
+ * name in a destructuring pattern. The value-reference passes leave each as
+ * written, and the destructuring plan counts none as a use.
+ */
+function readsNoBinding(path: ASTPath<any>): boolean {
+  const node = path.node;
+  const parent = path.parent?.node;
+  switch (parent?.type) {
+    case 'LabeledStatement':
+    case 'BreakStatement':
+    case 'ContinueStatement':
+      return parent.label === node;
+    case 'PrivateName':
+    case 'MetaProperty':
+      return true;
+    case 'ClassExpression':
+      return parent.id === node;
+    case 'ObjectProperty':
+    case 'Property':
+      if (
+        parent.key === node &&
+        !parent.computed &&
+        path.parent.parent?.node.type === 'ObjectPattern'
+      ) {
+        return true;
+      }
+  }
+  if (parent?.type.startsWith('TS') && parent.id === node) return true;
+  const top = patternTop(path);
+  const signature = top.parent?.node;
+  return Boolean(
+    signature?.type.startsWith('TS') &&
+    (signature.parameters?.includes(top.node) ||
+      signature.params?.includes(top.node))
+  );
+}
+
 /**
  * Whether the identifier at `path` names something rather than reading a
  * binding, so the value-reference passes leave it:
  * an import specifier, a JSX name (the element pass's), a qualified name in
  * a type, which is erased at runtime, an enum member, the key of a member,
  * method, signature or plain object property, or the property of a member
- * access, `?.` included. An export specifier reads its local, and the
- * passes handle it on their own. An object literal's computed key does read
- * its binding, so a namespace there stays imported, and the passes leave the
- * key as written, retaining what it reads.
+ * access, `?.` included, and every name `readsNoBinding` lists. An export
+ * specifier reads its local, and the passes handle it on their own. An
+ * object literal's computed key does read its binding, so a namespace there
+ * stays imported, and the passes leave the key as written, retaining what it
+ * reads.
  */
 export function namesRatherThanReads(path: ASTPath<any>): boolean {
+  if (readsNoBinding(path)) return true;
   const node = path.node;
   const parent = path.parent?.node;
   switch (parent?.type) {
@@ -466,23 +583,18 @@ function leavesUse(
     return held ? { since: held.since } : false;
   }
   const parent = ref.parent?.node;
-  if (!parent) return undefined;
+  if (!parent || readsNoBinding(ref)) return undefined;
   switch (parent.type) {
     case 'ImportSpecifier':
     case 'ImportDefaultSpecifier':
     case 'ImportNamespaceSpecifier':
     case 'ExportSpecifier':
-    case 'LabeledStatement':
-    case 'BreakStatement':
-    case 'ContinueStatement':
-    case 'MetaProperty':
-    case 'PrivateName':
       return undefined;
     // The value-reference pass leaves these as written, and says nothing.
     case 'TSQualifiedName':
       return parent.left === node ? 'quietly' : undefined;
     case 'TSEnumMember':
-      return parent.id === node ? undefined : 'quietly';
+      return 'quietly';
     case 'ObjectProperty':
     case 'Property':
       if (parent.key === node && !parent.shorthand) {
@@ -493,15 +605,6 @@ function leavesUse(
     case 'OptionalMemberExpression':
       if (parent.property === node && !parent.computed) return undefined;
       break;
-  }
-  if (
-    (parent.type.startsWith('TS') &&
-      (parent.id === node ||
-        parent.parameters?.includes(node) ||
-        parent.params?.includes(node))) ||
-    (parent.type === 'ClassExpression' && parent.id === node)
-  ) {
-    return undefined;
   }
   if (parent.key === node && !parent.computed) return undefined;
   // The whole chain the value-reference pass reads: `Footer.Item` is one path.

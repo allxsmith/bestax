@@ -58,6 +58,8 @@ import {
 } from '../_shared/bestax-import.js';
 import { rewriteStylesheetImports } from '../_shared/css-imports.js';
 import {
+  assignedAnywhere,
+  assignedAt,
   bindingOwner,
   collectBoundNames,
   convertsAsElement,
@@ -213,12 +215,14 @@ export default function transform(
     for (const prop of node.id.properties) {
       // A computed key (`{ [k]: H }`) names whatever `k` holds, not a
       // member called `k`, so it resolves to no path and keeps the
-      // declaration, its name left as written.
+      // declaration, its name left as written. So does a name the file
+      // assigns to, which can come to hold anything.
       if (
         (prop.type === 'ObjectProperty' || prop.type === 'Property') &&
         !prop.computed &&
         prop.key?.type === 'Identifier' &&
-        prop.value?.type === 'Identifier'
+        prop.value?.type === 'Identifier' &&
+        !assignedAnywhere(j, root, path, prop.value.name)
       ) {
         const owner = bindingOwner(path, prop.value.name);
         const target = [...basePath, prop.key.name];
@@ -526,6 +530,18 @@ export default function transform(
     // the import. Nor does a public name (`export { Card as Header }`) or a
     // name in `export { Header } from './other'`, which binds nothing here.
     if (namesRatherThanReads(path) || namesNoLocal(path)) return;
+    // An assignment writes the name rather than reading it, so it stays as
+    // written: an import can't be assigned, so it threw before and throws
+    // the same way.
+    if (assignedAt(path)) {
+      addTodo(
+        ctx,
+        path,
+        'value-reference',
+        `\`${name}\` is assigned here; migrate this use by hand`
+      );
+      return;
+    }
     // A namespace binding in a real value position. `RBC.Box` is still a
     // mappable component reference, so fall through to the member-expression
     // branch below with an empty prefix (the namespace itself is not part of

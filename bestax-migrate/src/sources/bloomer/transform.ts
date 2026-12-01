@@ -73,6 +73,7 @@ import {
 } from '../_shared/bestax-floor.js';
 import { rewriteStylesheetImports } from '../_shared/css-imports.js';
 import {
+  assignedAt,
   collectBoundNames,
   flatReExportTarget,
   makeReserve,
@@ -578,6 +579,18 @@ export default function transform(
     // the import. Nor does a public name (`export { Card as Header }`) or a
     // name in `export { Header } from './other'`, which binds nothing here.
     if (namesRatherThanReads(path) || namesNoLocal(path)) return;
+    // An assignment writes the name rather than reading it, so it stays as
+    // written: an import can't be assigned, so it threw before and throws
+    // the same way.
+    if (assignedAt(path)) {
+      addTodo(
+        ctx,
+        path,
+        'value-reference',
+        `\`${name}\` is assigned here; migrate this use by hand`
+      );
+      return;
+    }
     // A namespace binding in a real value position. `bloomer.Button` is still a
     // mappable component reference, so fall through to the member-expression
     // branch below with an empty prefix (the namespace itself is not part of
