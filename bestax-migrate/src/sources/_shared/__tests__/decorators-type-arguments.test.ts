@@ -125,6 +125,22 @@ describe("a decorator's arguments and a call's type arguments (#2451)", () => {
       'import { Tabs as BulmaTabs } from "@allxsmith/bestax-bulma";'
     );
     expect(output).toContain('return [Tabs, BulmaTabs.Item];');
+    // A function or class expression's own name binds inside it the same way.
+    for (const expression of [
+      'function Tabs() { return Tab; }',
+      'class Tabs { static of = Tab; }',
+    ]) {
+      const { output: named } = migrate(rbxTransform, [
+        "import { Tab } from 'rbx';",
+        'declare function dec(...a: any[]): any;',
+        'export const a = <Tab />;',
+        `@dec(${expression}) export class F {}`,
+      ]);
+      expect(named).toContain(
+        'import { Tabs as BulmaTabs } from "@allxsmith/bestax-bulma";'
+      );
+      expect(named).toContain('BulmaTabs.Item');
+    }
   });
 
   it('count as uses of a destructured alias, which converts there too', () => {

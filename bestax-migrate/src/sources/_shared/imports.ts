@@ -47,7 +47,12 @@ export function collectBoundNames(
     if (path.node.id) bound.add(nameOf(path.node.id));
     for (const param of path.node.params ?? []) collectPattern(param);
   });
+  // A class or function expression's own name binds inside it, where a
+  // bestax import of that name would be out of reach.
   all(j.ClassDeclaration).forEach(
+    path => path.node.id && bound.add(nameOf(path.node.id))
+  );
+  all(j.ClassExpression).forEach(
     path => path.node.id && bound.add(nameOf(path.node.id))
   );
   // TypeScript declaration forms that occupy a name an import would collide
@@ -70,6 +75,7 @@ export function collectBoundNames(
     });
   }
   all(j.FunctionExpression).forEach(path => {
+    if (path.node.id) bound.add(nameOf(path.node.id));
     for (const param of path.node.params ?? []) collectPattern(param);
   });
   all(j.ArrowFunctionExpression).forEach(path => {
