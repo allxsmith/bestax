@@ -302,6 +302,38 @@ describe('ScatterChart', () => {
       expect(new Set(even).size).toBe(1);
       expect(even[0]).not.toBe(sized[0]);
     });
+
+    it('keeps the largest point inside the plot, on the edge of the data', () => {
+      // Points at the ends of the axes' ranges, which nice ticks end on.
+      const { container } = renderChart({
+        series: [
+          {
+            name: 'ends',
+            data: [
+              { x: 0, y: 0, z: 1 },
+              { x: 100, y: 100, z: 1 },
+            ],
+          },
+        ],
+        dataKey: { x: 'x', y: 'y', z: 'z' },
+        pointSizeRange: [400, 400],
+      });
+      const plot = container.querySelector('clipPath rect')!;
+      const left = Number(plot.getAttribute('x'));
+      const right = left + Number(plot.getAttribute('width'));
+      // A point of 400 square pixels reaches about 11 pixels from its centre.
+      const plotTop = Number(plot.getAttribute('y'));
+      const bottom = plotTop + Number(plot.getAttribute('height'));
+      expect(points(container)).toHaveLength(2);
+      for (const point of points(container)) {
+        const x = Number(point.getAttribute('cx'));
+        const y = Number(point.getAttribute('cy'));
+        expect(x - 11).toBeGreaterThanOrEqual(left);
+        expect(x + 11).toBeLessThanOrEqual(right);
+        expect(y - 11).toBeGreaterThanOrEqual(plotTop);
+        expect(y + 11).toBeLessThanOrEqual(bottom);
+      }
+    });
   });
 
   describe('axes, grid and marks', () => {

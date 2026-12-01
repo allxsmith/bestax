@@ -345,6 +345,12 @@ export const ScatterChart = forwardRef<HTMLElement, ScatterChartProps>(
       .flat();
     const axisLine = { stroke: chartTokens.axis };
 
+    // A point on the last tick is drawn on the plot's edge, which clips it.
+    // The axes leave room for half of the largest point, so it shows whole.
+    const edge = Math.ceil(
+      Math.sqrt((z ? Math.max(...pointSizeRange) : 64) / Math.PI)
+    );
+
     return (
       <ChartFrame
         ref={ref}
@@ -384,6 +390,7 @@ export const ScatterChart = forwardRef<HTMLElement, ScatterChartProps>(
             <XAxis
               type="number"
               dataKey={dataKey.x}
+              padding={{ left: edge, right: edge }}
               hide={!hasXAxis}
               tick={tickStyle}
               tickLine={false}
@@ -396,6 +403,7 @@ export const ScatterChart = forwardRef<HTMLElement, ScatterChartProps>(
             <YAxis
               type="number"
               dataKey={dataKey.y}
+              padding={{ top: edge, bottom: edge }}
               hide={!hasYAxis}
               tick={tickStyle}
               tickLine={false}
