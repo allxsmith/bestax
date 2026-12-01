@@ -451,9 +451,9 @@ function example() {
 ### Size
 
 The chart fills its container's width and is 300 pixels tall. `height` changes that, and
-`width` and `height` take pixels or a percentage of the container. A chart sized in pixels draws
-on the server as well; one sized in percent draws once the browser has measured its container,
-and its legend and data table render on the server either way.
+`width` and `height` take pixels or a percentage of the container. Recharts draws in the browser,
+so a server render holds the chart's caption, legend and data table, and the drawing appears
+once the page hydrates.
 
 ```tsx live
 <BarChart

@@ -156,9 +156,9 @@ export function useHiddenSeries({
 }
 
 /**
- * Recharts' sizing props for a chart's `width` and `height`. A CSS length
- * makes the chart follow its container (Recharts' `responsive`), measured in
- * the browser; numbers draw a fixed size at once, on the server too.
+ * Recharts' sizing props for a chart's `width` and `height`. A percentage
+ * makes the chart follow its container (Recharts' `responsive`), and pixels
+ * draw it at a fixed size.
  */
 export const chartSize = (
   width: ChartSize = '100%',

@@ -176,9 +176,12 @@ with `showLabels`, keep the legend, or point readers to the table.
 ## Sizing and Server Rendering
 
 A chart fills its container's width and is 300 pixels tall unless you set `width` and `height`,
-which take pixels or a percentage of the container. A chart sized in percent measures its
-container in the browser, so it draws once the page has loaded; its caption, legend and data table
-render on the server all the same. A chart sized in pixels draws on the server too.
+which take pixels or a percentage of the container. A chart sized in percent follows its
+container as the browser measures it.
+
+Recharts draws in the browser. A server render, or a page a static site generator writes, holds
+each chart's figure, caption, legend and data table, so the numbers are in the HTML from the
+start, and the drawing appears once the page hydrates.
 
 ---
 

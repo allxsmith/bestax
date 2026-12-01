@@ -62,9 +62,10 @@ export interface ChartBaseProps
   unit?: string | undefined;
   /**
    * The chart's width, in pixels or as a percentage of its container. A
-   * percentage makes the chart follow its container's size, measured in the
-   * browser, so it draws once the page has loaded; pixels draw at once, on
-   * the server too.
+   * percentage makes the chart follow its container's size as the browser
+   * measures it. Recharts draws in the browser either way: a server render
+   * holds the figure, its caption, legend and data table, and the drawing
+   * appears once the page hydrates.
    * @defaultValue '100%'
    */
   width?: ChartSize | undefined;
