@@ -54,6 +54,8 @@ const preview: Preview = {
           'Quick Start',
           'Elements',
           'Components',
+          // bestax-charts' stories, which main.ts loads beside the library's.
+          'Charts',
           'Form',
           'Columns',
           'Grid',
@@ -71,6 +73,7 @@ const preview: Preview = {
         'Quick Start',
         'Elements',
         'Components',
+        'Charts',
         'Form',
         'Columns',
         'Grid',
