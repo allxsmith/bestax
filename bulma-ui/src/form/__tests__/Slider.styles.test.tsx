@@ -332,6 +332,41 @@ describe.each([
     });
   });
 
+  // A range slider's ticks and value bubbles sit inside the slider, so they
+  // dim with it, on top of a tick's own opacity. A single slider dims its
+  // input alone, so its ticks and bubble keep their strength. Dimming a range
+  // slider's track and thumbs alone would need an element around them.
+  it.each([
+    ['a range slider', true, '1'],
+    ['a single slider', false, DIM],
+  ])('dims the ticks and bubbles of %s with it: %s', (_name, range, input) => {
+    const { container } = render(
+      <ConfigProvider classPrefix={prefix}>
+        <Slider
+          range={range}
+          disabled
+          marks={[{ value: 0, label: 'Low' }, { value: 50 }]}
+          tooltip="always"
+        />
+      </ConfigProvider>
+    );
+    const slider = container.querySelector(p('slider')) as HTMLElement;
+    const opacity = (el: Element) => getComputedStyle(el).opacity || '1';
+    expect(opacity(slider)).toBe(range ? DIM : '1');
+    for (const el of slider.querySelectorAll(p('slider-input'))) {
+      expect(opacity(el)).toBe(input);
+    }
+    const ticks = Array.from(slider.querySelectorAll(p('slider-tick')));
+    const bubbles = Array.from(slider.querySelectorAll(p('slider-output')));
+    expect(ticks).toHaveLength(2);
+    expect(bubbles).toHaveLength(range ? 2 : 1);
+    // Each keeps its own opacity, which the slider's multiplies.
+    for (const tick of ticks) {
+      expect(opacity(tick)).toBe('var(--bulma-slider-tick-opacity)');
+    }
+    for (const bubble of bubbles) expect(opacity(bubble)).toBe('1');
+  });
+
   it.each([
     ['a range slider', <Slider key="r" range />],
     ['a single slider', <Slider key="1" />],
