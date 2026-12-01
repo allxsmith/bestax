@@ -142,6 +142,19 @@
       "dependsOn": ["@allxsmith/bestax-bulma#build"],
       "outputs": ["coverage/**"]
     },
+    "@allxsmith/bestax-ai#typecheck": {
+      "dependsOn": ["@allxsmith/bestax-bulma#build"]
+    },
+    "@allxsmith/bestax-ai#typecheck:tests": {
+      "dependsOn": ["@allxsmith/bestax-bulma#build"]
+    },
+    "@allxsmith/bestax-ai#test": {
+      "dependsOn": ["@allxsmith/bestax-bulma#build"]
+    },
+    "@allxsmith/bestax-ai#test:coverage": {
+      "dependsOn": ["@allxsmith/bestax-bulma#build"],
+      "outputs": ["coverage/**"]
+    },
     "bundle:stats": {
       "outputs": ["dist/**"]
     },
