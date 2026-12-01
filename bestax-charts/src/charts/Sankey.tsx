@@ -279,7 +279,14 @@ export const Sankey = forwardRef<HTMLElement, SankeyProps>(
           y={box.y + box.height / 2}
           textAnchor={left ? 'end' : 'start'}
           dominantBaseline="central"
-          fill={chartTokens.text}
+          // A name often sits over the links, so it's drawn in the strong
+          // text color with a halo of the page's background around it, which
+          // keeps it readable over a link of any color, in either scheme.
+          fill={chartTokens.label}
+          stroke={chartTokens.stroke}
+          strokeWidth={3}
+          strokeLinejoin="round"
+          paintOrder="stroke"
           fontSize={LABEL_FONT_SIZE}
           pointerEvents="none"
         >

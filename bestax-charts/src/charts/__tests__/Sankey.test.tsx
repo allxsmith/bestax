@@ -238,9 +238,14 @@ describe('Sankey', () => {
       expect(names[0]).toHaveAttribute('text-anchor', 'start');
       expect(names[2]).toHaveAttribute('text-anchor', 'start');
       expect(names[3]).toHaveAttribute('text-anchor', 'end');
+      // Strong text in a halo of the page's background, readable over links.
       expect(names[0].getAttribute('fill')).toContain(
-        '--bulma-chart-text-color'
+        '--bulma-chart-label-color'
       );
+      expect(names[0].getAttribute('stroke')).toContain(
+        '--bulma-chart-stroke-color'
+      );
+      expect(names[0]).toHaveAttribute('paint-order', 'stroke');
     });
 
     it('writes no names without showLabels', () => {
