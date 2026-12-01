@@ -17,6 +17,7 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import {
   barrelExports,
+  codeSpan,
   createProgram,
   exportOwners,
   exportedModules,
@@ -29,6 +30,7 @@ import {
   renderTypeText,
   topLevelInitializers,
   transparentPropWrapper,
+  typeNotes,
   unsupportedPropWrapper,
   unnameablePropsError,
   unwrapPropsTypeName,
@@ -1022,4 +1024,207 @@ test("the charts read the library's source, so no build is needed", () => {
     program.getSourceFiles().some(f => f.fileName.includes('/bulma-ui/dist/')),
     false
   );
+});
+
+// --- type footnotes ----------------------------------------------------------
+
+const notesOf = (name, path = name) =>
+  new Map(
+    extractComponent(name)
+      .tables.find(t => t.path === path)
+      .typeDefs.map(d => [d.name, d])
+  );
+
+test('a chart table footnotes each package type it names by name alone', () => {
+  const notes = notesOf('BarChart');
+  assert.deepEqual(
+    [...notes.keys()],
+    [
+      'BarChartSeries',
+      'ChartColor',
+      'ChartRow',
+      'ChartSize',
+      'ChartValueFormatter',
+    ]
+  );
+  // An interface lists its fields, the ones its bases in the package give
+  // included, each with whether a caller must pass it.
+  const series = notes.get('BarChartSeries');
+  assert.equal(series.kind, 'interface');
+  assert.equal(series.summary, 'One series of bars.');
+  const fields = new Map(series.fields.map(f => [f.name, f]));
+  assert.deepEqual(
+    [...fields.keys()],
+    ['stackId', 'yAxisId', 'name', 'label', 'color']
+  );
+  assert.equal(fields.get('name').required, true);
+  assert.equal(fields.get('label').required, false);
+  assert.equal(fields.get('yAxisId').default, "'left'");
+  assert.equal(fields.get('color').type, '`ChartColor`');
+  // An alias that is no plain union gives its definition. A template literal
+  // keeps its own backticks inside a longer fence.
+  assert.equal(
+    notes.get('ChartSize').definition,
+    '`number` | `` `${number}%` ``'
+  );
+  assert.equal(
+    notes.get('ChartValueFormatter').definition,
+    '`(value: number) => string`'
+  );
+  assert.match(
+    notes.get('ChartColor').definition,
+    /^\[Bulma color\]\(\.\.\/helpers\/valid-values\.md\)/
+  );
+});
+
+test('a type a cell spells out gets no footnote, though a name inside its shape does', () => {
+  // ScatterChartDataKey and ScatterChartLabels are inlined as object shapes.
+  const notes = notesOf('ScatterChart');
+  assert.equal(notes.has('ScatterChartDataKey'), false);
+  assert.equal(notes.has('ScatterChartLabels'), false);
+  assert.ok(notes.has('ScatterChartSeries'));
+  // `referenceLines` inlines ChartReferenceLine, which names ChartColor.
+  assert.equal(notesOf('BarChart').has('ChartReferenceLine'), false);
+  // A long union the table's own `types` lists keeps its footnote there.
+  const avatar = extractComponent('Avatar').tables[0];
+  assert.ok(avatar.types.some(t => t.name === 'AvatarColor'));
+  assert.ok(!avatar.typeDefs.some(t => t.name === 'AvatarColor'));
+});
+
+test('a short alias inside a function reads by name, so it gets a footnote', () => {
+  const notes = notesOf('DataTable');
+  // Inside `(sort: DataTableSort[]) => void`, and inside the shape the state
+  // footnote inlines for DataTableSort.
+  assert.ok(notes.has('DataTableSort'));
+  assert.equal(
+    notes.get('DataTableSortDirection').definition,
+    "`'ascending'` | `'descending'`"
+  );
+  // A generic interface keeps its footnote, written in its parameter.
+  assert.ok(
+    notes.get('DataTableColumn').fields.some(f => f.type.includes('TRow'))
+  );
+  // A base outside the packages is named, not left out of the list silently.
+  assert.deepEqual(notes.get('DataTableResolvedLabels').extends, [
+    "`Required<Omit<DataTableLabels, 'pagination'>>`",
+  ]);
+});
+
+test("a component's props type and a generic alias get no footnote", () => {
+  // Icon's own page documents IconProps, and Tr's DataTableRowProps.
+  assert.equal(notesOf('IconText').has('IconProps'), false);
+  assert.equal(notesOf('DataTable').has('DataTableRowProps'), false);
+  // PolymorphicRef<T> is both: generic, and built on React's props. The
+  // fixture below holds the generic rule on its own.
+  assert.equal(notesOf('Button').has('PolymorphicRef'), false);
+});
+
+test('type footnotes read Pick, generic and outside bases as written', () => {
+  const { ts } = createProgram();
+  const files = {
+    '/fixture/bulma-ui/src/fixture.ts': [
+      '/** A base the series picks from. */',
+      'export interface Base {',
+      '  /** The id. */ id: string;',
+      '  /** Its title. */ title?: string;',
+      '  /** Left out by the pick. */ dropped?: boolean;',
+      '}',
+      '/** One series. */',
+      "export interface Series extends Pick<Base, 'id' | 'title'> {",
+      '  /** Its color. */ color?: Color;',
+      '}',
+      '/** A color. */',
+      "export type Color = `#${string}` | 'red';",
+      "export type Short = 'x' | 'y';",
+      '/** A props type. */',
+      'export interface WidgetProps extends FakeHTMLAttributes<HTMLElement> { size?: number }',
+      '/** Picks from the attributes, which makes no props type. */',
+      "export interface Narrow extends Pick<FakeHTMLAttributes<HTMLElement>, 'id'> {",
+      '  /** Its own. */ own: string;',
+      '}',
+      '/** Built on a base outside the packages. */',
+      'export interface Wrapped extends Required<Base> {',
+      '  /** Its own. */ own: string;',
+      '}',
+      'export type Gen<T> = T[];',
+      'export interface Holder {',
+      '  series: Series[];',
+      '  props: WidgetProps;',
+      '  callback: (value: Short) => void;',
+      '  short: Short;',
+      '  gen: Gen<string>;',
+      '  narrow: Narrow;',
+      '  wrapped: Wrapped;',
+      '}',
+    ].join('\n'),
+    '/fixture/lib/dom.d.ts':
+      'interface FakeHTMLAttributes<T> { id?: string; title?: string; el?: T }',
+  };
+  const options = {
+    lib: ['lib.es2020.d.ts', 'lib.dom.d.ts'],
+    noEmit: true,
+    strict: true,
+    target: ts.ScriptTarget.ES2020,
+  };
+  const host = ts.createCompilerHost(options);
+  const read = host.getSourceFile.bind(host);
+  host.getSourceFile = (name, version, ...rest) =>
+    files[name] !== undefined
+      ? ts.createSourceFile(name, files[name], version, true)
+      : read(name, version, ...rest);
+  const program = ts.createProgram(Object.keys(files), options, host);
+  assert.deepEqual(
+    ts
+      .getPreEmitDiagnostics(program)
+      .map(d => ts.flattenDiagnosticMessageText(d.messageText, '\n')),
+    []
+  );
+  const checker = program.getTypeChecker();
+  const holder = program
+    .getSourceFile('/fixture/bulma-ui/src/fixture.ts')
+    .statements.find(st => st.name?.text === 'Holder');
+  const type = name => holder.members.find(m => m.name.text === name).type;
+  const opts = {
+    aliases: new Map([['Short', "'x' | 'y'"]]),
+    listed: new Set(),
+    linkBase: '../',
+    markdown: true,
+  };
+  const notes = new Map(
+    typeNotes(
+      ts,
+      checker,
+      holder.members.map(m => m.type),
+      opts
+    ).map(n => [n.name, n])
+  );
+  // Not WidgetProps, a props type, nor Gen, a generic alias. Base comes from
+  // what Wrapped is built on.
+  assert.deepEqual(
+    [...notes.keys()],
+    ['Base', 'Color', 'Narrow', 'Series', 'Short', 'Wrapped']
+  );
+  // A Pick gives only the keys it names.
+  assert.deepEqual(
+    notes.get('Series').fields.map(f => f.name),
+    ['color', 'id', 'title']
+  );
+  // Picking from the attributes makes no props type and names no base.
+  assert.deepEqual(
+    notes.get('Narrow').fields.map(f => f.name),
+    ['own']
+  );
+  assert.equal(notes.get('Narrow').extends, undefined);
+  assert.deepEqual(notes.get('Wrapped').extends, ['`Required<Base>`']);
+  assert.equal(notes.get('Color').definition, "`` `#${string}` `` | `'red'`");
+  // Inside a function the short union reads by name; standing alone, a cell
+  // spells it out, and nothing is footnoted.
+  assert.equal(notes.get('Short').definition, "`'x'` | `'y'`");
+  assert.deepEqual(typeNotes(ts, checker, [type('short')], opts), []);
+});
+
+test('a code span fences past the backticks it holds', () => {
+  assert.equal(codeSpan('string'), '`string`');
+  assert.equal(codeSpan('`${number}%`'), '`` `${number}%` ``');
+  assert.equal(codeSpan('a `` b'), '```a `` b```');
 });

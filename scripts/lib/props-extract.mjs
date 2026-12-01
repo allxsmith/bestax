@@ -1172,9 +1172,21 @@ export function renderTypeText(ts, member, aliases, linkBase, used, opts = {}) {
           ? `[${display.label}](${linkBase}${display.link}.md)`
           : display.label;
       }
-      return markdown ? `\`${member}\`` : member;
+      return markdown ? codeSpan(member) : member;
     })
     .join(' | ');
+}
+
+/**
+ * `text` as a markdown code span, fenced with one more backtick than the
+ * longest run inside it, so a template literal type (`` `${number}%` ``)
+ * keeps its own backticks. Text with none gets single backticks.
+ */
+export function codeSpan(text) {
+  const longest = Math.max(0, ...(text.match(/`+/g) ?? []).map(r => r.length));
+  const fence = '`'.repeat(longest + 1);
+  const pad = /^`|`$/.test(text) ? ' ' : '';
+  return `${fence}${pad}${text}${pad}${fence}`;
 }
 
 /**
@@ -1960,6 +1972,202 @@ export function unnameablePropsError(impl, ifaceName, fn) {
 }
 
 /**
+ * `decl` and the package declarations it is built on, nearest first, each
+ * with the filter an `Omit` or a `Pick` on the way puts on its members, and
+ * whether any of them reaches a component's props: the helper props, a
+ * polymorphic element's props, or React's attribute types. `others` holds
+ * the rest of what it is built on, the bases outside the packages, such as
+ * `Required<…>`, whose members this reader does not list.
+ *
+ * A base reached through a `Pick` gives only the keys it names, so what lies
+ * behind it outside the packages is neither: picking `dataKey` from a chart's
+ * props does not make a props type, and a key picked from the DOM's
+ * attributes is not listed.
+ */
+function packageBases(ts, checker, decl) {
+  const owners = [{ decl, filter: () => true, picked: false }];
+  const seen = new Set([decl]);
+  const others = [];
+  let props = false;
+  for (let i = 0; i < owners.length; i++) {
+    const { decl: owner, filter, picked } = owners[i];
+    const nodes = ts.isTypeAliasDeclaration(owner)
+      ? [owner.type]
+      : (owner.heritageClauses ?? []).flatMap(c => [...c.types]);
+    for (const node of nodes) {
+      const out = { expand: [], external: [], literals: [] };
+      classifyTypeNode(ts, checker, node, out, seen);
+      const name = (node.expression ?? node.typeName)?.getText?.();
+      const picks = picked || name === 'Pick';
+      for (const e of picks ? [] : out.external) {
+        if (e.kind !== 'dom' || /Attributes\b|ComponentProps/.test(e.text)) {
+          props = true;
+        } else {
+          others.push(node);
+        }
+      }
+      for (const next of out.expand) {
+        owners.push({
+          decl: next.decl,
+          filter: n => filter(n) && next.filter(n),
+          picked: picks,
+        });
+      }
+    }
+  }
+  return { owners, props, others: [...new Set(others)] };
+}
+
+/**
+ * The package-declared types a table names but shows by name alone, each
+ * with what a reader needs to use it: an interface's fields, read through
+ * its bases in the packages, and an alias's definition, each with its TSDoc.
+ * A cell that names `BarChartSeries[]`, or a `ChartColor` inside the object
+ * shape it inlines, otherwise leaves the reader with a name and no way to
+ * learn what it holds.
+ *
+ * The names are read off each type node through the checker, and then off
+ * each footnote's own fields and definition, so a field's type gets a
+ * footnote of its own. A name counts where the text shows it: a union member
+ * or an array of an object shape that `renderTypeText` spells out from
+ * `aliases` shows none, though the names inside the shape it spells out do,
+ * and the same alias inside a function or a type argument shows by name.
+ * Left out, each for a reason:
+ *
+ * - a long union `listed` in the table's own `types`, which has its
+ *   footnote there;
+ * - a component's props type (`IconProps`, `DataTableRowProps`), built on
+ *   the helper props or React's attributes, which its own table documents;
+ * - a generic alias, whose definition is written in terms of a parameter the
+ *   cell fills in (`PolymorphicRef<T>`). A generic interface stays: its
+ *   fields read the same whatever the parameter is.
+ *
+ * @returns {Array<{name, kind: 'alias', definition, summary} |
+ *   {name, kind: 'interface', summary, extends?: string[], fields:
+ *   Array<{name, type, required, default, description}>}>} sorted by name.
+ */
+export function typeNotes(ts, checker, nodes, opts) {
+  const { aliases, listed, linkBase, markdown } = opts;
+  const notes = new Map();
+  const queue = [];
+  const seen = new Set();
+  const localTo = sf =>
+    new Map([...aliases, ...localStringUnionAliases(ts, sf)]);
+  const byName = node => {
+    if (!node) return;
+    if (ts.isTypeReferenceNode(node)) {
+      const decl = resolveInterface(ts, checker, node);
+      if (decl) queue.push(decl);
+    }
+    ts.forEachChild(node, byName);
+  };
+  // A type as a cell renders it: a union member that `renderTypeText` spells
+  // out shows no name, though the members of an object shape it inlines
+  // show theirs.
+  const shown = node => {
+    if (!node) return;
+    const local = localTo(node.getSourceFile());
+    for (const member of ts.isUnionTypeNode(node) ? node.types : [node]) {
+      const ref = ts.isTypeReferenceNode(member)
+        ? member
+        : ts.isArrayTypeNode(member) &&
+            ts.isTypeReferenceNode(member.elementType)
+          ? member.elementType
+          : null;
+      const name =
+        ref && ts.isIdentifier(ref.typeName) ? ref.typeName.text : null;
+      const expansion = name ? local.get(name) : null;
+      if (expansion && (ref === member || expansion.startsWith('{'))) {
+        const decl = resolveInterface(ts, checker, ref);
+        if (decl && ts.isInterfaceDeclaration(decl)) {
+          for (const m of decl.members) byName(m.type);
+        }
+        continue;
+      }
+      byName(member);
+    }
+  };
+  nodes.forEach(shown);
+  while (queue.length) {
+    const decl = queue.shift();
+    if (seen.has(decl)) continue;
+    seen.add(decl);
+    const name = decl.name.text;
+    if (listed.has(name) || notes.has(name)) continue;
+    const { owners, props, others } = packageBases(ts, checker, decl);
+    if (props) continue;
+    const local = localTo(decl.getSourceFile());
+    if (ts.isTypeAliasDeclaration(decl)) {
+      if (decl.typeParameters?.length) continue;
+      notes.set(name, {
+        name,
+        kind: 'alias',
+        definition: renderTypeText(ts, decl, local, linkBase, null, {
+          markdown,
+        }),
+        summary: jsdocText(ts, decl),
+      });
+      shown(decl.type);
+      continue;
+    }
+    // A member the interface declares again wins over the one it inherits.
+    const fields = new Map();
+    for (const { decl: owner, filter } of owners) {
+      if (!ts.isInterfaceDeclaration(owner)) continue;
+      const rows = memberRows(
+        ts,
+        owner,
+        local,
+        new Map(),
+        linkBase,
+        false,
+        null,
+        {
+          markdown,
+        }
+      );
+      for (const row of rows) {
+        if (fields.has(row.name) || !filter(row.name)) continue;
+        fields.set(row.name, {
+          name: row.name,
+          type: row.type,
+          required: !row.node.questionToken,
+          default: row.default,
+          description: row.description,
+        });
+        shown(row.node.type);
+      }
+    }
+    if (!fields.size) continue;
+    // What else it is built on, so a list of its own fields does not read as
+    // all of them (`DataTableResolvedLabels` takes `Required<…>` of
+    // DataTableLabels'), with the package types named there footnoted too.
+    others.forEach(byName);
+    const text = node =>
+      node
+        .getText()
+        .replace(/\s+/g, ' ')
+        .replace(/([<([]) /g, '$1')
+        .replace(/ ([>)\]])/g, '$1')
+        .trim();
+    notes.set(name, {
+      name,
+      kind: 'interface',
+      summary: jsdocText(ts, decl),
+      fields: [...fields.values()],
+      ...(others.length
+        ? {
+            extends: others.map(n => (markdown ? codeSpan(text(n)) : text(n))),
+          }
+        : {}),
+    });
+  }
+  return [...notes.values()].sort((a, b) =>
+    a.name < b.name ? -1 : a.name > b.name ? 1 : 0
+  );
+}
+
+/**
  * Extract everything an API page needs for one component.
  *
  * @param {string} name    Exported component name (the page's frontmatter title).
@@ -2404,6 +2612,21 @@ export function extractComponent(
       .filter(n => defs.has(n) && !aliases.has(n))
       .sort()
       .map(n => ({ name: n, ...defs.get(n) }));
+    // Every other package type the table names by name alone, footnoted
+    // beside `types`. Kept apart from it, because the MCP index reads
+    // `types` as a union's members and has no shape yet for an interface's
+    // fields.
+    const typeDefs = typeNotes(
+      ts,
+      checker,
+      rows.map(r => r.node?.type).filter(Boolean),
+      {
+        aliases,
+        listed: new Set(types.map(t => t.name)),
+        linkBase,
+        markdown,
+      }
+    );
 
     // Drop a synthetic row an @extraProp replaced.
     const claimed = new Set(extraProps.map(e => e.name));
@@ -2429,6 +2652,7 @@ export function extractComponent(
       path,
       impl,
       types,
+      typeDefs,
       interfaceName: literal ? null : ifaceName,
       // The sub-component's own TSDoc summary, which becomes its line in the
       // `**Subcomponents:**` list. The hand-written pages described each sub

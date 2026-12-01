@@ -153,7 +153,12 @@ either one is fixed.
   A sub-component's own summary sentence becomes its line in the page's `**Subcomponents:**`
   list, so write it for a reader ("Top bar for navigation or branding"), not for the compiler.
   Type aliases get the same treatment: a union too long to inline in a cell is rendered as its
-  name plus a `**Types:**` footnote built from the alias's own TSDoc.
+  name plus a `**Types:**` footnote built from the alias's own TSDoc. Any other type of ours a
+  cell shows by name gets a footnote too: an interface lists its fields, each with its member's
+  TSDoc, and an alias gives its definition. So the members of an item, label or series
+  interface a prop takes (`TaginputItem`, `CarouselLabels`) need TSDoc as a props member does.
+  A component's props type and a generic alias get none; `typeNotes` in
+  `scripts/lib/props-extract.mjs` has the rules.
   An optional prop under a name React's `AllHTMLAttributes` declares keeps `undefined` as
   React's does, whether it redeclares React's to give it TSDoc, replaces one its base omits, or
   stands in for the element's in a polymorphic component: `className?: string | undefined`, or
