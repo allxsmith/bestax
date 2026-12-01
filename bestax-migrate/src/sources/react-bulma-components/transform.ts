@@ -18,16 +18,15 @@
 import type { API, FileInfo } from 'jscodeshift';
 import type { TransformOptions } from '../../types.js';
 import {
+  HELPER_CLASSES,
   MAPPING,
   RESPONSIVE_BREAKPOINTS,
   UNIVERSAL_PROPS,
-  helperClassHint,
   resolveMapping,
 } from './mapping.js';
 import {
   addTodo,
   attributesOf,
-  findAttr,
   forgetJsxParens,
   isDetached,
   jsxNameParts,
@@ -65,6 +64,7 @@ import {
   convertsAsElement,
   convertsAsValue,
   flatReExportTarget,
+  forEachDestructuring,
   keptForExport,
   makeAliasRegistry,
   makeDestructuringPlan,
@@ -198,10 +198,9 @@ export default function transform(
 
   // ---- 1b. Resolve `const { Input, Field: F } = Form` destructuring -----
   const destructurings = makeDestructuringPlan(ctx, root, resolveMapping);
-  root.find(j.VariableDeclarator).forEach(path => {
+  // An alias declared further down resolves too (`forEachDestructuring`).
+  forEachDestructuring(j, root, path => {
     const node = path.node;
-    if (node.id?.type !== 'ObjectPattern' || node.init?.type !== 'Identifier')
-      return;
     const base = node.init.name;
     // By binding: a parameter named like the import is the caller's object.
     const fromImport =
@@ -209,7 +208,7 @@ export default function transform(
     const basePath = fromImport
       ? [imports.get(base) as string]
       : aliasAt(base, path);
-    if (!basePath || basePath[0] === '*') return;
+    if (!basePath || basePath[0] === '*') return false;
 
     let allResolved = true;
     for (const prop of node.id.properties) {
@@ -246,6 +245,7 @@ export default function transform(
       : `could not resolve every name destructured from \`${base}\`; migrate the leftovers by hand`;
     if (kept) destructurings.keep(path, basePath[0], kept);
     else destructurings.prune(path, basePath);
+    return true;
   });
 
   /** Resolve a JSX name into a canonical RBC component path, or null. */
@@ -432,13 +432,8 @@ export default function transform(
     // universal helpers, so each becomes the Bulma class it stood for, as
     // bloomer's and rbx's do (`writeHelpersAsClasses`).
     if (HELPERLESS_TARGETS.has(target) || NO_CLASSNAME_TARGETS.has(target)) {
-      // RBC passed `hidden` to the DOM as HTML's own attribute, which these
-      // parts take as it is.
-      if (!NO_CLASSNAME_TARGETS.has(target) && findAttr(element, 'hidden')) {
-        handled.add('hidden');
-      }
       writeHelpersAsClasses(ctx, path, element, target, handled, {
-        classOf: helperClassHint,
+        classes: HELPER_CLASSES,
         isBreakpoints: name => Object.hasOwn(RESPONSIVE_BREAKPOINTS, name),
       });
     }

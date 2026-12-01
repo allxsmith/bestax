@@ -203,6 +203,20 @@ $slider-vertical-height: 200px !default;
   }
 }
 
+// A single slider's input paints its track and its thumb, so the rule above
+// dims them together. A range slider paints its track on `.slider-track`,
+// and its inputs show only their thumbs, so that rule dimmed the thumbs alone,
+// and the fill showed through them (#2355). The slider is dimmed as one piece
+// instead, so its track and thumbs dim together, and its inputs aren't dimmed
+// again. Its ticks and value bubbles sit inside it, so they dim with it.
+.#{iv.$class-prefix}slider.#{iv.$class-prefix}is-range.#{iv.$class-prefix}is-disabled {
+  opacity: cv.getVar("slider-disabled-opacity");
+
+  .#{iv.$class-prefix}slider-input {
+    opacity: 1;
+  }
+}
+
 // Output tooltip
 .#{iv.$class-prefix}slider-output {
   position: absolute;
@@ -273,24 +287,39 @@ $slider-vertical-height: 200px !default;
 
 // --- Ticks ---
 // The ticks overlay a single slider's input, and each tick centers itself on
-// the line the ticks sit on. The input is the first child in flow, so its
-// track's bottom edge sits on the line's baseline, which with Bulma's type is
-// the top padding, half the default thumb and the default track down. Those
-// are the Sass defaults, not the theme's variables, since a theme that
-// changes the thumb or the track moves no baseline. A type that moves the
-// baseline, or a Sass build with other defaults, leaves the ticks off the
-// track (#2295). The track grows or
-// shrinks upward from that edge, so the ticks go up half its height from
-// there: the size's, which the sizes set as `--slider-size-track-height`, or
-// the theme's track height. A range slider and a vertical one place theirs
-// below.
+// the line the ticks sit on. The input sat on its line's baseline, so the
+// type around the slider placed its track: another line height, font size or
+// font moved the track and not the ticks, and a Sass build with other
+// defaults moved the ticks and not the track (#2295). A horizontal single
+// slider's input is a block instead, its track's bottom edge set where
+// Bulma's type put that baseline, half the default thumb and the default
+// track below the top padding, and under it the room the rest of the default
+// thumb takes, so its box is as high as Bulma's line was, whatever the type.
+// Those are the Sass defaults, not the theme's variables, since a theme that
+// changed the thumb or the track moved no baseline. The track grows or
+// shrinks upward from that edge, so it's set off by the default track's
+// height less its own: the size's, which the sizes set as
+// `--slider-size-track-height`, or the theme's track height. A track too
+// thick for that room starts at the top instead, and the box grows under it,
+// as the line grew. The ticks go half its height down from where it starts.
+// `:where()` keeps the rule as light as `.slider .slider-input`, so an app's
+// own rule for the input can still outrank it. A range slider and a vertical
+// one place theirs below.
+$-track-offset: "max(0px, #{$slider-thumb-size} / 2 + #{$slider-track-height} - var(--slider-size-track-height, #{cv.getVar("slider-track-height")}))";
+
+.#{iv.$class-prefix}slider:where(:not(.#{iv.$class-prefix}is-range):not(.#{iv.$class-prefix}is-vertical))
+  .#{iv.$class-prefix}slider-input {
+  display: block;
+  margin-top: #{$-track-offset};
+  margin-bottom: calc(#{$slider-thumb-size} / 2 - #{$slider-track-height} / 2);
+}
+
 .#{iv.$class-prefix}slider-ticks {
   position: absolute;
   left: 0;
   right: 0;
   top: calc(
-    0.5rem + #{$slider-thumb-size} / 2 + #{$slider-track-height} -
-      var(--slider-size-track-height, #{cv.getVar("slider-track-height")}) / 2
+    0.5rem + #{$-track-offset} + var(--slider-size-track-height, #{cv.getVar("slider-track-height")}) / 2
   );
   height: 0;
   pointer-events: none;
@@ -397,9 +426,6 @@ $slider-vertical-height: 200px !default;
   .#{iv.$class-prefix}slider-ticks {
     top: 50%;
   }
-
-  // Ensure the wrapper has enough height for thumbs
-  min-height: cv.getVar("slider-thumb-size");
 }
 
 // --- Vertical orientation ---
@@ -528,9 +554,10 @@ $slider-vertical-height: 200px !default;
 // Sizes. Each tells the slider its track's height. A range slider's track
 // and a vertical slider's take it as their thickness, as a horizontal single
 // slider's input takes the height set here, and a single slider's ticks are
-// placed by it (see Ticks, above). The small size tells a range slider's
-// thumbs their size too, which their target is grown from (see Range thumbs'
-// target, below).
+// placed by it (see Ticks, above). Each tells it its thumbs' size too, which
+// its box holds (see The box around the thumbs, below), and which a small
+// range slider's thumbs grow their target from (see Range thumbs' target,
+// below).
 .#{iv.$class-prefix}slider.#{iv.$class-prefix}is-small {
   --slider-size-track-height: #{cv.getVar("slider-track-height-small")};
   --slider-size-thumb-size: #{cv.getVar("slider-thumb-size-small")};
@@ -552,6 +579,7 @@ $slider-vertical-height: 200px !default;
 
 .#{iv.$class-prefix}slider.#{iv.$class-prefix}is-medium {
   --slider-size-track-height: #{cv.getVar("slider-track-height-medium")};
+  --slider-size-thumb-size: #{cv.getVar("slider-thumb-size-medium")};
 
   .#{iv.$class-prefix}slider-input {
     height: cv.getVar("slider-track-height-medium");
@@ -570,6 +598,7 @@ $slider-vertical-height: 200px !default;
 
 .#{iv.$class-prefix}slider.#{iv.$class-prefix}is-large {
   --slider-size-track-height: #{cv.getVar("slider-track-height-large")};
+  --slider-size-thumb-size: #{cv.getVar("slider-thumb-size-large")};
 
   .#{iv.$class-prefix}slider-input {
     height: cv.getVar("slider-track-height-large");
@@ -659,6 +688,42 @@ $slider-vertical-height: 200px !default;
       height: calc(cv.getVar("slider-thumb-size-large") * 1.2);
     }
   }
+}
+
+// --- The box around the thumbs ---
+// A range slider positions its track and its inputs absolutely, so nothing
+// in flow gives it height. It was as tall as the default thumb at every
+// size, so a bigger thumb, or a circle one, reached past it, over whatever
+// sits next to it (#2345). A vertical slider's box was its track and its
+// side padding across, or its padding alone for a range one, so its thumbs
+// reached past it the same way. Each box is now at least as big across its
+// track as its thumbs are drawn at rest: its size's thumb, or the theme's
+// without a size, 1.2 times that for a circle, and in Firefox with the border
+// it draws outside that (see `--slider-thumb-outset`, below). A hovered or
+// pressed thumb still scales past it, and the clear band that grows a small
+// thumb's target to 24px (see Range thumbs' target, below) isn't counted,
+// since it draws nothing. A horizontal range slider keeps the default thumb's
+// height as its least, as before. A single horizontal slider's box, its
+// track's margins and its padding (see Ticks, above), holds every thumb at
+// the stock sizes.
+.#{iv.$class-prefix}slider {
+  --slider-thumb-extent: calc(
+    var(--slider-size-thumb-size, #{cv.getVar("slider-thumb-size")}) + var(--slider-thumb-outset, 0px)
+  );
+
+  &.#{iv.$class-prefix}is-circle {
+    --slider-thumb-extent: calc(
+      var(--slider-size-thumb-size, #{cv.getVar("slider-thumb-size")}) * 1.2 + var(--slider-thumb-outset, 0px)
+    );
+  }
+}
+
+.#{iv.$class-prefix}slider.#{iv.$class-prefix}is-range:not(.#{iv.$class-prefix}is-vertical) {
+  min-height: max(#{cv.getVar("slider-thumb-size")}, var(--slider-thumb-extent));
+}
+
+.#{iv.$class-prefix}slider.#{iv.$class-prefix}is-vertical {
+  min-width: var(--slider-thumb-extent);
 }
 
 // Firefox draws a thumb's 2px border outside its size, where Chromium and
@@ -873,9 +938,13 @@ $-input: ".#{iv.$class-prefix}slider-input.#{iv.$class-prefix}slider-input";
     }
   }
 
-  // A disabled slider is drawn in GrayText, so its usual opacity would only
-  // halve that, and in range mode only on the thumbs. It draws at full
-  // strength here, the track and thumbs alike.
+  // A disabled slider is drawn in GrayText, so its usual opacity, on the
+  // input, or on the whole of a range slider, would only halve that. It draws
+  // at full strength here, the track and thumbs alike.
+  .#{iv.$class-prefix}slider.#{iv.$class-prefix}is-range.#{iv.$class-prefix}is-disabled {
+    opacity: 1;
+  }
+
   .#{iv.$class-prefix}slider.#{iv.$class-prefix}is-disabled .#{iv.$class-prefix}slider-input {
     opacity: 1;
 

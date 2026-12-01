@@ -259,6 +259,149 @@ describe('Slider in the cascade', () => {
   });
 });
 
+// A disabled slider was dimmed on its input. A single slider's input paints
+// its track and its thumb, so they dimmed together, but a range slider's
+// track is `.slider-track`, so only its thumbs dimmed, and its fill showed
+// through them (#2355). jsdom works out no opacity, so this reads which
+// element the cascade dims, with no prefix and under one, and the forced
+// colors reset off the compiled sheet.
+describe.each([
+  ['no prefix', ''],
+  ['a class prefix', 'bestax-'],
+])('A disabled Slider’s dimming, with %s', (_label, prefix) => {
+  const p = (name: string) => `.${prefix}${name}`;
+  const compiled = sass.compileString(
+    `@use 'bulma/sass/utilities/initial-variables' with ($class-prefix: '${prefix}');
+     @use 'form/slider';`,
+    {
+      loadPaths: [SCSS, NODE_MODULES],
+      quietDeps: true,
+      logger: sass.Logger.silent,
+    }
+  ).css;
+  const DIM = 'var(--bulma-slider-disabled-opacity)';
+
+  let sheet: HTMLStyleElement;
+  beforeAll(() => {
+    sheet = document.createElement('style');
+    sheet.textContent = compiled;
+    document.head.appendChild(sheet);
+  });
+  afterAll(() => sheet.remove());
+
+  /** The opacity the cascade gives the slider, its track and its inputs. */
+  const opacities = (ui: ReactElement) => {
+    const { container } = render(
+      <ConfigProvider classPrefix={prefix}>{ui}</ConfigProvider>
+    );
+    const slider = container.querySelector(p('slider')) as HTMLElement;
+    const opacity = (el: Element | null) =>
+      el ? getComputedStyle(el).opacity || '1' : null;
+    return {
+      slider: opacity(slider),
+      track: opacity(slider.querySelector(p('slider-track'))),
+      inputs: Array.from(slider.querySelectorAll(p('slider-input')), opacity),
+    };
+  };
+
+  it.each([
+    ['a range slider', <Slider key="r" range disabled />],
+    [
+      'a vertical range slider',
+      <Slider key="v" range disabled orientation="vertical" />,
+    ],
+    [
+      'a large circle one',
+      <Slider key="l" range disabled size="large" isCircle />,
+    ],
+  ])('dims %s as one piece, its track and thumbs together', (_name, ui) => {
+    // The track sits inside the slider, so it dims with it, under thumbs
+    // that are dimmed with it rather than on their own.
+    expect(opacities(ui)).toEqual({
+      slider: DIM,
+      track: '1',
+      inputs: ['1', '1'],
+    });
+  });
+
+  it('dims a single slider’s input, which paints its track and its thumb', () => {
+    expect(opacities(<Slider disabled />)).toEqual({
+      slider: '1',
+      track: null,
+      inputs: [DIM],
+    });
+  });
+
+  // A range slider's ticks and value bubbles sit inside the slider, so they
+  // dim with it, on top of a tick's own opacity. A single slider dims its
+  // input alone, so its ticks and bubble keep their strength. Dimming a range
+  // slider's track and thumbs alone would need an element around them.
+  it.each([
+    ['a range slider', true, '1'],
+    ['a single slider', false, DIM],
+  ])('dims the ticks and bubbles of %s with it: %s', (_name, range, input) => {
+    const { container } = render(
+      <ConfigProvider classPrefix={prefix}>
+        <Slider
+          range={range}
+          disabled
+          marks={[{ value: 0, label: 'Low' }, { value: 50 }]}
+          tooltip="always"
+        />
+      </ConfigProvider>
+    );
+    const slider = container.querySelector(p('slider')) as HTMLElement;
+    const opacity = (el: Element) => getComputedStyle(el).opacity || '1';
+    expect(opacity(slider)).toBe(range ? DIM : '1');
+    for (const el of slider.querySelectorAll(p('slider-input'))) {
+      expect(opacity(el)).toBe(input);
+    }
+    const ticks = Array.from(slider.querySelectorAll(p('slider-tick')));
+    const bubbles = Array.from(slider.querySelectorAll(p('slider-output')));
+    expect(ticks).toHaveLength(2);
+    expect(bubbles).toHaveLength(range ? 2 : 1);
+    // Each keeps its own opacity, which the slider's multiplies.
+    for (const tick of ticks) {
+      expect(opacity(tick)).toBe('var(--bulma-slider-tick-opacity)');
+    }
+    for (const bubble of bubbles) expect(opacity(bubble)).toBe('1');
+  });
+
+  it.each([
+    ['a range slider', <Slider key="r" range />],
+    ['a single slider', <Slider key="1" />],
+  ])('leaves %s that isn’t disabled at full strength', (_name, ui) => {
+    const { slider, track, inputs } = opacities(ui);
+    expect(new Set([slider, ...inputs, track ?? '1'])).toEqual(new Set(['1']));
+  });
+
+  it('draws a disabled range slider at full strength in forced colors', () => {
+    // Its track and thumbs are GrayText there, which the opacity would halve.
+    // The reset ties with the rule that dims it, so it wins by coming later.
+    const range = `${p('slider')}${p('is-range')}${p('is-disabled')}`;
+    const found: [string, string][] = [];
+    const walk = (list: CSSRuleList, within: string) => {
+      for (const rule of Array.from(list)) {
+        if (rule instanceof CSSStyleRule) {
+          if (rule.selectorText === range) {
+            found.push([within, rule.style.getPropertyValue('opacity')]);
+          }
+        } else if ('cssRules' in rule) {
+          walk(
+            (rule as CSSGroupingRule).cssRules,
+            rule.cssText.split('{')[0].trim()
+          );
+        }
+      }
+    };
+    walk((sheet.sheet as CSSStyleSheet).cssRules, '');
+    expect(found).toEqual([
+      ['', DIM],
+      ['@media (forced-colors: active)', '1'],
+    ]);
+  });
+});
+
 // A range slider's ticks were placed for a single slider's track, so they hung
 // below the range track (#2101), and a single slider of another size had its
 // ticks placed for the default track, a pixel or two off its own. jsdom works
@@ -325,13 +468,15 @@ describe.each([
     expect(getComputedStyle(ticks).top).toBe('0px');
   });
 
-  it('places a single slider’s ticks half its track up from the default track’s bottom edge', () => {
-    // That edge is the line's baseline, which a theme's thumb or track
-    // doesn't move, so it's written from the Sass defaults rather than the
-    // theme's variables. The half track is the theme's.
+  it('places a single slider’s ticks half its track down from where its track starts', () => {
+    // The track's bottom edge goes where the line's baseline was, which a
+    // theme's thumb or track didn't move, so it's written from the Sass
+    // defaults rather than the theme's variables, as the input's top margin
+    // sets it. The track is the theme's, and one too thick for the room above
+    // that edge starts at the top.
     const { ticks } = ticksOf(<Slider ticks step={10} />);
     expect(getComputedStyle(ticks).top.replace(/\s+/g, ' ')).toBe(
-      'calc(0.5rem + 1.25rem / 2 + 0.5rem - var(--slider-size-track-height, var(--bulma-slider-track-height)) / 2)'
+      'calc(0.5rem + max(0px, 1.25rem / 2 + 0.5rem - var(--slider-size-track-height, var(--bulma-slider-track-height))) + var(--slider-size-track-height, var(--bulma-slider-track-height)) / 2)'
     );
   });
 
@@ -348,11 +493,11 @@ describe.each([
         '--slider-size-track-height'
       );
       expect(own).toBe(height);
-      // The ticks go up half that height from the bottom edge, falling back
-      // to the default track's, and the input the track is drawn on is that
-      // height.
+      // The ticks go half that height down from where the track starts,
+      // falling back to the default track's, and the input the track is
+      // drawn on is that height.
       expect(getComputedStyle(ticks).top.replace(/\s+/g, ' ')).toContain(
-        '- var(--slider-size-track-height, var(--bulma-slider-track-height)) / 2)'
+        '+ var(--slider-size-track-height, var(--bulma-slider-track-height)) / 2)'
       );
       const input = slider.querySelector(`.${prefix}slider-input`)!;
       expect(getComputedStyle(input).height).toBe(
@@ -360,6 +505,59 @@ describe.each([
       );
     }
   );
+
+  // The input sat on its line's baseline, so the type around the slider
+  // placed its track, and another line height, font size or font left the
+  // ticks off it (#2295). It's a block, set off the top by its margins.
+  it.each([
+    ['default', undefined],
+    ['small', 'small'],
+    ['large', 'large'],
+  ] as const)(
+    'sets a %s single slider’s track off its top by margins, where its ticks are',
+    (_name, size) => {
+      const { slider } = ticksOf(<Slider ticks step={10} size={size} />);
+      const style = getComputedStyle(
+        slider.querySelector(`.${prefix}slider-input`)!
+      );
+      expect(style.display).toBe('block');
+      // Its bottom edge goes half the default thumb and the default track
+      // down, the edge the ticks are placed from, or it starts at the top
+      // when it's thicker than that, and the box keeps room under it for the
+      // rest of the default thumb, half the thumb less half the track, so
+      // it's Bulma's 1.5rem line high.
+      expect(style.marginTop.replace(/\s+/g, ' ')).toBe(
+        'max(0px, 1.25rem / 2 + 0.5rem - var(--slider-size-track-height, var(--bulma-slider-track-height)))'
+      );
+      expect(style.marginBottom).toBe('6px');
+    }
+  );
+
+  it.each([
+    ['a range slider', <Slider key="r" range ticks step={10} />],
+    [
+      'a vertical slider',
+      <Slider key="v" orientation="vertical" ticks step={10} />,
+    ],
+    [
+      'a vertical range slider',
+      <Slider key="vr" range orientation="vertical" ticks step={10} />,
+    ],
+  ])('leaves the inputs of %s where they were', (_name, ui) => {
+    const { slider } = ticksOf(ui);
+    const range = slider.matches(`.${prefix}is-range`);
+    for (const input of Array.from(
+      slider.querySelectorAll(`.${prefix}slider-input`)
+    )) {
+      const style = getComputedStyle(input);
+      // A range slider's inputs are placed absolutely with no margin, and a
+      // vertical one's input is a flex item of the slider with no margin of
+      // its own, so neither takes the block or its margins.
+      expect([style.display, style.marginTop, style.marginBottom]).toEqual(
+        range ? ['inline-block', '0px', '0px'] : ['inline-block', '0', '0']
+      );
+    }
+  });
 });
 
 // Firefox draws a thumb's border outside its size, where Chromium and Safari
@@ -1164,15 +1362,13 @@ describe.each([
   const mozThumbOf = `${bandedMoz} ${p('slider-input')}${p('slider-input')}`;
   const inputs = `${p('slider')}${p('is-range')}:not(${p('is-vertical')}) ${p('slider-input')}${p('slider-input')}`;
 
-  it('has the small size tell the thumbs their size, as it tells the ticks its track', () => {
-    expect(
-      decls(`${p('slider')}${p('is-small')}`)['--slider-size-thumb-size']
-    ).toBe('var(--bulma-slider-thumb-size-small)');
-    // Medium and large thumbs get no band, so nothing reads theirs.
-    for (const size of ['medium', 'large']) {
+  it('has each size tell the thumbs their size, as it tells the ticks its track', () => {
+    // Only a small thumb is banded, but the slider's box holds every size's
+    // (#2345).
+    for (const size of ['small', 'medium', 'large']) {
       expect(
         decls(`${p('slider')}${p(`is-${size}`)}`)['--slider-size-thumb-size']
-      ).toBeUndefined();
+      ).toBe(`var(--bulma-slider-thumb-size-${size})`);
     }
   });
 
@@ -1390,6 +1586,116 @@ describe.each([
       )) {
         expect(input.matches(inputs)).toBe(grows);
       }
+    });
+  });
+});
+
+// A range slider positions its track and its inputs absolutely, so its box
+// was the default thumb's height at every size, and a bigger thumb, or a
+// circle one, reached past it (#2345). A vertical slider's box was its track
+// and its side padding across, or its padding alone for a range one, so its
+// thumbs reached past it too. jsdom works out no layout, so this reads what
+// the cascade sizes each box by, with no prefix and under one.
+describe.each([
+  ['no prefix', ''],
+  ['a class prefix', 'bestax-'],
+])('A Slider’s box around its thumbs, with %s', (_label, prefix) => {
+  const p = (name: string) => `.${prefix}${name}`;
+  let sheet: HTMLStyleElement;
+  beforeAll(() => {
+    sheet = document.createElement('style');
+    sheet.textContent = sass.compileString(
+      `@use 'bulma/sass/utilities/initial-variables' with ($class-prefix: '${prefix}');
+       @use 'form/slider';`,
+      {
+        loadPaths: [SCSS, NODE_MODULES],
+        quietDeps: true,
+        logger: sass.Logger.silent,
+      }
+    ).css;
+    document.head.appendChild(sheet);
+  });
+  afterAll(() => sheet.remove());
+
+  const styleOf = (ui: ReactElement) =>
+    getComputedStyle(
+      render(
+        <ConfigProvider classPrefix={prefix}>{ui}</ConfigProvider>
+      ).container.querySelector(p('slider')) as HTMLElement
+    );
+  const box = (ui: ReactElement) => {
+    const style = styleOf(ui);
+    return {
+      minHeight: style.minHeight.replace(/\s+/g, ' '),
+      minWidth: style.minWidth.replace(/\s+/g, ' '),
+    };
+  };
+
+  // The thumb as it's drawn: its size's, or the theme's without a size,
+  // and in Firefox with the border it draws outside that.
+  const drawn = 'var(--slider-size-thumb-size,var(--bulma-slider-thumb-size))';
+  const outset = 'var(--slider-thumb-outset,0px)';
+  const extent = (ui: ReactElement) =>
+    styleOf(ui).getPropertyValue('--slider-thumb-extent').replace(/\s+/g, '');
+
+  it.each([
+    ['default', undefined, ''],
+    ['small', 'small', 'var(--bulma-slider-thumb-size-small)'],
+    ['medium', 'medium', 'var(--bulma-slider-thumb-size-medium)'],
+    ['large', 'large', 'var(--bulma-slider-thumb-size-large)'],
+  ] as const)(
+    'measures a %s slider’s thumbs by its size',
+    (_n, size, thumb) => {
+      const ui = <Slider range size={size} />;
+      expect(styleOf(ui).getPropertyValue('--slider-size-thumb-size')).toBe(
+        thumb
+      );
+      expect(extent(ui)).toBe(`calc(${drawn}+${outset})`);
+    }
+  );
+
+  it('measures a circle thumb at the 1.2 times its size it’s drawn at', () => {
+    expect(extent(<Slider range isCircle size="large" />)).toBe(
+      `calc(${drawn}*1.2+${outset})`
+    );
+  });
+
+  it.each([
+    ['a range slider', <Slider key="r" range />],
+    ['a large one', <Slider key="l" range size="large" />],
+    ['a large circle one', <Slider key="c" range size="large" isCircle />],
+  ])(
+    'makes %s as tall as its thumbs, and no shorter than the default thumb',
+    (_name, ui) => {
+      expect(box(ui)).toEqual({
+        minHeight:
+          'max(var(--bulma-slider-thumb-size), var(--slider-thumb-extent))',
+        minWidth: 'auto',
+      });
+    }
+  );
+
+  it.each([
+    ['a vertical slider', <Slider key="v" orientation="vertical" />],
+    [
+      'a vertical range slider',
+      <Slider key="r" range orientation="vertical" />,
+    ],
+    [
+      'a large circle vertical one',
+      <Slider key="c" orientation="vertical" size="large" isCircle />,
+    ],
+  ])('makes %s as wide as its thumbs', (_name, ui) => {
+    expect(box(ui)).toEqual({
+      minHeight: 'auto',
+      minWidth: 'var(--slider-thumb-extent)',
+    });
+  });
+
+  it('leaves a single horizontal slider’s box to its track’s margins and its padding, which hold its thumbs', () => {
+    expect(box(<Slider size="large" isCircle />)).toEqual({
+      minHeight: 'auto',
+      minWidth: 'auto',
     });
   });
 });

@@ -25,10 +25,10 @@ import type { API, FileInfo } from 'jscodeshift';
 import type { TransformOptions } from '../../types.js';
 import {
   BADGE_PROPS,
+  HELPER_CLASSES,
   MAPPING,
   TOOLTIP_PROPS,
   UNIVERSAL_PROPS,
-  helperClassHint,
   resolveMapping,
 } from './mapping.js';
 import {
@@ -81,6 +81,7 @@ import {
   convertsAsElement,
   convertsAsValue,
   flatReExportTarget,
+  forEachDestructuring,
   keptForExport,
   makeAliasRegistry,
   makeDestructuringPlan,
@@ -264,10 +265,9 @@ export default function transform(
     source: 'rbx',
     aliasAt: (name, at) => aliasAt(name, at),
   });
-  root.find(j.VariableDeclarator).forEach(path => {
+  // An alias declared further down resolves too (`forEachDestructuring`).
+  forEachDestructuring(j, root, path => {
     const node = path.node;
-    if (node.id?.type !== 'ObjectPattern' || node.init?.type !== 'Identifier')
-      return;
     const base = node.init.name;
     // By binding: a parameter named like the import is the caller's object.
     const fromImport =
@@ -275,7 +275,7 @@ export default function transform(
     const basePath = fromImport
       ? [imports.get(base) as string]
       : aliasAt(base, path);
-    if (!basePath || basePath[0] === '*') return;
+    if (!basePath || basePath[0] === '*') return false;
 
     let allResolved = true;
     for (const prop of node.id.properties) {
@@ -312,6 +312,7 @@ export default function transform(
       : `could not resolve every name destructured from \`${base}\`; migrate the leftovers by hand`;
     if (kept) destructurings.keep(path, basePath[0], kept, basePath);
     else destructurings.prune(path, basePath);
+    return true;
   });
 
   /**
@@ -675,7 +676,7 @@ export default function transform(
     // bloomer's do (`writeHelpersAsClasses`).
     if (HELPERLESS_TARGETS.has(target) || NO_CLASSNAME_TARGETS.has(target)) {
       writeHelpersAsClasses(ctx, path, element, target, handled, {
-        classOf: helperClassHint,
+        classes: HELPER_CLASSES,
         isBreakpoints: name => name === 'responsive',
         since: classNameWaitsFor(target, bestaxFloor),
         // A tooltip or badge still becomes its wrapper.
