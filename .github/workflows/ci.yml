@@ -326,6 +326,7 @@ jobs:
             bestax-mcp/coverage
             eslint-plugin/coverage
             bestax-charts/coverage
+            bestax-ai/coverage
           retention-days: 7
 
   storybook:
@@ -408,11 +409,11 @@ jobs:
 
   react-compat:
     # bestax-bulma supports React 18 and 19 (see peerDependencies), and so
-    # does bestax-charts. Each leg re-resolves its major to the newest release
-    # the cooldown admits and runs both packages' tests on it, so a change
-    # that depends on a React-19-only API, breaks React 18, or meets a new
-    # minor that breaks either fails here, before Dependabot brings that minor
-    # into the lockfile.
+    # do bestax-charts and bestax-ai. Each leg re-resolves its major to the
+    # newest release the cooldown admits and runs each package's tests on it,
+    # so a change that depends on a React-19-only API, breaks React 18, or
+    # meets a new minor that breaks one of them fails here, before Dependabot
+    # brings that minor into the lockfile.
     name: React ${{ matrix.react }} compatibility
     runs-on: ubuntu-latest
     # Same reason as the checks job's cap.
@@ -493,6 +494,25 @@ jobs:
 
       - name: Test bestax-charts
         run: pnpm exec turbo run test --filter=@allxsmith/bestax-charts
+
+      # The same check for the AI kit, which renders through React and
+      # bestax-bulma alone. Through turbo for the same reason as the charts.
+      - name: Verify bestax-ai's React major
+        run: |
+          pnpm --filter @allxsmith/bestax-ai exec node -e "
+            const major = process.argv[1];
+            for (const name of ['react', 'react-dom']) {
+              const { version } = require(name + '/package.json');
+              console.log(name, version);
+              if (version.split('.')[0] !== major) {
+                console.log('::error::bestax-ai resolves ' + name + ' ' + version + ', not ' + major + '.x');
+                process.exitCode = 1;
+              }
+            }
+          " ${{ matrix.react }}
+
+      - name: Test bestax-ai
+        run: pnpm exec turbo run test --filter=@allxsmith/bestax-ai
 
   publish:
     name: Publish to npm
@@ -730,6 +750,18 @@ jobs:
       # constraint of preceding the MCP restamp below.
       - name: Semantic Release (bestax-charts)
         working-directory: bestax-charts
+        env:
+          GIT_COMMITTER_EMAIL: ${{ secrets.GIT_COMMITTER_EMAIL }}
+          GIT_COMMITTER_NAME: ${{ secrets.GIT_COMMITTER_NAME }}
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          git log -1 --show-signature
+          pnpm exec semantic-release
+
+      # Placed and constrained as the charts step above, for the same reason:
+      # bestax-ai's peer on @allxsmith/bestax-bulma is a written range too.
+      - name: Semantic Release (bestax-ai)
+        working-directory: bestax-ai
         env:
           GIT_COMMITTER_EMAIL: ${{ secrets.GIT_COMMITTER_EMAIL }}
           GIT_COMMITTER_NAME: ${{ secrets.GIT_COMMITTER_NAME }}
