@@ -264,12 +264,14 @@ export default function transform(
     const imported = imports.get(head);
     if (imported === undefined || imported === '*') return;
     const parent = path.parent?.node;
-    // An object's computed key stays as written, and the value-reference
-    // pass retains the import it reads, so bestax can't have the name.
+    // An object's computed key and an assignment's target stay as written,
+    // and the value-reference pass retains the import they name, so bestax
+    // can't have the name.
     if (
-      (parent?.type === 'ObjectProperty' || parent?.type === 'Property') &&
-      parent.computed &&
-      parent.key === path.node
+      ((parent?.type === 'ObjectProperty' || parent?.type === 'Property') &&
+        parent.computed &&
+        parent.key === path.node) ||
+      assignedAt(path)
     ) {
       bound.add(head);
       return;
@@ -533,9 +535,12 @@ export default function transform(
     // name in `export { Header } from './other'`, which binds nothing here.
     if (namesRatherThanReads(path) || namesNoLocal(path)) return;
     // An assignment writes the name rather than reading it, so it stays as
-    // written: an import can't be assigned, so it threw before and throws
-    // the same way.
+    // written, and the import stays for it: `Box = x` throws as it did, and
+    // `Box ||= x`, which reads first, still finds the import and writes
+    // nothing.
     if (assignedAt(path)) {
+      if (imported === '*') namespaceStillReferenced = true;
+      else ctx.retained.add(imported);
       addTodo(
         ctx,
         path,

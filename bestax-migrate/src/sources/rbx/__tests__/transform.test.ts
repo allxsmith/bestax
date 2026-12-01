@@ -711,10 +711,10 @@ describe('rbx value references to Pagination.Ellipsis and the release it needs (
       ]);
     });
 
-    it('claims nothing stays for a reader the passes resolve to another name', () => {
-      // `var` declares the name twice in one scope, and the element pass
-      // reads the later one, so the reader converts as `Link`; no TODO may
-      // say it stays rbx's.
+    it('claims nothing stays for a name declared twice, which is no alias', () => {
+      // `var` declares the name twice in one scope, each time with a value,
+      // so it reads as no one library path (#2392): both declarations stay,
+      // the reader stays as written, and no TODO says it stays rbx's.
       const { output, todos } = migrateIn(
         [
           "import { Pagination } from 'rbx';",
@@ -726,7 +726,9 @@ describe('rbx value references to Pagination.Ellipsis and the release it needs (
         ].join('\n'),
         older
       );
-      expect(output).toContain('<Pagination.Link className="x" />');
+      expect(output).toContain('  var { Ellipsis } = Pagination;');
+      expect(output).toContain('  var { Link: Ellipsis } = Pagination;');
+      expect(output).toContain('  return <Ellipsis className="x" />;');
       expect(todos.filter(t => t.message.includes("stays rbx's"))).toEqual([]);
     });
 

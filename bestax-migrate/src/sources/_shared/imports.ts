@@ -366,11 +366,45 @@ export function assignedAt(path: ASTPath<any>): boolean {
 }
 
 /**
+ * The path of the declaration whose own name the identifier at `path` is: a
+ * binding in a `var`, `let` or `const` pattern, or a function or class
+ * declaration's name.
+ */
+function declarationNamed(path: ASTPath<any>): any {
+  const top = patternTop(path);
+  const parent = top.parent?.node;
+  return (parent?.type === 'VariableDeclarator' ||
+    parent?.type === 'FunctionDeclaration' ||
+    parent?.type === 'ClassDeclaration') &&
+    parent.id === top.node
+    ? top.parent
+    : undefined;
+}
+
+/**
+ * Whether the identifier at `path` names what a declaration other than
+ * `declarator` gives a value: `var Footer = x`, `for (var Footer of xs)`,
+ * `function Footer() {}`.
+ */
+function redeclaredAt(path: ASTPath<any>, declarator: unknown): boolean {
+  const declaration = declarationNamed(path);
+  if (!declaration || declaration.node === declarator) return false;
+  if (declaration.node.type !== 'VariableDeclarator') return true;
+  const statement = declaration.parent;
+  const loop = statement?.parent?.node;
+  return (
+    Boolean(declaration.node.init) ||
+    ((loop?.type === 'ForInStatement' || loop?.type === 'ForOfStatement') &&
+      loop.left === statement.node)
+  );
+}
+
+/**
  * Whether anything in the file assigns the binding the declaration at `path`
- * gives `name` (`assignedAt`). A name that can come to hold something else
- * reads as no one library path, so it is no alias:
- * `let { Footer } = Card; Footer = x;` became `Card.Footer = x`, writing over
- * bestax's own `Card.Footer`.
+ * gives `name` (`assignedAt`), or declares it again with a value. A name
+ * that can come to hold something else reads as no one library path, so it
+ * is no alias: `let { Footer } = Card; Footer = x;` became
+ * `Card.Footer = x`, writing over bestax's own `Card.Footer`.
  */
 export function assignedAnywhere(
   j: JSCodeshift,
@@ -381,18 +415,24 @@ export function assignedAnywhere(
   const owner = bindingOwner(path, name);
   return root
     .find(j.Identifier, { name })
-    .some(ref => assignedAt(ref) && bindingOwner(ref, name) === owner);
+    .some(
+      ref =>
+        (assignedAt(ref) || redeclaredAt(ref, path.node)) &&
+        bindingOwner(ref, name) === owner
+    );
 }
 
 /**
  * Whether the identifier at `path` is a name that reads no binding: a label
  * and the label of a `break` or `continue`, a private name, a part of
- * `new.target` or `import.meta`, the name a TypeScript declaration or a class
- * expression gives itself, a parameter of a type's signature, and a property
- * name in a destructuring pattern. The value-reference passes leave each as
- * written, and the destructuring plan counts none as a use.
+ * `new.target` or `import.meta`, the name a declaration, a TypeScript
+ * declaration or a class expression gives itself (`var Footer;` beside
+ * `var { Footer } = Card`), a parameter of a type's signature, and a
+ * property name in a destructuring pattern. The value-reference passes
+ * leave each as written, and the destructuring plan counts none as a use.
  */
 function readsNoBinding(path: ASTPath<any>): boolean {
+  if (declarationNamed(path)) return true;
   const node = path.node;
   const parent = path.parent?.node;
   switch (parent?.type) {

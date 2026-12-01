@@ -134,7 +134,9 @@ describe('a name an assignment writes (#2392)', () => {
     }
   });
 
-  it('leaves an assignment to an import as written, with a TODO', () => {
+  it('leaves an assignment to an import as written, keeping the import, with a TODO', () => {
+    // `||=` reads the import first and, finding it, writes nothing, so the
+    // import has to stay for it, and bestax's takes another name.
     for (const [transform, library, name, local] of SOURCES) {
       const { output, todos } = migrate(transform, [
         `import { ${name} } from '${library}';`,
@@ -143,15 +145,66 @@ describe('a name an assignment writes (#2392)', () => {
         'export function reset(x: any, o: any) {',
         `  ${name} = x;`,
         `  ({ ${name} } = o);`,
+        `  ${name} ||= x;`,
         '}',
       ]);
       expect(output).toContain(`\n  ${name} = x;\n`);
       expect(output).toContain(`\n  ({ ${name} } = o);\n`);
+      expect(output).toContain(`\n  ${name} ||= x;\n`);
       expect(output).toContain(`<${local} />`);
-      expect(todos.map(t => t.message)).toEqual([
-        `\`${name}\` is assigned here; migrate this use by hand`,
-        `\`${name}\` is assigned here; migrate this use by hand`,
+      expect(output).toContain(`import { ${name} } from '${library}';`);
+      expect(todos.map(t => t.message)).toEqual(
+        Array(3).fill(`\`${name}\` is assigned here; migrate this use by hand`)
+      );
+    }
+    // A flat target of the same name gets another local beside the import.
+    const { output } = migrate(rbxTransform, [
+      "import { Button } from 'rbx';",
+      'export const A = () => <Button />;',
+      'export function reset(x: any) { Button ||= x; }',
+    ]);
+    expect(output).toContain(
+      'import { Button as BulmaButton } from "@allxsmith/bestax-bulma";'
+    );
+    expect(output).toContain('<BulmaButton />');
+  });
+
+  it('keeps a destructured alias the file declares again with a value', () => {
+    for (const [transform, library] of [
+      [rbxTransform, 'rbx'],
+      [rbcTransform, 'react-bulma-components'],
+    ] as const) {
+      for (const again of [
+        'var Footer = x;',
+        'for (var Footer of [x]);',
+        'function Footer() { return null; }',
+      ]) {
+        const { output, todos } = migrate(transform, [
+          `import { Card } from '${library}';`,
+          'export function F(x: any) {',
+          '  var { Footer } = Card;',
+          `  ${again}`,
+          '  return <Footer />;',
+          '}',
+        ]);
+        expect(output).toContain('var { Footer } = Card;');
+        expect(output).toContain(`\n  ${again}\n`);
+        expect(output).toContain('return <Footer />;');
+        expect(todos.map(t => t.message)).toEqual([
+          'could not resolve every name destructured from `Card`; migrate the leftovers by hand',
+        ]);
+      }
+      // Declared again with no value, it stays an alias, and the second
+      // declaration's name is left as written.
+      const { output } = migrate(transform, [
+        `import { Card } from '${library}';`,
+        'var { Footer } = Card;',
+        'var Footer;',
+        'export const A = () => <Footer />;',
       ]);
+      expect(output).toContain('var Footer;');
+      expect(output).toContain('<Card.Footer />');
+      expect(output).not.toContain('= Card');
     }
   });
 });
