@@ -299,11 +299,10 @@ names, its comments, its test names and cases, or its CSS selectors and values. 
 code recalled from memory as much as for code just read, so don't recreate another library's
 implementation either way. General knowledge of how a pattern works is fine to use.
 
-**Build from notes on behavior, not from the source.** Turn the research into a checklist of what
-the component does (its keyboard map, states, ARIA and edge cases), close the source, and build
-from the checklist: the tests first, then the implementation, with the nearest existing bestax
-component as the model for structure and style. Web platform references are always fine to keep
-open: MDN, the WHATWG and W3C specs, and the ARIA Authoring Practices.
+**A behavior checklist gets the first build right.** Before building, turn the research into a
+list of what the component does (its keyboard map, states, ARIA and edge cases) and test against
+it, with the nearest existing bestax component as the model for structure and style. Web platform
+references are always fine: MDN, the WHATWG and W3C specs, and the ARIA Authoring Practices.
 
 **Check the license before opening a project's source,** so the note can say which kind of source
 it is: `gh api repos/<owner>/<repo>/license -q .license.spdx_id` and `npm view <package> license`.
@@ -315,7 +314,9 @@ field of the package or directory you mean to read. What the license is decides 
 - **Anything else:** the site, the docs and how the library behaves when you use it, and not its
   source. That covers copyleft licenses (GPL, AGPL, LGPL, MPL), commercial and proprietary ones,
   and a project with no license, or one the lookup reports as `null` or `NOASSERTION`. A license
-  can restrict what its source is used for, and source never read can't have been copied.
+  can restrict what its source is used for, and source never read can't have been copied. Paid
+  code is where this matters most: a Pro or enterprise package, a paid theme or template, a
+  source-available product. Don't open its source, and don't rebuild it from memory.
 
 Among projects you may read, reach for references in this order:
 
