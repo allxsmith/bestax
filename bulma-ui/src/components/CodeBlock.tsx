@@ -580,7 +580,11 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(
       language: string;
     }>();
     const loaded = tried?.tokenize === tokenize && tried?.language === language;
-    const highlighterRef = useLatestRef(highlighter);
+    // The object `load` is called on, the latest one, so an object written
+    // inline doesn't run the effect again each render.
+    const loaderRef = useLatestRef(
+      typeof highlighter === 'function' ? undefined : highlighter
+    );
 
     // What the block tokenized last, for the highlighter and language it
     // was tokenized with, so a stream tokenizes only the lines it adds.
@@ -616,13 +620,8 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(
       let live = true;
       const attempt = { tokenize: tokenize!, language: language! };
       Promise.resolve()
-        .then(() => {
-          // A method call, so a class instance keeps its `this`.
-          const current = highlighterRef.current;
-          return typeof current === 'function'
-            ? undefined
-            : current?.load?.(attempt.language);
-        })
+        // A method call, so a class instance keeps its `this`.
+        .then(() => loaderRef.current?.load?.(attempt.language))
         .then(undefined, error => {
           warnOnce(
             `CodeBlock:load-failed:${attempt.language}`,
@@ -636,7 +635,7 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(
       return () => {
         live = false;
       };
-    }, [needsLoad, tokenize, language, highlighterRef]);
+    }, [needsLoad, tokenize, language, loaderRef]);
 
     const added = new Set(addedLines);
     const removed = new Set(removedLines);
