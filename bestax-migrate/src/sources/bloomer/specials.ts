@@ -31,6 +31,7 @@ import {
   type TransformContext,
 } from '../_shared/jsx-utils.js';
 import { applyPropAction } from '../_shared/props.js';
+import { bindingScopeOf } from '../_shared/imports.js';
 import { aTag } from '../_shared/articles.js';
 import { AS_UNIONS } from '../_shared/polymorphic.js';
 import {
@@ -160,7 +161,7 @@ function isFalsyHref(path: ASTPath<any>, attr: any): boolean {
     if (expr.type === 'NullLiteral') return true;
     if (expr.type === 'Literal' && expr.value === null) return true;
     if (expr.type === 'Identifier' && expr.name === 'undefined') {
-      return !path.scope?.lookup('undefined');
+      return !bindingScopeOf(path, 'undefined');
     }
   }
   const literal = literalValueOf(attr);
