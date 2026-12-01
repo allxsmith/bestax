@@ -3,6 +3,9 @@ import {
   Area,
   AreaChart as RechartsAreaChart,
   Dot,
+  usePlotArea,
+  useXAxisScale,
+  useYAxisScale,
   type AreaProps,
   type TooltipContentProps,
 } from 'recharts';
@@ -117,25 +120,48 @@ export interface AreaChartProps extends CartesianChartProps {
     Partial<React.ComponentProps<typeof RechartsAreaChart>> | undefined;
 }
 
-/**
- * Where a split chart's colors meet: zero's place down the span of `values`,
- * from 0 at the top (the largest) to 1 at the bottom (the smallest).
- */
-const zeroOffset = (values: number[]) => {
-  const max = Math.max(...values);
-  const min = Math.min(...values);
-  if (max <= 0) return 0;
-  if (min >= 0) return 1;
-  return max / (max - min);
-};
+interface SplitGradientProps {
+  /** The gradient's id, which the split series' fill and stroke name. */
+  id: string;
+  /** Whether the chart runs vertically, its values across. */
+  vertical: boolean;
+  /** The color above zero. */
+  above: string;
+  /** The color below zero. */
+  below: string;
+}
 
-/** The numbers `name` holds in `data`, gaps and text left out. */
-const numbersOf = (data: readonly ChartRow[], name: string) =>
-  data.flatMap(row =>
-    typeof row[name] === 'number' && Number.isFinite(row[name])
-      ? [row[name] as number]
-      : []
+/**
+ * A split chart's two colors, meeting at zero. Drawn inside the Recharts
+ * chart so it can read the value axis' scale: the gradient lies over the plot
+ * area in its own pixels, and its stop sits where the axis puts zero. A
+ * gradient sized to the area's own box would put the stop off zero whenever
+ * the box and the data's range differ, as they do for a curve that overshoots
+ * its points, and would paint nothing on a flat line.
+ */
+function SplitGradient({ id, vertical, above, below }: SplitGradientProps) {
+  const plot = usePlotArea();
+  const xScale = useXAxisScale();
+  const yScale = useYAxisScale();
+  const zero = (vertical ? xScale : yScale)?.(0);
+  if (!plot || zero === undefined) return null;
+  // Larger values lie up the chart, or to the right of a vertical one, so the
+  // gradient runs from that end, and its stop is zero's distance from it.
+  const span = vertical
+    ? { x1: plot.x + plot.width, y1: 0, x2: plot.x, y2: 0 }
+    : { x1: 0, y1: plot.y, x2: 0, y2: plot.y + plot.height };
+  const length = vertical ? plot.width : plot.height;
+  const fromStart = vertical ? plot.x + plot.width - zero : zero - plot.y;
+  const offset = Math.min(1, Math.max(0, fromStart / length));
+  return (
+    <defs>
+      <linearGradient id={id} gradientUnits="userSpaceOnUse" {...span}>
+        <stop offset={offset} stopColor={above} />
+        <stop offset={offset} stopColor={below} />
+      </linearGradient>
+    </defs>
   );
+}
 
 /**
  * A point's dot in `above` or `below`, by the sign of its row's value, for a
@@ -254,9 +280,12 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
     const above = resolveColor(splitColors[0]);
     const below = resolveColor(splitColors[1]);
     const splitFill = `url(#${defsId}-split)`;
-    // A split series draws in its two colors, so its legend swatch takes the
-    // same gradient.
+    // The legend's swatch is an svg of its own, outside the plot the split
+    // gradient lies over, so it takes a half-and-half one of its own.
+    const splitSwatch = `url(#${defsId}-swatch)`;
+    // A split series draws its fill and edge in the two colors.
     const colors = split ? drawn.map(() => splitFill) : seriesColors(series);
+    const legendColors = split ? drawn.map(() => splitSwatch) : colors;
     const gradient = hasGradient && !split;
     const stackId = (item: AreaChartSeries) =>
       type === 'stacked' || type === 'percent'
@@ -267,9 +296,6 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
     const direction = vertical
       ? { x1: 1, y1: 0, x2: 0, y2: 0 }
       : { x1: 0, y1: 0, x2: 0, y2: 1 };
-    const splitOffset = drawn[0]
-      ? zeroOffset(numbersOf(data, drawn[0].name))
-      : 1;
 
     const tooltipContent = split
       ? (props: TooltipContentProps) => {
@@ -294,7 +320,7 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
         legend={
           hasLegend
             ? {
-                items: legendItems(drawn, colors),
+                items: legendItems(drawn, legendColors),
                 hidden,
                 onToggle: toggle,
                 position: legendPosition,
@@ -315,9 +341,9 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
             {split || gradient ? (
               <defs>
                 {split ? (
-                  <linearGradient id={`${defsId}-split`} {...direction}>
-                    <stop offset={splitOffset} stopColor={above} />
-                    <stop offset={splitOffset} stopColor={below} />
+                  <linearGradient id={`${defsId}-swatch`} {...direction}>
+                    <stop offset={0.5} stopColor={above} />
+                    <stop offset={0.5} stopColor={below} />
                   </linearGradient>
                 ) : null}
                 {gradient
@@ -341,6 +367,14 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
                     ))
                   : null}
               </defs>
+            ) : null}
+            {split ? (
+              <SplitGradient
+                id={`${defsId}-split`}
+                vertical={vertical}
+                above={above}
+                below={below}
+              />
             ) : null}
             {cartesianParts({
               dataKey,

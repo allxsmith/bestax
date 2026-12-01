@@ -69,6 +69,25 @@ const stops = (gradient: Element | null) =>
     opacity: stop.getAttribute('stop-opacity'),
   }));
 
+/** The plot area, from the clip Recharts draws its marks in. */
+const plotArea = (container: HTMLElement) => {
+  const rect = container.querySelector('clipPath rect')!;
+  const [x, y, width, height] = ['x', 'y', 'width', 'height'].map(name =>
+    Number(rect.getAttribute(name))
+  );
+  return { x, y, width, height };
+};
+
+/** Where an axis' tick for `value` sits, from its label. */
+const tickAt = (container: HTMLElement, axis: 'x' | 'y', value: string) => {
+  const label = Array.from(
+    container.querySelectorAll(
+      `.recharts-${axis}Axis-tick-labels .recharts-cartesian-axis-tick-value`
+    )
+  ).find(tick => tick.textContent === value)!;
+  return Number(label.getAttribute(axis));
+};
+
 const valueTicks = (container: HTMLElement) =>
   Array.from(
     container.querySelectorAll(
@@ -434,14 +453,21 @@ describe('AreaChart', () => {
         expect(edges(container)[0].getAttribute('stroke')).toBe(
           area.getAttribute('fill')
         );
-        const gradient = paintServer(container, area.getAttribute('fill'));
-        expect(gradient).toHaveAttribute('y2', '1');
-        // Zero sits 120 of the 160 between the largest and smallest values
-        // down from the top. Gaps and text are left out.
-        expect(stops(gradient)).toEqual([
-          { offset: '0.75', color: 'var(--bulma-success)', opacity: null },
-          { offset: '0.75', color: 'var(--bulma-danger)', opacity: null },
-        ]);
+        const gradient = paintServer(container, area.getAttribute('fill'))!;
+        // The gradient lies down the plot area, in its pixels, and the
+        // colors meet where the y axis puts zero.
+        const plot = plotArea(container);
+        expect(gradient).toHaveAttribute('gradientUnits', 'userSpaceOnUse');
+        expect(Number(gradient.getAttribute('y1'))).toBe(plot.y);
+        expect(Number(gradient.getAttribute('y2'))).toBe(plot.y + plot.height);
+        const [first, second] = stops(gradient);
+        expect(first.color).toBe('var(--bulma-success)');
+        expect(second.color).toBe('var(--bulma-danger)');
+        expect(second.offset).toBe(first.offset);
+        expect(plot.y + Number(first.offset) * plot.height).toBeCloseTo(
+          tickAt(container, 'y', '0'),
+          3
+        );
         // The table lists the series drawn.
         expect(screen.getAllByRole('columnheader')).toHaveLength(2);
       });
@@ -489,14 +515,42 @@ describe('AreaChart', () => {
         expect(offsets()).toEqual(['0', '0']);
       });
 
+      it('meets at zero even where the curve runs past its points', () => {
+        // A natural curve overshoots the data's extremes, so its own box
+        // is taller than the values' range; the colors still meet at zero.
+        const { container } = renderSplit({
+          curveType: 'natural',
+          data: [
+            { month: 'Jan', balance: -40 },
+            { month: 'Feb', balance: 100 },
+            { month: 'Mar', balance: -10 },
+            { month: 'Apr', balance: 80 },
+          ],
+        });
+        const gradient = paintServer(
+          container,
+          fills(container)[0].getAttribute('fill')
+        );
+        const plot = plotArea(container);
+        expect(
+          plot.y + Number(stops(gradient)[0].offset) * plot.height
+        ).toBeCloseTo(tickAt(container, 'y', '0'), 3);
+      });
+
       it('splits across the chart when vertical', () => {
         const { container } = renderSplit({ orientation: 'vertical' });
         const gradient = paintServer(
           container,
           fills(container)[0].getAttribute('fill')
-        );
-        expect(gradient).toHaveAttribute('x1', '1');
-        expect(gradient).toHaveAttribute('x2', '0');
+        )!;
+        // Larger values lie to the right, so the gradient runs leftward
+        // across the plot, meeting where the x axis puts zero.
+        const plot = plotArea(container);
+        expect(Number(gradient.getAttribute('x1'))).toBe(plot.x + plot.width);
+        expect(Number(gradient.getAttribute('x2'))).toBe(plot.x);
+        expect(
+          plot.x + plot.width - Number(stops(gradient)[0].offset) * plot.width
+        ).toBeCloseTo(tickAt(container, 'x', '0'), 3);
       });
 
       it('shows both colors in its legend swatch', () => {
@@ -504,9 +558,12 @@ describe('AreaChart', () => {
         const swatch = screen
           .getByRole('button', { name: 'Balance' })
           .querySelector('rect')!;
-        expect(swatch.getAttribute('fill')).toBe(
-          fills(container)[0].getAttribute('fill')
-        );
+        // An svg of its own, so a half-and-half gradient of its own.
+        const gradient = paintServer(container, swatch.getAttribute('fill'));
+        expect(stops(gradient)).toEqual([
+          { offset: '0.5', color: 'var(--bulma-success)', opacity: null },
+          { offset: '0.5', color: 'var(--bulma-danger)', opacity: null },
+        ]);
       });
 
       it('colors the tooltip, the dots and the focused dot by the sign', async () => {
