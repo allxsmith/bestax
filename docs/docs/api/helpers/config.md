@@ -206,9 +206,10 @@ import { prismHighlighter } from './prismHighlighter';
 ```
 
 Define the highlighter once, at module scope or in a `useMemo`, so it's the same on every render:
-a block remembers the lines it tokenized, and the languages it loaded, only while the `tokenize`
-function is the same, so one written inline tokenizes the whole code, and tries `load` again, every
-render.
+a block remembers the lines it tokenized, and the languages it loaded, only while it's the same
+highlighter, so a `tokenize` written inline tokenizes the whole code, and tries `load` again, every
+render. A plain object is the same while its `tokenize` is, and a class instance is its own: another
+instance of the class starts over.
 
 ### Using Configuration in Custom Components
 

@@ -209,9 +209,11 @@ with a line over 5,000 characters, such as minified code, renders plain without 
 
 Pass the function as `highlighter`, or an object with it as `tokenize` and an optional `load`. Pass
 one that stays the same from render to render, defined at module scope or in a `useMemo`: CodeBlock
-remembers the lines it tokenized, and the languages it loaded, only while its `tokenize` is the
-same, so a `tokenize` written inline tokenizes the whole code, and tries `load` again, every render.
-In a live example, holding it in state does that.
+remembers the lines it tokenized, and the languages it loaded, only while it's the same
+highlighter, so a `tokenize` written inline tokenizes the whole code, and tries `load` again, every
+render. A plain object is the same while its `tokenize` is, so an object written inline around a
+`tokenize` defined once is fine, and a class instance is its own: another instance of the class
+starts over. In a live example, holding the tokenizer in state keeps it the same.
 
 ```tsx live
 import type { CodeBlockTokenize } from '@allxsmith/bestax-bulma';
@@ -432,7 +434,7 @@ export const shikiHighlighter: CodeBlockHighlighter = {
 
 A highlighter's `load(language)` gets a language ready, such as by importing its grammar. CodeBlock
 calls it after it renders, when `tokenize` returns `null` for the block's language, and tokenizes
-again once it settles, once for each language and `tokenize` function. Meanwhile the code renders plain, and it stays plain if `load` rejects or the
+again once it settles, once for each language and highlighter. Meanwhile the code renders plain, and it stays plain if `load` rejects or the
 language is still unknown. With `load` given, the server render and the render that hydrates it are
 plain too, so the page hydrates whichever languages the server had loaded.
 
