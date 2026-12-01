@@ -255,7 +255,7 @@
           "name": "marks",
           "type": "{ value: number; label?: React.ReactNode }[]",
           "default": null,
-          "description": "Custom labeled marks along the track. Each mark has `{ value: number; label?: ReactNode }`. A mark's label sits inside its tick, so outside forced colors `--bulma-slider-tick-opacity` dims the label along with the tick's line, whatever `--bulma-slider-tick-label-color` is.",
+          "description": "Custom labeled marks along the track. Each mark has `{ value: number; label?: ReactNode }`. A mark's label sits inside its tick, so outside forced colors `--bulma-slider-tick-opacity` dims the label along with the tick's line, whatever `--bulma-slider-tick-label-color` is. On a horizontal Slider the labels at `min` and `max` align inward from the track's ends, so they stay inside the Slider. On a vertical one the labels sit to the right of the track, and the Slider keeps margins for them: half a line above and below, and `--bulma-slider-vertical-label-room` (2rem) to the right. A longer label reaches past that room.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -537,6 +537,12 @@
       "css": "--bulma-slider-vertical-height",
       "sass": "$slider-vertical-height",
       "default": "200px",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-slider-vertical-label-room",
+      "sass": "$slider-vertical-label-room",
+      "default": "2rem",
       "scope": "root"
     }
   ]
