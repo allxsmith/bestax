@@ -223,3 +223,171 @@ function example() {
   );
 }
 ```
+
+### LineChart
+
+Values as lines across the categories, one per series, to show how they change. Lines take a
+curve, dashes and dots per series. [View full documentation.](../../api/charts/linechart.md)
+
+```tsx live
+function example() {
+  const visitors = [
+    { week: 'W1', desktop: 820, mobile: 610 },
+    { week: 'W2', desktop: 940, mobile: 780 },
+    { week: 'W3', desktop: 880, mobile: 920 },
+    { week: 'W4', desktop: 1010, mobile: 1130 },
+  ];
+
+  return (
+    <LineChart
+      label="Weekly visitors"
+      data={visitors}
+      dataKey="week"
+      series={[
+        { name: 'desktop', label: 'Desktop', color: 'primary' },
+        {
+          name: 'mobile',
+          label: 'Mobile',
+          color: 'link',
+          strokeDasharray: '5 5',
+        },
+      ]}
+      hasLegend
+      height={240}
+    />
+  );
+}
+```
+
+### AreaChart
+
+Values as filled areas, one over another, stacked, as shares of a whole, or one series split in
+two colors at zero. [View full documentation.](../../api/charts/areachart.md)
+
+```tsx live
+function example() {
+  const balance = [
+    { month: 'Jan', net: 420 },
+    { month: 'Feb', net: 180 },
+    { month: 'Mar', net: -260 },
+    { month: 'Apr', net: -90 },
+    { month: 'May', net: 310 },
+  ];
+
+  return (
+    <AreaChart
+      label="Net cash by month"
+      type="split"
+      data={balance}
+      dataKey="month"
+      series={[{ name: 'net', label: 'Net' }]}
+      height={240}
+    />
+  );
+}
+```
+
+### ComposedChart
+
+Several series against the same categories, each drawn as bars, a line or an area, such as sales
+as bars with their trend as a line. [View full documentation.](../../api/charts/composedchart.md)
+
+```tsx live
+function example() {
+  const sales = [
+    { month: 'Jan', sales: 1200, target: 1000 },
+    { month: 'Feb', sales: 1900, target: 1300 },
+    { month: 'Mar', sales: 1400, target: 1600 },
+    { month: 'Apr', sales: 2100, target: 1900 },
+  ];
+
+  return (
+    <ComposedChart
+      label="Sales against target"
+      data={sales}
+      dataKey="month"
+      series={[
+        { name: 'sales', label: 'Sales', type: 'bar', color: 'primary' },
+        { name: 'target', label: 'Target', type: 'line', color: 'danger' },
+      ]}
+      hasLegend
+      height={240}
+    />
+  );
+}
+```
+
+### ScatterChart
+
+Points by two values, in groups, with an optional third value as each point's size for a bubble
+chart. Groups can differ by shape as well as color.
+[View full documentation.](../../api/charts/scatterchart.md)
+
+```tsx live
+function example() {
+  return (
+    <ScatterChart
+      label="Study hours and exam scores"
+      dataKey={{ x: 'hours', y: 'score' }}
+      series={[
+        {
+          name: 'morning',
+          label: 'Morning class',
+          color: 'primary',
+          data: [
+            { hours: 2, score: 58 },
+            { hours: 5, score: 71 },
+            { hours: 7, score: 80 },
+          ],
+        },
+        {
+          name: 'evening',
+          label: 'Evening class',
+          color: 'info',
+          shape: 'triangle',
+          data: [
+            { hours: 1, score: 49 },
+            { hours: 4, score: 66 },
+            { hours: 9, score: 83 },
+          ],
+        },
+      ]}
+      xAxisLabel="Hours studied"
+      yAxisLabel="Score"
+      hasLegend
+      height={260}
+    />
+  );
+}
+```
+
+### RadarChart
+
+Each series as a shape through its values on spokes, one spoke per category, to compare a few
+measures at a glance. [View full documentation.](../../api/charts/radarchart.md)
+
+```tsx live
+function example() {
+  const skills = [
+    { skill: 'Speed', ada: 80, grace: 65 },
+    { skill: 'Accuracy', ada: 70, grace: 90 },
+    { skill: 'Teamwork', ada: 85, grace: 75 },
+    { skill: 'Endurance', ada: 60, grace: 80 },
+    { skill: 'Focus', ada: 90, grace: 70 },
+  ];
+
+  return (
+    <RadarChart
+      label="Skills compared"
+      data={skills}
+      dataKey="skill"
+      series={[
+        { name: 'ada', label: 'Ada', color: 'primary' },
+        { name: 'grace', label: 'Grace', color: 'warning' },
+      ]}
+      hasLegend
+      height={280}
+    />
+  );
+}
+```
