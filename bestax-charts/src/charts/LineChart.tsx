@@ -7,6 +7,7 @@ import {
   legendItems,
   rowsTable,
   rowsTooltip,
+  seriesAxisId,
   seriesColors,
   seriesLabel,
 } from '../internal/cartesian';
@@ -211,7 +212,7 @@ export const LineChart = forwardRef<HTMLElement, LineChartProps>(
                 dot={hasDots ? pointDot(colors[index]) : false}
                 activeDot={activePointDot(colors[index])}
                 connectNulls={connectNulls}
-                yAxisId={item.yAxisId === 'right' ? 'right' : undefined}
+                yAxisId={seriesAxisId(item, hasRightYAxis, orientation)}
                 hide={hidden.includes(item.name)}
                 {...lineProps}
               >

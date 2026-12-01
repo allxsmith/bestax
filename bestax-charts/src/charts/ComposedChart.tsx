@@ -16,6 +16,7 @@ import {
   legendItems,
   rowsTable,
   rowsTooltip,
+  seriesAxisId,
   seriesColors,
   seriesLabel,
   tickStyle,
@@ -243,7 +244,7 @@ export const ComposedChart = forwardRef<HTMLElement, ComposedChartProps>(
               const shared = {
                 dataKey: item.name,
                 name: seriesLabel(item),
-                yAxisId: item.yAxisId === 'right' ? 'right' : undefined,
+                yAxisId: seriesAxisId(item, hasRightYAxis, orientation),
                 hide: hidden.includes(item.name),
               };
               if (item.type === 'bar') {

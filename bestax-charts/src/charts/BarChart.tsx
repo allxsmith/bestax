@@ -13,6 +13,7 @@ import {
   legendItems,
   rowsTable,
   rowsTooltip,
+  seriesAxisId,
   seriesColors,
   seriesLabel,
   tickStyle,
@@ -222,7 +223,7 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
                 name={seriesLabel(item)}
                 fill={colors[index]}
                 stackId={stackId(item)}
-                yAxisId={item.yAxisId === 'right' ? 'right' : undefined}
+                yAxisId={seriesAxisId(item, hasRightYAxis, orientation)}
                 hide={hidden.includes(item.name)}
                 {...barProps}
               >

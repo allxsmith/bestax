@@ -344,6 +344,25 @@ describe('BarChart', () => {
       expect(container.querySelectorAll('.recharts-yAxis')).toHaveLength(1);
     });
 
+    it('draws a right-axis series on the left axis when no right axis is drawn', () => {
+      const rightSeries = [
+        series[0],
+        { ...series[1], yAxisId: 'right' as const },
+      ];
+      for (const props of [
+        { hasRightYAxis: true, orientation: 'vertical' as const },
+        { hasRightYAxis: false },
+      ]) {
+        const { container, unmount } = renderChart({
+          series: rightSeries,
+          ...props,
+        });
+        // Every bar of both series is drawn, the right-axis one included.
+        expect(bars(container)).toHaveLength(6);
+        unmount();
+      }
+    });
+
     it('passes the axis props through after its own', () => {
       const { container } = renderChart({
         xAxisProps: { hide: true },

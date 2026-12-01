@@ -116,7 +116,9 @@ export interface ChartSeries {
 /** A series of a chart drawn against two axes. */
 export interface CartesianChartSeries extends ChartSeries {
   /**
-   * Which value axis it's drawn against. `right` needs `hasRightYAxis`.
+   * Which value axis it's drawn against. `right` needs `hasRightYAxis`;
+   * without it, and in a vertical chart, the series is drawn against the
+   * left axis.
    * @defaultValue 'left'
    */
   yAxisId?: 'left' | 'right' | undefined;

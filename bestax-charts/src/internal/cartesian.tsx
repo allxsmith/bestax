@@ -26,6 +26,20 @@ export const tickStyle = { fill: chartTokens.text, fontSize: 12 } as const;
 export const seriesColors = (series: CartesianChartSeries[]) =>
   series.map((item, index) => colorAt(item.color, index));
 
+/**
+ * The value axis a series is drawn against: `right` only while the right
+ * axis is drawn, so a series never points at an axis that isn't there and
+ * vanishes from the drawing.
+ */
+export const seriesAxisId = (
+  item: CartesianChartSeries,
+  hasRightYAxis: boolean | undefined,
+  orientation: 'horizontal' | 'vertical'
+) =>
+  hasRightYAxis && orientation !== 'vertical' && item.yAxisId === 'right'
+    ? 'right'
+    : undefined;
+
 /** What the legend, tooltip and table call a series. */
 export const seriesLabel = (item: CartesianChartSeries) =>
   item.label ?? item.name;

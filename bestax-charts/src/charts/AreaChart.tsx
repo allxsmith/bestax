@@ -13,6 +13,7 @@ import {
   legendItems,
   rowsTable,
   rowsTooltip,
+  seriesAxisId,
   seriesColors,
   seriesLabel,
 } from '../internal/cartesian';
@@ -402,7 +403,7 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
                       : activePointDot(color)
                   }
                   connectNulls={connectNulls}
-                  yAxisId={item.yAxisId === 'right' ? 'right' : undefined}
+                  yAxisId={seriesAxisId(item, hasRightYAxis, orientation)}
                   hide={hidden.includes(item.name)}
                   {...areaProps}
                 >
