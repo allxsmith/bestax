@@ -11,6 +11,14 @@
  */
 
 const LIBRARY = '@allxsmith/bestax-bulma';
+const CHARTS = '@allxsmith/bestax-charts';
+
+/**
+ * What a project whose example imports the charts package installs beside
+ * it: the charts package's peers that the template does not already have,
+ * Recharts and the react-is Recharts needs.
+ */
+export const CHART_PEERS = ['recharts', 'react-is'];
 
 /** Any stylesheet import from the library, whatever flavor it names. */
 const LIBRARY_STYLESHEET =
@@ -125,24 +133,60 @@ export function iconLibrariesIn(code) {
 }
 
 /**
- * The versions a sandbox installs: a caret range from the library release the
- * docs build read, so a reader gets that release or a later compatible one,
- * and each icon package at the range the docs site itself renders with.
+ * The range a sandbox installs a bestax package at, from the version in the
+ * package.json the docs build read: that release or a later compatible one.
  *
- * @param {string} bestaxVersion
+ * A package that has never been released carries semantic-release's
+ * placeholder, `0.0.0-development`, which no registry serves, so its range
+ * starts at 1.0.0, the version semantic-release publishes a first release
+ * at. A site built before that release then installs it once it is out, and
+ * the release commit writes the published version into package.json for the
+ * builds after. `latest` would find it as well, but a tag moves to every
+ * later major, and a sandbox has no lockfile to hold it back.
+ *
+ * @param {string} name
+ * @param {string | undefined} version
+ * @returns {string}
+ */
+export function releaseRange(name, version) {
+  if (!/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(version ?? '')) {
+    throw new Error(
+      `No release of ${name} was given for sandboxes to install (got ${version}).`
+    );
+  }
+  return version.startsWith('0.0.0-') ? '^1.0.0' : `^${version}`;
+}
+
+/**
+ * The versions a sandbox installs: a range from each bestax release the docs
+ * build read (`releaseRange`), so a reader gets that release or a later
+ * compatible one, and each icon package and chart peer at the range the docs
+ * site itself renders with.
+ *
+ * @param {string} bestaxVersion The library's version, from its package.json.
  * @param {Record<string, string>} dependencies From docs/package.json.
+ * @param {string} chartsVersion The charts package's version, from its
+ *   package.json.
  * @returns {Record<string, string>}
  */
-export function sandboxVersions(bestaxVersion, dependencies) {
-  const icons = Object.values(ICON_LIBRARIES).map(({ package: name }) => {
+export function sandboxVersions(bestaxVersion, dependencies, chartsVersion) {
+  const declared = name => {
     if (!dependencies[name]) {
       throw new Error(
         `docs/package.json must declare ${name}, which sandboxes install`
       );
     }
     return [name, dependencies[name]];
-  });
-  return { [LIBRARY]: `^${bestaxVersion}`, ...Object.fromEntries(icons) };
+  };
+  const icons = Object.values(ICON_LIBRARIES).map(({ package: name }) =>
+    declared(name)
+  );
+  return {
+    [LIBRARY]: releaseRange(LIBRARY, bestaxVersion),
+    [CHARTS]: releaseRange(CHARTS, chartsVersion),
+    ...Object.fromEntries(icons),
+    ...Object.fromEntries(CHART_PEERS.map(declared)),
+  };
 }
 
 /** The lowest version a range allows, for a CDN URL that wants one. */
@@ -176,6 +220,17 @@ function requireTemplate(template) {
   if (missing.length > 0) {
     throw new Error(`The sandbox template is missing ${missing.join(', ')}.`);
   }
+}
+
+/**
+ * The charts package and its peers, for a project whose example imports it,
+ * and nothing otherwise.
+ */
+function chartPackages(charts, versions) {
+  if (!charts) return {};
+  return Object.fromEntries(
+    [CHARTS, ...CHART_PEERS].map(name => [name, versionOf(versions, name)])
+  );
 }
 
 /** The npm packages the example's icon libraries install. */
@@ -278,9 +333,12 @@ function darkRoot(html) {
  * @property {string[]} icons Icon library ids, from `iconLibrariesIn`.
  * @property {string[]} [sheets] Library stylesheets the example imports, from
  *   `librarySheetsIn`, which take the place of the template's own.
+ * @property {boolean} [charts] Whether the example imports from the charts
+ *   package (`usesCharts` from `toExampleModule`), so the project installs it
+ *   and its peers. The charts package ships no stylesheet of its own.
  * @property {Record<string, string>} template The template files, by path.
- * @property {Record<string, string>} versions Version ranges for the library
- *   and the icon packages.
+ * @property {Record<string, string>} versions Version ranges for the library,
+ *   the icon packages, and the charts package and its peers.
  * @property {string} title
  * @property {string} [sourceUrl] The docs page the example came from.
  */
@@ -315,6 +373,7 @@ export function stackblitzProject({
   app,
   icons,
   sheets = [],
+  charts = false,
   template,
   versions,
   title,
@@ -332,6 +391,7 @@ export function stackblitzProject({
   pkg.dependencies = sortKeys({
     ...pkg.dependencies,
     [LIBRARY]: versionOf(versions, LIBRARY),
+    ...chartPackages(charts, versions),
     ...iconPackages(icons, versions),
   });
 
@@ -409,6 +469,7 @@ export function codesandboxFiles({
   app,
   icons,
   sheets = [],
+  charts = false,
   template,
   versions,
   title,
@@ -480,6 +541,7 @@ export function codesandboxFiles({
         dependencies: sortKeys({
           ...fromTemplate(['react', 'react-dom']),
           [LIBRARY]: versionOf(versions, LIBRARY),
+          ...chartPackages(charts, versions),
         }),
         devDependencies: sortKeys({
           ...fromTemplate(['@types/react', '@types/react-dom']),

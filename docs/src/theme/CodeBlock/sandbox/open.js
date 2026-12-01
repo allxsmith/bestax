@@ -1,5 +1,6 @@
 import sdk from '@stackblitz/sdk';
 import * as BestaxBulma from '@allxsmith/bestax-bulma';
+import * as BestaxCharts from '@allxsmith/bestax-charts';
 import docsPackage from '@site/package.json';
 import indexHtml from '!!raw-loader!@site/../create-bestax/templates/vite-ts/index.html';
 import packageJson from '!!raw-loader!@site/../create-bestax/templates/vite-ts/package.json';
@@ -49,6 +50,7 @@ const TEMPLATE = {
  * and a sandbox should import the real one.
  */
 const LIBRARY_EXPORTS = Object.keys(BestaxBulma);
+const CHART_EXPORTS = Object.keys(BestaxCharts);
 
 /**
  * @param {object} options
@@ -58,10 +60,13 @@ const LIBRARY_EXPORTS = Object.keys(BestaxBulma);
  *   so an origin that serves them without a CORP header breaks them in an
  *   isolated preview.
  * @param {string} options.bestaxVersion The library release the docs build read.
+ * @param {string} options.chartsVersion The charts package's version the docs
+ *   build read.
  */
-function prepare({ code, sourceUrl, bestaxVersion }) {
+function prepare({ code, sourceUrl, bestaxVersion, chartsVersion }) {
   const example = toExampleModule(code, {
     libraryExports: LIBRARY_EXPORTS,
+    chartExports: CHART_EXPORTS,
     reactNames: reactScopeNames,
     docsOnlyNames,
     sourceUrl,
@@ -72,8 +77,13 @@ function prepare({ code, sourceUrl, bestaxVersion }) {
     app: example.source,
     icons: iconLibrariesIn(code),
     sheets: librarySheetsIn(importedStylesheets(code)),
+    charts: example.usesCharts,
     template: TEMPLATE,
-    versions: sandboxVersions(bestaxVersion, docsPackage.dependencies),
+    versions: sandboxVersions(
+      bestaxVersion,
+      docsPackage.dependencies,
+      chartsVersion
+    ),
     title: `${pageTitle} example`,
     sourceUrl,
   };

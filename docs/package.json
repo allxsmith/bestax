@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@allxsmith/bestax-bulma": "workspace:*",
+    "@allxsmith/bestax-charts": "workspace:*",
     "@docusaurus/core": "^3.10.2",
     "@docusaurus/preset-classic": "^3.10.2",
     "@docusaurus/theme-common": "^3.10.2",
@@ -40,8 +41,10 @@
     "prism-react-renderer": "^2.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-is": "^19.3.1",
     "react-live": "^5.0.1",
     "react-shadow": "^20.6.0",
+    "recharts": "^3.11.1",
     "sucrase": "^3.35.1"
   },
   "devDependencies": {
