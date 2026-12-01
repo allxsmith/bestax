@@ -131,16 +131,6 @@ function attached(path: any): boolean {
   return true;
 }
 
-/** The nodes a binding pattern nests its names in. */
-const PATTERN_PARTS = new Set([
-  'ObjectPattern',
-  'ArrayPattern',
-  'RestElement',
-  'AssignmentPattern',
-  'ObjectProperty',
-  'Property',
-]);
-
 /**
  * The declaration a statement makes, out of the export around it, if any:
  * `export const …` declares what `const …` does.
@@ -153,8 +143,7 @@ const declarationOf = (statement: any): any =>
  * `let`, `const`, class or function declaration's, which binds in its block.
  */
 function bindsInBlock(binding: any): boolean {
-  let top = binding;
-  while (PATTERN_PARTS.has(top.parent?.node.type)) top = top.parent;
+  const top = patternTop(binding);
   const declarer = top.parent?.node;
   return declarer?.type === 'VariableDeclarator'
     ? top.parent.parent?.node.kind !== 'var'
