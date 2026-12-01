@@ -1,0 +1,265 @@
+import React, { forwardRef } from 'react';
+import {
+  Bar,
+  BarChart as RechartsBarChart,
+  Cell,
+  LabelList,
+  type BarProps,
+} from 'recharts';
+import { ChartFrame, chartSize, useHiddenSeries } from '../internal/ChartFrame';
+import {
+  cartesianParts,
+  categoryLabel,
+  legendItems,
+  rowsTable,
+  rowsTooltip,
+  seriesAxisId,
+  seriesColors,
+  seriesLabel,
+  tickStyle,
+} from '../internal/cartesian';
+import { resolveColor, type ChartColor } from '../internal/colors';
+import { useChartFormat, usePercentFormat } from '../internal/format';
+import type {
+  CartesianChartProps,
+  CartesianChartSeries,
+  ChartRow,
+} from '../types';
+
+/** One series of bars. */
+export interface BarChartSeries extends CartesianChartSeries {
+  /**
+   * Bars with the same `stackId` stack into one bar per category, so a
+   * default chart can stack some series and not others. With `stacked` and
+   * `percent`, a series without one stacks with the rest.
+   */
+  stackId?: string | undefined;
+}
+
+/**
+ * Props for the BarChart component. The helper props, the other attributes
+ * and the `ref` land on its root `<figure>`.
+ *
+ * @extraProp {React.Ref<HTMLElement>} [ref] - Ref forwarded to the root `<figure>`.
+ */
+export interface BarChartProps extends CartesianChartProps {
+  /** The series to draw, in order. */
+  series: BarChartSeries[];
+  /**
+   * How the series share a category. `default` draws them side by side,
+   * `stacked` one on another, and `percent` stacked to the same height, each
+   * bar a share of its category's total. `waterfall` draws the first series
+   * as steps, each bar starting where the last ended; a row with
+   * `standalone: true` starts from zero instead, for a total, and a row's own
+   * `color` key colors its bar.
+   * @defaultValue 'default'
+   */
+  type?: 'default' | 'stacked' | 'percent' | 'waterfall' | undefined;
+  /** Props passed to every Recharts `Bar`, after the chart's own, such as `radius`. */
+  barProps?: Partial<Omit<BarProps, 'ref'>> | undefined;
+  /** Props passed to Recharts' `BarChart`, after the chart's own, such as `barGap`. */
+  chartProps?:
+    Partial<React.ComponentProps<typeof RechartsBarChart>> | undefined;
+}
+
+/** The key a waterfall chart stores each bar's span under. */
+const WATERFALL_KEY = '__bestaxWaterfall';
+
+/** Each row with its bar's span added: from the running total, or from zero. */
+const waterfallRows = (data: readonly ChartRow[], name: string): ChartRow[] => {
+  let total = 0;
+  return data.map(row => {
+    const value = Number(row[name]) || 0;
+    const start = row.standalone ? 0 : total;
+    total = start + value;
+    return { ...row, [WATERFALL_KEY]: [start, total] };
+  });
+};
+
+/**
+ * The `BarChart` component draws values as bars, one group per category, side by side, stacked, as shares of a whole or as a waterfall.
+ *
+ * It wraps Recharts' `BarChart` with Bulma colors, a legend that hides and
+ * shows series, a tooltip in a Bulma box, and a data table that screen
+ * readers read. The arrow keys move through the categories once the chart has
+ * focus.
+ *
+ * @function
+ * @param {BarChartProps} props - Props for the BarChart component.
+ * @param {React.Ref<HTMLElement>} ref - Forwarded ref to the root `<figure>`.
+ * @returns {JSX.Element} The rendered chart.
+ *
+ * @example
+ * <BarChart
+ *   label="Monthly sales"
+ *   data={[{ month: 'Jan', online: 120, retail: 90 }]}
+ *   dataKey="month"
+ *   series={[
+ *     { name: 'online', label: 'Online', color: 'primary' },
+ *     { name: 'retail', label: 'Retail', color: 'info' },
+ *   ]}
+ *   hasLegend
+ * />
+ */
+export const BarChart = forwardRef<HTMLElement, BarChartProps>(
+  (
+    {
+      data,
+      dataKey,
+      series,
+      type = 'default',
+      orientation = 'horizontal',
+      grid = 'horizontal',
+      gridProps,
+      hasXAxis,
+      hasYAxis,
+      xAxisLabel,
+      yAxisLabel,
+      xAxisProps,
+      yAxisProps,
+      hasRightYAxis,
+      rightYAxisLabel,
+      rightYAxisProps,
+      referenceLines,
+      showLabels = false,
+      hasTooltip,
+      tooltipProps,
+      hasLegend = false,
+      legendPosition = 'bottom',
+      hiddenSeries,
+      defaultHiddenSeries,
+      onHiddenSeriesChange,
+      valueFormatter,
+      unit,
+      width,
+      height,
+      barProps,
+      chartProps,
+      label,
+      description,
+      children,
+      ...rest
+    },
+    ref
+  ) => {
+    const format = useChartFormat(valueFormatter, unit);
+    const formatPercent = usePercentFormat();
+    const [hidden, toggle] = useHiddenSeries({
+      hiddenSeries,
+      defaultHiddenSeries,
+      onHiddenSeriesChange,
+    });
+    const colors = seriesColors(series);
+    const waterfall = type === 'waterfall';
+    const drawn = waterfall ? series.slice(0, 1) : series;
+    const rows: readonly ChartRow[] =
+      waterfall && drawn[0] ? waterfallRows(data, drawn[0].name) : data;
+    const vertical = orientation === 'vertical';
+    const labelPosition = vertical ? 'right' : 'top';
+    const stackId = (item: BarChartSeries) =>
+      type === 'stacked' || type === 'percent'
+        ? (item.stackId ?? 'stack')
+        : item.stackId;
+
+    return (
+      <ChartFrame
+        ref={ref}
+        label={label}
+        description={description}
+        table={rowsTable(
+          data,
+          dataKey,
+          drawn,
+          categoryLabel(orientation, dataKey, xAxisLabel, yAxisLabel),
+          format
+        )}
+        legend={
+          hasLegend
+            ? {
+                items: legendItems(drawn, colors),
+                hidden,
+                onToggle: toggle,
+                position: legendPosition,
+              }
+            : null
+        }
+        {...rest}
+      >
+        {surface => (
+          <RechartsBarChart
+            data={rows}
+            layout={vertical ? 'vertical' : 'horizontal'}
+            stackOffset={type === 'percent' ? 'expand' : undefined}
+            {...surface}
+            {...chartSize(width, height)}
+            {...chartProps}
+          >
+            {cartesianParts({
+              dataKey,
+              orientation,
+              grid,
+              gridProps,
+              hasXAxis,
+              hasYAxis,
+              xAxisLabel,
+              yAxisLabel,
+              xAxisProps,
+              yAxisProps,
+              hasRightYAxis,
+              rightYAxisLabel,
+              rightYAxisProps,
+              referenceLines,
+              hasTooltip,
+              tooltipProps,
+              formatValueTick: value =>
+                type === 'percent'
+                  ? formatPercent(Number(value))
+                  : format(value),
+              tooltipContent: rowsTooltip(drawn, colors, hidden, format),
+              cursor: 'band',
+            })}
+            {drawn.map((item, index) => (
+              <Bar
+                key={item.name}
+                dataKey={waterfall ? WATERFALL_KEY : item.name}
+                name={seriesLabel(item)}
+                fill={colors[index]}
+                stackId={stackId(item)}
+                yAxisId={seriesAxisId(item, hasRightYAxis, orientation)}
+                hide={hidden.includes(item.name)}
+                {...barProps}
+              >
+                {waterfall
+                  ? rows.map((row, rowIndex) => (
+                      <Cell
+                        key={rowIndex}
+                        fill={
+                          row.color
+                            ? resolveColor(row.color as ChartColor)
+                            : colors[index]
+                        }
+                      />
+                    ))
+                  : null}
+                {showLabels ? (
+                  <LabelList
+                    dataKey={item.name}
+                    position={
+                      type === 'stacked' || type === 'percent'
+                        ? 'center'
+                        : labelPosition
+                    }
+                    formatter={format}
+                    {...tickStyle}
+                  />
+                ) : null}
+              </Bar>
+            ))}
+            {children}
+          </RechartsBarChart>
+        )}
+      </ChartFrame>
+    );
+  }
+);
+BarChart.displayName = 'BarChart';

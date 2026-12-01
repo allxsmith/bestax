@@ -5,6 +5,7 @@ packages:
   - bestax-migrate
   - bestax-mcp
   - eslint-plugin
+  - bestax-charts
   - telemetry-worker
 
 # --- Supply-chain hardening ---
