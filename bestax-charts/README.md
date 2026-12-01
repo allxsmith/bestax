@@ -1,0 +1,67 @@
+# @allxsmith/bestax-charts
+
+Charts for [bestax-bulma](https://bestax.io): the charts of [Recharts](https://recharts.github.io)
+drawn with Bulma's colors, with a legend that hides and shows series, a tooltip in a Bulma box,
+and a data table that screen readers read.
+
+```bash
+npm install @allxsmith/bestax-charts recharts react-is
+```
+
+It needs `@allxsmith/bestax-bulma` and its stylesheet, as any bestax app has. Install `react-is`
+at the same major as your `react`.
+
+```tsx
+import { BarChart } from '@allxsmith/bestax-charts';
+
+const sales = [
+  { month: 'Jan', online: 1200, retail: 900 },
+  { month: 'Feb', online: 1900, retail: 1200 },
+];
+
+export function Sales() {
+  return (
+    <BarChart
+      label="Monthly sales"
+      data={sales}
+      dataKey="month"
+      series={[
+        { name: 'online', label: 'Online', color: 'primary' },
+        { name: 'retail', label: 'Retail', color: 'info' },
+      ]}
+      hasLegend
+    />
+  );
+}
+```
+
+## Charts
+
+`AreaChart`, `BarChart`, `ComposedChart`, `FunnelChart`, `LineChart`, `PieChart`, `RadarChart`,
+`RadialBarChart`, `Sankey`, `ScatterChart`, `SunburstChart` and `Treemap`, each named after the
+Recharts chart it wraps.
+
+## What it adds to Recharts
+
+- **One data shape per kind of chart.** Rows of `data`, the `dataKey` that holds each row's
+  category, and the `series` to draw, rather than a Recharts element per series.
+- **Bulma colors and dark mode.** A color is a Bulma name (`primary`, `grey-dark`), a palette
+  shade (`primary-60`) or any CSS color. Bulma names draw with Bulma's CSS variables, so charts
+  follow `Theme` and dark mode. No stylesheet to import.
+- **Accessible by default.** Each chart is a `<figure>` named by its required `label`, with a data
+  table of every value beside the drawing, visually hidden unless `showTable`. Recharts' keyboard
+  layer stays on, and the legend's entries are toggle buttons.
+- **Numbers in your locale.** Values follow bestax-bulma's `LocaleProvider`, or your
+  `valueFormatter`.
+- **Recharts underneath.** Each part's props pass through (`xAxisProps`, `tooltipProps`,
+  `barProps`...), and `children` draws more Recharts elements inside the chart.
+
+## Documentation
+
+- [Charts guide](https://bestax.io/docs/guides/library/charts)
+- [API reference](https://bestax.io/docs/category/charts)
+- [Storybook](https://bestax.io/storybook/?path=/docs/charts-barchart--docs)
+
+## License
+
+MIT
