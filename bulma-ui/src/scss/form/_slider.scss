@@ -699,13 +699,14 @@ $-track-offset: "max(0px, #{$slider-thumb-size} / 2 + #{$slider-track-height} - 
 // reached past it the same way. Each box is now at least as big across its
 // track as its thumbs are drawn at rest: its size's thumb, or the theme's
 // without a size, 1.2 times that for a circle, and in Firefox with the border
-// it draws outside that (see `--slider-thumb-outset`, below). A hovered or
-// pressed thumb still scales past it, and the clear band that grows a small
-// thumb's target to 24px (see Range thumbs' target, below) isn't counted,
-// since it draws nothing. A horizontal range slider keeps the default thumb's
-// height as its least, as before. A single horizontal slider's box, its
-// track's margins and its padding (see Ticks, above), holds every thumb at
-// the stock sizes.
+// it draws outside that (see `--slider-thumb-outset`, below). A default or
+// small range slider's thumbs take presses on a box 24px square, grown by a
+// clear band (see Range thumbs' target, below), and its box holds that box
+// too, so a press just outside the slider doesn't land on a thumb. A hovered
+// or pressed thumb still scales past it. A horizontal range slider keeps the
+// default thumb's height as its least, as before. A single horizontal
+// slider's box, its track's margins and its padding (see Ticks, above),
+// holds every thumb at the stock sizes.
 .#{iv.$class-prefix}slider {
   --slider-thumb-extent: calc(
     var(--slider-size-thumb-size, #{cv.getVar("slider-thumb-size")}) + var(--slider-thumb-outset, 0px)
@@ -757,9 +758,12 @@ $-banded: ".#{iv.$class-prefix}is-range:not(.#{iv.$class-prefix}is-medium):not(.
 $-banded-moz: ".#{iv.$class-prefix}is-range.#{iv.$class-prefix}is-small";
 $-input: ".#{iv.$class-prefix}slider-input.#{iv.$class-prefix}slider-input";
 
+// The slider's box holds the box its thumbs take presses on, as well as the
+// circle they draw (see The box around the thumbs, above).
 .#{iv.$class-prefix}slider#{$-banded} {
   --slider-thumb-drawn: var(--slider-size-thumb-size, #{cv.getVar("slider-thumb-size")});
   --slider-thumb-band: max(0px, (24px - var(--slider-thumb-drawn)) / 2);
+  --slider-thumb-extent: max(24px, var(--slider-thumb-drawn) + var(--slider-thumb-outset, 0px));
 
   &.#{iv.$class-prefix}is-circle {
     --slider-thumb-drawn: calc(var(--slider-size-thumb-size, #{cv.getVar("slider-thumb-size")}) * 1.2);
