@@ -74,11 +74,13 @@ import {
 import { rewriteStylesheetImports } from '../_shared/css-imports.js';
 import {
   collectBoundNames,
+  flatReExportTarget,
   makeReserve,
   nameOf,
   namesNoLocal,
   namesRatherThanReads,
   prefersTabs,
+  reExportSpecifier,
   resolvesToBinding,
 } from '../_shared/imports.js';
 import { flattenResponsiveProps, RESPONSIVE_KINDS } from './responsive.js';
@@ -600,25 +602,11 @@ export default function transform(
     // target keeps the public name (\`export { SubTitle as Subtitle }\`), a
     // dotted one cannot be re-exported under a member name and is flagged.
     if (parentType === 'ExportSpecifier') {
-      const exportedName = nameOf(parentNode.exported ?? parentNode.local);
       const mapping = MAPPING[imported];
-      if (
-        mapping &&
-        mapping.status !== 'todo' &&
-        mapping.target &&
-        !mapping.target.includes('.')
-      ) {
-        const local = ctx.reserve(mapping.target);
-        // Replace the node: recast reprints a specifier whose identifiers were
-
-        // swapped in place in its original shorthand form, dropping the `as`.
-
+      const flat = flatReExportTarget(mapping);
+      if (flat) {
         path.parent.replace(
-          j.exportSpecifier.from({
-            local: j.identifier(local),
-
-            exported: j.identifier(exportedName),
-          })
+          reExportSpecifier(j, parentNode, ctx.reserve(flat))
         );
         ctx.dirty = true;
         return;
