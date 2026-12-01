@@ -226,6 +226,8 @@ export const Treemap = forwardRef<HTMLElement, TreemapProps>(
             fill={item.fill}
             stroke={chartTokens.stroke}
             strokeWidth={2}
+            // How Recharts finds the tile under a finger as it moves.
+            data-recharts-item-index={node.tooltipIndex}
           />
           {focused === item.index ? (
             <rect

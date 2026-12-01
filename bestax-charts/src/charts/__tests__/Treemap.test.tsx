@@ -294,6 +294,22 @@ describe('Treemap', () => {
       );
     });
 
+    it('shows the node under a finger as it moves', async () => {
+      const { container } = renderChart();
+      const pears = tiles(container)[2];
+      const original = document.elementFromPoint;
+      document.elementFromPoint = () => pears;
+      try {
+        fireEvent.touchMove(container.querySelector('svg.recharts-surface')!, {
+          touches: [{ clientX: 1, clientY: 1 }],
+        });
+        await act(async () => {});
+        expect(tooltip(container)).toHaveTextContent('Fruit / Pears');
+      } finally {
+        document.elementFromPoint = original;
+      }
+    });
+
     it('takes its words from labels', async () => {
       const { container } = renderChart({
         labels: { value: 'Amount', share: 'Part' },
