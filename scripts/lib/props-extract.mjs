@@ -1792,6 +1792,10 @@ const ROOT_CLASS_OVERRIDES = {
   TreeSelect: 'tree-select',
   // Drawn by DialogSelect too, as TreeSelect's is.
   Cascader: 'cascader',
+  // Every chart's root is the `.chart` figure bestax-charts' internal
+  // ChartFrame draws. Treemap names classes of its own in its module (its
+  // breadcrumb), so the matcher needs telling which is the root.
+  Treemap: 'chart',
 };
 
 /**
