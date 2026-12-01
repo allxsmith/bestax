@@ -147,10 +147,13 @@ overrides:
   'uuid@<11.1.1': '>=11.1.1 <12'
   # bestax:review 2026-12-15 — drop once eslint's chain resolves to >=7.1.0 itself;
   # re-resolve and leave it out if the version is unchanged.
-  # Force patched cross-spawn (transitive via eslint and other dev tooling, never
-  # shipped) for the critical GHSA-ghv9-86vm-4v8m: command injection on Windows
-  # when spawning batch files, fixed in 7.1.0. 6.x has its own backport (6.0.7)
-  # and no copy here, so this is scoped to the 7 line.
+  # Force patched cross-spawn for the critical GHSA-ghv9-86vm-4v8m: command
+  # injection on Windows when spawning batch files, fixed in 7.1.0. It reaches
+  # this tree through eslint and other dev tooling, and through
+  # @modelcontextprotocol/sdk, a runtime dependency of bestax-mcp. A consumer
+  # resolves the SDK's own ^7.0.5 range, so this override fixes our lockfile, not
+  # theirs. 6.x has its own backport (6.0.7) and no copy here, so this is scoped
+  # to the 7 line.
   'cross-spawn@7': '>=7.1.0 <8'
   # bestax:review 2027-02-13 — quarterly sweep; still load-bearing while
   # @storybook/react-vite asks for ^0.7.0.
