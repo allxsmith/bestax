@@ -33,6 +33,7 @@ import { PinInput } from '../form/PinInput';
 import { ColorPicker } from '../form/ColorPicker';
 import { ColorInput } from '../form/ColorInput';
 import { PasswordInput } from '../form/PasswordInput';
+import { TextArea } from '../form/TextArea';
 import { DateInput } from '../form/DateInput';
 import { TimeInput } from '../form/TimeInput';
 import { DateTimeInput } from '../form/DateTimeInput';
@@ -184,6 +185,16 @@ const cases: Array<[string, React.ReactElement]> = [
   [
     'PasswordInput',
     <PasswordInput key="password" label="Password" defaultValue="x" />,
+  ],
+  [
+    'TextArea',
+    <TextArea
+      key="textarea"
+      label="Message"
+      hasAutoSize
+      minRows={1}
+      maxRows={4}
+    />,
   ],
   ['DateInput', <DateInput key="date" label="Date" />],
   ['TimeInput', <TimeInput key="time" label="Time" />],

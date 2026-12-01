@@ -1789,3 +1789,167 @@ describe.each([
     });
   });
 });
+
+// A horizontal Slider's labels at the minimum and the maximum were centred on
+// its track's ends, so half of each reached past its box, and a vertical
+// Slider's labels hung below their ticks, over the line, outside its box
+// (#2444). jsdom works out no layout and drops logical properties from its
+// cascade, so this reads the rules off the compiled sheet as written, and
+// which elements they reach in jsdom's cascade, with no prefix and under one.
+describe.each([
+  ['no prefix', ''],
+  ['a class prefix', 'bestax-'],
+])('A Slider’s tick labels at its edges, with %s', (_label, prefix) => {
+  const p = (name: string) => `.${prefix}${name}`;
+  const compiled = sass.compileString(
+    `@use 'bulma/sass/utilities/initial-variables' with ($class-prefix: '${prefix}');
+     @use 'form/slider';`,
+    {
+      loadPaths: [SCSS, NODE_MODULES],
+      quietDeps: true,
+      logger: sass.Logger.silent,
+    }
+  ).css;
+
+  /** The declarations of every innermost rule, by its selector list. */
+  const blocks = Array.from(
+    compiled.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g),
+    m => ({
+      selector: m[1].replace(/\s+/g, ' ').trim(),
+      decls: Object.fromEntries(
+        m[2]
+          .split(';')
+          .map(d => d.trim())
+          .filter(Boolean)
+          .map(d => {
+            const at = d.indexOf(':');
+            return [
+              d.slice(0, at).trim(),
+              d
+                .slice(at + 1)
+                .replace(/\s+/g, ' ')
+                .trim(),
+            ];
+          })
+      ) as Record<string, string>,
+    })
+  );
+  const decls = (selector: string) => {
+    const found = blocks.filter(b => b.selector === selector);
+    expect(found).toHaveLength(1);
+    return found[0].decls;
+  };
+
+  const horizontal = `${p('slider')}:not(${p('is-vertical')})`;
+  const startLabel = `${horizontal} ${p('slider-tick')}${p('is-min')} ${p('slider-tick-label')}`;
+  const endLabel = `${horizontal} ${p('slider-tick')}${p('is-max')} ${p('slider-tick-label')}`;
+  const verticalLabel = `${p('slider')}${p('is-vertical')} ${p('slider-tick-label')}`;
+  const labelled = `${p('slider')}:where(${p('is-vertical')}${p('has-tick-labels')})`;
+
+  it('aligns the labels at the minimum and the maximum inward, from the inline start', () => {
+    // Logical insets, so a right-to-left page, where the minimum's tick is
+    // on the right, mirrors them, and no physical side.
+    expect(decls(startLabel)).toEqual({
+      'inset-inline-start': '50%',
+      'inset-inline-end': 'auto',
+      transform: 'none',
+    });
+    expect(decls(endLabel)).toEqual({
+      'inset-inline-start': 'auto',
+      'inset-inline-end': '50%',
+      transform: 'none',
+    });
+  });
+
+  it('centres a vertical slider’s labels on their ticks, 4px clear of the line', () => {
+    expect(decls(verticalLabel)).toEqual({
+      top: '50%',
+      left: 'calc(var(--bulma-slider-tick-height) + 4px)',
+      'margin-top': '0',
+      transform: 'translateY(-50%)',
+    });
+  });
+
+  it('keeps room around a vertical slider for its labels, as lightly as `.slider`', () => {
+    // Half a label's line at Bulma's 1.5 line height, read from no Bulma
+    // variable, so a build without Bulma's base keeps it, and `:where()`
+    // leaves an app's own margins for the slider the stronger rule.
+    expect(decls(labelled)).toEqual({
+      'margin-block': 'calc(var(--bulma-slider-tick-label-font-size) * 0.75)',
+      'margin-right': 'var(--bulma-slider-vertical-label-room)',
+    });
+    expect(compiled).toContain('--bulma-slider-vertical-label-room: 2rem');
+  });
+
+  describe('in the cascade', () => {
+    let sheet: HTMLStyleElement;
+    beforeAll(() => {
+      sheet = document.createElement('style');
+      sheet.textContent = compiled;
+      document.head.appendChild(sheet);
+    });
+    afterAll(() => sheet.remove());
+
+    const marks = [
+      { value: 0, label: 'Low' },
+      { value: 50, label: 'Mid' },
+      { value: 100, label: 'High' },
+    ];
+    const labelsOf = (ui: ReactElement, dir = 'ltr') => {
+      const { container } = render(
+        <div dir={dir}>
+          <ConfigProvider classPrefix={prefix}>{ui}</ConfigProvider>
+        </div>
+      );
+      const slider = container.querySelector(p('slider')) as HTMLElement;
+      const label = (text: string) =>
+        Array.from(slider.querySelectorAll(p('slider-tick-label'))).find(
+          el => el.textContent === text
+        )!;
+      return { slider, label };
+    };
+
+    // The rules reach the same labels in either direction. That they mirror
+    // right to left is the logical insets' work, which the declarations
+    // above hold.
+    it.each([
+      ['a single slider', false, 'ltr'],
+      ['a range slider', true, 'ltr'],
+      ['a single slider right to left', false, 'rtl'],
+    ])('aligns the end labels of %s inward', (_name, range, dir) => {
+      const { label } = labelsOf(
+        <Slider aria-label="Value" range={range} marks={marks} />,
+        dir
+      );
+      expect(label('Low').matches(startLabel)).toBe(true);
+      expect(label('High').matches(endLabel)).toBe(true);
+      for (const end of [startLabel, endLabel]) {
+        expect(label('Mid').matches(end)).toBe(false);
+      }
+    });
+
+    it('leaves a vertical slider’s end labels centred on their ticks', () => {
+      const { slider, label } = labelsOf(
+        <Slider aria-label="Value" orientation="vertical" marks={marks} />
+      );
+      expect(label('Low').matches(startLabel)).toBe(false);
+      expect(label('High').matches(endLabel)).toBe(false);
+      expect(label('Low').matches(verticalLabel)).toBe(true);
+      expect(slider.matches(labelled)).toBe(true);
+    });
+
+    it.each([
+      [
+        'a vertical slider with ticks and no labels',
+        <Slider key="v" aria-label="Value" orientation="vertical" ticks />,
+      ],
+      [
+        'a horizontal one with labels',
+        <Slider key="h" aria-label="Value" marks={marks} />,
+      ],
+    ])('keeps no room around %s', (_name, ui) => {
+      const { slider } = labelsOf(ui);
+      expect(slider.matches(labelled)).toBe(false);
+    });
+  });
+});

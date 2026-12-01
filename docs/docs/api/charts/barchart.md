@@ -120,7 +120,8 @@ together the same `stackId`.
 
 `type="waterfall"` draws the first series as steps, each bar starting where the last one ended,
 the way a cash flow or a budget runs. A row with `standalone: true` starts from zero instead, for
-an opening or closing total, and a row's own `color` key colors its bar.
+an opening or closing total, and a row's own `color` key colors its bar. The tooltip and the data
+table give each step's running total beside it, under the heading `labels.total` names.
 
 ```tsx live
 function example() {
@@ -496,13 +497,15 @@ stylesheet of its own.
 
 ## Accessibility
 
-- The chart is a `<figure>` named by `label`. The same name is the drawing's `<title>` and the
-  data table's caption. `description` is read with the name and written into the drawing's
-  `<desc>`.
+- The chart is a `<figure>` named by `label`, which also captions the data table. The drawing's
+  `<svg>` takes the same name and `description` through `aria-labelledby` and
+  `aria-describedby`, rather than a `<title>`, which a browser would show as a tooltip over the
+  whole drawing.
 - A data table of every category and series renders beside the drawing, visually hidden with
   Bulma's `is-sr-only`, so a screen reader reads the numbers the bars show
   ([WAI: complex images](https://www.w3.org/WAI/tutorials/images/complex/)). Its first column is
-  a row header. `showTable` puts it on screen.
+  a row header. A waterfall's table adds the running total each bar reaches. `showTable` puts it
+  on screen.
 - The drawing is a tab stop. Once it has focus, the left and right arrow keys move through the
   categories and the tooltip shows each one's values (Recharts' keyboard layer).
 - Each legend entry is a `button` with `aria-pressed`. A hidden series' swatch is drawn hollow and
@@ -542,6 +545,7 @@ stylesheet of its own.
 | `series`               | `BarChartSeries[]`                                                           | —              | **Required.** The series to draw, in order.                                                                                                                                                                                                                                                                                                                                             |
 | `type`                 | `'default'` \| `'stacked'` \| `'percent'` \| `'waterfall'`                   | `'default'`    | How the series share a category. `default` draws them side by side, `stacked` one on another, and `percent` stacked to the same height, each bar a share of its category's total. `waterfall` draws the first series as steps, each bar starting where the last ended; a row with `standalone: true` starts from zero instead, for a total, and a row's own `color` key colors its bar. |
 | `barProps`             | `Partial<Omit<BarProps, 'ref'>>`                                             | —              | Props passed to every Recharts `Bar`, after the chart's own, such as `radius`.                                                                                                                                                                                                                                                                                                          |
+| `labels`               | `{ total?: string }`                                                         | —              | The data table's and tooltip's words for a waterfall's running total, for a page in another language.                                                                                                                                                                                                                                                                                   |
 | `chartProps`           | `Partial<React.ComponentProps<typeof RechartsBarChart>>`                     | —              | Props passed to Recharts' `BarChart`, after the chart's own, such as `barGap`.                                                                                                                                                                                                                                                                                                          |
 | `data`                 | `readonly ChartRow[]`                                                        | —              | **Required.** The rows to draw: one per category, with a key per series.                                                                                                                                                                                                                                                                                                                |
 | `dataKey`              | `string`                                                                     | —              | **Required.** The key of `data` that holds each row's category, such as `month`.                                                                                                                                                                                                                                                                                                        |

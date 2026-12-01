@@ -39,14 +39,27 @@ export function collectBoundNames(
     for (const name of patternNames(node)) bound.add(name);
   };
 
-  root.find(j.VariableDeclarator).forEach(path => collectPattern(path.node.id));
-  root.find(j.FunctionDeclaration).forEach(path => {
-    if (path.node.id) bound.add(nameOf(path.node.id));
+  // Through `findAll`, so a declaration in a decorator, whose names the
+  // value-reference passes reach, counts too.
+  const all = (type: any) => findAll(j, root, type);
+  all(j.VariableDeclarator).forEach(path => collectPattern(path.node.id));
+  // Every function's parameters, a method's and an object method's
+  // included, and a catch clause's.
+  all(j.Function).forEach(path => {
     for (const param of path.node.params ?? []) collectPattern(param);
   });
-  root
-    .find(j.ClassDeclaration)
-    .forEach(path => path.node.id && bound.add(nameOf(path.node.id)));
+  all(j.CatchClause).forEach(path => collectPattern(path.node.param));
+  all(j.FunctionDeclaration).forEach(
+    path => path.node.id && bound.add(nameOf(path.node.id))
+  );
+  // A class or function expression's own name binds inside it, where a
+  // bestax import of that name would be out of reach.
+  all(j.ClassDeclaration).forEach(
+    path => path.node.id && bound.add(nameOf(path.node.id))
+  );
+  all(j.ClassExpression).forEach(
+    path => path.node.id && bound.add(nameOf(path.node.id))
+  );
   // TypeScript declaration forms that occupy a name an import would collide
   // with. An `enum Button` next to a generated `import { Button }` is a
   // duplicate-identifier build break, and the alias pass could not see it.
@@ -59,19 +72,16 @@ export function collectBoundNames(
     'TSInterfaceDeclaration',
     'TSTypeAliasDeclaration',
   ]) {
-    root.find(j[kind as 'TSEnumDeclaration']).forEach((path: ASTPath<any>) => {
+    all(j[kind as 'TSEnumDeclaration']).forEach((path: ASTPath<any>) => {
       const id = path.node.id;
       if (id && (id.type === 'Identifier' || id.type === 'StringLiteral')) {
         bound.add(nameOf(id));
       }
     });
   }
-  root.find(j.FunctionExpression).forEach(path => {
-    for (const param of path.node.params ?? []) collectPattern(param);
-  });
-  root.find(j.ArrowFunctionExpression).forEach(path => {
-    for (const param of path.node.params ?? []) collectPattern(param);
-  });
+  all(j.FunctionExpression).forEach(
+    path => path.node.id && bound.add(nameOf(path.node.id))
+  );
   root.find(j.ImportDeclaration).forEach(path => {
     if (String(path.node.source.value) === skipImportSource) return;
     for (const spec of path.node.specifiers ?? []) {
@@ -240,8 +250,7 @@ export function bindingScopeOf(path: ASTPath<any>, name: string): unknown {
       scopes.add(scope.node);
     }
   }
-  for (let at: any = path; at; at = at.parent) {
-    const node = at.node;
+  for (const [node] of enclosing(path)) {
     if (
       scopes.has(node) ||
       declaresInBlock(node, name) ||
@@ -252,6 +261,27 @@ export function bindingScopeOf(path: ASTPath<any>, name: string): unknown {
     }
   }
   return undefined;
+}
+
+/**
+ * The nodes from `path` up, each with the node below it on the way. A
+ * decorator runs outside what it decorates, so the walk leaves out a class,
+ * member or parameter it comes up through a decorator of, and the function
+ * whose parameter that is: neither's names, parameters nor type parameters
+ * bind in its decorators.
+ */
+function* enclosing(path: ASTPath<any>): Generator<[any, unknown]> {
+  let child: unknown;
+  let decorated: unknown;
+  for (let at: any = path; at; child = at.node, at = at.parent) {
+    const node = at.node;
+    if (node.decorators?.includes(child)) {
+      decorated = node;
+      continue;
+    }
+    if (decorated !== undefined && node.params?.includes(decorated)) continue;
+    yield [node, child];
+  }
 }
 
 /**
@@ -313,9 +343,7 @@ function infers(node: any, name: string): boolean {
  */
 function typeParameterScopeOf(path: ASTPath<any>, name: string): unknown {
   if (!namesAType(path)) return undefined;
-  let child: unknown = path.node;
-  for (let at: any = path.parent; at; child = at.node, at = at.parent) {
-    const node = at.node;
+  for (const [node, child] of enclosing(path)) {
     if (
       node.typeParameters?.type === 'TSTypeParameterDeclaration' &&
       node.typeParameters.params.some(
@@ -392,6 +420,9 @@ export function patternNames(node: any): string[] {
       return patternNames(node.argument);
     case 'AssignmentPattern':
       return patternNames(node.left);
+    // `constructor(private Tab: string)`
+    case 'TSParameterProperty':
+      return patternNames(node.parameter);
     default:
       return [];
   }
@@ -513,13 +544,12 @@ export function assignedAnywhere(
   name: string
 ): boolean {
   const owner = bindingOwner(path, name);
-  return root
-    .find(j.Identifier, { name })
-    .some(
-      ref =>
-        (assignedAt(ref) || redeclaredAt(ref, path.node)) &&
-        bindingOwner(ref, name) === owner
-    );
+  return findIdentifiers(j, root).some(
+    ref =>
+      ref.node.name === name &&
+      (assignedAt(ref) || redeclaredAt(ref, path.node)) &&
+      bindingOwner(ref, name) === owner
+  );
 }
 
 /**
@@ -680,15 +710,10 @@ export function makeAliasRegistry(): AliasRegistry {
     // prunes the alias's declaration, the lookup no longer finds it, and
     // the walk still reaches its owner.)
     const nearest = bindingScopeOf(at as ASTPath<any>, name);
-    type Anc = { parent?: Anc; node?: unknown };
-    let cursor = at as Anc | undefined;
-    while (cursor) {
-      if (cursor.node !== undefined) {
-        const hit = aliasesByOwner.get(cursor.node)?.get(name);
-        if (hit) return hit;
-        if (cursor.node === nearest) return undefined;
-      }
-      cursor = cursor.parent;
+    for (const [node] of enclosing(at as ASTPath<any>)) {
+      const hit = aliasesByOwner.get(node)?.get(name);
+      if (hit) return hit;
+      if (node === nearest) return undefined;
     }
     return undefined;
   };
@@ -727,20 +752,67 @@ export function forEachDestructuring(
   root: Collection<any>,
   visit: (path: ASTPath<any>) => boolean
 ): void {
-  let pending = root
-    .find(j.VariableDeclarator)
-    .filter(
-      path =>
-        path.node.id?.type === 'ObjectPattern' &&
-        path.node.init?.type === 'Identifier'
-    )
-    .paths();
+  let pending = findAll(j, root, j.VariableDeclarator).filter(
+    path =>
+      path.node.id?.type === 'ObjectPattern' &&
+      path.node.init?.type === 'Identifier'
+  );
   while (pending.length > 0) {
     const unresolved = pending.filter(path => !visit(path));
     if (unresolved.length === pending.length) return;
     pending = unresolved;
   }
 }
+
+/**
+ * Fields of a node that ast-types' definitions can leave out, where Babel
+ * puts a class's, a class property's or a parameter's `decorators`, and a
+ * call's, `new`'s, tagged template's or JSX element's type arguments
+ * (`typeParameters`). `find` never enters a field its node's definition
+ * lacks.
+ */
+const UNDEFINED_FIELDS = ['decorators', 'typeParameters'];
+
+/**
+ * Every node of `type` that `root.find(type)` reaches, then every one in a
+ * field ast-types leaves out (`UNDEFINED_FIELDS`), which `find` never
+ * enters. Read through `find` alone, `@decorate(Tab) class D {}`,
+ * `@decorate(<Tab />) class D {}` and `decorate<Tab>()` stayed as written
+ * while the import they read was pruned (#2451).
+ */
+export function findAll(
+  j: JSCodeshift,
+  root: Collection<any>,
+  type: any
+): ASTPath<any>[] {
+  const found: ASTPath<any>[] = [];
+  const pending: Collection<any>[] = [root];
+  for (let next = pending.shift(); next; next = pending.shift()) {
+    // One walk, in `find`'s order, for both the matches and the fields.
+    next.find(j.Node).forEach((path: ASTPath<any>) => {
+      const node = path.node;
+      if (type.check(node)) found.push(path);
+      if (!node.decorators && !node.typeParameters) return;
+      const defined = j.types.getFieldNames(node);
+      for (const field of UNDEFINED_FIELDS) {
+        const value = node[field];
+        if (!value || defined.includes(field)) continue;
+        if (Array.isArray(value)) {
+          value.forEach((_, i) => pending.push(j(path.get(field, i))));
+        } else {
+          pending.push(j(path.get(field)));
+        }
+      }
+    });
+  }
+  return found;
+}
+
+/** Every identifier, JSX names included, `findAll` reaches. */
+export const findIdentifiers = (
+  j: JSCodeshift,
+  root: Collection<any>
+): ASTPath<any>[] => findAll(j, root, j.Identifier);
 
 /**
  * The locals `export { … }` names. Pruning the declaration that binds one of
@@ -1120,7 +1192,7 @@ export function makeDestructuringPlan(
       }
       // Every identifier that may read one of those names, JSX ones included.
       const refs = new Map<string, ASTPath<any>[]>();
-      root.find(ctx.j.Identifier).forEach(ref => {
+      findIdentifiers(ctx.j, root).forEach(ref => {
         const name: string = ref.node.name;
         if (!names.has(name) || decided.has(ref.node)) return;
         const list = refs.get(name);

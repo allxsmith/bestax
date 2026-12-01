@@ -252,9 +252,56 @@ describe('BarChart', () => {
       expect(paths[2]).toHaveAttribute('fill', 'var(--bulma-danger)');
       expect(paths[3]).toHaveAttribute('fill', 'var(--bulma-success)');
       expect(paths[1]).toHaveAttribute('fill', 'var(--bulma-primary)');
-      // The table reads the steps the data holds, for the first series only.
-      expect(screen.getAllByRole('row')[3]).toHaveTextContent('Costs-30');
-      expect(screen.getAllByRole('columnheader')).toHaveLength(2);
+      // The table reads the steps the data holds, for the first series only,
+      // then the running total each bar reaches.
+      expect(
+        screen.getAllByRole('columnheader').map(cell => cell.textContent)
+      ).toEqual(['item', 'Amount', 'Total']);
+      expect(screen.getAllByRole('row')[3]).toHaveTextContent('Costs-30120');
+      expect(screen.getAllByRole('row')[5]).toHaveTextContent('End120120');
+    });
+
+    it('gives each waterfall step its running total in the tooltip, in its own words', async () => {
+      const { container, rerender } = renderChart({
+        type: 'waterfall',
+        data: [
+          { item: 'Start', amount: 100, standalone: true },
+          { item: 'Costs', amount: -30 },
+        ],
+        dataKey: 'item',
+        series: [{ name: 'amount', label: 'Amount' }],
+        labels: { total: 'Summe' },
+      });
+      await focusCategory(container, 1);
+      expect(tooltip(container)).toHaveTextContent('CostsAmount-30Summe70');
+      expect(screen.getAllByRole('columnheader')[2]).toHaveTextContent('Summe');
+      // A hidden step draws no bar, so there's nothing for a tooltip.
+      rerender(
+        <BarChart
+          label="Monthly sales"
+          type="waterfall"
+          data={[
+            { item: 'Start', amount: 100, standalone: true },
+            { item: 'Costs', amount: -30 },
+          ]}
+          dataKey="item"
+          series={[{ name: 'amount', label: 'Amount' }]}
+          hiddenSeries={['amount']}
+          width={600}
+          height={300}
+        />
+      );
+      expect(tooltip(container)).toBeNull();
+    });
+
+    it('shows no waterfall tooltip while nothing is hovered', () => {
+      const { container } = renderChart({
+        type: 'waterfall',
+        data: [{ item: 'Start', amount: 100 }],
+        dataKey: 'item',
+        series: [{ name: 'amount' }],
+      });
+      expect(tooltip(container)).toBeNull();
     });
 
     it('draws nothing but the frame for a waterfall with no series', () => {
