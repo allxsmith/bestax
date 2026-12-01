@@ -1880,8 +1880,8 @@ describe('Slider', () => {
     // The stylesheet sets the outset on the slider, and it's inherited, so
     // the thumb's computed style, which its size is read from, has it too.
     // The bubbles are placed after every render, each a drag moves a thumb
-    // through included, so the slider's style isn't read a second time for
-    // it there (#2399).
+    // through included, so the slider's style isn't computed a second time
+    // for it there (#2399). Each placement still reads the slider's direction.
     it('reads the outset from the thumb’s own computed style as a thumb moves', () => {
       const firefox = document.createElement('style');
       firefox.textContent =
@@ -1889,7 +1889,9 @@ describe('Slider', () => {
       document.head.appendChild(firefox);
       const original = window.getComputedStyle;
       const reads: [Element, string][] = [];
+      const computed: Element[] = [];
       window.getComputedStyle = ((el: Element, pseudo?: string | null) => {
+        computed.push(el);
         const style = original.call(window, el, pseudo);
         return new Proxy(style, {
           get(target, key) {
@@ -1912,6 +1914,7 @@ describe('Slider', () => {
           const slider = container.querySelector('.slider') as HTMLElement;
           const [low] = Array.from(container.querySelectorAll('input'));
           reads.length = 0;
+          computed.length = 0;
           fireEvent.change(low, { target: { value: '50' } });
           const outsets = reads.filter(
             ([, name]) => name === '--slider-thumb-outset'
@@ -1919,6 +1922,11 @@ describe('Slider', () => {
           expect(outsets.length).toBeGreaterThan(0);
           expect(outsets.every(([el]) => el === low)).toBe(true);
           expect(reads.filter(([el]) => el === slider)).toEqual([]);
+          // Each placement computes the thumb's style once and the slider's
+          // once, for its direction, where it computed the slider's twice.
+          const count = (el: Element) => computed.filter(c => c === el).length;
+          expect(count(low)).toBeGreaterThan(0);
+          expect(count(slider)).toBe(count(low));
           // And the bubbles still take it: the thumb is 26px, so the high
           // bubble is centred 13px in from the end and nudged back by 27px,
           // and the low one, at the middle now, isn't nudged.
