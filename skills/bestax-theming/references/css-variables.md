@@ -1160,8 +1160,9 @@ A range Slider takes it as a whole, so its ticks, their labels and its value bub
 
 A range or vertical Slider's box is at least as big across its track as its thumbs are drawn at
 rest, so a larger `--bulma-slider-thumb-size`, or its size's variable, makes the box bigger too. A
-circle thumb is drawn at 1.2 times that size. A horizontal range Slider is never shorter than
-`--bulma-slider-thumb-size`.
+circle thumb is drawn at 1.2 times that size. A default or small range Slider's box is at least 24px
+across, since it holds the box its thumbs take presses on (below). A horizontal range Slider is never
+shorter than `--bulma-slider-thumb-size`.
 
 At the stock thumb sizes, a range Slider's thumb at the default or small size takes presses on a
 box 24px square around the circle it draws. There `--bulma-slider-thumb-border`

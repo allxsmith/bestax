@@ -350,7 +350,12 @@ $-focus-shadow-alpha: cv.getVarWithBackup("input-focus-shadow-alpha", "focus-sha
 
   .#{iv.$class-prefix}taginput {
     .#{iv.$class-prefix}taginput-container {
-      border-color: ButtonText;
+      // The hover rule above ranks above one on the box alone, so the border
+      // names it too, and keeps its system color under the pointer.
+      &,
+      &:hover {
+        border-color: ButtonText;
+      }
 
       // The box's focus ring is a box-shadow, which doesn't show here, and a
       // read-only text box, as it is with `readonly` or at `maxTags`, can't
@@ -387,9 +392,17 @@ $-focus-shadow-alpha: cv.getVarWithBackup("input-focus-shadow-alpha", "focus-sha
       outline-offset: -2px;
     }
 
+    // A disabled box keeps GrayText under the pointer, and when a
+    // `tagTemplate`'s own link in it takes focus. The disabled box's hover
+    // rule and the color loop's focus rule above each rank with these, so
+    // they win by coming later.
     &.#{iv.$class-prefix}is-disabled {
       .#{iv.$class-prefix}taginput-container {
-        border-color: GrayText;
+        &,
+        &:hover,
+        &:focus-within {
+          border-color: GrayText;
+        }
       }
 
       .#{iv.$class-prefix}tag {

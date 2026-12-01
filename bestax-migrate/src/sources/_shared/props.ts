@@ -383,9 +383,7 @@ export const NO_CLASSNAME_TARGETS: ReadonlySet<string> = new Set([
  * a spread that could replace the `className`, a target that takes no props
  * at all, and below `since`, the release a CLASSNAME_SINCE target keeps its
  * own class beside a `className` from. A literal that set no class goes
- * quietly, and a prop the table gives no class (`null`), which the source
- * passed to the DOM, is left as written, marked so the universal pass skips
- * it. On a target that takes no props, the rest is marked handled for
+ * quietly. On a target that takes no props, the rest is marked handled for
  * `dropPropsTargetIgnores`, apart from what `keepForLater` names.
  * `isBreakpoints` picks out a helper whose value stands for several classes,
  * such as a breakpoint object, so each of those is named in a TODO.
@@ -443,10 +441,6 @@ export function writeHelpersAsClasses(
       continue;
     }
     if (!Object.hasOwn(classes, name)) continue;
-    if (classes[name] === null) {
-      handled.add(name);
-      continue;
-    }
     removeAttr(element, attr);
     handled.add(name);
     const cls = helperClassHint(
