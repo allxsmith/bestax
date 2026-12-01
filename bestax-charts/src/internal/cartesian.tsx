@@ -15,6 +15,7 @@ import type { ChartLegendItem } from './ChartLegend';
 import type {
   CartesianChartProps,
   CartesianChartSeries,
+  ChartReferenceLine,
   ChartRow,
 } from '../types';
 
@@ -119,6 +120,69 @@ export interface CartesianPartsOptions extends Pick<
   cursor: 'band' | 'line';
 }
 
+/** The title under an x axis, as Recharts' `XAxis` takes its `label`. */
+export const xAxisTitle = (value: string | undefined) =>
+  value
+    ? {
+        value,
+        position: 'insideBottom' as const,
+        offset: 0,
+        fill: chartTokens.text,
+        fontSize: 12,
+      }
+    : undefined;
+
+/**
+ * The title beside a y axis, turned to read along it, as Recharts' `YAxis`
+ * takes its `label`.
+ */
+export const yAxisTitle = (
+  value: string | undefined,
+  side: 'left' | 'right'
+) =>
+  value
+    ? {
+        value,
+        angle: side === 'left' ? -90 : 90,
+        position:
+          side === 'left' ? ('insideLeft' as const) : ('insideRight' as const),
+        fill: chartTokens.text,
+        fontSize: 12,
+        style: { textAnchor: 'middle' as const },
+      }
+    : undefined;
+
+/**
+ * Recharts' `ReferenceLine`s for a chart's `referenceLines`, dashed, each in
+ * its own color or the reference token, its label written inside the top.
+ */
+export const referenceLineElements = (
+  referenceLines: ChartReferenceLine[] | undefined
+) =>
+  (referenceLines ?? []).map((line, index) => {
+    const color = line.color ? resolveColor(line.color) : chartTokens.reference;
+    return (
+      <ReferenceLine
+        key={index}
+        x={line.x}
+        y={line.y}
+        stroke={color}
+        strokeDasharray="4 4"
+        label={
+          line.label
+            ? {
+                value: line.label,
+                fill: color,
+                fontSize: 12,
+                position:
+                  line.x === undefined ? 'insideTopRight' : 'insideTopLeft',
+              }
+            : undefined
+        }
+      />
+    );
+  });
+
 /**
  * The grid, the axes, the reference lines and the tooltip of a chart drawn
  * against two axes, styled from the `--bulma-chart-*` variables. The left
@@ -147,29 +211,7 @@ export function cartesianParts({
 }: CartesianPartsOptions) {
   const vertical = orientation === 'vertical';
   const axisLine = { stroke: chartTokens.axis };
-  const xLabel = xAxisLabel
-    ? {
-        value: xAxisLabel,
-        position: 'insideBottom' as const,
-        offset: 0,
-        fill: chartTokens.text,
-        fontSize: 12,
-      }
-    : undefined;
-  const yLabel = (value: string | undefined, side: 'left' | 'right') =>
-    value
-      ? {
-          value,
-          angle: side === 'left' ? -90 : 90,
-          position:
-            side === 'left'
-              ? ('insideLeft' as const)
-              : ('insideRight' as const),
-          fill: chartTokens.text,
-          fontSize: 12,
-          style: { textAnchor: 'middle' as const },
-        }
-      : undefined;
+  const xLabel = xAxisTitle(xAxisLabel);
   return (
     <>
       {grid === 'none' ? null : (
@@ -201,7 +243,7 @@ export function cartesianParts({
         tickLine={false}
         axisLine={vertical ? axisLine : false}
         width={yAxisLabel ? 80 : 60}
-        label={yLabel(yAxisLabel, 'left')}
+        label={yAxisTitle(yAxisLabel, 'left')}
         {...yAxisProps}
       />
       {hasRightYAxis && !vertical ? (
@@ -214,35 +256,11 @@ export function cartesianParts({
           tickLine={false}
           axisLine={false}
           width={rightYAxisLabel ? 80 : 60}
-          label={yLabel(rightYAxisLabel, 'right')}
+          label={yAxisTitle(rightYAxisLabel, 'right')}
           {...rightYAxisProps}
         />
       ) : null}
-      {(referenceLines ?? []).map((line, index) => {
-        const color = line.color
-          ? resolveColor(line.color)
-          : chartTokens.reference;
-        return (
-          <ReferenceLine
-            key={index}
-            x={line.x}
-            y={line.y}
-            stroke={color}
-            strokeDasharray="4 4"
-            label={
-              line.label
-                ? {
-                    value: line.label,
-                    fill: color,
-                    fontSize: 12,
-                    position:
-                      line.x === undefined ? 'insideTopRight' : 'insideTopLeft',
-                  }
-                : undefined
-            }
-          />
-        );
-      })}
+      {referenceLineElements(referenceLines)}
       {hasTooltip ? (
         <Tooltip
           cursor={

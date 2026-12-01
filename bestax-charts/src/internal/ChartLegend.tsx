@@ -1,4 +1,5 @@
 import { classNames, usePrefixedClassNames } from '@allxsmith/bestax-bulma';
+import type { SymbolType } from 'recharts';
 import { Swatch } from './Swatch';
 
 /** One entry of a legend. */
@@ -9,6 +10,8 @@ export interface ChartLegendItem {
   label: string;
   /** The CSS color it shows. */
   color: string;
+  /** The shape of the series' marks, drawn in place of the square. */
+  shape?: SymbolType | undefined;
 }
 
 interface ChartLegendProps {
@@ -54,7 +57,7 @@ export function ChartLegend({ items, hidden, onToggle }: ChartLegendProps) {
             onClick={() => onToggle(item.name)}
           >
             <span className={iconClass}>
-              <Swatch color={item.color} hollow={isHidden} />
+              <Swatch color={item.color} hollow={isHidden} shape={item.shape} />
             </span>
             <span>{item.label}</span>
           </button>

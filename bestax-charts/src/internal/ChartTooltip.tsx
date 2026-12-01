@@ -1,4 +1,5 @@
 import { usePrefixedClassNames } from '@allxsmith/bestax-bulma';
+import type { SymbolType } from 'recharts';
 import { Swatch } from './Swatch';
 
 /** One line of a tooltip. */
@@ -11,6 +12,8 @@ export interface ChartTooltipRow {
   value: string;
   /** The CSS color of the swatch beside it, or none for no swatch. */
   color?: string | undefined;
+  /** The shape the swatch draws in place of its square. */
+  shape?: SymbolType | undefined;
 }
 
 interface ChartTooltipProps {
@@ -50,7 +53,7 @@ export function ChartTooltip({ title, rows }: ChartTooltipProps) {
       {title ? <p className={titleClass}>{title}</p> : null}
       {rows.map(row => (
         <div key={row.key} className={rowClass}>
-          {row.color ? <Swatch color={row.color} /> : null}
+          {row.color ? <Swatch color={row.color} shape={row.shape} /> : null}
           <span>{row.name}</span>
           <span className={valueClass}>{row.value}</span>
         </div>
