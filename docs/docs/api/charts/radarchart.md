@@ -477,4 +477,17 @@ point under the keyboard or the pointer takes `--bulma-chart-stroke-color`, whic
 | `ref`                  | `React.Ref<HTMLElement>`                                   | —           | Ref forwarded to the root `<figure>`.                                                                                                                                                                                                                                                                                  |
 | `...`                  | All standard HTML attributes and Bulma helper props        | —           | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                      |
 
+**Types:**
+
+- `ChartColor`: [Bulma color](../helpers/valid-values.md) | `` `${(typeof paletteColors)[number]}-${(typeof validColorShades)[number]}` `` | `(string & {})` — A color for a series, a slice or a mark. A Bulma color name such as `primary` or `grey-light`, a shade of one of Bulma's six palette colors such as `primary-60` or `info-dark`, or any CSS color, such as `#3e8ed0`, `var(--brand)` or `url(#stripes)` for a pattern the chart's children define. A Bulma name draws with Bulma's own CSS variable, so it follows `Theme` and dark mode.
+- `ChartRow`: `Record<string, any>` — One row of a chart's `data`: an object whose keys the chart's `dataKey` and series name.
+- `ChartSize`: `number` | `` `${number}%` `` — A chart's width or height: pixels, or a percentage of its container.
+- `ChartValueFormatter`: `(value: number) => string` — Writes a value for the axes, the tooltip, the labels and the data table.
+- `RadarChartSeries`: One series of a radar chart: a shape drawn through its value at each category. Its fields:
+  - `fillOpacity`: `number` — How opaque its fill is, from 0 to 1, in place of the chart's `fillOpacity`.
+  - `strokeDasharray`: `string` — Dashes its outline, as an SVG `stroke-dasharray` such as `'4 4'`. Dashing some series tells them apart by more than color. The legend shows only the color, so say which series is dashed in its `label` or the chart's `description`.
+  - `name`: `string` — **Required.** The key of `data` that holds this series' values, and the name `hiddenSeries` holds. No two series share one.
+  - `label`: `string` — What the legend, the tooltip and the data table call it. Defaults to `name`.
+  - `color`: `ChartColor` — Its color. Without one, it takes the next of Bulma's palette colors.
+
 <!-- /bestax:generated props -->

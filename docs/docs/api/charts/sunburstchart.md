@@ -408,4 +408,15 @@ variables the charts draw with.
 | `ref`            | `React.Ref<HTMLElement>`                                      | —                                                  | Ref forwarded to the root `<figure>`.                                                                                                                                                                                                                                                                    |
 | `...`            | All standard HTML attributes and Bulma helper props           | —                                                  | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                        |
 
+**Types:**
+
+- `ChartColor`: [Bulma color](../helpers/valid-values.md) | `` `${(typeof paletteColors)[number]}-${(typeof validColorShades)[number]}` `` | `(string & {})` — A color for a series, a slice or a mark. A Bulma color name such as `primary` or `grey-light`, a shade of one of Bulma's six palette colors such as `primary-60` or `info-dark`, or any CSS color, such as `#3e8ed0`, `var(--brand)` or `url(#stripes)` for a pattern the chart's children define. A Bulma name draws with Bulma's own CSS variable, so it follows `Theme` and dark mode.
+- `ChartNode`: One node of a tree chart's `data`, such as a category or one of its parts. Its fields:
+  - `name`: `string` — **Required.** What the node is called. The chart writes it on the node, and the data table heads the node's row with it, after its ancestors' names.
+  - `value`: `number` — The node's size. A node with children takes the sum of theirs instead, and a missing or negative value counts as zero.
+  - `color`: `ChartColor` — Its color. Without one, a top-level node takes the next of Bulma's palette colors, and a node below takes its parent's, so each branch draws in one color.
+  - `children`: `{ name: string; value?: number; color?: ChartColor; children?: ChartNode[] }[]` — The nodes inside this one.
+- `ChartSize`: `number` | `` `${number}%` `` — A chart's width or height: pixels, or a percentage of its container.
+- `ChartValueFormatter`: `(value: number) => string` — Writes a value for the axes, the tooltip, the labels and the data table.
+
 <!-- /bestax:generated props -->

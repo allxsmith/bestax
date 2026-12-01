@@ -565,4 +565,17 @@ in the package; [BarChart's Theming section](./barchart.md#theming) lists them.
 | `ref`                  | `React.Ref<HTMLElement>`                                                     | —           | Ref forwarded to the root `<figure>`.                                                                                                                                                                                                                                                                                  |
 | `...`                  | All standard HTML attributes and Bulma helper props                          | —           | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                      |
 
+**Types:**
+
+- `ChartColor`: [Bulma color](../helpers/valid-values.md) | `` `${(typeof paletteColors)[number]}-${(typeof validColorShades)[number]}` `` | `(string & {})` — A color for a series, a slice or a mark. A Bulma color name such as `primary` or `grey-light`, a shade of one of Bulma's six palette colors such as `primary-60` or `info-dark`, or any CSS color, such as `#3e8ed0`, `var(--brand)` or `url(#stripes)` for a pattern the chart's children define. A Bulma name draws with Bulma's own CSS variable, so it follows `Theme` and dark mode.
+- `ChartRow`: `Record<string, any>` — One row of a chart's `data`: an object whose keys the chart's `dataKey` and series name.
+- `ChartSize`: `number` | `` `${number}%` `` — A chart's width or height: pixels, or a percentage of its container.
+- `ChartValueFormatter`: `(value: number) => string` — Writes a value for the axes, the tooltip, the labels and the data table.
+- `ScatterChartSeries`: One group of points, with points of its own. Its fields:
+  - `name`: `string` — **Required.** A name for the group, unique among the series. `hiddenSeries` holds it, and the legend, the tooltip and the data table show it when the group has no `label`.
+  - `data`: `readonly ChartRow[]` — **Required.** The group's points: one object each, with the keys `dataKey` names for its x and y values, and its size when `dataKey.z` is set.
+  - `shape`: `'circle'` | `'cross'` | `'diamond'` | `'square'` | `'star'` | `'triangle'` | `'wye'` — The shape of the group's points, which the legend and the tooltip draw too. Giving the groups different shapes tells them apart by more than color, for readers who can't tell the colors apart. Default `'circle'`.
+  - `label`: `string` — What the legend, the tooltip and the data table call it. Defaults to `name`.
+  - `color`: `ChartColor` — Its color. Without one, it takes the next of Bulma's palette colors.
+
 <!-- /bestax:generated props -->

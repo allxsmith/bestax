@@ -657,4 +657,19 @@ back to `--bulma-scheme-main`, the page's background.
 | `ref`                  | `React.Ref<HTMLElement>`                                                                             | —                       | Ref forwarded to the root `<figure>`.                                                                                                                                                                                                                                                                                           |
 | `...`                  | All standard HTML attributes and Bulma helper props                                                  | —                       | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                               |
 
+**Types:**
+
+- `AreaChartSeries`: One series of an area chart: a line through its values, filled down to the axis. Its fields:
+  - `curveType`: `'linear'` | `'monotone'` | `'natural'` | `'step'` | `'stepBefore'` | `'stepAfter'` | `'bump'` — How this area's edge runs between its points. Defaults to the chart's `curveType`.
+  - `strokeDasharray`: `string` — Draws this area's edge dashed, as an SVG `stroke-dasharray` such as `5 5`: the length of each dash, then of each gap.
+  - `stackId`: `string` — Areas with the same `stackId` stack one on another, so a default chart can stack some series and not others. With `stacked` and `percent`, a series without one stacks with the rest.
+  - `yAxisId`: `'left'` | `'right'` — Which value axis it's drawn against. `right` needs `hasRightYAxis`; without it, and in a vertical chart, the series is drawn against the left axis. Default `'left'`.
+  - `name`: `string` — **Required.** The key of `data` that holds this series' values, and the name `hiddenSeries` holds. No two series share one.
+  - `label`: `string` — What the legend, the tooltip and the data table call it. Defaults to `name`.
+  - `color`: `ChartColor` — Its color. Without one, it takes the next of Bulma's palette colors.
+- `ChartColor`: [Bulma color](../helpers/valid-values.md) | `` `${(typeof paletteColors)[number]}-${(typeof validColorShades)[number]}` `` | `(string & {})` — A color for a series, a slice or a mark. A Bulma color name such as `primary` or `grey-light`, a shade of one of Bulma's six palette colors such as `primary-60` or `info-dark`, or any CSS color, such as `#3e8ed0`, `var(--brand)` or `url(#stripes)` for a pattern the chart's children define. A Bulma name draws with Bulma's own CSS variable, so it follows `Theme` and dark mode.
+- `ChartRow`: `Record<string, any>` — One row of a chart's `data`: an object whose keys the chart's `dataKey` and series name.
+- `ChartSize`: `number` | `` `${number}%` `` — A chart's width or height: pixels, or a percentage of its container.
+- `ChartValueFormatter`: `(value: number) => string` — Writes a value for the axes, the tooltip, the labels and the data table.
+
 <!-- /bestax:generated props -->
