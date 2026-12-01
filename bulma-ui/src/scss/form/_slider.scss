@@ -703,8 +703,9 @@ $-track-offset: "max(0px, #{$slider-thumb-size} / 2 + #{$slider-track-height} - 
 // pressed thumb still scales past it, and the clear band that grows a small
 // thumb's target to 24px (see Range thumbs' target, below) isn't counted,
 // since it draws nothing. A horizontal range slider keeps the default thumb's
-// height as its least, as before. A single horizontal slider's box, its line
-// and its padding, holds every thumb with Bulma's type.
+// height as its least, as before. A single horizontal slider's box, its
+// track's margins and its padding (see Ticks, above), holds every thumb at
+// the stock sizes.
 .#{iv.$class-prefix}slider {
   --slider-thumb-extent: calc(
     var(--slider-size-thumb-size, #{cv.getVar("slider-thumb-size")}) + var(--slider-thumb-outset, 0px)

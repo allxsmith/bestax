@@ -1692,7 +1692,7 @@ describe.each([
     });
   });
 
-  it('leaves a single horizontal slider’s box to its track and padding, which hold its thumbs', () => {
+  it('leaves a single horizontal slider’s box to its track’s margins and its padding, which hold its thumbs', () => {
     expect(box(<Slider size="large" isCircle />)).toEqual({
       minHeight: 'auto',
       minWidth: 'auto',
