@@ -22,16 +22,21 @@ import and props regions from the TSDoc, as it does for bulma-ui.
 
 - It renders through `ChartFrame`: a `<figure>` named by the required `label`, its caption
   (visually hidden unless `showLabel`), the description, the legend, the Recharts chart, and a
-  **data table** of every value the drawing shows, visually hidden unless `showTable`. The table
-  is what a screen reader reads, so a value the drawing shows and the table leaves out is a bug.
+  **data table** of the chart's data, visually hidden unless `showTable`. The table is what a
+  screen reader reads, so a value the drawing can show and the table leaves out is a bug. It
+  lists the data rather than the view: a series or slice the legend hides stays in it, and a
+  slice's share there is of every slice, where the drawing and its tooltip give a share of the
+  slices shown.
 - Colors are `ChartColor`s: a Bulma name or palette shade draws with Bulma's own CSS variable,
   so charts follow `Theme` and dark mode. The chart's own lines and text read the
   `--bulma-chart-*` variables in `chartTokens`, which fall back to Bulma's tokens. HTML parts are
   styled with Bulma classes through `usePrefixedClassNames`, so `ConfigProvider classPrefix`
   works, and nothing needs a stylesheet of ours.
 - Values are written through `useChartFormat`, which follows bestax-bulma's `LocaleProvider`.
-- Each Recharts part the chart draws takes a pass-through props object, applied after the
-  chart's own, and `children` draw inside the Recharts chart.
+- Each Recharts part a caller would style or tune takes a pass-through props object, applied
+  after the chart's own, and `children` draw inside the Recharts chart. A part the chart only
+  uses for its own arithmetic, such as the hidden angle axis that scales a radial bar, takes
+  none.
 - Names follow bulma-ui's "Naming and reuse" rules: `has*` for built-in parts, `show*` for
   showing text, `is*` for appearance, `x` / `defaultX` / `onXChange` for state, and a prop
   BarChart or `types.ts` already names is reused with the same meaning.

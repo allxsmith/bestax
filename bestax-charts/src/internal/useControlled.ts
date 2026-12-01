@@ -6,8 +6,9 @@ import { useState } from 'react';
  * whenever `controlled` isn't `undefined`. The setter changes only the value
  * held here and reports nothing: the component calls its own `onXChange`.
  *
- * The same hook as bestax-bulma's internal `useControlled`, which that
- * package doesn't export; keep the two in step.
+ * The same hook as bestax-bulma's internal `useControlled`. That package
+ * keeps it internal, and exporting a hook this small would make it its
+ * public API for good, so the charts keep a copy; keep the two in step.
  */
 export function useControlled<T>(controlled: T | undefined, initial: T) {
   const [own, setOwn] = useState(initial);

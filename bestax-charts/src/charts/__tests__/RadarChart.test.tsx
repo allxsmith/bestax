@@ -202,6 +202,13 @@ describe('RadarChart', () => {
   });
 
   describe('grid, axes and marks', () => {
+    it('passes gridProps to the grid', () => {
+      const { container } = renderChart({
+        gridProps: { className: 'my-grid' },
+      });
+      expect(container.querySelector('.my-grid')).not.toBeNull();
+    });
+
     it('draws a polygon grid by default, round rings or none on request', () => {
       const { container, rerender } = renderChart();
       const has = (selector: string) =>

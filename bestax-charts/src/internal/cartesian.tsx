@@ -111,6 +111,7 @@ export const rowsTooltip =
 export interface CartesianPartsOptions extends Pick<
   CartesianChartProps,
   | 'dataKey'
+  | 'gridProps'
   | 'hasXAxis'
   | 'hasYAxis'
   | 'xAxisLabel'
@@ -211,6 +212,7 @@ export function cartesianParts({
   dataKey,
   orientation,
   grid,
+  gridProps,
   hasXAxis = true,
   hasYAxis = true,
   xAxisLabel,
@@ -238,6 +240,7 @@ export function cartesianParts({
           strokeDasharray="3 3"
           horizontal={grid === 'horizontal' || grid === 'both'}
           vertical={grid === 'vertical' || grid === 'both'}
+          {...gridProps}
         />
       )}
       <XAxis

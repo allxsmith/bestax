@@ -337,6 +337,20 @@ describe('ScatterChart', () => {
   });
 
   describe('axes, grid and marks', () => {
+    it('passes gridProps to the grid and zAxisProps to the size axis', () => {
+      const { container } = renderChart({
+        gridProps: { strokeDasharray: '1 9' },
+        dataKey: { x: 'height', y: 'weight', z: 'age' },
+        zAxisProps: { range: [400, 400] },
+      });
+      expect(
+        container.querySelector('.recharts-cartesian-grid line')
+      ).toHaveAttribute('stroke-dasharray', '1 9');
+      // The z axis' range, passed after the chart's own, sizes every point.
+      const sizes = points(container).map(point => point.getAttribute('width'));
+      expect(new Set(sizes).size).toBe(1);
+    });
+
     it('draws both grid lines by default, and fewer on request', () => {
       const { container, rerender } = renderChart();
       const has = (selector: string) =>

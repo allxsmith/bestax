@@ -445,6 +445,15 @@ describe('BarChart', () => {
       expect(values()).toHaveLength(6);
     });
 
+    it('passes gridProps through to the grid', () => {
+      const { container } = renderChart({
+        gridProps: { strokeDasharray: '1 9' },
+      });
+      expect(
+        container.querySelector('.recharts-cartesian-grid-horizontal line')
+      ).toHaveAttribute('stroke-dasharray', '1 9');
+    });
+
     it('passes barProps and chartProps through, and draws its children', () => {
       const { container } = renderChart({
         barProps: { className: 'my-bar' },

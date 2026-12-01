@@ -1,6 +1,11 @@
 import type React from 'react';
 import type { BulmaClassesProps } from '@allxsmith/bestax-bulma';
-import type { TooltipProps, XAxisProps, YAxisProps } from 'recharts';
+import type {
+  CartesianGridProps,
+  TooltipProps,
+  XAxisProps,
+  YAxisProps,
+} from 'recharts';
 import type { ChartColor } from './internal/colors';
 import type { ChartValueFormatter } from './internal/format';
 
@@ -158,6 +163,8 @@ export interface CartesianChartProps extends ChartBaseProps, ChartLegendProps {
    * @defaultValue 'horizontal'
    */
   grid?: 'horizontal' | 'vertical' | 'both' | 'none' | undefined;
+  /** Props passed to Recharts' `CartesianGrid`, after the chart's own. */
+  gridProps?: Partial<CartesianGridProps> | undefined;
   /**
    * Draws the x axis.
    * @defaultValue true

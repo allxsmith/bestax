@@ -8,6 +8,7 @@ import {
   RadarChart as RechartsRadarChart,
   Tooltip,
   type PolarAngleAxisProps,
+  type PolarGridProps,
   type PolarRadiusAxisProps,
   type RadarProps,
   type TooltipProps,
@@ -86,6 +87,8 @@ export interface RadarChartProps extends ChartBaseProps, ChartLegendProps {
    * it.
    */
   angleAxisLabel?: string | undefined;
+  /** Props passed to Recharts' `PolarGrid`, after the chart's own. */
+  gridProps?: Partial<PolarGridProps> | undefined;
   /** Props passed to Recharts' `PolarAngleAxis`, after the chart's own. */
   angleAxisProps?: Partial<PolarAngleAxisProps> | undefined;
   /**
@@ -141,6 +144,7 @@ export const RadarChart = forwardRef<HTMLElement, RadarChartProps>(
       dataKey,
       series,
       grid = 'polygon',
+      gridProps,
       hasAngleAxis = true,
       hasRadiusAxis = false,
       hasDots = false,
@@ -210,7 +214,11 @@ export const RadarChart = forwardRef<HTMLElement, RadarChartProps>(
             {...chartProps}
           >
             {grid === 'none' ? null : (
-              <PolarGrid gridType={grid} stroke={chartTokens.grid} />
+              <PolarGrid
+                gridType={grid}
+                stroke={chartTokens.grid}
+                {...gridProps}
+              />
             )}
             {/* Recharts' polar axes don't read `hide`, so a hidden axis is
                 drawn with no ticks and no line. It stays in the chart, where

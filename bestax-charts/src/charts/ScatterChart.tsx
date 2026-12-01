@@ -8,11 +8,13 @@ import {
   XAxis,
   YAxis,
   ZAxis,
+  type CartesianGridProps,
   type ScatterProps,
   type TooltipContentProps,
   type TooltipProps,
   type XAxisProps,
   type YAxisProps,
+  type ZAxisProps,
 } from 'recharts';
 import { ChartFrame, chartSize, useHiddenSeries } from '../internal/ChartFrame';
 import {
@@ -139,10 +141,17 @@ export interface ScatterChartProps extends ChartBaseProps, ChartLegendProps {
    * chart draws no axis for it.
    */
   zAxisLabel?: string | undefined;
+  /** Props passed to Recharts' `CartesianGrid`, after the chart's own. */
+  gridProps?: Partial<CartesianGridProps> | undefined;
   /** Props passed to Recharts' `XAxis`, after the chart's own, such as `domain`. */
   xAxisProps?: Partial<XAxisProps> | undefined;
   /** Props passed to Recharts' `YAxis`, after the chart's own, such as `domain`. */
   yAxisProps?: Partial<YAxisProps> | undefined;
+  /**
+   * Props passed to Recharts' `ZAxis`, which sizes the points by `dataKey.z`,
+   * after the chart's own.
+   */
+  zAxisProps?: Partial<ZAxisProps> | undefined;
   /**
    * Lines drawn across the chart at given values, such as an average. `x` is
    * a number on the x axis here, and `y` a number on the y axis.
@@ -221,12 +230,14 @@ export const ScatterChart = forwardRef<HTMLElement, ScatterChartProps>(
       nameKey,
       pointSizeRange = [64, 576],
       grid = 'both',
+      gridProps,
       hasXAxis = true,
       hasYAxis = true,
       xAxisLabel,
       yAxisLabel,
       zAxisLabel,
       xAxisProps,
+      zAxisProps,
       yAxisProps,
       referenceLines,
       hasTooltip = true,
@@ -385,6 +396,7 @@ export const ScatterChart = forwardRef<HTMLElement, ScatterChartProps>(
                 strokeDasharray="3 3"
                 horizontal={grid === 'horizontal' || grid === 'both'}
                 vertical={grid === 'vertical' || grid === 'both'}
+                {...gridProps}
               />
             )}
             <XAxis
@@ -414,7 +426,12 @@ export const ScatterChart = forwardRef<HTMLElement, ScatterChartProps>(
               {...yAxisProps}
             />
             {z ? (
-              <ZAxis type="number" dataKey={z.key} range={pointSizeRange} />
+              <ZAxis
+                type="number"
+                dataKey={z.key}
+                range={pointSizeRange}
+                {...zAxisProps}
+              />
             ) : null}
             {referenceLineElements(referenceLines)}
             {hasTooltip ? (
