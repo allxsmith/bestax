@@ -70,6 +70,8 @@ kind:
 - **Rows and series**, for the charts that plot measures against categories, such as `BarChart`.
   Each row of `data` is a category, `dataKey` names the key that holds it, and `series` lists the
   keys to draw, each with a `label` and a `color`.
+- **Points**, for `ScatterChart`: each series carries its own points, and `dataKey` names their x
+  and y (and z, for bubble sizes).
 
 Every chart takes a `label`, which names it. It's required, because it's what a screen reader
 announces, and `showLabel` puts it on screen as a caption.
@@ -212,6 +214,81 @@ function example() {
       series={[{ name: 'amount', label: 'Amount', color: 'info' }]}
       showLabels
       height={240}
+    />
+  );
+}
+```
+
+### ScatterChart
+
+Points by two values, in groups, with an optional third value as each point's size for a bubble
+chart. Groups can differ by shape as well as color.
+[View full documentation.](../../api/charts/scatterchart.md)
+
+```tsx live
+function example() {
+  return (
+    <ScatterChart
+      label="Study hours and exam scores"
+      dataKey={{ x: 'hours', y: 'score' }}
+      series={[
+        {
+          name: 'morning',
+          label: 'Morning class',
+          color: 'primary',
+          data: [
+            { hours: 2, score: 58 },
+            { hours: 5, score: 71 },
+            { hours: 7, score: 80 },
+          ],
+        },
+        {
+          name: 'evening',
+          label: 'Evening class',
+          color: 'info',
+          shape: 'triangle',
+          data: [
+            { hours: 1, score: 49 },
+            { hours: 4, score: 66 },
+            { hours: 9, score: 83 },
+          ],
+        },
+      ]}
+      xAxisLabel="Hours studied"
+      yAxisLabel="Score"
+      hasLegend
+      height={260}
+    />
+  );
+}
+```
+
+### RadarChart
+
+Each series as a shape through its values on spokes, one spoke per category, to compare a few
+measures at a glance. [View full documentation.](../../api/charts/radarchart.md)
+
+```tsx live
+function example() {
+  const skills = [
+    { skill: 'Speed', ada: 80, grace: 65 },
+    { skill: 'Accuracy', ada: 70, grace: 90 },
+    { skill: 'Teamwork', ada: 85, grace: 75 },
+    { skill: 'Endurance', ada: 60, grace: 80 },
+    { skill: 'Focus', ada: 90, grace: 70 },
+  ];
+
+  return (
+    <RadarChart
+      label="Skills compared"
+      data={skills}
+      dataKey="skill"
+      series={[
+        { name: 'ada', label: 'Ada', color: 'primary' },
+        { name: 'grace', label: 'Grace', color: 'warning' },
+      ]}
+      hasLegend
+      height={280}
     />
   );
 }

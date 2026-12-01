@@ -374,7 +374,7 @@ Recharts' charts drawn with Bulma's colors, from a package of its own,
 `@allxsmith/bestax-charts`, with a legend that hides and shows series and a data table that
 screen readers read.
 
-[BarChart](/docs/api/charts/barchart)
+[BarChart](/docs/api/charts/barchart), [RadarChart](/docs/api/charts/radarchart), [ScatterChart](/docs/api/charts/scatterchart)
 
 [Read the Charts guide &rarr;](./charts.md)
 
