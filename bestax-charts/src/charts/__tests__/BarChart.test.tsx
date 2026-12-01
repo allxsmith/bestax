@@ -391,6 +391,25 @@ describe('BarChart', () => {
       expect(container).toHaveTextContent('Launch');
     });
 
+    it('draws reference lines on the right axes when vertical', () => {
+      const { container } = renderChart({
+        orientation: 'vertical',
+        referenceLines: [
+          { y: 100, label: 'Target' },
+          { x: 'Feb', label: 'Launch' },
+        ],
+      });
+      // The value line crosses the value axis, now across the bottom, so it
+      // runs up and down; the category line runs across.
+      const [target, launch] = Array.from(
+        container.querySelectorAll('.recharts-reference-line-line')
+      );
+      expect(target.getAttribute('x1')).toBe(target.getAttribute('x2'));
+      expect(launch.getAttribute('y1')).toBe(launch.getAttribute('y2'));
+      expect(container).toHaveTextContent('Target');
+      expect(container).toHaveTextContent('Launch');
+    });
+
     it('writes each value beside its bar with showLabels', () => {
       const { container, rerender } = renderChart({ showLabels: true });
       const values = () =>

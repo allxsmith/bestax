@@ -171,15 +171,20 @@ export const yAxisTitle = (
  * its own color or the reference token, its label written inside the top.
  */
 export const referenceLineElements = (
-  referenceLines: ChartReferenceLine[] | undefined
+  referenceLines: ChartReferenceLine[] | undefined,
+  orientation: 'horizontal' | 'vertical' = 'horizontal'
 ) =>
   (referenceLines ?? []).map((line, index) => {
     const color = line.color ? resolveColor(line.color) : chartTokens.reference;
+    // A line's x is a category and its y a value, so on a vertical chart,
+    // whose categories run down the y axis, the two trade axes.
+    const vertical = orientation === 'vertical';
+    const across = vertical ? line.x !== undefined : line.x === undefined;
     return (
       <ReferenceLine
         key={index}
-        x={line.x}
-        y={line.y}
+        x={vertical ? line.y : line.x}
+        y={vertical ? line.x : line.y}
         stroke={color}
         strokeDasharray="4 4"
         label={
@@ -188,8 +193,7 @@ export const referenceLineElements = (
                 value: line.label,
                 fill: color,
                 fontSize: 12,
-                position:
-                  line.x === undefined ? 'insideTopRight' : 'insideTopLeft',
+                position: across ? 'insideTopRight' : 'insideTopLeft',
               }
             : undefined
         }
@@ -274,7 +278,7 @@ export function cartesianParts({
           {...rightYAxisProps}
         />
       ) : null}
-      {referenceLineElements(referenceLines)}
+      {referenceLineElements(referenceLines, orientation)}
       {hasTooltip ? (
         <Tooltip
           cursor={
