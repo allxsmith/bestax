@@ -136,7 +136,6 @@ describe('helperClassHint', () => {
       placeholder: '<viewport>',
       bare: 'is-hidden',
     },
-    dom: null,
   };
   const hint = (name: string, value?: string | number | boolean) =>
     helperClassHint(classes, name, value);
@@ -163,7 +162,7 @@ describe('helperClassHint', () => {
     expect(hint('hide', 'mobile')).toBe('is-hidden-mobile');
   });
 
-  it('gives nothing for a falsy literal, a prop with no class, or a stranger', () => {
+  it('gives nothing for a falsy literal, or a stranger', () => {
     for (const value of [false, 0, '']) {
       expect([value, hint('flag', value), hint('side', value)]).toEqual([
         value,
@@ -171,7 +170,6 @@ describe('helperClassHint', () => {
         null,
       ]);
     }
-    expect(hint('dom', true)).toBeNull();
     expect(hint('toString')).toBeNull();
     expect(hint('align', 'constructor')).toBe('has-text-constructor');
   });

@@ -87,7 +87,5 @@ describe('react-bulma-components helpers on a part that takes no helper props (#
         .filter(name => !elsewhere.has(name))
         .sort()
     );
-    // RBC passed `hidden` to the DOM as HTML's own attribute, so it has none.
-    expect(HELPER_CLASSES.hidden).toBeNull();
   });
 });

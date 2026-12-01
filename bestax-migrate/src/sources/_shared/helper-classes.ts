@@ -17,12 +17,9 @@
  * value, spelled through `values` where the source spells it otherwise;
  * `placeholder` stands in for a value the codemod can't read, in a TODO, and
  * `bare` is the class the helper set when given no value, if it set one.
- * `null` is a prop the source passed to the DOM as HTML's own attribute,
- * which those parts take as it is.
  */
 export type HelperClass =
   | string
-  | null
   | {
       prefix: string;
       placeholder: string;
@@ -44,8 +41,10 @@ export function helperClassHint(
   name: string,
   value: string | number | boolean | undefined
 ): string | null {
-  const entry = Object.hasOwn(classes, name) ? classes[name] : null;
-  if (entry === null || (value !== undefined && !value)) return null;
+  if (!Object.hasOwn(classes, name) || (value !== undefined && !value)) {
+    return null;
+  }
+  const entry = classes[name];
   if (typeof entry === 'string') return entry;
   if (value === true && entry.bare !== undefined) return entry.bare;
   const given =
