@@ -287,24 +287,39 @@ $slider-vertical-height: 200px !default;
 
 // --- Ticks ---
 // The ticks overlay a single slider's input, and each tick centers itself on
-// the line the ticks sit on. The input is the first child in flow, so its
-// track's bottom edge sits on the line's baseline, which with Bulma's type is
-// the top padding, half the default thumb and the default track down. Those
-// are the Sass defaults, not the theme's variables, since a theme that
-// changes the thumb or the track moves no baseline. A type that moves the
-// baseline, or a Sass build with other defaults, leaves the ticks off the
-// track (#2295). The track grows or
-// shrinks upward from that edge, so the ticks go up half its height from
-// there: the size's, which the sizes set as `--slider-size-track-height`, or
-// the theme's track height. A range slider and a vertical one place theirs
-// below.
+// the line the ticks sit on. The input sat on its line's baseline, so the
+// type around the slider placed its track: another line height, font size or
+// font moved the track and not the ticks, and a Sass build with other
+// defaults moved the ticks and not the track (#2295). A horizontal single
+// slider's input is a block instead, its track's bottom edge set where
+// Bulma's type put that baseline, half the default thumb and the default
+// track below the top padding, and under it the room the rest of the default
+// thumb takes, so its box is as high as Bulma's line was, whatever the type.
+// Those are the Sass defaults, not the theme's variables, since a theme that
+// changed the thumb or the track moved no baseline. The track grows or
+// shrinks upward from that edge, so it's set off by the default track's
+// height less its own: the size's, which the sizes set as
+// `--slider-size-track-height`, or the theme's track height. A track too
+// thick for that room starts at the top instead, and the box grows under it,
+// as the line grew. The ticks go half its height down from where it starts.
+// `:where()` keeps the rule as light as `.slider .slider-input`, so an app's
+// own rule for the input can still outrank it. A range slider and a vertical
+// one place theirs below.
+$-track-offset: "max(0px, #{$slider-thumb-size} / 2 + #{$slider-track-height} - var(--slider-size-track-height, #{cv.getVar("slider-track-height")}))";
+
+.#{iv.$class-prefix}slider:where(:not(.#{iv.$class-prefix}is-range):not(.#{iv.$class-prefix}is-vertical))
+  .#{iv.$class-prefix}slider-input {
+  display: block;
+  margin-top: #{$-track-offset};
+  margin-bottom: calc(#{$slider-thumb-size} / 2 - #{$slider-track-height} / 2);
+}
+
 .#{iv.$class-prefix}slider-ticks {
   position: absolute;
   left: 0;
   right: 0;
   top: calc(
-    0.5rem + #{$slider-thumb-size} / 2 + #{$slider-track-height} -
-      var(--slider-size-track-height, #{cv.getVar("slider-track-height")}) / 2
+    0.5rem + #{$-track-offset} + var(--slider-size-track-height, #{cv.getVar("slider-track-height")}) / 2
   );
   height: 0;
   pointer-events: none;
