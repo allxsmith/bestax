@@ -1083,6 +1083,10 @@ describe('Cascader', () => {
           />
         );
         const row = option("Couldn't load Photos Again");
+        // Its text keeps the message and the button's two words, as they
+        // show, so a check of the text against the name, such as axe's
+        // label-content-name-mismatch, finds no word the name lacks.
+        expect(row.textContent).toBe("Couldn't load Photos Again");
         fireEvent.click(row);
         row.focus();
         press('Enter');
