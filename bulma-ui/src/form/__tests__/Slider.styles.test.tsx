@@ -1164,15 +1164,13 @@ describe.each([
   const mozThumbOf = `${bandedMoz} ${p('slider-input')}${p('slider-input')}`;
   const inputs = `${p('slider')}${p('is-range')}:not(${p('is-vertical')}) ${p('slider-input')}${p('slider-input')}`;
 
-  it('has the small size tell the thumbs their size, as it tells the ticks its track', () => {
-    expect(
-      decls(`${p('slider')}${p('is-small')}`)['--slider-size-thumb-size']
-    ).toBe('var(--bulma-slider-thumb-size-small)');
-    // Medium and large thumbs get no band, so nothing reads theirs.
-    for (const size of ['medium', 'large']) {
+  it('has each size tell the thumbs their size, as it tells the ticks its track', () => {
+    // Only a small thumb is banded, but the slider's box holds every size's
+    // (#2345).
+    for (const size of ['small', 'medium', 'large']) {
       expect(
         decls(`${p('slider')}${p(`is-${size}`)}`)['--slider-size-thumb-size']
-      ).toBeUndefined();
+      ).toBe(`var(--bulma-slider-thumb-size-${size})`);
     }
   });
 
@@ -1390,6 +1388,116 @@ describe.each([
       )) {
         expect(input.matches(inputs)).toBe(grows);
       }
+    });
+  });
+});
+
+// A range slider positions its track and its inputs absolutely, so its box
+// was the default thumb's height at every size, and a bigger thumb, or a
+// circle one, reached past it (#2345). A vertical slider's box was its track
+// and its side padding across, or its padding alone for a range one, so its
+// thumbs reached past it too. jsdom works out no layout, so this reads what
+// the cascade sizes each box by, with no prefix and under one.
+describe.each([
+  ['no prefix', ''],
+  ['a class prefix', 'bestax-'],
+])('A Slider’s box around its thumbs, with %s', (_label, prefix) => {
+  const p = (name: string) => `.${prefix}${name}`;
+  let sheet: HTMLStyleElement;
+  beforeAll(() => {
+    sheet = document.createElement('style');
+    sheet.textContent = sass.compileString(
+      `@use 'bulma/sass/utilities/initial-variables' with ($class-prefix: '${prefix}');
+       @use 'form/slider';`,
+      {
+        loadPaths: [SCSS, NODE_MODULES],
+        quietDeps: true,
+        logger: sass.Logger.silent,
+      }
+    ).css;
+    document.head.appendChild(sheet);
+  });
+  afterAll(() => sheet.remove());
+
+  const styleOf = (ui: ReactElement) =>
+    getComputedStyle(
+      render(
+        <ConfigProvider classPrefix={prefix}>{ui}</ConfigProvider>
+      ).container.querySelector(p('slider')) as HTMLElement
+    );
+  const box = (ui: ReactElement) => {
+    const style = styleOf(ui);
+    return {
+      minHeight: style.minHeight.replace(/\s+/g, ' '),
+      minWidth: style.minWidth.replace(/\s+/g, ' '),
+    };
+  };
+
+  // The thumb as it's drawn: its size's, or the theme's without a size,
+  // and in Firefox with the border it draws outside that.
+  const drawn = 'var(--slider-size-thumb-size,var(--bulma-slider-thumb-size))';
+  const outset = 'var(--slider-thumb-outset,0px)';
+  const extent = (ui: ReactElement) =>
+    styleOf(ui).getPropertyValue('--slider-thumb-extent').replace(/\s+/g, '');
+
+  it.each([
+    ['default', undefined, ''],
+    ['small', 'small', 'var(--bulma-slider-thumb-size-small)'],
+    ['medium', 'medium', 'var(--bulma-slider-thumb-size-medium)'],
+    ['large', 'large', 'var(--bulma-slider-thumb-size-large)'],
+  ] as const)(
+    'measures a %s slider’s thumbs by its size',
+    (_n, size, thumb) => {
+      const ui = <Slider range size={size} />;
+      expect(styleOf(ui).getPropertyValue('--slider-size-thumb-size')).toBe(
+        thumb
+      );
+      expect(extent(ui)).toBe(`calc(${drawn}+${outset})`);
+    }
+  );
+
+  it('measures a circle thumb at the 1.2 times its size it’s drawn at', () => {
+    expect(extent(<Slider range isCircle size="large" />)).toBe(
+      `calc(${drawn}*1.2+${outset})`
+    );
+  });
+
+  it.each([
+    ['a range slider', <Slider key="r" range />],
+    ['a large one', <Slider key="l" range size="large" />],
+    ['a large circle one', <Slider key="c" range size="large" isCircle />],
+  ])(
+    'makes %s as tall as its thumbs, and no shorter than the default thumb',
+    (_name, ui) => {
+      expect(box(ui)).toEqual({
+        minHeight:
+          'max(var(--bulma-slider-thumb-size), var(--slider-thumb-extent))',
+        minWidth: 'auto',
+      });
+    }
+  );
+
+  it.each([
+    ['a vertical slider', <Slider key="v" orientation="vertical" />],
+    [
+      'a vertical range slider',
+      <Slider key="r" range orientation="vertical" />,
+    ],
+    [
+      'a large circle vertical one',
+      <Slider key="c" orientation="vertical" size="large" isCircle />,
+    ],
+  ])('makes %s as wide as its thumbs', (_name, ui) => {
+    expect(box(ui)).toEqual({
+      minHeight: 'auto',
+      minWidth: 'var(--slider-thumb-extent)',
+    });
+  });
+
+  it('leaves a single horizontal slider’s box to its track and padding, which hold its thumbs', () => {
+    expect(box(<Slider size="large" isCircle />)).toEqual({
+      minHeight: 'auto',
+      minWidth: 'auto',
     });
   });
 });
