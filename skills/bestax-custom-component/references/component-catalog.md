@@ -40,7 +40,7 @@ instead of hand-writing markup.
 - Raw `*Base` form exports (`InputBase`, `SelectBase`, `TextAreaBase`, …) are
   escape-hatch variants of the convenience wrappers above them; see the Form docs.
 
-139 documented components. Generated from the API docs — every exported
+140 documented components. Generated from the API docs — every exported
 component is guaranteed to appear (the generator fails if one lacks an API page).
 
 ## Elements
@@ -96,6 +96,7 @@ component is guaranteed to appear (the generator fails if one lacks an API page)
 - [Breadcrumb](https://bestax.io/docs/api/components/breadcrumb) — The `Breadcrumb` component renders a Bulma-styled breadcrumb navigation.
 - [Card](https://bestax.io/docs/api/components/card) — The `Card` component renders a Bulma-styled card with optional header, image, content, and footer.
 - [Carousel](https://bestax.io/docs/api/components/carousel) — The `Carousel` component provides an image/content slider with navigation arrows and indicators.
+- [CodeBlock](https://bestax.io/docs/api/components/codeblock) — The `CodeBlock` component renders a block of code with a header that labels its language and copies it, and lines a highlighter can color.
 - [Collapse](https://bestax.io/docs/api/components/collapse) — The `Collapse` component provides an expandable/collapsible content panel.
 - [Collapses](https://bestax.io/docs/api/components/collapses) — The `Collapses` component groups `Collapse` items into an accordion that keeps one item open at a time, or any number with `multiple`.
 - [Command](https://bestax.io/docs/api/components/command) — The `Command` component is a search field over a list of things to do, which narrows as you type and runs the top match on Enter: inline by default…
