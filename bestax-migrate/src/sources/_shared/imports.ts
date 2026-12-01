@@ -788,11 +788,14 @@ export function findAll(
   const found: ASTPath<any>[] = [];
   const pending: Collection<any>[] = [root];
   for (let next = pending.shift(); next; next = pending.shift()) {
-    next.find(type).forEach((path: ASTPath<any>) => found.push(path));
+    // One walk, in `find`'s order, for both the matches and the fields.
     next.find(j.Node).forEach((path: ASTPath<any>) => {
-      const defined = j.types.getFieldNames(path.node);
+      const node = path.node;
+      if (type.check(node)) found.push(path);
+      if (!node.decorators && !node.typeParameters) return;
+      const defined = j.types.getFieldNames(node);
       for (const field of UNDEFINED_FIELDS) {
-        const value = path.node[field];
+        const value = node[field];
         if (!value || defined.includes(field)) continue;
         if (Array.isArray(value)) {
           value.forEach((_, i) => pending.push(j(path.get(field, i))));
