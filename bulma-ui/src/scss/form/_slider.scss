@@ -426,9 +426,6 @@ $-track-offset: "max(0px, #{$slider-thumb-size} / 2 + #{$slider-track-height} - 
   .#{iv.$class-prefix}slider-ticks {
     top: 50%;
   }
-
-  // Ensure the wrapper has enough height for thumbs
-  min-height: cv.getVar("slider-thumb-size");
 }
 
 // --- Vertical orientation ---
@@ -557,9 +554,10 @@ $-track-offset: "max(0px, #{$slider-thumb-size} / 2 + #{$slider-track-height} - 
 // Sizes. Each tells the slider its track's height. A range slider's track
 // and a vertical slider's take it as their thickness, as a horizontal single
 // slider's input takes the height set here, and a single slider's ticks are
-// placed by it (see Ticks, above). The small size tells a range slider's
-// thumbs their size too, which their target is grown from (see Range thumbs'
-// target, below).
+// placed by it (see Ticks, above). Each tells it its thumbs' size too, which
+// its box holds (see The box around the thumbs, below), and which a small
+// range slider's thumbs grow their target from (see Range thumbs' target,
+// below).
 .#{iv.$class-prefix}slider.#{iv.$class-prefix}is-small {
   --slider-size-track-height: #{cv.getVar("slider-track-height-small")};
   --slider-size-thumb-size: #{cv.getVar("slider-thumb-size-small")};
@@ -581,6 +579,7 @@ $-track-offset: "max(0px, #{$slider-thumb-size} / 2 + #{$slider-track-height} - 
 
 .#{iv.$class-prefix}slider.#{iv.$class-prefix}is-medium {
   --slider-size-track-height: #{cv.getVar("slider-track-height-medium")};
+  --slider-size-thumb-size: #{cv.getVar("slider-thumb-size-medium")};
 
   .#{iv.$class-prefix}slider-input {
     height: cv.getVar("slider-track-height-medium");
@@ -599,6 +598,7 @@ $-track-offset: "max(0px, #{$slider-thumb-size} / 2 + #{$slider-track-height} - 
 
 .#{iv.$class-prefix}slider.#{iv.$class-prefix}is-large {
   --slider-size-track-height: #{cv.getVar("slider-track-height-large")};
+  --slider-size-thumb-size: #{cv.getVar("slider-thumb-size-large")};
 
   .#{iv.$class-prefix}slider-input {
     height: cv.getVar("slider-track-height-large");
@@ -688,6 +688,42 @@ $-track-offset: "max(0px, #{$slider-thumb-size} / 2 + #{$slider-track-height} - 
       height: calc(cv.getVar("slider-thumb-size-large") * 1.2);
     }
   }
+}
+
+// --- The box around the thumbs ---
+// A range slider positions its track and its inputs absolutely, so nothing
+// in flow gives it height. It was as tall as the default thumb at every
+// size, so a bigger thumb, or a circle one, reached past it, over whatever
+// sits next to it (#2345). A vertical slider's box was its track and its
+// side padding across, or its padding alone for a range one, so its thumbs
+// reached past it the same way. Each box is now at least as big across its
+// track as its thumbs are drawn at rest: its size's thumb, or the theme's
+// without a size, 1.2 times that for a circle, and in Firefox with the border
+// it draws outside that (see `--slider-thumb-outset`, below). A hovered or
+// pressed thumb still scales past it, and the clear band that grows a small
+// thumb's target to 24px (see Range thumbs' target, below) isn't counted,
+// since it draws nothing. A horizontal range slider keeps the default thumb's
+// height as its least, as before. A single horizontal slider's box, its
+// track's margins and its padding (see Ticks, above), holds every thumb at
+// the stock sizes.
+.#{iv.$class-prefix}slider {
+  --slider-thumb-extent: calc(
+    var(--slider-size-thumb-size, #{cv.getVar("slider-thumb-size")}) + var(--slider-thumb-outset, 0px)
+  );
+
+  &.#{iv.$class-prefix}is-circle {
+    --slider-thumb-extent: calc(
+      var(--slider-size-thumb-size, #{cv.getVar("slider-thumb-size")}) * 1.2 + var(--slider-thumb-outset, 0px)
+    );
+  }
+}
+
+.#{iv.$class-prefix}slider.#{iv.$class-prefix}is-range:not(.#{iv.$class-prefix}is-vertical) {
+  min-height: max(#{cv.getVar("slider-thumb-size")}, var(--slider-thumb-extent));
+}
+
+.#{iv.$class-prefix}slider.#{iv.$class-prefix}is-vertical {
+  min-width: var(--slider-thumb-extent);
 }
 
 // Firefox draws a thumb's 2px border outside its size, where Chromium and
