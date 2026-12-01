@@ -1,0 +1,98 @@
+# bestax-ai: `@allxsmith/bestax-ai`
+
+Components for building AI app interfaces with bestax-bulma: chat, a streaming markdown renderer, a
+chat hook with its provider adapters, and the views that show what an agent is doing. #2459 holds
+the plan, the decisions and the order. Rollup builds ESM (one file per module) + CJS + types into
+`dist/`, reusing bulma-ui's build helpers (see `rollup.config.js`).
+
+## Layout
+
+- `src/ai/`: one component per module, with its story (`<Name>.stories.tsx`) beside it and its
+  tests in `__tests__/`. The API docs generator files a module's page under the folder it sits in,
+  so a component here is documented in `docs/docs/api/ai/`.
+- `src/index.ts`: the public API. It exports nothing until the first component lands.
+- `src/__tests__/manifest.test.ts`: holds `package.json` to the no-dependencies rule below.
+
+A component is the same artifacts as a bulma-ui component: the component, its tests, its story, its
+API page in `docs/docs/api/ai/`, and its export. Then `pnpm gen` writes the page's overview, import
+and props regions from the TSDoc, as it does for bulma-ui. `docs/docs/api/ai/overview.md` is
+written by hand and holds the AI category's place in the API sidebar, which Docusaurus draws only
+around a page.
+
+## No runtime dependencies
+
+The package installs nothing of its own, by design. React, React DOM and bestax-bulma are peers,
+the app's own copies, and the markdown renderer and the chat hook are written here rather than
+pulled in. `src/__tests__/manifest.test.ts` fails on a `dependencies` or `optionalDependencies`
+entry, and on a peer beyond React, React DOM and bestax-bulma, and the build fails on an import of
+anything but the peers and their subpaths (`onwarn` in `rollup.config.js`). A piece that seems to
+need a library is a question for its issue before it is a dependency.
+
+## It builds on bestax-bulma
+
+- Compose bestax-bulma's exported components and hooks rather than writing new ones: `TextArea`
+  for the composer, `Collapse` for a disclosure. A piece that isn't specific to AI goes in
+  bestax-bulma, as `TextArea`'s autosize and `CodeBlock` did, and so does a helper of bestax-bulma's
+  that this package needs and the library does not export yet.
+- Names follow bulma-ui's "Naming and reuse" rules (`bulma-ui/CLAUDE.md`): `open` / `defaultOpen` /
+  `onOpenChange`, `value` / `defaultValue` / `onChange`, `x` / `defaultX` / `onXChange` for other
+  state, `is*` and `has*` named after a Bulma or bestax modifier class, `show*` for showing text,
+  Bulma's color names, `classPrefix` through `usePrefixedClassNames`, and translatable text that
+  reads `LocaleProvider`. `Message` and `Notification` are already Bulma's names, so the chat ones
+  take others.
+- Class names, Sass variables and CSS variables follow `bulma-ui/src/scss/CLAUDE.md`.
+- TSDoc is the docs source, as in bulma-ui: a reader-facing summary on the component and a `/** */`
+  on every props member. A caveat that would surprise a caller goes in the prop's TSDoc.
+- Peers on bestax-bulma are written as a range by hand, not `workspace:`, so raise the floor in the
+  same change that starts using a newer bestax-bulma export.
+
+## Model output renders as React elements, never HTML
+
+Whatever a model writes is untrusted: a prompt injection can put anything in a reply. It reaches
+the page only as React elements and text. Nothing here uses `dangerouslySetInnerHTML`, `innerHTML`
+or another way of handing a string to the HTML parser, raw HTML inside a reply renders as text, and
+a URL from a reply is checked before it becomes a link's `href` or an image's `src`.
+
+## Other libraries: references, never sources
+
+The AI kit's research reads other libraries more than most work here does, so the repo-wide rule
+(#2461) is stated here in full.
+
+Use AI and other libraries freely to work out what to build. A feature another library has is fair
+game to build for bestax, with the behavior and the prop names its users expect. Write the code,
+tests, CSS and docs as bestax's own, the way the bestax code beside them is written. Don't paste or
+port another library's.
+
+One hard line: don't open or reproduce the source of paid, commercial or unlicensed code (a Pro or
+enterprise package, a paid theme or template, a source-available product). Its docs and how it
+behaves are fine to use. An MIT repository can hold such packages, so when in doubt check the
+license of the package itself.
+
+The PR's "Origin and references" section says what the change drew on: fill it in and tick only
+what is true. In review, code that follows an upstream's structure, names or comments rather than
+the bestax code beside it is a finding, and so is that section left empty.
+
+MIT would allow a copy that keeps the upstream's copyright notice, and we still don't copy: it keeps
+bestax's code its own and keeps third-party notices out of the packages. The ported templates under
+`templates/` and the docs content adapted from bulma.io are the exceptions: each keeps its
+upstream's license, and `NOTICE` credits them.
+
+## Tests and stories
+
+- Vitest + Testing Library on jsdom. Coverage threshold: 95% on every metric, as bestax-charts
+  holds. With no source yet there is nothing to measure, and the run passes.
+- A suite that imports `@allxsmith/bestax-bulma` reads its BUILD, so build it first
+  (`pnpm --filter @allxsmith/bestax-bulma run build`); turbo orders that for `pnpm all`.
+- Stories live here and are built by bulma-ui's Storybook (`bulma-ui/.storybook/main.ts` globs this
+  package and points `@allxsmith/bestax-bulma` at bulma-ui's source), titled `AI/<Name>`. The same
+  story checks apply: `tags: ['autodocs']`, a `description` on every argType, no inline
+  `style={{}}`, and every story passes axe.
+- Tests run on React 18 and 19, in CI's React compatibility legs.
+
+## Releases
+
+Independent semantic-release keyed off the `bestax-ai` commit scope (`release.config.js`, tag
+`@allxsmith/bestax-ai@x.y.z`), published with `pnpm publish` like every package here. The first
+release comes with the first `feat(bestax-ai)` commit. Until a tag exists, semantic-release reads
+the whole history of main, so the config's catch-alls, which come before its own rules on purpose,
+keep any other commit there from releasing it (`scripts/release-rules-ai.test.mjs`).
