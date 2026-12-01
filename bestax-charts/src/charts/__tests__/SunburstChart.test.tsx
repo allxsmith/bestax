@@ -238,6 +238,19 @@ describe('SunburstChart', () => {
       expect(Number(text.getAttribute('y'))).toBeCloseTo(200 + 100);
     });
 
+    it('fills a pixel width with no height, at the default height', () => {
+      const { container } = renderChart({
+        data: [{ name: 'All', value: 1 }],
+        innerRadius: 0,
+        width: 400,
+        height: undefined,
+      });
+      // At 400 by the default 300, one ring from 0 to 150: the label sits at
+      // half that, below the middle.
+      const text = labelTexts(container)[0];
+      expect(Number(text.getAttribute('y'))).toBeCloseTo(150 + 75);
+    });
+
     it('takes startAngle and endAngle', () => {
       const { container } = renderChart({
         data: halves,

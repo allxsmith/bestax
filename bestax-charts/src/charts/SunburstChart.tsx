@@ -135,8 +135,10 @@ export const SunburstChart = forwardRef<HTMLElement, SunburstChartProps>(
       tooltipProps,
       valueFormatter,
       unit,
-      width,
-      height,
+      // The sizes FitChart takes without them, so a pixel width with no
+      // height still gives the rings a size to be laid out to.
+      width = '100%',
+      height = 300,
       chartProps,
       label,
       description,
