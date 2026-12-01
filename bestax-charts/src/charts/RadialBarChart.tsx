@@ -1,19 +1,66 @@
 import React, { forwardRef } from 'react';
 import {
   Cell,
+  Label,
   LabelList,
   PolarAngleAxis,
   RadialBar,
   RadialBarChart as RechartsRadialBarChart,
+  type LabelProps,
   type RadialBarProps,
 } from 'recharts';
 import { ChartFrame, chartSize } from '../internal/ChartFrame';
 import { chartTokens } from '../internal/colors';
-import {
-  sliceLabel,
-  useSlices,
-  type SliceChartProps,
-} from '../internal/slices';
+import { useSlices, type SliceChartProps } from '../internal/slices';
+
+/** The size of a bar's label, in pixels. */
+const LABEL_SIZE = 12;
+
+/** The part of a bar's sector its label's room is measured from. */
+type BarSector = {
+  innerRadius: number;
+  outerRadius: number;
+  startAngle: number;
+  endAngle: number;
+};
+
+/**
+ * Whether a label fits on its bar. Recharts writes it along the middle of the
+ * bar from `offset` degrees past its start, and each character is taken as
+ * 0.6em, a little wider than a digit.
+ */
+const fitsOnBar = (sector: BarSector, text: string, offset: number) => {
+  const radius = (sector.innerRadius + sector.outerRadius) / 2;
+  const sweep = Math.min(Math.abs(sector.endAngle - sector.startAngle), 360);
+  const room = ((sweep - offset) * Math.PI * radius) / 180;
+  return text.length * LABEL_SIZE * 0.6 <= room;
+};
+
+/**
+ * Writes each bar's value at its start, in the `-invert` of the bar's color
+ * when it fits on the bar. A bar too short for it, a value of 0 among them,
+ * leaves it on the track or the page, so it takes the chart's strong text
+ * color there.
+ */
+const barLabel =
+  (texts: readonly string[], fills: readonly string[]) =>
+  (props: LabelProps) => {
+    // Recharts hands every label in a list its index, and its bar's sector.
+    const index = props.index as number;
+    const onBar = fitsOnBar(
+      props.viewBox as BarSector,
+      texts[index],
+      Number(props.offset ?? 5)
+    );
+    return (
+      <Label
+        {...props}
+        content={undefined}
+        value={texts[index]}
+        fill={onBar ? fills[index] : chartTokens.label}
+      />
+    );
+  };
 
 /**
  * Props for the RadialBarChart component. The helper props, the other
@@ -60,7 +107,9 @@ export interface RadialBarChartProps extends SliceChartProps {
   /**
    * Writes each bar's value at its start. The label takes the `-invert` color
    * of a Bulma color, which stays readable on the bar; on a CSS color it takes
-   * the chart's text color, so check that it reads.
+   * the chart's text color, so check that it reads. A bar too short for its
+   * label, such as one of 0, leaves it on the track, in the chart's strong
+   * text color.
    */
   showLabels?: boolean;
   /** Props passed to Recharts' `RadialBar`, after the chart's own, such as `cornerRadius`. */
@@ -197,8 +246,8 @@ export const RadialBarChart = forwardRef<HTMLElement, RadialBarChartProps>(
               {showLabels ? (
                 <LabelList
                   position="insideStart"
-                  fontSize={12}
-                  content={sliceLabel(
+                  fontSize={LABEL_SIZE}
+                  content={barLabel(
                     shown.map(slice => format(slice.value)),
                     shown.map(slice => slice.textFill)
                   )}

@@ -297,6 +297,25 @@ describe('RadialBarChart', () => {
       expect(labelTexts(container)).toHaveLength(0);
     });
 
+    it('writes a label too long for its bar in the strong text color, on the track', () => {
+      // A goal not started yet, and one barely started: neither bar has
+      // room for its value, so the invert would sit on the light track.
+      const { container } = renderChart({
+        showLabels: true,
+        data: [
+          { name: 'Move', value: 0, color: 'danger' },
+          { name: 'Exercise', value: 600, color: 'success' },
+          { name: 'Stand', value: 10, color: 'info' },
+        ],
+      });
+      const fills = labelTexts(container).map(text =>
+        text.getAttribute('fill')
+      );
+      expect(fills[0]).toContain('--bulma-chart-label-color');
+      expect(fills[1]).toBe('var(--bulma-success-invert)');
+      expect(fills[2]).toContain('--bulma-chart-label-color');
+    });
+
     it('writes each value at the start of its bar in its invert color', () => {
       const { container } = renderChart({
         showLabels: true,
