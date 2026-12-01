@@ -549,7 +549,8 @@ createRoot(document.getElementById('root')!).render(<App />);`}
 
 - **A tab stop while it overflows:** the code is a [`Pre`](../elements/pre.md), so while a line
   runs past the edge, or the code past `maxHeight`, it's a tab stop the arrow keys scroll, Safari
-  included, and a `region` named by the `title`, or by the language label without one. While it
+  included, and a `region` named by the `title`, or by the language label without one, or by the
+  language itself with the label hidden too. While it
   fits, it's a plain `<pre>` with no tab stop, so a page of short blocks adds no landmarks. The root
   is a plain `<div>`.
 - **The code is text:** tokens render as text in CodeBlock's own classes, never as HTML, so code
