@@ -28,9 +28,9 @@ Before contributing, your PR **must** satisfy the following:
 
 - **All tests pass** (`pnpm test` & `pnpm test:coverage`)
   - Coverage thresholds are enforced per package by Vitest: **bulma-ui 99%** on all metrics
-    ([`bulma-ui/vitest.config.ts`](./bulma-ui/vitest.config.ts)); **every other published
-    package** 95% (78% branches), each in its own config. `docs` has no
-    coverage threshold
+    ([`bulma-ui/vitest.config.ts`](./bulma-ui/vitest.config.ts)); **bestax-charts and
+    bestax-ai** 95% on all metrics; **every other published package** 95% (78% branches),
+    each in its own config. `docs` has no coverage threshold
   - The root `scripts/` suite holds each file to its own floor in
     [`scripts/coverage-floors.json`](./scripts/coverage-floors.json), checked by
     `pnpm test`. A floor is where the file stood, less a small allowance on
@@ -192,7 +192,7 @@ pnpm run build          # turbo build all packages
 pnpm run typecheck
 pnpm run test           # every package's suite, then the scripts/ suite
 pnpm run test:scripts   # the scripts/ suite alone, held to its per-file coverage floors
-pnpm run test:coverage  # coverage (bulma-ui 99%; every other published package 95%, 78% branches)
+pnpm run test:coverage  # coverage (bulma-ui 99%; bestax-charts and bestax-ai 95%; every other published package 95%, 78% branches)
 pnpm run lint
 pnpm run format:check   # prettier check (use `pnpm run format` to auto-fix)
 pnpm run bundle:stats   # writes bulma-ui/dist/stats.html
@@ -272,7 +272,7 @@ Runs the real commit analysis + next-version calc, but publishes nothing:
 
 ```bash
 export GITHUB_TOKEN=<a token with repo read>   # the github plugin needs it even in dry-run
-for pkg in bulma-ui create-bestax bestax-migrate bestax-mcp eslint-plugin bestax-charts; do
+for pkg in bulma-ui create-bestax bestax-migrate bestax-mcp eslint-plugin bestax-charts bestax-ai; do
   ( cd "$pkg" && pnpm exec semantic-release --dry-run --no-ci )
 done
 ```
@@ -307,7 +307,7 @@ no `npm publish`, no tag, no GitHub release.
    pnpm install
    ```
 4. **Make your changes** in the appropriate workspace (`bulma-ui` for components, `docs` for documentation).
-5. **Update/add unit tests** (coverage must stay above each package's threshold — 99% for bulma-ui, 95% with 78% branches for every other published package).
+5. **Update/add unit tests** (coverage must stay above each package's threshold — 99% for bulma-ui, 95% for bestax-charts and bestax-ai, 95% with 78% branches for every other published package).
 6. **Add or update Storybook stories** for UI-related changes.
 7. **Update documentation** in `/docs` as needed.
 8. **Run all checks**:
@@ -385,7 +385,7 @@ The short version for contributors:
 
 ## Semantic Release & Publishing
 
-We use [Semantic Release](https://semantic-release.gitbook.io/) to automate publishing of every package to npm: `bulma-ui` as [`@allxsmith/bestax-bulma`](https://www.npmjs.com/package/@allxsmith/bestax-bulma), plus [`create-bestax`](https://www.npmjs.com/package/create-bestax), [`bestax-migrate`](https://www.npmjs.com/package/bestax-migrate), [`bestax-mcp`](https://www.npmjs.com/package/bestax-mcp), `eslint-plugin` as [`@allxsmith/eslint-plugin-bestax`](https://www.npmjs.com/package/@allxsmith/eslint-plugin-bestax) and `bestax-charts` as [`@allxsmith/bestax-charts`](https://www.npmjs.com/package/@allxsmith/bestax-charts).
+We use [Semantic Release](https://semantic-release.gitbook.io/) to automate publishing of every package to npm: `bulma-ui` as [`@allxsmith/bestax-bulma`](https://www.npmjs.com/package/@allxsmith/bestax-bulma), plus [`create-bestax`](https://www.npmjs.com/package/create-bestax), [`bestax-migrate`](https://www.npmjs.com/package/bestax-migrate), [`bestax-mcp`](https://www.npmjs.com/package/bestax-mcp), `eslint-plugin` as [`@allxsmith/eslint-plugin-bestax`](https://www.npmjs.com/package/@allxsmith/eslint-plugin-bestax), `bestax-charts` as [`@allxsmith/bestax-charts`](https://www.npmjs.com/package/@allxsmith/bestax-charts) and `bestax-ai` as [`@allxsmith/bestax-ai`](https://www.npmjs.com/package/@allxsmith/bestax-ai).
 
 - Use [Conventional Commits](https://www.conventionalcommits.org/) to trigger releases — see [Commit Message Guidelines](#commit-message-guidelines).
 - **Packages version and release independently, keyed off the commit scope**: `fix(create-bestax)` releases only create-bestax, and the one exception is the bestax-mcp patch that follows every bestax-bulma release. See [`VERSIONING.md`](./VERSIONING.md).
@@ -397,7 +397,7 @@ Publishing authenticates with npm via [OIDC trusted publishing](https://docs.npm
 
 For this to work, each published package must have a trusted publisher configured **once** on npmjs.com (Package → Settings → Trusted Publisher):
 
-- Packages: `@allxsmith/bestax-bulma`, `create-bestax`, `bestax-migrate`, `bestax-mcp`, `@allxsmith/eslint-plugin-bestax` and `@allxsmith/bestax-charts` — every publishable package, and a missing entry fails the publish _after_ the release commit and tag are pushed
+- Packages: `@allxsmith/bestax-bulma`, `create-bestax`, `bestax-migrate`, `bestax-mcp`, `@allxsmith/eslint-plugin-bestax`, `@allxsmith/bestax-charts` and `@allxsmith/bestax-ai` — every publishable package, and a missing entry fails the publish _after_ the release commit and tag are pushed
 - Provider: **GitHub Actions**
 - Repository: `allxsmith/bestax`
 - Workflow: `ci.yml`
@@ -624,7 +624,7 @@ To rotate the key, repeat steps 3 to 5, then remove the old deploy key with `gh 
 ## Code Quality Standards
 
 - **Unit tests** required for all new features and bug fixes.
-- **Coverage must not drop below the per-package thresholds** (bulma-ui 99%; every other published package 95%, 78% branches). `docs` has no threshold.
+- **Coverage must not drop below the per-package thresholds** (bulma-ui 99%; bestax-charts and bestax-ai 95% on all metrics; every other published package 95%, 78% branches). `docs` has no threshold.
 - **Linting, formatting, and type checks** must all pass.
 - **Storybook stories** required for any visible or interactive UI change.
 - **Documentation** must be updated to reflect your changes (see [Documentation](#documentation)).
@@ -640,7 +640,7 @@ commitlint via the husky `commit-msg` hook ([`commitlint.config.js`](./commitlin
   body with bullet points and context.
 - **Release types need a scope:** commits of type `feat`, `fix`, `perf`, `refactor`, `style`
   or `revert` **must** use a scope of `bulma-ui`, `docs`, `create-bestax`, `bestax-migrate`,
-  `bestax-mcp`, `eslint-plugin` or `bestax-charts` (repo-specific commitlint rule — the scope decides which package releases,
+  `bestax-mcp`, `eslint-plugin`, `bestax-charts` or `bestax-ai` (repo-specific commitlint rule — the scope decides which package releases,
   see [`VERSIONING.md`](./VERSIONING.md)). One correction worth knowing about `revert`:
   a scoped conventional `revert(<scope>): …` **releases nothing** — the only revert rule is
   commit-analyzer's default `{ revert: true, release: 'patch' }`, keyed on the angular
