@@ -191,18 +191,34 @@ describe('ScatterChart', () => {
       ).not.toHaveClass('is-sr-only');
     });
 
-    it('writes y and z with valueFormatter and unit, x with its own', () => {
-      renderChart({
+    it('writes y with valueFormatter and unit, and x and z each with their own', () => {
+      const { rerender } = renderChart({
         dataKey: { x: 'height', y: 'weight', z: 'age' },
         series: [series[0]],
         valueFormatter: value => `~${value}`,
         unit: ' kg',
         xValueFormatter: value => `${value / 100}`,
         xUnit: ' m',
+        zValueFormatter: value => `${value}+`,
+        zUnit: ' yrs',
       });
       expect(screen.getAllByRole('row')[1]).toHaveTextContent(
-        'Group A 11.6 m~55 kg~30 kg'
+        'Group A 11.6 m~55 kg30+ yrs'
       );
+      // z takes neither y's formatter nor its unit without its own.
+      rerender(
+        <ScatterChart
+          label="Height and weight"
+          series={[series[0]]}
+          dataKey={{ x: 'height', y: 'weight', z: 'age' }}
+          valueFormatter={value => `~${value}`}
+          unit=" kg"
+          width={600}
+          height={300}
+        />
+      );
+      expect(screen.getAllByRole('row')[1]).toHaveTextContent('~55 kg30');
+      expect(screen.getAllByRole('row')[1]).not.toHaveTextContent('30 kg');
     });
 
     it('writes values as the LocaleProvider locale writes numbers', () => {
@@ -303,35 +319,45 @@ describe('ScatterChart', () => {
       expect(even[0]).not.toBe(sized[0]);
     });
 
-    it('keeps the largest point inside the plot, on the edge of the data', () => {
-      // Points at the ends of the axes' ranges, which nice ticks end on.
-      const { container } = renderChart({
-        series: [
-          {
-            name: 'ends',
-            data: [
-              { x: 0, y: 0, z: 1 },
-              { x: 100, y: 100, z: 1 },
-            ],
-          },
-        ],
-        dataKey: { x: 'x', y: 'y', z: 'z' },
-        pointSizeRange: [400, 400],
-      });
-      const plot = container.querySelector('clipPath rect')!;
-      const left = Number(plot.getAttribute('x'));
-      const right = left + Number(plot.getAttribute('width'));
-      // A point of 400 square pixels reaches about 11 pixels from its centre.
-      const plotTop = Number(plot.getAttribute('y'));
-      const bottom = plotTop + Number(plot.getAttribute('height'));
-      expect(points(container)).toHaveLength(2);
-      for (const point of points(container)) {
-        const x = Number(point.getAttribute('cx'));
-        const y = Number(point.getAttribute('cy'));
-        expect(x - 11).toBeGreaterThanOrEqual(left);
-        expect(x + 11).toBeLessThanOrEqual(right);
-        expect(y - 11).toBeGreaterThanOrEqual(plotTop);
-        expect(y + 11).toBeLessThanOrEqual(bottom);
+    it('keeps the largest point of any shape inside the plot, on the edge of the data', () => {
+      // Points at the ends of the axes' ranges, which nice ticks end on, drawn
+      // as stars, the shape that reaches farthest for its area: about 0.94 of
+      // the area's square root from the centre (19 pixels at 400, 28 at 900).
+      const ends = [
+        {
+          name: 'ends',
+          shape: 'star' as const,
+          data: [
+            { x: 0, y: 0, z: 1 },
+            { x: 100, y: 100, z: 1 },
+          ],
+        },
+      ];
+      for (const [sizing, reach] of [
+        [{ pointSizeRange: [400, 400] as [number, number] }, 19],
+        // A range passed through zAxisProps is the one the points take.
+        [{ zAxisProps: { range: [900, 900] } }, 28],
+      ] as const) {
+        const { container, unmount } = renderChart({
+          series: ends,
+          dataKey: { x: 'x', y: 'y', z: 'z' },
+          ...sizing,
+        });
+        const plot = container.querySelector('clipPath rect')!;
+        const left = Number(plot.getAttribute('x'));
+        const right = left + Number(plot.getAttribute('width'));
+        const plotTop = Number(plot.getAttribute('y'));
+        const bottom = plotTop + Number(plot.getAttribute('height'));
+        expect(points(container)).toHaveLength(2);
+        for (const point of points(container)) {
+          const x = Number(point.getAttribute('cx'));
+          const y = Number(point.getAttribute('cy'));
+          expect(x - reach).toBeGreaterThanOrEqual(left);
+          expect(x + reach).toBeLessThanOrEqual(right);
+          expect(y - reach).toBeGreaterThanOrEqual(plotTop);
+          expect(y + reach).toBeLessThanOrEqual(bottom);
+        }
+        unmount();
       }
     });
   });
@@ -461,6 +487,7 @@ describe('ScatterChart', () => {
         zAxisLabel: 'Age',
         xUnit: ' cm',
         unit: ' kg',
+        zUnit: ' yrs',
       });
       await focusPoint(container, 0);
       const box = tooltip(container)!;
@@ -470,7 +497,7 @@ describe('ScatterChart', () => {
       );
       expect(box).toHaveTextContent('Height160 cm');
       expect(box).toHaveTextContent('weight55 kg');
-      expect(box).toHaveTextContent('Age30 kg');
+      expect(box).toHaveTextContent('Age30 yrs');
       expect(box).not.toHaveTextContent('Series');
     });
 

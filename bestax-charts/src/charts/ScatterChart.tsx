@@ -158,12 +158,16 @@ export interface ScatterChartProps extends ChartBaseProps, ChartLegendProps {
    */
   referenceLines?: ChartReferenceLine[] | undefined;
   /**
-   * Writes each y and z value on the y axis, in the tooltip and in the data
-   * table. Without one, they're written as `useNumberFormat` writes a number,
-   * in the `LocaleProvider`'s locale. `xValueFormatter` writes the x values.
+   * Writes each y value on the y axis, in the tooltip and in the data table.
+   * Without one, they're written as `useNumberFormat` writes a number, in the
+   * `LocaleProvider`'s locale. `xValueFormatter` and `zValueFormatter` write
+   * the x and z values.
    */
   valueFormatter?: ChartValueFormatter | undefined;
-  /** Written after every y and z value, such as ` kg`. `xUnit` follows the x values. */
+  /**
+   * Written after every y value, such as ` kg`. `xUnit` and `zUnit` follow the
+   * x and z values.
+   */
   unit?: string | undefined;
   /**
    * Writes each x value on the x axis, in the tooltip and in the data table.
@@ -173,6 +177,14 @@ export interface ScatterChartProps extends ChartBaseProps, ChartLegendProps {
   xValueFormatter?: ChartValueFormatter | undefined;
   /** Written after every x value, such as ` cm`. */
   xUnit?: string | undefined;
+  /**
+   * Writes each z value, the one that sizes the points, in the tooltip and in
+   * the data table. Without one, they're written as `useNumberFormat` writes
+   * a number, in the `LocaleProvider`'s locale.
+   */
+  zValueFormatter?: ChartValueFormatter | undefined;
+  /** Written after every z value, such as ` people`. */
+  zUnit?: string | undefined;
   /**
    * The headings the chart writes itself, in the data table and the tooltip,
    * to translate them.
@@ -251,6 +263,8 @@ export const ScatterChart = forwardRef<HTMLElement, ScatterChartProps>(
       unit,
       xValueFormatter,
       xUnit,
+      zValueFormatter,
+      zUnit,
       labels,
       width,
       height,
@@ -265,6 +279,7 @@ export const ScatterChart = forwardRef<HTMLElement, ScatterChartProps>(
   ) => {
     const format = useChartFormat(valueFormatter, unit);
     const formatX = useChartFormat(xValueFormatter, xUnit);
+    const formatZ = useChartFormat(zValueFormatter, zUnit);
     const formatNumber = useNumberFormat();
     const [hidden, toggle] = useHiddenSeries({
       hiddenSeries,
@@ -314,7 +329,7 @@ export const ScatterChart = forwardRef<HTMLElement, ScatterChartProps>(
         cells: [
           formatX(point[dataKey.x]),
           format(point[dataKey.y]),
-          ...(z ? [format(point[z.key])] : []),
+          ...(z ? [formatZ(point[z.key])] : []),
           ...(hasSeriesColumn ? [seriesLabel(series[point[SERIES_KEY]])] : []),
         ],
       })),
@@ -341,7 +356,7 @@ export const ScatterChart = forwardRef<HTMLElement, ScatterChartProps>(
         { key: 'x', name: xHeader, value: formatX(point[dataKey.x]) },
         { key: 'y', name: yHeader, value: format(point[dataKey.y]) },
         ...(z
-          ? [{ key: 'z', name: z.header, value: format(point[z.key]) }]
+          ? [{ key: 'z', name: z.header, value: formatZ(point[z.key]) }]
           : []),
       ];
       return <ChartTooltip title={name ?? seriesLabel(item)} rows={rows} />;
@@ -356,11 +371,14 @@ export const ScatterChart = forwardRef<HTMLElement, ScatterChartProps>(
       .flat();
     const axisLine = { stroke: chartTokens.axis };
 
-    // A point on the last tick is drawn on the plot's edge, which clips it.
-    // The axes leave room for half of the largest point, so it shows whole.
-    const edge = Math.ceil(
-      Math.sqrt((z ? Math.max(...pointSizeRange) : 64) / Math.PI)
-    );
+    // A point on the last tick is drawn on the plot's edge, which clips it,
+    // so the axes leave room for half of the largest point. Recharts sizes a
+    // point by its area, and every shape it draws at an area A reaches less
+    // than the square root of A from its centre (a star, the farthest, about
+    // 0.95 of it), so that root is room enough for any shape. A z axis range
+    // passed through zAxisProps is the one the points are drawn with.
+    const range = (z && zAxisProps?.range) || pointSizeRange;
+    const edge = Math.ceil(Math.sqrt(z ? Math.max(...range) : 64));
 
     return (
       <ChartFrame
