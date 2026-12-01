@@ -79,6 +79,7 @@ import {
   convertsAsElement,
   convertsAsValue,
   flatReExportTarget,
+  forEachDestructuring,
   keptForExport,
   makeAliasRegistry,
   makeDestructuringPlan,
@@ -262,10 +263,9 @@ export default function transform(
     source: 'rbx',
     aliasAt: (name, at) => aliasAt(name, at),
   });
-  root.find(j.VariableDeclarator).forEach(path => {
+  // An alias declared further down resolves too (`forEachDestructuring`).
+  forEachDestructuring(j, root, path => {
     const node = path.node;
-    if (node.id?.type !== 'ObjectPattern' || node.init?.type !== 'Identifier')
-      return;
     const base = node.init.name;
     // By binding: a parameter named like the import is the caller's object.
     const fromImport =
@@ -273,7 +273,7 @@ export default function transform(
     const basePath = fromImport
       ? [imports.get(base) as string]
       : aliasAt(base, path);
-    if (!basePath || basePath[0] === '*') return;
+    if (!basePath || basePath[0] === '*') return false;
 
     let allResolved = true;
     for (const prop of node.id.properties) {
@@ -308,6 +308,7 @@ export default function transform(
       : `could not resolve every name destructured from \`${base}\`; migrate the leftovers by hand`;
     if (kept) destructurings.keep(path, basePath[0], kept, basePath);
     else destructurings.prune(path, basePath);
+    return true;
   });
 
   /**
