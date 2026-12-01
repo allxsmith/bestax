@@ -1154,6 +1154,11 @@ A Slider's track, a range or vertical one's too, is as thick as its size's varia
 `--bulma-slider-track-height-small`, `--bulma-slider-track-height-medium` or
 `--bulma-slider-track-height-large`. With no size it's `--bulma-slider-track-height`.
 
+A range or vertical Slider's box is at least as big across its track as its thumbs are drawn, so a
+larger `--bulma-slider-thumb-size`, or its size's variable, makes the box bigger too. A circle
+thumb is drawn at 1.2 times that size. A horizontal range Slider is never shorter than
+`--bulma-slider-thumb-size`.
+
 At the stock thumb sizes, a range Slider's thumb at the default or small size takes presses on a
 box 24px square around the circle it draws. There `--bulma-slider-thumb-border`
 draws the ring as an outline inside that box, and `--bulma-slider-thumb-shadow` is cast by the box,
