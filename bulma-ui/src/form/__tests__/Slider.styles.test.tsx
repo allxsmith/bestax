@@ -1844,7 +1844,7 @@ describe.each([
   const startLabel = `${horizontal} ${p('slider-tick')}${p('is-min')} ${p('slider-tick-label')}`;
   const endLabel = `${horizontal} ${p('slider-tick')}${p('is-max')} ${p('slider-tick-label')}`;
   const verticalLabel = `${p('slider')}${p('is-vertical')} ${p('slider-tick-label')}`;
-  const labelled = `${p('slider')}${p('is-vertical')}${p('has-tick-labels')}`;
+  const labelled = `${p('slider')}:where(${p('is-vertical')}${p('has-tick-labels')})`;
 
   it('aligns the labels at the minimum and the maximum inward, from the inline start', () => {
     // Logical insets, so a right-to-left page, where the minimum's tick is
@@ -1870,12 +1870,13 @@ describe.each([
     });
   });
 
-  it('keeps room around a vertical slider for its labels', () => {
+  it('keeps room around a vertical slider for its labels, as lightly as `.slider`', () => {
+    // Half a label's line at Bulma's 1.5 line height, read from no Bulma
+    // variable, so a build without Bulma's base keeps it, and `:where()`
+    // leaves an app's own margins for the slider the stronger rule.
     expect(decls(labelled)).toEqual({
-      'margin-block':
-        'calc(var(--bulma-slider-tick-label-font-size) * var(--bulma-body-line-height) / 2)',
-      'margin-right':
-        'calc(var(--bulma-slider-tick-height) / 2 + 4px + var(--bulma-slider-vertical-label-room))',
+      'margin-block': 'calc(var(--bulma-slider-tick-label-font-size) * 0.75)',
+      'margin-right': 'var(--bulma-slider-vertical-label-room)',
     });
     expect(compiled).toContain('--bulma-slider-vertical-label-room: 2rem');
   });
@@ -1908,6 +1909,9 @@ describe.each([
       return { slider, label };
     };
 
+    // The rules reach the same labels in either direction. That they mirror
+    // right to left is the logical insets' work, which the declarations
+    // above hold.
     it.each([
       ['a single slider', false, 'ltr'],
       ['a range slider', true, 'ltr'],

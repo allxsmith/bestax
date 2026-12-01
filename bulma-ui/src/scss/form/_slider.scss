@@ -758,18 +758,18 @@ $-range-row: "max(#{cv.getVar("slider-thumb-size")}, var(--slider-thumb-extent))
   min-width: var(--slider-thumb-extent);
 }
 
-// A vertical slider's labels sit to the right of its track, past its box,
-// and the first and last reach half a line past its bottom and top (#2444).
-// Its box keeps the track's size, so the slider keeps room for them with
-// margins: half a label's line above and below, and to its right the labels'
-// gap and `--bulma-slider-vertical-label-room`. A longer label still reaches
-// past that room. The labels sit on the right in either direction, so the
-// room does too.
-.#{iv.$class-prefix}slider.#{iv.$class-prefix}is-vertical.#{iv.$class-prefix}has-tick-labels {
-  margin-block: calc(cv.getVar("slider-tick-label-font-size") * cv.getVar("body-line-height") / 2);
-  margin-right: calc(
-    cv.getVar("slider-tick-height") / 2 + 4px + cv.getVar("slider-vertical-label-room")
-  );
+// A vertical slider's labels sit to the right of its track, from about its
+// box's edge, and the first and last reach half a line past its bottom and
+// top (#2444). Its box keeps the track's size, so the slider keeps room for
+// them with margins: half a label's line above and below, at Bulma's 1.5
+// line height, and `--bulma-slider-vertical-label-room` to its right. The
+// labels' gap from the tick's line falls inside the box at the stock sizes.
+// A longer label still reaches past that room. The labels sit on the right in
+// either direction, so the room does too. `:where()` keeps the rule as light
+// as `.slider`, so an app's own margins for the slider still win.
+.#{iv.$class-prefix}slider:where(.#{iv.$class-prefix}is-vertical.#{iv.$class-prefix}has-tick-labels) {
+  margin-block: calc(cv.getVar("slider-tick-label-font-size") * 0.75);
+  margin-right: cv.getVar("slider-vertical-label-room");
 }
 
 // A range slider centres its track, its thumbs and its ticks in its box, so

@@ -108,7 +108,8 @@ interface SliderBaseProps
    * On a horizontal Slider the labels at `min` and `max` align inward from the track's ends, so
    * they stay inside the Slider. On a vertical one the labels sit to the right of the track, and
    * the Slider keeps margins for them: half a line above and below, and
-   * `--bulma-slider-vertical-label-room` (2rem) to the right. A longer label reaches past that room.
+   * `--bulma-slider-vertical-label-room` (2rem) to the right, where they start. A longer label
+   * reaches past that room.
    */
   marks?: SliderMark[];
   /** Orientation of the slider. */
