@@ -191,7 +191,9 @@ export interface LightboxProps
    * Zoom with the buttons, the wheel, a double click or tap, pinch and the
    * `+`, `-` and `0` keys, and pan a zoomed image by dragging or with the
    * arrow keys. Zoom waits for the image to load, and an image that fails
-   * to load is fitted again. `false` drops the zoom buttons and all of it.
+   * to load is fitted again. As the viewer resizes, a zoomed image is kept
+   * to its edges, as a pan keeps it. `false` drops the zoom buttons and all
+   * of it.
    * @defaultValue true
    */
   zoomable?: boolean;
@@ -420,6 +422,10 @@ function measure(image: HTMLElement, root: HTMLElement): Geometry {
   };
 }
 
+/** Whether two measures are the same. */
+const sameGeometry = (a: Geometry, b: Geometry) =>
+  (Object.keys(a) as (keyof Geometry)[]).every(key => a[key] === b[key]);
+
 const clamp = (value: number, min: number, max: number) =>
   Math.min(Math.max(value, min), max);
 
@@ -641,8 +647,8 @@ function PanButtons({
       aria-label={name}
       aria-disabled={!room[way] || undefined}
       // A disabled one still pans: the pan measures again and keeps the
-      // image to its edges, so after a resize it finds any room the last
-      // measure missed, and does nothing where there's none.
+      // image to its edges, so where nothing reports a resize it finds any
+      // room the last measure missed, and does nothing where there's none.
       onClick={() => pan(...PAN_MOVES[way])}
     >
       <PanIcon turn={turn} />
@@ -1038,12 +1044,7 @@ const LightboxViewer = forwardRef<HTMLDivElement, LightboxViewerProps>(
       // go from it: every pan and zoom measures before it moves the view. An
       // unchanged measure keeps the one stored, so it renders nothing.
       setMeasured(previous =>
-        previous &&
-        (Object.keys(g) as (keyof Geometry)[]).every(
-          key => previous[key] === g[key]
-        )
-          ? previous
-          : g
+        previous && sameGeometry(previous, g) ? previous : g
       );
       return g;
     };
@@ -1161,6 +1162,20 @@ const LightboxViewer = forwardRef<HTMLDivElement, LightboxViewerProps>(
       };
     };
 
+    /** A pinch between the first two pointers, from the view as it is. */
+    const startPinch = () => {
+      const g = geometry();
+      const [a, b] = Array.from(pointersRef.current.values());
+      gestureRef.current = {
+        kind: 'pinch',
+        distance: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+        x: (a.x + b.x) / 2 - g.left,
+        y: (a.y + b.y) / 2 - g.top,
+        from: viewRef.current,
+        geometry: g,
+      };
+    };
+
     const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
       onPointerDown?.(event);
       lastPointerTypeRef.current = event.pointerType;
@@ -1177,18 +1192,9 @@ const LightboxViewer = forwardRef<HTMLDivElement, LightboxViewerProps>(
 
       // Two or more is a pinch, between the first two.
       if (pointersRef.current.size > 1) {
-        const g = geometry();
-        const [a, b] = Array.from(pointersRef.current.values());
         tapRef.current = null;
         swipe.cancel();
-        gestureRef.current = {
-          kind: 'pinch',
-          distance: Math.hypot(a.x - b.x, a.y - b.y) || 1,
-          x: (a.x + b.x) / 2 - g.left,
-          y: (a.y + b.y) / 2 - g.top,
-          from: viewRef.current,
-          geometry: g,
-        };
+        startPinch();
       } else {
         tapRef.current = { x: event.clientX, y: event.clientY };
         if (zoomed) {
@@ -1296,6 +1302,39 @@ const LightboxViewer = forwardRef<HTMLDivElement, LightboxViewerProps>(
       }
       tapRef.current = null;
     };
+
+    // A zoomed view keeps to the edges measured as a gesture starts, so a
+    // viewer that changes size on its own, as when the window is resized or
+    // a phone turns, measures again. The view is kept within the new edges
+    // at once, the pan buttons follow, and a gesture under way goes on from
+    // where it is, within them.
+    const refit = useLatestRef(() => {
+      const g = geometry();
+      const v = viewRef.current;
+      const kept = fitView(v, g);
+      if (kept.x !== v.x || kept.y !== v.y) {
+        updateView(() => ({ ...kept, animate: false }));
+      }
+      const current = gestureRef.current;
+      if (current && !sameGeometry(current.geometry, g)) {
+        if (current.kind === 'pinch') {
+          startPinch();
+        } else {
+          const [point] = Array.from(pointersRef.current.values());
+          startPan(point.x, point.y);
+        }
+      }
+    });
+    useEffect(() => {
+      if (!canZoom || !zoomed || typeof ResizeObserver === 'undefined') {
+        return undefined;
+      }
+      // The image too, whose fitted size can change on its own.
+      const resizes = new ResizeObserver(() => refit.current());
+      resizes.observe(rootRef.current as HTMLDivElement);
+      resizes.observe(image as HTMLImageElement);
+      return () => resizes.disconnect();
+    }, [canZoom, zoomed, image, refit]);
 
     // ---- Keys -----------------------------------------------------------------
 

@@ -26,20 +26,21 @@
 import type { API, FileInfo } from 'jscodeshift';
 import type { TransformOptions } from '../../types.js';
 import {
+  HELPER_CLASSES,
   MAPPING,
+  RESPONSIVE_PROPS,
   UNIVERSAL_PROPS,
-  helperClassHint,
   resolveMapping,
 } from './mapping.js';
 import {
   addTodo,
   attributesOf,
   forgetJsxParens,
+  isDetached,
   jsxNameParts,
   literalValueOf,
   removeAttr,
   renameElement,
-  replaceChain,
   reprintDirectives,
   type TransformContext,
 } from '../_shared/jsx-utils.js';
@@ -49,7 +50,7 @@ import {
   applyPropAction,
   applyUniversalProps,
   dropPropsTargetIgnores,
-  mergeClass,
+  writeHelpersAsClasses,
 } from '../_shared/props.js';
 import { enforcePolymorphicProps } from '../_shared/polymorphic.js';
 import { keepBaseDisplay } from '../_shared/display.js';
@@ -63,7 +64,6 @@ import {
   seedBestaxImport,
 } from '../_shared/bestax-import.js';
 import {
-  CLASSNAME_SINCE,
   bestaxFloorFor,
   classNameWaitsFor,
   heldForRelease,
@@ -74,11 +74,13 @@ import {
 import { rewriteStylesheetImports } from '../_shared/css-imports.js';
 import {
   collectBoundNames,
+  flatReExportTarget,
   makeReserve,
   nameOf,
   namesNoLocal,
   namesRatherThanReads,
   prefersTabs,
+  reExportSpecifier,
   resolvesToBinding,
 } from '../_shared/imports.js';
 import { flattenResponsiveProps, RESPONSIVE_KINDS } from './responsive.js';
@@ -374,16 +376,9 @@ export default function transform(
 
     if (!target) return;
 
-    // Targets that extend only React's HTML attributes take none of bloomer's
-    // universal helpers; each becomes a TODO naming the Bulma class rather
-    // than an excess-property type error the report never mentions.
-    // `Dropdown.Divider` declares no props at all, and a CLASSNAME_SINCE
-    // target on an older release than its own writes a `className` in place
-    // of its class, so a class cannot be written on either: every helper is
-    // named instead, and anything else left on the divider would not compile.
-    const since = CLASSNAME_SINCE[target];
-    const sinceUnmet = classNameWaitsFor(target, bestaxFloor) !== undefined;
-    const raise = releaseRaise(target, since);
+    // The release a CLASSNAME_SINCE target waits for, where the project may
+    // be older: before it, bestax writes a `className` in place of its class.
+    const since = classNameWaitsFor(target, bestaxFloor);
     // A `className` of its own, or a spread that may carry one, would
     // replace that class. Keep bloomer's element.
     const held = heldForRelease(element, target, bestaxFloor);
@@ -397,51 +392,43 @@ export default function transform(
       );
       return;
     }
-    if (NO_CLASSNAME_TARGETS.has(target) || sinceUnmet) {
-      // A spread may carry props `Dropdown.Divider` silently ignores, and
-      // the codemod cannot read inside it. Keep bloomer's element.
-      const spread =
-        NO_CLASSNAME_TARGETS.has(target) &&
-        (element.openingElement.attributes ?? []).some(
-          (a: any) => a.type === 'JSXSpreadAttribute'
-        );
-      if (spread) {
-        ctx.retained.add(sourcePath[0]);
-        addTodo(
-          ctx,
-          path,
-          `component:${dotted}`,
-          `bestax \`${target}\` takes no props at all, and this element carries a spread whose contents the codemod cannot read, so it stays bloomer's`
-        );
-        return;
-      }
-      for (const attr of [...attributesOf(element)]) {
-        const name: string = attr.name.name;
-        if (handled.has(name)) continue;
-        const literal = literalValueOf(attr);
-        const cls = helperClassHint(
-          name,
-          literal.kind === 'expression' ? undefined : literal.value
-        );
-        if (!cls) continue;
-        removeAttr(element, attr);
-        handled.add(name);
-        if (literal.kind === 'boolean' && !literal.value) continue;
-        addTodo(
-          ctx,
-          path,
-          `prop:${name}`,
-          sinceUnmet
-            ? `${raise}, so the \`${cls}\` class this became isn't set on it: declare \`@allxsmith/bestax-bulma\` at \`^${since}\` or later and re-run, or restyle by hand`
-            : `bestax \`${target}\` takes no props at all, so the \`${cls}\` class this became cannot be set on it: wrap it, or restyle by hand`
-        );
-      }
-      // A prop the mapping turns into a class is dropped the same way, since
-      // the target takes no prop of that name.
+    // A spread may carry props `Dropdown.Divider` silently ignores, and the
+    // codemod cannot read inside it. Keep bloomer's element.
+    if (
+      NO_CLASSNAME_TARGETS.has(target) &&
+      (element.openingElement.attributes ?? []).some(
+        (a: any) => a.type === 'JSXSpreadAttribute'
+      )
+    ) {
+      ctx.retained.add(sourcePath[0]);
+      addTodo(
+        ctx,
+        path,
+        `component:${dotted}`,
+        `bestax \`${target}\` takes no props at all, and this element carries a spread whose contents the codemod cannot read, so it stays bloomer's`
+      );
+      return;
+    }
+    // Targets that extend only React's HTML attributes take none of bloomer's
+    // universal helpers, so each becomes the Bulma class it stood for, as
+    // rbx's and RBC's do.
+    if (HELPERLESS_TARGETS.has(target) || NO_CLASSNAME_TARGETS.has(target)) {
+      writeHelpersAsClasses(ctx, path, element, target, handled, {
+        classes: HELPER_CLASSES,
+        // An array or object stands for several classes.
+        isBreakpoints: (name, literal) =>
+          Object.hasOwn(RESPONSIVE_PROPS, name) &&
+          literal.kind === 'expression',
+        since,
+      });
+    }
+    // Below its release, a prop the mapping turns into a class is dropped the
+    // same way, since the target takes no prop of that name.
+    if (since !== undefined) {
       for (const attr of [...attributesOf(element)]) {
         const name: string = attr.name.name;
         const cls = mapping.props?.[name]?.toClass;
-        if (!sinceUnmet || handled.has(name) || !cls) continue;
+        if (handled.has(name) || !cls) continue;
         handled.add(name);
         removeAttr(element, attr);
         // A false one wrote no class, so there is nothing to name.
@@ -451,45 +438,13 @@ export default function transform(
           ctx,
           path,
           `prop:${name}`,
-          `${raise}, so the \`${cls}\` class \`${name}\` stood for isn't set on it: declare \`@allxsmith/bestax-bulma\` at \`^${since}\` or later and re-run, or restyle by hand`
+          `${releaseRaise(target, since)}, so the \`${cls}\` class \`${name}\` stood for isn't set on it: declare \`@allxsmith/bestax-bulma\` at \`^${since}\` or later and re-run, or restyle by hand`
         );
       }
-      if (NO_CLASSNAME_TARGETS.has(target)) {
-        dropPropsTargetIgnores(
-          ctx,
-          path,
-          element,
-          target,
-          `component:${dotted}`
-        );
-      }
-    } else if (HELPERLESS_TARGETS.has(target) || since !== undefined) {
-      for (const attr of [...attributesOf(element)]) {
-        const name: string = attr.name.name;
-        if (handled.has(name)) continue;
-        const literal = literalValueOf(attr);
-        const cls = helperClassHint(
-          name,
-          literal.kind === 'expression' ? undefined : literal.value
-        );
-        if (!cls) continue;
-        removeAttr(element, attr);
-        handled.add(name);
-        // A false boolean was a no-op in bloomer; nothing to re-add.
-        if (literal.kind === 'boolean' && !literal.value) continue;
-        // A literal is exactly one Bulma class, which every one of these
-        // parts still takes as `className`; anything else is a TODO.
-        if (literal.kind === 'string' || literal.kind === 'boolean') {
-          mergeClass(ctx, path, element, cls, name);
-          continue;
-        }
-        addTodo(
-          ctx,
-          path,
-          `prop:${name}`,
-          `bestax \`${target}\` takes no Bulma helper props (it extends only React's HTML attributes); add the matching \`${cls}\` class to \`className\` by hand`
-        );
-      }
+    }
+    // Anything else left on the divider would not compile.
+    if (NO_CLASSNAME_TARGETS.has(target)) {
+      dropPropsTargetIgnores(ctx, path, element, target, `component:${dotted}`);
     }
 
     // Rename to the bestax name, aliasing the import root on collision.
@@ -558,6 +513,8 @@ export default function transform(
     // find(Identifier) also matches JSXIdentifier (a subtype) — JSX names
     // were already handled by the element walker above.
     if (path.node.type !== 'Identifier') return;
+    // A rewrite above it took it out: its parent is now the new code.
+    if (isDetached(path)) return;
     if (handledValueRefs.has(path.node)) return;
     const name = path.node.name;
     const imported = imports.get(name);
@@ -600,25 +557,11 @@ export default function transform(
     // target keeps the public name (\`export { SubTitle as Subtitle }\`), a
     // dotted one cannot be re-exported under a member name and is flagged.
     if (parentType === 'ExportSpecifier') {
-      const exportedName = nameOf(parentNode.exported ?? parentNode.local);
       const mapping = MAPPING[imported];
-      if (
-        mapping &&
-        mapping.status !== 'todo' &&
-        mapping.target &&
-        !mapping.target.includes('.')
-      ) {
-        const local = ctx.reserve(mapping.target);
-        // Replace the node: recast reprints a specifier whose identifiers were
-
-        // swapped in place in its original shorthand form, dropping the `as`.
-
+      const flat = flatReExportTarget(mapping);
+      if (flat) {
         path.parent.replace(
-          j.exportSpecifier.from({
-            local: j.identifier(local),
-
-            exported: j.identifier(exportedName),
-          })
+          reExportSpecifier(j, parentNode, ctx.reserve(flat))
         );
         ctx.dirty = true;
         return;
@@ -685,7 +628,7 @@ export default function transform(
         for (const part of targetRest) {
           rebuilt = j.memberExpression(rebuilt, j.identifier(part));
         }
-        replaceChain(outer, rebuilt, handledValueRefs);
+        outer.replace(rebuilt);
         ctx.dirty = true;
         return;
       }

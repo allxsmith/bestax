@@ -123,6 +123,130 @@ export function prefersTabs(source: string): boolean {
   return tabs > spaces;
 }
 
+/** Whether `path` is still in the tree, which a scope table can outlive. */
+function attached(path: any): boolean {
+  for (let p = path; p.parentPath; p = p.parentPath) {
+    if (p.parentPath.value?.[p.name] !== p.value) return false;
+  }
+  return true;
+}
+
+/** The nodes a binding pattern nests its names in. */
+const PATTERN_PARTS = new Set([
+  'ObjectPattern',
+  'ArrayPattern',
+  'RestElement',
+  'AssignmentPattern',
+  'ObjectProperty',
+  'Property',
+]);
+
+/**
+ * The declaration a statement makes, out of the export around it, if any:
+ * `export const …` declares what `const …` does.
+ */
+const declarationOf = (statement: any): any =>
+  statement?.type?.startsWith('Export') ? statement.declaration : statement;
+
+/**
+ * Whether the binding at `binding`, an identifier a scope table holds, is a
+ * `let`, `const`, class or function declaration's, which binds in its block.
+ */
+function bindsInBlock(binding: any): boolean {
+  let top = binding;
+  while (PATTERN_PARTS.has(top.parent?.node.type)) top = top.parent;
+  const declarer = top.parent?.node;
+  return declarer?.type === 'VariableDeclarator'
+    ? top.parent.parent?.node.kind !== 'var'
+    : (declarer?.type === 'ClassDeclaration' ||
+        declarer?.type === 'FunctionDeclaration') &&
+        declarer.id === top.node;
+}
+
+/** The statements whose block-scoped declarations bind in `node`. */
+function blockStatements(node: any): any[] {
+  switch (node.type) {
+    case 'Program':
+    case 'BlockStatement':
+    case 'StaticBlock':
+    case 'TSModuleBlock':
+      return node.body;
+    case 'SwitchStatement':
+      return node.cases.flatMap((c: any) => c.consequent);
+    case 'ForStatement':
+      return [node.init];
+    case 'ForInStatement':
+    case 'ForOfStatement':
+      return [node.left];
+    default:
+      return [];
+  }
+}
+
+/** Whether `node` is a block that declares `name` with `let`, `const` or a class or function. */
+function declaresInBlock(node: any, name: string): boolean {
+  return blockStatements(node).some(statement => {
+    const declaration = declarationOf(statement);
+    if (declaration?.type === 'VariableDeclaration') {
+      return (
+        declaration.kind !== 'var' &&
+        declaration.declarations.some((d: any) =>
+          patternNames(d.id).includes(name)
+        )
+      );
+    }
+    return (
+      (declaration?.type === 'ClassDeclaration' ||
+        declaration?.type === 'FunctionDeclaration') &&
+      declaration.id?.name === name
+    );
+  });
+}
+
+/**
+ * The node whose scope holds the binding `name` reads at `path`, or
+ * undefined when nothing in the file binds it there: a function, a catch
+ * clause or the program, or the block for a `let`, `const`, class or
+ * function declaration.
+ *
+ * ast-types' scope table has a scope for each function, catch clause and
+ * program, and none for a block: a `const` in any block of a function binds
+ * its name across the whole function there. Read through it, a block's
+ * `const Footer = 1` hid a module-level `const { Footer } = Card` from every
+ * use in the function, and a block's `const Card` hid the library's import
+ * (#2391). Here the table answers for the other bindings, and each block
+ * around `path` for its own declarations, read off the tree, so the nearest
+ * one wins. A class expression's own name, which the table doesn't hold,
+ * binds in the class, as a function expression's binds in the function.
+ *
+ * A `catch` with no parameter binds nothing, and ast-types throws reading
+ * its scope, which `scope.lookup` read for any name used in its body: a
+ * component there stopped the whole file's migration.
+ */
+export function bindingScopeOf(path: ASTPath<any>, name: string): unknown {
+  const scopes = new Set<unknown>();
+  for (let scope = (path as any).scope; scope; scope = scope.parent) {
+    if (scope.node.type === 'CatchClause' && !scope.node.param) continue;
+    if (!scope.declares(name)) continue;
+    // A declaration the plan pruned stays in a table read before it.
+    const bindings = scope.getBindings()[name].filter(attached);
+    if (bindings.some((binding: any) => !bindsInBlock(binding))) {
+      scopes.add(scope.node);
+    }
+  }
+  for (let at: any = path; at; at = at.parent) {
+    const node = at.node;
+    if (
+      scopes.has(node) ||
+      declaresInBlock(node, name) ||
+      (node.type === 'ClassExpression' && node.id?.name === name)
+    ) {
+      return node;
+    }
+  }
+  return undefined;
+}
+
 /**
  * True when the identifier `name` at `path` really resolves to the binding
  * the import/alias passes recorded, rather than a local that shadows it.
@@ -132,10 +256,9 @@ export function prefersTabs(source: string): boolean {
  * rewritten to bestax's `Card.FooterItem` and the destructured parameter was
  * renamed alongside it, silently repointing the code at a different object.
  *
- * `expected` is the scope the binding was collected in — the program scope for
- * an import (they are always top-level), or the declaring scope of a
- * `const { Item } = Card` alias, which the alias pass records because it walks
- * declarators at any depth.
+ * `expected` is the scope the binding was collected in, the program's for an
+ * import, which is always top-level. A block's binding of the name shadows
+ * it in that block only (`bindingScopeOf`).
  */
 export function resolvesToBinding(
   path: ASTPath<any>,
@@ -143,13 +266,11 @@ export function resolvesToBinding(
   expected: unknown
 ): boolean {
   if (!expected) return true;
-  const declaring = (
-    path as unknown as { scope?: { lookup(n: string): unknown } }
-  ).scope?.lookup(name);
+  const declaring = bindingScopeOf(path, name);
   // An unresolvable name keeps the old behaviour rather than silently
   // skipping work: a miss here means no rewrite at all, which is worse than
   // the shadowing case it guards against.
-  return !declaring || declaring === expected;
+  return !declaring || declaring === (expected as { node?: unknown }).node;
 }
 
 /** The names a binding pattern (`{ a, b: [c], ...d }`) declares. */
@@ -249,13 +370,13 @@ export interface AliasRegistry {
 }
 
 /**
- * The node owning the scope that binds `name` where `path` declares it. A
- * declaration in a `catch` body binds in the function around it, not in the
- * clause, which is a scope of its own.
+ * The node owning the scope that binds `name` where `path` declares it: the
+ * function, the program or the block (`bindingScopeOf`). A declaration in a
+ * `catch` body binds in that body, not in the clause, whose own scope holds
+ * only its parameter.
  */
 export function bindingOwner(path: ASTPath<any>, name: string): unknown {
-  const scope = (path as any).scope;
-  return (scope?.lookup(name) ?? scope)?.path?.node;
+  return bindingScopeOf(path, name) ?? (path as any).scope?.node;
 }
 
 export function makeAliasRegistry(): AliasRegistry {
@@ -289,36 +410,22 @@ export function makeAliasRegistry(): AliasRegistry {
         ? aliasesByOwner.get(owners[0])!.get(name)
         : undefined;
     }
+    // The walk finds the nearest OWNER, but a binding can intervene between
+    // the reference and that owner: `function F(Header)` under a
+    // module-level `const { Header } = Card` shadows the alias, and resolving
+    // through it rewrote the parameter itself to `F(Card.Header)`. So does a
+    // block's `const Header` around the reference, and only there. The
+    // nearest binding wins, whichever is reached first. (Once the plan
+    // prunes the alias's declaration, the lookup no longer finds it, and
+    // the walk still reaches its owner.)
+    const nearest = bindingScopeOf(at as ASTPath<any>, name);
     type Anc = { parent?: Anc; node?: unknown };
     let cursor = at as Anc | undefined;
     while (cursor) {
       if (cursor.node !== undefined) {
         const hit = aliasesByOwner.get(cursor.node)?.get(name);
-        if (hit) {
-          // The walk finds the nearest OWNER, but a binding can intervene
-          // between the reference and that owner: `function F(Header)` under
-          // a module-level `const { Header } = Card` shadows the alias, and
-          // resolving through it rewrote the parameter itself to
-          // `F(Card.Header)`. If the scope table still binds the name
-          // somewhere other than the owner, that nearer binding wins. (After
-          // the alias declaration is pruned the lookup returns nothing for
-          // the alias itself, which is the case this must keep allowing.)
-          const declaring = (
-            at as {
-              scope?: {
-                lookup(n: string): { path?: { node?: unknown } } | null;
-              };
-            }
-          ).scope?.lookup(name)?.path?.node;
-          if (
-            declaring !== undefined &&
-            declaring !== null &&
-            declaring !== cursor.node
-          ) {
-            return undefined;
-          }
-          return hit;
-        }
+        if (hit) return hit;
+        if (cursor.node === nearest) return undefined;
       }
       cursor = cursor.parent;
     }
@@ -341,6 +448,37 @@ export function namesNoLocal(path: ASTPath<any>): boolean {
     Boolean(specifier.parent?.node?.source) ||
     specifier.node.local !== path.node
   );
+}
+
+/**
+ * Visit each `const { … } = Name` declarator, one that destructures an alias
+ * after the declarator that makes it one, wherever the two sit in the file.
+ * A function can read a destructuring declared further down, since it runs
+ * after the module has loaded. Read in source order, one in a function above
+ * `const { Footer } = Card` found no alias, so it wasn't taken for a
+ * destructuring of the library, and its initialiser was rewritten as a plain
+ * reference to a chain bestax doesn't have (#2405). `visit` returns false for
+ * a declarator whose initialiser it can't resolve yet; it is visited again
+ * after a round that resolved another, until a round resolves none.
+ */
+export function forEachDestructuring(
+  j: JSCodeshift,
+  root: Collection<any>,
+  visit: (path: ASTPath<any>) => boolean
+): void {
+  let pending = root
+    .find(j.VariableDeclarator)
+    .filter(
+      path =>
+        path.node.id?.type === 'ObjectPattern' &&
+        path.node.init?.type === 'Identifier'
+    )
+    .paths();
+  while (pending.length > 0) {
+    const unresolved = pending.filter(path => !visit(path));
+    if (unresolved.length === pending.length) return;
+    pending = unresolved;
+  }
 }
 
 /**
@@ -374,6 +512,30 @@ export function flatReExportTarget(
     !mapping.target.includes('.')
     ? mapping.target
     : undefined;
+}
+
+/**
+ * The export specifier `specifier` with `local` in place of the name it
+ * re-exports, as a new node: recast reprints a specifier whose local was
+ * swapped in place in its original shorthand form, dropping the `as`. It
+ * keeps the public name's own node, which can be a string
+ * (`export { Textarea as 'my-ta' }`), and a `type` on the specifier
+ * (`export { type Group }`), so the module exports the same name, the same
+ * kind of way.
+ */
+export function reExportSpecifier(
+  j: JSCodeshift,
+  specifier: any,
+  local: string
+): any {
+  const rebuilt: any = j.exportSpecifier.from({
+    local: j.identifier(local),
+    exported: j.identifier(local),
+  });
+  // The builder takes an identifier only.
+  rebuilt.exported = specifier.exported;
+  rebuilt.exportKind = specifier.exportKind;
+  return rebuilt;
 }
 
 /**
@@ -593,7 +755,7 @@ export interface DestructuringPlan {
   /**
    * Whether `name` at `path` reads a declaration kept for a use a release
    * holds back, so that use can stay the source's, as one through the import
-   * does. Asked after `settle`, by binding at scope level, as `settle` keeps.
+   * does. Asked after `settle`, by binding, as `settle` keeps.
    */
   heldAt(path: ASTPath<any>, name: string): boolean;
 }
@@ -653,9 +815,8 @@ export function makeDestructuringPlan(
     refs: any,
     flagSilentUses: boolean
   ) => {
-    // By binding, at scope level: the table has no blocks, so a use keeps
-    // every declaration of its name in that scope. One kept too many costs
-    // a TODO; pruning the one it reads leaves it reading nothing.
+    // By binding, blocks included: a use keeps the declaration it reads,
+    // and none a nearer binding hides from it.
     const left: string[] = [];
     const holds: string[] = [];
     let since: string | undefined;
@@ -669,7 +830,7 @@ export function makeDestructuringPlan(
       let leaves = false;
       let holding = false;
       for (const ref of refs.get(name) ?? []) {
-        if ((ref as any).scope?.lookup(name)?.path?.node !== owner) continue;
+        if (bindingScopeOf(ref, name) !== owner) continue;
         const use = leavesUse(ref, own, resolveMapping, release);
         if (use === 'quietly' && flagSilentUses) {
           addTodo(
@@ -757,14 +918,15 @@ export function makeDestructuringPlan(
     // reads the one that destructures `Footer`), the newly kept ones included.
     for (let i = 0; i < keptPaths.length; i++) {
       const base: string = keptPaths[i].node.init.name;
-      const bindings = new Set(
-        (
-          (keptPaths[i] as any).scope?.lookup(base)?.getBindings()[base] ?? []
-        ).map((binding: any) => binding.node)
-      );
+      const reads = bindingScopeOf(keptPaths[i], base);
       for (let k = prunable.length - 1; k >= 0; k--) {
         const { path, base: from } = prunable[k];
-        if (!path.node.id.properties.some((p: any) => bindings.has(p.value))) {
+        if (
+          !path.node.id.properties.some(
+            (p: any) => p.value?.type === 'Identifier' && p.value.name === base
+          ) ||
+          bindingOwner(path, base) !== reads
+        ) {
           continue;
         }
         prunable.splice(k, 1);
@@ -797,7 +959,6 @@ export function makeDestructuringPlan(
     },
     settle,
     heldAt: (path, name) =>
-      held.get((path as any).scope?.lookup(name)?.path?.node)?.has(name) ??
-      false,
+      held.get(bindingScopeOf(path, name))?.has(name) ?? false,
   };
 }
