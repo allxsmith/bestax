@@ -19,7 +19,12 @@ export interface ChatConversation<TMetadata = unknown> {
 
 /** Options for useConvos. */
 export interface UseConvosOptions<TMetadata = unknown> {
-  /** The conversations, when you hold the list. */
+  /**
+   * The conversations, when you hold the list. Each call builds on the list
+   * you pass, so a change you don't pass back is dropped, and two changes
+   * in one handler, a `create` then a `rename`, need the first passed back
+   * before the second.
+   */
   conversations?: ChatConversation<TMetadata>[];
   /** The conversations to start with, when the hook holds the list. */
   defaultConversations?: ChatConversation<TMetadata>[];
@@ -104,16 +109,15 @@ interface ConvosSetters<TMetadata> {
 }
 
 /**
- * The newest list, open id and options, which calls made between renders
- * read: a `create` and a `rename` in one handler both see the new
- * conversation.
+ * The list, open id and options that calls read. Held by the hook, they're
+ * the newest, so a `create` and a `rename` in one handler both see the new
+ * conversation. Held by the caller, they're the caller's, so a change the
+ * caller didn't take is never built on.
  */
 class ConvosStore<TMetadata> {
   options: UseConvosOptions<TMetadata>;
   conversations: ChatConversation<TMetadata>[];
-  seen: ChatConversation<TMetadata>[];
   activeId: string | null;
-  seenActive: string | null;
   private readonly set: ConvosSetters<TMetadata>;
 
   constructor(
@@ -124,22 +128,24 @@ class ConvosStore<TMetadata> {
   ) {
     this.set = set;
     this.options = options;
-    this.conversations = this.seen = conversations;
-    this.activeId = this.seenActive = activeId;
+    this.conversations = conversations;
+    this.activeId = activeId;
   }
 
+  /**
+   * Takes what the render had, after each render. Calls within one handler
+   * see each other's changes before then (a `create` and a `rename`), and a
+   * change a caller holding the list didn't take is gone once it renders,
+   * even when it renders the same list as before.
+   */
   sync(
     options: UseConvosOptions<TMetadata>,
     conversations: ChatConversation<TMetadata>[],
     activeId: string | null
   ) {
     this.options = options;
-    if (conversations !== this.seen) {
-      this.conversations = this.seen = conversations;
-    }
-    if (activeId !== this.seenActive) {
-      this.activeId = this.seenActive = activeId;
-    }
+    this.conversations = conversations;
+    this.activeId = activeId;
   }
 
   setConversations = (
@@ -150,14 +156,20 @@ class ConvosStore<TMetadata> {
         ) => ChatConversation<TMetadata>[])
   ) => {
     const list = typeof next === 'function' ? next(this.conversations) : next;
-    this.conversations = list;
-    if (this.options.conversations === undefined) this.set.setList(list);
+    // Held here, the change is the list now. Held by the caller, it's a
+    // proposal until they pass it back, so the next call builds on theirs.
+    if (this.options.conversations === undefined) {
+      this.conversations = list;
+      this.set.setList(list);
+    }
     this.options.onConversationsChange?.(list);
   };
 
   setActiveId = (id: string | null) => {
-    this.activeId = id;
-    if (this.options.activeId === undefined) this.set.setActive(id);
+    if (this.options.activeId === undefined) {
+      this.activeId = id;
+      this.set.setActive(id);
+    }
     this.options.onActiveIdChange?.(id);
   };
 

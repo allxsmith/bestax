@@ -157,4 +157,42 @@ describe('useConvos', () => {
     expect(changes).toHaveBeenLastCalledWith([]);
     expect(opened).toHaveBeenLastCalledWith(null);
   });
+
+  it("builds on the caller's list, not on a change the caller didn't take", () => {
+    let api!: UseConvosResult;
+    const changes = vi.fn();
+    const opened = vi.fn();
+    function Sidebar() {
+      const [conversations] = useState([conversation('a'), conversation('b')]);
+      api = useConvos({
+        conversations,
+        activeId: 'a',
+        generateId: () => 'n',
+        onConversationsChange: changes,
+        onActiveIdChange: opened,
+      });
+      return null;
+    }
+    const { rerender } = render(<Sidebar />);
+    // Not taken, then the same list renders again.
+    act(() => api.remove('a'));
+    rerender(<Sidebar />);
+    act(() => {
+      api.create({ title: 'New', activate: false });
+    });
+    expect(changes).toHaveBeenLastCalledWith([
+      expect.objectContaining({ id: 'n' }),
+      expect.objectContaining({ id: 'a' }),
+      expect.objectContaining({ id: 'b' }),
+    ]);
+    // Not taken either, with no render between.
+    act(() => api.rename('b', 'Renamed'));
+    expect(
+      changes.mock.lastCall![0].map((c: ChatConversation) => c.id)
+    ).toEqual(['a', 'b']);
+    // The open id is the caller's too.
+    act(() => api.setActiveId('b'));
+    act(() => api.remove('a'));
+    expect(opened).toHaveBeenLastCalledWith(null);
+  });
 });
