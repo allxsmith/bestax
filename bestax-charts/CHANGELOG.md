@@ -1,3 +1,15 @@
+# [1.2.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-charts@1.1.0...@allxsmith/bestax-charts@1.2.0) (2026-12-02)
+
+
+### Bug Fixes
+
+* **bestax-charts:** lay a sunburst's rings out to a pixel width given without a height ([20b424f](https://github.com/allxsmith/bestax/commit/20b424fd9f8bac457837c26b2ea22e1a7357413f))
+
+
+### Features
+
+* **bestax-charts:** add Treemap, SunburstChart and Sankey ([235096c](https://github.com/allxsmith/bestax/commit/235096c38e31ae7d489389cd7ba474efd11e4222))
+
 # [1.1.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-charts@1.0.0...@allxsmith/bestax-charts@1.1.0) (2026-12-02)
 
 
