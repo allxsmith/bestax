@@ -1,3 +1,18 @@
+# [5.85.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.84.0...@allxsmith/bestax-bulma@5.85.0) (2026-12-02)
+
+
+### Bug Fixes
+
+* **bestax-migrate:** point rbx's Highlight TODO at CodeBlock, and list its ref ([fbbab06](https://github.com/allxsmith/bestax/commit/fbbab06cc19817e0c1d35221520eba6f6f522654))
+* **bulma-ui:** call CodeBlock's highlighter as an object, and name and draw it in more cases ([06e98c0](https://github.com/allxsmith/bestax/commit/06e98c040c87ccc63417cf2be86e6094ecfcc6fe))
+* **bulma-ui:** spell out CodeBlockTokenType, so its API page lists the token types ([fd1596b](https://github.com/allxsmith/bestax/commit/fd1596bc166c886886bd0b801045827dc227d2da))
+* **bulma-ui:** tell CodeBlock's highlighters apart by the highlighter, not its tokenize ([d119b11](https://github.com/allxsmith/bestax/commit/d119b11fc3d242be7b2ac8cfa2be10b7d25149a6))
+
+
+### Features
+
+* **bulma-ui:** add CodeBlock, a code block that highlights through a tokenizer you pass ([1ba62ef](https://github.com/allxsmith/bestax/commit/1ba62ef50706bde861684d3e850c71637d9b4cee)), closes [#2465](https://github.com/allxsmith/bestax/issues/2465)
+
 # [5.84.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.83.0...@allxsmith/bestax-bulma@5.84.0) (2026-12-01)
 
 

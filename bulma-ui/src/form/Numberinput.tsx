@@ -8,6 +8,7 @@ import React, {
 import { flushSync } from 'react-dom';
 import type { JSX } from 'react';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
+import { useMergedRef } from '../helpers/mergeRefs';
 import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { warnIfUnnamed } from '../helpers/devWarnings';
 import {
@@ -472,15 +473,7 @@ export const Numberinput = forwardRef<HTMLInputElement, NumberinputProps>(
     }, []);
 
     // Use combined ref
-    const combinedRef = (node: HTMLInputElement | null) => {
-      (inputRef as React.MutableRefObject<HTMLInputElement | null>).current =
-        node;
-      if (typeof ref === 'function') {
-        ref(node);
-      } else if (ref) {
-        (ref as React.MutableRefObject<HTMLInputElement | null>).current = node;
-      }
-    };
+    const combinedRef = useMergedRef(inputRef, ref);
 
     // Shared input element
     const inputControl = (
