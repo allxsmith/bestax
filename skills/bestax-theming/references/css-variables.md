@@ -549,6 +549,38 @@ narrow a card gets in a `Checkboxes` row before the row wraps. In forced colors 
 `--bulma-checkbox-card-disabled-opacity` doesn't apply: a disabled card draws at full strength in
 the system's color for disabled text.
 
+### CodeBlock
+
+Declared on the block, `.code-block`, so set them there, through `className` or `style`. The
+surface and the text default to Bulma's `--bulma-pre-background` and `--bulma-pre`, so a theme
+that changes those changes the block too. Each token type is colored by its own variable,
+`--bulma-code-block-token-<type>-color` for `keyword`, `string`, `number`, `comment`, `function`,
+`type`, `property`, `tag`, `attribute`, `operator`, `punctuation` and `variable`, from Bulma's
+`*-on-scheme` colors (never `primary`), and the ones without a color of their own take
+`--bulma-code-block-color`. Code is text, so keep every token color, the code color and the line
+number color at 4.5:1 on the background and on the highlighted, added and removed line
+backgrounds, in both schemes; Bulma's `text-weak` falls short on `pre-background`, which is why
+the line numbers default to the text color. In forced colors the tokens take the system's text
+color and a highlighted line is `Mark` and `MarkText`, whatever these say.
+
+`--bulma-code-block-actions-gap`, `--bulma-code-block-added-background`,
+`--bulma-code-block-background`, `--bulma-code-block-color`, `--bulma-code-block-gutter-border-color`,
+`--bulma-code-block-gutter-border-width`, `--bulma-code-block-gutter-gap`,
+`--bulma-code-block-header-border-color`, `--bulma-code-block-header-border-width`,
+`--bulma-code-block-header-gap`, `--bulma-code-block-header-padding`,
+`--bulma-code-block-highlight-background`, `--bulma-code-block-highlight-border-color`,
+`--bulma-code-block-highlight-border-width`, `--bulma-code-block-language-font-size`,
+`--bulma-code-block-line-number-color`, `--bulma-code-block-padding-block`,
+`--bulma-code-block-padding-inline`, `--bulma-code-block-radius`,
+`--bulma-code-block-removed-background`, `--bulma-code-block-title-weight`,
+`--bulma-code-block-token-attribute-color`, `--bulma-code-block-token-comment-color`,
+`--bulma-code-block-token-comment-font-style`, `--bulma-code-block-token-function-color`,
+`--bulma-code-block-token-keyword-color`, `--bulma-code-block-token-number-color`,
+`--bulma-code-block-token-operator-color`, `--bulma-code-block-token-property-color`,
+`--bulma-code-block-token-punctuation-color`, `--bulma-code-block-token-string-color`,
+`--bulma-code-block-token-tag-color`, `--bulma-code-block-token-type-color`,
+`--bulma-code-block-token-variable-color`
+
 ### Collapse
 
 `--bulma-collapse-border-color`, `--bulma-collapse-group-gap`, `--bulma-collapse-header-weight`,
