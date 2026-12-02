@@ -159,6 +159,80 @@ describe('the Anthropic parser', () => {
     }
   });
 
+  it("reads a paused turn its route resumed as one reply, as the docs' route sends it", () => {
+    const event = (data: Record<string, unknown>) =>
+      `event: ${String(data.type)}\ndata: ${JSON.stringify(data)}\n\n`;
+    const body =
+      event({ type: 'message_start', message: { id: 'm', content: [] } }) +
+      event({
+        type: 'content_block_start',
+        index: 0,
+        content_block: {
+          type: 'server_tool_use',
+          id: 'srv',
+          name: 'web_search',
+          input: {},
+        },
+      }) +
+      event({
+        type: 'content_block_delta',
+        index: 0,
+        delta: { type: 'input_json_delta', partial_json: '{"query":"bulma"}' },
+      }) +
+      event({ type: 'content_block_stop', index: 0 }) +
+      event({ type: 'message_delta', delta: { stop_reason: 'pause_turn' } }) +
+      // The route leaves out this message's stop and the next one's start,
+      // and the next message's blocks count from 0 again.
+      event({
+        type: 'content_block_start',
+        index: 0,
+        content_block: {
+          type: 'web_search_tool_result',
+          tool_use_id: 'srv',
+          content: [
+            {
+              type: 'web_search_result',
+              url: 'https://bulma.io/',
+              title: 'Bulma',
+            },
+          ],
+        },
+      }) +
+      event({ type: 'content_block_stop', index: 0 }) +
+      event({
+        type: 'content_block_start',
+        index: 1,
+        content_block: { type: 'text', text: '' },
+      }) +
+      event({
+        type: 'content_block_delta',
+        index: 1,
+        delta: { type: 'text_delta', text: 'Found it.' },
+      }) +
+      event({ type: 'content_block_stop', index: 1 }) +
+      event({ type: 'message_delta', delta: { stop_reason: 'end_turn' } }) +
+      event({ type: 'message_stop' });
+    const message = reply(body);
+    expect(message).toMatchObject({ status: 'done', finishReason: 'stop' });
+    expect(message.parts.map(part => part.type)).toEqual([
+      'tool-call',
+      'data',
+      'source',
+      'text',
+    ]);
+    expect(
+      toAnthropicMessages([message])[0].content.map(block => block.type)
+    ).toEqual(['server_tool_use', 'web_search_tool_result', 'text']);
+    // With no route to resume it, the reply says it paused.
+    const paused = reply(
+      body.slice(
+        0,
+        body.indexOf('event: content_block_start', body.indexOf('pause_turn'))
+      )
+    );
+    expect(paused).toMatchObject({ status: 'done', finishReason: 'paused' });
+  });
+
   it('ends a stream cut after the stop reason, but not one cut before', () => {
     const cut = anthropicText.slice(
       0,
@@ -299,6 +373,9 @@ describe('the Anthropic parser', () => {
     ]);
     expect(reasons('refusal')).toEqual([{ type: 'finish', reason: 'refusal' }]);
     expect(reasons('pause_turn')).toEqual([
+      { type: 'finish', reason: 'paused' },
+    ]);
+    expect(reasons('something_new')).toEqual([
       { type: 'finish', reason: 'other' },
     ]);
   });

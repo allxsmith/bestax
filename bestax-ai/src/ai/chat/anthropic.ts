@@ -59,6 +59,8 @@ const finishReasons: Record<string, ChatFinishReason> = {
   model_context_window_exceeded: 'length',
   tool_use: 'tool-calls',
   refusal: 'refusal',
+  // A server tool's turn the route didn't resume: the docs' route does.
+  pause_turn: 'paused',
 };
 
 /** The provider's error types that a retry may get past. */

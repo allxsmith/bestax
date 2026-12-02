@@ -20,10 +20,18 @@ export type ChatMessageStatus =
 /**
  * Why the model stopped: it finished (`stop`), ran out of tokens (`length`),
  * called tools (`tool-calls`), was filtered (`content-filter`), declined
- * (`refusal`), or something else.
+ * (`refusal`), paused a long turn that a server tool was running, which the
+ * route that runs it resumes (`paused`, Anthropic's `pause_turn`), or
+ * something else.
  */
 export type ChatFinishReason =
-  'stop' | 'length' | 'tool-calls' | 'content-filter' | 'refusal' | 'other';
+  | 'stop'
+  | 'length'
+  | 'tool-calls'
+  | 'content-filter'
+  | 'refusal'
+  | 'paused'
+  | 'other';
 
 /** What went wrong with a message. */
 export interface ChatMessageError {
