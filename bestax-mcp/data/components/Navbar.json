@@ -93,6 +93,7 @@
   "related": ["Button", "Icon", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/components-navbar--default",
   "summary": "The `Navbar` component implements Bulma's powerful, responsive navigation bar for your Bulma React UI.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Navbar } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/Navbar.tsx",
   "rootClass": "navbar",

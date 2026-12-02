@@ -66,6 +66,7 @@
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/form-input--default",
   "summary": "The `Control` component is a Bulma-styled wrapper for form controls (`Input`, `Select`, `TextArea`, etc.), supporting icons (left/right), loading state, expansion, size, and Bulma helper props for layout and color.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Control, Input, Select, TextArea } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/form/Control.tsx",
   "rootClass": "control",

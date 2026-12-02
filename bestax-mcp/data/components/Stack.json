@@ -42,6 +42,7 @@
   "related": ["Center", "Divider", "Flex", "Grid", "Group", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/layout-stack--default",
   "summary": "The `Stack` component lays its children out in a column, with Bulma's block spacing between them and the margins Bulma gives them zeroed. A Stack of Boxes, Cards or Notifications looks like Bulma's own stacked blocks, spaced by the gap alone, so there are no margins to undo. A `gap` step replaces the default spacing. It's always a column, top to bottom.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Stack } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/layout/Stack.tsx",
   "rootClass": "stack",

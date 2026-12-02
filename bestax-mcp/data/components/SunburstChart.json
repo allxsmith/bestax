@@ -1,0 +1,264 @@
+{
+  "name": "SunburstChart",
+  "kind": "component",
+  "category": "charts",
+  "slug": "charts/sunburstchart",
+  "docsUrl": "https://bestax.io/docs/api/charts/sunburstchart",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "function example() {\n  const budget = [\n    {\n      name: 'Housing',\n      children: [\n        { name: 'Rent', value: 1400 },\n        { name: 'Utilities', value: 180 },\n      ],\n    },\n    {\n      name: 'Food',\n      children: [\n        { name: 'Groceries', value: 520 },\n        { name: 'Dining out', value: 240 },\n      ],\n    },\n    { name: 'Savings', value: 600 },\n  ];\n\n  return <SunburstChart label=\"Monthly budget\" data={budget} height={360} />;\n}"
+    },
+    {
+      "title": "Deeper Trees",
+      "code": "function example() {\n  const sales = [\n    {\n      name: 'Americas',\n      children: [\n        {\n          name: 'North',\n          children: [\n            { name: 'US', value: 420 },\n            { name: 'Canada', value: 90 },\n          ],\n        },\n        { name: 'South', children: [{ name: 'Brazil', value: 140 }] },\n      ],\n    },\n    {\n      name: 'Europe',\n      children: [\n        { name: 'West', children: [{ name: 'France', value: 160 }] },\n        { name: 'North', children: [{ name: 'Sweden', value: 70 }] },\n      ],\n    },\n  ];\n\n  return <SunburstChart label=\"Sales by region\" data={sales} height={420} />;\n}"
+    },
+    {
+      "title": "Rings and Angles",
+      "code": "function example() {\n  const budget = [\n    { name: 'Rent', value: 1400 },\n    { name: 'Food', value: 760 },\n    { name: 'Savings', value: 600 },\n  ];\n\n  return (\n    <Columns>\n      <Column>\n        <SunburstChart\n          label=\"No hole\"\n          showLabel\n          data={budget}\n          innerRadius={0}\n          height={240}\n        />\n      </Column>\n      <Column>\n        <SunburstChart\n          label=\"Half a circle\"\n          showLabel\n          data={budget}\n          startAngle={180}\n          endAngle={0}\n          height={240}\n        />\n      </Column>\n    </Columns>\n  );\n}"
+    },
+    {
+      "title": "Names on the Sectors",
+      "code": "function example() {\n  return (\n    <SunburstChart\n      label=\"Monthly budget\"\n      showLabels={false}\n      data={[\n        { name: 'Rent', value: 1400 },\n        { name: 'Food', value: 760 },\n        { name: 'Savings', value: 600 },\n      ]}\n      height={240}\n    />\n  );\n}"
+    },
+    {
+      "title": "Formatting Values",
+      "code": "function example() {\n  const dollars = new Intl.NumberFormat('en-US', {\n    style: 'currency',\n    currency: 'USD',\n    maximumFractionDigits: 0,\n  });\n\n  return (\n    <SunburstChart\n      label=\"Revenue by plan\"\n      data={[\n        {\n          name: 'Subscriptions',\n          children: [\n            { name: 'Pro', value: 48200 },\n            { name: 'Team', value: 31900 },\n          ],\n        },\n        { name: 'Add-ons', value: 9400 },\n      ]}\n      valueFormatter={value => dollars.format(value)}\n      showTable\n      height={300}\n    />\n  );\n}"
+    },
+    {
+      "title": "Colors",
+      "code": "function example() {\n  const teams = [\n    {\n      name: 'Design',\n      color: 'link-30',\n      children: [\n        { name: 'Research', value: 4, color: 'link-45' },\n        { name: 'Visual', value: 6, color: 'link-60' },\n      ],\n    },\n    {\n      name: 'Engineering',\n      color: 'success-30',\n      children: [\n        { name: 'Web', value: 12, color: 'success-45' },\n        { name: 'Platform', value: 8, color: 'success-60' },\n      ],\n    },\n  ];\n\n  return <SunburstChart label=\"People by team\" data={teams} height={320} />;\n}"
+    },
+    {
+      "title": "Showing the Data Table",
+      "code": "function example() {\n  return (\n    <SunburstChart\n      label=\"Haushalt\"\n      showLabel\n      showTable\n      data={[\n        {\n          name: 'Wohnen',\n          children: [\n            { name: 'Miete', value: 1250 },\n            { name: 'Strom', value: 95 },\n          ],\n        },\n        { name: 'Essen', value: 480 },\n      ]}\n      labels={{ name: 'Posten', value: 'Betrag', share: 'Anteil' }}\n      unit=\" €\"\n      height={260}\n    />\n  );\n}"
+    },
+    {
+      "title": "Recharts Props and Children",
+      "code": "function example() {\n  return (\n    <SunburstChart\n      label=\"Monthly budget\"\n      data={[\n        {\n          name: 'Housing',\n          children: [\n            { name: 'Rent', value: 1400 },\n            { name: 'Utilities', value: 180 },\n          ],\n        },\n        { name: 'Food', value: 760 },\n        { name: 'Savings', value: 600 },\n      ]}\n      chartProps={{ ringPadding: 6 }}\n      width={320}\n      height={320}\n    >\n      <text\n        x={160}\n        y={160}\n        textAnchor=\"middle\"\n        dominantBaseline=\"central\"\n        fill=\"var(--bulma-text)\"\n        fontWeight={600}\n      >\n        $2,940\n      </text>\n    </SunburstChart>\n  );\n}"
+    },
+    {
+      "title": "Size",
+      "code": "<SunburstChart\n  label=\"Two items\"\n  data={[\n    { name: 'Rent', value: 1400 },\n    { name: 'Food', value: 760 },\n  ]}\n  width={240}\n  height={240}\n/>"
+    }
+  ],
+  "accessibility": "- The chart is a `<figure>` named by `label`, which is also its data table's caption.\n  `description` is read with the name. Recharts' `SunburstChart` passes no attributes to its\n  `<svg>`, so the element around the drawing is the picture (`role=\"img\"`), named and described\n  by the same caption and description.\n- A data table of every node renders beside the drawing, visually hidden with Bulma's\n  `is-sr-only`, so a screen reader reads the numbers the sectors show\n  ([WAI: complex images](https://www.w3.org/WAI/tutorials/images/complex/)). Each row is headed by\n  the node's path, such as \"Housing / Rent\", and gives its value and its share of the whole.\n  `showTable` puts it on screen.\n- Recharts' keyboard layer doesn't reach a sunburst's sectors, so the chart is not a tab stop and\n  its tooltip follows the pointer only. The data table holds every value the tooltip shows.\n- The names written on the sectors take the `-invert` color of a Bulma color, so they read on it\n  in light and dark mode. A name that doesn't fit its sector is left off; the data table names\n  every node.\n- Branches are told apart by color in the drawing, and a node's ring tells its level. The names\n  on the sectors and the paths in the data table say which branch a sector is in.",
+  "related": [
+    "BarChart",
+    "LocaleProvider",
+    "Sankey",
+    "Table",
+    "Treemap",
+    "useBulmaClasses"
+  ],
+  "storybook": "https://bestax.io/storybook/?path=/docs/charts-sunburstchart--docs",
+  "summary": "The `SunburstChart` component draws a tree of values as rings, each node a sector sized by its share of the whole, around its parent. It wraps Recharts' `SunburstChart` with Bulma colors, names written in a color readable on each sector, a tooltip in a Bulma box, and a data table that screen readers read.",
+  "package": "@allxsmith/bestax-charts",
+  "import": "import { SunburstChart } from '@allxsmith/bestax-charts';",
+  "sourceFile": "bestax-charts/src/charts/SunburstChart.tsx",
+  "rootClass": null,
+  "parts": [
+    {
+      "path": "SunburstChart",
+      "summary": "The `SunburstChart` component draws a tree of values as rings, each node a sector sized by its share of the whole, around its parent. It wraps Recharts' `SunburstChart` with Bulma colors, names written in a color readable on each sector, a tooltip in a Bulma box, and a data table that screen readers read.",
+      "component": null,
+      "props": [
+        {
+          "name": "data",
+          "type": "readonly ChartNode[]",
+          "default": null,
+          "description": "The nodes to draw: the top-level nodes as the inner ring, and each node's `children` in the ring outside it, across the same angle.",
+          "required": true,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "innerRadius",
+          "type": "number",
+          "default": "50",
+          "description": "The radius of the hole in the middle, in pixels.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "outerRadius",
+          "type": "number",
+          "default": "half the smaller of the chart's width and height",
+          "description": "The radius of the outer edge, in pixels.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "startAngle",
+          "type": "number",
+          "default": "90",
+          "description": "Where the rings start, in degrees counterclockwise from three o'clock, so 90 is twelve o'clock.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "endAngle",
+          "type": "number",
+          "default": "-270",
+          "description": "Where the rings end, in degrees as `startAngle`. Less than `startAngle` draws clockwise.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "width",
+          "type": "ChartSize",
+          "default": "'100%'",
+          "description": "The chart's width, in pixels or as a percentage of its container. A percentage makes the chart follow its container's size, measured in the browser. Recharts' SunburstChart draws its rings once the page has loaded at any size, so on the server the figure renders with its data table and no rings.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "showLabels",
+          "type": "boolean",
+          "default": "true",
+          "description": "Writes each node's name on its sector, in a color readable on it, where the name fits.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "labels",
+          "type": "{ name?: string; value?: string; share?: string }",
+          "default": null,
+          "description": "The header text of the data table and the tooltip, to translate.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "chartProps",
+          "type": "Partial<React.ComponentProps<typeof RechartsSunburstChart>>",
+          "default": null,
+          "description": "Props passed to Recharts' `SunburstChart`, after the chart's own, such as `ringPadding`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "tooltipProps",
+          "type": "Partial<TooltipProps>",
+          "default": null,
+          "description": "Props passed to Recharts' `Tooltip`, after the chart's own.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes to apply.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "default": null,
+          "description": "What the chart shows, such as \"Monthly sales\". It names the chart for assistive tech, and captions its data table. Shown above the chart with `showLabel`.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "default": null,
+          "description": "A sentence or two on what the chart says, such as the trend it shows. A screen reader reads it with the chart's name. Not shown on screen.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "showLabel",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows `label` above the chart as its caption.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "showTable",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows the chart's data table below it. The table is always there for screen readers, which read the numbers from it; this puts it on screen as well.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "hasTooltip",
+          "type": "boolean",
+          "default": "true",
+          "description": "Shows a tooltip with the values under the pointer, or under the keyboard focus as the arrow keys move through the chart.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "valueFormatter",
+          "type": "ChartValueFormatter",
+          "default": null,
+          "description": "Writes each value on the axes, in the tooltip, on the labels and in the data table. Without one, values are written as `useNumberFormat` writes a number, in the `LocaleProvider`'s locale.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "default": null,
+          "description": "Written after every value, such as `%` or ` kg`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "height",
+          "type": "ChartSize",
+          "default": "300",
+          "description": "The chart's height, in pixels or as a percentage of its container, which then needs a height of its own.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "More Recharts elements to draw inside the chart, such as a `Brush`, a `ReferenceArea`, or `<defs>` for a pattern a color names with `url(#id)`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLElement>",
+          "default": null,
+          "description": "Ref forwarded to the root `<figure>`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "catchAll": "All standard HTML attributes and Bulma helper props",
+      "types": []
+    }
+  ],
+  "cssVars": [],
+  "theming": "The sectors are parted by `--bulma-chart-stroke-color`, which falls back to Bulma's\n`--bulma-scheme-main`. The [BarChart's Theming section](https://bestax.io/docs/api/charts/barchart#theming) lists the other\nvariables the charts draw with.\n\n```css\n:root {\n  --bulma-chart-stroke-color: var(--bulma-scheme-main); /* between sectors */\n}\n```"
+}

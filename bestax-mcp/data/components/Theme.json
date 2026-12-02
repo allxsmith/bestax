@@ -62,6 +62,7 @@
   "related": [],
   "storybook": null,
   "summary": "Theme component that injects Bulma CSS variables either globally or locally. When `isRoot` is true, variables are injected at `:root`. Otherwise, a wrapping `<div>` scopes the variables to its children.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Theme } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/helpers/Theme.tsx",
   "rootClass": null,

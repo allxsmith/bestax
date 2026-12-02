@@ -34,6 +34,7 @@
   "related": ["Field", "Radios", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/form-radio--mutually-exclusive",
   "summary": "The `Radio` component provides a Bulma-styled radio button input with flexible labels and helper classes.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Radio, Radios, Control } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/form/Radio.tsx",
   "rootClass": "styled-radio",

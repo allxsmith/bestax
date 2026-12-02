@@ -42,6 +42,7 @@
   "related": ["Paragraph", "Span", "Strong", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/elements-emphasis--default",
   "summary": "The `Emphasis` component renders a styled `<em>` element with Bulma helper class integration.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Emphasis } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/elements/Emphasis.tsx",
   "rootClass": null,

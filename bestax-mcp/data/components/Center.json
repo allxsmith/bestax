@@ -26,6 +26,7 @@
   "related": ["EmptyState", "Flex", "Loader", "Stack", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/layout-center--default",
   "summary": "The `Center` component centers its content on both axes. Use it for a loader, an icon or an empty state in the middle of a box, a card or a section. Give it a height, or put it in something that has one, to center down the middle as well as across. Several children sit side by side in the middle, with no gap unless you set one.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Center } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/layout/Center.tsx",
   "rootClass": null,

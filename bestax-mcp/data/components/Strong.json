@@ -35,6 +35,7 @@
   "related": ["Emphasis", "Paragraph", "Span", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/elements-strong--default",
   "summary": "The `Strong` component renders a styled `<strong>` element with Bulma helper class integration.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Strong } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/elements/Strong.tsx",
   "rootClass": null,

@@ -108,6 +108,7 @@
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/form-input--default",
   "summary": "The `Field` component is a Bulma-styled form field container.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Field } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/form/Field.tsx",
   "rootClass": "field",

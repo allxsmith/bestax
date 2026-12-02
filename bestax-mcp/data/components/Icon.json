@@ -66,6 +66,7 @@
   "related": ["Button", "Card", "IconText", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/elements-icon--default",
   "summary": "The `Icon` component is a Bulma-styled wrapper for displaying icons from various libraries (Font Awesome, Material Design Icons, Ionicons, Google Material Icons, Material Symbols, etc.).",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Icon } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/elements/Icon.tsx",
   "rootClass": "icon",

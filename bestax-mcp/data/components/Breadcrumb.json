@@ -54,6 +54,7 @@
   "related": ["Icon", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/components-breadcrumb--default",
   "summary": "The `Breadcrumb` component renders a Bulma-styled breadcrumb navigation.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Breadcrumb, Icon } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/Breadcrumb.tsx",
   "rootClass": "breadcrumb",

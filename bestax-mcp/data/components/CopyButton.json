@@ -64,6 +64,7 @@
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/elements-copybutton--default",
   "summary": "The `CopyButton` component renders a button that copies a piece of text to the clipboard, says \"Copied\" for a moment, and announces the result. It's a `Button` with a copy icon and \"Copy\", and takes everything `Button` takes. A click writes `value` through the Clipboard API, or through the older copy command where that's missing or refused, and reports a failure rather than showing \"Copied\". Each outcome is announced through a polite status region portaled out of the button's place, so it stays the last child of a `Control` or `Buttons`: into the open modal dialog the button is in, otherwise where `Portal` puts portaled content (the `ConfigProvider`'s `portalContainer`, or the end of the page). With `showLabel={false}` it's an `IconButton`. For a trigger of your own, use `useClipboard`, which it's built on.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { CopyButton } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/elements/CopyButton.tsx",
   "rootClass": null,

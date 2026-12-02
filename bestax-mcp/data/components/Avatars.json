@@ -42,6 +42,7 @@
   "related": ["Avatar", "Badge", "Tags", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/components-avatars--default",
   "summary": "The `Avatars` component renders an overlapping/stacked group of `Avatar`s, the \"members\" list pattern.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Avatars, Avatar } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/Avatars.tsx",
   "rootClass": "avatars",

@@ -34,6 +34,7 @@
   "related": ["Media", "Popover", "Portal", "Tooltip", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/components-hovercard--default",
   "summary": "The `HoverCard` component shows a card previewing what's behind a link or a button while the pointer rests on it or keyboard focus is on it. Nothing moves focus when the card opens, and nothing traps it. In place, the card comes right after the trigger, so Tab goes from the trigger into its links and tabbing past them closes it. The pointer can move onto the card, Escape closes it from anywhere, and by default touch doesn't open it, so tapping the trigger just does what the trigger does. `openOnTap` opens it with a tap, for a trigger with no tap action of its own. For hints with nothing to click use `Tooltip`, and for content opened on purpose, such as a form, use `Popover`.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { HoverCard } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/HoverCard.tsx",
   "rootClass": "hover-card",

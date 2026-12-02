@@ -65,6 +65,7 @@
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/elements-kbd--default",
   "summary": "The `Kbd` component renders a `<kbd>` drawn as a keycap, for a key the reader presses. It only shows the key: it doesn't listen for it. The key takes its colors from the text it sits in, and its size in `em`, so it fits a paragraph, a title or a filled button as it is, and `textSize` sizes it outright. For a combination or a sequence, put the keys in a `Kbd.Group`. What tells assistive tech a control has a shortcut is `aria-keyshortcuts` on that control, with `Kbd` as the hint people see next to it.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Kbd } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/elements/Kbd.tsx",
   "rootClass": "kbd",

@@ -43,6 +43,7 @@
   "related": ["Emphasis", "Paragraph", "Strong", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/elements-span--default",
   "summary": "The `Span` component renders a styled inline `<span>` element with Bulma helper class integration.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Span } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/elements/Span.tsx",
   "rootClass": null,

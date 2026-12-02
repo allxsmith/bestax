@@ -182,6 +182,7 @@
   "related": ["DateInput", "DateTimeInput", "Input"],
   "storybook": "https://bestax.io/storybook/?path=/story/form-timeinput",
   "summary": "The `TimeInput` component is a form input that opens a popover spinner for time-of-day selection.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { TimeInput } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/form/TimeInput.tsx",
   "rootClass": "input",

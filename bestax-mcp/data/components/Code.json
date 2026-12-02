@@ -42,6 +42,7 @@
   "related": ["Figure", "Kbd", "Paragraph", "Pre", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/elements-code--default",
   "summary": "The `Code` component renders a styled `<code>` element with Bulma helper class integration.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Code } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/elements/Code.tsx",
   "rootClass": null,

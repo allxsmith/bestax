@@ -2523,7 +2523,7 @@ describe('every component or part name an answer hands out', () => {
   // `NavbarItem` beside `Navbar.Item`. So every component the library's barrel
   // exports has to resolve too, read from the barrel itself rather than the index.
   it("resolves every component the library's index.ts exports", async () => {
-    const exports = barrelComponents();
+    const exports = barrelComponents('bulma-ui');
     expect(exports).toEqual(
       expect.arrayContaining(['TreeViewItem', 'NavbarItem', 'MenuItem'])
     );
@@ -2535,14 +2535,29 @@ describe('every component or part name an answer hands out', () => {
     }
     expect(refused).toEqual([]);
   });
+
+  // And so does every one the charts' barrel exports, now the index has them
+  // (#2454): the names an agent reads in that package's types.
+  it("resolves every component the charts' index.ts exports", async () => {
+    const exports = barrelComponents('bestax-charts');
+    expect(exports).toEqual(expect.arrayContaining(['BarChart', 'Treemap']));
+    const refused: string[] = [];
+    for (const name of exports) {
+      if (failed(await call('get_props', { component: name }))) {
+        refused.push(name);
+      }
+    }
+    expect(refused).toEqual([]);
+  });
 });
 
 /**
- * Every capitalised value `bulma-ui/src/index.ts` exports, `export *` ones
+ * Every capitalised value a package's `src/index.ts` exports, `export *` ones
  * included, read with TypeScript's binder the way a consumer's import sees them.
+ * Its imports from the library resolve through the workspace's copy.
  */
-function barrelComponents(): string[] {
-  const index = join(REPO_ROOT, 'bulma-ui', 'src', 'index.ts');
+function barrelComponents(dir: string): string[] {
+  const index = join(REPO_ROOT, dir, 'src', 'index.ts');
   const program = ts.createProgram([index], {
     module: ts.ModuleKind.ESNext,
     moduleResolution: ts.ModuleResolutionKind.Bundler,
@@ -2996,5 +3011,99 @@ describe('with no installed library to check against', () => {
       })
     );
     expect(second).not.toContain('no installed');
+  });
+});
+
+// The index documents the charts beside the library, each with its own package
+// (#2454). An agent asked for a chart has to learn the component, the import
+// and what to install, or it hand-draws an SVG or imports from the library.
+describe('the charts', () => {
+  it('names the package in the instructions, with its category', () => {
+    expect(client.getInstructions()).toContain(
+      '@allxsmith/bestax-charts (category "charts"), which is a package of its own'
+    );
+  });
+
+  it('lists the charts category where list_components takes one', async () => {
+    const tool = (await client.listTools()).tools.find(
+      t => t.name === 'list_components'
+    );
+    expect(tool?.description).toContain(
+      '@allxsmith/bestax-bulma and @allxsmith/bestax-charts'
+    );
+    const category = tool?.inputSchema.properties?.category as {
+      description: string;
+    };
+    expect(category.description.split(', ')).toEqual(
+      (await loadCatalog()).categories.map(c => c.id)
+    );
+    expect(category.description).toContain('charts');
+  });
+
+  it('heads the charts with their package and install command', async () => {
+    const out = text(await call('list_components', { category: 'charts' }));
+    expect(out).toContain(
+      '## charts\nFrom `@allxsmith/bestax-charts`, a package of its own ' +
+        '(`npm install @allxsmith/bestax-charts recharts react-is`)'
+    );
+    expect(out).toContain('**BarChart**');
+    // On the unfiltered listing too, and on no library category.
+    const all = text(await call('list_components'));
+    expect(all.match(/^From `/gm)).toHaveLength(1);
+  });
+
+  it("gives a chart's import from its own package, and what to install", async () => {
+    const out = text(await call('get_component', { name: 'BarChart' }));
+    expect(out).toContain(
+      "import { BarChart } from '@allxsmith/bestax-charts';"
+    );
+    expect(out).not.toContain("from '@allxsmith/bestax-bulma'");
+    expect(out).toContain(
+      '**Install:** `@allxsmith/bestax-charts` is a package of its own: ' +
+        '`npm install @allxsmith/bestax-charts recharts react-is`.'
+    );
+    // A library component gets no such line.
+    expect(text(await call('get_component', { name: 'Button' }))).not.toContain(
+      '**Install:**'
+    );
+  });
+
+  it('serves the line on the component resource too', async () => {
+    const res = await client.readResource({
+      uri: 'bestax://components/Treemap',
+    });
+    const body = (res.contents[0] as { text: string }).text;
+    expect(body).toContain(
+      "import { Treemap } from '@allxsmith/bestax-charts';"
+    );
+    expect(body).toContain('**Install:**');
+  });
+
+  it('finds a chart by what it draws', async () => {
+    const out = text(
+      await call('search_bestax', { query: 'bar chart', kind: 'component' })
+    );
+    expect(out).toContain('BarChart');
+  });
+
+  it("answers for a chart's CSS variables from its page", async () => {
+    const out = text(
+      await call('get_css_variables', { component: 'LineChart' })
+    );
+    expect(out).toContain(
+      'LineChart registers no CSS variables in a stylesheet'
+    );
+    expect(out).toContain('--bulma-chart-stroke-color');
+    // Its section sends the reader to BarChart's list, on bestax.io rather than
+    // to a file beside the page.
+    expect(out).toContain(
+      'https://bestax.io/docs/api/charts/barchart?utm_source=bestax-mcp#theming'
+    );
+  });
+
+  it("calls a chart's root class no class of bestax's stylesheet", async () => {
+    const out = text(await call('lookup_bulma_classes', { classes: 'chart' }));
+    expect(out).not.toContain("bestax's stylesheet styles it");
+    expect(out).toContain("Bulma 1's stylesheet has no rule for it");
   });
 });

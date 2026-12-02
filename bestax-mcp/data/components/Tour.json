@@ -62,6 +62,7 @@
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/components-tour--default",
   "summary": "The `Tour` component walks a user through an interface one step at a time, each step a panel pointing at an element with the rest of the page dimmed around it. Each step is a dialog. With the overlay, the default, it's modal: the page under it is inert and still, Tab stays in the step and Escape ends the tour. Without it, the step is a non-modal dialog and the page stays usable.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Tour, useTour } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/Tour.tsx",
   "rootClass": "tour",

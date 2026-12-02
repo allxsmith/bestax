@@ -38,6 +38,7 @@
   "related": ["Dialog"],
   "storybook": "https://bestax.io/storybook/?path=/story/components-toast",
   "summary": "The `Toast` component provides brief notification messages with optional action and cancel buttons.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Toast, ToastContainer, toast } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/Toast.tsx",
   "rootClass": "toast",

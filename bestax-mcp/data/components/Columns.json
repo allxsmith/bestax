@@ -74,6 +74,7 @@
   "related": [],
   "storybook": null,
   "summary": "The `Columns` component provides Bulma's flexible, responsive grid container for aligning and distributing [`Column`](https://bestax.io/docs/api/columns/column) components.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Columns, Column } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/columns/Columns.tsx",
   "rootClass": "columns",

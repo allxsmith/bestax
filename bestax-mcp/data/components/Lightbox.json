@@ -59,6 +59,7 @@
   "related": ["Carousel", "Figure", "Image", "Modal", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/components-lightbox--default",
   "summary": "The `Lightbox` component shows a set of images one at a time in a modal viewer, with previous and next, a counter, captions and zoom, opened from the `Lightbox.Trigger` buttons you place. It renders its children where it stands, with no wrapper, and the viewer only while it's open, into a portal by default. The viewer is a `Modal`: focus moves to its close button, Tab stays inside, Escape and a click on the background close it, and focus goes back to the trigger.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Lightbox } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/Lightbox.tsx",
   "rootClass": "lightbox",

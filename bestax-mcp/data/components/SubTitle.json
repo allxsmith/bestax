@@ -42,6 +42,7 @@
   "related": ["Block", "Title", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/elements-subtitle--default",
   "summary": "The `SubTitle` component renders a Bulma-styled subtitle (secondary heading), supporting sizes `1-6` and rendering as any heading or paragraph element (`h1-h6`, `p`).",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { SubTitle } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/elements/SubTitle.tsx",
   "rootClass": "subtitle",

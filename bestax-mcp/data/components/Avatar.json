@@ -42,6 +42,7 @@
   "related": ["Avatars", "Badge", "Image", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/components-avatar--photo",
   "summary": "The `Avatar` component represents a person or entity as a compact image.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Avatar } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/Avatar.tsx",
   "rootClass": "avatar",

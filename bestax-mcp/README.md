@@ -11,13 +11,15 @@
 
 The official [MCP](https://modelcontextprotocol.io) server for
 [`@allxsmith/bestax-bulma`](https://www.npmjs.com/package/@allxsmith/bestax-bulma) —
-React components for Bulma v1.
+React components for Bulma v1 — and its charts package,
+[`@allxsmith/bestax-charts`](https://www.npmjs.com/package/@allxsmith/bestax-charts).
 
 It gives a coding agent the whole library: every component's props (including
 compound sub-parts like `Navbar.Brand`), ~900 working examples, the `--bulma-*`
 CSS variables behind every component, the helper props that replace inline
 styles, and the bestax [Agent Skills](https://bestax.io/docs/skills/intro) as
-invocable prompts.
+invocable prompts. The charts come with their own import and the peers to
+install beside them.
 
 **Offline and version-pinned.** The index ships inside the package — no network
 calls, nothing to rate-limit. It documents one specific `bestax-bulma` release,

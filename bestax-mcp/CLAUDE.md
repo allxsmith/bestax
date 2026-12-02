@@ -1,7 +1,9 @@
 # bestax-mcp
 
-The first-party MCP server for `@allxsmith/bestax-bulma`. Published unscoped as
-`bestax-mcp`, alongside `create-bestax` and `bestax-migrate`.
+The first-party MCP server for `@allxsmith/bestax-bulma` and the packages
+beside it that its index documents, such as the charts
+(`@allxsmith/bestax-charts`). Published unscoped as `bestax-mcp`, alongside
+`create-bestax` and `bestax-migrate`.
 
 It answers questions about the library — components, props, examples, CSS
 variables — and ships the library's _opinions_ as MCP prompts, one per Agent
@@ -60,6 +62,27 @@ hand-written `## Usage` / `## Accessibility` sections of the API pages.
   Keep both properties if you touch either file, and see the shared file's
   trailing "Concurrency" note for why the freshness check is required rather
   than merely an optimisation.
+- **Each record names its package.** `package` is the one whose barrel exports
+  the component (`API_PACKAGES` in `scripts/lib/api-packages.mjs`), and its
+  `import` line names it, so a chart's reads `@allxsmith/bestax-charts`. The
+  catalog's `packages` says what an app that uses the library adds to use each
+  one, read from the manifests by `installOf`: the package, its peers the app
+  lacks (`recharts`) and theirs (`react-is`). `list_components` heads a
+  category of another package with that command, and `get_component` adds the
+  peers' ranges under the import. The categories the index leaves out are
+  `CATALOG_EXCLUDED_CATEGORIES` in `scripts/lib/api-catalog.mjs`.
+- **Only the library's version is stamped.** `generatedFrom` pins bestax-bulma,
+  and nothing pins the charts' release. The release job regenerates this index
+  before the packages beside the library release (`ci.yml`, "Regenerate the MCP
+  index"), so a charts version here would be the one before the release on main,
+  and every branch would fail `gen:mcp:check` until a restamp. A record carries
+  its package's name and the peers to install, which a release does not change.
+- **`ownClasses` is the library's alone.** It names the root classes bestax's
+  stylesheet adds to Bulma's, and that stylesheet is the library's. A chart's
+  `.chart` figure is styled by nothing, so a lookup calls it a class no
+  stylesheet has a rule for. A chart's variables are not in `cssVars` either,
+  since no SCSS registers them: its record carries its page's `## Theming`
+  section (`theming`), which `get_css_variables` answers with.
 - `gen:mcp:check` runs `git add --intent-to-add` before diffing. The output is a
   directory, and `git diff --exit-code` cannot see an untracked file — a newly
   added component would otherwise pass the gate.
@@ -116,10 +139,10 @@ the API pages and the skill catalog.
   A dot-path through a part that is a component of its own goes on in that
   component's record, by the part's `component`, so `Stats.Stat.Label` is
   `Stat.Label` (#1480). A sweep in `src/__tests__/server.test.ts` fails on a
-  name from the catalog, a record, `lookup_bulma_classes` or the library's
-  `index.ts` that `get_props` refuses (#1150, #1174). It reads that barrel from
-  `bulma-ui/src`, so `turbo.json` lists the library's source among this
-  package's test inputs.
+  name from the catalog, a record, `lookup_bulma_classes` or the `index.ts` of
+  the library or the charts that `get_props` refuses (#1150, #1174). It reads
+  those barrels from `bulma-ui/src` and `bestax-charts/src`, so `turbo.json`
+  lists both packages' source among this package's test inputs.
 
 ## Dependencies
 
@@ -143,6 +166,10 @@ the npx cache is never on that path; installed as a project devDependency
 instead, npm may hoist this
 dependency's copy to the project's top-level `node_modules`, and when the
 project has no copy of its own the probe reports that one.
+
+`@allxsmith/bestax-charts` is not declared. The server reads nothing of it at
+run time, and an app adds it only when it draws a chart, with the command the
+index gives, so `npx bestax-mcp` does not pull Recharts in for everyone.
 
 ## Tests
 

@@ -70,6 +70,7 @@
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/components-floatbutton--default",
   "summary": "The `FloatButton` component renders a round icon button that floats in a corner of the screen, with its name as a tooltip. It's an `IconButton` with `isRounded`, which is a circle at every size, inside an `Affix` in its corner, and it takes what `IconButton` takes. Its name, `aria-label` or `aria-labelledby`, is required, and the `aria-label` shows as a tooltip on hover and keyboard focus that a screen reader doesn't read a second time. Several in one corner go in `FloatButtons`, a trigger that opens a few related actions is `FloatButton.SpeedDial`, and `FloatButton.BackToTop` scrolls back to the top of the page.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { FloatButton } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/FloatButton.tsx",
   "rootClass": "float-button",

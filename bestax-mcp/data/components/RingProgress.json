@@ -38,6 +38,7 @@
   "related": ["Loader", "Progress", "Tags", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/elements-ringprogress--default",
   "summary": "The `RingProgress` component draws a value as a ring that fills as it grows, with anything you pass shown in the middle. It's a `progressbar` for a task moving toward done, or a `meter` with `isMeter` for a level within a range, named by `label`. With `sections` it draws several values around one ring and is an image whose name lists them. It has no state for work with no value: that's `Loader`.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { RingProgress } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/elements/RingProgress.tsx",
   "rootClass": "ring-progress",

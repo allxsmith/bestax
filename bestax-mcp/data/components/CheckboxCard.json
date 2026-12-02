@@ -46,6 +46,7 @@
   "related": ["Card", "Checkbox", "Checkboxes", "RadioCard", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/form-checkboxcard--default",
   "summary": "The `CheckboxCard` component is a checkbox drawn as a card, with a title and a description, that toggles wherever you click it. It's a `<label>` around a real checkbox, so it sends its `value` with a form and Space toggles it. The title names the checkbox and the description describes it. Alone it's one choice; inside `Checkboxes` it takes the group's name and selection, as `Checkbox` does.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { CheckboxCard } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/form/CheckboxCard.tsx",
   "rootClass": "checkbox-card",

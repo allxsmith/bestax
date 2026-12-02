@@ -42,6 +42,7 @@
   "related": ["Checkboxes", "Field", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/form-checkbox--default",
   "summary": "The `Checkbox` component provides a Bulma-styled checkbox input.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Checkboxes, Checkbox } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/form/Checkbox.tsx",
   "rootClass": "styled-checkbox",

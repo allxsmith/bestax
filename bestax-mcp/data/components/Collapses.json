@@ -42,6 +42,7 @@
   "related": ["Collapse", "Tabs", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/components-collapses--default",
   "summary": "The `Collapses` component groups `Collapse` items into an accordion that keeps one item open at a time, or any number with `multiple`.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Collapses, Collapse } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/Collapses.tsx",
   "rootClass": "collapses",

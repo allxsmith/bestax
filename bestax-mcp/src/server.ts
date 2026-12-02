@@ -45,6 +45,8 @@ import {
   documentedLine,
   errorResult,
   HELPER_PROPS_PAGE,
+  installLine,
+  inWords,
   partLists,
   renderCatalog,
   renderComponent,
@@ -285,6 +287,23 @@ export async function createServer(
   const skills = await loadSkills();
   const entries = new Set(catalog.components.map(c => c.name));
   const hasEntry = (name: string) => entries.has(name);
+  // The library, and the packages beside it that the index documents too, such
+  // as the charts. A component of one of those imports from it, and an app adds
+  // it and its peers on their own.
+  const library = catalog.generatedFrom.package;
+  const beside = catalog.packages.filter(p => p.name !== library);
+  const catalogPackages = { library, packages: catalog.packages };
+  const installFor = (record: ComponentRecord) => {
+    const pkg = catalog.packages.find(p => p.name === record.package);
+    return pkg && pkg.name !== library ? installLine(pkg) : undefined;
+  };
+  // The categories a package's components are listed under, by id.
+  const categoriesOf = (pkg: string) =>
+    catalog.categories
+      .filter(c =>
+        catalog.components.some(e => e.category === c.id && e.package === pkg)
+      )
+      .map(c => `"${c.id}"`);
   const versions: VersionInfo = await resolveVersions(
     catalog.generatedFrom.version,
     options.cwd
@@ -341,7 +360,17 @@ export async function createServer(
       // move, not the builders.
       instructions:
         `Documentation for @allxsmith/bestax-bulma ${catalog.generatedFrom.version} — ` +
-        `React components for Bulma v1. Start with list_components to see what exists; ` +
+        `React components for Bulma v1` +
+        (beside.length
+          ? ` — and for ${inWords(
+              beside.map(
+                p => `${p.name} (category ${categoriesOf(p.name).join(', ')})`
+              )
+            )}, which ${beside.length === 1 ? 'is a package' : 'are packages'} ` +
+            `of its own beside it: a component's import names its package, and ` +
+            `get_component says what to install for one`
+          : '') +
+        `. Start with list_components to see what exists; ` +
         `its output names the tool to call next. Use search_bestax when you need a ` +
         `component whose name you do not know. Before writing any styling by hand, call ` +
         `get_helper_props: this library expects spacing, colour and typography ` +
@@ -538,16 +567,15 @@ export async function createServer(
       title: 'List components',
       annotations: READ_ONLY,
       description:
-        'Every documented component with a one-line purpose, grouped by ' +
-        'category. Cheap — use it to find the right name before calling ' +
-        'get_component.',
+        `Every documented component of ${inWords(
+          catalog.packages.map(p => p.name)
+        )}, with a one-line purpose, grouped by category. Cheap — use it to ` +
+        'find the right name before calling get_component.',
       inputSchema: {
         category: z
           .string()
           .optional()
-          .describe(
-            'elements, components, form, columns, grid, layout, helpers'
-          ),
+          .describe(catalog.categories.map(c => c.id).join(', ')),
       },
     },
     async ({ category }) => {
@@ -564,7 +592,10 @@ export async function createServer(
         );
       }
       const nearMiss = category ? '' : await nearMissRule();
-      return textResult(renderCatalog(entries) + NEXT_STEPS + nearMiss, note());
+      return textResult(
+        renderCatalog(entries, catalogPackages) + NEXT_STEPS + nearMiss,
+        note()
+      );
     }
   );
 
@@ -576,7 +607,8 @@ export async function createServer(
       title: 'Get component documentation',
       annotations: READ_ONLY,
       description:
-        'Import statement, summary and prop table for one component. Add ' +
+        'Import statement, summary and prop table for one component, and what ' +
+        'to install for one from a package beside the library. Add ' +
         '`include` for examples, CSS variables, accessibility notes or related ' +
         'components. A dot-path like "Navbar.Brand" answers with that part.',
       inputSchema: {
@@ -603,6 +635,7 @@ export async function createServer(
         renderComponent(record, include ?? ['props'], focus, {
           hasEntry,
           lead: await noPartLine(name, record),
+          install: installFor(record),
         }),
         note()
       );
@@ -1097,7 +1130,7 @@ export async function createServer(
         {
           uri: uri.href,
           mimeType: 'text/markdown',
-          text: renderCatalog(catalog.components),
+          text: renderCatalog(catalog.components, catalogPackages),
         },
       ],
     })
@@ -1146,6 +1179,7 @@ export async function createServer(
             text: renderComponent(record, RESOURCE_INCLUDES, focus, {
               hasEntry,
               lead: await noPartLine(String(name), record),
+              install: installFor(record),
             }),
           },
         ],

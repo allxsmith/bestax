@@ -34,6 +34,7 @@
   "related": ["Field", "Radio"],
   "storybook": "https://bestax.io/storybook/?path=/story/form-radios--default",
   "summary": "The `Radios` component wraps multiple `Radio` components in a Bulma-styled group.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Radios, Radio } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/form/Radios.tsx",
   "rootClass": "radios",

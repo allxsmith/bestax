@@ -50,6 +50,7 @@
   "related": ["Progress", "Timeline"],
   "storybook": "https://bestax.io/storybook/?path=/story/components-steps",
   "summary": "The `Steps` component provides a multi-step progress indicator for wizard flows, checkout processes, or any multi-step workflow. Each step is a list item. The current one has `aria-current=\"step\"`, and a completed one, and one not reached yet, ends in a visually hidden \"completed\" or \"upcoming\", in the language `completedLabel` and `upcomingLabel` set. A clickable step's button takes those words as its description, so its accessible name stays its marker and its label.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Steps } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/Steps.tsx",
   "rootClass": "steps",

@@ -1,0 +1,375 @@
+{
+  "name": "RadarChart",
+  "kind": "component",
+  "category": "charts",
+  "slug": "charts/radarchart",
+  "docsUrl": "https://bestax.io/docs/api/charts/radarchart",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "function example() {\n  const skills = [\n    { skill: 'Speed', ana: 82, ben: 61 },\n    { skill: 'Strength', ana: 54, ben: 88 },\n    { skill: 'Stamina', ana: 76, ben: 72 },\n    { skill: 'Agility', ana: 90, ben: 48 },\n    { skill: 'Accuracy', ana: 68, ben: 79 },\n  ];\n\n  return (\n    <RadarChart\n      label=\"Player skills\"\n      data={skills}\n      dataKey=\"skill\"\n      series={[\n        { name: 'ana', label: 'Ana', color: 'primary' },\n        { name: 'ben', label: 'Ben', color: 'info' },\n      ]}\n      angleAxisLabel=\"Skill\"\n      hasLegend\n    />\n  );\n}"
+    },
+    {
+      "title": "Grid and Axes",
+      "code": "function example() {\n  const skills = [\n    { skill: 'Speed', ana: 82 },\n    { skill: 'Strength', ana: 54 },\n    { skill: 'Stamina', ana: 76 },\n    { skill: 'Agility', ana: 90 },\n    { skill: 'Accuracy', ana: 68 },\n  ];\n  const series = [{ name: 'ana', label: 'Ana', color: 'primary' }];\n\n  return (\n    <Columns>\n      <Column>\n        <RadarChart\n          label=\"Polygon grid with a scale\"\n          showLabel\n          data={skills}\n          dataKey=\"skill\"\n          series={series}\n          hasRadiusAxis\n          radiusAxisProps={{ domain: [0, 100] }}\n          height={260}\n        />\n      </Column>\n      <Column>\n        <RadarChart\n          label=\"Round grid\"\n          showLabel\n          grid=\"circle\"\n          data={skills}\n          dataKey=\"skill\"\n          series={series}\n          height={260}\n        />\n      </Column>\n    </Columns>\n  );\n}"
+    },
+    {
+      "title": "Dots and Labels",
+      "code": "function example() {\n  const week = [\n    { day: 'Mon', steps: 6200 },\n    { day: 'Tue', steps: 8400 },\n    { day: 'Wed', steps: 7100 },\n    { day: 'Thu', steps: 9800 },\n    { day: 'Fri', steps: 5600 },\n    { day: 'Sat', steps: 11200 },\n    { day: 'Sun', steps: 4300 },\n  ];\n\n  return (\n    <RadarChart\n      label=\"Steps by day\"\n      data={week}\n      dataKey=\"day\"\n      series={[{ name: 'steps', label: 'Steps', color: 'success' }]}\n      hasDots\n      showLabels\n    />\n  );\n}"
+    },
+    {
+      "title": "Fills and Dashes",
+      "code": "function example() {\n  const budget = [\n    { area: 'Housing', planned: 1400, spent: 1450 },\n    { area: 'Food', planned: 600, spent: 720 },\n    { area: 'Transport', planned: 300, spent: 260 },\n    { area: 'Leisure', planned: 250, spent: 410 },\n    { area: 'Savings', planned: 500, spent: 350 },\n  ];\n\n  return (\n    <RadarChart\n      label=\"Budget, planned and spent\"\n      data={budget}\n      dataKey=\"area\"\n      angleAxisLabel=\"Area\"\n      series={[\n        {\n          name: 'planned',\n          label: 'Planned (dashed)',\n          color: 'grey',\n          fillOpacity: 0,\n          strokeDasharray: '6 4',\n        },\n        { name: 'spent', label: 'Spent', color: 'danger' },\n      ]}\n      fillOpacity={0.4}\n      hasDots\n      hasLegend\n    />\n  );\n}"
+    },
+    {
+      "title": "Legend and Hidden Series",
+      "code": "function example() {\n  const skills = [\n    { skill: 'Speed', ana: 82, ben: 61, cam: 70 },\n    { skill: 'Strength', ana: 54, ben: 88, cam: 66 },\n    { skill: 'Stamina', ana: 76, ben: 72, cam: 90 },\n    { skill: 'Agility', ana: 90, ben: 48, cam: 74 },\n  ];\n  const [hidden, setHidden] = useState(['cam']);\n\n  return (\n    <>\n      <Buttons mb=\"3\">\n        <Button size=\"small\" onClick={() => setHidden([])}>\n          Show all\n        </Button>\n      </Buttons>\n      <RadarChart\n        label=\"Player skills\"\n        data={skills}\n        dataKey=\"skill\"\n        series={[\n          { name: 'ana', label: 'Ana', color: 'primary' },\n          { name: 'ben', label: 'Ben', color: 'info' },\n          { name: 'cam', label: 'Cam', color: 'warning' },\n        ]}\n        hasLegend\n        legendPosition=\"top\"\n        hiddenSeries={hidden}\n        onHiddenSeriesChange={setHidden}\n      />\n    </>\n  );\n}"
+    },
+    {
+      "title": "Formatting Values",
+      "code": "function example() {\n  const scores = [\n    { topic: 'Design', score: 72 },\n    { topic: 'Speed', score: 88 },\n    { topic: 'Support', score: 64 },\n    { topic: 'Price', score: 79 },\n    { topic: 'Docs', score: 91 },\n  ];\n\n  return (\n    <RadarChart\n      label=\"Satisfaction by topic\"\n      data={scores}\n      dataKey=\"topic\"\n      series={[{ name: 'score', label: 'Satisfied', color: 'link' }]}\n      unit=\"%\"\n      hasRadiusAxis\n      radiusAxisProps={{ domain: [0, 100] }}\n      showLabels\n    />\n  );\n}"
+    },
+    {
+      "title": "Colors",
+      "code": "function example() {\n  const seasons = [\n    { stat: 'Goals', y2024: 12, y2025: 18 },\n    { stat: 'Assists', y2024: 9, y2025: 11 },\n    { stat: 'Tackles', y2024: 20, y2025: 16 },\n    { stat: 'Saves', y2024: 6, y2025: 10 },\n  ];\n\n  return (\n    <RadarChart\n      label=\"Two seasons\"\n      data={seasons}\n      dataKey=\"stat\"\n      series={[\n        { name: 'y2024', label: '2024', color: 'primary-30' },\n        { name: 'y2025', label: '2025', color: 'primary-60' },\n      ]}\n      hasLegend\n      height={260}\n    />\n  );\n}"
+    },
+    {
+      "title": "Showing the Data Table",
+      "code": "function example() {\n  const skills = [\n    { skill: 'Speed', ana: 82, ben: 61 },\n    { skill: 'Strength', ana: 54, ben: 88 },\n    { skill: 'Stamina', ana: 76, ben: 72 },\n  ];\n\n  return (\n    <RadarChart\n      label=\"Player skills\"\n      showLabel\n      showTable\n      data={skills}\n      dataKey=\"skill\"\n      angleAxisLabel=\"Skill\"\n      series={[\n        { name: 'ana', label: 'Ana' },\n        { name: 'ben', label: 'Ben' },\n      ]}\n      height={240}\n    />\n  );\n}"
+    },
+    {
+      "title": "Recharts Props and Children",
+      "code": "function example() {\n  const skills = [\n    { skill: 'Speed', ana: 82 },\n    { skill: 'Strength', ana: 54 },\n    { skill: 'Stamina', ana: 76 },\n    { skill: 'Agility', ana: 90 },\n  ];\n\n  return (\n    <RadarChart\n      label=\"Player skills\"\n      data={skills}\n      dataKey=\"skill\"\n      series={[{ name: 'ana', label: 'Ana', color: 'primary' }]}\n      radarProps={{ strokeWidth: 3 }}\n      chartProps={{ outerRadius: '65%', startAngle: 0, endAngle: 360 }}\n      angleAxisProps={{ tickFormatter: (skill: string) => skill.toUpperCase() }}\n    >\n      <text\n        x=\"50%\"\n        y={16}\n        textAnchor=\"middle\"\n        fontSize={12}\n        fill=\"var(--bulma-text-weak)\"\n      >\n        Season average\n      </text>\n    </RadarChart>\n  );\n}"
+    },
+    {
+      "title": "Size",
+      "code": "<RadarChart\n  label=\"Three skills\"\n  data={[\n    { skill: 'Speed', ana: 82 },\n    { skill: 'Strength', ana: 54 },\n    { skill: 'Stamina', ana: 76 },\n  ]}\n  dataKey=\"skill\"\n  series={[{ name: 'ana', label: 'Ana' }]}\n  width={320}\n  height={220}\n/>"
+    }
+  ],
+  "accessibility": "- The chart is a `<figure>` named by `label`, and its drawing is named by the same caption.\n  `description` is read with the name of both. The data table takes the label as its caption.\n- A data table of every category and series renders beside the drawing, visually hidden with\n  Bulma's `is-sr-only`, so a screen reader reads the values the shapes show\n  ([WAI: complex images](https://www.w3.org/WAI/tutorials/images/complex/)). Its first column is\n  a row header, headed by `angleAxisLabel`. `showTable` puts it on screen.\n- The drawing is a tab stop. Once it has focus, the left and right arrow keys move around the\n  categories, and the tooltip shows each one's values, with a dot on each series' point.\n- Each legend entry is a `button` with `aria-pressed`. A hidden series' swatch is drawn hollow and\n  its label greyed, so its state isn't told by color alone. A hidden series stays in the data\n  table.\n- The swatches in the legend and tooltip are `aria-hidden`; each entry's text says which series\n  it is.\n- Series colors are told apart by color alone in the drawing. When that matters, dash some series\n  with `strokeDasharray` and say so in their labels, write the values with `showLabels`, or point\n  readers to the data table.",
+  "related": [
+    "BarChart",
+    "LocaleProvider",
+    "ScatterChart",
+    "Table",
+    "useBulmaClasses"
+  ],
+  "storybook": "https://bestax.io/storybook/?path=/docs/charts-radarchart--docs",
+  "summary": "The `RadarChart` component draws each series as a shape through its values on spokes, one spoke per category, to compare a few measures at a glance. It wraps Recharts' `RadarChart` with Bulma colors, a legend that hides and shows series, a tooltip in a Bulma box, and a data table that screen readers read. The arrow keys move around the categories once the chart has focus.",
+  "package": "@allxsmith/bestax-charts",
+  "import": "import { RadarChart } from '@allxsmith/bestax-charts';",
+  "sourceFile": "bestax-charts/src/charts/RadarChart.tsx",
+  "rootClass": null,
+  "parts": [
+    {
+      "path": "RadarChart",
+      "summary": "The `RadarChart` component draws each series as a shape through its values on spokes, one spoke per category, to compare a few measures at a glance. It wraps Recharts' `RadarChart` with Bulma colors, a legend that hides and shows series, a tooltip in a Bulma box, and a data table that screen readers read. The arrow keys move around the categories once the chart has focus.",
+      "component": null,
+      "props": [
+        {
+          "name": "data",
+          "type": "readonly ChartRow[]",
+          "default": null,
+          "description": "The rows to draw: one per category around the chart, with a key per series.",
+          "required": true,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "dataKey",
+          "type": "string",
+          "default": null,
+          "description": "The key of `data` that holds each row's category, such as `skill`, written around the chart.",
+          "required": true,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "series",
+          "type": "RadarChartSeries[]",
+          "default": null,
+          "description": "The series to draw, in order.",
+          "required": true,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "grid",
+          "type": "'polygon' | 'circle' | 'none'",
+          "default": "'polygon'",
+          "description": "The grid's shape: rings with a corner at each category (`polygon`), round rings (`circle`), or none.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "hasAngleAxis",
+          "type": "boolean",
+          "default": "true",
+          "description": "Writes the categories around the chart.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "hasRadiusAxis",
+          "type": "boolean",
+          "default": "false",
+          "description": "Draws the value scale, up from the center to the first category.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "hasDots",
+          "type": "boolean",
+          "default": "false",
+          "description": "Draws a dot at each value.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "fillOpacity",
+          "type": "number",
+          "default": "0.25",
+          "description": "How opaque each series' fill is, from 0 for an outline alone to 1. A series' own `fillOpacity` wins.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "showLabels",
+          "type": "boolean",
+          "default": "false",
+          "description": "Writes each value on the chart beside its point.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "angleAxisLabel",
+          "type": "string",
+          "default": null,
+          "description": "What the categories are, such as \"Skill\". It heads the data table's first column, which uses `dataKey` without one. The chart draws no title for it.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "gridProps",
+          "type": "Partial<PolarGridProps>",
+          "default": null,
+          "description": "Props passed to Recharts' `PolarGrid`, after the chart's own.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "angleAxisProps",
+          "type": "Partial<PolarAngleAxisProps>",
+          "default": null,
+          "description": "Props passed to Recharts' `PolarAngleAxis`, after the chart's own.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "radiusAxisProps",
+          "type": "Partial<PolarRadiusAxisProps>",
+          "default": null,
+          "description": "Props passed to Recharts' `PolarRadiusAxis`, after the chart's own, such as `domain`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "radarProps",
+          "type": "Partial<RadarProps>",
+          "default": null,
+          "description": "Props passed to every Recharts `Radar`, after the chart's own.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "chartProps",
+          "type": "Partial<React.ComponentProps<typeof RechartsRadarChart>>",
+          "default": null,
+          "description": "Props passed to Recharts' `RadarChart`, after the chart's own, such as `outerRadius`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "tooltipProps",
+          "type": "Partial<TooltipProps>",
+          "default": null,
+          "description": "Props passed to Recharts' `Tooltip`, after the chart's own.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes to apply.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "default": null,
+          "description": "What the chart shows, such as \"Monthly sales\". It names the chart for assistive tech, and captions its data table. Shown above the chart with `showLabel`.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "default": null,
+          "description": "A sentence or two on what the chart says, such as the trend it shows. A screen reader reads it with the chart's name. Not shown on screen.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "showLabel",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows `label` above the chart as its caption.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "showTable",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows the chart's data table below it. The table is always there for screen readers, which read the numbers from it; this puts it on screen as well.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "hasTooltip",
+          "type": "boolean",
+          "default": "true",
+          "description": "Shows a tooltip with the values under the pointer, or under the keyboard focus as the arrow keys move through the chart.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "valueFormatter",
+          "type": "ChartValueFormatter",
+          "default": null,
+          "description": "Writes each value on the axes, in the tooltip, on the labels and in the data table. Without one, values are written as `useNumberFormat` writes a number, in the `LocaleProvider`'s locale.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "default": null,
+          "description": "Written after every value, such as `%` or ` kg`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "width",
+          "type": "ChartSize",
+          "default": "'100%'",
+          "description": "The chart's width, in pixels or as a percentage of its container. A percentage makes the chart follow its container's size as the browser measures it. Recharts draws in the browser either way: a server render holds the figure, its caption, legend and data table, and the drawing appears once the page hydrates.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "height",
+          "type": "ChartSize",
+          "default": "300",
+          "description": "The chart's height, in pixels or as a percentage of its container, which then needs a height of its own.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "More Recharts elements to draw inside the chart, such as a `Brush`, a `ReferenceArea`, or `<defs>` for a pattern a color names with `url(#id)`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "hasLegend",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows a legend. Each entry is a toggle button that hides or shows its series.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "legendPosition",
+          "type": "'top' | 'bottom'",
+          "default": "'bottom'",
+          "description": "Where the legend sits.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "hiddenSeries",
+          "type": "string[]",
+          "default": null,
+          "description": "The names of the series that are hidden, when you hold that state.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "defaultHiddenSeries",
+          "type": "string[]",
+          "default": null,
+          "description": "The names of the series hidden to begin with, when the chart holds it.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onHiddenSeriesChange",
+          "type": "(hiddenSeries: string[]) => void",
+          "default": null,
+          "description": "Called with the names of the hidden series when the legend changes them.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLElement>",
+          "default": null,
+          "description": "Ref forwarded to the root `<figure>`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "catchAll": "All standard HTML attributes and Bulma helper props",
+      "types": []
+    }
+  ],
+  "cssVars": [],
+  "theming": "The chart draws its grid, axes and text from the same `--bulma-chart-*` variables as every chart\nin the package; [BarChart's Theming section](https://bestax.io/docs/api/charts/barchart#theming) lists them. The ring around a\npoint under the keyboard or the pointer takes `--bulma-chart-stroke-color`, which falls back to\n`--bulma-scheme-main`."
+}

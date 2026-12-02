@@ -50,6 +50,7 @@
   "related": [],
   "storybook": null,
   "summary": "The `Grid` component provides Bulma's advanced CSS Grid layout for complex, modern layouts.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Grid, Cell } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/grid/Grid.tsx",
   "rootClass": "grid",

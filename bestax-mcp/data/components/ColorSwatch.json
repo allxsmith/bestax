@@ -30,6 +30,7 @@
   "related": ["ColorPicker", "Tag", "Theme", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/elements-colorswatch--default",
   "summary": "The `ColorSwatch` component shows a color as a small chip, named by its label or by the color itself. It's an image to assistive tech, so the color is always there in words. In forced colors it keeps its color, edged in the system's text color.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { ColorSwatch } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/elements/ColorSwatch.tsx",
   "rootClass": "color-swatch",

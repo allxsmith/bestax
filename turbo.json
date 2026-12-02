@@ -50,7 +50,8 @@
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/skills/**",
         "$TURBO_ROOT$/bestax-migrate/src/sources/bulma-classes/**",
-        "$TURBO_ROOT$/bulma-ui/src/**"
+        "$TURBO_ROOT$/bulma-ui/src/**",
+        "$TURBO_ROOT$/bestax-charts/src/**"
       ]
     },
     "bestax-mcp#test:coverage": {
@@ -58,7 +59,8 @@
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/skills/**",
         "$TURBO_ROOT$/bestax-migrate/src/sources/bulma-classes/**",
-        "$TURBO_ROOT$/bulma-ui/src/**"
+        "$TURBO_ROOT$/bulma-ui/src/**",
+        "$TURBO_ROOT$/bestax-charts/src/**"
       ],
       "outputs": ["coverage/**"]
     },

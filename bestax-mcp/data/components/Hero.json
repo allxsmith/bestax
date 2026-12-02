@@ -47,6 +47,7 @@
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/layout-hero--default",
   "summary": "The `Hero` component provides a responsive, flexible, and visually striking section for your Bulma React UI.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Hero } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/layout/Hero.tsx",
   "rootClass": "hero",

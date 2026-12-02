@@ -53,6 +53,7 @@
   "related": ["Delete", "Tags", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/elements-tag--default",
   "summary": "The `Tag` component renders a Bulma-styled label or badge.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Tag } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/elements/Tag.tsx",
   "rootClass": "tag",

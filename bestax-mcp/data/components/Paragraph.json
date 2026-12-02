@@ -50,6 +50,7 @@
   "related": ["Content", "Emphasis", "Span", "Strong", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/elements-paragraph--default",
   "summary": "The `Paragraph` component renders a styled `<p>` element with Bulma helper class integration.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Paragraph } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/elements/Paragraph.tsx",
   "rootClass": null,

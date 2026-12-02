@@ -30,6 +30,7 @@
   "related": ["Icon", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/components-panel--revolutionary-war",
   "summary": "The `Panel` component implements Bulma's versatile panel block for React.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Panel } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/Panel.tsx",
   "rootClass": "panel",

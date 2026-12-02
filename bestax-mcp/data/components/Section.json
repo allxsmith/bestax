@@ -26,6 +26,7 @@
   "related": ["Container", "SubTitle", "Title", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/layout-section--default",
   "summary": "The `Section` component provides vertical spacing and visual separation for your Bulma React UI.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Section } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/layout/Section.tsx",
   "rootClass": "section",

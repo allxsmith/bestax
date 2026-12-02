@@ -10,15 +10,18 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { loadComponent } from '../data.js';
+import { loadCatalog, loadComponent, type PackageInfo } from '../data.js';
 import {
   attributed,
   attributedLinks,
   importOf,
+  installCommand,
+  installLine,
   partLists,
   referenceOf,
   referencePointer,
   renderComponent,
+  renderCatalog,
   renderCssVarsAnswer,
   renderExamples,
   renderHelperApi,
@@ -571,5 +574,114 @@ describe('a component with no class of its own', () => {
       expect(out).not.toContain('for theming');
       expect(out).not.toContain('## CSS Variables');
     }
+  });
+});
+
+// A chart imports from `@allxsmith/bestax-charts`, and the package does not draw
+// without its peers, so an answer about one says what to install (#2454).
+describe('a component from a package beside the library', () => {
+  const charts = async () => {
+    const pkg = (await loadCatalog()).packages.find(
+      p => p.name === '@allxsmith/bestax-charts'
+    );
+    if (!pkg) throw new Error('the index documents no charts package');
+    return pkg;
+  };
+
+  it('names the command, the peers it takes and the ones the app has', async () => {
+    const pkg = await charts();
+    expect(installCommand(pkg)).toBe(
+      'npm install @allxsmith/bestax-charts recharts react-is'
+    );
+    const line = installLine(pkg);
+    expect(line).toContain(
+      '`npm install @allxsmith/bestax-charts recharts react-is`'
+    );
+    expect(line).toMatch(/It takes `recharts` \^3\.\d+\.\d+ as a peer\./);
+    expect(line).toContain(
+      "`react-is` is a peer of `recharts`: install the one at your `react`'s major."
+    );
+    expect(line).toMatch(/It needs `@allxsmith\/bestax-bulma` \^5\./);
+    expect(line).toContain(
+      'Setup: https://bestax.io/docs/guides/library/charts?utm_source=bestax-mcp'
+    );
+  });
+
+  it('says only what the package has', () => {
+    const pkg: PackageInfo = {
+      name: 'x',
+      install: [
+        { name: 'x' },
+        { name: 'a', range: '^1.0.0' },
+        { name: 'b', range: '^2.0.0' },
+        { name: 'c', peerOf: 'a' },
+      ],
+      needs: [],
+    };
+    expect(installLine(pkg)).toBe(
+      '**Install:** `x` is a package of its own: `npm install x a b c`. ' +
+        'It takes `a` ^1.0.0 and `b` ^2.0.0 as peers. `c` is a peer of `a`.'
+    );
+    expect(
+      installLine({ name: 'y', install: [{ name: 'y' }], needs: [] })
+    ).toBe('**Install:** `y` is a package of its own: `npm install y`.');
+  });
+
+  it('puts the line under the import, where get_component prints it', async () => {
+    const record = await loadComponent('BarChart');
+    expect(record.package).toBe('@allxsmith/bestax-charts');
+    const install = installLine(await charts());
+    const out = renderComponent(record, ['props'], undefined, { install });
+    expect(out).toContain(
+      "```tsx\nimport { BarChart } from '@allxsmith/bestax-charts';\n```\n\n" +
+        install
+    );
+    expect(renderComponent(record, ['props'])).not.toContain('**Install:**');
+  });
+
+  it("heads the catalog's charts with their package, and no library category", async () => {
+    const catalog = await loadCatalog();
+    const options = {
+      library: catalog.generatedFrom.package,
+      packages: catalog.packages,
+    };
+    const out = renderCatalog(catalog.components, options);
+    expect(out).toContain(
+      '## charts\nFrom `@allxsmith/bestax-charts`, a package of its own ' +
+        '(`npm install @allxsmith/bestax-charts recharts react-is`)'
+    );
+    expect(out).toContain('## elements\n- **');
+    expect(out.match(/^From `/gm)).toHaveLength(1);
+    // Without the packages, as before there was a second one.
+    expect(renderCatalog(catalog.components)).not.toContain('From `');
+    // A category mixing packages names neither.
+    const [chart] = catalog.components.filter(e => e.category === 'charts');
+    const mixed = [
+      { ...chart, name: 'Other', package: options.library },
+      chart,
+    ];
+    expect(renderCatalog(mixed, options)).not.toContain('From `');
+  });
+
+  it("answers for its CSS variables with its page's Theming section", async () => {
+    const record = await loadComponent('BarChart');
+    expect(record.cssVars).toHaveLength(0);
+    expect(record.theming).toContain('--bulma-chart-grid-color');
+    const answer = renderCssVarsAnswer(record, []);
+    expect(answer).toMatch(
+      /^BarChart registers no CSS variables in a stylesheet\. It reads the ones its page lists:\n\n/
+    );
+    expect(answer).toContain('--bulma-chart-grid-color');
+    expect(renderCssVarsAnswer(record, [], 'grid')).toMatch(
+      /^BarChart registers no CSS variables in a stylesheet, so none match "grid" here\./
+    );
+    const pointer = renderComponent(record, ['props']);
+    expect(pointer).toContain(
+      "`BarChart`'s page says how to theme it, with the CSS variables it reads"
+    );
+    expect(pointer).not.toContain('## Theming');
+    const included = renderComponent(record, ['props', 'cssVars']);
+    expect(included).toContain('## Theming');
+    expect(included).toContain('--bulma-chart-axis-color');
   });
 });

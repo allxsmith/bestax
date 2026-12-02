@@ -29,6 +29,7 @@ import {
   importSection,
   noteSiteImagesInSlices,
   orderDeclarers,
+  ownClassesOf,
   proseComponentInfo,
   readSkills,
   reportFailure,
@@ -78,17 +79,81 @@ test('every exported component reaches the index', () => {
   assert.equal(catalog.components.length, components.size);
 });
 
-test('the index leaves the charts out, with every record a bestax-bulma import', () => {
-  // Every record would say `from '@allxsmith/bestax-bulma'`, which a chart is
-  // not (CATALOG_EXCLUDED_CATEGORIES). The guard above still holds each
-  // chart to its page.
-  assert.equal(components.has('BarChart'), false);
-  assert.ok(!catalog.categories.some(c => c.id === 'charts'));
+test('each record imports from its own package, a chart from the charts (#2454)', () => {
+  assert.ok(catalog.categories.some(c => c.id === 'charts'));
+  assert.equal(
+    components.get('BarChart').import,
+    "import { BarChart } from '@allxsmith/bestax-charts';"
+  );
   for (const [name, record] of components) {
+    const pkg =
+      record.category === 'charts'
+        ? '@allxsmith/bestax-charts'
+        : '@allxsmith/bestax-bulma';
+    assert.equal(record.package, pkg, name);
     assert.ok(
-      record.import.includes("from '@allxsmith/bestax-bulma'"),
+      record.import.includes(`from '${pkg}'`),
       `${name} imports from elsewhere: ${record.import}`
     );
+  }
+  for (const entry of catalog.components) {
+    assert.equal(entry.package, components.get(entry.name).package, entry.name);
+  }
+  // The AI kit is still left out (CATALOG_EXCLUDED_CATEGORIES), and the guard
+  // above still holds each of its exports to its page.
+  assert.ok(!catalog.categories.some(c => c.id === 'ai'));
+});
+
+test('the catalog says what an app adds for each package, and stamps only the library', async () => {
+  const manifest = JSON.parse(
+    await readFile(join(REPO, 'bestax-charts', 'package.json'), 'utf8')
+  );
+  assert.deepEqual(
+    catalog.packages.map(p => p.name),
+    ['@allxsmith/bestax-bulma', '@allxsmith/bestax-charts']
+  );
+  const [library, charts] = catalog.packages;
+  assert.deepEqual(library.install, [{ name: '@allxsmith/bestax-bulma' }]);
+  assert.deepEqual(charts.install, [
+    { name: '@allxsmith/bestax-charts' },
+    { name: 'recharts', range: manifest.peerDependencies.recharts },
+    { name: 'react-is', peerOf: 'recharts', follows: 'react' },
+  ]);
+  assert.deepEqual(
+    charts.needs.find(n => n.name === '@allxsmith/bestax-bulma'),
+    {
+      name: '@allxsmith/bestax-bulma',
+      range: manifest.peerDependencies['@allxsmith/bestax-bulma'],
+    }
+  );
+  assert.equal(charts.homepage, manifest.homepage);
+  // The release job restamps the index before the charts release, so a version
+  // of theirs would be one behind on main: only the library's is stamped.
+  assert.equal(catalog.generatedFrom.package, '@allxsmith/bestax-bulma');
+  for (const pkg of catalog.packages) assert.ok(!('version' in pkg), pkg.name);
+});
+
+test("ownClasses counts the library's root classes alone", () => {
+  // Every chart draws a `.chart` figure, Treemap's the one the extractor names,
+  // and no stylesheet has a rule for it.
+  assert.equal(components.get('Treemap').rootClass, 'chart');
+  assert.equal(Object.hasOwn(bulmaClasses.ownClasses, 'chart'), false);
+  const records = new Map([
+    [
+      'Own',
+      { name: 'Own', package: '@allxsmith/bestax-bulma', rootClass: 'own' },
+    ],
+    ['Beside', { name: 'Beside', package: 'elsewhere', rootClass: 'beside' }],
+  ]);
+  assert.deepEqual(ownClassesOf(records, new Set()), { own: 'Own' });
+});
+
+test("a chart carries its page's Theming section, since no SCSS registers its variables", () => {
+  for (const [name, record] of components) {
+    if (record.category !== 'charts') continue;
+    assert.deepEqual(record.cssVars, [], name);
+    // Some name the variables, others send the reader to BarChart's list.
+    assert.match(record.theming ?? '', /--bulma-chart-/, name);
   }
 });
 
@@ -483,10 +548,10 @@ test('relative links resolve to the URL the docs site serves', () => {
 test('every import the index shows is an import statement', () => {
   // The constants page used to ship `import { Valid value constants } from …`,
   // built from its title (#935).
-  const statement =
-    /^import \{\s*([\s\S]+?)\s*\} from '@allxsmith\/bestax-bulma';$/;
+  const statement = /^import \{\s*([\s\S]+?)\s*\} from '([^']+)';$/;
   for (const [name, record] of components) {
     const m = record.import.match(statement);
+    assert.equal(m?.[2], record.package, `${name} imports from elsewhere`);
     assert.ok(m, `${name} imports with ${JSON.stringify(record.import)}`);
     for (const binding of m[1]
       .split(',')

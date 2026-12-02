@@ -1,0 +1,446 @@
+{
+  "name": "ScatterChart",
+  "kind": "component",
+  "category": "charts",
+  "slug": "charts/scatterchart",
+  "docsUrl": "https://bestax.io/docs/api/charts/scatterchart",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "function example() {\n  const morning = [\n    { hours: 2, score: 58 },\n    { hours: 5, score: 71 },\n    { hours: 7, score: 80 },\n    { hours: 11, score: 91 },\n  ];\n  const evening = [\n    { hours: 1, score: 49 },\n    { hours: 3, score: 61 },\n    { hours: 6, score: 70 },\n    { hours: 10, score: 83 },\n  ];\n\n  return (\n    <ScatterChart\n      label=\"Study hours and exam scores\"\n      dataKey={{ x: 'hours', y: 'score' }}\n      series={[\n        {\n          name: 'morning',\n          label: 'Morning class',\n          color: 'primary',\n          data: morning,\n        },\n        {\n          name: 'evening',\n          label: 'Evening class',\n          color: 'info',\n          data: evening,\n        },\n      ]}\n      xAxisLabel=\"Hours studied\"\n      yAxisLabel=\"Score\"\n      hasLegend\n    />\n  );\n}"
+    },
+    {
+      "title": "Shapes",
+      "code": "function example() {\n  const groups = [\n    { name: 'a', label: 'Group A', color: 'primary', shape: 'circle' },\n    { name: 'b', label: 'Group B', color: 'info', shape: 'triangle' },\n    { name: 'c', label: 'Group C', color: 'warning', shape: 'star' },\n  ] as const;\n\n  return (\n    <ScatterChart\n      label=\"Three groups\"\n      dataKey={{ x: 'x', y: 'y' }}\n      series={groups.map((group, index) => ({\n        ...group,\n        data: [\n          { x: 1 + index, y: 20 + index * 10 },\n          { x: 4 + index, y: 35 + index * 8 },\n          { x: 7 + index, y: 30 + index * 12 },\n        ],\n      }))}\n      hasLegend\n    />\n  );\n}"
+    },
+    {
+      "title": "Naming Points",
+      "code": "function example() {\n  const students = [\n    { student: 'Ava', hours: 2, score: 58 },\n    { student: 'Ben', hours: 4, score: 66 },\n    { student: 'Cleo', hours: 7, score: 80 },\n    { student: 'Dev', hours: 9, score: 88 },\n  ];\n\n  return (\n    <ScatterChart\n      label=\"Study hours and exam scores\"\n      dataKey={{ x: 'hours', y: 'score' }}\n      nameKey=\"student\"\n      series={[{ name: 'class', label: 'Class', data: students }]}\n      xAxisLabel=\"Hours studied\"\n      yAxisLabel=\"Score\"\n      showTable\n      height={240}\n    />\n  );\n}"
+    },
+    {
+      "title": "Bubble Chart",
+      "code": "function example() {\n  const products = [\n    { product: 'Lamp', price: 35, rating: 4.1, sold: 1200 },\n    { product: 'Desk', price: 240, rating: 4.6, sold: 310 },\n    { product: 'Chair', price: 160, rating: 3.8, sold: 540 },\n    { product: 'Shelf', price: 90, rating: 4.3, sold: 860 },\n    { product: 'Clock', price: 25, rating: 4.4, sold: 1500 },\n  ];\n\n  return (\n    <ScatterChart\n      label=\"Products by price, rating and sales\"\n      dataKey={{ x: 'price', y: 'rating', z: 'sold' }}\n      nameKey=\"product\"\n      series={[\n        { name: 'products', label: 'Products', color: 'link', data: products },\n      ]}\n      xAxisLabel=\"Price\"\n      yAxisLabel=\"Rating\"\n      zAxisLabel=\"Units sold\"\n      pointSizeRange={[80, 1200]}\n      yAxisProps={{ domain: [3, 5] }}\n      scatterProps={{ fillOpacity: 0.7 }}\n    />\n  );\n}"
+    },
+    {
+      "title": "Axes, Grid and Reference Lines",
+      "code": "function example() {\n  const scores = [\n    { hours: 1, score: 49 },\n    { hours: 3, score: 61 },\n    { hours: 5, score: 71 },\n    { hours: 6, score: 70 },\n    { hours: 9, score: 88 },\n  ];\n\n  return (\n    <ScatterChart\n      label=\"Scores against the pass mark\"\n      dataKey={{ x: 'hours', y: 'score' }}\n      series={[\n        { name: 'scores', label: 'Students', color: 'success', data: scores },\n      ]}\n      xAxisLabel=\"Hours studied\"\n      yAxisLabel=\"Score\"\n      grid=\"horizontal\"\n      referenceLines={[\n        { y: 70, label: 'Pass mark', color: 'danger' },\n        { x: 6, label: 'Six hours' },\n      ]}\n    />\n  );\n}"
+    },
+    {
+      "title": "Legend and Hidden Series",
+      "code": "function example() {\n  const point = (x: number, y: number) => ({ x, y });\n  const [hidden, setHidden] = useState(['online']);\n\n  return (\n    <>\n      <Buttons mb=\"3\">\n        <Button size=\"small\" onClick={() => setHidden([])}>\n          Show all\n        </Button>\n      </Buttons>\n      <ScatterChart\n        label=\"Study hours and exam scores\"\n        dataKey={{ x: 'x', y: 'y' }}\n        series={[\n          {\n            name: 'morning',\n            label: 'Morning class',\n            color: 'primary',\n            data: [point(2, 58), point(5, 71), point(9, 88)],\n          },\n          {\n            name: 'evening',\n            label: 'Evening class',\n            color: 'info',\n            data: [point(1, 49), point(6, 70), point(10, 83)],\n          },\n          {\n            name: 'online',\n            label: 'Online class',\n            color: 'warning',\n            data: [point(2, 64), point(5, 68), point(9, 85)],\n          },\n        ]}\n        hasLegend\n        legendPosition=\"top\"\n        hiddenSeries={hidden}\n        onHiddenSeriesChange={setHidden}\n      />\n    </>\n  );\n}"
+    },
+    {
+      "title": "Formatting Values",
+      "code": "function example() {\n  const products = [\n    { price: 35, rating: 4.1 },\n    { price: 240, rating: 4.6 },\n    { price: 160, rating: 3.8 },\n    { price: 90, rating: 4.3 },\n  ];\n  const dollars = new Intl.NumberFormat('en-US', {\n    style: 'currency',\n    currency: 'USD',\n    maximumFractionDigits: 0,\n  });\n\n  return (\n    <ScatterChart\n      label=\"Price and rating\"\n      dataKey={{ x: 'price', y: 'rating' }}\n      series={[{ name: 'products', label: 'Products', data: products }]}\n      xAxisLabel=\"Price\"\n      yAxisLabel=\"Rating\"\n      xValueFormatter={value => dollars.format(value)}\n      unit=\" ★\"\n      yAxisProps={{ domain: [3, 5] }}\n    />\n  );\n}"
+    },
+    {
+      "title": "Translating the Headings",
+      "code": "function example() {\n  return (\n    <ScatterChart\n      label=\"Heures d’étude et notes\"\n      dataKey={{ x: 'heures', y: 'note' }}\n      series={[\n        {\n          name: 'matin',\n          label: 'Matin',\n          data: [\n            { heures: 2, note: 12 },\n            { heures: 8, note: 16 },\n          ],\n        },\n        {\n          name: 'soir',\n          label: 'Soir',\n          data: [\n            { heures: 3, note: 11 },\n            { heures: 9, note: 15 },\n          ],\n        },\n      ]}\n      xAxisLabel=\"Heures\"\n      yAxisLabel=\"Note\"\n      labels={{ name: 'Nom', series: 'Groupe' }}\n      showTable\n      height={220}\n    />\n  );\n}"
+    },
+    {
+      "title": "Colors",
+      "code": "function example() {\n  const spread = (offset: number) => [\n    { x: 1, y: 10 + offset },\n    { x: 3, y: 18 + offset },\n    { x: 5, y: 15 + offset },\n  ];\n\n  return (\n    <ScatterChart\n      label=\"Three shades\"\n      dataKey={{ x: 'x', y: 'y' }}\n      series={[\n        { name: 'light', label: 'Light', color: 'primary-30', data: spread(0) },\n        { name: 'mid', label: 'Mid', color: 'primary-50', data: spread(10) },\n        { name: 'dark', label: 'Dark', color: 'primary-70', data: spread(20) },\n      ]}\n      hasLegend\n      height={220}\n    />\n  );\n}"
+    },
+    {
+      "title": "Showing the Data Table",
+      "code": "function example() {\n  return (\n    <ScatterChart\n      label=\"Study hours and exam scores\"\n      showLabel\n      showTable\n      dataKey={{ x: 'hours', y: 'score' }}\n      series={[\n        {\n          name: 'morning',\n          label: 'Morning class',\n          data: [\n            { hours: 2, score: 58 },\n            { hours: 7, score: 80 },\n          ],\n        },\n        {\n          name: 'evening',\n          label: 'Evening class',\n          data: [{ hours: 3, score: 61 }],\n        },\n      ]}\n      xAxisLabel=\"Hours studied\"\n      yAxisLabel=\"Score\"\n      height={200}\n    />\n  );\n}"
+    },
+    {
+      "title": "Recharts Props and Children",
+      "code": "function example() {\n  const points = [\n    { x: 2, y: 40 },\n    { x: 3, y: 44 },\n    { x: 3.05, y: 44.5 },\n    { x: 5, y: 52 },\n    { x: 5.04, y: 51.6 },\n  ];\n\n  return (\n    <ScatterChart\n      label=\"Overlapping points\"\n      dataKey={{ x: 'x', y: 'y' }}\n      series={[\n        { name: 'points', label: 'Points', color: 'link', data: points },\n      ]}\n      scatterProps={{ fillOpacity: 0.4, stroke: 'var(--bulma-link)' }}\n      chartProps={{ margin: { top: 20, right: 20, bottom: 0, left: 0 } }}\n      xAxisProps={{ domain: [0, 6] }}\n      yAxisProps={{ domain: [30, 60] }}\n    />\n  );\n}"
+    },
+    {
+      "title": "Size",
+      "code": "<ScatterChart\n  label=\"Two points\"\n  dataKey={{ x: 'x', y: 'y' }}\n  series={[\n    {\n      name: 'points',\n      label: 'Points',\n      data: [\n        { x: 1, y: 2 },\n        { x: 3, y: 5 },\n      ],\n    },\n  ]}\n  width={320}\n  height={180}\n/>"
+    }
+  ],
+  "accessibility": "- The chart is a `<figure>` named by `label`, and its drawing is named by the same caption.\n  `description` is read with the name of both. The data table takes the label as its caption.\n- A data table of every point renders beside the drawing, visually hidden with Bulma's\n  `is-sr-only`, so a screen reader reads the values the points show\n  ([WAI: complex images](https://www.w3.org/WAI/tutorials/images/complex/)). Each row's header\n  names its point, by `nameKey` or by its series and place, and a column names its series when\n  there's more than one. `showTable` puts it on screen.\n- The drawing is a tab stop. Once it has focus, the left and right arrow keys step through the\n  points one at a time, every shown series in turn, in the order of `series` and then of each\n  series' `data`, and the tooltip shows each point's values. A dashed crosshair marks the point.\n- Each legend entry is a `button` with `aria-pressed`. A hidden series' swatch is drawn hollow and\n  its label greyed, so its state isn't told by color alone. The keyboard skips a hidden series'\n  points, and the data table keeps them.\n- Groups are told apart by color alone unless you give them different `shape`s, which the legend\n  draws as well, and the tooltip's series row. A tooltip without that row names the group in its\n  title when there's more than one. The swatches are `aria-hidden`; each entry's text says which\n  series it is.",
+  "related": [
+    "BarChart",
+    "LocaleProvider",
+    "RadarChart",
+    "Table",
+    "useBulmaClasses"
+  ],
+  "storybook": "https://bestax.io/storybook/?path=/docs/charts-scatterchart--docs",
+  "summary": "The `ScatterChart` component draws points by two values, x across and y up, in groups, with an optional third value as each point's size for a bubble chart. It wraps Recharts' `ScatterChart` with Bulma colors, a shape per group, a legend that hides and shows groups, a tooltip in a Bulma box, and a data table that screen readers read. The arrow keys move through the points once the chart has focus.",
+  "package": "@allxsmith/bestax-charts",
+  "import": "import { ScatterChart } from '@allxsmith/bestax-charts';",
+  "sourceFile": "bestax-charts/src/charts/ScatterChart.tsx",
+  "rootClass": null,
+  "parts": [
+    {
+      "path": "ScatterChart",
+      "summary": "The `ScatterChart` component draws points by two values, x across and y up, in groups, with an optional third value as each point's size for a bubble chart. It wraps Recharts' `ScatterChart` with Bulma colors, a shape per group, a legend that hides and shows groups, a tooltip in a Bulma box, and a data table that screen readers read. The arrow keys move through the points once the chart has focus.",
+      "component": null,
+      "props": [
+        {
+          "name": "series",
+          "type": "ScatterChartSeries[]",
+          "default": null,
+          "description": "The groups of points to draw, in order, each with points of its own.",
+          "required": true,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "dataKey",
+          "type": "{ x: string; y: string; z?: string }",
+          "default": null,
+          "description": "The keys of each point that hold its values: `x` and `y` place it, and `z`, when set, sizes it.",
+          "required": true,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "nameKey",
+          "type": "string",
+          "default": null,
+          "description": "A key of each point that names it, such as `country`. The name heads the point's row in the data table and titles its tooltip. Without one, a point is called by its series and its place in it, such as \"Group A 3\".",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "pointSizeRange",
+          "type": "[number, number]",
+          "default": "[64, 576]",
+          "description": "The area of the smallest and the largest point, in square pixels, when `dataKey.z` sizes them. Ignored without `dataKey.z`, when every point takes Recharts' default size.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "grid",
+          "type": "'horizontal' | 'vertical' | 'both' | 'none'",
+          "default": "'both'",
+          "description": "Which grid lines to draw.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "hasXAxis",
+          "type": "boolean",
+          "default": "true",
+          "description": "Draws the x axis.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "hasYAxis",
+          "type": "boolean",
+          "default": "true",
+          "description": "Draws the y axis.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "xAxisLabel",
+          "type": "string",
+          "default": null,
+          "description": "A title for the x axis. It also heads the x values in the data table and the tooltip, which use `dataKey.x` without one.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "yAxisLabel",
+          "type": "string",
+          "default": null,
+          "description": "A title for the y axis. It also heads the y values in the data table and the tooltip, which use `dataKey.y` without one.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "zAxisLabel",
+          "type": "string",
+          "default": null,
+          "description": "What the point sizes show, such as \"Population\". It heads the z values in the data table and the tooltip, which use `dataKey.z` without one. The chart draws no axis for it.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "gridProps",
+          "type": "Partial<CartesianGridProps>",
+          "default": null,
+          "description": "Props passed to Recharts' `CartesianGrid`, after the chart's own.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "xAxisProps",
+          "type": "Partial<XAxisProps>",
+          "default": null,
+          "description": "Props passed to Recharts' `XAxis`, after the chart's own, such as `domain`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "yAxisProps",
+          "type": "Partial<YAxisProps>",
+          "default": null,
+          "description": "Props passed to Recharts' `YAxis`, after the chart's own, such as `domain`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "zAxisProps",
+          "type": "Partial<ZAxisProps>",
+          "default": null,
+          "description": "Props passed to Recharts' `ZAxis`, which sizes the points by `dataKey.z`, after the chart's own.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "referenceLines",
+          "type": "{ x?: string | number; y?: number; label?: string; color?: ChartColor }[]",
+          "default": null,
+          "description": "Lines drawn across the chart at given values, such as an average. `x` is a number on the x axis here, and `y` a number on the y axis.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "valueFormatter",
+          "type": "ChartValueFormatter",
+          "default": null,
+          "description": "Writes each y value on the y axis, in the tooltip and in the data table. Without one, they're written as `useNumberFormat` writes a number, in the `LocaleProvider`'s locale. `xValueFormatter` and `zValueFormatter` write the x and z values.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "default": null,
+          "description": "Written after every y value, such as ` kg`. `xUnit` and `zUnit` follow the x and z values.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "xValueFormatter",
+          "type": "ChartValueFormatter",
+          "default": null,
+          "description": "Writes each x value on the x axis, in the tooltip and in the data table. Without one, they're written as `useNumberFormat` writes a number, in the `LocaleProvider`'s locale.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "xUnit",
+          "type": "string",
+          "default": null,
+          "description": "Written after every x value, such as ` cm`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "zValueFormatter",
+          "type": "ChartValueFormatter",
+          "default": null,
+          "description": "Writes each z value, the one that sizes the points, in the tooltip and in the data table. Without one, they're written as `useNumberFormat` writes a number, in the `LocaleProvider`'s locale.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "zUnit",
+          "type": "string",
+          "default": null,
+          "description": "Written after every z value, such as ` people`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "labels",
+          "type": "{ name?: string; series?: string }",
+          "default": null,
+          "description": "The headings the chart writes itself, in the data table and the tooltip, to translate them.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "tooltipProps",
+          "type": "Partial<TooltipProps>",
+          "default": null,
+          "description": "Props passed to Recharts' `Tooltip`, after the chart's own.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "scatterProps",
+          "type": "Partial<Omit<ScatterProps, 'ref'>>",
+          "default": null,
+          "description": "Props passed to the Recharts `Scatter` that draws every point, after the chart's own, such as `fillOpacity` for points that overlap.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "chartProps",
+          "type": "Partial<React.ComponentProps<typeof RechartsScatterChart>>",
+          "default": null,
+          "description": "Props passed to Recharts' `ScatterChart`, after the chart's own, such as `margin`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes to apply.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "default": null,
+          "description": "What the chart shows, such as \"Monthly sales\". It names the chart for assistive tech, and captions its data table. Shown above the chart with `showLabel`.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "default": null,
+          "description": "A sentence or two on what the chart says, such as the trend it shows. A screen reader reads it with the chart's name. Not shown on screen.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "showLabel",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows `label` above the chart as its caption.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "showTable",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows the chart's data table below it. The table is always there for screen readers, which read the numbers from it; this puts it on screen as well.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "hasTooltip",
+          "type": "boolean",
+          "default": "true",
+          "description": "Shows a tooltip with the values under the pointer, or under the keyboard focus as the arrow keys move through the chart.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "width",
+          "type": "ChartSize",
+          "default": "'100%'",
+          "description": "The chart's width, in pixels or as a percentage of its container. A percentage makes the chart follow its container's size as the browser measures it. Recharts draws in the browser either way: a server render holds the figure, its caption, legend and data table, and the drawing appears once the page hydrates.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "height",
+          "type": "ChartSize",
+          "default": "300",
+          "description": "The chart's height, in pixels or as a percentage of its container, which then needs a height of its own.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "More Recharts elements to draw inside the chart, such as a `Brush`, a `ReferenceArea`, or `<defs>` for a pattern a color names with `url(#id)`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "hasLegend",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows a legend. Each entry is a toggle button that hides or shows its series.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "legendPosition",
+          "type": "'top' | 'bottom'",
+          "default": "'bottom'",
+          "description": "Where the legend sits.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "hiddenSeries",
+          "type": "string[]",
+          "default": null,
+          "description": "The names of the series that are hidden, when you hold that state.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "defaultHiddenSeries",
+          "type": "string[]",
+          "default": null,
+          "description": "The names of the series hidden to begin with, when the chart holds it.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onHiddenSeriesChange",
+          "type": "(hiddenSeries: string[]) => void",
+          "default": null,
+          "description": "Called with the names of the hidden series when the legend changes them.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLElement>",
+          "default": null,
+          "description": "Ref forwarded to the root `<figure>`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "catchAll": "All standard HTML attributes and Bulma helper props",
+      "types": []
+    }
+  ],
+  "cssVars": [],
+  "theming": "The chart draws its grid, axes and text from the same `--bulma-chart-*` variables as every chart\nin the package; [BarChart's Theming section](https://bestax.io/docs/api/charts/barchart#theming) lists them."
+}

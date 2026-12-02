@@ -34,6 +34,7 @@
   "related": ["Buttons", "Flex", "Level", "Stack", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/layout-group--default",
   "summary": "The `Group` component lays its children out in a row that wraps, centered on each other, with half of Bulma's block spacing between them. Use it for a row of buttons, tags or avatars beside some text, or a toolbar with `justifyContent=\"space-between\"` pushing its ends apart. The children's own block margins are zeroed, so the gap is the only space. With `breakpoint`, it's a column on narrow screens and a row from that breakpoint up. For controls joined into one, with no gap and shared borders, use `hasAddons` on Field or Buttons instead.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Group } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/layout/Group.tsx",
   "rootClass": "stack",

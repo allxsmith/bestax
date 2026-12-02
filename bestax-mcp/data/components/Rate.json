@@ -59,6 +59,7 @@
   "related": ["Input", "Slider"],
   "storybook": "https://bestax.io/storybook/?path=/story/form-rate",
   "summary": "The `Rate` component provides a star/icon-based rating system.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Rate } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/form/Rate.tsx",
   "rootClass": "rate",

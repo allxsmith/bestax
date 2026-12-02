@@ -34,6 +34,7 @@
   "related": [],
   "storybook": null,
   "summary": "The `Column` component provides a single responsive layout column using Bulma's flexbox-based column system.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Column } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/columns/Column.tsx",
   "rootClass": "column",

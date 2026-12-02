@@ -62,6 +62,7 @@
   "related": ["Combobox", "DateInput", "Select", "TreeView", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/form-treeselect--default",
   "summary": "The `TreeSelect` component is a form field whose options are a tree, such as categories, places or teams: it opens a panel holding a real `TreeView`, picks one item or checks a branch at a time, and searches labels. The field is a read-only `role=\"combobox\"` that opens a dialog, wired as DateInput's is, so focus moves into the tree for real and the tree keeps TreeView's keys, type-ahead and spoken output. The tree is given as `data`, so the field and the tags can name what's picked while the panel is shut, and on the server. `selectionMode` picks the kind. `'single'` picks one item and closes. With `'checkbox'`, a check reaches every enabled item under it, closed or hidden by a search, and `checkedStrategy` decides what the value holds: the leaves, the topmost checked items or every one. With `'checkbox-independent'`, each box is its own item's, so a parent means itself alone (Mantine's and Ant Design's `checkStrictly`). The value shows as tags under the field. A value no node has is kept and shown as it is, with a warning in development, so a value under a branch that hasn't loaded survives until it does.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { TreeSelect } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/form/TreeSelect.tsx",
   "rootClass": "tree-select",

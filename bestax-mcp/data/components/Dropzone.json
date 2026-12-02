@@ -58,6 +58,7 @@
   "related": ["Field", "Fieldset", "File", "Progress", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/form-dropzone--default",
   "summary": "The `Dropzone` component is an area to drop files on or click to pick them, which checks each file and lists the chosen ones with a way to remove each. It's Bulma's boxed, full-width file widget with the real `<input type=\"file\">` lying over it, so the input is the one tab stop, the click target and the drop target, and Enter and Space open the picker. The input holds the chosen files: a pick, drop or paste that passes the checks is written to it, so a form submits the files under `name`. It doesn't upload anything.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Dropzone } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/form/Dropzone.tsx",
   "rootClass": "dropzone",

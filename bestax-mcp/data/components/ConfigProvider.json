@@ -9,6 +9,7 @@
   "related": [],
   "storybook": null,
   "summary": "ConfigProvider injects configuration into all child components via React context. A nested provider replaces the outer one's settings rather than adding to them, so inside it any setting it leaves out is back to its default.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { ConfigProvider, useConfig } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/helpers/Config.tsx",
   "rootClass": null,

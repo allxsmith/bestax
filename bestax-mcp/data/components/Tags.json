@@ -42,6 +42,7 @@
   "related": ["Delete", "Tag", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/elements-tag--default",
   "summary": "The `Tags` component groups multiple `Tag` components together in a Bulma-styled container that wraps onto multiple lines by default.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Tags } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/elements/Tags.tsx",
   "rootClass": "tags",

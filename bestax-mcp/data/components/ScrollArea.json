@@ -42,6 +42,7 @@
   "related": ["Box", "Card", "Menu", "Table", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/components-scrollarea--default",
   "summary": "The `ScrollArea` component renders a box whose content scrolls inside it, on the browser's own scrollbars in Bulma's colors. The bars are the system's, made thin and colored from Bulma's tokens, so they follow dark mode and keep the system's own settings. While the content overflows, the viewport is a region you can tab to and scroll by keyboard, Safari included, named by `aria-label` or `aria-labelledby`. While it fits, it's a plain box. Setting the bars' colors turns off any `::-webkit-scrollbar` styles inside it.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { ScrollArea } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/ScrollArea.tsx",
   "rootClass": "scroll-area",

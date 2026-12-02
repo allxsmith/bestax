@@ -50,6 +50,7 @@
   "related": ["Block", "Box", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/elements-content--default",
   "summary": "The `Content` component applies Bulma’s typographic styles to its children, enhancing the appearance of HTML elements like paragraphs, headings, lists, and tables.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Content } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/elements/Content.tsx",
   "rootClass": "content",
