@@ -357,6 +357,19 @@ describe('inlines', () => {
     expect(inline('[nope][missing] [also]')).toBe('[nope][missing] [also]');
   });
 
+  it('lets an angle-bracket autolink inside link text win over the link around it', () => {
+    expect(inline('[visit <https://example.com>](https://example.org)')).toBe(
+      '[visit <a href="https://example.com">https://example.com</a>](<a href="https://example.org">https://example.org</a>)'
+    );
+    expect(inline('[mail <me@example.com>](/x)')).toBe(
+      '[mail <a href="mailto:me@example.com">me@example.com</a>](/x)'
+    );
+    // An image's description can hold a link, so its bracket stays open.
+    expect(inline('![see <https://example.com>](/i.png)')).toBe(
+      '<img src="/i.png" alt="see https://example.com" />'
+    );
+  });
+
   it("doesn't put a link inside a link", () => {
     expect(inline('[outer [inner](/i)](/o)')).toBe(
       '[outer <a href="/i">inner</a>](/o)'

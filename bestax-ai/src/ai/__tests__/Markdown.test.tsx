@@ -139,6 +139,24 @@ describe('Markdown', () => {
       ).toBeInTheDocument();
     });
 
+    it('never nests a link, an autolink in link text included', () => {
+      const { container } = renderMarkdown(
+        '[visit <https://example.com>](https://example.org) and [mail <me@example.com>](https://example.org)',
+        { linkTarget: '_self' }
+      );
+      expect(container.querySelector('a a')).toBeNull();
+      expect(
+        [...container.querySelectorAll('a')].map(link =>
+          link.getAttribute('href')
+        )
+      ).toEqual([
+        'https://example.com/',
+        'https://example.org/',
+        'mailto:me@example.com',
+        'https://example.org/',
+      ]);
+    });
+
     it('links bare URLs and email addresses', () => {
       renderMarkdown('Go to https://example.com or mail me@example.com.', {
         linkTarget: '_self',

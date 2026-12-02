@@ -68,6 +68,8 @@ interface Bracket {
   bottom: Delimiter | null;
   /** Where the bracket's text starts. */
   textStart: number;
+  /** The nearest link opener below this one, an image's skipped. */
+  belowLink: Bracket | null;
 }
 
 const PLAIN = /[^\n\\`*_~[\]!<&]+/y;
@@ -417,13 +419,15 @@ class InlineParser {
   private openBracket(image: boolean): void {
     const width = image ? 2 : 1;
     const slot = this.append({ type: 'text', value: image ? '![' : '[' }, true);
+    const prev = this.brackets;
     this.brackets = {
       slot,
       image,
       active: true,
-      prev: this.brackets,
+      prev,
       bottom: this.delimiters,
       textStart: this.pos + width,
+      belowLink: prev && (prev.image ? prev.belowLink : prev),
     };
     this.pos += width;
   }
@@ -503,17 +507,7 @@ class InlineParser {
         }
       : { type: 'link', url: target.url, title: target.title, children };
     this.brackets = opener.prev;
-    if (!opener.image) {
-      // No links inside links: the brackets before this one can't make one.
-      // An inactive one was reached by an earlier link, which deactivated
-      // everything below it, so the walk stops there.
-      for (let at = this.brackets; at; at = at.prev) {
-        parseCounter.steps += 1;
-        if (at.image) continue;
-        if (!at.active) break;
-        at.active = false;
-      }
-    }
+    if (!opener.image) this.deactivateLinks();
     this.pos = target.end;
   }
 
@@ -596,6 +590,24 @@ class InlineParser {
     this.brackets = null;
   }
 
+  /**
+   * No links inside links: once one forms, the link openers around it can't
+   * make one, and the inner link wins. Image openers stay open, since an
+   * image's description can hold a link. The walk steps only from link
+   * opener to link opener and stops at the first already closed, which an
+   * earlier link reached along with every one below it, so each opener is
+   * stepped over once in all, however many images sit between them.
+   */
+  private deactivateLinks(): void {
+    const top = this.brackets;
+    let at = top && (top.image ? top.belowLink : top);
+    while (at && at.active) {
+      parseCounter.steps += 1;
+      at.active = false;
+      at = at.belowLink;
+    }
+  }
+
   private angle(): void {
     const { text } = this;
     URI_AUTOLINK.lastIndex = this.pos;
@@ -610,6 +622,7 @@ class InlineParser {
         },
         true
       );
+      this.deactivateLinks();
       this.pos += match[0].length;
       return;
     }
@@ -625,6 +638,7 @@ class InlineParser {
         },
         true
       );
+      this.deactivateLinks();
       this.pos += match[0].length;
       return;
     }

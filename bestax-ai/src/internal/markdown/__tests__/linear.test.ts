@@ -56,6 +56,12 @@ const RUNS: Array<[string, Counter, (n: number) => string, boolean[]]> = [
     [false, true],
   ],
   [
+    'open images before links',
+    'steps',
+    n => '!['.repeat(n / 4) + '[a](b)'.repeat(n / 12),
+    [false, true],
+  ],
+  [
     'declarations that never close',
     'steps',
     n => 'x <!A'.repeat(n / 5),
