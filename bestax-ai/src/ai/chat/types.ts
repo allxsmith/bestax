@@ -252,6 +252,8 @@ export interface ChatDataPart<T = unknown> extends ChatPartBase {
  *   an `id` replaces the data part with that id and name.
  * - `step-start`: another call to the model begins; `step-reset` drops the
  *   parts since the last step.
+ * - `metadata`: the reply's `metadata`, laid over what it had one level
+ *   deep, as a route sends it.
  * - `finish`: why the model stopped. `error`: the reply failed. `abort`: the
  *   server stopped it. `end`: the stream finished as it should.
  */
@@ -303,6 +305,7 @@ export type ChatUpdate =
   | { type: 'data'; name: string; id?: string; data: unknown }
   | { type: 'step-start' }
   | { type: 'step-reset' }
+  | { type: 'metadata'; metadata: unknown }
   | { type: 'finish'; reason: ChatFinishReason }
   | { type: 'error'; message: string; code?: string; retryable?: boolean }
   | { type: 'abort' }

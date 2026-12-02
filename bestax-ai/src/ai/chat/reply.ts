@@ -323,6 +323,12 @@ export function applyUpdates(
         parts.splice(at);
         break;
       }
+      case 'metadata':
+        next.metadata = patched(
+          'metadata' in next ? next.metadata : run.message.metadata,
+          update.metadata
+        );
+        break;
       case 'finish':
         next.finishReason = update.reason;
         break;

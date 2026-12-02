@@ -203,7 +203,42 @@ describe('the AI SDK stream parser', () => {
       },
       { type: 'finish', reason: 'content-filter' },
       { type: 'finish', reason: 'other' },
+      { type: 'metadata', metadata: {} },
     ]);
+  });
+
+  it("keeps the message's metadata, from the start, on its own and at the finish, and sends it back", () => {
+    const sse = (chunk: unknown) => `data: ${JSON.stringify(chunk)}\n\n`;
+    const message = reply(
+      sse({
+        type: 'start',
+        messageId: 'm',
+        messageMetadata: { model: 'm1', usage: { input: 1 } },
+      }) +
+        sse({ type: 'text-start', id: 't' }) +
+        sse({ type: 'text-delta', id: 't', delta: 'Hi' }) +
+        sse({ type: 'text-end', id: 't' }) +
+        sse({
+          type: 'message-metadata',
+          messageMetadata: { usage: { output: 2 } },
+        }) +
+        sse({
+          type: 'finish',
+          finishReason: 'stop',
+          messageMetadata: { done: true },
+        }) +
+        'data: [DONE]\n\n'
+    );
+    expect(message.metadata).toEqual({
+      model: 'm1',
+      usage: { input: 1, output: 2 },
+      done: true,
+    });
+    expect(toAiSdkMessages([message])[0].metadata).toEqual(message.metadata);
+    // A value that isn't an object replaces what was there.
+    expect(
+      parse({ type: 'message-metadata', messageMetadata: 'note' })
+    ).toEqual([{ type: 'metadata', metadata: 'note' }]);
   });
 
   it('leaves a preliminary output for the final one', () => {

@@ -5,6 +5,7 @@ import type {
   ChatPart,
   ChatStreamParser,
   ChatToolCallPart,
+  ChatUpdate,
 } from './types';
 import {
   type ChatRouteOptions,
@@ -101,9 +102,20 @@ export function createAiSdkParser(): ChatStreamParser {
       const known = tools.get(toolCallId) ?? {};
       tools.set(toolCallId, { ...known, dynamic: true });
     }
+    // The message's metadata, which the route may send at the start, at
+    // the finish, or on its own.
+    const metadata: ChatUpdate[] =
+      chunk.messageMetadata === undefined
+        ? []
+        : [{ type: 'metadata', metadata: chunk.messageMetadata }];
     switch (type) {
       case 'start':
-        return [{ type: 'start', messageId: stringField(chunk, 'messageId') }];
+        return [
+          { type: 'start', messageId: stringField(chunk, 'messageId') },
+          ...metadata,
+        ];
+      case 'message-metadata':
+        return metadata;
       case 'text-start':
       case 'reasoning-start': {
         const providerData = metadataOf(chunk);
@@ -273,6 +285,7 @@ export function createAiSdkParser(): ChatStreamParser {
         finished = true;
         const reason = stringField(chunk, 'finishReason');
         return [
+          ...metadata,
           {
             type: 'finish',
             reason: reason ? (finishReasons[reason] ?? 'other') : 'stop',
