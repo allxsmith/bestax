@@ -48,15 +48,21 @@ the history or throw. Two rules hold wherever one runs:
 
 - **Re-entry.** The step notes the epoch before the app's code and checks it after (`owns`, `holds`,
   or what `commit` returns). Once it's changed, the step does nothing more: no other callback, no id
-  and no registration. `ids` makes a step's ids one at a time on that rule. A stop (`halt`), every
-  new turn (`begin`) and a history change that drops or settles a reply something works on each
-  take a new epoch.
+  and no registration. Code that changes the history without taking the conversation leaves the
+  epoch as it was, so a reply or question the step found before the code is found again after it.
+  `ids` makes a step's ids one at a time on that rule, all of them before anything shows as sent.
+  The stream reader checks the signal before each call of the parser, which can be the app's. A
+  stop (`halt`), every new turn (`begin`) and a history change that drops or settles a reply
+  something works on each take a new epoch.
 - **Throw.** The step makes its own changes before it runs the app's code: the list, the status,
   what's registered and the calls it gives up on. So an error the code throws goes on to the step's
   caller with nothing of the engine's left undone. Whatever the step stops is taken out of the
   engine first and told last, in a `finally` (`halt`, and what `reconcile` returns to its caller).
   `launch` registers a turn before its commit, so a stop the commit's callback makes finds it, and
-  fails that turn when the callback throws. Work the engine starts by itself, a tool's result going
+  fails that turn when the callback throws. A tool's result goes on or ends its reply even when the
+  commit that records it throws, so no reply is left waiting on nothing. A status a step sets for a
+  reply that isn't the one in flight goes through `rest`, which leaves a request or upload in flight
+  its own. Work the engine starts by itself, a tool's result going
   on or a frame of the stream, has no caller, so an error there is left unhandled, after the
   engine's own changes are made.
 
@@ -66,9 +72,11 @@ is ever seen, and before any layout effect of the tree.
 
 A new step that runs the app's code follows both rules, and gets a row in the table in
 `src/ai/__tests__/useChat.test.tsx` ("the app's code, wherever the engine runs it"). The table runs
-each site re-entering with `send`, re-entering with `stop` and throwing, then checks that a reply
-still arriving has a request open, that the status agrees with what's in flight, that no callback
-runs after a stop, and that a final stop leaves nothing running.
+each site re-entering with `send`, re-entering with `stop`, replacing the history and throwing, then
+checks that each reply still arriving has its own request open, that the status agrees with what's
+in flight, that a reply waiting has a call to wait on, that no request goes out without a question,
+that a throw ends up where the row says, that no callback runs after a stop, and that a final stop
+leaves nothing running.
 
 ## No runtime dependencies
 
