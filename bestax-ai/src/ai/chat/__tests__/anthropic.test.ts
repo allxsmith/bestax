@@ -295,16 +295,78 @@ describe('the Anthropic parser', () => {
 
   it('keeps an unknown block whole, in its place', () => {
     expect(
-      parse({
-        type: 'content_block_start',
-        index: 0,
-        content_block: { type: 'fallback', from: 'a' },
-      })
+      parse(
+        {
+          type: 'content_block_start',
+          index: 0,
+          content_block: { type: 'fallback', from: 'a' },
+        },
+        { type: 'content_block_stop', index: 0 }
+      )
     ).toEqual([
       {
         type: 'data',
         name: ANTHROPIC_BLOCK,
         data: { type: 'fallback', from: 'a' },
+      },
+    ]);
+  });
+
+  it('completes a compaction block with its summary, in its place, and sends it back', () => {
+    const event = (data: Record<string, unknown>) =>
+      `event: ${String(data.type)}\ndata: ${JSON.stringify(data)}\n\n`;
+    const message = reply(
+      event({ type: 'message_start', message: { id: 'm', content: [] } }) +
+        event({
+          type: 'content_block_start',
+          index: 0,
+          content_block: { type: 'compaction', content: null },
+        }) +
+        event({
+          type: 'content_block_delta',
+          index: 0,
+          delta: { type: 'compaction_delta', content: 'Summary: ' },
+        }) +
+        event({
+          type: 'content_block_delta',
+          index: 0,
+          delta: { type: 'compaction_delta', content: 'a scraper.' },
+        }) +
+        event({ type: 'content_block_stop', index: 0 }) +
+        event({
+          type: 'content_block_start',
+          index: 1,
+          content_block: { type: 'text', text: '' },
+        }) +
+        event({
+          type: 'content_block_delta',
+          index: 1,
+          delta: { type: 'text_delta', text: 'Next.' },
+        }) +
+        event({ type: 'content_block_stop', index: 1 }) +
+        event({ type: 'message_delta', delta: { stop_reason: 'end_turn' } }) +
+        event({ type: 'message_stop' })
+    );
+    expect(message.parts.map(part => part.type)).toEqual(['data', 'text']);
+    expect(toAnthropicMessages([message])[0].content).toEqual([
+      { type: 'compaction', content: 'Summary: a scraper.' },
+      { type: 'text', text: 'Next.' },
+    ]);
+    // A block with no deltas stays as it came.
+    expect(
+      parse(
+        {
+          type: 'content_block_start',
+          index: 0,
+          content_block: { type: 'compaction', content: 'Given whole.' },
+        },
+        { type: 'content_block_stop', index: 0 }
+      )
+    ).toEqual([
+      {
+        type: 'data',
+        name: ANTHROPIC_BLOCK,
+        data: { type: 'compaction', content: 'Given whole.' },
       },
     ]);
   });
@@ -468,18 +530,21 @@ describe('the Anthropic parser', () => {
 
   it('fails a server tool whose result is an error', () => {
     expect(
-      parse({
-        type: 'content_block_start',
-        index: 1,
-        content_block: {
-          type: 'web_search_tool_result',
-          tool_use_id: 'srv',
-          content: {
-            type: 'web_search_tool_result_error',
-            error_code: 'max_uses_exceeded',
+      parse(
+        {
+          type: 'content_block_start',
+          index: 1,
+          content_block: {
+            type: 'web_search_tool_result',
+            tool_use_id: 'srv',
+            content: {
+              type: 'web_search_tool_result_error',
+              error_code: 'max_uses_exceeded',
+            },
           },
         },
-      })
+        { type: 'content_block_stop', index: 1 }
+      )
     ).toContainEqual({
       type: 'tool-error',
       toolCallId: 'srv',

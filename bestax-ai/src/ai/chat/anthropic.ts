@@ -79,6 +79,8 @@ interface OpenBlock {
   citations: unknown[];
   signature?: string;
   inputText: string;
+  /** A compaction block's summary, from its deltas. */
+  summary?: string;
 }
 
 /**
@@ -164,8 +166,17 @@ export function createAnthropicParser(): ChatStreamParser {
       ];
     }
     // A block that arrives whole: a server tool's result, or a type this
-    // adapter doesn't know. It's kept as it came, so it goes back in place.
+    // adapter doesn't know. It's taken at its stop, once a compaction
+    // block's summary, which a delta brings, has completed it.
     track('whole');
+    return [];
+  };
+
+  /**
+   * A whole block, kept as it came so it goes back in place, and what it
+   * says about a server tool's call.
+   */
+  const whole = (block: Block): ChatUpdate[] => {
     const updates: ChatUpdate[] = [
       { type: 'data', name: ANTHROPIC_BLOCK, data: block },
     ];
@@ -228,6 +239,13 @@ export function createAnthropicParser(): ChatStreamParser {
         const toolCallId = String(block.start.id);
         return text ? [{ type: 'tool-delta', toolCallId, text }] : [];
       }
+      case 'compaction_delta': {
+        const content = stringField(value, 'content');
+        if (block.kind === 'whole' && content !== undefined) {
+          block.summary = (block.summary ?? '') + content;
+        }
+        return [];
+      }
       case 'citations_delta': {
         const citation = value.citation;
         if (!isRecord(citation)) return [];
@@ -271,6 +289,13 @@ export function createAnthropicParser(): ChatStreamParser {
         ? { ...block.start, signature: block.signature }
         : block.start;
       return [{ type: 'part-end', key, providerData: { anthropic } }];
+    }
+    if (block.kind === 'whole') {
+      return whole(
+        block.summary === undefined
+          ? block.start
+          : { ...block.start, content: block.summary }
+      );
     }
     if (block.kind === 'tool') {
       const toolCallId = String(block.start.id);
