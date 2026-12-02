@@ -382,10 +382,12 @@ screen readers read.
 
 ## AI kit
 
-Components for the interface of an AI app, from a package of its own, `@allxsmith/bestax-ai`,
-starting with a markdown renderer that streams a model's reply in and never renders it as HTML.
+Components and hooks for the interface of an AI app, from a package of its own,
+`@allxsmith/bestax-ai`: a markdown renderer that streams a model's reply in and never renders it as
+HTML, and hooks that hold a chat through your own server route and the list of conversations beside
+it.
 
-[Markdown](/docs/api/ai/markdown)
+[Markdown](/docs/api/ai/markdown), [useChat](/docs/api/ai/usechat), [useConvos](/docs/api/ai/useconvos)
 
 [Read the AI kit guide &rarr;](./ai.md) &nbsp;|&nbsp; [View the AI kit API &rarr;](/docs/api/ai/overview)
 
