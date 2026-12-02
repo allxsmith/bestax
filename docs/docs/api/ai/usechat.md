@@ -378,8 +378,12 @@ const isSource = (source: unknown) =>
 // does.
 const blocks = new Map<string, (block: Block) => boolean>([
   ['text', block => typeof block.text === 'string'],
-  // A summary that compaction left in place of older turns.
-  ['compaction', block => typeof block.content === 'string'],
+  // A summary that compaction left in place of older turns, or `null`
+  // where a summary failed, which the API passes over: sent back as it is.
+  [
+    'compaction',
+    block => block.content === null || typeof block.content === 'string',
+  ],
   ['image', block => isSource(block.source)],
   ['document', block => isSource(block.source)],
   [
