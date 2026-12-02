@@ -231,6 +231,9 @@ describe('the Anthropic parser', () => {
       )
     );
     expect(paused).toMatchObject({ status: 'done', finishReason: 'paused' });
+    // Cut once the resumed turn has started, the reply is cut short.
+    const cut = reply(body.slice(0, body.lastIndexOf('event: message_delta')));
+    expect(cut.status).toBe('error');
   });
 
   it('ends a stream cut after the stop reason, but not one cut before', () => {

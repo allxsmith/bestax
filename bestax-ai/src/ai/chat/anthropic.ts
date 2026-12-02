@@ -314,6 +314,9 @@ export function createAnthropicParser(): ChatStreamParser {
       case 'message_start':
         return [{ type: 'start' }];
       case 'content_block_start':
+        // Content after a stop reason is a paused turn its route resumed,
+        // and the reply isn't whole again until the next stop reason.
+        finished = false;
         return isRecord(event.content_block)
           ? start(event.index, event.content_block)
           : [];
