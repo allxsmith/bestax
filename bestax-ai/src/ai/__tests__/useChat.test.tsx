@@ -3139,6 +3139,53 @@ describe('useChat', () => {
       ]);
     });
 
+    it("lets a custom fetch's abort listener find the reply already stopped", async () => {
+      let seen: string[] = [];
+      let peek = () => {};
+      const fetch = vi.fn(
+        (_url: string, init: RequestInit) =>
+          new Promise<Response>(() => {
+            init.signal!.addEventListener('abort', () => peek());
+          })
+      );
+      const { result } = renderChat({ adapter: textAdapter({ fetch }) });
+      peek = () =>
+        result.current.setMessages(messages => {
+          seen = messages.map(message => message.status);
+          return messages;
+        });
+      act(() => {
+        void result.current.send('Hi');
+      });
+      await waitFor(() => expect(fetch).toHaveBeenCalled());
+      act(() => result.current.stop());
+      expect(seen).toEqual(['done', 'aborted']);
+      expect(result.current.messages[1].status).toBe('aborted');
+      expect(result.current.status).toBe('idle');
+    });
+
+    it('tells the request to stop even when saving the stopped reply throws', async () => {
+      const server = route();
+      let thrown = false;
+      const { result } = renderChat({
+        adapter: textAdapter({ fetch: server.fetch }),
+        onMessagesChange: (messages: ChatMessage[]) => {
+          if (!thrown && messages.some(m => m.status === 'aborted')) {
+            thrown = true;
+            throw new Error('Saving failed.');
+          }
+        },
+      });
+      act(() => {
+        void result.current.send('Hi');
+      });
+      await waitFor(() => expect(server.fetch).toHaveBeenCalled());
+      act(() => {
+        expect(() => result.current.stop()).toThrow('Saving failed.');
+      });
+      expect(server.requests[0].signal.aborted).toBe(true);
+    });
+
     it('regenerates nothing when stopping the reply clears the history', async () => {
       const server = route();
       let clear = () => {};

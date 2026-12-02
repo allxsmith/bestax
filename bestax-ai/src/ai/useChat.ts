@@ -696,8 +696,14 @@ class ChatEngine {
     const epoch = ++this.epoch;
     const active = this.active;
     if (active) {
-      active.controller.abort();
-      this.finish(active, 'aborted');
+      // Settled and committed first, then told: the request's abort
+      // listeners can be the app's (a custom fetch), and find the stop
+      // whole. Told even when a callback of the commit throws.
+      try {
+        this.finish(active, 'aborted');
+      } finally {
+        active.controller.abort();
+      }
     }
     return epoch;
   }
