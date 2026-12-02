@@ -182,7 +182,7 @@ interface ChatConversation<TMetadata = unknown> {
 | `pin`              | `(id: string, pinned?: boolean) => void`                                 | Pins a conversation, or unpins it with `false`.                                                      |
 | `remove`           | `(id: string) => void`                                                   | Removes a conversation. Removing the open one leaves none open.                                      |
 | `update`           | `(id: string, changes) => void`                                          | Changes a conversation's fields, and sets its `updatedAt`.                                           |
-| `setConversations` | `(next: ChatConversation[] \| (previous) => ChatConversation[]) => void` | Replaces the list.                                                                                   |
+| `setConversations` | `(next: ChatConversation[] \| (previous) => ChatConversation[]) => void` | Replaces the list. A function gets the newest list, and React may run it again, so keep it pure.     |
 
 ---
 
