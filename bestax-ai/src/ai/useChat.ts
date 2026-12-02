@@ -49,8 +49,9 @@ export interface ChatToolConfig {
    * Runs the tool in the browser with the input that was approved (the
    * user's edit, when they made one), and resolves with its output. It can
    * call your server. Without it, the call waits for `addToolOutput`, or,
-   * with an adapter whose server runs approved tools (the AI SDK's), goes
-   * to the server once approved.
+   * when the server itself asked for the decision (an AI SDK route's
+   * approval request) and the user made no edit, goes back to the server
+   * once approved.
    */
   execute?: (
     input: unknown,
@@ -82,7 +83,9 @@ export interface UseChatOptions<TMetadata = unknown> {
   /**
    * Every message, every branch included, when you hold the history:
    * `onMessagesChange` gives you each new list to pass back. While a reply
-   * streams that's about once a frame.
+   * streams that's about once a frame. Leave out a reply you've taken, or
+   * a call whose tool is running, and it stops; a reply you haven't taken
+   * yet streams on.
    */
   messages?: ChatMessage<TMetadata>[];
   /** The messages to start with, when the hook holds the history. */
@@ -241,7 +244,11 @@ export interface UseChatResult<TMetadata = unknown> {
     toolCallId: string,
     result: { output: unknown } | { errorText: string }
   ) => void;
-  /** Replaces every message, all branches, as `onMessagesChange` reports. */
+  /**
+   * Replaces every message, all branches, as `onMessagesChange` reports. A
+   * reply it drops stops streaming, and a tool running for a call it drops
+   * stops.
+   */
   setMessages: (
     next:
       | ChatMessage<TMetadata>[]
