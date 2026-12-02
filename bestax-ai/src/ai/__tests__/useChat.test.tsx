@@ -3126,6 +3126,48 @@ describe('useChat', () => {
       expect(page.shown()).toBe('pbn');
     });
 
+    it("never sends with the options of a render that hasn't committed", async () => {
+      const committed = vi.fn(answering('From the committed route'));
+      const pending = vi.fn(answering('From the pending route'));
+      let release = () => {};
+      const loading = new Promise<void>(resolve => {
+        release = resolve;
+      });
+      let loaded = false;
+      void loading.then(() => {
+        loaded = true;
+      });
+      function Route() {
+        if (!loaded) throw loading;
+        return null;
+      }
+      let chat!: UseChatResult;
+      let switchRoute = () => {};
+      function Page() {
+        const [other, setOther] = useState(false);
+        switchRoute = () => setOther(true);
+        chat = useChat({
+          adapter: textAdapter({ fetch: other ? pending : committed }),
+        });
+        return <Suspense fallback={null}>{other && <Route />}</Suspense>;
+      }
+      render(<Page />);
+      // Renders with the other route, then suspends, so it doesn't commit.
+      await act(async () => {
+        startTransition(() => switchRoute());
+      });
+      await act(() => chat.send('Hi'));
+      expect(committed).toHaveBeenCalledTimes(1);
+      expect(pending).not.toHaveBeenCalled();
+      await act(async () => {
+        release();
+        await loading;
+      });
+      // Once it commits, the next send takes it.
+      await act(() => chat.send('Again'));
+      expect(pending).toHaveBeenCalledTimes(1);
+    });
+
     it("builds on the caller's newest history in a child's layout effect", async () => {
       const thread: ChatMessage[] = [
         {

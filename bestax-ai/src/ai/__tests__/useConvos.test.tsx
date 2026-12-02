@@ -319,6 +319,59 @@ describe('useConvos', () => {
     expect(page.api.activeId).toBeNull();
   });
 
+  it("never builds on the list of a render that hasn't committed", async () => {
+    let release = () => {};
+    const loading = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    let loaded = false;
+    void loading.then(() => {
+      loaded = true;
+    });
+    function Route() {
+      if (!loaded) throw loading;
+      return null;
+    }
+    const reported: string[][] = [];
+    let api!: UseConvosResult;
+    let load = () => {};
+    function Sidebar() {
+      const [conversations, setConversations] = useState([conversation('a')]);
+      const [open, setOpen] = useState(false);
+      load = () => {
+        setConversations([conversation('b')]);
+        setOpen(true);
+      };
+      api = useConvos({
+        conversations,
+        generateId: () => 'n',
+        onConversationsChange: next => reported.push(next.map(c => c.id)),
+      });
+      return <Suspense fallback={null}>{open && <Route />}</Suspense>;
+    }
+    render(<Sidebar />);
+    // Renders with another list, then suspends, so it doesn't commit.
+    await act(async () => {
+      startTransition(() => load());
+    });
+    act(() => {
+      api.create({ activate: false });
+    });
+    expect(reported).toEqual([['n', 'a']]);
+    await act(async () => {
+      release();
+      await loading;
+    });
+    // Once it commits, the next call builds on it.
+    act(() => {
+      api.create({ activate: false });
+    });
+    expect(reported).toEqual([
+      ['n', 'a'],
+      ['n', 'b'],
+    ]);
+  });
+
   it("builds on the caller's newest list in a child's layout effect", () => {
     const reported: string[][] = [];
     let replace = () => {};

@@ -1,4 +1,9 @@
-import { useState, type Dispatch, type SetStateAction } from 'react';
+import {
+  useInsertionEffect,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from 'react';
 import { createId } from './chat/util';
 
 /** One conversation in the list. */
@@ -139,7 +144,7 @@ class ConvosStore<TMetadata> {
     this.ownActive = ownActive;
   }
 
-  /** Takes the options a render passes, and the list and open id with them. */
+  /** Takes the options a commit passes, and the list and open id with them. */
   sync(options: UseConvosOptions<TMetadata>) {
     this.options = options;
   }
@@ -262,10 +267,14 @@ export function useConvos<TMetadata = unknown>(
         ownActive
       )
   );
-  // During render, not in an effect: a child's layout effect runs before
-  // this component's, and a call it makes then must build on what the
-  // caller passes now, not on what the last render had.
-  store.sync(options);
+  // In an insertion effect: React runs it in the commit before any layout
+  // effect in the tree, a child's included, so a call a child's layout
+  // effect makes builds on what the caller passes now, and only for a
+  // render that commits, so a render React throws away, such as a
+  // transition's that hasn't committed, never reaches the store.
+  useInsertionEffect(() => {
+    store.sync(options);
+  });
 
   return {
     conversations,

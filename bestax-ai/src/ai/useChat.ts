@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useInsertionEffect,
   useLayoutEffect,
   useMemo,
   useState,
@@ -381,21 +382,24 @@ class ChatEngine {
     this.seen = list;
   }
 
-  /** The options the newest render passed, until the engine next takes them. */
+  /** The options the newest commit passed, until the engine next takes them. */
   latest?: UseChatOptions;
 
   /**
-   * Keeps the options a render passes, during the render. A child's layout
-   * effect runs before this component's, so every action takes them first
-   * (`sync`), and builds on what the caller passes now, not on the last
-   * render's.
+   * Keeps the options a committed render passes. The hook calls it from an
+   * insertion effect, which React runs in the commit before any layout
+   * effect in the tree, a child's included, and only for a render that
+   * commits. So an action a child's layout effect takes builds on what the
+   * caller passes now (every action takes them first, `sync`), and a render
+   * React throws away, such as a transition's that hasn't committed, never
+   * reaches the engine.
    */
   receive(options: UseChatOptions) {
     this.latest = options;
   }
 
   /**
-   * Takes the options the newest render passed, if it hasn't yet, and the
+   * Takes the options the newest commit passed, if it hasn't yet, and the
    * history with them when the caller holds it. The hook's own history and
    * branch choices are the engine's, and a render can be behind them, such
    * as an urgent one while a change made in a transition waits, so taking
@@ -1397,7 +1401,9 @@ export function useChat<TMetadata = unknown>(
         list
       )
   );
-  engine.receive(options as UseChatOptions);
+  useInsertionEffect(() => {
+    engine.receive(options as UseChatOptions);
+  });
   useClientLayoutEffect(() => {
     engine.sync();
   });
