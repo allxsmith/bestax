@@ -1,4 +1,5 @@
-import { useLayoutEffect, useState } from 'react';
+import { Suspense, startTransition, useLayoutEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { act, render, renderHook } from '@testing-library/react';
 import {
   useConvos,
@@ -15,6 +16,70 @@ const conversation = (
   createdAt: 1,
   ...extra,
 });
+
+/**
+ * A page whose sidebar holds the list, with a search box and a view that
+ * suspends while a route loads, so a change made in a transition waits
+ * while the search box renders first. `typing` renders a keystroke, then
+ * runs `then` before React tries the transition again.
+ */
+function transitionPage() {
+  let release = () => {};
+  const loading = new Promise<void>(resolve => {
+    release = resolve;
+  });
+  let loaded = false;
+  void loading.then(() => {
+    loaded = true;
+  });
+  function Route() {
+    if (!loaded) throw loading;
+    return null;
+  }
+  const page = {
+    api: undefined as unknown as UseConvosResult,
+    changes: vi.fn(),
+    /** The ids on screen, as the last commit left them. */
+    shown: () => view.getByRole('list').textContent,
+    search: (_query: string) => {},
+    open: (_open: boolean) => {},
+    typing: (then: () => void) =>
+      act(() => {
+        // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- the keystroke must commit before React tries the transition again
+        flushSync(() => page.search('pl'));
+        then();
+      }),
+    release: async () => {
+      release();
+      await loading;
+    },
+  };
+  function Page() {
+    const [query, setQuery] = useState('');
+    const [open, setOpen] = useState(false);
+    page.search = setQuery;
+    page.open = setOpen;
+    page.api = useConvos({
+      defaultConversations: [conversation('a'), conversation('b')],
+      defaultActiveId: 'a',
+      generateId: () => 'n',
+      onConversationsChange: page.changes,
+    });
+    return (
+      <>
+        <p>{query}</p>
+        <ul>
+          {page.api.conversations.map(c => (
+            <li key={c.id}>{c.id}</li>
+          ))}
+        </ul>
+        <Suspense fallback={null}>{open && <Route />}</Suspense>
+      </>
+    );
+  }
+  const view = render(<Page />);
+  return page;
+}
 
 describe('useConvos', () => {
   it('starts empty, with nothing open', () => {
@@ -194,6 +259,64 @@ describe('useConvos', () => {
     act(() => api.setActiveId('b'));
     act(() => api.remove('a'));
     expect(opened).toHaveBeenLastCalledWith(null);
+  });
+
+  it('keeps a conversation made in a transition when an urgent render comes first', async () => {
+    // A clock that moves on each read, so a change applied twice shows.
+    let now = 0;
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => ++now);
+    try {
+      const page = transitionPage();
+      // Made as the route for it starts loading, which suspends.
+      await act(async () => {
+        startTransition(() => {
+          page.api.create({ title: 'New' });
+          page.open(true);
+        });
+      });
+      // Typing renders first, without the new conversation.
+      page.typing(() => {
+        expect(page.api.conversations.map(c => c.id)).toEqual(['a', 'b']);
+        page.api.rename('n', 'Renamed');
+        page.api.pin('a');
+        page.api.remove('b');
+      });
+      // The keystroke's render has the changes made since, and the new
+      // conversation still waits for its route.
+      expect(page.shown()).toBe('a');
+      expect(page.changes).toHaveBeenLastCalledWith([
+        expect.objectContaining({ id: 'n', title: 'Renamed' }),
+        expect.objectContaining({ id: 'a', pinned: true }),
+      ]);
+      await act(() => page.release());
+      expect(page.shown()).toBe('na');
+      expect(page.api.conversations).toEqual([
+        expect.objectContaining({ id: 'n', title: 'Renamed' }),
+        expect.objectContaining({ id: 'a', pinned: true }),
+      ]);
+      // What it reported is what it holds.
+      expect(page.api.conversations).toEqual(page.changes.mock.lastCall![0]);
+      expect(page.api.activeId).toBe('n');
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it('closes a conversation made in a transition when it is removed', async () => {
+    const page = transitionPage();
+    await act(async () => {
+      startTransition(() => {
+        page.api.create();
+        page.open(true);
+      });
+    });
+    page.typing(() => {
+      expect(page.api.activeId).toBe('a');
+      page.api.remove('n');
+    });
+    await act(() => page.release());
+    expect(page.api.conversations.map(c => c.id)).toEqual(['a', 'b']);
+    expect(page.api.activeId).toBeNull();
   });
 
   it("builds on the caller's newest list in a child's layout effect", () => {

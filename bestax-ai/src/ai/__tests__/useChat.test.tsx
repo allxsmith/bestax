@@ -1,10 +1,13 @@
 import {
   StrictMode,
+  Suspense,
+  startTransition,
   useEffect,
   useLayoutEffect,
   useState,
   type ReactNode,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { act, render, renderHook, waitFor } from '@testing-library/react';
 import { aiSdkAdapter } from '../chat/aiSdk';
 import { anthropicAdapter } from '../chat/anthropic';
@@ -122,6 +125,80 @@ const callOf = (result: { current: UseChatResult }) => {
     part => part.type === 'tool-call'
   ) as ChatToolCallPart;
 };
+
+/** A message with a text part, for a history given up front. */
+const said = (
+  id: string,
+  role: ChatMessage['role'],
+  extra: Partial<ChatMessage> = {}
+): ChatMessage => ({
+  id,
+  role,
+  status: 'done',
+  parts: [{ id: `${id}-text`, type: 'text', text: id, state: 'done' }],
+  ...extra,
+});
+
+/**
+ * A page whose chat holds its own history, with a search box and a view
+ * that suspends while a route loads, so a change made in a transition
+ * waits while the search box renders first. `typing` renders a keystroke,
+ * then runs `then` before React tries the transition again.
+ */
+function transitionChat(defaultMessages: ChatMessage[]) {
+  let release = () => {};
+  const loading = new Promise<void>(resolve => {
+    release = resolve;
+  });
+  let loaded = false;
+  void loading.then(() => {
+    loaded = true;
+  });
+  function Route() {
+    if (!loaded) throw loading;
+    return null;
+  }
+  const page = {
+    chat: undefined as unknown as UseChatResult,
+    search: (_query: string) => {},
+    open: (_open: boolean) => {},
+    /** The visible messages' ids, as the last commit left them. */
+    shown: () => view.getByRole('list').textContent,
+    typing: (then: () => void) =>
+      act(() => {
+        // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- the keystroke must commit before React tries the transition again
+        flushSync(() => page.search('pl'));
+        then();
+      }),
+    release: async () => {
+      release();
+      await loading;
+    },
+  };
+  function Page() {
+    const [query, setQuery] = useState('');
+    const [open, setOpen] = useState(false);
+    page.search = setQuery;
+    page.open = setOpen;
+    page.chat = useChat({
+      adapter: textAdapter({ fetch: answering('Hello') }),
+      defaultMessages,
+    });
+    return (
+      <>
+        <p>{query}</p>
+        <ul>
+          {page.chat.messages.map(message => (
+            <li key={message.id}>{message.id}</li>
+          ))}
+        </ul>
+        <Suspense fallback={null}>{open && <Route />}</Suspense>
+      </>
+    );
+  }
+  const view = render(<Page />);
+  return page;
+}
 
 describe('useChat', () => {
   it('sends a message and streams the reply into the visible messages', async () => {
@@ -1011,6 +1088,25 @@ describe('useChat', () => {
       });
       await waitFor(() => expect(server.fetch).toHaveBeenCalled());
       // No byte has arrived, and no idle timeout would end the wait.
+      rerender({ messages: latest().slice(0, 1) });
+      expect(server.requests[0].signal.aborted).toBe(true);
+      await act(() => sent);
+      expect(result.current.status).toBe('idle');
+    });
+
+    it('stops a reply dropped after the caller takes over the history as it was', async () => {
+      const server = route();
+      const { result, rerender, latest } = renderChat({
+        adapter: textAdapter({ fetch: server.fetch }),
+      });
+      let sent!: Promise<void>;
+      act(() => {
+        sent = result.current.send('Hi');
+      });
+      await waitFor(() => expect(server.fetch).toHaveBeenCalled());
+      // The very list the hook held, then the same without the reply.
+      rerender({ messages: latest() });
+      expect(server.requests[0].signal.aborted).toBe(false);
       rerender({ messages: latest().slice(0, 1) });
       expect(server.requests[0].signal.aborted).toBe(true);
       await act(() => sent);
@@ -2990,6 +3086,44 @@ describe('useChat', () => {
       expect(fetch).not.toHaveBeenCalled();
       expect(result.current.messages[1].status).toBe('aborted');
       expect(result.current.status).toBe('idle');
+    });
+
+    it('keeps a branch picked in a transition when an urgent render comes first', async () => {
+      const page = transitionChat([
+        said('x', 'user', { parentId: null }),
+        said('xa', 'assistant', { parentId: 'x' }),
+        said('xb', 'assistant', { parentId: 'x' }),
+        said('y', 'user', { parentId: null }),
+      ]);
+      expect(page.shown()).toBe('y');
+      // Picked as the route for it starts loading, which suspends.
+      await act(async () => {
+        startTransition(() => {
+          page.chat.switchBranch('xb', 0);
+          page.open(true);
+        });
+      });
+      // Typing renders first, without the pick, and a second pick follows.
+      page.typing(() => page.chat.switchBranch('y', 0));
+      await act(() => page.release());
+      expect(page.shown()).toBe('xxa');
+    });
+
+    it('keeps a history replaced in a transition when an urgent render comes first', async () => {
+      const page = transitionChat([said('q', 'user'), said('a', 'assistant')]);
+      await act(async () => {
+        startTransition(() => {
+          page.chat.setMessages([said('p', 'user'), said('b', 'assistant')]);
+          page.open(true);
+        });
+      });
+      // Pressing stop while the route loads acts on the replaced history.
+      act(() => page.chat.stop());
+      page.typing(() =>
+        page.chat.setMessages(messages => [...messages, said('n', 'user')])
+      );
+      await act(() => page.release());
+      expect(page.shown()).toBe('pbn');
     });
 
     it("builds on the caller's newest history in a child's layout effect", async () => {

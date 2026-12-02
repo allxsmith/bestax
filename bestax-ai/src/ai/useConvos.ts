@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type Dispatch, type SetStateAction } from 'react';
 import { createId } from './chat/util';
 
 /** One conversation in the list. */
@@ -89,7 +89,10 @@ export interface UseConvosResult<TMetadata = unknown> {
     id: string,
     changes: Partial<Omit<ChatConversation<TMetadata>, 'id'>>
   ) => void;
-  /** Replaces the list. */
+  /**
+   * Replaces the list. A function gets the newest list, and React may run
+   * it again, as it does any state update, so keep it pure.
+   */
   setConversations: (
     next:
       | ChatConversation<TMetadata>[]
@@ -101,48 +104,54 @@ export interface UseConvosResult<TMetadata = unknown> {
 
 /** The state setters the store drives. */
 interface ConvosSetters<TMetadata> {
-  setList: (list: ChatConversation<TMetadata>[]) => void;
-  setActive: (id: string | null) => void;
+  setList: Dispatch<SetStateAction<ChatConversation<TMetadata>[]>>;
+  setActive: Dispatch<SetStateAction<string | null>>;
 }
 
 /**
- * The list, open id and options that calls read. Held by the hook, they're
- * the newest, so a `create` and a `rename` in one handler both see the new
- * conversation. Held by the caller, they're the caller's, so a change the
- * caller didn't take is never built on.
+ * The list, open id and options that calls read. Held by the caller,
+ * they're what the newest render passed, so a change the caller didn't
+ * take is never built on. Held by the hook, they're the store's own, with
+ * every change made so far, so a `create` and a `rename` in one handler
+ * both see the new conversation, and no render takes them back.
  */
 class ConvosStore<TMetadata> {
   options: UseConvosOptions<TMetadata>;
-  conversations: ChatConversation<TMetadata>[];
-  activeId: string | null;
+  /**
+   * The list and the open id the hook holds, once React renders every
+   * change made so far. Only the store's calls change them. A render can
+   * be behind them, such as an urgent one while a change made in a
+   * transition waits, so taking what it had would undo that change.
+   */
+  private ownList: ChatConversation<TMetadata>[];
+  private ownActive: string | null;
   private readonly set: ConvosSetters<TMetadata>;
 
   constructor(
     set: ConvosSetters<TMetadata>,
     options: UseConvosOptions<TMetadata>,
-    conversations: ChatConversation<TMetadata>[],
-    activeId: string | null
+    ownList: ChatConversation<TMetadata>[],
+    ownActive: string | null
   ) {
     this.set = set;
     this.options = options;
-    this.conversations = conversations;
-    this.activeId = activeId;
+    this.ownList = ownList;
+    this.ownActive = ownActive;
   }
 
-  /**
-   * Takes what the render had, after each render. Calls within one handler
-   * see each other's changes before then (a `create` and a `rename`), and a
-   * change a caller holding the list didn't take is gone once it renders,
-   * even when it renders the same list as before.
-   */
-  sync(
-    options: UseConvosOptions<TMetadata>,
-    conversations: ChatConversation<TMetadata>[],
-    activeId: string | null
-  ) {
+  /** Takes the options a render passes, and the list and open id with them. */
+  sync(options: UseConvosOptions<TMetadata>) {
     this.options = options;
-    this.conversations = conversations;
-    this.activeId = activeId;
+  }
+
+  get conversations() {
+    return this.options.conversations ?? this.ownList;
+  }
+
+  get activeId() {
+    return this.options.activeId !== undefined
+      ? this.options.activeId
+      : this.ownActive;
   }
 
   setConversations = (
@@ -153,18 +162,20 @@ class ConvosStore<TMetadata> {
         ) => ChatConversation<TMetadata>[])
   ) => {
     const list = typeof next === 'function' ? next(this.conversations) : next;
-    // Held here, the change is the list now. Held by the caller, it's a
-    // proposal until they pass it back, so the next call builds on theirs.
+    // Held here, the change is the list now, and React applies it to the
+    // list it has, so one it hasn't rendered yet stays under it. Held by
+    // the caller, it's a proposal until they pass it back, so the next
+    // call builds on theirs.
     if (this.options.conversations === undefined) {
-      this.conversations = list;
-      this.set.setList(list);
+      this.ownList = list;
+      this.set.setList(next);
     }
     this.options.onConversationsChange?.(list);
   };
 
   setActiveId = (id: string | null) => {
     if (this.options.activeId === undefined) {
-      this.activeId = id;
+      this.ownActive = id;
       this.set.setActive(id);
     }
     this.options.onActiveIdChange?.(id);
@@ -173,14 +184,17 @@ class ConvosStore<TMetadata> {
   update = (
     id: string,
     changes: Partial<Omit<ChatConversation<TMetadata>, 'id'>>
-  ) =>
+  ) => {
+    // Once, so React applying the change again gives the same list.
+    const updatedAt = Date.now();
     this.setConversations(list =>
       list.map(conversation =>
         conversation.id === id
-          ? { ...conversation, updatedAt: Date.now(), ...changes, id }
+          ? { ...conversation, updatedAt, ...changes, id }
           : conversation
       )
     );
+  };
 
   create = (init: ChatConversationInit<TMetadata> = {}) => {
     const conversation: ChatConversation<TMetadata> = {
@@ -244,14 +258,14 @@ export function useConvos<TMetadata = unknown>(
       new ConvosStore<TMetadata>(
         { setList: setOwnList, setActive: setOwnActive },
         options,
-        conversations,
-        activeId
+        ownList,
+        ownActive
       )
   );
   // During render, not in an effect: a child's layout effect runs before
   // this component's, and a call it makes then must build on what the
   // caller passes now, not on what the last render had.
-  store.sync(options, conversations, activeId);
+  store.sync(options);
 
   return {
     conversations,

@@ -348,7 +348,7 @@ interface Active {
 class ChatEngine {
   options: UseChatOptions;
   list: ChatMessage[];
-  /** The list the last render had, to tell a new one from the caller. */
+  /** The caller's history as the engine last took it, to tell a new one. */
   seen: ChatMessage[];
   selected: Selection = new Map();
   mounted = false;
@@ -381,38 +381,41 @@ class ChatEngine {
     this.seen = list;
   }
 
-  /** What the newest render passed, until the engine next takes it. */
-  latest?: {
-    options: UseChatOptions;
-    list: ChatMessage[];
-    selected: Selection;
-  };
+  /** The options the newest render passed, until the engine next takes them. */
+  latest?: UseChatOptions;
 
   /**
-   * Keeps what a render passes, during the render. A child's layout effect
-   * runs before this component's, so every action takes it first (`sync`),
-   * and builds on what the caller passes now, not on the last render's.
+   * Keeps the options a render passes, during the render. A child's layout
+   * effect runs before this component's, so every action takes them first
+   * (`sync`), and builds on what the caller passes now, not on the last
+   * render's.
    */
-  receive(options: UseChatOptions, list: ChatMessage[], selected: Selection) {
-    this.latest = { options, list, selected };
+  receive(options: UseChatOptions) {
+    this.latest = options;
   }
 
-  /** Takes what the newest render passed, if it hasn't yet. */
+  /**
+   * Takes the options the newest render passed, if it hasn't yet, and the
+   * history with them when the caller holds it. The hook's own history and
+   * branch choices are the engine's, and a render can be behind them, such
+   * as an urgent one while a change made in a transition waits, so taking
+   * what it had would undo that change.
+   */
   sync() {
-    const latest = this.latest;
-    if (!latest) return;
+    const options = this.latest;
+    if (!options) return;
     this.latest = undefined;
-    const { options, list, selected } = latest;
+    // What the caller had: all of the hook's own history, while it held it.
+    const before = this.options.messages ? this.seen : this.list;
     this.options = options;
-    if (list !== this.seen) {
-      const before = this.seen;
-      this.seen = list;
-      // A reply the caller had taken, and now leaves out, is one they
-      // dropped. One they haven't taken yet may still be on its way to them.
-      this.reconcile(list, id => before.some(message => message.id === id));
-      this.list = list;
-    }
-    this.selected = selected;
+    const list = options.messages;
+    if (!list) return;
+    this.seen = list;
+    if (list === before) return;
+    // A reply the caller had taken, and now leaves out, is one they
+    // dropped. One they haven't taken yet may still be on its way to them.
+    this.reconcile(list, id => before.some(message => message.id === id));
+    this.list = list;
   }
 
   /** Whether a step that noted `epoch` still owns the conversation. */
@@ -1394,7 +1397,7 @@ export function useChat<TMetadata = unknown>(
         list
       )
   );
-  engine.receive(options as UseChatOptions, list, selected);
+  engine.receive(options as UseChatOptions);
   useClientLayoutEffect(() => {
     engine.sync();
   });
