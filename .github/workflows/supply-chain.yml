@@ -854,11 +854,16 @@ jobs:
           merge-multiple: true
 
       # cosign-release is pinned rather than left to the action's default so a
-      # future SHA bump cannot change the signing binary as a side effect.
+      # future SHA bump cannot change the signing binary as a side effect. It
+      # matches the installer's built-in version, which the installer checks
+      # against a digest of its own. Any other version makes it fetch cosign's
+      # public key from raw.githubusercontent.com, which the allowlist above
+      # leaves out, so the job fails and the SBOMs attach unsigned. A SHA bump
+      # that moves the built-in version moves this pin with it.
       - name: Install cosign
         uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
         with:
-          cosign-release: 'v3.0.6'
+          cosign-release: 'v3.1.4'
 
       # Keyless: the certificate binds each signature to this workflow's OIDC
       # identity, so there is no long-lived key to store, rotate, or leak.
