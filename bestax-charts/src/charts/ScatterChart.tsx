@@ -30,6 +30,7 @@ import {
 } from '../internal/cartesian';
 import { chartTokens } from '../internal/colors';
 import { useChartFormat } from '../internal/format';
+import { readKey } from '../internal/keys';
 import { ChartTooltip, type ChartTooltipRow } from '../internal/ChartTooltip';
 import type { ChartTableData } from '../internal/ChartTable';
 import type {
@@ -107,13 +108,17 @@ export interface ScatterChartProps extends ChartBaseProps, ChartLegendProps {
   series: ScatterChartSeries[];
   /**
    * The keys of each point that hold its values: `x` and `y` place it, and
-   * `z`, when set, sizes it.
+   * `z`, when set, sizes it. A key with dots or brackets, such as
+   * `measurements.height`, reads a nested value, as Recharts does, unless a
+   * point has that key itself.
    */
   dataKey: ScatterChartDataKey;
   /**
    * A key of each point that names it, such as `country`. The name heads the
    * point's row in the data table and titles its tooltip. Without one, a
    * point is called by its series and its place in it, such as "Group A 3".
+   * A key with dots or brackets, such as `place.country`, reads a nested
+   * value, as the keys of `dataKey` do.
    */
   nameKey?: string | undefined;
   /**
@@ -307,7 +312,7 @@ export const ScatterChart = forwardRef<HTMLElement, ScatterChartProps>(
       }))
     );
     const ownName = (point: ChartRow): string | undefined => {
-      const name = nameKey === undefined ? undefined : point[nameKey];
+      const name = nameKey === undefined ? undefined : readKey(point, nameKey);
       return name == null ? undefined : String(name);
     };
     const pointName = (point: ChartRow) =>
@@ -327,9 +332,9 @@ export const ScatterChart = forwardRef<HTMLElement, ScatterChartProps>(
       rows: points.flat().map(point => ({
         header: pointName(point),
         cells: [
-          formatX(point[dataKey.x]),
-          format(point[dataKey.y]),
-          ...(z ? [formatZ(point[z.key])] : []),
+          formatX(readKey(point, dataKey.x)),
+          format(readKey(point, dataKey.y)),
+          ...(z ? [formatZ(readKey(point, z.key))] : []),
           ...(hasSeriesColumn ? [seriesLabel(series[point[SERIES_KEY]])] : []),
         ],
       })),
@@ -353,10 +358,16 @@ export const ScatterChart = forwardRef<HTMLElement, ScatterChartProps>(
               },
             ]
           : []),
-        { key: 'x', name: xHeader, value: formatX(point[dataKey.x]) },
-        { key: 'y', name: yHeader, value: format(point[dataKey.y]) },
+        { key: 'x', name: xHeader, value: formatX(readKey(point, dataKey.x)) },
+        { key: 'y', name: yHeader, value: format(readKey(point, dataKey.y)) },
         ...(z
-          ? [{ key: 'z', name: z.header, value: formatZ(point[z.key]) }]
+          ? [
+              {
+                key: 'z',
+                name: z.header,
+                value: formatZ(readKey(point, z.key)),
+              },
+            ]
           : []),
       ];
       return <ChartTooltip title={pointName(point)} rows={rows} />;

@@ -58,7 +58,9 @@ export interface RadarChartProps extends ChartBaseProps, ChartLegendProps {
   data: readonly ChartRow[];
   /**
    * The key of `data` that holds each row's category, such as `skill`,
-   * written around the chart.
+   * written around the chart. A key with dots or brackets, such as
+   * `skill.name`, reads a nested value, as Recharts does, unless a row has
+   * that key itself.
    */
   dataKey: string;
   /** The series to draw, in order. */

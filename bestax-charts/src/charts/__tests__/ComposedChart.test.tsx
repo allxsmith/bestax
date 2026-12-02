@@ -583,6 +583,39 @@ describe('ComposedChart', () => {
     });
   });
 
+  describe('keys with dots', () => {
+    it('reads nested values in the table, the tooltip and the labels, as the marks do', async () => {
+      const { container } = renderChart({
+        data: [
+          { period: { month: 'Jan' }, sales: { total: 120, target: 100 } },
+          // A row with the dotted keys itself is read by them.
+          {
+            'period.month': 'Feb',
+            'sales.total': 150,
+            sales: { total: 1, target: 110 },
+          },
+        ],
+        dataKey: 'period.month',
+        series: [
+          { name: 'sales.total', label: 'Sales', type: 'bar' },
+          { name: 'sales.target', label: 'Target', type: 'line' },
+        ],
+        showLabels: true,
+      });
+      expect(labelTexts(container).map(text => text.textContent)).toEqual([
+        '120',
+        '150',
+        '100',
+        '110',
+      ]);
+      const rows = screen.getAllByRole('row');
+      expect(rows[1]).toHaveTextContent('Jan120100');
+      expect(rows[2]).toHaveTextContent('Feb150110');
+      await focusCategory(container, 1);
+      expect(tooltip(container)).toHaveTextContent('FebSales150Target110');
+    });
+  });
+
   describe('sizing and rendering', () => {
     it('follows its container with a percentage width', () => {
       const { container } = render(

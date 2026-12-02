@@ -645,6 +645,77 @@ describe('BarChart', () => {
     });
   });
 
+  describe('keys with dots', () => {
+    const nested = [
+      { period: { month: 'Jan' }, sales: { online: 120, retail: 90 } },
+      { period: { month: 'Feb' }, sales: { online: 150, retail: 60 } },
+    ];
+    const nestedSeries: BarChartProps['series'] = [
+      { name: 'sales.online', label: 'Online' },
+      { name: 'sales.retail', label: 'Retail' },
+    ];
+    const labelTexts = (container: HTMLElement) =>
+      Array.from(container.querySelectorAll('.recharts-label-list text')).map(
+        text => text.textContent
+      );
+
+    it('reads nested values in the table, the tooltip and the labels, as the bars do', async () => {
+      const { container } = renderChart({
+        data: nested,
+        dataKey: 'period.month',
+        series: nestedSeries,
+        showLabels: true,
+      });
+      expect(bars(container)).toHaveLength(4);
+      expect(labelTexts(container)).toEqual(['120', '150', '90', '60']);
+      const rows = screen.getAllByRole('row');
+      expect(rows[0]).toHaveTextContent('period.monthOnlineRetail');
+      expect(rows[1]).toHaveTextContent('Jan12090');
+      expect(rows[2]).toHaveTextContent('Feb15060');
+      await focusCategory(container, 1);
+      expect(tooltip(container)).toHaveTextContent('FebOnline150Retail60');
+    });
+
+    it('reads a row’s own key with dots before the nested value', async () => {
+      const { container } = renderChart({
+        data: [
+          {
+            'period.month': 'Jan',
+            'sales.online': 5,
+            period: { month: 'Feb' },
+            sales: { online: 120, retail: 90 },
+          },
+        ],
+        dataKey: 'period.month',
+        series: nestedSeries,
+        showLabels: true,
+      });
+      expect(labelTexts(container)).toEqual(['5', '90']);
+      expect(screen.getAllByRole('row')[1]).toHaveTextContent('Jan590');
+      await focusCategory(container, 0);
+      expect(tooltip(container)).toHaveTextContent('JanOnline5Retail90');
+    });
+
+    it('draws a waterfall from a step named with dots', async () => {
+      const { container } = renderChart({
+        type: 'waterfall',
+        data: [
+          { item: 'Start', change: { amount: 100 }, standalone: true },
+          { item: 'Costs', change: { amount: -30 } },
+          { item: 'Fees', 'change.amount': -10, change: { amount: -99 } },
+        ],
+        dataKey: 'item',
+        series: [{ name: 'change.amount', label: 'Amount' }],
+      });
+      expect(bars(container)).toHaveLength(3);
+      const rows = screen.getAllByRole('row');
+      expect(rows[2]).toHaveTextContent('Costs-3070');
+      expect(rows[3]).toHaveTextContent('Fees-1060');
+      await focusCategory(container, 1);
+      expect(tooltip(container)).toHaveTextContent('CostsAmount-30Total70');
+    });
+  });
+
   describe('sizing and rendering', () => {
     it('follows its container with a percentage width', () => {
       const { container } = render(

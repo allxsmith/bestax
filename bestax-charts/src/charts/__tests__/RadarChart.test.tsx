@@ -494,6 +494,33 @@ describe('RadarChart', () => {
     });
   });
 
+  describe('keys with dots', () => {
+    it('reads nested values in the table, the tooltip and the labels, as the shapes do', async () => {
+      const { container } = renderChart({
+        data: [
+          { skill: { name: 'Speed' }, scores: { ana: 80 } },
+          { skill: { name: 'Power' }, scores: { ana: 50 } },
+          // A row with the dotted keys itself is read by them.
+          { 'skill.name': 'Range', 'scores.ana': 70, scores: { ana: 1 } },
+        ],
+        dataKey: 'skill.name',
+        series: [{ name: 'scores.ana', label: 'Ana' }],
+        showLabels: true,
+      });
+      expect(
+        Array.from(
+          container.querySelectorAll('.recharts-label-list text'),
+          text => text.textContent
+        )
+      ).toEqual(['80', '50', '70']);
+      const rows = screen.getAllByRole('row');
+      expect(rows[1]).toHaveTextContent('Speed80');
+      expect(rows[3]).toHaveTextContent('Range70');
+      await focusCategory(container, 1);
+      expect(tooltip(container)).toHaveTextContent('PowerAna50');
+    });
+  });
+
   describe('sizing and rendering', () => {
     it('follows its container with a percentage width', () => {
       const { container } = render(
