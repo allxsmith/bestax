@@ -727,6 +727,28 @@ jobs:
                 race) keeps the severity the Infra lens above gives it.
                 Do not post a narrower finding on a hand-off after one
                 has been answered; cite the section and stop.
+            4b. PROVENANCE. For source, tests, CSS or docs prose the diff
+                ADDS, ask whether it was written for bestax or carried
+                over from another library. Judge from the diff, the PR
+                body and what you already know. Do NOT fetch another
+                project's source to compare. Matching another library's
+                behavior or public prop names is allowed and is never a
+                finding. Neither are the ports under `templates/` or the
+                bulma.io docs content that `NOTICE` credits.
+                - 🟠 Major · Provenance when the text itself shows it: a
+                  third-party copyright or license header, a comment
+                  saying the code is ported, copied or adapted from a
+                  named project, or a PR body that says so or names paid,
+                  commercial or unlicensed source as what the code was
+                  built from.
+                - 🔵 Advisory · Provenance when it only looks carried
+                  over: internal structure, private names, comments or
+                  test names that follow an upstream you can name rather
+                  than the bestax code beside them. Name the upstream and
+                  what matches, and ask the author where it came from.
+                One finding per upstream, anchored on the first instance,
+                covers the rest. An author's answer that says where the
+                code came from settles an Advisory one.
             5. Do NOT post nitpicks, style, formatting, or wording
                comments — CodeRabbit and the linters cover the first
                three, and wording is governed by rule 6a.
@@ -741,7 +763,7 @@ jobs:
                that do NOT block merge — do not suppress these, but do not
                inflate them into blockers either. Category is Correctness /
                Accessibility / API / Coverage / SSR / Performance /
-               Security / Robustness.
+               Security / Robustness / Provenance.
             6a. PROSE IS ADVISORY BY DEFAULT. A finding whose subject is a
                 comment, a docs page, a CLAUDE.md, or the PR body is 🔵
                 Advisory UNLESS the text
