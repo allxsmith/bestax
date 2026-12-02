@@ -1,4 +1,10 @@
-import { StrictMode, useEffect, useState, type ReactNode } from 'react';
+import {
+  StrictMode,
+  useEffect,
+  useLayoutEffect,
+  useState,
+  type ReactNode,
+} from 'react';
 import { act, render, renderHook, waitFor } from '@testing-library/react';
 import { aiSdkAdapter } from '../chat/aiSdk';
 import { anthropicAdapter } from '../chat/anthropic';
@@ -2741,6 +2747,343 @@ describe('useChat', () => {
         await new Promise(resolve => setTimeout(resolve, 10));
       });
       expect(server.fetch).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('callbacks that re-enter the hook', () => {
+    const settledWith = (messages: ChatMessage[], toolCallId: string) =>
+      messages
+        .flatMap(message => message.parts)
+        .find(
+          (part): part is ChatToolCallPart =>
+            part.type === 'tool-call' && part.toolCallId === toolCallId
+        );
+
+    it('settles the reply as stopped when needsApproval stops the chat', async () => {
+      const execute = vi.fn(async () => 'x');
+      let stop = () => {};
+      const { result } = renderChat({
+        adapter: anthropicAdapter({ fetch: answering(anthropicTool) }),
+        tools: {
+          get_weather: {
+            needsApproval: () => {
+              stop();
+              return false;
+            },
+            execute,
+          },
+        },
+      });
+      stop = () => result.current.stop();
+      await act(() => result.current.send('Weather?'));
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(execute).not.toHaveBeenCalled();
+      expect(result.current.messages[1].status).toBe('aborted');
+      expect(callOf(result).state).toBe('output-error');
+      expect(result.current.status).toBe('idle');
+    });
+
+    it('reports nothing for a finished reply onMessagesChange clears away', async () => {
+      const onFinish = vi.fn();
+      let clear = () => {};
+      let cleared = false;
+      const { result } = renderChat({
+        adapter: textAdapter({ fetch: answering('Done') }),
+        onFinish,
+        onMessagesChange: (messages: ChatMessage[]) => {
+          if (
+            !cleared &&
+            messages.some(m => m.status === 'done' && m.role === 'assistant')
+          ) {
+            cleared = true;
+            clear();
+          }
+        },
+      });
+      clear = () => result.current.setMessages([]);
+      await act(() => result.current.send('Hi'));
+      expect(onFinish).not.toHaveBeenCalled();
+      expect(result.current.messages).toEqual([]);
+      expect(result.current.status).toBe('idle');
+    });
+
+    it("sends an approved tool's result with maxSteps at 0", async () => {
+      const fetch = answering(anthropicTool, anthropicText);
+      const { result } = renderChat({
+        adapter: anthropicAdapter({ fetch }),
+        tools: { get_weather: { execute: async () => 'sunny' } },
+        maxSteps: 0,
+      });
+      await act(() => result.current.send('Weather?'));
+      await act(async () =>
+        result.current.respond('toolu_01', { approved: true })
+      );
+      await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(result.current.status).toBe('idle'));
+      expect(result.current.messages[1].status).toBe('done');
+    });
+
+    it("doesn't let answering settled calls defeat maxSteps", async () => {
+      let n = 0;
+      const reply = vi.fn((_request: ChatRequestContext) =>
+        // A model that would call the tool five times, then answer.
+        ++n <= 5
+          ? [
+              {
+                type: 'tool-input-available',
+                toolCallId: `c${n}`,
+                toolName: 'lookup',
+                input: {},
+              },
+              { type: 'finish' },
+            ]
+          : 'Found it.'
+      );
+      let answer = (_id: string) => {};
+      const { result } = renderChat({
+        adapter: scriptedAdapter({ reply, delay: 0 }),
+        tools: {
+          lookup: { needsApproval: false, execute: async () => 'found' },
+        },
+        maxSteps: 1,
+        onMessagesChange: (messages: ChatMessage[]) => {
+          // An app that answers every call it sees, settled ones included.
+          for (const part of messages.flatMap(message => message.parts)) {
+            if (
+              part.type === 'tool-call' &&
+              part.state === 'output-available'
+            ) {
+              answer(part.toolCallId);
+            }
+          }
+        },
+      });
+      answer = id => result.current.addToolOutput(id, { output: 'again' });
+      await act(() => result.current.send('Find'));
+      await waitFor(() => expect(result.current.status).toBe('idle'));
+      await act(async () => {
+        await new Promise(resolve => setTimeout(resolve, 20));
+      });
+      expect(reply).toHaveBeenCalledTimes(2);
+    });
+
+    it("lands a tool's result in its own reply when another reuses its call id", async () => {
+      let finish!: (value: unknown) => void;
+      const execute = vi.fn(() => new Promise(resolve => (finish = resolve)));
+      const { result, latest } = renderChat({
+        adapter: anthropicAdapter({ fetch: answering(anthropicTool) }),
+        tools: { get_weather: { needsApproval: false, execute } },
+      });
+      await act(() => result.current.send('Weather?'));
+      await waitFor(() => expect(execute).toHaveBeenCalled());
+      // The app loads another conversation whose reply has a call with the
+      // same id, waiting for its output.
+      act(() =>
+        result.current.setMessages(previous => [
+          ...previous,
+          {
+            id: 'other',
+            role: 'assistant',
+            status: 'awaiting-action',
+            parentId: null,
+            parts: [
+              {
+                id: 'p',
+                type: 'tool-call',
+                toolCallId: 'toolu_01',
+                toolName: 'get_weather',
+                state: 'running',
+                inputText: '{}',
+                input: {},
+                approval: { id: 'a', decision: 'approved' },
+              },
+            ],
+          },
+        ])
+      );
+      await act(async () => {
+        finish('sunny');
+        await new Promise(resolve => setTimeout(resolve, 0));
+      });
+      const list = latest();
+      expect(settledWith([list[1]], 'toolu_01')).toMatchObject({
+        state: 'output-available',
+        output: 'sunny',
+      });
+      expect(
+        settledWith([list.find(m => m.id === 'other')!], 'toolu_01')
+      ).toMatchObject({
+        state: 'running',
+      });
+    });
+
+    it('goes on with nothing when stopping the other reply removes this one', async () => {
+      const server = route();
+      let removeWaiting = () => {};
+      let fired = false;
+      const { result } = renderChat({
+        adapter: anthropicAdapter({ fetch: server.fetch }),
+        onMessagesChange: (messages: ChatMessage[]) => {
+          if (
+            !fired &&
+            messages.some(m => m.id === 'm3' && m.status === 'aborted')
+          ) {
+            fired = true;
+            removeWaiting();
+          }
+        },
+      });
+      removeWaiting = () =>
+        result.current.setMessages(previous =>
+          previous.filter(m => m.id !== 'waiting')
+        );
+      act(() => {
+        void result.current.send('First');
+      });
+      await waitFor(() => expect(server.fetch).toHaveBeenCalledTimes(1));
+      act(() =>
+        result.current.setMessages(previous => [
+          ...previous,
+          {
+            id: 'waiting',
+            role: 'assistant',
+            status: 'awaiting-action',
+            parentId: null,
+            parts: [
+              {
+                id: 'c',
+                type: 'tool-call',
+                toolCallId: 'w-call',
+                toolName: 'f',
+                state: 'awaiting-approval',
+                inputText: '{}',
+                input: {},
+                approval: { id: 'ap' },
+              },
+            ],
+          },
+        ])
+      );
+      act(() => result.current.respond('w-call', { approved: false }));
+      await act(async () => {
+        await new Promise(resolve => setTimeout(resolve, 10));
+      });
+      expect(server.requests[0].signal.aborted).toBe(true);
+      expect(server.fetch).toHaveBeenCalledTimes(1);
+      expect(result.current.messages.some(m => m.id === 'waiting')).toBe(false);
+    });
+
+    it('sends nothing when the body option stops the chat', async () => {
+      const fetch = vi.fn(answering('x'));
+      let stop = () => {};
+      const { result } = renderChat({
+        adapter: textAdapter({ fetch }),
+        body: () => {
+          stop();
+          return {};
+        },
+      });
+      stop = () => result.current.stop();
+      await act(() => result.current.send('Hi'));
+      expect(fetch).not.toHaveBeenCalled();
+      expect(result.current.messages[1].status).toBe('aborted');
+      expect(result.current.status).toBe('idle');
+    });
+
+    it("builds on the caller's newest history in a child's layout effect", async () => {
+      const thread: ChatMessage[] = [
+        {
+          id: 'q',
+          role: 'user',
+          status: 'done',
+          parts: [
+            { id: 'p', type: 'text', text: 'Old question', state: 'done' },
+          ],
+        },
+        {
+          id: 'a',
+          role: 'assistant',
+          status: 'done',
+          parts: [{ id: 'r', type: 'text', text: 'Old answer', state: 'done' }],
+        },
+      ];
+      const fetch = vi.fn(answering('New answer'));
+      let load = () => {};
+      function Follow({
+        send,
+        loaded,
+      }: {
+        send: UseChatResult['send'];
+        loaded: boolean;
+      }) {
+        // Sends once the caller has loaded the thread: its layout effect
+        // runs before the caller's. `send` keeps its identity.
+        useLayoutEffect(() => {
+          if (loaded) void send('Follow-up');
+        }, [send, loaded]);
+        return null;
+      }
+      function Page() {
+        const [messages, setMessages] = useState<ChatMessage[]>([]);
+        const [generateId] = useState(ids);
+        load = () => setMessages(thread);
+        const chat = useChat({
+          adapter: textAdapter({ fetch }),
+          messages,
+          onMessagesChange: setMessages,
+          generateId,
+        });
+        return <Follow send={chat.send} loaded={messages.length > 0} />;
+      }
+      render(<Page />);
+      await act(async () => load());
+      await waitFor(() => expect(fetch).toHaveBeenCalled());
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(String(fetch.mock.calls[0][1].body)).messages).toEqual([
+        { role: 'user', content: 'Old question' },
+        { role: 'assistant', content: 'Old answer' },
+        { role: 'user', content: 'Follow-up' },
+      ]);
+    });
+
+    it('waits on nothing when the approval callback clears the history', async () => {
+      let signal: AbortSignal | undefined;
+      const execute = vi.fn(
+        (_input: unknown, options: { signal: AbortSignal }) =>
+          new Promise(() => {
+            signal = options.signal;
+          })
+      );
+      let clear = () => {};
+      let fired = false;
+      // A caller holding the history that never takes the changes, so no
+      // later render puts the status right.
+      const { result } = renderChat({
+        adapter: anthropicAdapter({ fetch: answering(anthropicTool) }),
+        tools: { get_weather: { execute } },
+        messages: [],
+        onMessagesChange: (messages: ChatMessage[]) => {
+          if (
+            !fired &&
+            settledWith(messages, 'toolu_01')?.state === 'running'
+          ) {
+            fired = true;
+            clear();
+          }
+        },
+      });
+      clear = () => result.current.setMessages([]);
+      await act(() => result.current.send('Weather?'));
+      expect(result.current.status).toBe('awaiting-action');
+      await act(async () => {
+        result.current.respond('toolu_01', { approved: true });
+        await Promise.resolve();
+      });
+      expect(execute).not.toHaveBeenCalled();
+      expect(signal).toBeUndefined();
+      expect(result.current.status).toBe('idle');
     });
   });
 });

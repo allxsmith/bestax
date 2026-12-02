@@ -20,6 +20,18 @@ the plan, the decisions and the order. Rollup builds ESM (one file per module) +
   `scripted.ts` streams a script with no server. Their tests' wire fixtures
   (`chat/__tests__/fixtures.ts`) are written by hand from each provider's documented format.
 - `src/index.ts`: the public API.
+
+## The chat engine's one rule
+
+`useChat`'s engine (`ChatEngine` in `src/ai/useChat.ts`) runs app code at many points: every
+commit runs `onMessagesChange`, and `onFinish`, `onError`, `needsApproval`, `body`, `upload` and a
+tool's `execute` are the app's too. Any of them can stop the chat, start a turn or replace the
+history. So a step that runs one notes the epoch first, and once it returns checks `holds(epoch,
+id, status)` (or `owns` where no reply is involved) before it publishes a status, calls another
+callback, starts a tool or goes on. A stop, a new turn, and a history change that drops or
+settles a reply something works on each take a new epoch. A new step that runs app code follows
+the same rule, with a test where the callback stops the chat and one where it sends.
+
 - `src/__tests__/manifest.test.ts`: holds `package.json` to the no-dependencies rule below.
 
 A component is the same artifacts as a bulma-ui component: the component, its tests, its story, its

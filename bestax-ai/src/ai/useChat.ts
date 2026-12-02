@@ -312,6 +312,22 @@ interface Setters {
   setError: (error: ChatError | undefined) => void;
 }
 
+/**
+ * A tool running in the browser: its controller, the reply and call it
+ * runs for, and whether it ran with no decision, so its result goes on by
+ * itself and counts toward `maxSteps`.
+ */
+interface Running {
+  controller: AbortController;
+  replyId: string;
+  toolCallId: string;
+  automatic: boolean;
+}
+
+/** The key a running tool is held under: two replies can reuse a call id. */
+const callKey = (replyId: string, toolCallId: string) =>
+  `${replyId}\u0000${toolCallId}`;
+
 /** The request in flight: its controller, and the reply it writes. */
 interface Active {
   controller: AbortController;
@@ -339,8 +355,8 @@ class ChatEngine {
   active: Active | null = null;
   cancelFrame: (() => void) | null = null;
   uploads: AbortController | null = null;
-  /** The tools running in the browser, by tool call id. */
-  running = new Map<string, AbortController>();
+  /** The tools running in the browser, by reply and call (`callKey`). */
+  running = new Map<string, Running>();
   /** The status last set, which `clearError` reads. */
   current: ChatStatus = 'idle';
   /** Replies sent back by themselves since the user last acted. */
@@ -349,9 +365,10 @@ class ChatEngine {
    * Who owns the conversation: every stop, and every new turn, which stops
    * what came before, takes the next number. A step that awaits something,
    * an upload or a callback, notes the number first, and leaves the
-   * conversation alone if it's changed when it resumes. A commit is such a
-   * step: `onMessagesChange` can stop the chat or start another turn, so
-   * whatever a commit is followed by checks first.
+   * conversation alone if it's changed when it resumes. A history change
+   * that drops or settles a reply something works on takes the next number
+   * too. Every callback is such a step, `onMessagesChange` on each commit
+   * included: whatever follows one checks `holds` first.
    */
   epoch = 0;
 
@@ -364,15 +381,36 @@ class ChatEngine {
     this.seen = list;
   }
 
-  sync(options: UseChatOptions, list: ChatMessage[], selected: Selection) {
+  /** What the newest render passed, until the engine next takes it. */
+  latest?: {
+    options: UseChatOptions;
+    list: ChatMessage[];
+    selected: Selection;
+  };
+
+  /**
+   * Keeps what a render passes, during the render. A child's layout effect
+   * runs before this component's, so every action takes it first (`sync`),
+   * and builds on what the caller passes now, not on the last render's.
+   */
+  receive(options: UseChatOptions, list: ChatMessage[], selected: Selection) {
+    this.latest = { options, list, selected };
+  }
+
+  /** Takes what the newest render passed, if it hasn't yet. */
+  sync() {
+    const latest = this.latest;
+    if (!latest) return;
+    this.latest = undefined;
+    const { options, list, selected } = latest;
     this.options = options;
     if (list !== this.seen) {
       const before = this.seen;
       this.seen = list;
-      this.list = list;
       // A reply the caller had taken, and now leaves out, is one they
       // dropped. One they haven't taken yet may still be on its way to them.
       this.reconcile(list, id => before.some(message => message.id === id));
+      this.list = list;
     }
     this.selected = selected;
   }
@@ -383,12 +421,44 @@ class ChatEngine {
   }
 
   /**
+   * The reply with `id` as the list now holds it, if the step that noted
+   * `epoch` still owns the conversation and the reply is still `status`:
+   * what a step checks after any callback it ran, before it publishes a
+   * status, calls another callback, starts a tool or goes on.
+   */
+  holds(
+    epoch: number,
+    id: string,
+    status: ChatMessage['status']
+  ): ChatMessage | undefined {
+    if (!this.owns(epoch)) return undefined;
+    const message = this.list.find(entry => entry.id === id);
+    return message?.status === status ? message : undefined;
+  }
+
+  /**
    * Lets go of what a replaced history no longer holds: the request writing
    * a reply it dropped (when `dropped` says the reply's gone, not just not
    * taken yet), each tool running for a call that's gone or settled, and a
    * status that waits on nothing.
    */
   reconcile(list: ChatMessage[], dropped: (id: string) => boolean) {
+    // A reply something works on, the one in flight or one waiting on the
+    // browser, that the new list drops or settles: whatever works on it
+    // stops owning the conversation.
+    const working = this.list.filter(
+      message =>
+        message.id === this.active?.run.message.id ||
+        message.status === 'awaiting-action'
+    );
+    if (
+      working.some(message => {
+        const now = list.find(entry => entry.id === message.id);
+        return dropped(message.id) && now?.status !== message.status;
+      })
+    ) {
+      this.epoch++;
+    }
     const active = this.active;
     if (active) {
       const { id } = active.run.message;
@@ -399,20 +469,21 @@ class ChatEngine {
         this.cancelFrame = null;
       }
     }
-    for (const [toolCallId, controller] of this.running) {
+    for (const [key, entry] of this.running) {
       const holds = list.some(
         message =>
+          message.id === entry.replyId &&
           message.status === 'awaiting-action' &&
           message.parts.some(
             part =>
               part.type === 'tool-call' &&
-              part.toolCallId === toolCallId &&
+              part.toolCallId === entry.toolCallId &&
               part.state === 'running'
           )
       );
       if (!holds) {
-        controller.abort();
-        this.running.delete(toolCallId);
+        entry.controller.abort();
+        this.running.delete(key);
       }
     }
     if (
@@ -435,7 +506,7 @@ class ChatEngine {
       this.active?.controller.abort();
       this.active = null;
       this.uploads?.abort();
-      for (const controller of this.running.values()) controller.abort();
+      for (const entry of this.running.values()) entry.controller.abort();
       this.running.clear();
     };
   }
@@ -627,9 +698,13 @@ class ChatEngine {
     let failure: ChatError | undefined;
     let outcome: ReplyOutcome = 'complete';
     try {
+      // `body` is the app's callback too: send only if it left this
+      // request registered.
+      const body = this.body();
+      if (this.active !== active) return;
       await runRequest({
         adapter,
-        context: { ...context, body: this.body() },
+        context: { ...context, body },
         signal: controller.signal,
         maxRetries: Math.max(this.options.maxRetries ?? 2, 0),
         idleTimeout: Math.max(this.options.idleTimeout ?? 0, 0),
@@ -686,10 +761,14 @@ class ChatEngine {
     const { run } = active;
     this.cancelFrame?.();
     this.cancelFrame = null;
-    this.active = null;
     let message: ChatMessage =
       outcome === 'error' ? { ...run.message, error: run.error } : run.message;
+    // `settle` calls `needsApproval`, which may stop the chat or replace the
+    // history. The request stays registered until it returns, so a stop
+    // finds it and settles it as stopped, and this step leaves it at that.
     message = settle(message, outcome, this.route, this.id, now);
+    if (this.active !== active) return;
+    this.active = null;
     if (outcome === 'complete') {
       // An approved call the request handed the server, still with no
       // result once its response is over, has nothing left to wait for.
@@ -717,9 +796,10 @@ class ChatEngine {
     }
     const epoch = this.epoch;
     this.commit(next);
-    // A callback the commit ran that stopped the chat or started another
-    // turn has taken over: nothing of this reply's reports or runs.
-    if (!this.owns(epoch)) return;
+    // A callback the commit ran that stopped the chat, started another turn
+    // or dropped the reply has taken over: nothing of this reply's reports
+    // or runs.
+    if (!this.holds(epoch, message.id, message.status)) return;
     this.status(
       outcome === 'error'
         ? 'error'
@@ -735,60 +815,70 @@ class ChatEngine {
     this.options.onFinish?.(message);
     // `onFinish` may have stopped the chat or replaced the history: only a
     // call still running in the reply as it now stands starts its tool.
-    const current = this.owns(epoch)
-      ? this.list.find(entry => entry.id === message.id)
-      : undefined;
+    const current = this.holds(epoch, message.id, message.status);
     for (const part of current?.parts ?? []) {
       if (part.type !== 'tool-call') continue;
       const tool =
         part.state === 'running' && !part.approval
           ? this.options.tools?.[part.toolName]?.execute
           : undefined;
-      if (tool) this.execute(part, part.input, tool);
+      if (tool) this.execute(message.id, part, part.input, tool, true);
     }
   }
 
-  /** Runs a tool in the browser, and records what it returns. */
+  /**
+   * Runs a tool in the browser for a call in reply `replyId`, and records
+   * what it returns there. `automatic` is a call that needed no decision.
+   */
   execute(
+    replyId: string,
     part: ChatToolCallPart,
     input: unknown,
-    run: NonNullable<ChatToolConfig['execute']>
+    run: NonNullable<ChatToolConfig['execute']>,
+    automatic: boolean
   ) {
+    const key = callKey(replyId, part.toolCallId);
     const controller = new AbortController();
-    this.running.set(part.toolCallId, controller);
+    this.running.set(key, {
+      controller,
+      replyId,
+      toolCallId: part.toolCallId,
+      automatic,
+    });
     Promise.resolve()
       .then(() =>
         // Stopped, or its call replaced, before its turn came: it never runs.
-        this.running.get(part.toolCallId) === controller &&
+        this.running.get(key)?.controller === controller &&
         !controller.signal.aborted
           ? run(input, { signal: controller.signal })
           : undefined
       )
       .then(
-        output => this.resolve(part.toolCallId, controller, { output }),
+        output => this.resolve(key, controller, { output }),
         error =>
-          this.resolve(part.toolCallId, controller, {
-            errorText: asError(error).message,
-          })
+          this.resolve(key, controller, { errorText: asError(error).message })
       );
   }
 
   resolve(
-    toolCallId: string,
+    key: string,
     controller: AbortController,
     result: { output: unknown } | { errorText: string }
   ) {
     // A tool that was stopped, or whose output the app gave first, is no
     // longer in the map, and what it returns is dropped.
-    if (this.running.get(toolCallId) !== controller) return;
-    this.running.delete(toolCallId);
-    this.record(toolCallId, ['running'], result, true);
+    const entry = this.running.get(key);
+    if (entry?.controller !== controller) return;
+    this.running.delete(key);
+    const found = this.waiting(entry.toolCallId, ['running'], entry.replyId);
+    if (found) this.record(found, result, entry.automatic);
   }
 
   /** The message holding a tool call, and the call, newest first. */
-  findCall(toolCallId: string) {
+  findCall(toolCallId: string, replyId?: string) {
     for (let i = this.list.length - 1; i >= 0; i--) {
       const message = this.list[i];
+      if (replyId !== undefined && message.id !== replyId) continue;
       const index = message.parts.findIndex(
         part => part.type === 'tool-call' && part.toolCallId === toolCallId
       );
@@ -803,16 +893,29 @@ class ChatEngine {
     return undefined;
   }
 
-  /** Writes a call's result, when its state is one of `states`. */
-  record(
+  /**
+   * A call in one of `states`, in a reply waiting on the browser: the
+   * newest with that id, or the one in reply `replyId`.
+   */
+  waiting(
     toolCallId: string,
     states: ChatToolCallPart['state'][],
-    result: { output: unknown } | { errorText: string },
-    automatic = false
+    replyId?: string
   ) {
-    const found = this.findCall(toolCallId);
-    if (!found || found.message.status !== 'awaiting-action') return;
-    if (!states.includes(found.part.state)) return;
+    const found = this.findCall(toolCallId, replyId);
+    return found &&
+      found.message.status === 'awaiting-action' &&
+      states.includes(found.part.state)
+      ? found
+      : undefined;
+  }
+
+  /** Writes a waiting call's result. */
+  record(
+    found: NonNullable<ReturnType<ChatEngine['findCall']>>,
+    result: { output: unknown } | { errorText: string },
+    automatic: boolean
+  ) {
     const part: ChatToolCallPart =
       'errorText' in result
         ? {
@@ -832,8 +935,9 @@ class ChatEngine {
 
   /**
    * Puts a changed call in its message, and goes on once nothing waits. A
-   * tool finishing in the browser goes on by itself, up to `maxSteps` times
-   * in a row; past that, the reply ends with the results recorded.
+   * result from a tool that needed no decision goes on by itself, up to
+   * `maxSteps` times in a row; past that, the reply ends with the results
+   * recorded.
    */
   update(
     message: ChatMessage,
@@ -846,20 +950,17 @@ class ChatEngine {
     const changed: ChatMessage = { ...message, parts };
     const epoch = this.epoch;
     this.commit(this.replaced(changed)!);
-    // The commit's callback may have stopped the chat or started another
-    // turn, either of which marks the reply stopped, or changed or dropped
-    // it: only the reply as it now stands goes on, if it still can.
-    const current = this.list.find(entry => entry.id === changed.id);
-    if (
-      current?.status !== 'awaiting-action' ||
-      current.parts.some(entry => this.waitsHere(entry))
-    ) {
+    // The commit's callback may have stopped the chat, started another
+    // turn, or changed or dropped the reply: only the reply as it now
+    // stands, still waiting on this step, goes on.
+    const current = this.holds(epoch, changed.id, 'awaiting-action');
+    if (!current || current.parts.some(entry => this.waitsHere(entry))) {
       return;
     }
     if (automatic) {
       if (this.autoSteps >= Math.max(this.options.maxSteps ?? 5, 0)) {
         this.commit(this.replaced({ ...current, status: 'done' })!);
-        if (this.owns(epoch)) this.status('idle');
+        if (this.holds(epoch, current.id, 'done')) this.status('idle');
         return;
       }
       this.autoSteps++;
@@ -868,10 +969,19 @@ class ChatEngine {
   }
 
   /** Sends the reply back with its tool results, and streams the rest. */
-  async goOn(message: ChatMessage) {
-    // A reply streaming elsewhere stops first, unless stopping it handed
-    // the conversation to a callback.
-    if (this.active && !this.owns(this.release())) return;
+  async goOn(waiting: ChatMessage) {
+    let message = waiting;
+    if (this.active) {
+      // A reply streaming elsewhere stops first. Stopping it commits, so
+      // this reply goes on only as the list then holds it, still waiting
+      // and with nothing left to wait for.
+      const epoch = this.release();
+      const current = this.holds(epoch, message.id, 'awaiting-action');
+      if (!current || current.parts.some(part => this.waitsHere(part))) {
+        return;
+      }
+      message = current;
+    }
     const reply: ChatMessage = {
       ...message,
       parts: [...message.parts, { id: this.id(), type: 'step' }],
@@ -898,7 +1008,7 @@ class ChatEngine {
     this.uploads?.abort();
     this.uploads = null;
     const epoch = this.release();
-    for (const controller of this.running.values()) controller.abort();
+    for (const entry of this.running.values()) entry.controller.abort();
     this.running.clear();
     let next = this.list;
     for (const message of this.list) {
@@ -990,6 +1100,7 @@ class ChatEngine {
   }
 
   send = async (input: string | ChatInput) => {
+    this.sync();
     const { text, files, metadata } =
       typeof input === 'string' ? { text: input } : (input as ChatInput);
     if (!this.mounted || (!text.trim() && !files?.length)) return;
@@ -1042,11 +1153,13 @@ class ChatEngine {
   };
 
   stop = () => {
+    this.sync();
     const epoch = this.halt();
     if (this.owns(epoch)) this.status('idle');
   };
 
   regenerate = async (messageId?: string) => {
+    this.sync();
     if (!this.mounted) return;
     const target = messageId
       ? this.list.find(message => message.id === messageId)
@@ -1079,6 +1192,7 @@ class ChatEngine {
     userMessageId: string,
     input: string | Omit<ChatInput, 'metadata'>
   ) => {
+    this.sync();
     const target = this.list.find(
       message => message.id === userMessageId && message.role === 'user'
     );
@@ -1143,6 +1257,7 @@ class ChatEngine {
   };
 
   switchBranch = (messageId: string, index: number) => {
+    this.sync();
     const parent = parentsOf(this.list).get(messageId);
     if (parent === undefined || !Number.isFinite(index)) return;
     const siblings = childrenOf(this.list).get(parent)!;
@@ -1152,10 +1267,12 @@ class ChatEngine {
   };
 
   respond = (toolCallId: string, decision: ChatToolDecision) => {
+    this.sync();
     const found = this.findCall(toolCallId);
     if (!found || found.message.status !== 'awaiting-action') return;
     const { part } = found;
     if (part.state !== 'awaiting-approval' || part.approval?.decision) return;
+    // A decision is the user acting, so the step count starts again.
     this.autoSteps = 0;
     const approval = {
       ...part.approval!,
@@ -1182,15 +1299,23 @@ class ChatEngine {
       // once the call is `running` in the list. An edit runs even when it's
       // `null`: what was given is what runs.
       this.execute(
+        found.message.id,
         approved,
         'input' in approval ? approval.input : part.input,
-        tool.execute
+        tool.execute,
+        false
       );
       const parts = found.message.parts.slice();
       parts[found.index] = approved;
       const epoch = this.epoch;
       this.commit(this.replaced({ ...found.message, parts })!);
-      if (this.owns(epoch)) this.status('awaiting-action');
+      // Only while the reply still waits, and on this call's tool.
+      if (
+        this.holds(epoch, found.message.id, 'awaiting-action') &&
+        this.running.has(callKey(found.message.id, toolCallId))
+      ) {
+        this.status('awaiting-action');
+      }
       return;
     }
     this.update(found.message, found.index, approved);
@@ -1200,24 +1325,29 @@ class ChatEngine {
     toolCallId: string,
     result: { output: unknown } | { errorText: string }
   ) => {
-    const running = this.running.get(toolCallId);
-    if (running) {
-      running.abort();
-      this.running.delete(toolCallId);
-    }
+    this.sync();
+    const found = this.waiting(toolCallId, ['input-available', 'running']);
+    if (!found) return;
+    const key = callKey(found.message.id, toolCallId);
+    this.running.get(key)?.controller.abort();
+    this.running.delete(key);
+    // A valid result the app gives is the user acting: the count starts
+    // again only now, so answering a call that's settled counts for nothing.
     this.autoSteps = 0;
-    this.record(toolCallId, ['input-available', 'running'], result);
+    this.record(found, result, false);
   };
 
   setMessages = (
     next: ChatMessage[] | ((previous: ChatMessage[]) => ChatMessage[])
   ) => {
+    this.sync();
     const list = typeof next === 'function' ? next(this.list) : next;
     this.reconcile(list, () => true);
     this.commit(list);
   };
 
   clearError = () => {
+    this.sync();
     this.set.setError(undefined);
     if (this.current === 'error') this.status('idle');
   };
@@ -1264,8 +1394,9 @@ export function useChat<TMetadata = unknown>(
         list
       )
   );
+  engine.receive(options as UseChatOptions, list, selected);
   useClientLayoutEffect(() => {
-    engine.sync(options as UseChatOptions, list, selected);
+    engine.sync();
   });
   // A layout effect, so a child's effect that sends on mount, such as a
   // first prompt, finds the hook ready: React runs every layout effect of a
