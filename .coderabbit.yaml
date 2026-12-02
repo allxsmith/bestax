@@ -61,6 +61,16 @@ reviews:
         The workflow security contract. Flag a claim that is false about
         triggers, actors, or credentials; do not request added qualifiers,
         counts, run ids, or dates.
+    - path: '**/*.{ts,tsx,js,mjs,scss,css,md,mdx}'
+      instructions: >
+        Provenance ("Other libraries: references, never sources" in the root
+        CLAUDE.md). Flag code, tests, CSS or docs prose that looks copied or
+        ported from another library: structure, private names, comments or
+        test names that follow an upstream rather than the bestax code beside
+        them. Ask the author where it came from. Matching another library's
+        behavior or public prop names is allowed and is not a finding. The
+        ports under templates/ and the bulma.io docs content credited in
+        NOTICE are exempt.
     - path: '**/*.{ts,tsx}'
       instructions: >
         Follow the repo ESLint + Prettier config (Prettier 3.9.4). Prefer
