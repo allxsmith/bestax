@@ -59,9 +59,10 @@ export interface ScatterChartSeries extends ChartSeries {
    */
   data: readonly ChartRow[];
   /**
-   * The shape of the group's points, which the legend and the tooltip draw
-   * too. Giving the groups different shapes tells them apart by more than
-   * color, for readers who can't tell the colors apart.
+   * The shape of the group's points. The legend draws it too, and so does the
+   * tooltip's series row, which a point `nameKey` names gets when there's more
+   * than one group. Giving the groups different shapes tells them apart by
+   * more than color, for readers who can't tell the colors apart.
    * @defaultValue 'circle'
    */
   shape?: ScatterChartShape | undefined;
