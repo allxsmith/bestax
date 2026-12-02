@@ -303,6 +303,7 @@ export const SCSS_SOURCES = {
   RingProgress: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/elements/_ringprogress.scss' },
   ],
+  Sankey: [],
   ScrollArea: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_scrollarea.scss' },
   ],
@@ -329,6 +330,7 @@ export const SCSS_SOURCES = {
   Steps: [{ pkg: 'repo', path: 'bulma-ui/src/scss/components/_steps.scss' }],
   Strong: [{ pkg: 'bulma', path: 'sass/base/generic.scss' }],
   SubTitle: [{ pkg: 'bulma', path: 'sass/elements/title.scss' }],
+  SunburstChart: [],
   Switch: [{ pkg: 'repo', path: 'bulma-ui/src/scss/form/_switch.scss' }],
   Table: [{ pkg: 'bulma', path: 'sass/elements/table.scss' }],
   TableOfContents: [
@@ -383,6 +385,7 @@ export const SCSS_SOURCES = {
   TreeView: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_treeview.scss' },
   ],
+  Treemap: [],
   UnorderedList: [],
 };
 // </generated:scss-sources>

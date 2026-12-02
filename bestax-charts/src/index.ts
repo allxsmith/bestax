@@ -9,6 +9,9 @@ export * from './charts/FunnelChart';
 export * from './charts/LineChart';
 export * from './charts/PieChart';
 export * from './charts/RadialBarChart';
+export * from './charts/Sankey';
+export * from './charts/SunburstChart';
+export * from './charts/Treemap';
 
 export type {
   CartesianChartProps,
