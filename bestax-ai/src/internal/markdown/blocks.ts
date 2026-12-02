@@ -61,7 +61,7 @@ export interface BlockNode {
   fence: { char: string; length: number; indent: number } | null;
   info: string;
   /** What ends an HTML block that a blank line doesn't. */
-  htmlEnd: RegExp | null;
+  htmlEnd: ((line: string) => boolean) | null;
   list: ListInfo | null;
   /** How far a list item's content is indented, in columns. */
   contentOffset: number;
@@ -212,21 +212,58 @@ const LONE_TAG = new RegExp(
   `^(?:<[A-Za-z][A-Za-z0-9-]*${ATTRIBUTE}*[ \\t]*/?>|</[A-Za-z][A-Za-z0-9-]*[ \\t]*>)[ \\t]*$`
 );
 
+/** The tags whose HTML block runs to their end tag, blank lines and all. */
+const RAW_TEXT_TAGS = ['script', 'pre', 'style', 'textarea'];
+
 /**
- * Which kind of HTML block a line starts, with what ends it: a pattern the
- * line that ends it holds, or `null` when a blank line does.
+ * Text with its ASCII capitals in lowercase and nothing else changed, as a
+ * case-insensitive match of tag names compares them.
+ */
+const asciiLower = (text: string): string =>
+  text.replace(/[A-Z]/g, ch => ch.toLowerCase());
+
+const isAsciiLetter = (ch: string | undefined): boolean =>
+  ch !== undefined && /^[A-Za-z]$/.test(ch);
+
+/** What ends an HTML block, tested on each line it holds. */
+type HtmlEnd = (line: string) => boolean;
+
+/** A line holding `marker`, as written. */
+const holding =
+  (marker: string): HtmlEnd =>
+  line =>
+    line.includes(marker);
+
+/** A line holding one of the raw-text tags' end tags, in any case. */
+const RAW_TEXT_END: HtmlEnd = line => {
+  const lower = asciiLower(line);
+  return RAW_TEXT_TAGS.some(name => lower.includes(`</${name}>`));
+};
+
+/**
+ * Which kind of HTML block a line starts, with what ends it: a test for the
+ * line that ends it, or `null` when a blank line does. The checks are plain
+ * text, as the spec states them: a comment ends at a line holding `-->`, so
+ * `--!>` doesn't end one.
  */
 function htmlStart(
   text: string,
   interrupting: boolean
-): { end: RegExp | null } | undefined {
-  if (/^<(?:script|pre|style|textarea)(?:[ \t>]|$)/i.test(text)) {
-    return { end: /<\/(?:script|pre|style|textarea)>/i };
+): { end: HtmlEnd | null } | undefined {
+  const head = asciiLower(text.slice(0, 10));
+  const rawText = RAW_TEXT_TAGS.find(name => head.startsWith(`<${name}`));
+  if (rawText !== undefined) {
+    const next = text[rawText.length + 1];
+    if (next === undefined || next === ' ' || next === '\t' || next === '>') {
+      return { end: RAW_TEXT_END };
+    }
   }
-  if (text.startsWith('<!--')) return { end: /-->/ };
-  if (text.startsWith('<?')) return { end: /\?>/ };
-  if (/^<![A-Za-z]/.test(text)) return { end: />/ };
-  if (text.startsWith('<![CDATA[')) return { end: /\]\]>/ };
+  if (text.startsWith('<!--')) return { end: holding('-->') };
+  if (text.startsWith('<?')) return { end: holding('?>') };
+  if (text.startsWith('<!') && isAsciiLetter(text[2])) {
+    return { end: holding('>') };
+  }
+  if (text.startsWith('<![CDATA[')) return { end: holding(']]>') };
   const tag = /^<\/?([A-Za-z][A-Za-z0-9-]*)(?:[ \t>]|\/>|$)/.exec(text);
   if (tag && BLOCK_TAGS.has(tag[1]!.toLowerCase())) return { end: null };
   if (!interrupting && LONE_TAG.test(text)) {
@@ -739,7 +776,7 @@ export class BlockParser {
         effect.landed = target;
         target.lines.push(rest);
         this.touch(target);
-        if (target.htmlEnd?.test(rest)) this.close(target);
+        if (target.htmlEnd?.(rest)) this.close(target);
         return;
       case 'paragraph':
         effect.landed = target;

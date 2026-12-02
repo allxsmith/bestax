@@ -146,6 +146,49 @@ describe('blocks', () => {
     );
   });
 
+  describe('where each kind of HTML block starts and ends', () => {
+    it('starts a raw-text block at its tag in any case, and only with a space, a tab, `>` or nothing after', () => {
+      expect(html('<SCRIPT>\n\n*x*\n</script>\n*y*')).toBe(
+        '<SCRIPT>\n\n*x*\n</script>\n<p><em>y</em></p>\n'
+      );
+      expect(html('<Pre\tclass="a">\n\n</PRE>')).toBe(
+        '<Pre\tclass="a">\n\n</PRE>\n'
+      );
+      expect(html('<textarea\n\n</TextArea>')).toBe(
+        '<textarea\n\n</TextArea>\n'
+      );
+      // `<scripts>` is a lone tag of the seventh kind, which a blank line ends.
+      expect(html('<scripts>\n\n*x*')).toBe('<scripts>\n<p><em>x</em></p>\n');
+    });
+
+    it('ends a raw-text block only at an end tag written whole', () => {
+      expect(html('<style>\na\n</style >\n\nb')).toBe(
+        '<style>\na\n</style >\n\nb\n'
+      );
+      expect(html('<style>\na</STYLE>\nb')).toBe(
+        '<style>\na</STYLE>\n<p>b</p>\n'
+      );
+    });
+
+    it('ends a comment at `-->`, not at `--!>`', () => {
+      expect(html('<!-- a --!>\nb\n-->\nc')).toBe(
+        '<!-- a --!>\nb\n-->\n<p>c</p>\n'
+      );
+    });
+
+    it('ends a processing instruction at `?>`, a declaration at `>` and CDATA at `]]>`', () => {
+      expect(html('<?x\n>\n?>\na')).toBe('<?x\n>\n?>\n<p>a</p>\n');
+      expect(html('<!DOCTYPE\nhtml>\na')).toBe('<!DOCTYPE\nhtml>\n<p>a</p>\n');
+      expect(html('<![CDATA[\n]]\n]]>\na')).toBe(
+        '<![CDATA[\n]]\n]]>\n<p>a</p>\n'
+      );
+    });
+
+    it('starts a declaration only with a letter after `<!`', () => {
+      expect(html('<!1 not one>')).toBe('<p>&lt;!1 not one&gt;</p>\n');
+    });
+  });
+
   it("doesn't let a lone tag break into a paragraph", () => {
     expect(html('text\n<custom-tag>')).toBe('<p>text\n<custom-tag></p>\n');
     expect(html('<custom-tag>\ntext')).toBe('<custom-tag>\ntext\n');
