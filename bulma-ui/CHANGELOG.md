@@ -1,3 +1,17 @@
+## [5.85.1](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.85.0...@allxsmith/bestax-bulma@5.85.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **bestax-charts:** write a radial bar's label in strong text when it doesn't fit on the bar ([c962601](https://github.com/allxsmith/bestax/commit/c962601fda1a8b5c7f8a70de70f216875f8dbf8e))
+* **bulma-ui:** let Escape hide a Slider's value bubble ([58dda40](https://github.com/allxsmith/bestax/commit/58dda40d7495cd91fac01f7e1faff860893b077b)), closes [#2458](https://github.com/allxsmith/bestax/issues/2458)
+* **bulma-ui:** run a forwarded callback ref's cleanup the same way on React 18 and 19 ([b2a8f70](https://github.com/allxsmith/bestax/commit/b2a8f7018f6308302dae9b86a14ed3dff631cbfb)), closes [#2456](https://github.com/allxsmith/bestax/issues/2456)
+
+
+### Features
+
+* **bestax-charts:** add PieChart, FunnelChart and RadialBarChart ([e6f1d87](https://github.com/allxsmith/bestax/commit/e6f1d87e3a8e72d22167bd02fec5dd91121740b3))
+
 # [5.85.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.84.0...@allxsmith/bestax-bulma@5.85.0) (2026-12-02)
 
 
