@@ -229,8 +229,10 @@ with an `imports` TODO naming the release. The run doesn't read an override (`ov
 
 ## `component:Numeric`, `component:Highlight`
 
-No bestax equivalents, and none needed: use `Intl.NumberFormat` directly, and use `<Pre>` with your
-own highlighter.
+No drop-in bestax equivalents. For `Numeric`, use `Intl.NumberFormat` directly. For `Highlight`,
+use bestax's `CodeBlock`: pass the code as `code` and its language as `language`, and give it a
+highlighter, on the block or app-wide on `ConfigProvider` as `codeHighlighter`. bestax ships none,
+so without one the code renders plain; the CodeBlock docs build one on Prism and one on Shiki.
 
 ## `responsive` — `touch` and `{ only: true }`
 

@@ -191,6 +191,21 @@ describe('useConfig', () => {
     const configValue = getByTestId('config-value');
     expect(configValue.textContent).toContain('"classPrefix":"test-"');
   });
+
+  it('provides the code highlighter, as given', () => {
+    const tokenize = () => null;
+    const seen = vi.fn();
+    const Probe = () => {
+      seen(useConfig().codeHighlighter);
+      return null;
+    };
+    render(
+      <ConfigProvider codeHighlighter={tokenize}>
+        <Probe />
+      </ConfigProvider>
+    );
+    expect(seen).toHaveBeenLastCalledWith(tokenize);
+  });
 });
 
 describe('useIconLibrary', () => {

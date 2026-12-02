@@ -483,6 +483,26 @@ A table of records people can sort, search, page through and pick rows from, ren
 
 ---
 
+### CodeBlock
+
+A block of code under a header with its language and a copy button, rendered through `Pre`, with line numbers, highlighted and diff lines, a wrap toggle and a maximum height. A highlighter you pass colors its tokens from Bulma's colors, rendering them as text, never as HTML, and while the code streams in it tokenizes only the lines that arrive when the highlighter's `tokenize` returns a `state`, and the whole block each time when it doesn't. [View full documentation.](../../api/components/codeblock.md)
+
+```tsx live
+<CodeBlock
+  title="greet.js"
+  language="js"
+  showLineNumbers
+  removedLines={[2]}
+  addedLines={[3]}
+  code={`function greet(name) {
+  return 'Hello ' + name;
+  return \`Hello \${name}\`;
+}`}
+/>
+```
+
+---
+
 ### Reveal
 
 Animates content into view as it scrolls onto screen, powered by IntersectionObserver. Supports cascading children and respects `prefers-reduced-motion`. [View full documentation.](../../api/components/reveal.md)
