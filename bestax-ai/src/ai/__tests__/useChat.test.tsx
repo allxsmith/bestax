@@ -3282,6 +3282,49 @@ describe('useChat', () => {
       );
     });
 
+    it.each([
+      ['stopping', 'stop'],
+      ['replacing the history', 'setMessages'],
+    ] as const)(
+      'tells a running tool to stop when saving the history after %s throws',
+      async (_label, how) => {
+        let signal: AbortSignal | undefined;
+        let failing = false;
+        const { result } = renderChat({
+          adapter: anthropicAdapter({ fetch: answering(anthropicTool) }),
+          tools: {
+            get_weather: {
+              needsApproval: false,
+              execute: (_input, options) =>
+                new Promise(() => {
+                  signal = options.signal;
+                }),
+            },
+          },
+          onMessagesChange: () => {
+            if (failing) {
+              failing = false;
+              throw new Error('Saving failed.');
+            }
+          },
+        });
+        await act(() => result.current.send('Weather?'));
+        await act(async () => {
+          await Promise.resolve();
+        });
+        expect(callOf(result).state).toBe('running');
+        failing = true;
+        act(() => {
+          expect(() =>
+            how === 'stop'
+              ? result.current.stop()
+              : result.current.setMessages([])
+          ).toThrow('Saving failed.');
+        });
+        expect(signal?.aborted).toBe(true);
+      }
+    );
+
     it('regenerates nothing when stopping the reply clears the history', async () => {
       const server = route();
       let clear = () => {};

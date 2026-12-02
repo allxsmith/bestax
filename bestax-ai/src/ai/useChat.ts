@@ -1088,23 +1088,28 @@ class ChatEngine {
     // Uploads and tools are taken out first and told to stop last: their
     // abort listeners are the app's code, and run once the stop is whole,
     // so one that starts a turn starts it after the stop, not inside it.
+    // Once taken out, nothing else can tell them, so they're told even when
+    // a callback of the stop's commits throws.
     const uploads = this.uploads;
     this.uploads = null;
     const tools = [...this.running.values()];
     this.running.clear();
     this.acted.clear();
-    const epoch = this.release();
-    let next = this.list;
-    for (const message of this.list) {
-      if (message.status !== 'awaiting-action') continue;
-      const at = next.indexOf(message);
-      next = next.slice();
-      next[at] = dropPending(message, now);
+    try {
+      const epoch = this.release();
+      let next = this.list;
+      for (const message of this.list) {
+        if (message.status !== 'awaiting-action') continue;
+        const at = next.indexOf(message);
+        next = next.slice();
+        next[at] = dropPending(message, now);
+      }
+      if (next !== this.list) this.commit(next);
+      return epoch;
+    } finally {
+      uploads?.abort();
+      for (const tool of tools) tool.controller.abort();
     }
-    if (next !== this.list) this.commit(next);
-    uploads?.abort();
-    for (const tool of tools) tool.controller.abort();
-    return epoch;
   }
 
   /**
@@ -1464,8 +1469,13 @@ class ChatEngine {
     this.sync();
     const list = typeof next === 'function' ? next(this.list) : next;
     const stopped = this.reconcile(list, () => true);
-    this.commit(list);
-    for (const controller of stopped) controller.abort();
+    // Told once the history is in, and even when a callback of its
+    // commit throws: nothing else holds them now.
+    try {
+      this.commit(list);
+    } finally {
+      for (const controller of stopped) controller.abort();
+    }
   };
 
   clearError = () => {
