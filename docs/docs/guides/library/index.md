@@ -387,7 +387,7 @@ starting with a markdown renderer that streams a model's reply in and never rend
 
 [Markdown](/docs/api/ai/markdown)
 
-[Read the AI kit overview &rarr;](/docs/api/ai/overview)
+[Read the AI kit guide &rarr;](./ai.md) &nbsp;|&nbsp; [View the AI kit API &rarr;](/docs/api/ai/overview)
 
 ---
 
