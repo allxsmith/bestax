@@ -79,9 +79,10 @@ enterprise package, a paid theme or template, a source-available product). Its d
 behaves are fine to use. An MIT repository can hold such packages, so when in doubt check the
 license of the package itself.
 
-The PR's "Origin and references" section says what the change drew on: fill it in and tick only
-what is true. In review, code that follows an upstream's structure, names or comments rather than
-the bestax code beside it is a finding, and so is that section left empty.
+A PR in this package says what it drew on, in its body under an "Origin and references" heading:
+the docs and specs it read, and which MIT projects it used as references. In review, a PR without
+that section is a finding, and so is code that follows an upstream's structure, names or comments
+rather than the bestax code beside it.
 
 MIT would allow a copy that keeps the upstream's copyright notice, and we still don't copy: it keeps
 bestax's code its own and keeps third-party notices out of the packages. The ported templates under
@@ -111,4 +112,6 @@ Independent semantic-release keyed off the `bestax-ai` commit scope (`release.co
 `@allxsmith/bestax-ai@x.y.z`), published with `pnpm publish` like every package here. The first
 release comes with the first `feat(bestax-ai)` commit. Until a tag exists, semantic-release reads
 the whole history of main, so the config's catch-alls, which come before its own rules on purpose,
-keep any other commit there from releasing it (`scripts/release-rules-ai.test.mjs`).
+keep any other commit there from releasing it (`scripts/release-rules-ai.test.mjs`), and its release
+notes, which the CHANGELOG and the GitHub release carry, list only commits scoped `bestax-ai`
+(`scripts/release-notes-ai.test.mjs`).
