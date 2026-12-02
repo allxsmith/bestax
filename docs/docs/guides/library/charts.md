@@ -216,3 +216,96 @@ function example() {
   );
 }
 ```
+
+### LineChart
+
+Values as lines across the categories, one per series, to show how they change. Lines take a
+curve, dashes and dots per series. [View full documentation.](../../api/charts/linechart.md)
+
+```tsx live
+function example() {
+  const visitors = [
+    { week: 'W1', desktop: 820, mobile: 610 },
+    { week: 'W2', desktop: 940, mobile: 780 },
+    { week: 'W3', desktop: 880, mobile: 920 },
+    { week: 'W4', desktop: 1010, mobile: 1130 },
+  ];
+
+  return (
+    <LineChart
+      label="Weekly visitors"
+      data={visitors}
+      dataKey="week"
+      series={[
+        { name: 'desktop', label: 'Desktop', color: 'primary' },
+        {
+          name: 'mobile',
+          label: 'Mobile',
+          color: 'link',
+          strokeDasharray: '5 5',
+        },
+      ]}
+      hasLegend
+      height={240}
+    />
+  );
+}
+```
+
+### AreaChart
+
+Values as filled areas, one over another, stacked, as shares of a whole, or one series split in
+two colors at zero. [View full documentation.](../../api/charts/areachart.md)
+
+```tsx live
+function example() {
+  const balance = [
+    { month: 'Jan', net: 420 },
+    { month: 'Feb', net: 180 },
+    { month: 'Mar', net: -260 },
+    { month: 'Apr', net: -90 },
+    { month: 'May', net: 310 },
+  ];
+
+  return (
+    <AreaChart
+      label="Net cash by month"
+      type="split"
+      data={balance}
+      dataKey="month"
+      series={[{ name: 'net', label: 'Net' }]}
+      height={240}
+    />
+  );
+}
+```
+
+### ComposedChart
+
+Several series against the same categories, each drawn as bars, a line or an area, such as sales
+as bars with their trend as a line. [View full documentation.](../../api/charts/composedchart.md)
+
+```tsx live
+function example() {
+  const sales = [
+    { month: 'Jan', sales: 1200, target: 1000 },
+    { month: 'Feb', sales: 1900, target: 1300 },
+    { month: 'Mar', sales: 1400, target: 1600 },
+    { month: 'Apr', sales: 2100, target: 1900 },
+  ];
+
+  return (
+    <ComposedChart
+      label="Sales against target"
+      data={sales}
+      dataKey="month"
+      series={[
+        { name: 'sales', label: 'Sales', type: 'bar', color: 'primary' },
+        { name: 'target', label: 'Target', type: 'line', color: 'danger' },
+      ]}
+      hasLegend
+      height={240}
+    />
+  );
+}
+```

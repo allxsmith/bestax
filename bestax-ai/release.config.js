@@ -58,7 +58,23 @@ export default {
         ],
       },
     ],
-    '@semantic-release/release-notes-generator',
+    [
+      '@semantic-release/release-notes-generator',
+      {
+        preset: 'angular',
+        // The notes list this package's own commits and nothing else. With
+        // no earlier tag, a first release's range is the whole history of
+        // main, and notes written from all of it outgrow the 125,000
+        // characters GitHub takes as a release body: bestax-charts' 1.0.0
+        // published and then failed there, skipping the rest of the publish
+        // job. The CHANGELOG and the release commit carry the same notes.
+        // `skip` is the writer's own filter, so the preset still decides how
+        // each commit kept is written.
+        writerOpts: {
+          skip: commit => commit.scope !== 'bestax-ai',
+        },
+      },
+    ],
     [
       '@semantic-release/changelog',
       {

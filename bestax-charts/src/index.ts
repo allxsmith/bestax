@@ -2,7 +2,10 @@
 // legend that hides and shows series, and a data table screen readers read.
 // Everything exported here is public.
 
+export * from './charts/AreaChart';
 export * from './charts/BarChart';
+export * from './charts/ComposedChart';
+export * from './charts/LineChart';
 
 export type {
   CartesianChartProps,
