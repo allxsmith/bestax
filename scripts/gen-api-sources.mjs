@@ -212,8 +212,10 @@ async function main() {
   const companions = [];
   for (const file of await mdFiles(API_DIR)) {
     const rel = relative(API_DIR, file).split('\\').join('/');
-    // Exempt categories never render a generated import region.
-    if (GENERATED_EXEMPT.has(rel.split('/')[0])) continue;
+    // Exempt categories and pages never render a generated import region.
+    if (GENERATED_EXEMPT.has(rel.split('/')[0]) || GENERATED_EXEMPT.has(rel)) {
+      continue;
+    }
     const src = await readFile(file, 'utf8');
     const title = frontmatterTitle(src);
     if (!title) continue;

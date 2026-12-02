@@ -26,9 +26,11 @@ const config: StorybookConfig = {
   stories: [
     '../src/**/*.mdx',
     '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)',
-    // The charts package's stories, in this Storybook beside the library's.
-    // The story checks in src/__tests__ read these globs to find the files.
+    // The charts' and the AI kit's stories, in this Storybook beside the
+    // library's. The story checks in src/__tests__ read these globs to find
+    // the files.
     '../../bestax-charts/src/**/*.stories.@(js|jsx|mjs|ts|tsx)',
+    '../../bestax-ai/src/**/*.stories.@(js|jsx|mjs|ts|tsx)',
   ],
 
   staticDirs: [{ from: '../images', to: '/img' }],
@@ -49,16 +51,17 @@ const config: StorybookConfig = {
       resolve: {
         alias: [
           { find: '@allxsmith/bestax', replacement: '/src/index.ts' },
-          // The charts import the library by its package name, which would
-          // resolve to bulma-ui's build: a second copy of every component and
-          // context beside the source the library's stories use, and one
-          // that needs a build the Storybook job never runs. The exact name
-          // only, so the package's stylesheet paths resolve as they do.
+          // The charts and the AI kit import the library by its package
+          // name, which would resolve to bulma-ui's build: a second copy of
+          // every component and context beside the source the library's
+          // stories use, and one that needs a build the Storybook job never
+          // runs. The exact name only, so the package's stylesheet paths
+          // resolve as they do.
           { find: /^@allxsmith\/bestax-bulma$/, replacement: LIBRARY_SOURCE },
         ],
-        // The charts would resolve React from their own package's
-        // dependencies. Deduped, their stories and the library's share one
-        // copy, as hooks need.
+        // The charts and the AI kit would resolve React from their own
+        // package's dependencies. Deduped, their stories and the library's
+        // share one copy, as hooks need.
         dedupe: ['react', 'react-dom'],
       },
       build: {

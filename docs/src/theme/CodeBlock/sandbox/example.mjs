@@ -1,12 +1,12 @@
 /**
  * Turns a docs live example into the source of a standalone `App.tsx`.
  *
- * A live example is evaluated with the whole library and the charts package
- * in scope, so most of them carry no imports, and it is either a bare JSX
- * element or a function component. A real project needs both fixed: this
- * module writes the imports the example actually uses, each from the package
- * that exports it, and gives it a default export, so StackBlitz and
- * CodeSandbox can mount it as the app.
+ * A live example is evaluated with the whole library and every package in
+ * `EXTRA_PACKAGES` (`packages.mjs`) in scope, so most of them carry no
+ * imports, and it is either a bare JSX element or a function component. A
+ * real project needs both fixed: this module writes the imports the example
+ * actually uses, each from the package that exports it, and gives it a
+ * default export, so StackBlitz and CodeSandbox can mount it as the app.
  *
  * Pure and dependency-light on purpose: the docs bundle loads it on demand,
  * and `scripts/sandbox.test.mjs` plus the corpus check run it under Node.
@@ -16,7 +16,6 @@ import { stripModuleLines } from './moduleLines.mjs';
 import { withSiteImages } from './site-images.mjs';
 
 const LIBRARY = '@allxsmith/bestax-bulma';
-const CHARTS = '@allxsmith/bestax-charts';
 
 /** Keywords after which a `/` starts a regex literal rather than dividing. */
 const REGEX_KEYWORDS = new Set([
@@ -338,8 +337,10 @@ function importLine(defaultName, names, from) {
  *   reader has since edited it.
  * @param {object} options
  * @param {string[]} options.libraryExports Every runtime export of the library.
- * @param {string[]} [options.chartExports] Every runtime export of the charts
- *   package, which the live scope provides bare beside the library's.
+ * @param {Record<string, string[]>} [options.packageExports] Every runtime
+ *   export of each package the live scope provides bare beside the library's
+ *   (`EXTRA_PACKAGES`), by package name. Its imports follow the library's in
+ *   this order.
  * @param {string[]} [options.reactNames] React exports the live scope provides
  *   bare, such as `useState`.
  * @param {string[]} [options.docsOnlyNames] Scope names that exist only in the
@@ -349,17 +350,18 @@ function importLine(defaultName, names, from) {
  * @returns {{
  *   source: string,
  *   libraryImports: string[],
- *   chartImports: string[],
- *   usesCharts: boolean,
+ *   packageImports: Record<string, string[]>,
+ *   packages: string[],
  * } | null} `null` when the example depends on a docs-only name.
- *   `usesCharts` says whether the module imports from the charts package at
- *   all, a type included, so its project has to install it.
+ *   `packageImports` holds the names imported from each package that has
+ *   any, and `packages` names every package the module imports from at all,
+ *   a type included, so its project has to install each one.
  */
 export function toExampleModule(
   code,
   {
     libraryExports,
-    chartExports = [],
+    packageExports = {},
     reactNames = [],
     docsOnlyNames = [],
     sourceUrl,
@@ -380,7 +382,11 @@ export function toExampleModule(
   if (docsOnlyNames.some(uses)) return null;
 
   const libraryImports = libraryExports.filter(uses).sort();
-  const chartImports = chartExports.filter(uses).sort();
+  const packageImports = Object.fromEntries(
+    Object.entries(packageExports)
+      .map(([name, names]) => [name, names.filter(uses).sort()])
+      .filter(([, names]) => names.length > 0)
+  );
   const hooks = reactNames.filter(uses).sort();
   // Type positions are compiled away before the scan, so a `React.ChangeEvent`
   // annotation has to be caught in the source.
@@ -397,8 +403,8 @@ export function toExampleModule(
   if (libraryImports.length > 0) {
     imports.push(importLine('', libraryImports, LIBRARY));
   }
-  if (chartImports.length > 0) {
-    imports.push(importLine('', chartImports, CHARTS));
+  for (const [name, names] of Object.entries(packageImports)) {
+    imports.push(importLine('', names, name));
   }
   imports.push(...typeImports);
 
@@ -406,10 +412,12 @@ export function toExampleModule(
     .filter(Boolean)
     .join('\n\n');
   const source = preamble ? `${preamble}\n\n${component}` : component;
-  const usesCharts =
-    chartImports.length > 0 ||
-    typeImports.some(
-      line => line.includes(`'${CHARTS}'`) || line.includes(`"${CHARTS}"`)
-    );
-  return { source, libraryImports, chartImports, usesCharts };
+  const packages = Object.keys(packageExports).filter(
+    name =>
+      name in packageImports ||
+      typeImports.some(
+        line => line.includes(`'${name}'`) || line.includes(`"${name}"`)
+      )
+  );
+  return { source, libraryImports, packageImports, packages };
 }

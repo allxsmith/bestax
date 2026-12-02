@@ -33,10 +33,10 @@ export default defineConfig({
         ),
       },
       {
-        // The story checks load the charts package's stories too, whose
-        // source imports the library by its package name. That would load
-        // bulma-ui's build, which this suite otherwise never needs, so the
-        // exact name points at the source, as it does in Storybook.
+        // The story checks load the charts' and the AI kit's stories too,
+        // whose source imports the library by its package name. That would
+        // load bulma-ui's build, which this suite otherwise never needs, so
+        // the exact name points at the source, as it does in Storybook.
         find: /^@allxsmith\/bestax-bulma$/,
         replacement: fileURLToPath(new URL('./src/index.ts', import.meta.url)),
       },

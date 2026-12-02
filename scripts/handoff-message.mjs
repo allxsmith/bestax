@@ -77,6 +77,7 @@ export const RELEASE_SCOPES = [
   'bestax-mcp',
   'eslint-plugin',
   'bestax-charts',
+  'bestax-ai',
 ];
 
 /**

@@ -6,6 +6,7 @@ packages:
   - bestax-mcp
   - eslint-plugin
   - bestax-charts
+  - bestax-ai
   - telemetry-worker
 
 # --- Supply-chain hardening ---

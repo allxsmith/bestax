@@ -29,6 +29,7 @@ export const CATEGORY_ORDER = [
   ['elements', 'Elements'],
   ['components', 'Components'],
   ['charts', 'Charts'],
+  ['ai', 'AI'],
   ['form', 'Form'],
   ['columns', 'Columns'],
   ['grid', 'Grid'],
@@ -52,14 +53,15 @@ export const UNDOCUMENTED_EXPORTS = new Set([
 ]);
 
 /**
- * Categories both catalogs leave out for now: the charts. The skill's
- * catalog tells an agent to import everything it lists from
- * `@allxsmith/bestax-bulma`, and the MCP index stamps that package's name
- * and version on every record, so a chart listed in either would come with
- * an import that fails. They join once each catalog can name a component's
- * own package. The completeness guard still holds every chart to its page.
+ * Categories both catalogs leave out for now: the charts and the AI kit,
+ * each a package of its own. The skill's catalog tells an agent to import
+ * everything it lists from `@allxsmith/bestax-bulma`, and the MCP index
+ * stamps that package's name and version on every record, so a chart or an
+ * AI component listed in either would come with an import that fails. They
+ * join once each catalog can name a component's own package. The
+ * completeness guard still holds every one of their exports to its page.
  */
-export const CATALOG_EXCLUDED_CATEGORIES = new Set(['charts']);
+export const CATALOG_EXCLUDED_CATEGORIES = new Set(['charts', 'ai']);
 
 /** The categories from readApiPages that the catalogs list. */
 export function catalogCategories(categories) {

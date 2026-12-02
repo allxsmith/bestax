@@ -8,8 +8,10 @@ first). Deploys to Cloudflare Pages from `docs/build/` via `.github/workflows/de
 
 - `docs/api/` — **API reference, one page per component**, in folders mirroring
   `bulma-ui/src/` (`elements/`, `components/`, `form/`, `layout/`, `columns/`, `grid/`,
-  `helpers/`). A new component gets its page here — it's step 4 of the anatomy rule in
-  `bulma-ui/CLAUDE.md`.
+  `helpers/`), plus `charts/` and `ai/`, which mirror `bestax-charts/src/` and `bestax-ai/src/`
+  the same way. A new component gets its page here — it's step 4 of the anatomy rule in
+  `bulma-ui/CLAUDE.md`. `ai/overview.md` is the one page there that documents no export: it is
+  written by hand, introduces the AI kit, and holds the AI category's place in the sidebar.
 - `docs/guides/` — task-oriented guides (`getting-started/`, `features/`, `library/`,
   `helpers/`, `llms/`).
 - `docs/components/`, `blog/`, `src/` — Docusaurus scaffolding, landing page, posts.
@@ -107,8 +109,10 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   empty and grows one category per PR, so a page is only generated once its category lands.
 - Section order on a managed page: Overview, Import, Usage, _(page-specific extras)_,
   Accessibility, Related Components, Additional Resources, Props, CSS & Sass Variables.
-  Every category except `helpers/` is managed; the hook pages there have no `## Props`
-  at all, and `config.md`/`theme.md` follow the order but keep their hand-written tables.
+  Every category except `helpers/` is managed, and so is every page except `ai/overview.md`
+  (`GENERATED_EXEMPT` in `scripts/lib/api-sources.mjs` lists both). The hook pages in `helpers/`
+  have no `## Props` at all, `config.md`/`theme.md` follow the order but keep their hand-written
+  tables, and an exempt page needs only `## Overview` and `## Import`.
 - The `props` region owns the tables and nothing else. Prose inside `## Props` is preserved
   above the opening marker or below the closing one — but prose sitting _between_ two tables
   has nowhere to go, so move it out first. A `###` heading that is not one of the component's
@@ -129,11 +133,12 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   so it goes when the mistake does. A fence the test cannot parse fails too, marked or not,
   since no rule can read it. An example that is not code at all belongs in a `text` fence.
   A `jsx live` or `tsx live` fence is also type-checked against the builds of the library and
-  the charts package, in `pnpm test` (`scripts/docs-fence-types.test.mjs`, whose header says how a live fence is
-  read), so a prop the component does not take fails even though the page renders. One that
-  is wrong on purpose takes `notypecheck` in its info string (` ```tsx live notypecheck `),
-  which also changes nothing on the page. It holds only while the fence still has a type
-  error, so it goes when the mistake does, the way `nolint` does.
+  of each package in `EXTRA_PACKAGES` (the charts and the AI kit), in `pnpm test`
+  (`scripts/docs-fence-types.test.mjs`, whose header says how a live fence is read), so a prop
+  the component does not take fails even though the page renders. One that is wrong on purpose
+  takes `notypecheck` in its info string (` ```tsx live notypecheck `), which also changes
+  nothing on the page. It holds only while the fence still has a type error, so it goes when the
+  mistake does, the way `nolint` does.
 - **Live examples render in a shadow root**, and the preview
   (`src/theme/CodeBlock/ShadowLivePreview.js`) wraps each one in a `ConfigProvider` whose
   `portalContainer` is an element inside that root, so what an example portals keeps the
@@ -152,10 +157,13 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   the fence becomes an `App.tsx` with exactly the imports it uses, its `/img/...` paths in
   strings and CSS `url()`s pointed at the site since a sandbox has no `static/img`, inside the
   create-bestax `vite-ts` template (StackBlitz; CodeSandbox gets a Create React App layout), installing the library release this build read or a later compatible one.
-  An example that uses a chart imports it from `@allxsmith/bestax-charts` and installs that
-  package and its peers too (`CHART_PEERS` and `releaseRange` in `sandbox/projects.mjs`). The
-  live scope holds the chart exports beside the library's, and `scope.js` stops the build if
-  the two packages ever export the same name.
+  The packages beside the library that the live scope holds, the charts and the AI kit, are
+  listed once, in `EXTRA_PACKAGES` in `src/theme/CodeBlock/sandbox/packages.mjs`, with the peers
+  a sandbox installs with each. An example that uses one of their exports imports it from that
+  package and installs the package and its peers too (`releaseRange` in `sandbox/projects.mjs`
+  says which release). `scope.js` imports each listed package and stops the build if it misses
+  one, or if two packages ever export the same name. A package added to the list also needs its
+  `import * as` line in `scope.js` and a `workspace:*` dependency in `package.json`.
   An example that imports a prefixed build opens with the library stylesheets it imports in place
   of the template's `bestax.css` (`librarySheetsIn` in `sandbox/projects.mjs`, which says how that
   differs from the page's preview).

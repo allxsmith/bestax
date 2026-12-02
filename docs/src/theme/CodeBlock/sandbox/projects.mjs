@@ -6,19 +6,14 @@
  * as it is. CodeSandbox gets the Create React App layout instead, the shape
  * its define API is known to open without an account.
  *
- * Pure: the template files and package versions come in as arguments, so
- * the docs bundle and the unit tests feed it the same template.
+ * Pure: the template files, package versions and the packages beside the
+ * library (`EXTRA_PACKAGES` in packages.mjs) come in as arguments, so the
+ * docs bundle and the unit tests feed it the same template, and the
+ * templates mirror's generator, which imports `isLintPackage` from here,
+ * reads no more of the docs than this file.
  */
 
 const LIBRARY = '@allxsmith/bestax-bulma';
-const CHARTS = '@allxsmith/bestax-charts';
-
-/**
- * What a project whose example imports the charts package installs beside
- * it: the charts package's peers that the template does not already have,
- * Recharts and the react-is Recharts needs.
- */
-export const CHART_PEERS = ['recharts', 'react-is'];
 
 /** Any stylesheet import from the library, whatever flavor it names. */
 const LIBRARY_STYLESHEET =
@@ -158,18 +153,29 @@ export function releaseRange(name, version) {
 }
 
 /**
+ * A package beside the library, as `EXTRA_PACKAGES` in packages.mjs lists it,
+ * with the version the docs build read from its package.json where one is
+ * needed.
+ *
+ * @typedef {object} ExtraPackage
+ * @property {string} name
+ * @property {string[]} peers What a sandbox installs with it.
+ * @property {string} [version]
+ */
+
+/**
  * The versions a sandbox installs: a range from each bestax release the docs
  * build read (`releaseRange`), so a reader gets that release or a later
- * compatible one, and each icon package and chart peer at the range the docs
- * site itself renders with.
+ * compatible one, and each icon package and each package's peers at the
+ * range the docs site itself renders with.
  *
  * @param {string} bestaxVersion The library's version, from its package.json.
  * @param {Record<string, string>} dependencies From docs/package.json.
- * @param {string} chartsVersion The charts package's version, from its
- *   package.json.
+ * @param {ExtraPackage[]} packages Every package in `EXTRA_PACKAGES`, each
+ *   with its version.
  * @returns {Record<string, string>}
  */
-export function sandboxVersions(bestaxVersion, dependencies, chartsVersion) {
+export function sandboxVersions(bestaxVersion, dependencies, packages) {
   const declared = name => {
     if (!dependencies[name]) {
       throw new Error(
@@ -183,9 +189,11 @@ export function sandboxVersions(bestaxVersion, dependencies, chartsVersion) {
   );
   return {
     [LIBRARY]: releaseRange(LIBRARY, bestaxVersion),
-    [CHARTS]: releaseRange(CHARTS, chartsVersion),
+    ...Object.fromEntries(
+      packages.map(({ name, version }) => [name, releaseRange(name, version)])
+    ),
     ...Object.fromEntries(icons),
-    ...Object.fromEntries(CHART_PEERS.map(declared)),
+    ...Object.fromEntries(packages.flatMap(p => p.peers).map(declared)),
   };
 }
 
@@ -222,14 +230,12 @@ function requireTemplate(template) {
   }
 }
 
-/**
- * The charts package and its peers, for a project whose example imports it,
- * and nothing otherwise.
- */
-function chartPackages(charts, versions) {
-  if (!charts) return {};
+/** Each package the example imports from, with its peers. */
+function extraPackages(packages, versions) {
   return Object.fromEntries(
-    [CHARTS, ...CHART_PEERS].map(name => [name, versionOf(versions, name)])
+    packages
+      .flatMap(({ name, peers }) => [name, ...peers])
+      .map(name => [name, versionOf(versions, name)])
   );
 }
 
@@ -333,12 +339,13 @@ function darkRoot(html) {
  * @property {string[]} icons Icon library ids, from `iconLibrariesIn`.
  * @property {string[]} [sheets] Library stylesheets the example imports, from
  *   `librarySheetsIn`, which take the place of the template's own.
- * @property {boolean} [charts] Whether the example imports from the charts
- *   package (`usesCharts` from `toExampleModule`), so the project installs it
- *   and its peers. The charts package ships no stylesheet of its own.
+ * @property {ExtraPackage[]} [packages] The packages in `EXTRA_PACKAGES` the
+ *   example imports from (`packages` from `toExampleModule` names them), which
+ *   the project installs with their peers. Nothing imports a stylesheet of
+ *   theirs, since none ships one.
  * @property {Record<string, string>} template The template files, by path.
  * @property {Record<string, string>} versions Version ranges for the library,
- *   the icon packages, and the charts package and its peers.
+ *   the icon packages, and each package in `EXTRA_PACKAGES` and its peers.
  * @property {string} title
  * @property {string} [sourceUrl] The docs page the example came from.
  */
@@ -373,7 +380,7 @@ export function stackblitzProject({
   app,
   icons,
   sheets = [],
-  charts = false,
+  packages = [],
   template,
   versions,
   title,
@@ -391,7 +398,7 @@ export function stackblitzProject({
   pkg.dependencies = sortKeys({
     ...pkg.dependencies,
     [LIBRARY]: versionOf(versions, LIBRARY),
-    ...chartPackages(charts, versions),
+    ...extraPackages(packages, versions),
     ...iconPackages(icons, versions),
   });
 
@@ -469,7 +476,7 @@ export function codesandboxFiles({
   app,
   icons,
   sheets = [],
-  charts = false,
+  packages = [],
   template,
   versions,
   title,
@@ -541,7 +548,7 @@ export function codesandboxFiles({
         dependencies: sortKeys({
           ...fromTemplate(['react', 'react-dom']),
           [LIBRARY]: versionOf(versions, LIBRARY),
-          ...chartPackages(charts, versions),
+          ...extraPackages(packages, versions),
         }),
         devDependencies: sortKeys({
           ...fromTemplate(['@types/react', '@types/react-dom']),

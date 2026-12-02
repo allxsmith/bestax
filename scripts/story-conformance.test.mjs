@@ -1,7 +1,8 @@
 /**
  * Holds the story rules of `check:conformance` (`story-per-component`,
  * `autodocs-tag`, and the stories half of `inline-style`) to the packages they
- * read: every package in API_PACKAGES, the charts beside the library. Each
+ * read: every package in API_PACKAGES, the charts and the AI kit beside the
+ * library. Each
  * runs on a temporary tree, so a rule that stops reading a package fails here
  * rather than passing with nothing checked.
  */
@@ -28,8 +29,9 @@ async function tree(files) {
 
 const STORY = "export default { title: 'X', tags: ['autodocs'] };\n";
 
-// The two barrels, shaped as the real ones are: the charts export their
-// components from `./charts/<Name>` and their shared types from `./types`.
+// The barrels, shaped as the real ones are: the charts export their
+// components from `./charts/<Name>` and their shared types from `./types`,
+// and the AI kit's from `./ai/<Name>`.
 const BARRELS = {
   'bulma-ui/src/index.ts': [
     "export * from './elements/Button';",
@@ -40,6 +42,7 @@ const BARRELS = {
     "export * from './charts/LineChart';",
     "export type { ChartBaseProps } from './types';",
   ].join('\n'),
+  'bestax-ai/src/index.ts': "export * from './ai/Markdown';",
 };
 
 test('every component a barrel exports needs a story beside it, in each package', async () => {
@@ -52,9 +55,10 @@ test('every component a barrel exports needs a story beside it, in each package'
     // Not in the barrel as components, so they need no story.
     'bestax-charts/src/internal/ChartFrame.tsx': '',
     'bestax-charts/src/types.ts': '',
+    'bestax-ai/src/ai/Markdown.tsx': '',
   });
   const violations = await checkStoryPerComponent(root);
-  assert.equal(violations.length, 2, violations.join('\n'));
+  assert.equal(violations.length, 3, violations.join('\n'));
   assert.match(
     violations[0],
     /^bulma-ui\/src\/elements\/Button\.tsx has no story\. Add bulma-ui\/src\/elements\/Button\.stories\.tsx/
@@ -62,6 +66,10 @@ test('every component a barrel exports needs a story beside it, in each package'
   assert.match(
     violations[1],
     /^bestax-charts\/src\/charts\/LineChart\.tsx has no story\. Add bestax-charts\/src\/charts\/LineChart\.stories\.tsx/
+  );
+  assert.match(
+    violations[2],
+    /^bestax-ai\/src\/ai\/Markdown\.tsx has no story\. Add bestax-ai\/src\/ai\/Markdown\.stories\.tsx/
   );
 });
 

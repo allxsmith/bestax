@@ -1,6 +1,5 @@
 import sdk from '@stackblitz/sdk';
 import * as BestaxBulma from '@allxsmith/bestax-bulma';
-import * as BestaxCharts from '@allxsmith/bestax-charts';
 import docsPackage from '@site/package.json';
 import indexHtml from '!!raw-loader!@site/../create-bestax/templates/vite-ts/index.html';
 import packageJson from '!!raw-loader!@site/../create-bestax/templates/vite-ts/package.json';
@@ -11,8 +10,9 @@ import tsconfigApp from '!!raw-loader!@site/../create-bestax/templates/vite-ts/t
 import tsconfig from '!!raw-loader!@site/../create-bestax/templates/vite-ts/tsconfig.json';
 import tsconfigNode from '!!raw-loader!@site/../create-bestax/templates/vite-ts/tsconfig.node.json';
 import viteConfig from '!!raw-loader!@site/../create-bestax/templates/vite-ts/vite.config.ts';
-import { docsOnlyNames, reactScopeNames } from '../scope';
+import { docsOnlyNames, packageExports, reactScopeNames } from '../scope';
 import { toExampleModule } from './example.mjs';
+import { EXTRA_PACKAGES } from './packages.mjs';
 import { importedStylesheets } from './moduleLines.mjs';
 import {
   codesandboxFiles,
@@ -50,7 +50,6 @@ const TEMPLATE = {
  * and a sandbox should import the real one.
  */
 const LIBRARY_EXPORTS = Object.keys(BestaxBulma);
-const CHART_EXPORTS = Object.keys(BestaxCharts);
 
 /**
  * @param {object} options
@@ -60,13 +59,13 @@ const CHART_EXPORTS = Object.keys(BestaxCharts);
  *   so an origin that serves them without a CORP header breaks them in an
  *   isolated preview.
  * @param {string} options.bestaxVersion The library release the docs build read.
- * @param {string} options.chartsVersion The charts package's version the docs
- *   build read.
+ * @param {Record<string, string>} options.packageVersions The version of each
+ *   package in `EXTRA_PACKAGES` the docs build read, by name.
  */
-function prepare({ code, sourceUrl, bestaxVersion, chartsVersion }) {
+function prepare({ code, sourceUrl, bestaxVersion, packageVersions }) {
   const example = toExampleModule(code, {
     libraryExports: LIBRARY_EXPORTS,
-    chartExports: CHART_EXPORTS,
+    packageExports,
     reactNames: reactScopeNames,
     docsOnlyNames,
     sourceUrl,
@@ -77,12 +76,17 @@ function prepare({ code, sourceUrl, bestaxVersion, chartsVersion }) {
     app: example.source,
     icons: iconLibrariesIn(code),
     sheets: librarySheetsIn(importedStylesheets(code)),
-    charts: example.usesCharts,
+    packages: EXTRA_PACKAGES.filter(({ name }) =>
+      example.packages.includes(name)
+    ),
     template: TEMPLATE,
     versions: sandboxVersions(
       bestaxVersion,
       docsPackage.dependencies,
-      chartsVersion
+      EXTRA_PACKAGES.map(pkg => ({
+        ...pkg,
+        version: packageVersions[pkg.name],
+      }))
     ),
     title: `${pageTitle} example`,
     sourceUrl,

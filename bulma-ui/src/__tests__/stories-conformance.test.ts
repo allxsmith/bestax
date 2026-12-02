@@ -3,7 +3,7 @@
  * `description` (it feeds the autodocs prop table). Enforced at runtime by
  * importing each story's meta — argTypes are usually multiline objects, so
  * a regex can't check this reliably. It reads every story file the Storybook
- * shows, the charts package's as well as the library's
+ * shows, the charts' and the AI kit's as well as the library's
  * (`storybookStoryFiles`).
  *
  * LEGACY_EXEMPT lists story files that predate the rule. Shrink it as they

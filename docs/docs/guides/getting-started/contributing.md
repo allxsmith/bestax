@@ -62,7 +62,7 @@ pnpm run build          # turbo build all packages
 pnpm run typecheck
 pnpm run test           # every package's suite, then the scripts/ suite
 pnpm run test:scripts   # the scripts/ suite alone, held to its per-file coverage floors
-pnpm run test:coverage  # coverage (bulma-ui 99%; every other published package 95%, 78% branches)
+pnpm run test:coverage  # coverage (bulma-ui 99%; bestax-charts and bestax-ai 95%; every other published package 95%, 78% branches)
 pnpm run lint
 pnpm run format:check   # prettier check (use `pnpm run format` to auto-fix)
 pnpm run bundle:stats   # writes bulma-ui/dist/stats.html
@@ -139,7 +139,7 @@ Runs the real commit analysis and next-version calc, but publishes nothing:
 
 ```bash
 export GITHUB_TOKEN=your_token   # the github plugin needs a repo-read token even in dry-run
-for pkg in bulma-ui create-bestax bestax-migrate bestax-mcp eslint-plugin bestax-charts; do
+for pkg in bulma-ui create-bestax bestax-migrate bestax-mcp eslint-plugin bestax-charts bestax-ai; do
   ( cd "$pkg" && pnpm exec semantic-release --dry-run --no-ci )
 done
 ```
@@ -165,8 +165,8 @@ and `scripts/require-pnpm-publish.mjs`.
 
 ## Workflow & conventions
 
-1. Branch off `main`, make your change in the right workspace (`bulma-ui`, `docs`, `create-bestax`, `bestax-migrate`, `bestax-mcp`, `eslint-plugin`, or `bestax-charts`).
-2. Add/update tests (bulma-ui holds 99% coverage; every other published package 95%, 78% branches) and Storybook stories for UI changes.
+1. Branch off `main`, make your change in the right workspace (`bulma-ui`, `docs`, `create-bestax`, `bestax-migrate`, `bestax-mcp`, `eslint-plugin`, `bestax-charts`, or `bestax-ai`).
+2. Add/update tests (bulma-ui holds 99% coverage; bestax-charts and bestax-ai 95% on all metrics; every other published package 95%, 78% branches) and Storybook stories for UI changes.
 3. Run `pnpm all`, then open a PR targeting `main`.
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org/), and the type and scope
@@ -175,7 +175,7 @@ patches bestax-mcp, so its index ships with the library
 ([`VERSIONING.md`](https://github.com/allxsmith/bestax/blob/main/VERSIONING.md) has the rules).
 Releasing types (`feat`, `fix`, `perf`, `refactor`, `style`, `revert`) must carry one of the
 scopes in `RELEASE_SCOPES` (`bulma-ui`, `docs`, `create-bestax`, `bestax-migrate`, `bestax-mcp`,
-`eslint-plugin`, `bestax-charts`). A scoped `revert(scope):` commit releases **nothing** — the only revert rule
+`eslint-plugin`, `bestax-charts`, `bestax-ai`). A scoped `revert(scope):` commit releases **nothing** — the only revert rule
 is commit-analyzer's default, and its `revertPattern` matches a `Revert "…"` or bare `revert: …` header (never the parenthesized
 `revert(scope):` form) followed by a `This reverts commit <sha>` body; ship a rollback with a
 follow-up `fix(scope):` commit. An unscoped `revert: …` is stopped by commitlint's scope rule,

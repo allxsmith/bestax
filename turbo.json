@@ -18,14 +18,26 @@
       "outputs": ["coverage/**"]
     },
     "@allxsmith/bestax-bulma#test": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/bestax-charts/src/**"]
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/bestax-charts/src/**",
+        "$TURBO_ROOT$/bestax-ai/src/**"
+      ]
     },
     "@allxsmith/bestax-bulma#test:coverage": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/bestax-charts/src/**"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/bestax-charts/src/**",
+        "$TURBO_ROOT$/bestax-ai/src/**"
+      ],
       "outputs": ["coverage/**"]
     },
     "@allxsmith/bestax-bulma#build-storybook": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/bestax-charts/src/**"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/bestax-charts/src/**",
+        "$TURBO_ROOT$/bestax-ai/src/**"
+      ],
       "outputs": ["storybook-static/**"]
     },
     "bestax-mcp#build": {
@@ -65,7 +77,8 @@
         "$TURBO_ROOT$/create-bestax/templates/vite-ts/**",
         "$TURBO_ROOT$/templates/**",
         "$TURBO_ROOT$/scripts/lib/**",
-        "$TURBO_ROOT$/bestax-charts/package.json"
+        "$TURBO_ROOT$/bestax-charts/package.json",
+        "$TURBO_ROOT$/bestax-ai/package.json"
       ]
     },
     "@allxsmith/bestax-docs#test:coverage": {
@@ -75,7 +88,8 @@
         "$TURBO_ROOT$/create-bestax/templates/vite-ts/**",
         "$TURBO_ROOT$/templates/**",
         "$TURBO_ROOT$/scripts/lib/**",
-        "$TURBO_ROOT$/bestax-charts/package.json"
+        "$TURBO_ROOT$/bestax-charts/package.json",
+        "$TURBO_ROOT$/bestax-ai/package.json"
       ],
       "outputs": []
     },
@@ -139,6 +153,19 @@
       "dependsOn": ["@allxsmith/bestax-bulma#build"]
     },
     "@allxsmith/bestax-charts#test:coverage": {
+      "dependsOn": ["@allxsmith/bestax-bulma#build"],
+      "outputs": ["coverage/**"]
+    },
+    "@allxsmith/bestax-ai#typecheck": {
+      "dependsOn": ["@allxsmith/bestax-bulma#build"]
+    },
+    "@allxsmith/bestax-ai#typecheck:tests": {
+      "dependsOn": ["@allxsmith/bestax-bulma#build"]
+    },
+    "@allxsmith/bestax-ai#test": {
+      "dependsOn": ["@allxsmith/bestax-bulma#build"]
+    },
+    "@allxsmith/bestax-ai#test:coverage": {
       "dependsOn": ["@allxsmith/bestax-bulma#build"],
       "outputs": ["coverage/**"]
     },

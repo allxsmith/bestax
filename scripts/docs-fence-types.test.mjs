@@ -21,11 +21,14 @@
  * stays, since the site drops it only because types do not run, and it is how
  * an example names a library type. Every other name comes from what the site
  * puts in scope (`docs/src/theme/CodeBlock/scope.js`): `React`, every export
- * of the library and of the charts package, and the names listed in
+ * of the library and of each package in `EXTRA_PACKAGES`
+ * (`docs/src/theme/CodeBlock/sandbox/packages.mjs`, the charts and the AI
+ * kit), and the names listed in
  * `docs/src/theme/CodeBlock/sandbox/scope-names.mjs`, which the header here
  * binds too. A fence that uses something else, such as a bare `useRef`, fails
- * here as it would on the page. The charts package is read from its build as
- * the library is, and resolved the way an app that installed it resolves it.
+ * here as it would on the page. Each of those packages is read from its build
+ * as the library is, and resolved the way an app that installed it resolves
+ * it.
  *
  * Because the fence's own value imports are dropped, a missing or extra name
  * in one is not caught. Unused locals are, as the template's
@@ -57,6 +60,10 @@ import { appCompilerOptions } from './lib/template-tsconfig.mjs';
 import { withoutCoverage } from './lib/without-coverage.mjs';
 import { toExampleModule } from '../docs/src/theme/CodeBlock/sandbox/example.mjs';
 import {
+  EXTRA_PACKAGES,
+  exportClashes,
+} from '../docs/src/theme/CodeBlock/sandbox/packages.mjs';
+import {
   DOCS_ONLY_NAMES,
   REACT_SCOPE_NAMES,
 } from '../docs/src/theme/CodeBlock/sandbox/scope-names.mjs';
@@ -65,9 +72,8 @@ const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
 const LIBRARY = '@allxsmith/bestax-bulma';
 const LIBRARY_DIR = join(REPO, 'bulma-ui');
 const CHARTS = '@allxsmith/bestax-charts';
-const CHARTS_DIR = join(REPO, 'bestax-charts');
-/** The declarations the charts package's `exports` give an app's import. */
-const CHARTS_TYPES = join(CHARTS_DIR, 'dist', 'types', 'index.d.ts');
+/** The declarations a package's `exports` give an app's import. */
+const typesOf = dir => join(REPO, dir, 'dist', 'types', 'index.d.ts');
 const ROOT = 'docs/docs';
 const OPT_OUT = 'notypecheck';
 /**
@@ -98,11 +104,13 @@ function fenceCompilerOptions() {
     types: [],
     // The docs-only `ProfileCard` the live scope binds is a `.jsx` file.
     allowJs: true,
-    // The modules sit in the library's directory, which does not depend on
-    // the charts package, so its name is pointed at the declarations its
-    // `exports` give an app. Their own imports then resolve from the charts
+    // The modules sit in the library's directory, which depends on none of
+    // EXTRA_PACKAGES, so each one's name is pointed at the declarations its
+    // `exports` give an app. Their own imports then resolve from that
     // package, to the same library and React declarations as the module's.
-    paths: { [CHARTS]: [CHARTS_TYPES] },
+    paths: Object.fromEntries(
+      EXTRA_PACKAGES.map(({ name, dir }) => [name, [typesOf(dir)]])
+    ),
   };
 }
 
@@ -130,11 +138,15 @@ export function liveFences(src) {
  * every line where it was, so a diagnostic's line maps straight back to the
  * page. Returns the source and how many header lines precede the body.
  */
-function asModule(body, { libraryNames, chartNames, docsOnlyModule }) {
+function asModule(body, { libraryNames, packageNames, docsOnlyModule }) {
   const header = [
     `import React, { ${REACT_SCOPE_NAMES.join(', ')} } from 'react';`,
     `import { ${libraryNames.join(', ')} } from '${LIBRARY}';`,
-    `import { ${chartNames.join(', ')} } from '${CHARTS}';`,
+    // A package with nothing exported yet, as the AI kit started, binds
+    // nothing and needs no line.
+    ...Object.entries(packageNames)
+      .filter(([, names]) => names.length > 0)
+      .map(([name, names]) => `import { ${names.join(', ')} } from '${name}';`),
     `import { ${DOCS_ONLY_NAMES.join(', ')} } from ${JSON.stringify(docsOnlyModule)};`,
   ];
   const lines = body.map(line => {
@@ -178,15 +190,22 @@ function loadTools() {
     'bulma-ui/dist is absent, so the docs examples cannot be type-checked ' +
       'against the library. Build first, or run `pnpm all`.'
   );
-  assert.ok(
-    existsSync(CHARTS_TYPES),
-    'bestax-charts/dist is absent, so the docs examples cannot be ' +
-      'type-checked against the charts. Build first, or run `pnpm all`.'
-  );
+  for (const { name, dir } of EXTRA_PACKAGES) {
+    assert.ok(
+      existsSync(typesOf(dir)),
+      `${dir}/dist is absent, so the docs examples cannot be type-checked ` +
+        `against ${name}. Build first, or run \`pnpm all\`.`
+    );
+  }
   return {
     options: fenceCompilerOptions(),
     libraryNames: exportNames(LIBRARY_DIR),
-    chartNames: exportNames(CHARTS_DIR),
+    packageNames: Object.fromEntries(
+      EXTRA_PACKAGES.map(({ name, dir }) => [
+        name,
+        exportNames(join(REPO, dir)),
+      ])
+    ),
     docsOnlyModule: DOCS_ONLY_MODULE,
   };
 }
@@ -298,7 +317,7 @@ export function checkSandboxes(pages, tools) {
       if (fence.optOut) continue;
       const example = toExampleModule(fence.body.join('\n'), {
         libraryExports: tools.libraryNames,
-        chartExports: tools.chartNames,
+        packageExports: tools.packageNames,
         reactNames: REACT_SCOPE_NAMES,
         docsOnlyNames: DOCS_ONLY_NAMES,
         // A page address, as the buttons pass one, so the module checked is
@@ -447,18 +466,22 @@ describe('the docs live examples type-check', () => {
     );
   });
 
-  it('binds the chart exports beside them, under names of their own', () => {
+  it("binds each other package's exports beside them, under names of their own", () => {
+    assert.deepEqual(
+      Object.keys(tools.packageNames),
+      EXTRA_PACKAGES.map(({ name }) => name)
+    );
     assert.ok(
-      tools.chartNames.includes('BarChart'),
+      tools.packageNames[CHARTS].includes('BarChart'),
       'the chart exports read from the build look wrong'
     );
-    // scope.js spreads both packages into one scope and stops the site's
+    // scope.js spreads every package into one scope and stops the site's
     // build on a clash; this says so before the build does.
     assert.deepEqual(
-      tools.chartNames.filter(name => tools.libraryNames.includes(name)),
+      exportClashes({ [LIBRARY]: tools.libraryNames, ...tools.packageNames }),
       [],
-      'a chart export has the name of a library export, so a live example ' +
-        'could use only one of them'
+      'two packages export one name, so a live example could use only one ' +
+        'of them'
     );
   });
 
