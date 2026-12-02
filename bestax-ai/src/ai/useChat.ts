@@ -816,10 +816,16 @@ class ChatEngine {
       outcome === 'error' ? { ...run.message, error: run.error } : run.message;
     // `settle` calls `needsApproval` for each call, and each may stop the
     // chat or replace the history. The request stays registered until it
-    // returns, so a stop finds it and settles it as stopped, no later call
-    // is asked, and this step leaves it at that.
-    const route = (part: ChatToolCallPart): ToolRoute =>
-      this.active === active ? this.route(part) : 'approval';
+    // returns, so a stop finds it and settles it as stopped, and this step
+    // leaves it at that. Once it's no longer registered, no call is asked
+    // and none is routed to an approval, whose id is the app's
+    // `generateId` too: the settlement left over is thrown away.
+    const owned = () => this.active === active;
+    const route = (part: ChatToolCallPart): ToolRoute => {
+      if (!owned()) return 'output';
+      const where = this.route(part);
+      return owned() ? where : 'output';
+    };
     message = settle(message, outcome, route, this.id, now);
     if (this.active !== active) return;
     this.active = null;

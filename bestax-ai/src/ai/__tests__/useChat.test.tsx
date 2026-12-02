@@ -3186,6 +3186,37 @@ describe('useChat', () => {
       expect(server.requests[0].signal.aborted).toBe(true);
     });
 
+    it('makes no approval ids for a reply a needsApproval stopped', async () => {
+      let stop = () => {};
+      let stopped = false;
+      let n = 0;
+      const late: string[] = [];
+      const generateId = () => {
+        const id = `g${++n}`;
+        if (stopped) late.push(id);
+        return id;
+      };
+      const { result } = renderChat({
+        adapter: openAIAdapter({ fetch: answering(openAITools) }),
+        generateId,
+        tools: {
+          // Stops the chat, and asks for a decision all the same.
+          get_weather: {
+            needsApproval: () => {
+              stopped = true;
+              stop();
+              return true;
+            },
+          },
+          // get_time isn't listed, so it would wait for a decision too.
+        },
+      });
+      stop = () => result.current.stop();
+      await act(() => result.current.send('Weather and time?'));
+      expect(late).toEqual([]);
+      expect(result.current.messages[1].status).toBe('aborted');
+    });
+
     it('regenerates nothing when stopping the reply clears the history', async () => {
       const server = route();
       let clear = () => {};
