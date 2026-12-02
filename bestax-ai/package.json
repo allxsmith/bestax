@@ -1,6 +1,6 @@
 {
   "name": "@allxsmith/bestax-ai",
-  "version": "0.0.0-development",
+  "version": "1.0.0",
   "description": "AI interface components for bestax-bulma: chat, streaming markdown and agent views in Bulma's look, with no runtime dependencies",
   "main": "dist/index.cjs",
   "module": "dist/index.esm.js",
@@ -17,19 +17,20 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
+    "test:conformance": "vitest run --config vitest.conformance.config.ts",
     "bundle:stats": "rollup -c --environment BUNDLE_STATS",
-    "lint": "eslint src vitest.config.ts rollup.config.js",
+    "lint": "eslint src conformance vitest.config.ts vitest.conformance.config.ts rollup.config.js",
     "typecheck": "tsc --noEmit",
     "typecheck:tests": "tsc -p tsconfig.test.json --noEmit",
-    "format": "prettier --write \"src/**/*.{ts,tsx}\"",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx}\"",
+    "format": "prettier --write \"{src,conformance}/**/*.{ts,tsx}\"",
+    "format:check": "prettier --check \"{src,conformance}/**/*.{ts,tsx}\"",
     "clean": "rimraf dist",
     "release": "npx semantic-release",
     "prepack": "node ../scripts/require-pnpm-publish.mjs",
     "prepublishOnly": "node ../scripts/require-pnpm-publish.mjs"
   },
   "peerDependencies": {
-    "@allxsmith/bestax-bulma": "^5.83.0",
+    "@allxsmith/bestax-bulma": "^5.85.0",
     "react": "^18.0.0 || ^19.0.0",
     "react-dom": "^18.0.0 || ^19.0.0"
   },

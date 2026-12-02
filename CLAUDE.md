@@ -288,6 +288,27 @@ issue. The other packages may take a major of their own when a change needs one:
   the ESLint plugin on `@allxsmith/bestax-bulma`, the way bulma-ui declares `bulma`); the test holds that declaration
   to the real manifests, so a removed dependency cannot leave a standing exemption.
 
+## Other libraries: references, never sources
+
+Use AI and other libraries freely to work out what to build. A feature another library has is
+fair game to build for bestax, with the behavior and the prop names its users expect. Write the
+code, tests, CSS and docs as bestax's own, the way the bestax code beside them is written. Don't
+paste or port another library's.
+
+One hard line: don't open or reproduce the source of paid, commercial or unlicensed code (a Pro or
+enterprise package, a paid theme or template, a source-available product). Its docs and how it
+behaves are fine to use. An MIT repository can hold such packages, so when in doubt check the
+license of the package itself.
+
+The PR's "Origin and references" section says what the change drew on: fill it in and tick only
+what is true. In review, code that follows an upstream's structure, names or comments rather than
+the bestax code beside it is a finding, and so is that section left empty.
+
+MIT would allow a copy that keeps the upstream's copyright notice, and we still don't copy: it
+keeps bestax's code its own and keeps third-party notices out of the packages. The ported
+templates under `templates/` and the docs content adapted from bulma.io are the exceptions: each
+keeps its upstream's license, and `NOTICE` credits them.
+
 ## Workflow
 
 PRs target `main`; direct pushes to `main` are not allowed — a repository ruleset enforces

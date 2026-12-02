@@ -19,7 +19,24 @@ the plan, the decisions and the order. Rollup builds ESM (one file per module) +
   reads, `reply.ts` applies a stream's updates to a message, `tree.ts` reads branches, and
   `scripted.ts` streams a script with no server. Their tests' wire fixtures
   (`chat/__tests__/fixtures.ts`) are written by hand from each provider's documented format.
+- `src/internal/`: what the components share and the package doesn't export. `markdown/` is
+  Markdown's parser: the block phase (`blocks.ts`), the inline phase (`inlines.ts`), the tree they
+  build (`ast.ts`), the streaming cache that keeps finished blocks (`stream.ts`) and the check every
+  address passes before it renders (`urls.ts`).
 - `src/index.ts`: the public API.
+- `src/__tests__/manifest.test.ts`: holds `package.json` to the no-dependencies rule below.
+- `conformance/`: the CommonMark conformance check, `pnpm --filter @allxsmith/bestax-ai run
+test:conformance`. It downloads the spec's examples, which are CC BY-SA, at a pinned version
+  checked by its SHA-256, so they're never committed, and holds the parser to the ratchet in
+  `commonmark.json`: an example that passes must keep passing, and one it differs on is listed
+  with the reason. A failure prints the example's number and link, never its text. CI runs it in
+  the test leg that runs this package's suite.
+
+A component is the same artifacts as a bulma-ui component: the component, its tests, its story, its
+API page in `docs/docs/api/ai/`, and its export. Then `pnpm gen` writes the page's overview, import
+and props regions from the TSDoc, as it does for bulma-ui. `docs/docs/api/ai/overview.md` is
+written by hand and holds the AI category's place in the API sidebar, which Docusaurus draws only
+around a page.
 
 ## The chat engine's one rule
 
@@ -31,14 +48,6 @@ id, status)` (or `owns` where no reply is involved) before it publishes a status
 callback, starts a tool or goes on. A stop, a new turn, and a history change that drops or
 settles a reply something works on each take a new epoch. A new step that runs app code follows
 the same rule, with a test where the callback stops the chat and one where it sends.
-
-- `src/__tests__/manifest.test.ts`: holds `package.json` to the no-dependencies rule below.
-
-A component is the same artifacts as a bulma-ui component: the component, its tests, its story, its
-API page in `docs/docs/api/ai/`, and its export. Then `pnpm gen` writes the page's overview, import
-and props regions from the TSDoc, as it does for bulma-ui. `docs/docs/api/ai/overview.md` is
-written by hand and holds the AI category's place in the API sidebar, which Docusaurus draws only
-around a page.
 
 ## No runtime dependencies
 
@@ -104,12 +113,15 @@ upstream's license, and `NOTICE` credits them.
 ## Tests and stories
 
 - Vitest + Testing Library on jsdom. Coverage threshold: 95% on every metric, as bestax-charts
-  holds.
+  holds. The suite runs offline. `test:conformance` downloads the spec's examples, so it's a
+  script of its own, outside the coverage run.
 - jsdom has no web streams, so `vitest.setup.ts` makes Node's `ReadableStream`, the one its
   `Response` reads, the global one. The chat tests stream replies through real `Response`s, made
   with `createScriptedResponse`, rather than mocking the reader.
 - A wire format change gets a fixture written from the provider's docs, and the byte-split tests
   (every split of each fixture gives the reply one chunk gives) cover it once it's in their lists.
+- Markdown's parser cases are written for bestax. Don't copy the CommonMark or GFM spec's prose or
+  examples into a test: they're CC BY-SA, and the conformance check covers them.
 - A suite that imports `@allxsmith/bestax-bulma` reads its BUILD, so build it first
   (`pnpm --filter @allxsmith/bestax-bulma run build`); turbo orders that for `pnpm all`.
 - Stories live here and are built by bulma-ui's Storybook (`bulma-ui/.storybook/main.ts` globs this

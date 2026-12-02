@@ -4,20 +4,36 @@ Components for building AI app interfaces with [bestax-bulma](https://bestax.io)
 markdown renderer, a chat hook with adapters for your own server endpoint, and views that show what
 an agent is doing, in Bulma's look.
 
-**The data layer is here; the components arrive one at a time.** `useChat` holds a chat and
-streams each reply from your own server route, through an adapter for Anthropic's Messages API,
-OpenAI-compatible chat completions, the Vercel AI SDK's UI message stream, or plain text and
-server-sent events. `useConvos` holds the list of conversations. [The AI kit's
-tracker](https://github.com/allxsmith/bestax/issues/2459) holds the plan.
+Its components arrive one at a time, and [the AI kit's tracker](https://github.com/allxsmith/bestax/issues/2459)
+holds the plan. So far:
+
+- **[`Markdown`](https://bestax.io/docs/api/ai/markdown)** renders markdown, such as a model's
+  reply, as it streams in: CommonMark with GitHub's tables, strikethrough, task lists and bare-URL
+  links, code in bestax-bulma's `CodeBlock`, and half-written markup held back until it's whole.
+- **[`useChat`](https://bestax.io/docs/api/ai/usechat)** holds a chat and streams each reply from
+  your own server route, through an adapter for Anthropic's Messages API, OpenAI-compatible chat
+  completions, the Vercel AI SDK's UI message stream, or plain text and server-sent events.
+- **[`useConvos`](https://bestax.io/docs/api/ai/useconvos)** holds the list of conversations.
 
 ```tsx
-import { useChat, anthropicAdapter } from '@allxsmith/bestax-ai';
+import { Markdown, useChat, anthropicAdapter } from '@allxsmith/bestax-ai';
 
 function Chat() {
-  const { messages, status, send, stop } = useChat({
+  const { messages, send } = useChat({
     adapter: anthropicAdapter({ url: '/api/chat' }),
   });
-  // Render `messages`, and call `send` from your form.
+  // Call `send` from your form, and render each reply's text as markdown.
+  return messages.map(message =>
+    message.parts.map(part =>
+      part.type === 'text' ? (
+        <Markdown
+          key={part.id}
+          content={part.text}
+          isStreaming={part.state === 'streaming'}
+        />
+      ) : null
+    )
+  );
 }
 ```
 
@@ -34,6 +50,7 @@ function Chat() {
 ## Documentation
 
 - [AI kit overview](https://bestax.io/docs/api/ai/overview)
+- [Markdown](https://bestax.io/docs/api/ai/markdown)
 - [useChat](https://bestax.io/docs/api/ai/usechat), with a server route for each provider
 - [useConvos](https://bestax.io/docs/api/ai/useconvos)
 
