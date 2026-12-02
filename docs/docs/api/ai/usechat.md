@@ -166,6 +166,9 @@ When a reply calls a tool, the call waits for the user's decision unless you lis
   leaves any other call as it is, so keep Approve disabled until the call's `state` is
   `awaiting-approval`.
 - A decision applies once. A second one changes nothing.
+- A decision goes to the call on the branch on screen. Two replies can hold calls with one id, such
+  as branches restored from storage, so to name another, pass its reply's id as the last argument
+  to `respond` or `addToolOutput`.
 - An edit goes in the approval, as `approval.input`, and that is what runs. The model's own `input`
   never changes, so the history the model sees stays as it wrote it.
 - Stopping, or sending something else, gives up on calls still waiting, so nothing is left to
@@ -406,7 +409,8 @@ A server tool, such as web search, runs inside Anthropic's API, and a long turn 
 (`stop_reason: "pause_turn"`). The route that gave Claude the tool resumes it: it sends the paused
 content back and streams the rest of the turn on, leaving out the paused message's stop and the next
 one's start, so the browser reads one reply. A reply that pauses with no route to resume it ends
-with the finish reason `paused`.
+with the finish reason `paused`, and a server tool call it left with no result isn't sent back
+with the next question, since the API refuses one there.
 
 ```ts
 // app/api/chat/route.ts, with web search
@@ -656,21 +660,21 @@ The callbacks are read when they fire, so an inline function is fine.
 
 ### Returns
 
-| Value           | Type                                                                          | Description                                                                                                                                                                                   |
-| --------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `messages`      | `ChatMessage[]`                                                               | The branch on screen, oldest first.                                                                                                                                                           |
-| `status`        | `'idle' \| 'submitted' \| 'streaming' \| 'awaiting-action' \| 'error'`        | Where the conversation is.                                                                                                                                                                    |
-| `error`         | `ChatError \| undefined`                                                      | Why the last request failed, or the last send was refused, until the next one or `clearError`. See [Errors](#errors).                                                                         |
-| `send`          | `(input: string \| ChatInput) => Promise<void>`                               | Adds the user's message and a reply to the end of the branch on screen, and streams the reply. `ChatInput` is `{ text, files?, metadata? }`. A file the adapter can't carry is refused first. |
-| `stop`          | `() => void`                                                                  | Stops the reply. It keeps what arrived and becomes `aborted`, and calls still waiting are given up.                                                                                           |
-| `regenerate`    | `(messageId?: string) => Promise<void>`                                       | Writes a new reply beside the given one, or the last one on screen, and switches to it. Given a user message, it writes a new reply to it.                                                    |
-| `edit`          | `(userMessageId: string, input: string \| { text, files? }) => Promise<void>` | Adds an edited copy of a question beside it, switches to it, and streams a reply. Files carry over unless the edit brings its own.                                                            |
-| `getBranches`   | `(messageId: string) => { index: number; count: number }`                     | Where a message sits among the messages that share its parent.                                                                                                                                |
-| `switchBranch`  | `(messageId: string, index: number) => void`                                  | Shows the branch at `index` among the message's siblings.                                                                                                                                     |
-| `respond`       | `(toolCallId: string, decision: { approved, input?, note? }) => void`         | Decides a call waiting for a decision, once. `input` is the user's edit, which runs in place of the model's; `note` goes to the model with a denial.                                          |
-| `addToolOutput` | `(toolCallId: string, result: { output } \| { errorText }) => void`           | Records what a call returned, for a call that needs no decision or was approved.                                                                                                              |
-| `setMessages`   | `(next: ChatMessage[] \| (previous) => ChatMessage[]) => void`                | Replaces every message. A reply it drops stops streaming, and a tool running for a call it drops stops.                                                                                       |
-| `clearError`    | `() => void`                                                                  | Clears `error`, and a `status` of `error` with it.                                                                                                                                            |
+| Value           | Type                                                                                      | Description                                                                                                                                                                                   |
+| --------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `messages`      | `ChatMessage[]`                                                                           | The branch on screen, oldest first.                                                                                                                                                           |
+| `status`        | `'idle' \| 'submitted' \| 'streaming' \| 'awaiting-action' \| 'error'`                    | Where the conversation is.                                                                                                                                                                    |
+| `error`         | `ChatError \| undefined`                                                                  | Why the last request failed, or the last send was refused, until the next one or `clearError`. See [Errors](#errors).                                                                         |
+| `send`          | `(input: string \| ChatInput) => Promise<void>`                                           | Adds the user's message and a reply to the end of the branch on screen, and streams the reply. `ChatInput` is `{ text, files?, metadata? }`. A file the adapter can't carry is refused first. |
+| `stop`          | `() => void`                                                                              | Stops the reply. It keeps what arrived and becomes `aborted`, and calls still waiting are given up.                                                                                           |
+| `regenerate`    | `(messageId?: string) => Promise<void>`                                                   | Writes a new reply beside the given one, or the last one on screen, and switches to it. Given a user message, it writes a new reply to it.                                                    |
+| `edit`          | `(userMessageId: string, input: string \| { text, files? }) => Promise<void>`             | Adds an edited copy of a question beside it, switches to it, and streams a reply. Files carry over unless the edit brings its own.                                                            |
+| `getBranches`   | `(messageId: string) => { index: number; count: number }`                                 | Where a message sits among the messages that share its parent.                                                                                                                                |
+| `switchBranch`  | `(messageId: string, index: number) => void`                                              | Shows the branch at `index` among the message's siblings.                                                                                                                                     |
+| `respond`       | `(toolCallId: string, decision: { approved, input?, note? }, messageId?: string) => void` | Decides a call waiting for a decision, once. `input` is the user's edit, which runs in place of the model's; `note` goes to the model with a denial.                                          |
+| `addToolOutput` | `(toolCallId: string, result: { output } \| { errorText }, messageId?: string) => void`   | Records what a call returned, for a call that needs no decision or was approved. Both go to the call on the branch on screen, or in the reply `messageId` names.                              |
+| `setMessages`   | `(next: ChatMessage[] \| (previous) => ChatMessage[]) => void`                            | Replaces every message. A reply it drops stops streaming, and a tool running for a call it drops stops.                                                                                       |
+| `clearError`    | `() => void`                                                                              | Clears `error`, and a `status` of `error` with it.                                                                                                                                            |
 
 On the server the hook fetches nothing, and once the component calling it unmounts, the request in
 flight, any tool running in the browser and any upload stop, and nothing changes after.
