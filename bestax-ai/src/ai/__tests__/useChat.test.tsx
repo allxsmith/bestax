@@ -3056,6 +3056,47 @@ describe('useChat', () => {
       expect(result.current.messages[1].status).toBe('done');
     });
 
+    it("keeps a turn an upload's abort listener starts while the chat stops", async () => {
+      const fetch = answering(anthropicText);
+      let uploads = 0;
+      let again = () => {};
+      const { result } = renderChat({
+        adapter: takesFiles(anthropicAdapter({ fetch })),
+        upload: (file, { signal }) => {
+          uploads++;
+          // The first upload's cleanup sends again, with another file.
+          if (uploads === 1) signal.addEventListener('abort', () => again());
+          return new Promise(resolve =>
+            setTimeout(
+              () =>
+                resolve({
+                  url: `https://x.test/${file.name}`,
+                  mediaType: 'image/png',
+                }),
+              uploads === 1 ? 1000 : 0
+            )
+          );
+        },
+      });
+      again = () =>
+        void result.current.send({
+          text: 'Again',
+          files: [new File(['b'], 'b.png', { type: 'image/png' })],
+        });
+      act(() => {
+        void result.current.send({
+          text: 'First',
+          files: [new File(['a'], 'a.png', { type: 'image/png' })],
+        });
+      });
+      act(() => result.current.stop());
+      await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+      expect(
+        JSON.stringify(JSON.parse(String(fetch.mock.calls[0][1].body)))
+      ).toContain('Again');
+      await waitFor(() => expect(result.current.status).toBe('idle'));
+    });
+
     it('regenerates nothing when stopping the reply clears the history', async () => {
       const server = route();
       let clear = () => {};

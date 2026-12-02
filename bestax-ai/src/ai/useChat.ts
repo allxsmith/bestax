@@ -1056,12 +1056,15 @@ class ChatEngine {
    * the conversation over, and the caller checks `owns` before going on.
    */
   halt(): number {
-    this.uploads?.abort();
+    // Uploads and tools are taken out first and told to stop last: their
+    // abort listeners are the app's code, and run once the stop is whole,
+    // so one that starts a turn starts it after the stop, not inside it.
+    const uploads = this.uploads;
     this.uploads = null;
+    const tools = [...this.running.values()];
+    this.running.clear();
     this.acted.clear();
     const epoch = this.release();
-    for (const entry of this.running.values()) entry.controller.abort();
-    this.running.clear();
     let next = this.list;
     for (const message of this.list) {
       if (message.status !== 'awaiting-action') continue;
@@ -1070,6 +1073,8 @@ class ChatEngine {
       next[at] = dropPending(message, now);
     }
     if (next !== this.list) this.commit(next);
+    uploads?.abort();
+    for (const tool of tools) tool.controller.abort();
     return epoch;
   }
 
