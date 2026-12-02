@@ -95,4 +95,6 @@ Independent semantic-release keyed off the `bestax-ai` commit scope (`release.co
 `@allxsmith/bestax-ai@x.y.z`), published with `pnpm publish` like every package here. The first
 release comes with the first `feat(bestax-ai)` commit. Until a tag exists, semantic-release reads
 the whole history of main, so the config's catch-alls, which come before its own rules on purpose,
-keep any other commit there from releasing it (`scripts/release-rules-ai.test.mjs`).
+keep any other commit there from releasing it (`scripts/release-rules-ai.test.mjs`), and its release
+notes, which the CHANGELOG and the GitHub release carry, list only commits scoped `bestax-ai`
+(`scripts/release-notes-ai.test.mjs`).
