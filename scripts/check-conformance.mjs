@@ -87,6 +87,10 @@
  *   image-hosts          no story, docs page or skill has a URL on a
  *                        placeholder or stock-photo host, the templates
  *                        check's IMAGE_HOSTS (#1700)
+ *   provenance           no license text, copyright notice that isn't
+ *                        bestax's, or comment naming the project code was
+ *                        ported or adapted from, in the repo's own code and
+ *                        prose (#2496)
  */
 import { readFile, readdir, writeFile, access } from 'node:fs/promises';
 import { join, relative, dirname, isAbsolute, extname, sep } from 'node:path';
@@ -142,6 +146,10 @@ import {
   findExpired,
 } from './lib/bypass-annotations.mjs';
 import { scanFragileProse, describeHit } from './lib/fragile-prose.mjs';
+import {
+  scanProvenance,
+  describeHit as describeProvenanceHit,
+} from './lib/provenance.mjs';
 import { imageHostUrls } from './lib/template-images.mjs';
 import {
   compareVersions,
@@ -4260,6 +4268,102 @@ export async function checkImageHosts(root = REPO) {
   return violations;
 }
 
+// The explicit signs that code or prose came from another project ("Other
+// libraries: references, never sources" in the root CLAUDE.md); the scanner
+// is in lib/provenance.mjs. Every comment and prose file is read except where
+// third-party text belongs: the templates/ ports and the notice files keep
+// their upstreams' licenses, the changelogs quote commits, the blog's posts
+// discuss other libraries, and bestax-mcp's data is generated from docs this
+// check reads at their source.
+const PROVENANCE_KINDS = {
+  '.ts': 'code',
+  '.tsx': 'code',
+  '.mts': 'code',
+  '.cts': 'code',
+  '.js': 'code',
+  '.jsx': 'code',
+  '.mjs': 'code',
+  '.cjs': 'code',
+  '.scss': 'code',
+  '.sass': 'code',
+  '.css': 'code',
+  '.md': 'markdown',
+  '.mdx': 'markdown',
+  '.yml': 'yaml',
+  '.yaml': 'yaml',
+};
+const PROVENANCE_SKIP_DIRS = new Set([
+  'node_modules',
+  'dist',
+  'build',
+  'coverage',
+  'storybook-static',
+]);
+const PROVENANCE_SKIP_PATHS = new Set([
+  'templates',
+  'docs/blog',
+  'bestax-mcp/data',
+]);
+const PROVENANCE_SKIP_FILES =
+  /^(?:LICENSE|NOTICE|THIRD-PARTY-NOTICES|CHANGELOG|CODE_OF_CONDUCT)\b|^pnpm-lock\.yaml$/;
+
+// Files with a known hit whose decision is open, each with the issue that
+// decides it. An entry whose file no longer has a hit fails, so an exemption
+// ends with what it excused.
+const PROVENANCE_EXEMPT = new Map([
+  ['.github/workflows/auto-close-duplicates.yml', '#2499'],
+  ['scripts/auto-close-duplicates.mjs', '#2499'],
+]);
+
+async function provenanceFiles(dir, root, out = []) {
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    const rel = relative(root, full).split(sep).join('/');
+    if (entry.isDirectory()) {
+      // Hidden directories hold worktrees, caches and tool state. `.github`
+      // is the exception: its workflows are the repo's own code.
+      if (entry.name.startsWith('.') && entry.name !== '.github') continue;
+      if (PROVENANCE_SKIP_DIRS.has(entry.name)) continue;
+      if (PROVENANCE_SKIP_PATHS.has(rel)) continue;
+      await provenanceFiles(full, root, out);
+    } else if (
+      PROVENANCE_KINDS[extname(entry.name)] &&
+      !PROVENANCE_SKIP_FILES.test(entry.name)
+    ) {
+      out.push(rel);
+    }
+  }
+  return out;
+}
+
+// `root` and `exempt` are injectable so scripts/provenance.test.mjs can walk
+// a temporary tree and prove the target set, every exclusion and the stale
+// exemption, rather than only the scanner.
+export async function checkProvenance(root = REPO, exempt = PROVENANCE_EXEMPT) {
+  const violations = [];
+  const excused = new Set();
+  for (const rel of await provenanceFiles(root, root)) {
+    const hits = scanProvenance(await readFile(join(root, rel), 'utf8'), {
+      kind: PROVENANCE_KINDS[extname(rel)],
+    });
+    if (!hits.length) continue;
+    if (exempt.has(rel)) {
+      excused.add(rel);
+      continue;
+    }
+    for (const hit of hits) violations.push(describeProvenanceHit(rel, hit));
+  }
+  for (const [rel, issue] of exempt) {
+    if (excused.has(rel)) continue;
+    violations.push(
+      `${rel} is in PROVENANCE_EXEMPT (${issue}) but has no provenance hit ` +
+        `left, so the exemption outlived what it excused. Drop its line ` +
+        `from PROVENANCE_EXEMPT in scripts/check-conformance.mjs.`
+    );
+  }
+  return violations;
+}
+
 /**
  * `turbo run <task>` exits 0 printing "0 total" when NO package in scope
  * implements the task. So a task named in the root `all` chain — or in a CI
@@ -5151,6 +5255,7 @@ const CHECKS = {
   'docs-api-urls': checkDocsApiUrls,
   'fragile-prose': checkFragileProse,
   'image-hosts': checkImageHosts,
+  provenance: checkProvenance,
   'turbo-tasks': checkTurboTasks,
   'peer-ranges': checkPeerRanges,
   'version-regression': null, // handled below (takes the flag)
