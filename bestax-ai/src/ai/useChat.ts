@@ -1016,11 +1016,16 @@ class ChatEngine {
   /** Sends the reply back with its tool results, and streams the rest. */
   async goOn(waiting: ChatMessage) {
     let message = waiting;
-    if (this.active) {
-      // A reply streaming elsewhere stops first. Stopping it commits, so
-      // this reply goes on only as the list then holds it, still waiting
-      // and with nothing left to wait for.
+    if (this.active || this.uploads) {
+      // A reply streaming elsewhere stops first, and so does a send still
+      // uploading its files, which is a turn in flight too. Stopping
+      // commits, and an upload's abort listeners are the app's, so this
+      // reply goes on only as the list then holds it, still waiting and
+      // with nothing left to wait for.
+      const uploads = this.uploads;
+      this.uploads = null;
       const epoch = this.release();
+      uploads?.abort();
       const current = this.holds(epoch, message.id, 'awaiting-action');
       if (!current || current.parts.some(part => this.waitsHere(part))) {
         return;

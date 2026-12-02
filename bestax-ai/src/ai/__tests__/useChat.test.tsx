@@ -2985,6 +2985,70 @@ describe('useChat', () => {
       }
     );
 
+    it("stops a send waiting on its upload when a call's result goes on first", async () => {
+      const fetch = answering(anthropicText);
+      let stored = (_url: string) => {};
+      let uploading: AbortSignal | undefined;
+      const { result } = renderChat({
+        adapter: takesFiles(anthropicAdapter({ fetch })),
+        tools: { get_weather: { needsApproval: false } },
+        upload: (_file, { signal }) => {
+          uploading = signal;
+          return new Promise(resolve => {
+            stored = url => resolve({ url, mediaType: 'image/png' });
+          });
+        },
+      });
+      act(() => {
+        void result.current.send({
+          text: 'And this?',
+          files: [new File(['x'], 'a.png', { type: 'image/png' })],
+        });
+      });
+      // While the file uploads, a reply waiting on a call comes back, and
+      // the app answers the call, so the reply goes on.
+      act(() =>
+        result.current.setMessages([
+          {
+            id: 'q',
+            role: 'user',
+            status: 'done',
+            parts: [{ id: 'p', type: 'text', text: 'Weather?', state: 'done' }],
+          },
+          {
+            id: 'r',
+            role: 'assistant',
+            status: 'awaiting-action',
+            parts: [
+              {
+                id: 'c',
+                type: 'tool-call',
+                toolCallId: 'toolu_01',
+                toolName: 'get_weather',
+                state: 'input-available',
+                inputText: '{}',
+                input: {},
+              },
+            ],
+          },
+        ])
+      );
+      act(() => result.current.addToolOutput('toolu_01', { output: 'sunny' }));
+      expect(uploading?.aborted).toBe(true);
+      await waitFor(() => expect(result.current.status).toBe('idle'));
+      await act(async () => {
+        // An upload that finishes anyway.
+        stored('https://x.test/a.png');
+        await Promise.resolve();
+      });
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(result.current.messages.map(message => message.id)).toEqual([
+        'q',
+        'r',
+      ]);
+      expect(result.current.messages[1].status).toBe('done');
+    });
+
     it('regenerates nothing when stopping the reply clears the history', async () => {
       const server = route();
       let clear = () => {};
