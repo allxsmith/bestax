@@ -794,10 +794,13 @@ class ChatEngine {
     this.cancelFrame = null;
     let message: ChatMessage =
       outcome === 'error' ? { ...run.message, error: run.error } : run.message;
-    // `settle` calls `needsApproval`, which may stop the chat or replace the
-    // history. The request stays registered until it returns, so a stop
-    // finds it and settles it as stopped, and this step leaves it at that.
-    message = settle(message, outcome, this.route, this.id, now);
+    // `settle` calls `needsApproval` for each call, and each may stop the
+    // chat or replace the history. The request stays registered until it
+    // returns, so a stop finds it and settles it as stopped, no later call
+    // is asked, and this step leaves it at that.
+    const route = (part: ChatToolCallPart): ToolRoute =>
+      this.active === active ? this.route(part) : 'approval';
+    message = settle(message, outcome, route, this.id, now);
     if (this.active !== active) return;
     this.active = null;
     if (outcome === 'complete') {

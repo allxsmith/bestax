@@ -2929,6 +2929,34 @@ describe('useChat', () => {
       expect(result.current.status).toBe('idle');
     });
 
+    it("asks no later call's needsApproval once one stops the chat", async () => {
+      let stop = () => {};
+      const second = vi.fn(() => false);
+      const execute = vi.fn(async () => 'x');
+      const { result } = renderChat({
+        adapter: openAIAdapter({ fetch: answering(openAITools) }),
+        tools: {
+          get_weather: {
+            needsApproval: () => {
+              stop();
+              return false;
+            },
+            execute,
+          },
+          get_time: { needsApproval: second, execute },
+        },
+      });
+      stop = () => result.current.stop();
+      await act(() => result.current.send('Weather and time?'));
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(second).not.toHaveBeenCalled();
+      expect(execute).not.toHaveBeenCalled();
+      expect(result.current.messages[1].status).toBe('aborted');
+      expect(result.current.status).toBe('idle');
+    });
+
     it('reports nothing for a finished reply onMessagesChange clears away', async () => {
       const onFinish = vi.fn();
       let clear = () => {};
