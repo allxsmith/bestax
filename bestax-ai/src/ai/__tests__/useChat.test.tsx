@@ -3325,6 +3325,41 @@ describe('useChat', () => {
       }
     );
 
+    it('makes no id for an upload that finishes after the chat stopped', async () => {
+      let stopped = false;
+      let n = 0;
+      const late: string[] = [];
+      let finish = () => {};
+      const { result } = renderChat({
+        adapter: takesFiles(textAdapter({ fetch: answering('Hi') })),
+        generateId: () => {
+          const id = `g${++n}`;
+          if (stopped) late.push(id);
+          return id;
+        },
+        // An upload that ignores its signal and finishes anyway.
+        upload: () =>
+          new Promise(resolve => {
+            finish = () =>
+              resolve({ url: 'https://x.test/a.png', mediaType: 'image/png' });
+          }),
+      });
+      act(() => {
+        void result.current.send({
+          text: 'Look',
+          files: [new File(['x'], 'a.png', { type: 'image/png' })],
+        });
+      });
+      act(() => result.current.stop());
+      stopped = true;
+      await act(async () => {
+        finish();
+        await Promise.resolve();
+      });
+      expect(late).toEqual([]);
+      expect(result.current.messages).toEqual([]);
+    });
+
     it('regenerates nothing when stopping the reply clears the history', async () => {
       const server = route();
       let clear = () => {};

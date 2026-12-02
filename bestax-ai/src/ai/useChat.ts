@@ -275,6 +275,23 @@ export interface UseChatResult<TMetadata = unknown> {
 /** The largest file that becomes a `data:` URL when there's no `upload`. */
 const DATA_URL_LIMIT = 5 * 1024 * 1024;
 
+/** A file as a `data:` URL, when there's no `upload` to store it. */
+async function inline(file: File): Promise<ChatUploadedFile> {
+  if (file.size > DATA_URL_LIMIT) {
+    throw new ChatError(
+      `${file.name} is over 5 MB. Pass \`upload\` to store files before sending them.`,
+      'file-too-large',
+      false
+    );
+  }
+  return {
+    url: await readDataUrl(file),
+    mediaType: file.type || 'application/octet-stream',
+    name: file.name,
+    size: file.size,
+  };
+}
+
 const useClientLayoutEffect =
   typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
@@ -1141,27 +1158,13 @@ class ChatEngine {
       const parts: ChatFilePart[] = [];
       for (const file of files) {
         const { upload } = this.options;
-        if (upload) {
-          const stored = await upload(file, { signal: controller.signal });
-          parts.push({ ...stored, id: this.id(), type: 'file' });
-        } else {
-          if (file.size > DATA_URL_LIMIT) {
-            throw new ChatError(
-              `${file.name} is over 5 MB. Pass \`upload\` to store files before sending them.`,
-              'file-too-large',
-              false
-            );
-          }
-          parts.push({
-            id: this.id(),
-            type: 'file',
-            url: await readDataUrl(file),
-            mediaType: file.type || 'application/octet-stream',
-            name: file.name,
-            size: file.size,
-          });
-        }
+        const stored: ChatUploadedFile = upload
+          ? await upload(file, { signal: controller.signal })
+          : await inline(file);
+        // Told to stop while it was stored or read: nothing of it is kept,
+        // and no id is made for it.
         if (controller.signal.aborted) return undefined;
+        parts.push({ ...stored, id: this.id(), type: 'file' });
       }
       return parts;
     } catch (error) {
