@@ -1,4 +1,8 @@
 import React, { createContext, useContext, ReactNode } from 'react';
+import type {
+  CodeBlockHighlighter,
+  CodeBlockTokenize,
+} from '../components/CodeBlock';
 
 /** Supported icon library identifiers. */
 type IconLibrary = 'fa' | 'mdi' | 'ion' | 'material-icons' | 'material-symbols';
@@ -13,6 +17,8 @@ export interface ConfigContextProps {
   iconLibrary?: IconLibrary;
   /** Where portaled content goes when it has no target of its own. */
   portalContainer?: string | HTMLElement;
+  /** Default highlighter for CodeBlock components. */
+  codeHighlighter?: CodeBlockHighlighter | CodeBlockTokenize;
 }
 
 const ConfigContext = createContext<ConfigContextProps>({});
@@ -69,6 +75,21 @@ export interface ConfigProviderProps {
    * it is, which remounts it, as `Portal`'s `container` describes.
    */
   portalContainer?: string | HTMLElement;
+  /**
+   * The highlighter every `CodeBlock` inside uses when it isn't given one of
+   * its own: an object with a `tokenize` function and an optional `load`, or
+   * the `tokenize` function on its own. A block's `highlighter` wins, and its
+   * `null` renders plain text. Unset, code renders plain. bestax ships no
+   * highlighter: the CodeBlock docs build one on Prism and one on Shiki. Pass
+   * one that stays the same from render to render, defined at module scope
+   * or in a `useMemo`: a block remembers the lines it tokenized, and the
+   * languages it loaded, only while it's the same highlighter, so a
+   * `tokenize` written inline tokenizes the whole code, and tries `load`
+   * again, every render. A plain object is the same while its `tokenize` is,
+   * and a class instance is its own: another instance of the class starts
+   * over.
+   */
+  codeHighlighter?: CodeBlockHighlighter | CodeBlockTokenize;
 }
 
 /**
@@ -90,11 +111,12 @@ export const ConfigProvider: React.FC<ConfigProviderProps> = ({
   classPrefix,
   iconLibrary,
   portalContainer,
+  codeHighlighter,
   children,
 }) => {
   return (
     <ConfigContext.Provider
-      value={{ classPrefix, iconLibrary, portalContainer }}
+      value={{ classPrefix, iconLibrary, portalContainer, codeHighlighter }}
     >
       {children}
     </ConfigContext.Provider>

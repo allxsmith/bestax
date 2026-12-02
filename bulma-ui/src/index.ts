@@ -33,6 +33,7 @@ export * from './components/Lightbox';
 export * from './components/Reveal';
 export * from './components/TreeView';
 export * from './components/ScrollArea';
+export * from './components/CodeBlock';
 export * from './components/Command';
 export * from './components/DataTable';
 export * from './components/Affix';
