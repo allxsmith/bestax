@@ -1,5 +1,6 @@
-import React, { forwardRef, useCallback, useRef } from 'react';
+import React, { forwardRef, useRef } from 'react';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
+import { useMergedRef } from '../helpers/mergeRefs';
 import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { mergeBulmaStyles } from '../helpers/mergeBulmaStyles';
 import { warnOnce } from '../helpers/devWarnings';
@@ -180,18 +181,9 @@ export const TextAreaBase = forwardRef<HTMLTextAreaElement, TextAreaBaseProps>(
       );
     }
 
-    // The textarea's own ref, merged with the forwarded one. A callback ref's
-    // return value is handed back, so React 19 still runs a cleanup it
-    // returns, as it did when the ref went straight to the textarea.
+    // The textarea's own ref, merged with the forwarded one.
     const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-    const setRefs = useCallback(
-      (node: HTMLTextAreaElement | null) => {
-        textareaRef.current = node;
-        if (typeof ref === 'function') return ref(node);
-        if (ref) ref.current = node;
-      },
-      [ref]
-    );
+    const setRefs = useMergedRef(textareaRef, ref);
     const autoSize = !!hasAutoSize && !inlineHeight;
     const remeasure = useAutoSizeFallback(textareaRef, autoSize);
 

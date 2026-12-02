@@ -7,6 +7,7 @@ import React, {
   useId,
 } from 'react';
 import { classNames, prefixedClassNames } from '../helpers/classNames';
+import { useMergedRef } from '../helpers/mergeRefs';
 import { useConfig, useIconLibrary } from '../helpers/Config';
 import { DeleteTarget } from '../helpers/deleteTarget';
 import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
@@ -708,19 +709,7 @@ export const Taginput = forwardRef<HTMLInputElement, TaginputProps>(
     }, [highlightedIndex]);
 
     // Combined ref
-    const combinedRef = useCallback(
-      (node: HTMLInputElement | null) => {
-        (inputRef as React.MutableRefObject<HTMLInputElement | null>).current =
-          node;
-        if (typeof ref === 'function') {
-          ref(node);
-        } else if (ref) {
-          (ref as React.MutableRefObject<HTMLInputElement | null>).current =
-            node;
-        }
-      },
-      [ref]
-    );
+    const combinedRef = useMergedRef(inputRef, ref);
 
     // Focus input when container is clicked
     const handleContainerClick = useCallback(() => {

@@ -1,4 +1,4 @@
-import { createRef, StrictMode, useState, type ReactElement } from 'react';
+import { createRef, StrictMode, useState } from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import Checkbox from '../Checkbox';
 import Checkboxes from '../Checkboxes';
@@ -614,24 +614,18 @@ describe('Checkbox', () => {
       expect(ref).toHaveBeenLastCalledWith(null);
     });
 
-    it('detaches a callback ref that returns a cleanup as a plain input does', () => {
-      // React 19 runs a returned cleanup in place of calling the ref with
-      // null, and React 18 ignores it. Either way, the Checkbox should match.
-      type CleanupRef = (node: HTMLInputElement | null) => () => void;
-      const detachOf = (el: (ref: CleanupRef) => ReactElement) => {
-        const calls: string[] = [];
-        const ref: CleanupRef = node => {
-          calls.push(node ? 'attach' : 'null');
-          return () => {
-            calls.push('cleanup');
-          };
+    it('runs the cleanup a callback ref returns in place of a call with null', () => {
+      // The merged ref holds the cleanup and runs it on detach, so this is
+      // the same on React 18, which ignores a returned cleanup, as on 19.
+      const calls: string[] = [];
+      const ref = (node: HTMLInputElement | null) => {
+        calls.push(node ? 'attach' : 'null');
+        return () => {
+          calls.push('cleanup');
         };
-        render(el(ref)).unmount();
-        return calls;
       };
-      expect(detachOf(ref => <Checkbox ref={ref}>Ref</Checkbox>)).toEqual(
-        detachOf(ref => <input type="checkbox" ref={ref} />)
-      );
+      render(<Checkbox ref={ref}>Ref</Checkbox>).unmount();
+      expect(calls).toEqual(['attach', 'cleanup']);
     });
 
     it('sets the mixed state under ConfigProvider classPrefix', () => {

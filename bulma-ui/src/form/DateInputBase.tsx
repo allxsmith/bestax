@@ -8,6 +8,7 @@ import React, {
   useState,
 } from 'react';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
+import { useMergedRef } from '../helpers/mergeRefs';
 import { BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useFieldHelperClasses } from '../helpers/useFieldHelperClasses';
 import {
@@ -642,17 +643,7 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
 
     const handlePopoverClose = useCallback(() => setOpen(false), [setOpen]);
 
-    const combinedRef = useCallback(
-      (node: HTMLInputElement | null) => {
-        (inputRef as React.MutableRefObject<HTMLInputElement | null>).current =
-          node;
-        if (typeof ref === 'function') ref(node);
-        else if (ref)
-          (ref as React.MutableRefObject<HTMLInputElement | null>).current =
-            node;
-      },
-      [ref]
-    );
+    const combinedRef = useMergedRef(inputRef, ref);
 
     // The wrapper's message describes the input (#1963). The native input
     // lists it after the caller's ids; the text input takes it alone, since

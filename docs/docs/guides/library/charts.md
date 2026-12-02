@@ -70,6 +70,10 @@ kind:
 - **Rows and series**, for the charts that plot measures against categories, such as `BarChart`.
   Each row of `data` is a category, `dataKey` names the key that holds it, and `series` lists the
   keys to draw, each with a `label` and a `color`.
+- **Slices**, for one value per part of a whole: `PieChart`, `FunnelChart` and `RadialBarChart`.
+  `data` is a list of `{ name, value, color }`.
+- **Trees and flows**: `Treemap` and `SunburstChart` take nested `{ name, value, children }`
+  nodes, and `Sankey` takes `nodes` and the `links` between them.
 - **Points**, for `ScatterChart`: each series carries its own points, and `dataKey` names their x
   and y (and z, for bubble sizes).
 
@@ -214,6 +218,277 @@ function example() {
       series={[{ name: 'amount', label: 'Amount', color: 'info' }]}
       showLabels
       height={240}
+    />
+  );
+}
+```
+
+### LineChart
+
+Values as lines across the categories, one per series, to show how they change. Lines take a
+curve, dashes and dots per series. [View full documentation.](../../api/charts/linechart.md)
+
+```tsx live
+function example() {
+  const visitors = [
+    { week: 'W1', desktop: 820, mobile: 610 },
+    { week: 'W2', desktop: 940, mobile: 780 },
+    { week: 'W3', desktop: 880, mobile: 920 },
+    { week: 'W4', desktop: 1010, mobile: 1130 },
+  ];
+
+  return (
+    <LineChart
+      label="Weekly visitors"
+      data={visitors}
+      dataKey="week"
+      series={[
+        { name: 'desktop', label: 'Desktop', color: 'primary' },
+        {
+          name: 'mobile',
+          label: 'Mobile',
+          color: 'link',
+          strokeDasharray: '5 5',
+        },
+      ]}
+      hasLegend
+      height={240}
+    />
+  );
+}
+```
+
+### AreaChart
+
+Values as filled areas, one over another, stacked, as shares of a whole, or one series split in
+two colors at zero. [View full documentation.](../../api/charts/areachart.md)
+
+```tsx live
+function example() {
+  const balance = [
+    { month: 'Jan', net: 420 },
+    { month: 'Feb', net: 180 },
+    { month: 'Mar', net: -260 },
+    { month: 'Apr', net: -90 },
+    { month: 'May', net: 310 },
+  ];
+
+  return (
+    <AreaChart
+      label="Net cash by month"
+      type="split"
+      data={balance}
+      dataKey="month"
+      series={[{ name: 'net', label: 'Net' }]}
+      height={240}
+    />
+  );
+}
+```
+
+### ComposedChart
+
+Several series against the same categories, each drawn as bars, a line or an area, such as sales
+as bars with their trend as a line. [View full documentation.](../../api/charts/composedchart.md)
+
+```tsx live
+function example() {
+  const sales = [
+    { month: 'Jan', sales: 1200, target: 1000 },
+    { month: 'Feb', sales: 1900, target: 1300 },
+    { month: 'Mar', sales: 1400, target: 1600 },
+    { month: 'Apr', sales: 2100, target: 1900 },
+  ];
+
+  return (
+    <ComposedChart
+      label="Sales against target"
+      data={sales}
+      dataKey="month"
+      series={[
+        { name: 'sales', label: 'Sales', type: 'bar', color: 'primary' },
+        { name: 'target', label: 'Target', type: 'line', color: 'danger' },
+      ]}
+      hasLegend
+      height={240}
+    />
+  );
+}
+```
+
+### PieChart
+
+Parts of a whole as the slices of a pie or, with `isDonut`, a donut, with each slice's share in
+the tooltip and the data table. [View full documentation.](../../api/charts/piechart.md)
+
+```tsx live
+function example() {
+  const browsers = [
+    { name: 'Chrome', value: 640, color: 'primary' },
+    { name: 'Safari', value: 210, color: 'link' },
+    { name: 'Firefox', value: 90, color: 'warning' },
+    { name: 'Other', value: 60, color: 'grey-light' },
+  ];
+
+  return (
+    <PieChart
+      label="Visits by browser"
+      data={browsers}
+      isDonut
+      centerLabel="1,000 visits"
+      hasLegend
+      height={260}
+    />
+  );
+}
+```
+
+### FunnelChart
+
+The stages of a process, each as wide as its value, with each stage read against the first.
+[View full documentation.](../../api/charts/funnelchart.md)
+
+```tsx live
+function example() {
+  const signUp = [
+    { name: 'Visited', value: 5000, color: 'primary' },
+    { name: 'Started', value: 2600, color: 'link' },
+    { name: 'Signed up', value: 1800, color: 'info' },
+    { name: 'Paid', value: 420, color: 'success' },
+  ];
+
+  return <FunnelChart label="Sign-up funnel" data={signUp} height={260} />;
+}
+```
+
+### RadialBarChart
+
+Values as bars bent into rings, each filled as far as its value goes toward `max`.
+[View full documentation.](../../api/charts/radialbarchart.md)
+
+```tsx live
+function example() {
+  const goals = [
+    { name: 'Move', value: 420, color: 'danger' },
+    { name: 'Exercise', value: 310, color: 'success' },
+    { name: 'Stand', value: 240, color: 'info' },
+  ];
+
+  return (
+    <RadialBarChart
+      label="Daily goals"
+      data={goals}
+      max={500}
+      hasLegend
+      height={260}
+    />
+  );
+}
+```
+
+### Treemap
+
+A tree of values as nested tiles, each sized by its share of the whole. With `type="nest"`, a
+group opens into its children, by keyboard as well as by pointer.
+[View full documentation.](../../api/charts/treemap.md)
+
+```tsx live
+function example() {
+  const storage = [
+    {
+      name: 'Media',
+      color: 'primary',
+      children: [
+        { name: 'Photos', value: 420 },
+        { name: 'Video', value: 680 },
+      ],
+    },
+    {
+      name: 'Documents',
+      color: 'info',
+      children: [
+        { name: 'Work', value: 210 },
+        { name: 'Personal', value: 90 },
+      ],
+    },
+    { name: 'Apps', value: 300, color: 'warning' },
+  ];
+
+  return (
+    <Treemap label="Storage by folder" data={storage} unit=" MB" height={260} />
+  );
+}
+```
+
+### SunburstChart
+
+The same tree of values as rings, each node a sector of its parent's.
+[View full documentation.](../../api/charts/sunburstchart.md)
+
+```tsx live
+function example() {
+  const storage = [
+    {
+      name: 'Media',
+      color: 'primary',
+      children: [
+        { name: 'Photos', value: 420 },
+        { name: 'Video', value: 680 },
+      ],
+    },
+    {
+      name: 'Documents',
+      color: 'info',
+      children: [
+        { name: 'Work', value: 210 },
+        { name: 'Personal', value: 90 },
+      ],
+    },
+    { name: 'Apps', value: 300, color: 'warning' },
+  ];
+
+  return (
+    <SunburstChart
+      label="Storage by folder"
+      data={storage}
+      unit=" MB"
+      height={300}
+    />
+  );
+}
+```
+
+### Sankey
+
+Flows between nodes, each link as wide as the amount that runs along it, such as energy from its
+sources to its uses. [View full documentation.](../../api/charts/sankey.md)
+
+```tsx live
+function example() {
+  const energy = {
+    nodes: [
+      { name: 'Solar', color: 'warning' },
+      { name: 'Wind', color: 'info' },
+      { name: 'Gas', color: 'danger' },
+      { name: 'Grid', color: 'link' },
+      { name: 'Homes', color: 'success' },
+      { name: 'Industry', color: 'primary' },
+    ],
+    links: [
+      { source: 0, target: 3, value: 120 },
+      { source: 1, target: 3, value: 180 },
+      { source: 2, target: 3, value: 260 },
+      { source: 3, target: 4, value: 250 },
+      { source: 3, target: 5, value: 310 },
+    ],
+  };
+
+  return (
+    <Sankey
+      label="Electricity, from source to use"
+      data={energy}
+      unit=" TWh"
+      height={280}
     />
   );
 }

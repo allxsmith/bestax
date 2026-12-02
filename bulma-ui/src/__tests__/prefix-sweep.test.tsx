@@ -96,6 +96,27 @@ const PROPS: Record<string, Record<string, unknown>> = {
   },
   // Colored and sized; its own test sweeps the icon-only form.
   CopyButton: { value: 'https://bestax.io', color: 'primary', size: 'small' },
+  // Every part of the header, tokens, numbered diff lines, a highlight, and
+  // every modifier, so each class it emits is swept.
+  CodeBlock: {
+    code: 'return 1\nb\nc\nd',
+    language: 'js',
+    title: 'a.js',
+    highlighter: (code: string) => ({
+      lines: code
+        .split('\n')
+        .map(line => [{ content: line, type: 'keyword' as const }]),
+      state: null,
+    }),
+    showLineNumbers: true,
+    highlightLines: [2],
+    addedLines: [3],
+    removedLines: [4],
+    showWrapToggle: true,
+    defaultWrap: true,
+    isStreaming: true,
+    size: 'large',
+  },
   Avatar: { name: 'Ada Lovelace' },
   Badge: { children: '9' },
   Steps: { items: [{ label: 'Step 1' }], hasNavigation: true },

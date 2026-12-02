@@ -1,0 +1,374 @@
+// Bestax Extras - CodeBlock Styles
+// A block of code under a header with its title, its language and its
+// buttons. The code is Bulma's `<pre>`, which `Pre` makes a tab stop while it
+// overflows and `_pre.scss` gives a focus ring. Each line the component
+// splits the code into is a block of its own, so a highlighted or diff line's
+// background runs the whole width, and line numbers and diff markers are
+// generated content, never copied and never read out. Tokens are classes of
+// this component's own, since Bulma styles `.tag`, `.title` and `.delete`,
+// names highlighters like to give their tokens.
+
+@use 'bulma/sass/utilities/initial-variables' as iv;
+@use 'bulma/sass/utilities/css-variables' as cv;
+
+// The block shares Bulma's `<pre>` colors, so it matches a plain one.
+$code-block-background: cv.getVar('pre-background') !default;
+$code-block-color: cv.getVar('pre') !default;
+$code-block-radius: cv.getVar('radius') !default;
+// The room around the code, in the code's own size, so `size` scales it.
+$code-block-padding-block: 1.25em !default;
+$code-block-padding-inline: 1.5em !default;
+$code-block-header-padding: 0.5em 0.75em !default;
+$code-block-header-gap: 0.5em !default;
+$code-block-actions-gap: 0.25em !default;
+$code-block-header-border-width: 1px !default;
+$code-block-header-border-color: cv.getVar('border') !default;
+$code-block-title-weight: cv.getVar('weight-semibold') !default;
+$code-block-language-font-size: 0.875em !default;
+// Line numbers and diff markers. Bulma's `text-weak` reads under 4.5:1 on
+// `pre-background`, so they're in the text color, set apart by a rule.
+$code-block-line-number-color: cv.getVar('code-block-color') !default;
+$code-block-gutter-gap: 2ch !default;
+$code-block-gutter-border-width: 1px !default;
+$code-block-gutter-border-color: cv.getVar('border') !default;
+// A line's background is a color's hue at a little under the code
+// background's lightness: a tint in the light scheme, and darker still in the
+// dark one, where a hue as light as the background would wash out the text.
+// Each keeps every token color at 4.5:1 in both schemes. A highlight is
+// `info` rather than the usual yellow, which reads too light in the dark one.
+$code-block-highlight-background: hsl(
+  cv.getVar('info-h'),
+  cv.getVar('info-s'),
+  calc(#{cv.getVar('background-l')} - 3%)
+) !default;
+$code-block-highlight-border-width: 0.25em !default;
+$code-block-highlight-border-color: cv.getVar('info-on-scheme') !default;
+$code-block-added-background: hsl(
+  cv.getVar('success-h'),
+  cv.getVar('success-s'),
+  calc(#{cv.getVar('background-l')} - 3%)
+) !default;
+$code-block-removed-background: hsl(
+  cv.getVar('danger-h'),
+  cv.getVar('danger-s'),
+  calc(#{cv.getVar('background-l')} - 3%)
+) !default;
+
+// Token colors, from the `*-on-scheme` colors Bulma makes to read on the
+// page, never `primary`. The types without a color of their own take the
+// code's.
+$code-block-token-keyword-color: cv.getVar('link-on-scheme') !default;
+$code-block-token-string-color: cv.getVar('success-on-scheme') !default;
+$code-block-token-number-color: cv.getVar('warning-on-scheme') !default;
+$code-block-token-comment-color: cv.getVar('text') !default;
+$code-block-token-comment-font-style: italic !default;
+$code-block-token-function-color: cv.getVar('info-on-scheme') !default;
+$code-block-token-type-color: cv.getVar('info-on-scheme') !default;
+$code-block-token-property-color: cv.getVar('code-block-color') !default;
+$code-block-token-tag-color: cv.getVar('danger-on-scheme') !default;
+$code-block-token-attribute-color: cv.getVar('danger-on-scheme') !default;
+$code-block-token-operator-color: cv.getVar('code-block-color') !default;
+$code-block-token-punctuation-color: cv.getVar('code-block-color') !default;
+$code-block-token-variable-color: cv.getVar('code-block-color') !default;
+
+$-token-types:
+  keyword, string, number, comment, function, type, property, tag, attribute,
+  operator, punctuation, variable;
+
+.#{iv.$class-prefix}code-block {
+  @include cv.register-vars(
+    (
+      'code-block-background': #{$code-block-background},
+      'code-block-color': #{$code-block-color},
+      'code-block-radius': #{$code-block-radius},
+      'code-block-padding-block': #{$code-block-padding-block},
+      'code-block-padding-inline': #{$code-block-padding-inline},
+      'code-block-header-padding': #{$code-block-header-padding},
+      'code-block-header-gap': #{$code-block-header-gap},
+      'code-block-actions-gap': #{$code-block-actions-gap},
+      'code-block-header-border-width': #{$code-block-header-border-width},
+      'code-block-header-border-color': #{$code-block-header-border-color},
+      'code-block-title-weight': #{$code-block-title-weight},
+      'code-block-language-font-size': #{$code-block-language-font-size},
+      'code-block-line-number-color': #{$code-block-line-number-color},
+      'code-block-gutter-gap': #{$code-block-gutter-gap},
+      'code-block-gutter-border-width': #{$code-block-gutter-border-width},
+      'code-block-gutter-border-color': #{$code-block-gutter-border-color},
+      'code-block-highlight-background': #{$code-block-highlight-background},
+      'code-block-highlight-border-width': #{$code-block-highlight-border-width},
+      'code-block-highlight-border-color': #{$code-block-highlight-border-color},
+      'code-block-added-background': #{$code-block-added-background},
+      'code-block-removed-background': #{$code-block-removed-background},
+      'code-block-token-keyword-color': #{$code-block-token-keyword-color},
+      'code-block-token-string-color': #{$code-block-token-string-color},
+      'code-block-token-number-color': #{$code-block-token-number-color},
+      'code-block-token-comment-color': #{$code-block-token-comment-color},
+      'code-block-token-comment-font-style':
+        #{$code-block-token-comment-font-style},
+      'code-block-token-function-color': #{$code-block-token-function-color},
+      'code-block-token-type-color': #{$code-block-token-type-color},
+      'code-block-token-property-color': #{$code-block-token-property-color},
+      'code-block-token-tag-color': #{$code-block-token-tag-color},
+      'code-block-token-attribute-color': #{$code-block-token-attribute-color},
+      'code-block-token-operator-color': #{$code-block-token-operator-color},
+      'code-block-token-punctuation-color':
+        #{$code-block-token-punctuation-color},
+      'code-block-token-variable-color': #{$code-block-token-variable-color},
+    )
+  );
+}
+
+// ---- The block and its header -------------------------------------------------
+
+.#{iv.$class-prefix}code-block {
+  background-color: cv.getVar('code-block-background');
+  color: cv.getVar('code-block-color');
+  border-radius: cv.getVar('code-block-radius');
+
+  &:not(:last-child) {
+    margin-bottom: cv.getVar('block-spacing');
+  }
+
+  &.#{iv.$class-prefix}is-small {
+    font-size: cv.getVar('size-small');
+  }
+
+  &.#{iv.$class-prefix}is-medium {
+    font-size: cv.getVar('size-medium');
+  }
+
+  &.#{iv.$class-prefix}is-large {
+    font-size: cv.getVar('size-large');
+  }
+}
+
+.#{iv.$class-prefix}code-block-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: cv.getVar('code-block-header-gap');
+  padding: cv.getVar('code-block-header-padding');
+  border-bottom: cv.getVar('code-block-header-border-width') solid
+    cv.getVar('code-block-header-border-color');
+}
+
+.#{iv.$class-prefix}code-block-title {
+  min-width: 0;
+  font-weight: cv.getVar('code-block-title-weight');
+  overflow-wrap: anywhere;
+}
+
+.#{iv.$class-prefix}code-block-language {
+  font-family: cv.getVar('code-family');
+  font-size: cv.getVar('code-block-language-font-size');
+}
+
+// The buttons sit at the end of the line, after the title and the label.
+.#{iv.$class-prefix}code-block-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: cv.getVar('code-block-actions-gap');
+  margin-inline-start: auto;
+}
+
+// ---- The code -----------------------------------------------------------------
+
+// Two classes, so it outranks Bulma's `pre` and `.content pre` whichever
+// stylesheet loads first. The block draws the background, and the code inside
+// takes the padding, so a line's background can reach the edges.
+.#{iv.$class-prefix}code-block > .#{iv.$class-prefix}code-block-body {
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  border-radius: inherit;
+  background-color: transparent;
+  color: inherit;
+}
+
+.#{iv.$class-prefix}code-block-header + .#{iv.$class-prefix}code-block-body {
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+}
+
+// As wide as its longest line, and at least as wide as the block, so every
+// line's background runs to the far edge however far it scrolls.
+.#{iv.$class-prefix}code-block-code {
+  display: block;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 100%;
+  padding: cv.getVar('code-block-padding-block')
+    cv.getVar('code-block-padding-inline');
+}
+
+.#{iv.$class-prefix}code-block.#{iv.$class-prefix}is-wrapped {
+  > .#{iv.$class-prefix}code-block-body {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .#{iv.$class-prefix}code-block-code {
+    width: auto;
+  }
+}
+
+// A line reaches out over the code's padding and pads itself back in. As a
+// `<mark>`, `<ins>` or `<del>`, it drops the browser's yellow, underline and
+// strike-through, which would only get in the way of reading the code.
+.#{iv.$class-prefix}code-block-line {
+  display: block;
+  margin-inline: calc(-1 * #{cv.getVar('code-block-padding-inline')});
+  padding-inline: cv.getVar('code-block-padding-inline');
+  background-color: transparent;
+  color: inherit;
+  text-decoration: none;
+
+  &.#{iv.$class-prefix}is-highlighted {
+    background-color: cv.getVar('code-block-highlight-background');
+    box-shadow: inset cv.getVar('code-block-highlight-border-width') 0 0 0
+      cv.getVar('code-block-highlight-border-color');
+  }
+
+  &.#{iv.$class-prefix}is-added {
+    background-color: cv.getVar('code-block-added-background');
+  }
+
+  &.#{iv.$class-prefix}is-removed {
+    background-color: cv.getVar('code-block-removed-background');
+  }
+}
+
+// ---- Line numbers and diff markers ---------------------------------------------
+
+// The component sets `--code-block-gutter-width` to the gutter's width in
+// characters: the longest number's, then a space and a marker on a diff. The
+// gutter is in the line's padding, so a wrapped line lines up under its own
+// text, and its rule is drawn the whole height of the line.
+$-gutter-width: var(--code-block-gutter-width, 0ch);
+$-gutter-start: calc(
+  #{cv.getVar('code-block-padding-inline')} + #{$-gutter-width} +
+    #{cv.getVar('code-block-gutter-gap')}
+);
+
+.#{iv.$class-prefix}code-block.#{iv.$class-prefix}has-line-numbers,
+.#{iv.$class-prefix}code-block.#{iv.$class-prefix}has-diff {
+  .#{iv.$class-prefix}code-block-line {
+    padding-inline-start: $-gutter-start;
+    background-image: linear-gradient(
+      cv.getVar('code-block-gutter-border-color'),
+      cv.getVar('code-block-gutter-border-color')
+    );
+    background-repeat: no-repeat;
+    background-size: cv.getVar('code-block-gutter-border-width') 100%;
+    background-position: calc(
+        #{cv.getVar('code-block-padding-inline')} + #{$-gutter-width} +
+          #{cv.getVar('code-block-gutter-gap')} / 2
+      )
+      0;
+
+    // The empty alternative text after the slash keeps it out of what a
+    // screen reader reads, where that's understood. The plain declaration
+    // before it is for a browser that doesn't understand it.
+    &::before {
+      display: inline-block;
+      width: $-gutter-width;
+      margin-inline-start: calc(
+        -1 * #{$-gutter-start} + #{cv.getVar('code-block-padding-inline')}
+      );
+      margin-inline-end: cv.getVar('code-block-gutter-gap');
+      color: cv.getVar('code-block-line-number-color');
+      font-style: normal;
+      text-align: end;
+      white-space: pre;
+      user-select: none;
+    }
+  }
+}
+
+.#{iv.$class-prefix}code-block.#{iv.$class-prefix}has-line-numbers
+  .#{iv.$class-prefix}code-block-line::before {
+  content: attr(data-line);
+  content: attr(data-line) / '';
+}
+
+.#{iv.$class-prefix}code-block.#{iv.$class-prefix}has-diff
+  .#{iv.$class-prefix}code-block-line {
+  &::before {
+    content: ' ';
+    content: ' ' / '';
+  }
+
+  &.#{iv.$class-prefix}is-added::before {
+    content: '+';
+    content: '+' / '';
+  }
+
+  &.#{iv.$class-prefix}is-removed::before {
+    content: '-';
+    content: '-' / '';
+  }
+}
+
+.#{iv.$class-prefix}code-block.#{iv.$class-prefix}has-line-numbers.#{iv.$class-prefix}has-diff
+  .#{iv.$class-prefix}code-block-line {
+  &::before {
+    content: attr(data-line) '  ';
+    content: attr(data-line) '  ' / '';
+  }
+
+  &.#{iv.$class-prefix}is-added::before {
+    content: attr(data-line) ' +';
+    content: attr(data-line) ' +' / '';
+  }
+
+  &.#{iv.$class-prefix}is-removed::before {
+    content: attr(data-line) ' -';
+    content: attr(data-line) ' -' / '';
+  }
+}
+
+// ---- Tokens -------------------------------------------------------------------
+
+@each $type in $-token-types {
+  .#{iv.$class-prefix}code-block-token-#{$type} {
+    color: cv.getVar('code-block-token-#{$type}-color');
+
+    @if $type == comment {
+      font-style: cv.getVar('code-block-token-comment-font-style');
+    }
+  }
+}
+
+// ---- Forced colors ------------------------------------------------------------
+
+// Forced colors (Windows' contrast themes) draws every token in the text
+// color and drops the line backgrounds, which leaves the diff markers to tell
+// added and removed lines apart. A highlighted line has no marker, so it's
+// drawn in Mark and MarkText, the system's colors for highlighted text, with
+// forcing off so Chromium keeps them, and everything in it takes MarkText:
+// its tokens, and its gutter's number and rule, which the gutter's own rules
+// above would otherwise color, since they name a class more.
+@media (forced-colors: active) {
+  .#{iv.$class-prefix}code-block-line.#{iv.$class-prefix}is-highlighted {
+    forced-color-adjust: none;
+    background-color: Mark;
+    color: MarkText;
+    box-shadow: none;
+
+    * {
+      color: MarkText;
+    }
+  }
+
+  .#{iv.$class-prefix}code-block.#{iv.$class-prefix}has-line-numbers
+    .#{iv.$class-prefix}code-block-line.#{iv.$class-prefix}is-highlighted,
+  .#{iv.$class-prefix}code-block.#{iv.$class-prefix}has-diff
+    .#{iv.$class-prefix}code-block-line.#{iv.$class-prefix}is-highlighted {
+    background-image: linear-gradient(MarkText, MarkText);
+
+    &::before {
+      color: MarkText;
+    }
+  }
+}

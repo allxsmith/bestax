@@ -8,6 +8,7 @@ import React, {
   useState,
 } from 'react';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
+import { useMergedRef } from '../helpers/mergeRefs';
 import { BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useFieldHelperClasses } from '../helpers/useFieldHelperClasses';
 import {
@@ -730,16 +731,7 @@ export const DateRangeInputBase = forwardRef<
     },
   });
 
-  const combinedRef = useCallback(
-    (node: HTMLInputElement | null) => {
-      (startRef as React.MutableRefObject<HTMLInputElement | null>).current =
-        node;
-      if (typeof ref === 'function') ref(node);
-      else if (ref)
-        (ref as React.MutableRefObject<HTMLInputElement | null>).current = node;
-    },
-    [ref]
-  );
+  const combinedRef = useMergedRef(startRef, ref);
 
   const handlePopoverClose = useCallback(() => setOpen(false), [setOpen]);
 

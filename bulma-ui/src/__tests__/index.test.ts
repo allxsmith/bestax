@@ -42,6 +42,7 @@ const PUBLIC_EXPORTS = [
   'Checkboxes',
   'ClientOnly',
   'Code',
+  'CodeBlock',
   'Collapse',
   'Collapses',
   'ColorInput',
