@@ -865,7 +865,7 @@ describe('toAnthropicMessages', () => {
     ]);
   });
 
-  it("sends a paused turn's server call with no result only to resume the turn", () => {
+  it('sends a server call with no result only where the request goes on from it', () => {
     const event = (data: Record<string, unknown>) =>
       `event: ${String(data.type)}\ndata: ${JSON.stringify(data)}\n\n`;
     // A route that passes the pause on rather than resuming it.
@@ -921,7 +921,8 @@ describe('toAnthropicMessages', () => {
       ['text'],
       ['text'],
     ]);
-    // Nor before the results of the browser's own calls.
+    // Before the browser's own results for the same turn, the API runs it
+    // once it has them.
     const withResults: ChatMessage = {
       id: 'r',
       role: 'assistant',
@@ -949,7 +950,16 @@ describe('toAnthropicMessages', () => {
         },
       ],
     };
-    expect(types([withResults])).toEqual([['tool_use'], ['tool_result']]);
+    expect(types([withResults])).toEqual([
+      ['server_tool_use', 'tool_use'],
+      ['tool_result'],
+    ]);
+    // With a new question after the results, the turn is over.
+    expect(types([withResults, user('next')])).toEqual([
+      ['tool_use'],
+      ['tool_result'],
+      ['text'],
+    ]);
     // Nor in a step that a later one follows.
     const [serverCall] = withResults.parts;
     const earlier: ChatMessage = {

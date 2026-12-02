@@ -457,8 +457,9 @@ function fileBlock(file: ChatFilePart): Block {
  * signature, a tool call whose input never finished, and a call with no
  * result yet are left out, since the API can't take a block cut short or a
  * call left unanswered, and so is an empty text block. A server tool's call
- * a paused turn left with no result goes back only at the very end, where
- * it resumes the turn. A
+ * with no result yet goes back only in the request's last step, which the
+ * API goes on from: a paused turn it resumes, or one that waits on the
+ * browser's tool results, after which the API runs the server's call. A
  * file the API can't read, or whose URL it can't fetch, throws a
  * `ChatError` rather than go missing. System messages stay in the
  * browser: your server sets the system prompt.
@@ -552,13 +553,12 @@ export function toAnthropicMessages(
           if (isRecord(part.data)) content.push(part.data);
         }
       }
-      // A paused turn's call with no result: the request that ends on it
-      // resumes the turn, and before anything else the API refuses it.
-      const resumes =
-        at === list.length - 1 &&
-        n === replySteps.length - 1 &&
-        !results.length;
-      if (!resumes)
+      // A server's call with no result yet: the API runs it when the
+      // request goes on from this step, resuming a paused turn or taking
+      // the browser's results first. With a new question or another step
+      // after it, the turn is over and the API refuses it.
+      const goesOn = at === list.length - 1 && n === replySteps.length - 1;
+      if (!goesOn)
         content = content.filter(block => !unanswered.includes(block));
       if (content.length) out.push({ role: 'assistant', content });
       if (results.length) out.push({ role: 'user', content: results });
