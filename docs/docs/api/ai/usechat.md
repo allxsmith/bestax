@@ -830,7 +830,8 @@ interface ChatStreamParser {
 The hook does the fetching, the decoding and the framing, so a parser only turns one event into
 `ChatUpdate`s: `part-start`, `delta` and `part-end` for text and reasoning, `tool-start`,
 `tool-delta`, `tool-input`, `tool-approval`, `tool-output`, `tool-error` and `tool-denied` for tool
-calls, `source`, `file`, `data`, `step-start`, `step-reset`, `finish`, `error`, `abort`, and `end`
+calls, `source`, `file`, `data`, `step-start`, `step-reset`, `metadata` for the reply's
+`metadata`, `finish`, `error`, `abort`, and `end`
 once the stream has finished as it should. Reading stops at `end`, so a route may keep the connection
 open after it. A stream that ends with no `end` marks the reply `error`. A request builder that
 can't send something throws a `ChatError` (below) rather than leave it out.
