@@ -850,20 +850,20 @@ can't send something throws a `ChatError` (below) rather than leave it out.
 translate them; the `message` is English, as a default. `retryable` says whether `regenerate` may
 help.
 
-| Code                          | What happened                                                                                      |
-| ----------------------------- | -------------------------------------------------------------------------------------------------- |
-| an HTTP status, such as `429` | Your route answered with an error.                                                                 |
-| `network`                     | The route couldn't be reached, or the connection closed before the reply finished.                 |
-| `timeout`                     | The route took longer than `idleTimeout` to answer, or the reply stopped arriving.                 |
-| `incomplete`                  | The stream ended before it said it was done.                                                       |
-| `stream`                      | The route sent an error in the stream with no code; one with a code (`overloaded_error`) keeps it. |
-| `invalid-event`               | The stream sent an event that isn't JSON.                                                          |
-| `file-refused`                | The adapter can't carry a file of that type.                                                       |
-| `file-too-large`              | A file is over 5 MB, with no `upload`.                                                             |
-| `file-unreadable`             | A file couldn't be read.                                                                           |
-| `file-url`                    | A file's URL is one the provider can't fetch.                                                      |
-| `upload-failed`               | `upload` threw.                                                                                    |
-| `unexpected`                  | Something threw while the request was built, such as the `body` option. A retry won't help.        |
+| Code                          | What happened                                                                                                                                                                                                                                            |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| an HTTP status, such as `429` | Your route answered with an error.                                                                                                                                                                                                                       |
+| `network`                     | The route couldn't be reached, or the connection closed before the reply finished.                                                                                                                                                                       |
+| `timeout`                     | The route took longer than `idleTimeout` to answer, or the reply stopped arriving.                                                                                                                                                                       |
+| `incomplete`                  | The stream ended before it said it was done.                                                                                                                                                                                                             |
+| `stream`                      | The route sent an error in the stream with no code; one with a code (`overloaded_error`) keeps it.                                                                                                                                                       |
+| `invalid-event`               | The stream sent an event that isn't JSON.                                                                                                                                                                                                                |
+| `file-refused`                | The adapter can't carry a file of that type.                                                                                                                                                                                                             |
+| `file-too-large`              | A file is over 5 MB, with no `upload`.                                                                                                                                                                                                                   |
+| `file-unreadable`             | A file couldn't be read.                                                                                                                                                                                                                                 |
+| `file-url`                    | A file's URL is one the provider can't fetch.                                                                                                                                                                                                            |
+| `upload-failed`               | `upload` threw or rejected.                                                                                                                                                                                                                              |
+| `unexpected`                  | Code threw outside fetching and reading: building the request (the `body` option, say), handling the reply's stream (a parser of your own), or your callbacks (`generateId`, or an `onMessagesChange` that throws as a turn starts). A retry won't help. |
 
 `ChatError` is exported, so a custom adapter can throw one with a code of its own.
 
