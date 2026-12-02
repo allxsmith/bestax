@@ -696,9 +696,9 @@ jobs:
   # in THIS job mint an OIDC token asserting this repository's identity, which
   # Fulcio exchanges for a short-lived signing certificate. The job holds no
   # repository write token, so the exposure is bounded at signing something as
-  # bestax, not at changing anything here. cosign-installer is SHA-pinned and
-  # the cosign binary is version-pinned below; that is the whole mitigation, and
-  # it is a cost-raiser rather than a proof.
+  # bestax, not at changing anything here. cosign-installer is SHA-pinned, and
+  # that pin also fixes the cosign binary it installs; that is the whole
+  # mitigation, and it is a cost-raiser rather than a proof.
   sign-sbom:
     name: Sign the SBOMs
     runs-on: ubuntu-latest
@@ -855,12 +855,15 @@ jobs:
           pattern: bestax-*sbom*
           merge-multiple: true
 
-      # cosign-release is pinned rather than left to the action's default so a
-      # future SHA bump cannot change the signing binary as a side effect.
+      # No cosign-release input, on purpose. At a fixed SHA the installer's
+      # default is the cosign version built into it, which it checks against a
+      # digest of its own, so the SHA pin alone fixes which binary runs. Any
+      # other version makes it fetch cosign's public key from
+      # raw.githubusercontent.com, which the allowlist above leaves out, so the
+      # job fails and the SBOMs attach unsigned. With no input, a SHA bump that
+      # moves the built-in version can't bring that failure back.
       - name: Install cosign
         uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
-        with:
-          cosign-release: 'v3.0.6'
 
       # Keyless: the certificate binds each signature to this workflow's OIDC
       # identity, so there is no long-lived key to store, rotate, or leak.
