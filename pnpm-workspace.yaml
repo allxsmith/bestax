@@ -121,9 +121,11 @@ overrides:
   # that option. 11 removes makeRe, Minimatch#regexp, the AST class and
   # matchOne, so this is scoped to the plugin rather than to minimatch@9: another
   # 9.x user could need what 11 removed. Capped at 11.x so 12 is vetted
-  # separately. Prune minimatch once the plugin asks for >=11.0.1 itself, and
-  # yaml once its range floats to a patched release.
-  'docusaurus-plugin-llms>minimatch': '>=11.0.5 <12'
+  # separately. Prune minimatch once the plugin asks for >=11.0.7 itself, and
+  # yaml once its range floats to a patched release. Floor raised to 11.0.7 for
+  # GHSA-cf2h-pxjq-68xw (quadratic compile time for long wildcard runs), which
+  # reaches every release from 11.0.0 to 11.0.6; 11.0.7 is past the cooldown.
+  'docusaurus-plugin-llms>minimatch': '>=11.0.7 <12'
   # bestax:review 2027-02-13 — quarterly sweep; same plugin, separate advisory
   'yaml@2': '>=2.8.3'
   # bestax:review 2027-02-13 — quarterly sweep; still load-bearing:
@@ -146,6 +148,16 @@ overrides:
   # so the require keeps working. Capped at 11.x: 12 and later are the lines to
   # vet separately.
   'uuid@<11.1.1': '>=11.1.1 <12'
+  # bestax:review 2026-12-15 — drop once sockjs asks for websocket-driver >=0.8.1
+  # itself, or the uuid entry above goes with webpack-dev-server 6.
+  # Force patched websocket-driver under the same sockjs (the Docusaurus dev
+  # server, dev-only) for GHSA-v36f-rjg3-3v46 (critical), GHSA-c4gv-fww2-jp3r,
+  # GHSA-9g4r-f5gq-qjrr, GHSA-7487-9gcw-9w8w and GHSA-v674-7268-hvqh, all fixed
+  # by 0.8.1. sockjs asks for ^0.7.4, which never reaches 0.8. 0.8 keeps the
+  # driver's API and turns off the pre-RFC 6455 draft protocols by default,
+  # which no browser the dev server serves still speaks. Capped below 0.9, the
+  # next line to vet. 0.8.1 and 0.8.2 are past the cooldown.
+  'websocket-driver@<0.8.1': '>=0.8.1 <0.9'
   # bestax:review 2026-12-15 — drop once eslint's chain resolves to >=7.1.0 itself;
   # re-resolve and leave it out if the version is unchanged.
   # Force patched cross-spawn for the critical GHSA-ghv9-86vm-4v8m: command
@@ -156,6 +168,15 @@ overrides:
   # theirs. 6.x has its own backport (6.0.7) and no copy here, so this is scoped
   # to the 7 line.
   'cross-spawn@7': '>=7.1.0 <8'
+  # bestax:review 2026-12-15 — drop once miniflare asks for ws >=8.23.0 itself;
+  # re-resolve and leave it out if the version is unchanged.
+  # Force patched ws for GHSA-37g9-w4hg-h9qr (memory exhaustion from unbounded
+  # automatic pong replies), fixed in 8.23.0. miniflare, which reaches this tree
+  # through wrangler (the telemetry worker's dev tooling), pins ws to one exact
+  # 8.x release, so its copy cannot float to the fix. The 7.x line has its own
+  # backport (7.5.14), which its one parent here already allows, so this is
+  # scoped to the 8 line. 8.23.0 is past the cooldown.
+  'ws@8': '>=8.23.0 <9'
   # bestax:review 2027-02-13 — quarterly sweep; still load-bearing while
   # @storybook/react-vite asks for ^0.7.0.
   # Lift Storybook's react-docgen-typescript Vite plugin to 0.9.1, which replaced

@@ -79,6 +79,7 @@ const RENDER_WITH = {
   Toast: () => ({ inline: true }),
   TreeSelect: () => ({ data: [] }),
   Cascader: () => ({ data: [] }),
+  CodeBlock: () => ({ code: 'a' }),
 };
 
 /** Parts a server render cannot open, with why. */

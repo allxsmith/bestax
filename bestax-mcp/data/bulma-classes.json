@@ -13125,6 +13125,7 @@
     "cascader": "Cascader",
     "styled-checkbox": "Checkbox",
     "checkbox-card": "CheckboxCard",
+    "code-block": "CodeBlock",
     "collapse": "Collapse",
     "collapses": "Collapses",
     "colorinput": "ColorInput",

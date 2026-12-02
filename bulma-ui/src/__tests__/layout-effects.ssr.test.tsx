@@ -20,6 +20,7 @@ import { ContextMenu } from '../components/ContextMenu';
 import { Popover } from '../components/Popover';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { ScrollArea } from '../components/ScrollArea';
+import { CodeBlock } from '../components/CodeBlock';
 import { Table } from '../elements/Table';
 import { Tour } from '../components/Tour';
 import { Command } from '../components/Command';
@@ -95,6 +96,11 @@ const cases: Array<[string, React.ReactElement]> = [
     <ScrollArea key="scroll-area" aria-label="Notes" height={120}>
       <p>Notes</p>
     </ScrollArea>,
+  ],
+  [
+    // Its code is a Pre, which measures whether it overflows.
+    'CodeBlock',
+    <CodeBlock key="code-block" code="npm test" language="bash" />,
   ],
   [
     // Responsive, for its container's scroll measurement.

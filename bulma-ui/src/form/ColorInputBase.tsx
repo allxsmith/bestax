@@ -7,6 +7,7 @@ import React, {
   useState,
 } from 'react';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
+import { useMergedRef } from '../helpers/mergeRefs';
 import { BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useFieldHelperClasses } from '../helpers/useFieldHelperClasses';
 import { Icon } from '../elements/Icon';
@@ -319,14 +320,7 @@ export const ColorInputBase = forwardRef<HTMLInputElement, ColorInputBaseProps>(
     const panelClass = usePrefixedClassNames('color-picker');
     const eyeDropperClass = usePrefixedClassNames('colorinput-eyedropper');
 
-    const combinedRef = useCallback(
-      (node: HTMLInputElement | null) => {
-        inputRef.current = node;
-        if (typeof ref === 'function') ref(node);
-        else if (ref) ref.current = node;
-      },
-      [ref]
-    );
+    const combinedRef = useMergedRef(inputRef, ref);
 
     const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
       onKeyDown?.(event);
