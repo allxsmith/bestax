@@ -89,12 +89,15 @@ palette colors (`primary-30`, `danger-dark`), or any CSS color. Bulma names draw
 CSS variables, so a chart follows [`Theme`](../../api/helpers/theme.md) and dark mode with
 nothing more. A series or slice with no color takes the next of Bulma's palette colors.
 
+Series that run in order, such as low to high, read best as shades of one color, from light to
+dark:
+
 ```tsx live
 function example() {
   const scores = [
-    { team: 'Red', low: 30, mid: 50, high: 20 },
-    { team: 'Blue', low: 20, mid: 45, high: 35 },
-    { team: 'Green', low: 25, mid: 40, high: 35 },
+    { team: 'Design', low: 30, mid: 50, high: 20 },
+    { team: 'Support', low: 20, mid: 45, high: 35 },
+    { team: 'Sales', low: 25, mid: 40, high: 35 },
   ];
 
   return (
@@ -104,9 +107,9 @@ function example() {
       data={scores}
       dataKey="team"
       series={[
-        { name: 'low', label: 'Low', color: 'link-30' },
-        { name: 'mid', label: 'Mid', color: 'link-50' },
-        { name: 'high', label: 'High', color: 'link-70' },
+        { name: 'low', label: 'Low', color: 'primary-60' },
+        { name: 'mid', label: 'Mid', color: 'primary-45' },
+        { name: 'high', label: 'High', color: 'primary-30' },
       ]}
       hasLegend
       height={220}
