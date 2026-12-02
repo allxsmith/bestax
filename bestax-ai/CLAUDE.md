@@ -41,19 +41,22 @@ around a page.
 ## The chat engine's one rule
 
 `useChat`'s engine (`ChatEngine` in `src/ai/useChat.ts`) runs app code at many points: every
-commit runs `onMessagesChange`, and `onFinish`, `onError`, `needsApproval`, `body`, `upload` and a
-tool's `execute` are the app's too. Any of them can stop the chat, start a turn or replace the
-history. So a step that runs one notes the epoch first, and once it returns checks `holds(epoch,
-id, status)` (or `owns` where no reply is involved) before it publishes a status, calls another
-callback, starts a tool or goes on. A stop, a new turn, and a history change that drops or
-settles a reply something works on each take a new epoch. A new step that runs app code follows
-the same rule, with a test where the callback stops the chat and one where it sends.
+commit runs `onMessagesChange`, and `onFinish`, `onError`, `needsApproval`, `body`, `upload`,
+`generateId` and a tool's `execute` are the app's too. Any of them can stop the chat, start a turn or
+replace the history. So a step that runs one notes the epoch first, and once it returns checks
+`holds(epoch, id, status)` (or `owns` where no reply is involved) before it publishes a status,
+calls another callback, `generateId` included, starts a tool or goes on. A stop, a new turn and a
+history change that drops or settles a reply something works on each take a new epoch; every new
+turn takes it in `begin`, whether or not it stopped something first. A new step that runs app code
+follows the same rule, with a test where the callback stops the chat and one where it sends.
 
 Telling something to stop runs app code too: an `AbortController`'s listeners run as it aborts, and
 the request's, an upload's and a tool's signals are the app's. So a controller is taken out of the
-engine before it's told, and told last, once the step's own changes are committed (`halt`, and what
-`reconcile` returns to its caller). A step that goes on after telling one finds what it works on
-again, as `addToolOutput` does. The options a render passes reach the engine from an insertion
+engine before it's told, and told last, once the step's own changes are committed (`release` for
+the request, `halt` for uploads and tools, and what `reconcile` returns to its caller). It's told
+in a `finally`, since once taken out nothing else can reach it, and a callback of the commit may
+throw. A step that goes on after telling one finds what it works on again, as `addToolOutput`
+does. The options a render passes reach the engine from an insertion
 effect, so only a render that commits is ever seen, and before any layout effect of the tree.
 
 ## No runtime dependencies
