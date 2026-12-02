@@ -8,7 +8,12 @@ export * from './charts/ComposedChart';
 export * from './charts/FunnelChart';
 export * from './charts/LineChart';
 export * from './charts/PieChart';
+export * from './charts/RadarChart';
 export * from './charts/RadialBarChart';
+export * from './charts/Sankey';
+export * from './charts/ScatterChart';
+export * from './charts/SunburstChart';
+export * from './charts/Treemap';
 
 export type {
   CartesianChartProps,

@@ -1,3 +1,28 @@
+# [1.3.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-charts@1.2.0...@allxsmith/bestax-charts@1.3.0) (2026-12-02)
+
+
+### Bug Fixes
+
+* **bestax-charts:** draw a scatter's points with one Scatter, so the keys reach every series ([a18f66d](https://github.com/allxsmith/bestax/commit/a18f66d7ecee426663ac9f547674bec9c61daad4))
+* **bestax-charts:** pad a scatter's axes for any point shape, and format z its own way ([72729d9](https://github.com/allxsmith/bestax/commit/72729d914348213e34a24198f165e8b9ac5ecf19))
+
+
+### Features
+
+* **bestax-charts:** add ScatterChart and RadarChart ([5f97c54](https://github.com/allxsmith/bestax/commit/5f97c542adb0e3f3f46bc6a6f10d99241ac22796))
+
+# [1.2.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-charts@1.1.0...@allxsmith/bestax-charts@1.2.0) (2026-12-02)
+
+
+### Bug Fixes
+
+* **bestax-charts:** lay a sunburst's rings out to a pixel width given without a height ([20b424f](https://github.com/allxsmith/bestax/commit/20b424fd9f8bac457837c26b2ea22e1a7357413f))
+
+
+### Features
+
+* **bestax-charts:** add Treemap, SunburstChart and Sankey ([235096c](https://github.com/allxsmith/bestax/commit/235096c38e31ae7d489389cd7ba474efd11e4222))
+
 # [1.1.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-charts@1.0.0...@allxsmith/bestax-charts@1.1.0) (2026-12-02)
 
 
