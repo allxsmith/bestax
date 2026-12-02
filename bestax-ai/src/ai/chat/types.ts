@@ -134,6 +134,13 @@ export interface ChatToolApproval {
   input?: unknown;
   /** A note from the user, which the model sees with a denial. */
   note?: string;
+  /**
+   * `true` when the server asked for this decision (the AI SDK's stream
+   * does). Approved with no edit and no `execute`, only such a call goes
+   * back to the server to run; one the browser asked for runs in the
+   * browser or waits for `addToolOutput`.
+   */
+  fromServer?: boolean;
 }
 
 /** The model asking to run a tool, and what came of it. */

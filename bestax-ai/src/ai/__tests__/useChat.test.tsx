@@ -2036,4 +2036,45 @@ describe('useChat', () => {
       });
     });
   });
+
+  describe('approvals the browser asked for, with an AI SDK route', () => {
+    /** An AI SDK route that calls an unlisted tool, asking no approval. */
+    const calling = (...more: string[]) =>
+      answering(
+        'data: {"type":"tool-input-available","toolCallId":"c1","toolName":"deleteFile","input":{"path":"a"}}\n\n' +
+          'data: {"type":"finish"}\n\ndata: [DONE]\n\n',
+        ...more
+      );
+
+    it('waits for addToolOutput, and sends the output with no approval', async () => {
+      const fetch = calling(
+        'data: {"type":"text-start","id":"t"}\n\ndata: {"type":"text-delta","id":"t","delta":"Done."}\n\n' +
+          'data: {"type":"text-end","id":"t"}\n\ndata: {"type":"finish"}\n\ndata: [DONE]\n\n'
+      );
+      const { result } = renderChat({ adapter: aiSdkAdapter({ fetch }) });
+      await act(() => result.current.send('Delete a'));
+      expect(callOf(result)).toMatchObject({
+        state: 'awaiting-approval',
+        approval: { id: expect.any(String) },
+      });
+      expect(callOf(result).approval).not.toHaveProperty('fromServer');
+      await act(async () => result.current.respond('c1', { approved: true }));
+      // The server never asked, so it isn't the server's to run.
+      expect(callOf(result).state).toBe('running');
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(result.current.status).toBe('awaiting-action');
+      await act(async () =>
+        result.current.addToolOutput('c1', { output: 'deleted' })
+      );
+      await waitFor(() => expect(result.current.status).toBe('idle'));
+      const sent = JSON.parse(String(fetch.mock.calls[1][1].body));
+      expect(sent.messages[1].parts[0]).toEqual({
+        type: 'tool-deleteFile',
+        toolCallId: 'c1',
+        input: { path: 'a' },
+        state: 'output-available',
+        output: 'deleted',
+      });
+    });
+  });
 });

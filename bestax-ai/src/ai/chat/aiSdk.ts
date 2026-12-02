@@ -8,6 +8,7 @@ import type {
 } from './types';
 import {
   type ChatRouteOptions,
+  denialText,
   isRecord,
   jsonRequest,
   parseJson,
@@ -298,10 +299,15 @@ export function createAiSdkParser(): ChatStreamParser {
   return parser;
 }
 
-/** A tool-call part as a UI message part, in the state the server expects. */
+/**
+ * A tool-call part as a UI message part, in the state the server expects.
+ * Only a decision the server asked for goes back as one: the browser's own
+ * is no approval the server issued, so its denial goes as the call's error,
+ * and a call it still holds goes as one whose input is in.
+ */
 function toolPart(part: ChatToolCallPart): Record<string, unknown> {
   const data = aiData(part.providerData) as ToolData;
-  const approval = part.approval;
+  const approval = part.approval?.fromServer ? part.approval : undefined;
   const kept = data.approval ?? {};
   const out: Record<string, unknown> = {
     type: data.dynamic ? 'dynamic-tool' : `tool-${part.toolName}`,
@@ -317,7 +323,15 @@ function toolPart(part: ChatToolCallPart): Record<string, unknown> {
     ...(approval?.note ? { reason: approval.note } : {}),
     ...kept,
   });
-  switch (part.state) {
+  if (!approval && part.state === 'denied') {
+    return { ...out, state: 'output-error', errorText: denialText(part) };
+  }
+  const state =
+    !approval &&
+    (part.state === 'awaiting-approval' || part.state === 'running')
+      ? 'input-available'
+      : part.state;
+  switch (state) {
     case 'input-available':
       return { ...out, state: 'input-available' };
     case 'awaiting-approval':

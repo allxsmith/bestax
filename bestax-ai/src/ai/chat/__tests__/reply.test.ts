@@ -75,7 +75,7 @@ describe('applyUpdates', () => {
         toolName: 'f',
         inputText: '{"a":1}',
         input: { a: 1 },
-        approval: { id: 'x' },
+        approval: { id: 'x', fromServer: true },
         state: 'output-available',
         output: 1,
       }),

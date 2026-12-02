@@ -300,27 +300,37 @@ describe('toAiSdkMessages', () => {
           call({ state: 'input-available' }),
           call({
             state: 'awaiting-approval',
-            approval: { id: 'a', reason: 'Why' },
+            approval: { id: 'a', reason: 'Why', fromServer: true },
             providerData: descriptor,
           }),
           call({
             state: 'running',
-            approval: { id: 'a', decision: 'approved', reason: 'Why' },
+            approval: {
+              id: 'a',
+              decision: 'approved',
+              reason: 'Why',
+              fromServer: true,
+            },
             providerData: descriptor,
           }),
           call({
             state: 'denied',
-            approval: { id: 'b', decision: 'denied', note: 'No' },
+            approval: {
+              id: 'b',
+              decision: 'denied',
+              note: 'No',
+              fromServer: true,
+            },
           }),
           call({
             state: 'denied',
-            approval: { id: 'b', decision: 'denied' },
+            approval: { id: 'b', decision: 'denied', fromServer: true },
             providerData: { aiSdk: { outputDenied: true } },
           }),
           call({
             state: 'output-available',
             output: 1,
-            approval: { id: 'c', decision: 'approved' },
+            approval: { id: 'c', decision: 'approved', fromServer: true },
           }),
           call({
             state: 'output-available',
@@ -411,6 +421,57 @@ describe('toAiSdkMessages', () => {
         input: { path: 'a' },
         state: 'output-error',
         errorText: 'The tool call failed.',
+      },
+    ]);
+  });
+
+  it('sends a decision the browser asked for as no approval the server issued', () => {
+    // An unlisted tool, or needsApproval, with no server approval request.
+    expect(
+      partsOf(
+        assistant(
+          call({ state: 'awaiting-approval', approval: { id: 'local' } }),
+          call({
+            state: 'running',
+            approval: { id: 'local', decision: 'approved' },
+          }),
+          call({
+            state: 'denied',
+            approval: { id: 'local', decision: 'denied', note: 'No' },
+          }),
+          call({
+            state: 'output-available',
+            output: 1,
+            approval: { id: 'local', decision: 'approved' },
+          })
+        )
+      )
+    ).toEqual([
+      {
+        type: 'tool-deleteFile',
+        toolCallId: 'c',
+        input: { path: 'a' },
+        state: 'input-available',
+      },
+      {
+        type: 'tool-deleteFile',
+        toolCallId: 'c',
+        input: { path: 'a' },
+        state: 'input-available',
+      },
+      {
+        type: 'tool-deleteFile',
+        toolCallId: 'c',
+        input: { path: 'a' },
+        state: 'output-error',
+        errorText: 'The user denied this tool call: No',
+      },
+      {
+        type: 'tool-deleteFile',
+        toolCallId: 'c',
+        input: { path: 'a' },
+        state: 'output-available',
+        output: 1,
       },
     ]);
   });

@@ -188,6 +188,7 @@ export function applyUpdates(
           approval: {
             id: update.approvalId,
             ...(update.reason ? { reason: update.reason } : {}),
+            fromServer: true,
           },
           ...(update.providerData !== undefined
             ? { providerData: update.providerData }

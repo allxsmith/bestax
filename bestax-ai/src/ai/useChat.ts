@@ -477,19 +477,28 @@ class ChatEngine {
   };
 
   /**
-   * Whether a call waits on the browser. An approved call the server will
-   * run, with no edit, waits on the next request instead.
+   * Whether an approved call goes to the server to run: the server asked
+   * for the decision, `adapter` carries decisions back, and the user made no
+   * edit, with no `execute` to run it here.
    */
-  waitsHere(part: ChatPart): boolean {
-    if (!isPending(part)) return false;
-    if (part.state !== 'running') return true;
+  serverRuns(part: ChatToolCallPart, adapter: ChatAdapter): boolean {
     const approval = part.approval;
-    return !(
+    return (
+      part.state === 'running' &&
       approval?.decision === 'approved' &&
+      approval.fromServer === true &&
       !('input' in approval) &&
       !this.options.tools?.[part.toolName]?.execute &&
-      this.options.adapter.sendsApprovals
+      adapter.sendsApprovals === true
     );
+  }
+
+  /**
+   * Whether a call waits on the browser. An approved call the server will
+   * run waits on the next request instead.
+   */
+  waitsHere(part: ChatPart): boolean {
+    return isPending(part) && !this.serverRuns(part, this.options.adapter);
   }
 
   /** Starts a reply's request, writing into `message`. */
