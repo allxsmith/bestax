@@ -1,7 +1,6 @@
 import React, {
   createContext,
   forwardRef,
-  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -15,6 +14,7 @@ import { buttonType } from '../helpers/buttonType';
 import { type PolymorphicRef } from '../helpers/polymorphic';
 import { isDev, warnOnce } from '../helpers/devWarnings';
 import { useLatestRef } from '../helpers/useLatestRef';
+import { useMergedRef } from '../helpers/mergeRefs';
 import { useIsHydrated } from '../helpers/useIsHydrated';
 import { useClientLayoutEffect } from '../helpers/useClientLayoutEffect';
 import { useNumberFormat } from '../helpers/localeFormat';
@@ -694,17 +694,7 @@ export const LightboxTrigger = forwardRef(function LightboxTrigger(
   const triggerClass = usePrefixedClassNames('lightbox-trigger');
   const buttonRef = useRef<HTMLElement | null>(null);
 
-  const setRefs = useCallback(
-    (node: HTMLElement | null) => {
-      buttonRef.current = node;
-      if (typeof ref === 'function') return ref(node);
-      if (ref) {
-        (ref as React.MutableRefObject<HTMLElement | null>).current = node;
-      }
-      return undefined;
-    },
-    [ref]
-  );
+  const setRefs = useMergedRef(buttonRef, ref);
 
   if (!lightbox) {
     warnOnce(
@@ -843,17 +833,7 @@ const LightboxViewer = forwardRef<HTMLDivElement, LightboxViewerProps>(
     const hydrated = useIsHydrated();
 
     const rootRef = useRef<HTMLDivElement | null>(null);
-    const setRoot = useCallback(
-      (node: HTMLDivElement | null) => {
-        rootRef.current = node;
-        if (typeof ref === 'function') return ref(node);
-        if (ref) {
-          (ref as React.MutableRefObject<HTMLDivElement | null>).current = node;
-        }
-        return undefined;
-      },
-      [ref]
-    );
+    const setRoot = useMergedRef(rootRef, ref);
     const [image, setImage] = useState<HTMLImageElement | null>(null);
 
     // The image shown and how it's doing. `leaving` is the image before it,

@@ -16,6 +16,7 @@ import { warnOnce } from '../helpers/devWarnings';
 import { useLocaleMatcher } from '../helpers/localeFormat';
 import { StatusRegion, spokenText } from '../helpers/statusRegion';
 import { useControlled } from '../helpers/useControlled';
+import { useMergedRef } from '../helpers/mergeRefs';
 import { useMenuKeys } from '../helpers/useMenuKeys';
 import { getActiveElementInTree } from '../helpers/shadowDom';
 import { isGiven } from '../helpers/isGiven';
@@ -644,29 +645,7 @@ export const Cascader = forwardRef<HTMLInputElement, CascaderProps>(
         firstColumn.items[0]?.value);
 
     const inputRef = useRef<HTMLInputElement | null>(null);
-    // A forwarded callback's cleanup, which React 19 lets it return, run on
-    // detach in place of a call with `null`, on React 18 as well.
-    const refCleanupRef = useRef<(() => void) | null>(null);
-    const fieldRef = useCallback(
-      (node: HTMLInputElement | null) => {
-        inputRef.current = node;
-        if (typeof ref === 'function') {
-          if (node === null) {
-            const cleanup = refCleanupRef.current;
-            refCleanupRef.current = null;
-            if (cleanup) cleanup();
-            else ref(null);
-            return;
-          }
-          const cleanup: unknown = ref(node);
-          refCleanupRef.current =
-            typeof cleanup === 'function' ? (cleanup as () => void) : null;
-        } else if (ref) {
-          ref.current = node;
-        }
-      },
-      [ref]
-    );
+    const fieldRef = useMergedRef(inputRef, ref);
     const hintId = useId();
     const searchId = useId();
     const searchLabel = labels?.search || 'Search';
