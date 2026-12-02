@@ -71,8 +71,10 @@ export function createOpenAIParser(reasoningField?: string): ChatStreamParser {
     { key: string; kind: 'text' | 'reasoning' | 'refusal' } | undefined;
   /** Every call, in the order they started. */
   const calls: OpenCall[] = [];
-  /** The call each `index` last started, which later fragments add to. */
+  /** The call each `index` names, which later fragments add to. */
   const byIndex = new Map<number, OpenCall>();
+  /** The call the last fragment went to, for one that names none. */
+  let lastCall: OpenCall | undefined;
 
   const close = (): ChatUpdate[] => {
     if (!openKey) return [];
@@ -157,26 +159,32 @@ export function createOpenAIParser(reasoningField?: string): ChatStreamParser {
     if (Array.isArray(delta.tool_calls)) {
       for (const fragment of delta.tool_calls) {
         if (!isRecord(fragment)) continue;
-        const index = typeof fragment.index === 'number' ? fragment.index : 0;
+        const index =
+          typeof fragment.index === 'number' ? fragment.index : undefined;
         const fn = isRecord(fragment.function) ? fragment.function : {};
         const id = stringField(fragment, 'id');
-        // Some providers leave `index` out and tell calls apart by id
-        // alone, so an id names its call wherever its fragments fall, and a
-        // new id starts a new call, even at an index already used.
-        let call =
-          (id && calls.find(entry => entry.id === id)) || byIndex.get(index);
-        if (call && call.id === id) byIndex.set(index, call);
-        if (!call || (id && id !== call.id)) {
+        // A fragment names its call by id, by index, or both; some
+        // providers leave `index` out and tell calls apart by id alone. An
+        // id finds its call wherever its fragments fall, and a new one
+        // starts a new call, even at an index already used. A fragment that
+        // names neither goes on with the call the last one went to.
+        let call = id
+          ? calls.find(entry => entry.id === id)
+          : index !== undefined
+            ? byIndex.get(index)
+            : lastCall;
+        if (!call) {
           out.push(...close());
           call = { id: id ?? createId(), arguments: '' };
           calls.push(call);
-          byIndex.set(index, call);
           out.push({
             type: 'tool-start',
             toolCallId: call.id,
             toolName: stringField(fn, 'name') ?? '',
           });
         }
+        if (index !== undefined) byIndex.set(index, call);
+        lastCall = call;
         const text = stringField(fn, 'arguments');
         if (text) {
           call.arguments += text;
@@ -208,6 +216,7 @@ export function createOpenAIParser(reasoningField?: string): ChatStreamParser {
       }
       calls.length = 0;
       byIndex.clear();
+      lastCall = undefined;
       out.push({
         type: 'finish',
         reason: refused ? 'refusal' : (finishReasons[reason] ?? 'other'),

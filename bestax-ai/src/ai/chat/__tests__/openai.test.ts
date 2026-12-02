@@ -180,6 +180,36 @@ describe('the OpenAI-compatible parser', () => {
     ]);
   });
 
+  it('keeps each call to its own fragments when indexes and ids mix', () => {
+    const fragment = (fragment: Record<string, unknown>) => ({
+      choices: [{ delta: { tool_calls: [fragment] } }],
+    });
+    const updates = parse(
+      fragment({
+        index: 0,
+        id: 'a',
+        function: { name: 'f', arguments: '{"x":' },
+      }),
+      fragment({
+        index: 1,
+        id: 'b',
+        function: { name: 'g', arguments: '{"y":' },
+      }),
+      // An id alone, then an index alone.
+      fragment({ id: 'b', function: { arguments: '2}' } }),
+      fragment({ index: 0, function: { arguments: '1}' } }),
+      { choices: [{ delta: {}, finish_reason: 'tool_calls' }] }
+    );
+    expect(
+      updates.filter(
+        update => update.type === 'tool-input' || update.type === 'tool-error'
+      )
+    ).toEqual([
+      { type: 'tool-input', toolCallId: 'a', input: { x: 1 } },
+      { type: 'tool-input', toolCallId: 'b', input: { y: 2 } },
+    ]);
+  });
+
   it('starts a new call for a new id, when a provider leaves out the index', () => {
     const updates = parse(
       {
