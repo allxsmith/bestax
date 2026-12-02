@@ -190,6 +190,40 @@ describe('the OpenAI-compatible parser', () => {
     ]);
   });
 
+  it('fails a call the token limit cut short, making up no input', () => {
+    const updates = parse(
+      {
+        choices: [
+          {
+            delta: {
+              tool_calls: [
+                {
+                  index: 0,
+                  id: 'done',
+                  function: { name: 'f', arguments: '{"a":1}' },
+                },
+                { index: 1, id: 'cut', function: { name: 'g' } },
+              ],
+            },
+          },
+        ],
+      },
+      { choices: [{ delta: {}, finish_reason: 'length' }] }
+    );
+    expect(updates).toContainEqual({
+      type: 'tool-input',
+      toolCallId: 'done',
+      input: { a: 1 },
+    });
+    expect(updates).toContainEqual({
+      type: 'tool-error',
+      toolCallId: 'cut',
+      errorText:
+        "The reply ran out of tokens before the call's arguments finished.",
+    });
+    expect(updates.pop()).toEqual({ type: 'finish', reason: 'length' });
+  });
+
   it('maps the other finish reasons', () => {
     const finish = (reason: string) =>
       parse({ choices: [{ delta: {}, finish_reason: reason }] }).pop();

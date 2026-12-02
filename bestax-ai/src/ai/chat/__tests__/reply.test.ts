@@ -6,6 +6,7 @@ import {
   startRun,
   type ToolRoute,
 } from '../reply';
+import { toAiSdkMessages } from '../aiSdk';
 import type { ChatMessage, ChatToolCallPart, ChatUpdate } from '../types';
 import { clock, pendingReply, sequence } from './helpers';
 
@@ -154,6 +155,65 @@ describe('applyUpdates', () => {
         { type: 'tool-denied', toolCallId: 'd' },
       ]).message.parts[0]
     ).not.toHaveProperty('approval');
+  });
+
+  it("adds a continuation's word on a call to what the first response said", () => {
+    // The first response starts a dynamic tool and asks for an approval.
+    const first = apply([
+      {
+        type: 'tool-start',
+        toolCallId: 'c',
+        toolName: 'mail',
+        providerData: { aiSdk: { dynamic: true } },
+      },
+      {
+        type: 'tool-input',
+        toolCallId: 'c',
+        input: {},
+        providerData: { aiSdk: { dynamic: true } },
+      },
+      {
+        type: 'tool-approval',
+        toolCallId: 'c',
+        approvalId: 'a',
+        providerData: {
+          aiSdk: { dynamic: true, approval: { descriptor: { scope: 's' } } },
+        },
+      },
+    ]);
+    // The user denied it; the continuation knows only that.
+    const denied: ChatMessage = {
+      ...first.message,
+      parts: [
+        {
+          ...(first.message.parts[0] as ChatToolCallPart),
+          state: 'denied',
+          approval: { id: 'a', decision: 'denied', fromServer: true },
+        },
+      ],
+    };
+    const second = apply(
+      [
+        {
+          type: 'tool-denied',
+          toolCallId: 'c',
+          providerData: { aiSdk: { outputDenied: true } },
+        },
+      ],
+      denied
+    );
+    expect(second.message.parts[0].providerData).toEqual({
+      aiSdk: {
+        dynamic: true,
+        approval: { descriptor: { scope: 's' } },
+        outputDenied: true,
+      },
+    });
+    expect(toAiSdkMessages([second.message])[0].parts[0]).toMatchObject({
+      type: 'dynamic-tool',
+      state: 'output-denied',
+      approval: { id: 'a', approved: false, descriptor: { scope: 's' } },
+    });
   });
 
   it('updates a data part by its id, and adds one without', () => {

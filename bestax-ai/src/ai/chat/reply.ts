@@ -1,4 +1,5 @@
 // INTERNAL: not exported from src/index.ts.
+import { isRecord } from './util';
 import type {
   ChatMessage,
   ChatMessageError,
@@ -21,6 +22,23 @@ export interface ReplyRun {
   aborted: boolean;
   /** Any update arrived. */
   received: boolean;
+}
+
+/**
+ * `patch` laid over `base`, one level deep: what a later update says of a
+ * tool call's provider data adds to what the earlier ones said, so a field
+ * only the first response knew (a dynamic tool, an approval's descriptor)
+ * survives one a continuation sends.
+ */
+function patched(base: unknown, patch: unknown): unknown {
+  if (!isRecord(base) || !isRecord(patch)) return patch;
+  const out: Record<string, unknown> = { ...base };
+  for (const [key, value] of Object.entries(patch)) {
+    const before = out[key];
+    out[key] =
+      isRecord(before) && isRecord(value) ? { ...before, ...value } : value;
+  }
+  return out;
 }
 
 /** A run writing into `message`. */
@@ -175,7 +193,7 @@ export function applyUpdates(
           // says, and a provider-run call stays one.
           ...(update.providerExecuted ? { providerExecuted: true } : {}),
           ...(update.providerData !== undefined
-            ? { providerData: update.providerData }
+            ? { providerData: patched(part.providerData, update.providerData) }
             : {}),
         });
         break;
@@ -191,7 +209,7 @@ export function applyUpdates(
             fromServer: true,
           },
           ...(update.providerData !== undefined
-            ? { providerData: update.providerData }
+            ? { providerData: patched(part.providerData, update.providerData) }
             : {}),
         });
         break;
@@ -208,7 +226,9 @@ export function applyUpdates(
           update.providerData !== undefined
         ) {
           // The server confirming the user's denial.
-          setCall(index, { providerData: update.providerData });
+          setCall(index, {
+            providerData: patched(part.providerData, update.providerData),
+          });
           break;
         }
         if (
@@ -240,7 +260,12 @@ export function applyUpdates(
                     ? { approval: { ...part.approval, decision: 'denied' } }
                     : {}),
                   ...(update.providerData !== undefined
-                    ? { providerData: update.providerData }
+                    ? {
+                        providerData: patched(
+                          part.providerData,
+                          update.providerData
+                        ),
+                      }
                     : {}),
                 }
         );

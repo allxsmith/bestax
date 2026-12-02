@@ -187,14 +187,19 @@ export function createOpenAIParser(reasoningField?: string): ChatStreamParser {
       out.push(...close());
       for (const call of calls) {
         const text = call.arguments.trim();
-        const input = text ? parseJson(text) : { value: {} };
+        // No arguments is an empty input, unless the reply ran out of
+        // tokens, when it's a call cut short: nothing is made up for it.
+        const cut = reason === 'length';
+        const input = text ? parseJson(text) : cut ? undefined : { value: {} };
         out.push(
           input && isRecord(input.value)
             ? { type: 'tool-input', toolCallId: call.id, input: input.value }
             : {
                 type: 'tool-error',
                 toolCallId: call.id,
-                errorText: "The tool call's arguments aren't a JSON object.",
+                errorText: cut
+                  ? "The reply ran out of tokens before the call's arguments finished."
+                  : "The tool call's arguments aren't a JSON object.",
               }
         );
       }
