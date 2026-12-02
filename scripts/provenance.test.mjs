@@ -197,6 +197,26 @@ test('the marker with a reason excuses its own comment and nothing else', () => 
   );
 });
 
+test('the reason follows the marker, so a bare marker before the hit excuses nothing', () => {
+  assert.deepEqual(
+    whys(code(lines(`// ${ALLOW_TOKEN}`, '// Ported from @scope/pkg'))),
+    ['origin comment']
+  );
+  assert.deepEqual(
+    whys(md(`<!-- ${ALLOW_TOKEN} --> Adapted from @scope/pkg.`)),
+    ['origin comment']
+  );
+  assert.deepEqual(
+    code(
+      lines(
+        `// ${ALLOW_TOKEN} - credited in NOTICE`,
+        '// Ported from @scope/pkg'
+      )
+    ),
+    []
+  );
+});
+
 test('hits come back in line order, whatever rule found them first', () => {
   const hits = code(
     lines('// Ported from @scope/pkg', '// SPDX-License-Identifier: MIT')
@@ -236,6 +256,10 @@ test("the check reads the repo's own files and skips where third-party text belo
     'node_modules/x/a.js': hit,
     'bulma-ui/dist/a.js': hit,
     '.claude/worktrees/w/a.ts': hit,
+    '.claude/commands/c.md': 'Adapted from @scope/pkg.\n',
+    'bulma-ui/.storybook/preview.ts': hit,
+    '.git/info/a.md': 'Adapted from @scope/pkg.\n',
+    '.turbo/cache/a.js': hit,
     'LICENSE.md': 'Adapted from @scope/pkg.\n',
     'NOTICE.md': 'Adapted from @scope/pkg.\n',
     'pkg/CHANGELOG.md': 'Adapted from @scope/pkg.\n',
@@ -255,7 +279,9 @@ test("the check reads the repo's own files and skips where third-party text belo
   );
   const named = violations.map(v => v.split(' ')[0]).sort();
   assert.deepEqual(named, [
+    '.claude/commands/c.md',
     '.github/workflows/w.yml',
+    'bulma-ui/.storybook/preview.ts',
     'docs/docs/page.md',
     'scripts/gone.mjs',
     'src/a.ts',

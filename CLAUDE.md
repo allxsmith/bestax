@@ -306,7 +306,7 @@ the bestax code beside it is a finding, and so is that section left empty.
 
 `check:conformance` (rule `provenance`) fails on the signs that need no judgment: license text, a
 copyright notice that isn't bestax's, and a comment naming the project code was ported or adapted
-from. A credited exception carries `bestax:provenance-ok` and a reason in that same comment.
+from. A credited exception carries `bestax:provenance-ok: <reason>` in that same comment.
 
 MIT would allow a copy that keeps the upstream's copyright notice, and we still don't copy: it
 keeps bestax's code its own and keeps third-party notices out of the packages. The ported

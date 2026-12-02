@@ -20,8 +20,9 @@
  * a library from KNOWN_LIBRARIES. Comments wrap, so the source may sit on the
  * next line of the same comment.
  *
- * A comment or paragraph carrying `bestax:provenance-ok` and a reason after it
- * is skipped, for the credited exceptions the rule allows.
+ * A comment or paragraph carrying `bestax:provenance-ok: <reason>` is skipped,
+ * for the credited exceptions the rule allows. The reason follows the token
+ * after a colon or a dash, so a bare token excuses nothing, wherever it sits.
  */
 
 export const ALLOW_TOKEN = 'bestax:provenance-ok';
@@ -229,12 +230,16 @@ export function scanProvenance(src, { kind }) {
 }
 
 /**
- * Whether the text carries the marker with a reason after it. The token needs
- * a boundary, so `bestax:provenance-okay` is a typo rather than an exemption.
+ * Whether the text carries the marker with its reason: a colon or a dash right
+ * after the token, then words. Any word after the token was not enough, since
+ * a bare marker above the copied text took that text as its reason. The token
+ * needs a boundary, so `bestax:provenance-okay` is a typo, not an exemption.
  */
 function hasReasonedMarker(text) {
   const m = new RegExp(`${ALLOW_TOKEN}(?![\\w-])`).exec(text);
-  return m ? /\w/.test(text.slice(m.index + m[0].length)) : false;
+  return m
+    ? /^\s*[:\u2014\u2013-]\s*\w/.test(text.slice(m.index + m[0].length))
+    : false;
 }
 
 /** The house-format message for one hit, ready for check-conformance. */
@@ -249,6 +254,6 @@ export function describeHit(rel, hit) {
     `other projects' code, tests, CSS or docs ("Other libraries: references, ` +
     `never sources" in the root CLAUDE.md): write it as bestax's own and drop ` +
     `the line. For an exception the rule allows, credit it in NOTICE and mark ` +
-    `the comment ${ALLOW_TOKEN} with a reason.`
+    `the comment "${ALLOW_TOKEN}: <reason>".`
   );
 }

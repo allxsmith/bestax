@@ -4270,11 +4270,12 @@ export async function checkImageHosts(root = REPO) {
 
 // The explicit signs that code or prose came from another project ("Other
 // libraries: references, never sources" in the root CLAUDE.md); the scanner
-// is in lib/provenance.mjs. Every comment and prose file is read except where
-// third-party text belongs: the templates/ ports and the notice files keep
-// their upstreams' licenses, the changelogs quote commits, the blog's posts
-// discuss other libraries, and bestax-mcp's data is generated from docs this
-// check reads at their source.
+// is in lib/provenance.mjs. Every comment and prose file is read, hidden
+// directories' included, except tool state and where third-party text
+// belongs: the templates/ ports and the notice files keep their upstreams'
+// licenses, the changelogs quote commits, the blog's posts discuss other
+// libraries, and bestax-mcp's data is generated from docs this check reads at
+// their source.
 const PROVENANCE_KINDS = {
   '.ts': 'code',
   '.tsx': 'code',
@@ -4303,6 +4304,18 @@ const PROVENANCE_SKIP_PATHS = new Set([
   'templates',
   'docs/blog',
   'bestax-mcp/data',
+  // Agent worktrees, each a whole copy of the repo.
+  '.claude/worktrees',
+]);
+// Tool state, not the repo's own text. Every other hidden directory is read:
+// .github, .storybook and .claude/commands hold the repo's own code and prose.
+const PROVENANCE_SKIP_HIDDEN = new Set([
+  '.git',
+  '.turbo',
+  '.docusaurus',
+  '.cache',
+  '.vite',
+  '.pnpm-store',
 ]);
 const PROVENANCE_SKIP_FILES =
   /^(?:LICENSE|NOTICE|THIRD-PARTY-NOTICES|CHANGELOG|CODE_OF_CONDUCT)\b|^pnpm-lock\.yaml$/;
@@ -4320,10 +4333,8 @@ async function provenanceFiles(dir, root, out = []) {
     const full = join(dir, entry.name);
     const rel = relative(root, full).split(sep).join('/');
     if (entry.isDirectory()) {
-      // Hidden directories hold worktrees, caches and tool state. `.github`
-      // is the exception: its workflows are the repo's own code.
-      if (entry.name.startsWith('.') && entry.name !== '.github') continue;
       if (PROVENANCE_SKIP_DIRS.has(entry.name)) continue;
+      if (PROVENANCE_SKIP_HIDDEN.has(entry.name)) continue;
       if (PROVENANCE_SKIP_PATHS.has(rel)) continue;
       await provenanceFiles(full, root, out);
     } else if (
