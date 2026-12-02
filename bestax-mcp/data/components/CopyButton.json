@@ -54,6 +54,7 @@
   "related": [
     "Button",
     "Code",
+    "CodeBlock",
     "Control",
     "Field",
     "IconButton",

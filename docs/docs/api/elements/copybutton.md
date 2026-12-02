@@ -386,6 +386,8 @@ It copies plain text you already have, so fetch the text before the click, as
   `Input` for a copy field.
 - [`Tooltip`](../components/tooltip.md): Adds a description to it.
 - [`Code`](./code.md): The text it often sits beside.
+- [`CodeBlock`](../components/codeblock.md): A block of code with an icon-only copy button in
+  its header.
 - [Helper Props](../helpers/usebulmaclasses.md): Bulma helper props for spacing, display, etc.
 
 ---

@@ -1,0 +1,497 @@
+{
+  "name": "CodeBlock",
+  "kind": "component",
+  "category": "components",
+  "slug": "components/codeblock",
+  "docsUrl": "https://bestax.io/docs/api/components/codeblock",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "<CodeBlock code=\"npm install @allxsmith/bestax-bulma\" language=\"bash\" />"
+    },
+    {
+      "title": "A Title and Line Numbers",
+      "code": "<CodeBlock\n  title=\"Counter.tsx\"\n  language=\"tsx\"\n  showLineNumbers\n  startLine={12}\n  code={`export function Counter() {\n  const [count, setCount] = useState(0);\n  return (\n    <Button onClick={() => setCount(count + 1)}>\n      Clicked {count} times\n    </Button>\n  );\n}`}\n/>"
+    },
+    {
+      "title": "Highlighted Lines",
+      "code": "<CodeBlock\n  language=\"ts\"\n  showLineNumbers\n  highlightLines={[2, 3]}\n  code={`const config = {\n  retries: 3,\n  timeout: 5000,\n  cache: true,\n};`}\n/>"
+    },
+    {
+      "title": "Diff Lines",
+      "code": "<CodeBlock\n  language=\"js\"\n  showLineNumbers\n  removedLines={[2]}\n  addedLines={[3]}\n  code={`function greet(name) {\n  return 'Hello ' + name;\n  return \\`Hello \\${name}\\`;\n}`}\n/>"
+    },
+    {
+      "title": "Wrapping Long Lines",
+      "code": "<CodeBlock\n  language=\"bash\"\n  showWrapToggle\n  code={`curl -X POST https://api.example.com/v1/projects/42/deployments --header \"Authorization: Bearer $TOKEN\" --data '{\"branch\": \"main\"}'`}\n/>"
+    },
+    {
+      "title": "A Maximum Height",
+      "code": "<CodeBlock\n  title=\"build.log\"\n  maxHeight=\"12rem\"\n  code={Array.from(\n    { length: 40 },\n    (_, i) => `[${String(i + 1).padStart(2, '0')}] compiled module ${i + 1}`\n  ).join('\\n')}\n/>"
+    },
+    {
+      "title": "Sizes",
+      "code": "<>\n  <CodeBlock size=\"small\" language=\"bash\" code=\"pnpm test\" />\n  <CodeBlock language=\"bash\" code=\"pnpm test\" />\n  <CodeBlock size=\"medium\" language=\"bash\" code=\"pnpm test\" />\n  <CodeBlock size=\"large\" language=\"bash\" code=\"pnpm test\" />\n</>"
+    },
+    {
+      "title": "Your Own Buttons",
+      "code": "<CodeBlock\n  language=\"bash\"\n  code=\"pnpm dev\"\n  actions={\n    <Button size=\"small\" color=\"link\" isLight>\n      Run\n    </Button>\n  }\n/>"
+    },
+    {
+      "title": "Your Own Words",
+      "code": "<CodeBlock\n  language=\"bash\"\n  code=\"npm install\"\n  showWrapToggle\n  labels={{\n    copy: 'Copier le code',\n    copiedStatus: 'Code copié',\n    failedStatus: 'Impossible de copier le code',\n    wrap: 'Retour à la ligne',\n  }}\n/>"
+    }
+  ],
+  "accessibility": "- **A tab stop while it overflows:** the code is a [`Pre`](https://bestax.io/docs/api/elements/pre), so while a line\n  runs past the edge, or the code past `maxHeight`, it's a tab stop the arrow keys scroll, Safari\n  included, and a `region` named by the `title`, or by the language label without one, or by the\n  language itself with the label hidden too. While it\n  fits, it's a plain `<pre>` with no tab stop, so a page of short blocks adds no landmarks. The root\n  is a plain `<div>`.\n- **The code is text:** tokens render as text in CodeBlock's own classes, never as HTML, so code\n  holding markup shows that markup rather than running it.\n- **Copy:** an icon-only [`CopyButton`](https://bestax.io/docs/api/elements/copybutton) named \"Copy code\", which\n  announces the copy, or its failure, through its own polite status region. While there's nothing\n  to copy or the code is streaming it's held: `aria-disabled` and drawn disabled, and a press does nothing, but\n  it stays focusable, so a block that starts streaming doesn't drop the focus of someone on it.\n- **Wrap:** a [`ToggleButton`](https://bestax.io/docs/api/elements/togglebutton) named \"Wrap lines\", which says whether\n  it's on through `aria-pressed`.\n- **Line numbers and diff markers stay out of the text:** they're CSS generated content with empty\n  alternative text and `user-select: none`, so they're neither copied nor read out.\n- **Highlighted and diff lines aren't color alone:** they're `<mark>`, `<ins>` and `<del>`, which\n  some screen readers announce, and added and removed lines carry a `+` or a `-`, and a highlighted\n  line a bar at its start.\n- **Contrast:** token colors come from Bulma's `*-on-scheme` colors, never `primary`, and line\n  numbers are in the text color, since Bulma's weak text color reads under 4.5:1 on the code\n  background. A test holds every token color, the code's color and the line numbers to 4.5:1 on the\n  code background and on each line background, in light and dark.\n- **Left to right:** the code is always `dir=\"ltr\"`, while the header follows the page.\n- **Streaming:** the block carries `aria-busy` while `isStreaming` is set, so a screen reader isn't\n  told about each token as it arrives.\n- **Forced colors:** tokens take the system's text color, a highlighted line is drawn in `Mark` and\n  `MarkText`, and the diff markers tell added and removed lines apart.",
+  "related": [
+    "Code",
+    "ConfigProvider",
+    "CopyButton",
+    "Pre",
+    "Tabs",
+    "ToggleButton",
+    "useBulmaClasses"
+  ],
+  "storybook": "https://bestax.io/storybook/?path=/story/components-codeblock--default",
+  "summary": "The `CodeBlock` component renders a block of code with a header that labels its language and copies it, and lines a highlighter can color. The code renders through `Pre`, so while its lines run past the edge it's a tab stop a keyboard can scroll, named by the `title` or the language. It's always left to right, while the header follows the page. Highlighting is a highlighter you pass, here or on `ConfigProvider` as `codeHighlighter`, that splits the code into lines of typed tokens: CodeBlock renders them as text in its own classes, colored from Bulma's `*-on-scheme` colors, and never as HTML. bestax ships no highlighter, and the docs show one built on Prism and one on Shiki. Line numbers and diff markers are drawn by CSS, so they're never copied or read out, and highlighted, added and removed lines are `<mark>`, `<ins>` and `<del>`.",
+  "import": "import { CodeBlock } from '@allxsmith/bestax-bulma';",
+  "sourceFile": "bulma-ui/src/components/CodeBlock.tsx",
+  "rootClass": "code-block",
+  "parts": [
+    {
+      "path": "CodeBlock",
+      "summary": "The `CodeBlock` component renders a block of code with a header that labels its language and copies it, and lines a highlighter can color. The code renders through `Pre`, so while its lines run past the edge it's a tab stop a keyboard can scroll, named by the `title` or the language. It's always left to right, while the header follows the page. Highlighting is a highlighter you pass, here or on `ConfigProvider` as `codeHighlighter`, that splits the code into lines of typed tokens: CodeBlock renders them as text in its own classes, colored from Bulma's `*-on-scheme` colors, and never as HTML. bestax ships no highlighter, and the docs show one built on Prism and one on Shiki. Line numbers and diff markers are drawn by CSS, so they're never copied or read out, and highlighted, added and removed lines are `<mark>`, `<ins>` and `<del>`.",
+      "component": null,
+      "props": [
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes to apply.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "code",
+          "type": "string",
+          "default": null,
+          "description": "The code, rendered as text and never as HTML. A line break at the very end isn't drawn as a line of its own.",
+          "required": true,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "language",
+          "type": "string",
+          "default": null,
+          "description": "The language's name, such as `tsx`. It's what the highlighter is asked to tokenize and the label's text. Without one, nothing is tokenized.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "title",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "A caption, such as a file name, at the start of the header. It names the code, which is a region a keyboard can scroll while its lines run past the edge. Without one, the language label names it, and with that hidden too, the language.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "showLanguage",
+          "type": "boolean",
+          "default": "true",
+          "description": "Shows `language` in the header.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "showLineNumbers",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows each line's number beside it, kept out of a copy and out of what a screen reader reads.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "startLine",
+          "type": "number",
+          "default": "1",
+          "description": "The first line's number, for an excerpt that starts partway through a file.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "wrap",
+          "type": "boolean",
+          "default": null,
+          "description": "Whether long lines wrap, when you hold the state. Setting it makes the wrapping controlled: the wrap toggle only calls `onWrapChange`, and nothing changes until you pass the new value. Unwrapped, a long line runs past the edge, and the code scrolls sideways.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "defaultWrap",
+          "type": "boolean",
+          "default": "false",
+          "description": "Whether long lines wrap to begin with, when the block holds the state.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onWrapChange",
+          "type": "(wrap: boolean) => void",
+          "default": null,
+          "description": "Called with the new state each time the wrap toggle is pressed.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "showWrapToggle",
+          "type": "boolean",
+          "default": "false",
+          "description": "Adds a toggle to the header that wraps and unwraps long lines.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "showCopyButton",
+          "type": "boolean",
+          "default": "true",
+          "description": "Adds a button to the header that copies `code`, without one line break at its very end, so a pasted command doesn't run as it lands. It's held while that leaves nothing to copy or the code is streaming: drawn disabled and `aria-disabled`, and a press does nothing, but it stays focusable, so a block that starts streaming doesn't drop the focus of someone on its button.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "highlightLines",
+          "type": "number[]",
+          "default": null,
+          "description": "Lines to highlight, counting the code's own lines from 1 whatever `startLine` is. Each is a `<mark>`. A line also in `addedLines` or `removedLines` is drawn as that instead.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "addedLines",
+          "type": "number[]",
+          "default": null,
+          "description": "Lines added in a diff, counting from 1 like `highlightLines`. Each is an `<ins>`, with a `+` beside it that's kept out of a copy and out of what a screen reader reads. A line in both `addedLines` and `removedLines` is added.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "removedLines",
+          "type": "number[]",
+          "default": null,
+          "description": "Lines removed in a diff, counting from 1 like `highlightLines`. Each is a `<del>`, with a `-` beside it, kept out of a copy and out of what a screen reader reads.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "maxHeight",
+          "type": "number | string",
+          "default": null,
+          "description": "The height the code grows to, then scrolls past. A number is pixels, and a string is any CSS length. The header stays above it.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "highlighter",
+          "type": "{ tokenize: CodeBlockTokenize; load?: (language: string) => Promise<unknown> } | CodeBlockTokenize | null",
+          "default": null,
+          "description": "Tokenizes the code: a highlighter object, or its `tokenize` function on its own. `null` renders plain text. Left out, it's the `ConfigProvider`'s `codeHighlighter`, and without one the code renders plain. Pass one that stays the same from render to render, defined at module scope or in a `useMemo`: CodeBlock remembers the lines it tokenized, and the languages it loaded, only while it's the same highlighter, so a `tokenize` written inline tokenizes the whole code, and tries `load` again, every render. A plain object is the same while its `tokenize` is, and a class instance is its own: another instance of the class starts over. Code with a line over 5,000 characters, such as minified code, renders plain without a call to it.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "isStreaming",
+          "type": "boolean",
+          "default": "false",
+          "description": "Set while the code is still arriving, such as in a chat reply. The block says it's busy through `aria-busy`, so a screen reader doesn't read each change, and holds the copy button until it's cleared. While the code only grows, streaming or not, the lines already tokenized are kept and only new ones are tokenized, when the highlighter's `tokenize` returns a `state`. When it doesn't, the whole code is tokenized each time.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "size",
+          "type": "'small' | 'medium' | 'large'",
+          "default": null,
+          "description": "Sizes the code, the header and its buttons together.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "actions",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "More buttons for the header, placed before the wrap toggle and the copy button.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "labels",
+          "type": "{ copy?: string; copiedStatus?: string; failedStatus?: string; wrap?: string }",
+          "default": null,
+          "description": "Translations for the buttons' names and the copy's announcements.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "textColor",
+          "type": "Bulma color | 'inherit' | 'current'",
+          "default": null,
+          "description": "Text color helper.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false,
+          "valuesRef": "helpers/valid-values"
+        },
+        {
+          "name": "bgColor",
+          "type": "Bulma color | 'inherit' | 'current'",
+          "default": null,
+          "description": "Background color helper.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false,
+          "valuesRef": "helpers/valid-values"
+        }
+      ],
+      "extraProps": [
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLDivElement>",
+          "default": null,
+          "description": "Ref forwarded to the root `<div>`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "catchAll": "All standard <div> attributes and Bulma helper props",
+      "types": []
+    }
+  ],
+  "cssVars": [
+    {
+      "css": "--bulma-code-block-background",
+      "sass": "$code-block-background",
+      "default": "var(--bulma-pre-background)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-color",
+      "sass": "$code-block-color",
+      "default": "var(--bulma-pre)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-radius",
+      "sass": "$code-block-radius",
+      "default": "var(--bulma-radius)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-padding-block",
+      "sass": "$code-block-padding-block",
+      "default": "1.25em",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-padding-inline",
+      "sass": "$code-block-padding-inline",
+      "default": "1.5em",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-header-padding",
+      "sass": "$code-block-header-padding",
+      "default": "0.5em 0.75em",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-header-gap",
+      "sass": "$code-block-header-gap",
+      "default": "0.5em",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-actions-gap",
+      "sass": "$code-block-actions-gap",
+      "default": "0.25em",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-header-border-width",
+      "sass": "$code-block-header-border-width",
+      "default": "1px",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-header-border-color",
+      "sass": "$code-block-header-border-color",
+      "default": "var(--bulma-border)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-title-weight",
+      "sass": "$code-block-title-weight",
+      "default": "var(--bulma-weight-semibold)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-language-font-size",
+      "sass": "$code-block-language-font-size",
+      "default": "0.875em",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-line-number-color",
+      "sass": "$code-block-line-number-color",
+      "default": "var(--bulma-code-block-color)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-gutter-gap",
+      "sass": "$code-block-gutter-gap",
+      "default": "2ch",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-gutter-border-width",
+      "sass": "$code-block-gutter-border-width",
+      "default": "1px",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-gutter-border-color",
+      "sass": "$code-block-gutter-border-color",
+      "default": "var(--bulma-border)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-highlight-background",
+      "sass": "$code-block-highlight-background",
+      "default": "hsl(var(--bulma-info-h), var(--bulma-info-s), calc(var(--bulma-background-l) - 3%))",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-highlight-border-width",
+      "sass": "$code-block-highlight-border-width",
+      "default": "0.25em",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-highlight-border-color",
+      "sass": "$code-block-highlight-border-color",
+      "default": "var(--bulma-info-on-scheme)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-added-background",
+      "sass": "$code-block-added-background",
+      "default": "hsl(var(--bulma-success-h), var(--bulma-success-s), calc(var(--bulma-background-l) - 3%))",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-removed-background",
+      "sass": "$code-block-removed-background",
+      "default": "hsl(var(--bulma-danger-h), var(--bulma-danger-s), calc(var(--bulma-background-l) - 3%))",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-token-keyword-color",
+      "sass": "$code-block-token-keyword-color",
+      "default": "var(--bulma-link-on-scheme)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-token-string-color",
+      "sass": "$code-block-token-string-color",
+      "default": "var(--bulma-success-on-scheme)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-token-number-color",
+      "sass": "$code-block-token-number-color",
+      "default": "var(--bulma-warning-on-scheme)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-token-comment-color",
+      "sass": "$code-block-token-comment-color",
+      "default": "var(--bulma-text)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-token-comment-font-style",
+      "sass": "$code-block-token-comment-font-style",
+      "default": "italic",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-token-function-color",
+      "sass": "$code-block-token-function-color",
+      "default": "var(--bulma-info-on-scheme)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-token-type-color",
+      "sass": "$code-block-token-type-color",
+      "default": "var(--bulma-info-on-scheme)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-token-property-color",
+      "sass": "$code-block-token-property-color",
+      "default": "var(--bulma-code-block-color)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-token-tag-color",
+      "sass": "$code-block-token-tag-color",
+      "default": "var(--bulma-danger-on-scheme)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-token-attribute-color",
+      "sass": "$code-block-token-attribute-color",
+      "default": "var(--bulma-danger-on-scheme)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-token-operator-color",
+      "sass": "$code-block-token-operator-color",
+      "default": "var(--bulma-code-block-color)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-token-punctuation-color",
+      "sass": "$code-block-token-punctuation-color",
+      "default": "var(--bulma-code-block-color)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-token-variable-color",
+      "sass": "$code-block-token-variable-color",
+      "default": "var(--bulma-code-block-color)",
+      "scope": "root"
+    }
+  ]
+}
