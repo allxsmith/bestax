@@ -13,6 +13,7 @@ import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { withSubComponents } from '../helpers/withSubComponents';
 import { warnOnce } from '../helpers/devWarnings';
 import { useClientLayoutEffect } from '../helpers/useClientLayoutEffect';
+import { useMergedRef } from '../helpers/mergeRefs';
 
 // Spelled out so the API page can list the values. The tests hold it to
 // ToggleButton's, since the checked segment fills the way a pressed toggle
@@ -419,14 +420,7 @@ export const SegmentedControlSegment = forwardRef<
   const selectedClass = usePrefixedClassNames({ 'is-selected': checked });
 
   const nodeRef = useRef<HTMLButtonElement | null>(null);
-  const setRefs = useCallback(
-    (node: HTMLButtonElement | null) => {
-      nodeRef.current = node;
-      if (typeof ref === 'function') ref(node);
-      else if (ref) ref.current = node;
-    },
-    [ref]
-  );
+  const setRefs = useMergedRef(nodeRef, ref);
 
   const register = ctx?.register;
   useEffect(() => {

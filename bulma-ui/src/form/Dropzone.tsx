@@ -1,6 +1,5 @@
 import React, {
   forwardRef,
-  useCallback,
   useEffect,
   useId,
   useReducer,
@@ -12,6 +11,7 @@ import {
   usePrefixedClassNames,
   prefixedClassNames,
 } from '../helpers/classNames';
+import { useMergedRef } from '../helpers/mergeRefs';
 import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useConfig } from '../helpers/Config';
 import {
@@ -411,17 +411,7 @@ export const Dropzone = forwardRef<HTMLInputElement, DropzoneProps>(
     // browser has replaced the input's files with the picked ones.
     const pickBaseRef = useRef<File[] | null>(null);
 
-    const setInputRef = useCallback(
-      (node: HTMLInputElement | null) => {
-        inputRef.current = node;
-        if (typeof ref === 'function') ref(node);
-        else if (ref) {
-          (ref as React.MutableRefObject<HTMLInputElement | null>).current =
-            node;
-        }
-      },
-      [ref]
-    );
+    const setInputRef = useMergedRef(inputRef, ref);
 
     const formatNumber = useScopedNumberFormat();
     const tokens = acceptTokens(accept);
