@@ -7,7 +7,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['conformance/**/*.test.ts'],
-    testTimeout: 60_000,
+    // Room for every try of the download, with the waits between them.
+    testTimeout: 90_000,
     // Prints the pass count on a green run too.
     silent: false,
   },

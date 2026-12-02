@@ -20,6 +20,7 @@ import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { MarkdownStream } from '../src/internal/markdown/stream';
+import { download } from './download';
 import { toHtml } from './html';
 
 const VERSION = '0.31.2';
@@ -57,13 +58,7 @@ async function loadSpec(): Promise<Example[]> {
   if (local) {
     bytes = await readFile(local);
   } else {
-    const response = await fetch(SPEC_URL);
-    if (!response.ok) {
-      throw new Error(
-        `Couldn't download ${SPEC_URL} (HTTP ${response.status}).`
-      );
-    }
-    bytes = Buffer.from(await response.arrayBuffer());
+    bytes = await download(SPEC_URL);
   }
   const digest = createHash('sha256').update(bytes).digest('hex');
   if (digest !== SPEC_SHA256) {
