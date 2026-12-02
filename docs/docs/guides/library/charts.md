@@ -70,6 +70,12 @@ kind:
 - **Rows and series**, for the charts that plot measures against categories, such as `BarChart`.
   Each row of `data` is a category, `dataKey` names the key that holds it, and `series` lists the
   keys to draw, each with a `label` and a `color`.
+- **Slices**, for one value per part of a whole: `PieChart`, `FunnelChart` and `RadialBarChart`.
+  `data` is a list of `{ name, value, color }`.
+- **Trees and flows**: `Treemap` and `SunburstChart` take nested `{ name, value, children }`
+  nodes, and `Sankey` takes `nodes` and the `links` between them.
+- **Points**, for `ScatterChart`: each series carries its own points, and `dataKey` names their x
+  and y (and z, for bubble sizes).
 
 Every chart takes a `label`, which names it. It's required, because it's what a screen reader
 announces, and `showLabel` puts it on screen as a caption.
@@ -305,6 +311,259 @@ function example() {
       ]}
       hasLegend
       height={240}
+    />
+  );
+}
+```
+
+### PieChart
+
+Parts of a whole as the slices of a pie or, with `isDonut`, a donut, with each slice's share in
+the tooltip and the data table. [View full documentation.](../../api/charts/piechart.md)
+
+```tsx live
+function example() {
+  const browsers = [
+    { name: 'Chrome', value: 640, color: 'primary' },
+    { name: 'Safari', value: 210, color: 'link' },
+    { name: 'Firefox', value: 90, color: 'warning' },
+    { name: 'Other', value: 60, color: 'grey-light' },
+  ];
+
+  return (
+    <PieChart
+      label="Visits by browser"
+      data={browsers}
+      isDonut
+      centerLabel="1,000 visits"
+      hasLegend
+      height={260}
+    />
+  );
+}
+```
+
+### FunnelChart
+
+The stages of a process, each as wide as its value, with each stage read against the first.
+[View full documentation.](../../api/charts/funnelchart.md)
+
+```tsx live
+function example() {
+  const signUp = [
+    { name: 'Visited', value: 5000, color: 'primary' },
+    { name: 'Started', value: 2600, color: 'link' },
+    { name: 'Signed up', value: 1800, color: 'info' },
+    { name: 'Paid', value: 420, color: 'success' },
+  ];
+
+  return <FunnelChart label="Sign-up funnel" data={signUp} height={260} />;
+}
+```
+
+### RadialBarChart
+
+Values as bars bent into rings, each filled as far as its value goes toward `max`.
+[View full documentation.](../../api/charts/radialbarchart.md)
+
+```tsx live
+function example() {
+  const goals = [
+    { name: 'Move', value: 420, color: 'danger' },
+    { name: 'Exercise', value: 310, color: 'success' },
+    { name: 'Stand', value: 240, color: 'info' },
+  ];
+
+  return (
+    <RadialBarChart
+      label="Daily goals"
+      data={goals}
+      max={500}
+      hasLegend
+      height={260}
+    />
+  );
+}
+```
+
+### Treemap
+
+A tree of values as nested tiles, each sized by its share of the whole. With `type="nest"`, a
+group opens into its children, by keyboard as well as by pointer.
+[View full documentation.](../../api/charts/treemap.md)
+
+```tsx live
+function example() {
+  const storage = [
+    {
+      name: 'Media',
+      color: 'primary',
+      children: [
+        { name: 'Photos', value: 420 },
+        { name: 'Video', value: 680 },
+      ],
+    },
+    {
+      name: 'Documents',
+      color: 'info',
+      children: [
+        { name: 'Work', value: 210 },
+        { name: 'Personal', value: 90 },
+      ],
+    },
+    { name: 'Apps', value: 300, color: 'warning' },
+  ];
+
+  return (
+    <Treemap label="Storage by folder" data={storage} unit=" MB" height={260} />
+  );
+}
+```
+
+### SunburstChart
+
+The same tree of values as rings, each node a sector of its parent's.
+[View full documentation.](../../api/charts/sunburstchart.md)
+
+```tsx live
+function example() {
+  const storage = [
+    {
+      name: 'Media',
+      color: 'primary',
+      children: [
+        { name: 'Photos', value: 420 },
+        { name: 'Video', value: 680 },
+      ],
+    },
+    {
+      name: 'Documents',
+      color: 'info',
+      children: [
+        { name: 'Work', value: 210 },
+        { name: 'Personal', value: 90 },
+      ],
+    },
+    { name: 'Apps', value: 300, color: 'warning' },
+  ];
+
+  return (
+    <SunburstChart
+      label="Storage by folder"
+      data={storage}
+      unit=" MB"
+      height={300}
+    />
+  );
+}
+```
+
+### Sankey
+
+Flows between nodes, each link as wide as the amount that runs along it, such as energy from its
+sources to its uses. [View full documentation.](../../api/charts/sankey.md)
+
+```tsx live
+function example() {
+  const energy = {
+    nodes: [
+      { name: 'Solar', color: 'warning' },
+      { name: 'Wind', color: 'info' },
+      { name: 'Gas', color: 'danger' },
+      { name: 'Grid', color: 'link' },
+      { name: 'Homes', color: 'success' },
+      { name: 'Industry', color: 'primary' },
+    ],
+    links: [
+      { source: 0, target: 3, value: 120 },
+      { source: 1, target: 3, value: 180 },
+      { source: 2, target: 3, value: 260 },
+      { source: 3, target: 4, value: 250 },
+      { source: 3, target: 5, value: 310 },
+    ],
+  };
+
+  return (
+    <Sankey
+      label="Electricity, from source to use"
+      data={energy}
+      unit=" TWh"
+      height={280}
+    />
+  );
+}
+```
+
+### ScatterChart
+
+Points by two values, in groups, with an optional third value as each point's size for a bubble
+chart. Groups can differ by shape as well as color.
+[View full documentation.](../../api/charts/scatterchart.md)
+
+```tsx live
+function example() {
+  return (
+    <ScatterChart
+      label="Study hours and exam scores"
+      dataKey={{ x: 'hours', y: 'score' }}
+      series={[
+        {
+          name: 'morning',
+          label: 'Morning class',
+          color: 'primary',
+          data: [
+            { hours: 2, score: 58 },
+            { hours: 5, score: 71 },
+            { hours: 7, score: 80 },
+          ],
+        },
+        {
+          name: 'evening',
+          label: 'Evening class',
+          color: 'info',
+          shape: 'triangle',
+          data: [
+            { hours: 1, score: 49 },
+            { hours: 4, score: 66 },
+            { hours: 9, score: 83 },
+          ],
+        },
+      ]}
+      xAxisLabel="Hours studied"
+      yAxisLabel="Score"
+      hasLegend
+      height={260}
+    />
+  );
+}
+```
+
+### RadarChart
+
+Each series as a shape through its values on spokes, one spoke per category, to compare a few
+measures at a glance. [View full documentation.](../../api/charts/radarchart.md)
+
+```tsx live
+function example() {
+  const skills = [
+    { skill: 'Speed', ada: 80, grace: 65 },
+    { skill: 'Accuracy', ada: 70, grace: 90 },
+    { skill: 'Teamwork', ada: 85, grace: 75 },
+    { skill: 'Endurance', ada: 60, grace: 80 },
+    { skill: 'Focus', ada: 90, grace: 70 },
+  ];
+
+  return (
+    <RadarChart
+      label="Skills compared"
+      data={skills}
+      dataKey="skill"
+      series={[
+        { name: 'ada', label: 'Ada', color: 'primary' },
+        { name: 'grace', label: 'Grace', color: 'warning' },
+      ]}
+      hasLegend
+      height={280}
     />
   );
 }

@@ -240,6 +240,7 @@ export const SCSS_SOURCES = {
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_floatbutton.scss' },
   ],
   Footer: [{ pkg: 'bulma', path: 'sass/layout/footer.scss' }],
+  FunnelChart: [],
   Grid: [{ pkg: 'bulma', path: 'sass/grid/grid.scss' }],
   Group: [{ pkg: 'repo', path: 'bulma-ui/src/scss/layout/_stack.scss' }],
   Hero: [{ pkg: 'bulma', path: 'sass/layout/hero.scss' }],
@@ -299,6 +300,7 @@ export const SCSS_SOURCES = {
     { pkg: 'repo', path: 'bulma-ui/src/scss/form/_passwordinput.scss' },
     { pkg: 'bulma', path: 'sass/form/shared.scss' },
   ],
+  PieChart: [],
   PinInput: [{ pkg: 'repo', path: 'bulma-ui/src/scss/form/_pininput.scss' }],
   Popover: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_popover.scss' },
@@ -306,6 +308,8 @@ export const SCSS_SOURCES = {
   Portal: [],
   Pre: [{ pkg: 'bulma', path: 'sass/base/generic.scss' }],
   Progress: [{ pkg: 'bulma', path: 'sass/elements/progress.scss' }],
+  RadarChart: [],
+  RadialBarChart: [],
   Radio: [{ pkg: 'repo', path: 'bulma-ui/src/scss/form/_radio.scss' }],
   RadioCard: [{ pkg: 'repo', path: 'bulma-ui/src/scss/form/_radiocard.scss' }],
   Radios: [],
@@ -314,6 +318,8 @@ export const SCSS_SOURCES = {
   RingProgress: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/elements/_ringprogress.scss' },
   ],
+  Sankey: [],
+  ScatterChart: [],
   ScrollArea: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_scrollarea.scss' },
   ],
@@ -340,6 +346,7 @@ export const SCSS_SOURCES = {
   Steps: [{ pkg: 'repo', path: 'bulma-ui/src/scss/components/_steps.scss' }],
   Strong: [{ pkg: 'bulma', path: 'sass/base/generic.scss' }],
   SubTitle: [{ pkg: 'bulma', path: 'sass/elements/title.scss' }],
+  SunburstChart: [],
   Switch: [{ pkg: 'repo', path: 'bulma-ui/src/scss/form/_switch.scss' }],
   Table: [{ pkg: 'bulma', path: 'sass/elements/table.scss' }],
   TableOfContents: [
@@ -394,6 +401,7 @@ export const SCSS_SOURCES = {
   TreeView: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_treeview.scss' },
   ],
+  Treemap: [],
   UnorderedList: [],
 };
 // </generated:scss-sources>
