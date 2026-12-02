@@ -4,7 +4,7 @@ import { retryAfter, runRequest } from '../request';
 import { ChatError } from '../util';
 import { createScriptedResponse } from '../scripted';
 import { sseAdapter, textAdapter } from '../text';
-import type { ChatAdapter, ChatUpdate } from '../types';
+import type { ChatAdapter, ChatStreamParser, ChatUpdate } from '../types';
 import { anthropicText } from './fixtures';
 
 /** A body that sends `first`, then fails as a dropped connection does. */
@@ -335,6 +335,35 @@ describe('runRequest', () => {
       })
     );
     await expect(dropped.promise).rejects.toMatchObject({ code: 'network' });
+  });
+
+  it('runs no parser once one of its calls has stopped the reply', async () => {
+    const seen: string[] = [];
+    let stop = () => {};
+    // A text stream cut inside a character: the decoder's last flush is
+    // a parser call of its own, after the body ends.
+    const adapter: ChatAdapter = {
+      format: 'text',
+      buildRequest: () => ({ url: '/api/chat', init: {} }),
+      fetch: async () =>
+        new Response(new Uint8Array([0x6f, 0x6e, 0x65, 0xe2, 0x82])),
+      createParser: () => {
+        const parser: ChatStreamParser = event => {
+          seen.push(event.data);
+          if (seen.length === 2) stop();
+          return [];
+        };
+        parser.end = () => {
+          seen.push('end');
+          return [];
+        };
+        return parser;
+      },
+    };
+    const { promise, controller } = run(adapter);
+    stop = () => controller.abort();
+    await expect(promise).rejects.toMatchObject({ name: 'AbortError' });
+    expect(seen).toEqual(['one', '\uFFFD']);
   });
 
   it('ends a response with no body', async () => {

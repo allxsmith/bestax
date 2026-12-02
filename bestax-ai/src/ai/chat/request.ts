@@ -1,6 +1,11 @@
 // INTERNAL: not exported from src/index.ts.
 import { createEventStreamDecoder, createTextStreamDecoder } from './sse';
-import type { ChatAdapter, ChatRequestContext, ChatUpdate } from './types';
+import type {
+  ChatAdapter,
+  ChatRequestContext,
+  ChatStreamEvent,
+  ChatUpdate,
+} from './types';
 import { ChatError, isRecord, parseJson, stringField } from './util';
 
 /** The error a stopped request rejects with. */
@@ -192,6 +197,13 @@ async function read(
   onUpdates: (updates: ChatUpdate[]) => boolean
 ) {
   const parser = adapter.createParser();
+  // The parser can be the app's code, and one call of it can stop the
+  // reply: none runs once the signal has, though a chunk read before the
+  // stop may hold more events.
+  const parse = (event: ChatStreamEvent) => {
+    if (signal.aborted) throw abortError();
+    return parser(event);
+  };
   let stopped = false;
   const deliver = (updates: ChatUpdate[]) => {
     if (stopped || !updates.length) return;
@@ -213,7 +225,7 @@ async function read(
   const sse = adapter.format === 'sse' ? createEventStreamDecoder() : undefined;
   const text = sse ? undefined : createTextStreamDecoder();
   const take = (chunk: string) => {
-    if (chunk) deliver(parser({ event: 'message', data: chunk, id: '' }));
+    if (chunk) deliver(parse({ event: 'message', data: chunk, id: '' }));
   };
 
   const reader = response.body?.getReader();
@@ -244,7 +256,7 @@ async function read(
         if (result.done) break;
         if (sse) {
           for (const event of sse.push(result.value)) {
-            deliver(parser(event));
+            deliver(parse(event));
             if (stopped) break;
           }
         } else {
@@ -263,7 +275,10 @@ async function read(
       return;
     }
   }
-  if (sse) for (const event of sse.end()) deliver(parser(event));
+  if (sse) for (const event of sse.end()) deliver(parse(event));
   else take(text!.end());
-  if (parser.end) deliver(parser.end());
+  if (parser.end) {
+    if (signal.aborted) throw abortError();
+    deliver(parser.end());
+  }
 }
