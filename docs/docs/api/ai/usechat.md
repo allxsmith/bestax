@@ -373,9 +373,13 @@ const isSource = (source: unknown) =>
     (source.type === 'url' && typeof source.url === 'string'));
 
 // The blocks the chat sends back, by type, each with the fields the API
-// reads. A Map, so a type such as `__proto__` finds nothing.
+// reads. A Map, so a type such as `__proto__` finds nothing. A route that
+// turns on another feature adds its blocks, as the web search route below
+// does.
 const blocks = new Map<string, (block: Block) => boolean>([
   ['text', block => typeof block.text === 'string'],
+  // A summary that compaction left in place of older turns.
+  ['compaction', block => typeof block.content === 'string'],
   ['image', block => isSource(block.source)],
   ['document', block => isSource(block.source)],
   [
