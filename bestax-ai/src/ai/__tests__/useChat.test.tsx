@@ -3097,6 +3097,48 @@ describe('useChat', () => {
       await waitFor(() => expect(result.current.status).toBe('idle'));
     });
 
+    it("keeps the change a tool's abort listener makes when setMessages stops it", async () => {
+      let note = () => {};
+      const { result } = renderChat({
+        adapter: anthropicAdapter({ fetch: answering(anthropicTool) }),
+        tools: {
+          get_weather: {
+            needsApproval: false,
+            // A tool whose cleanup notes that it was stopped.
+            execute: (_input, { signal }) =>
+              new Promise(() => {
+                signal.addEventListener('abort', () => note());
+              }),
+          },
+        },
+      });
+      note = () =>
+        result.current.setMessages(messages => [
+          ...messages,
+          {
+            id: 'note',
+            role: 'assistant',
+            status: 'done',
+            parts: [{ id: 'n', type: 'text', text: 'Stopped.', state: 'done' }],
+          },
+        ]);
+      await act(() => result.current.send('Weather?'));
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(callOf(result).state).toBe('running');
+      // Dropping the reply stops its tool, whose cleanup adds a note.
+      act(() =>
+        result.current.setMessages(messages =>
+          messages.filter(message => message.role === 'user')
+        )
+      );
+      expect(result.current.messages.map(message => message.id)).toEqual([
+        'm1',
+        'note',
+      ]);
+    });
+
     it('regenerates nothing when stopping the reply clears the history', async () => {
       const server = route();
       let clear = () => {};

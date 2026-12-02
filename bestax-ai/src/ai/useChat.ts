@@ -439,8 +439,11 @@ class ChatEngine {
     if (list === before) return;
     // A reply the caller had taken, and now leaves out, is one they
     // dropped. One they haven't taken yet may still be on its way to them.
-    this.reconcile(list, id => before.some(message => message.id === id));
+    const stopped = this.reconcile(list, id =>
+      before.some(message => message.id === id)
+    );
     this.list = list;
+    for (const controller of stopped) controller.abort();
   }
 
   /** Whether a step that noted `epoch` still owns the conversation. */
@@ -470,7 +473,17 @@ class ChatEngine {
    * taken yet), each tool running for a call that's gone or settled, and a
    * status that waits on nothing.
    */
-  reconcile(list: ChatMessage[], dropped: (id: string) => boolean) {
+  /**
+   * Fits the engine to a new history: what it no longer holds stops. It
+   * returns the request and tools to tell to stop, which the caller does
+   * once it has applied the history, since their abort listeners are the
+   * app's code, and a change one makes comes after this one.
+   */
+  reconcile(
+    list: ChatMessage[],
+    dropped: (id: string) => boolean
+  ): AbortController[] {
+    const stopped: AbortController[] = [];
     // A reply something works on, the one in flight or one waiting on the
     // browser, that the new list drops or settles: whatever works on it
     // stops owning the conversation.
@@ -494,7 +507,7 @@ class ChatEngine {
       // its request and the frame it would write stop with it.
       const now = list.find(message => message.id === id);
       if (dropped(id) && (!now || settled(now.status))) {
-        active.controller.abort();
+        stopped.push(active.controller);
         this.active = null;
         this.cancelFrame?.();
         this.cancelFrame = null;
@@ -513,7 +526,7 @@ class ChatEngine {
           )
       );
       if (!holds) {
-        entry.controller.abort();
+        stopped.push(entry.controller);
         this.running.delete(key);
       }
     }
@@ -526,6 +539,7 @@ class ChatEngine {
     ) {
       this.status('idle');
     }
+    return stopped;
   }
 
   mount() {
@@ -1434,8 +1448,9 @@ class ChatEngine {
   ) => {
     this.sync();
     const list = typeof next === 'function' ? next(this.list) : next;
-    this.reconcile(list, () => true);
+    const stopped = this.reconcile(list, () => true);
     this.commit(list);
+    for (const controller of stopped) controller.abort();
   };
 
   clearError = () => {
