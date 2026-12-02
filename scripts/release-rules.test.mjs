@@ -1,17 +1,18 @@
 /**
- * Holds bestax-mcp's release rules to bulma-ui's (#932).
+ * Holds bestax-mcp's release rules to bulma-ui's (#932) and bestax-charts'
+ * (#2454).
  *
- * bestax-mcp ships an index of the library, which the release job regenerates
- * after bulma-ui's release and before bestax-mcp's. That only reaches npm when
- * bestax-mcp releases too, so its config releases a patch on every commit that
- * releases bulma-ui. Nothing else notices if that stops: both packages keep
- * releasing on their own commits while the published index falls behind the
- * library again, which is what #932 found.
+ * bestax-mcp ships an index of the library and the charts, which the release
+ * job regenerates after bulma-ui's release and before bestax-mcp's. That only
+ * reaches npm when bestax-mcp releases too, so its config releases a patch on
+ * every commit that releases either package. Nothing else notices if that
+ * stops: the packages keep releasing on their own commits while the published
+ * index falls behind them again, which is what #932 found.
  *
  * So these run commits through commit-analyzer itself rather than reading the
  * rules. What a rule list does depends on how the analyzer walks it, and the
- * bestax-mcp config leans on that walk: its bulma-ui breaking rule sits last
- * for a reason a reading would not check. The analyzer is the copy
+ * bestax-mcp config leans on that walk: its breaking rules for the two sit
+ * last for a reason a reading would not check. The analyzer is the copy
  * semantic-release loads, resolved through semantic-release the way its plugin
  * loader resolves it, so an upgrade that changes the walk shows up here.
  */
@@ -35,7 +36,14 @@ const { analyzeCommits } = await import(
 );
 
 const LIBRARY = await pluginOptions('bulma-ui', ANALYZER);
+const CHARTS = await pluginOptions('bestax-charts', ANALYZER);
 const SERVER = await pluginOptions('bestax-mcp', ANALYZER);
+
+/** The packages the index documents, each a scope with its own rules. */
+const INDEXED = [
+  ['bulma-ui', LIBRARY],
+  ['bestax-charts', CHARTS],
+];
 
 const BREAKING = '\n\nBREAKING CHANGE: a prop was renamed';
 
@@ -56,58 +64,64 @@ async function release(options, ...messages) {
 const TYPES = [
   ...new Set([
     ...conventional.rules['type-enum'][2],
-    ...[LIBRARY, SERVER].flatMap(o => o.releaseRules.map(r => r.type)),
+    ...[LIBRARY, CHARTS, SERVER].flatMap(o => o.releaseRules.map(r => r.type)),
   ]),
 ].filter(Boolean);
 
-test('bestax-mcp patches on exactly the bulma-ui commits that release bulma-ui', async () => {
-  const seen = new Set();
-  for (const type of TYPES) {
-    for (const footer of ['', BREAKING]) {
-      const message = `${type}(bulma-ui): change the library${footer}`;
-      const library = await release(LIBRARY, message);
-      seen.add(library);
-      assert.equal(
-        await release(SERVER, message),
-        library ? 'patch' : null,
-        `${JSON.stringify(message)} gives bulma-ui ${library}, so bestax-mcp ` +
-          `should ${library ? 'patch' : 'not release'}. The bulma-ui group in ` +
-          'bestax-mcp/release.config.js says how its rules meet these.'
-      );
+test.each(INDEXED)(
+  'bestax-mcp patches on exactly the %s commits that release it',
+  async (scope, rules) => {
+    const seen = new Set();
+    for (const type of TYPES) {
+      for (const footer of ['', BREAKING]) {
+        const message = `${type}(${scope}): change the package${footer}`;
+        const own = await release(rules, message);
+        seen.add(own);
+        assert.equal(
+          await release(SERVER, message),
+          own ? 'patch' : null,
+          `${JSON.stringify(message)} gives ${scope} ${own}, so bestax-mcp ` +
+            `should ${own ? 'patch' : 'not release'}. The ${scope} group in ` +
+            'bestax-mcp/release.config.js says how its rules meet these.'
+        );
+      }
+    }
+    // Not vacuous: the loop met every kind of release the package makes.
+    for (const kind of ['major', 'minor', 'patch', null]) {
+      assert.ok(seen.has(kind), `no ${scope} commit gave ${kind}`);
     }
   }
-  // Not vacuous: the loop met every kind of bulma-ui release.
-  for (const kind of ['major', 'minor', 'patch', null]) {
-    assert.ok(seen.has(kind), `no bulma-ui commit gave ${kind}`);
-  }
-});
+);
 
-test('a bulma-ui commit never lifts bestax-mcp past patch or lowers its own bump', async () => {
-  assert.equal(
-    await release(
-      SERVER,
-      `feat(bulma-ui): rename a prop${BREAKING}`,
-      'fix(bestax-mcp): answer a lookup'
-    ),
-    'patch'
-  );
-  assert.equal(
-    await release(
-      SERVER,
-      `feat(bulma-ui): rename a prop${BREAKING}`,
-      'feat(bestax-mcp): add a tool'
-    ),
-    'minor'
-  );
-  assert.equal(
-    await release(
-      SERVER,
-      'feat(bulma-ui): add a helper',
-      `feat(bestax-mcp): drop a tool${BREAKING}`
-    ),
-    'major'
-  );
-});
+test.each(INDEXED)(
+  'a %s commit never lifts bestax-mcp past patch or lowers its own bump',
+  async scope => {
+    assert.equal(
+      await release(
+        SERVER,
+        `feat(${scope}): rename a prop${BREAKING}`,
+        'fix(bestax-mcp): answer a lookup'
+      ),
+      'patch'
+    );
+    assert.equal(
+      await release(
+        SERVER,
+        `feat(${scope}): rename a prop${BREAKING}`,
+        'feat(bestax-mcp): add a tool'
+      ),
+      'minor'
+    );
+    assert.equal(
+      await release(
+        SERVER,
+        `feat(${scope}): add a part`,
+        `feat(bestax-mcp): drop a tool${BREAKING}`
+      ),
+      'major'
+    );
+  }
+);
 
 test("bestax-mcp's own commits keep their own bumps", async () => {
   const cases = {
@@ -131,6 +145,7 @@ test("other scopes and the release job's own commits release no bestax-mcp", asy
     `feat(create-bestax): change a template${BREAKING}`,
     'feat(bestax-migrate): convert a class',
     'feat(eslint-plugin): add a rule',
+    'feat(bestax-ai): add a part',
     'feat(docs): add a page',
     'fix(docs): word a page',
     'docs: tidy the readme',
@@ -142,7 +157,18 @@ test("other scopes and the release job's own commits release no bestax-mcp", asy
   }
 });
 
-test('the link runs one way: a bestax-mcp commit releases no bulma-ui', async () => {
-  assert.equal(await release(LIBRARY, 'feat(bestax-mcp): add a tool'), null);
-  assert.equal(await release(LIBRARY, 'feat(bulma-ui): add a helper'), 'minor');
+test.each(INDEXED)(
+  'the link runs one way: a bestax-mcp commit releases no %s',
+  async (scope, rules) => {
+    assert.equal(await release(rules, 'feat(bestax-mcp): add a tool'), null);
+    assert.equal(await release(rules, `feat(${scope}): add a part`), 'minor');
+  }
+);
+
+test('neither indexed package releases the other', async () => {
+  assert.equal(await release(CHARTS, 'feat(bulma-ui): add a helper'), null);
+  assert.equal(
+    await release(LIBRARY, 'feat(bestax-charts): add a chart'),
+    null
+  );
 });

@@ -3,8 +3,9 @@
 `@allxsmith/bestax-bulma`, `create-bestax`, `bestax-migrate`, `bestax-mcp`,
 `@allxsmith/eslint-plugin-bestax`, `@allxsmith/bestax-charts` and `@allxsmith/bestax-ai` are
 versioned and released **independently**. Each package releases when a commit is scoped to it, except that
-bestax-mcp also releases with bestax-bulma ([below](#bestax-mcp-releases-with-bestax-bulma)). The
-version numbers are unrelated (e.g. bestax-bulma 5.x alongside create-bestax 3.x).
+bestax-mcp also releases with bestax-bulma and bestax-charts
+([below](#bestax-mcp-releases-with-the-packages-it-documents)). The version numbers are unrelated
+(e.g. bestax-bulma 5.x alongside create-bestax 3.x).
 
 The source of truth is the `releaseRules` in each package's semantic-release config:
 [`bulma-ui/release.config.js`](./bulma-ui/release.config.js),
@@ -18,7 +19,8 @@ The source of truth is the `releaseRules` in each package's semantic-release con
 ## Release Rules
 
 A commit releases **only** the package its scope names, apart from the bestax-mcp patch that
-follows every bestax-bulma release ([below](#bestax-mcp-releases-with-bestax-bulma)). Representative
+follows every bestax-bulma and bestax-charts release
+([below](#bestax-mcp-releases-with-the-packages-it-documents)). Representative
 examples follow, and the same `feat`/`fix`/`perf`/`refactor`/`style` and `BREAKING CHANGE:` rules
 apply to every package through its own scope:
 
@@ -31,7 +33,7 @@ apply to every package through its own scope:
 | `fix(bestax-migrate): …`                        | —            | —             | patch          | —          | —             | —             | —         |
 | `feat(bestax-mcp): …`                           | —            | —             | —              | minor      | —             | —             | —         |
 | `feat(eslint-plugin): …`                        | —            | —             | —              | —          | minor         | —             | —         |
-| `fix(bestax-charts): …`                         | —            | —             | —              | —          | —             | patch         | —         |
+| `fix(bestax-charts): …`                         | —            | —             | —              | patch      | —             | patch         | —         |
 | `feat(bestax-ai): …`                            | —            | —             | —              | —          | —             | —             | minor     |
 | `feat(bulma-ui): …` + `BREAKING CHANGE:` footer | major        | —             | —              | patch      | —             | —             | —         |
 
@@ -58,14 +60,19 @@ Notes:
   keep reverts in conventional, scoped form, and don't expect them to publish on their own.
 - A commit scoped to `docs` never releases any package.
 
-### bestax-mcp releases with bestax-bulma
+### bestax-mcp releases with the packages it documents
 
-bestax-mcp ships an index of the library, and a new index only reaches npm when bestax-mcp
-releases. So every commit that releases bestax-bulma releases bestax-mcp too, in the same run, and
-the published index keeps up with the library (#932). That release is a patch whatever
-bestax-bulma's own bump, a major included. The rules, the reasons for them and what they do to
-bestax-mcp's changelog are in [`bestax-mcp/release.config.js`](./bestax-mcp/release.config.js),
-and `scripts/release-rules.test.mjs` holds them to bulma-ui's.
+bestax-mcp ships an index of the library and the charts, and a new index only reaches npm when
+bestax-mcp releases. So every commit that releases bestax-bulma or bestax-charts releases
+bestax-mcp too, in the same run, and the published index keeps up with them (#932, #2454). That
+release is a patch whatever the package's own bump, a major included. The rules, the reasons for
+them and what they do to bestax-mcp's changelog are in
+[`bestax-mcp/release.config.js`](./bestax-mcp/release.config.js), and
+`scripts/release-rules.test.mjs` holds them to bulma-ui's and bestax-charts'.
+
+The index is stamped with bestax-bulma's version only. The job regenerates it after bulma-ui's
+release and before the charts', so it names the charts' package and peers rather than a release
+of theirs (`bestax-mcp/CLAUDE.md` has the reason).
 
 ## Tags & Changelogs
 
@@ -100,7 +107,7 @@ On merge to `main`, CI (`.github/workflows/ci.yml`) runs semantic-release in eac
      **every** `prepare` step — including the release commit and tag — before **any** `publish`
      step. A publish that fails leaves the commit and tag behind, and that version is spent.
 3. A push may release any subset of the packages. None bumps another, apart from bestax-mcp
-   following bestax-bulma.
+   following bestax-bulma and bestax-charts.
 
 For `bestax-mcp`, the GitHub release then triggers `.github/workflows/mcp-registry.yml`, which
 lists that version in the official MCP Registry. The listing is metadata pointing at the npm

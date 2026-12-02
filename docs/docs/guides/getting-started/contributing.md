@@ -170,8 +170,8 @@ and `scripts/require-pnpm-publish.mjs`.
 3. Run `pnpm all`, then open a PR targeting `main`.
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org/), and the type and scope
-drive [semantic-release](https://semantic-release.gitbook.io/). Every bestax-bulma release also
-patches bestax-mcp, so its index ships with the library
+drive [semantic-release](https://semantic-release.gitbook.io/). Every bestax-bulma and
+bestax-charts release also patches bestax-mcp, so its index ships with both
 ([`VERSIONING.md`](https://github.com/allxsmith/bestax/blob/main/VERSIONING.md) has the rules).
 Releasing types (`feat`, `fix`, `perf`, `refactor`, `style`, `revert`) must carry one of the
 scopes in `RELEASE_SCOPES` (`bulma-ui`, `docs`, `create-bestax`, `bestax-migrate`, `bestax-mcp`,

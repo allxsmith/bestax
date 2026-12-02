@@ -191,15 +191,17 @@ workspace's own library is ahead. The index itself stays the committed one.
 ## Releases
 
 Released by semantic-release, keyed off the `bestax-mcp` commit scope (`release.config.js`, tag
-`bestax-mcp@x.y.z`), and patched with every bulma-ui release so the index ships with the
-library (VERSIONING.md, "bestax-mcp releases with bestax-bulma"). It publishes with
+`bestax-mcp@x.y.z`), and patched with every bulma-ui and bestax-charts release so the index ships
+with both (VERSIONING.md, "bestax-mcp releases with the packages it documents"). It publishes with
 `pnpm publish`, like every package here (#532) — the command, its flags, and the
 ways that publish fails quietly are documented in `VERSIONING.md` and
 `scripts/lib/pnpm-publish.mjs`.
 
 The release job regenerates `data/` after bulma-ui's release and before this package's, and
 the publish packs that working tree, so the index a release ships is stamped with the
-`bestax-bulma` version released in the same run (#932). The release commit does not take the
+`bestax-bulma` version released in the same run (#932). The charts release after this package in
+that job, which is why their records carry no version (see "Only the library's version is
+stamped" above). The release commit does not take the
 change; the job's last step commits it to main. `ci.yml` has the details, at "Regenerate the MCP
 index".
 
