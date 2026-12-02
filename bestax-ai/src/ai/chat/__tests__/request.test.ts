@@ -307,6 +307,36 @@ describe('runRequest', () => {
     await expect(told).resolves.toBeUndefined();
   });
 
+  it("passes an error the updates' handling throws on as it is, not as the network's", async () => {
+    const fetch = vi.fn(async (_url: string, init: RequestInit) =>
+      createScriptedResponse(anthropicText, { signal: init.signal })
+    );
+    const thrown = new Error('The app failed.');
+    // The parser's own code, and the code the updates go to.
+    const parsing = run(
+      sseAdapter({
+        fetch,
+        parse: () => {
+          throw thrown;
+        },
+      })
+    );
+    await expect(parsing.promise).rejects.toBe(thrown);
+    const handling = run(anthropicAdapter({ fetch }), {
+      onUpdates: () => {
+        throw thrown;
+      },
+    });
+    await expect(handling.promise).rejects.toBe(thrown);
+    // A connection that drops is still the network's.
+    const dropped = run(
+      anthropicAdapter({
+        fetch: async () => broken('event: ping\ndata: {}\n\n'),
+      })
+    );
+    await expect(dropped.promise).rejects.toMatchObject({ code: 'network' });
+  });
+
   it('ends a response with no body', async () => {
     const { updates, promise } = run(
       textAdapter({ fetch: async () => new Response(null, { status: 200 }) })

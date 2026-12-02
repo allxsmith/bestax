@@ -223,9 +223,24 @@ async function read(
       reader.cancel().catch(ignore);
     };
     signal.addEventListener('abort', onAbort, { once: true });
+    // Only reading is the network's: an error the updates' own handling
+    // throws, the app's code among it, goes on as it is.
+    const next = async () => {
+      try {
+        return await idle(reader.read(), 'The reply stopped arriving.');
+      } catch (error) {
+        if (error instanceof ChatError) throw error;
+        if (signal.aborted) throw abortError();
+        throw new ChatError(
+          'The connection closed before the reply finished.',
+          'network',
+          true
+        );
+      }
+    };
     try {
       while (!stopped) {
-        const result = await idle(reader.read(), 'The reply stopped arriving.');
+        const result = await next();
         if (result.done) break;
         if (sse) {
           for (const event of sse.push(result.value)) {
@@ -238,13 +253,7 @@ async function read(
       }
     } catch (error) {
       reader.cancel().catch(ignore);
-      if (error instanceof ChatError) throw error;
-      if (signal.aborted) throw abortError();
-      throw new ChatError(
-        'The connection closed before the reply finished.',
-        'network',
-        true
-      );
+      throw error;
     } finally {
       signal.removeEventListener('abort', onAbort);
     }
