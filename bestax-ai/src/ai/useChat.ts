@@ -237,9 +237,9 @@ export interface UseChatResult<TMetadata = unknown> {
    * left as it is, and a decision applies once. Approved, the call runs;
    * denied, the model is told. Once no call waits, the reply goes on.
    *
-   * Two replies can hold calls with one id, such as branches restored from
-   * storage. The decision goes to the call in the message `messageId`
-   * names, or else to the one on the branch on screen.
+   * It goes to the call on the branch on screen. A call on another branch
+   * needs its reply's id as `messageId`: two replies can hold calls with
+   * one id, such as branches restored from storage.
    */
   respond: (
     toolCallId: string,
@@ -250,8 +250,8 @@ export interface UseChatResult<TMetadata = unknown> {
    * Records a tool call's output, or why it failed, for a call that waits
    * for one: one that needs no decision, or one that was approved. A call
    * still waiting for a decision is left as it is. Once no call waits, the
-   * reply goes on. Like `respond`, it goes to the call in the message
-   * `messageId` names, or else to the one on the branch on screen.
+   * reply goes on. Like `respond`, it goes to the call on the branch on
+   * screen, or in the reply `messageId` names.
    */
   addToolOutput: (
     toolCallId: string,
@@ -910,9 +910,10 @@ class ChatEngine {
 
   /**
    * The message holding a tool call, and the call: in reply `replyId`, or
-   * else the newest on the branch on screen, then the newest anywhere. Two
-   * replies can hold calls with one id, such as branches restored from
-   * storage, so a decision goes to the call the user sees.
+   * else the newest on the branch on screen. Two replies can hold calls
+   * with one id, such as branches restored from storage, so a decision
+   * goes to the call the user sees, and one on another branch needs its
+   * reply named.
    */
   findCall(toolCallId: string, replyId?: string) {
     const holding = (message: ChatMessage) => {
@@ -933,7 +934,7 @@ class ChatEngine {
     if (replyId !== undefined) {
       return newest(this.list.filter(message => message.id === replyId));
     }
-    return newest(visiblePath(this.list, this.selected)) ?? newest(this.list);
+    return newest(visiblePath(this.list, this.selected));
   }
 
   /**

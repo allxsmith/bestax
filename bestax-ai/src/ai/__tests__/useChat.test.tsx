@@ -1768,8 +1768,9 @@ describe('useChat', () => {
         adapter: anthropicAdapter({ fetch }),
         defaultMessages: looped,
       });
+      // The loop leaves nothing on screen, so the reply is named.
       await act(async () =>
-        result.current.respond('call', { approved: false })
+        result.current.respond('call', { approved: false }, 'b')
       );
       await waitFor(() =>
         expect(latest().find(m => m.id === 'b')?.status).toBe('done')
@@ -2476,7 +2477,10 @@ describe('useChat', () => {
           },
         ])
       );
-      act(() => result.current.respond('old-call', { approved: false }));
+      // On another branch than the one streaming, so it's named.
+      act(() =>
+        result.current.respond('old-call', { approved: false }, 'old-r')
+      );
       await waitFor(() => expect(server.fetch).toHaveBeenCalledTimes(2));
       expect(server.requests[0].signal.aborted).toBe(true);
       expect(server.requests[1].signal.aborted).toBe(false);
@@ -2877,7 +2881,10 @@ describe('useChat', () => {
           },
         ])
       );
-      act(() => result.current.respond('old-call', { approved: false }));
+      // On another branch than the one streaming, so it's named.
+      act(() =>
+        result.current.respond('old-call', { approved: false }, 'old-r')
+      );
       await waitFor(() => expect(server.fetch).toHaveBeenCalledTimes(2));
       // The second request is the callback's turn, not the continuation.
       const second = server.requests[1].body as {
@@ -3282,6 +3289,77 @@ describe('useChat', () => {
       }
     );
 
+    it.each(['respond', 'addToolOutput'] as const)(
+      '%s leaves a call on another branch alone unless its reply is named',
+      async how => {
+        const fetch = answering(anthropicText);
+        const { result, latest } = renderChat({
+          adapter: anthropicAdapter({ fetch }),
+          tools: {
+            get_weather:
+              how === 'respond'
+                ? { execute: async () => 'sunny' }
+                : { needsApproval: false },
+          },
+          defaultMessages: [
+            {
+              id: 'q',
+              role: 'user',
+              status: 'done',
+              parentId: null,
+              parts: [
+                { id: 'p', type: 'text', text: 'Weather?', state: 'done' },
+              ],
+            },
+            {
+              id: 'shown',
+              role: 'assistant',
+              status: 'done',
+              parentId: 'q',
+              parts: [{ id: 't', type: 'text', text: 'Sunny.', state: 'done' }],
+            },
+            {
+              id: 'hidden',
+              role: 'assistant',
+              status: 'awaiting-action',
+              parentId: 'q',
+              parts: [
+                {
+                  id: 'c',
+                  type: 'tool-call',
+                  toolCallId: 'toolu_02',
+                  toolName: 'get_weather',
+                  inputText: '{}',
+                  input: {},
+                  ...(how === 'respond'
+                    ? {
+                        state: 'awaiting-approval' as const,
+                        approval: { id: 'a' },
+                      }
+                    : { state: 'input-available' as const }),
+                },
+              ],
+            },
+          ],
+        });
+        act(() => result.current.switchBranch('hidden', 0));
+        expect(result.current.messages[1].id).toBe('shown');
+        const decide = (messageId?: string) =>
+          how === 'respond'
+            ? result.current.respond('toolu_02', { approved: true }, messageId)
+            : result.current.addToolOutput(
+                'toolu_02',
+                { output: 'sunny' },
+                messageId
+              );
+        await act(async () => decide());
+        expect(fetch).not.toHaveBeenCalled();
+        expect(latest()).toBeUndefined();
+        await act(async () => decide('hidden'));
+        await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+      }
+    );
+
     it("doesn't let answering settled calls defeat maxSteps", async () => {
       let n = 0;
       const reply = vi.fn((_request: ChatRequestContext) =>
@@ -3423,7 +3501,10 @@ describe('useChat', () => {
           },
         ])
       );
-      act(() => result.current.respond('w-call', { approved: false }));
+      // On another branch than the one streaming, so it's named.
+      act(() =>
+        result.current.respond('w-call', { approved: false }, 'waiting')
+      );
       await act(async () => {
         await new Promise(resolve => setTimeout(resolve, 10));
       });
