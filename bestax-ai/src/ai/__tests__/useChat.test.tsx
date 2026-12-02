@@ -1094,6 +1094,53 @@ describe('useChat', () => {
       expect(result.current.status).toBe('idle');
     });
 
+    it('stops a streaming reply the history marks as settled, and keeps it so', async () => {
+      const frames: FrameRequestCallback[] = [];
+      vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
+        frames.push(callback)
+      );
+      vi.stubGlobal('cancelAnimationFrame', (id: number) => {
+        frames[id - 1] = () => {};
+      });
+      try {
+        const server = route();
+        const { result } = renderChat({
+          adapter: textAdapter({ fetch: server.fetch }),
+        });
+        let sent!: Promise<void>;
+        act(() => {
+          sent = result.current.send('Hi');
+        });
+        await waitFor(() => expect(server.fetch).toHaveBeenCalled());
+        await act(async () => server.last().push('Hel'));
+        act(() => frames[0](0));
+        expect(text(result.current.messages[1])).toBe('Hel');
+        // Read, and waiting for the next frame to show.
+        await act(async () => server.last().push('lo'));
+        expect(frames).toHaveLength(2);
+        // Marked stopped in place, not removed.
+        act(() =>
+          result.current.setMessages(messages =>
+            messages.map(message =>
+              message.role === 'assistant'
+                ? { ...message, status: 'aborted' }
+                : message
+            )
+          )
+        );
+        expect(server.requests[0].signal.aborted).toBe(true);
+        await act(() => sent);
+        act(() => frames[1](0));
+        expect(result.current.messages[1]).toMatchObject({
+          status: 'aborted',
+        });
+        expect(text(result.current.messages[1])).toBe('Hel');
+        expect(result.current.status).toBe('idle');
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
     it('stops a reply dropped after the caller takes over the history as it was', async () => {
       const server = route();
       const { result, rerender, latest } = renderChat({

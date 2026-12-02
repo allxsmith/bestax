@@ -30,6 +30,7 @@ import type {
   ChatAdapter,
   ChatFilePart,
   ChatMessage,
+  ChatMessageStatus,
   ChatPart,
   ChatRequestContext,
   ChatToolCallPart,
@@ -269,6 +270,10 @@ const useClientLayoutEffect =
 
 const now = () => Date.now();
 
+/** Whether a message's status is one it ends in. */
+const settled = (status: ChatMessageStatus) =>
+  status === 'done' || status === 'error' || status === 'aborted';
+
 const isAbort = (error: unknown) => (error as Error)?.name === 'AbortError';
 
 const asError = (error: unknown) =>
@@ -469,7 +474,10 @@ class ChatEngine {
     const active = this.active;
     if (active) {
       const { id } = active.run.message;
-      if (dropped(id) && !list.some(message => message.id === id)) {
+      // The reply in flight, left out or marked done, failed or stopped:
+      // its request and the frame it would write stop with it.
+      const now = list.find(message => message.id === id);
+      if (dropped(id) && (!now || settled(now.status))) {
         active.controller.abort();
         this.active = null;
         this.cancelFrame?.();
