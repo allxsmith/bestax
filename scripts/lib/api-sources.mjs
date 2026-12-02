@@ -258,6 +258,7 @@ export const SCSS_SOURCES = {
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_loading.scss' },
   ],
   LocaleProvider: [],
+  Markdown: [],
   Media: [{ pkg: 'bulma', path: 'sass/layout/media.scss' }],
   Menu: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_menu.scss' },
