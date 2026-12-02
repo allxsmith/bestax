@@ -235,6 +235,19 @@ describe('the AI SDK stream parser', () => {
       done: true,
     });
     expect(toAiSdkMessages([message])[0].metadata).toEqual(message.metadata);
+    // A field named like a setter stays a field, and comes back as it went.
+    const odd = reply(
+      sse({ type: 'start', messageId: 'm', messageMetadata: { a: 1 } }) +
+        '' +
+        `data: {"type":"message-metadata","messageMetadata":{"__proto__":{"x":1}}}\n\n` +
+        sse({ type: 'finish', finishReason: 'stop' }) +
+        'data: [DONE]\n\n'
+    );
+    expect(Object.getPrototypeOf(odd.metadata)).toBe(Object.prototype);
+    expect(JSON.stringify(odd.metadata)).toBe('{"a":1,"__proto__":{"x":1}}');
+    expect(JSON.stringify(toAiSdkMessages([odd])[0].metadata)).toBe(
+      '{"a":1,"__proto__":{"x":1}}'
+    );
     // A value that isn't an object replaces what was there.
     expect(
       parse({ type: 'message-metadata', messageMetadata: 'note' })

@@ -34,9 +34,18 @@ function patched(base: unknown, patch: unknown): unknown {
   if (!isRecord(base) || !isRecord(patch)) return patch;
   const out: Record<string, unknown> = { ...base };
   for (const [key, value] of Object.entries(patch)) {
-    const before = out[key];
-    out[key] =
-      isRecord(before) && isRecord(value) ? { ...before, ...value } : value;
+    const before = Object.prototype.hasOwnProperty.call(out, key)
+      ? out[key]
+      : undefined;
+    // Defined rather than assigned: the keys are the stream's, and one such
+    // as `__proto__` stays a field instead of reaching a setter.
+    Object.defineProperty(out, key, {
+      value:
+        isRecord(before) && isRecord(value) ? { ...before, ...value } : value,
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
   }
   return out;
 }
