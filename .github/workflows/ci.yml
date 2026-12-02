@@ -315,6 +315,15 @@ jobs:
         # $FILTER is unquoted on purpose: it holds one or more --filter flags.
         run: pnpm exec turbo run test:coverage $FILTER
 
+      # bestax-ai's markdown parser against the CommonMark spec's examples,
+      # held to the ratchet in bestax-ai/conformance/commonmark.json. It
+      # downloads the examples from spec.commonmark.org at a pinned version
+      # and checks their SHA-256; the test's header says why they aren't
+      # committed. It runs in the leg that runs bestax-ai's suite.
+      - name: CommonMark conformance (bestax-ai)
+        if: matrix.part == 'others'
+        run: pnpm --filter @allxsmith/bestax-ai run test:conformance
+
       - name: Archive Coverage
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
