@@ -294,6 +294,7 @@ export const SCSS_SOURCES = {
   Portal: [],
   Pre: [{ pkg: 'bulma', path: 'sass/base/generic.scss' }],
   Progress: [{ pkg: 'bulma', path: 'sass/elements/progress.scss' }],
+  RadarChart: [],
   RadialBarChart: [],
   Radio: [{ pkg: 'repo', path: 'bulma-ui/src/scss/form/_radio.scss' }],
   RadioCard: [{ pkg: 'repo', path: 'bulma-ui/src/scss/form/_radiocard.scss' }],
@@ -304,6 +305,7 @@ export const SCSS_SOURCES = {
     { pkg: 'repo', path: 'bulma-ui/src/scss/elements/_ringprogress.scss' },
   ],
   Sankey: [],
+  ScatterChart: [],
   ScrollArea: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_scrollarea.scss' },
   ],

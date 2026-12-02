@@ -37,7 +37,7 @@ export function Sales() {
 
 ## Charts
 
-`AreaChart`, `BarChart`, `ComposedChart`, `FunnelChart`, `LineChart`, `PieChart`, `RadialBarChart`, `Sankey`, `SunburstChart` and `Treemap`, each named after the
+`AreaChart`, `BarChart`, `ComposedChart`, `FunnelChart`, `LineChart`, `PieChart`, `RadarChart`, `RadialBarChart`, `Sankey`, `ScatterChart`, `SunburstChart` and `Treemap`, each named after the
 Recharts chart it wraps.
 
 ## What it adds to Recharts
