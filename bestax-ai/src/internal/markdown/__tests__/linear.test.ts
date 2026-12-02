@@ -1,86 +1,105 @@
 /**
- * Holds the parser to time that grows with the text, not faster: each input
- * here once took time that grew with the square of its length. A reply is
+ * Holds the parser to work that grows with the text, not faster: each input
+ * here once took work that grew with the square of its length. A reply is
  * untrusted, so a run of one character mustn't freeze the tab.
+ *
+ * The work is counted, not timed: the parser's loops add up the characters
+ * and items they step through in `parseCounter`, so the check gives the same
+ * answer on a busy machine as on an idle one. Four times the text may take
+ * at most about four times the work.
  */
 import { parseCounter } from '../counters';
 import { MarkdownStream } from '../stream';
 
-/** How long a parse takes, in milliseconds. */
-function time(text: string, streaming: boolean): number {
-  const start = performance.now();
+type Counter = keyof typeof parseCounter;
+
+/** How much counted work a parse of the text does. */
+function work(counter: Counter, text: string, streaming: boolean): number {
+  const before = parseCounter[counter];
   new MarkdownStream().update(text, streaming);
-  return performance.now() - start;
+  return parseCounter[counter] - before;
 }
+
+const table = (n: number) =>
+  '|a'.repeat(n / 8) + '|\n' + '|-'.repeat(n / 8) + '|\n' + 'a\n'.repeat(n / 4);
 
 /**
- * The fastest of several parses of each text, taken in turn, so a busy
- * machine slows both about alike.
+ * Each input, the counter that measures it, and whether to parse it as a
+ * finished reply, as a stream's tail, or both.
  */
-function fastest(small: string, large: string, streaming: boolean) {
-  let a = Infinity;
-  let b = Infinity;
-  for (let round = 0; round < 5; round++) {
-    a = Math.min(a, time(small, streaming));
-    b = Math.min(b, time(large, streaming));
-  }
-  return { small: a, large: b };
-}
-
-const RUNS: Array<[string, (n: number) => string]> = [
+const RUNS: Array<[string, Counter, (n: number) => string, boolean[]]> = [
   [
     'closing parentheses after an address',
+    'steps',
     n => 'see https://example.com/a' + ')'.repeat(n),
+    [false, true],
   ],
   [
     'references after an address',
+    'steps',
     n => 'https://example.com/' + '&a;'.repeat(n / 3),
-  ],
-  ['at signs', n => 'a@'.repeat(n / 2)],
-  ['www addresses with no end', n => '(www.a.b'.repeat(n / 8)],
-  ['asterisks at the end', n => '*'.repeat(n) + 'x'],
-  ['backslashes at the end', n => '\\'.repeat(n + 1)],
-  ['brackets before links', n => '['.repeat(n / 2) + '[a](b)'.repeat(n / 12)],
-  ['declarations', n => 'x <!A'.repeat(n / 5) + '>'],
-  ['processing instructions', n => 'x <?'.repeat(n / 4) + '?>'],
-  ['CDATA sections', n => 'x <![CDATA['.repeat(n / 11) + ']]>'],
-  ['comments', n => '<!--'.repeat(n / 4) + '-->'],
-  ['unclosed links', n => '[a](b'.repeat(n / 5)],
-  ['hashes in a heading', n => '# ' + '# '.repeat(n / 2) + 'x'],
-  [
-    'spaces before a line break',
-    n => ('a' + ' '.repeat(49)).repeat(n / 50) + '\nb',
-  ],
-  ['emails with no space between them', n => 'a@b.c,'.repeat(n / 6) + ' x'],
-  [
-    'short rows under a wide header',
-    n =>
-      '|a'.repeat(n / 8) +
-      '|\n' +
-      '|-'.repeat(n / 8) +
-      '|\n' +
-      'a\n'.repeat(n / 4),
-  ],
-];
-
-/**
- * Inputs whose work a counter in the loop that does it can measure, which
- * holds steady on a busy machine where a time doesn't.
- */
-const COUNTED: Array<
-  [string, keyof typeof parseCounter, (n: number) => string, boolean[]]
-> = [
-  [
-    'table cells',
-    'cells',
-    n =>
-      '|a'.repeat(n / 8) +
-      '|\n' +
-      '|-'.repeat(n / 8) +
-      '|\n' +
-      'a\n'.repeat(n / 4),
     [false, true],
   ],
+  ['at signs', 'steps', n => 'a@'.repeat(n / 2), [false, true]],
+  [
+    'www addresses with no end',
+    'steps',
+    n => '(www.a.b'.repeat(n / 8),
+    [false, true],
+  ],
+  ['asterisks at the end', 'steps', n => '*'.repeat(n) + 'x', [false, true]],
+  ['backslashes at the end', 'steps', n => '\\'.repeat(n + 1), [false, true]],
+  [
+    'brackets before links',
+    'steps',
+    n => '['.repeat(n / 2) + '[a](b)'.repeat(n / 12),
+    [false, true],
+  ],
+  [
+    'declarations that never close',
+    'steps',
+    n => 'x <!A'.repeat(n / 5),
+    [false, true],
+  ],
+  [
+    'processing instructions that never close',
+    'steps',
+    n => 'x <?'.repeat(n / 4),
+    [false, true],
+  ],
+  [
+    'CDATA sections that never close',
+    'steps',
+    n => 'x <![CDATA['.repeat(n / 11),
+    [false, true],
+  ],
+  [
+    'comments that never close',
+    'steps',
+    n => 'x <!--'.repeat(n / 6),
+    [false, true],
+  ],
+  ['unclosed links', 'steps', n => '[a](b'.repeat(n / 5), [false, true]],
+  [
+    'hashes in a heading',
+    'steps',
+    n => '# ' + '# '.repeat(n / 2) + 'x',
+    [false, true],
+  ],
+  [
+    'spaces before a line break',
+    'steps',
+    n => ('a' + ' '.repeat(49)).repeat(n / 50) + '\nb',
+    [false, true],
+  ],
+  [
+    'emails with no space between them',
+    'steps',
+    n => 'a@b.c,'.repeat(n / 6) + ' x',
+    [false, true],
+  ],
+  ['short rows under a wide header', 'steps', table, [false, true]],
+  ['table cells', 'cells', table, [false, true]],
   // An email reads ahead only in a stream's tail, to see whether its address
   // runs to the end.
   [
@@ -97,35 +116,13 @@ const COUNTED: Array<
   ],
 ];
 
-/** How much of the counted work a parse of the text does. */
-function work(
-  counter: keyof typeof parseCounter,
-  text: string,
-  streaming: boolean
-) {
-  const before = parseCounter[counter];
-  new MarkdownStream().update(text, streaming);
-  return parseCounter[counter] - before;
-}
-
 describe('work that grows with the text', () => {
-  it.each(COUNTED)('in %s', (_, counter, make, modes) => {
+  it.each(RUNS)('for %s', (_, counter, make, modes) => {
     for (const streaming of modes) {
       const small = work(counter, make(4000), streaming);
       const large = work(counter, make(16000), streaming);
       expect(small).toBeGreaterThan(0);
-      // Four times the text: at most about four times the work.
       expect(large).toBeLessThanOrEqual(5 * small + 100);
-    }
-  });
-});
-
-describe('time that grows with the text', () => {
-  it.each(RUNS)('for a run of %s', (_, make) => {
-    for (const streaming of [false, true]) {
-      const { small, large } = fastest(make(5000), make(20000), streaming);
-      // Four times the text: about four times as long, not sixteen.
-      expect(large).toBeLessThan(10 * Math.max(small, 1));
     }
   });
 });

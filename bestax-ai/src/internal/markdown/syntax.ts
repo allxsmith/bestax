@@ -4,6 +4,8 @@
  * references, link labels and the percent-encoding a link's address gets.
  */
 
+import { parseCounter } from './counters';
+
 /** A space or a tab, the only whitespace that indents a line. */
 export const isSpaceOrTab = (ch: string | undefined): boolean =>
   ch === ' ' || ch === '\t';
@@ -224,6 +226,7 @@ export function unescapeString(text: string): string {
   let out = '';
   let index = 0;
   while (index < text.length) {
+    parseCounter.steps += 1;
     const ch = text[index]!;
     if (ch === '\\' && isEscapable(text[index + 1])) {
       out += text[index + 1];
@@ -272,6 +275,7 @@ export function readLabel(
   if (text[start] !== '[') return null;
   let index = start + 1;
   while (index < text.length) {
+    parseCounter.steps += 1;
     const ch = text[index];
     if (ch === '\\' && index + 1 < text.length) {
       index += 2;

@@ -873,12 +873,19 @@ describe('Markdown', () => {
       ['angle brackets', '<a b="'.repeat(5000)],
       ['comments', '<!--'.repeat(10000)],
       ['emphasis', '*a **b '.repeat(5000)],
-    ])('renders a long run of %s quickly', (_, content) => {
-      const start = performance.now();
-      const { container } = renderMarkdown(content);
-      expect(performance.now() - start).toBeLessThan(5000);
-      expect(container.firstElementChild).toBeInTheDocument();
-    });
+    ])(
+      'renders a long run of %s in elements no more numerous than its characters',
+      (_, content) => {
+        // The parse's own work is counted in linear.test.ts; here the rendered
+        // tree is held to the text's size, which no timing on a busy machine
+        // can show as reliably.
+        const { container } = renderMarkdown(content);
+        expect(container.firstElementChild).toBeInTheDocument();
+        expect(container.querySelectorAll('*').length).toBeLessThanOrEqual(
+          content.length
+        );
+      }
+    );
 
     it('caps how deep quotes nest', () => {
       const { container } = renderMarkdown('>'.repeat(100) + ' deep');

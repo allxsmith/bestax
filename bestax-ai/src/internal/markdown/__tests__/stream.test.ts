@@ -386,21 +386,22 @@ describe('the cost of a chunk', () => {
     expect(most).toBeLessThan(LONG.split('\n').length / 20);
   });
 
-  it('takes a small share of the time a full parse of every chunk would', () => {
+  it('does a small share of the work a full parse of every chunk would', () => {
     const chunks: string[] = [];
     for (let end = 20; end < LONG.length; end += 20)
       chunks.push(LONG.slice(0, end));
     chunks.push(LONG);
-    const time = (run: () => void) => {
-      const start = performance.now();
+    // Counted rather than timed, so a busy machine gives the same answer.
+    const work = (run: () => void) => {
+      const before = parseCounter.steps;
       run();
-      return performance.now() - start;
+      return parseCounter.steps - before;
     };
-    const incremental = time(() => {
+    const incremental = work(() => {
       const stream = new MarkdownStream();
       for (const chunk of chunks) stream.update(chunk, true);
     });
-    const naive = time(() => {
+    const naive = work(() => {
       for (const chunk of chunks) new MarkdownStream().update(chunk, true);
     });
     expect(incremental / naive).toBeLessThan(0.1);

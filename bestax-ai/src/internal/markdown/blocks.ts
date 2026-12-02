@@ -7,6 +7,7 @@
  * text each leaf holds.
  */
 import type { MdAlign, MdDefinition } from './ast';
+import { parseCounter } from './counters';
 import {
   isBlank,
   isEscapable,
@@ -134,6 +135,7 @@ function indentAhead(c: Cursor): { cols: number; pos: number } {
     pos += 1;
   }
   while (pos < c.text.length) {
+    parseCounter.steps += 1;
     const ch = c.text[pos];
     if (ch === ' ') {
       cols += 1;
@@ -153,6 +155,7 @@ function indentAhead(c: Cursor): { cols: number; pos: number } {
 /** Moves on by `n` columns, using only part of a tab when that's all it takes. */
 function advance(c: Cursor, n: number): void {
   while (n > 0 && c.pos < c.text.length) {
+    parseCounter.steps += 1;
     if (c.text[c.pos] === '\t') {
       const width = c.partial > 0 ? c.partial : 4 - (c.col % 4);
       if (width <= n) {
@@ -244,6 +247,7 @@ export function splitRow(line: string): string[] {
   }
   const cells: string[] = [];
   let cell = '';
+  parseCounter.steps += text.length;
   for (let index = 0; index < text.length; index++) {
     const ch = text[index];
     if (ch === '\\' && text[index + 1] === '|') {
@@ -278,6 +282,7 @@ export function readDestination(
   if (text[start] === '<') {
     let index = start + 1;
     while (index < text.length) {
+      parseCounter.steps += 1;
       const ch = text[index];
       if (ch === '\\' && isEscapable(text[index + 1])) {
         index += 2;
@@ -297,6 +302,7 @@ export function readDestination(
   let depth = 0;
   let index = start;
   while (index < text.length) {
+    parseCounter.steps += 1;
     const ch = text[index]!;
     if (ch === '\\' && isEscapable(text[index + 1])) {
       index += 2;
@@ -330,6 +336,7 @@ export function readTitle(
   if (open !== '"' && open !== "'" && open !== '(') return null;
   let index = start + 1;
   while (index < text.length) {
+    parseCounter.steps += 1;
     const ch = text[index];
     if (ch === '\\' && isEscapable(text[index + 1])) {
       index += 2;
@@ -349,7 +356,9 @@ export function readTitle(
 }
 
 const skipSpaces = (text: string, index: number): number => {
+  const start = index;
   while (isSpaceOrTab(text[index])) index += 1;
+  parseCounter.steps += index - start;
   return index;
 };
 
@@ -417,6 +426,7 @@ export function takeDefinitions(text: string): {
   let index = 0;
   let endsWithDefinition = false;
   while (text[index] === '[') {
+    parseCounter.steps += 1;
     const found = readDefinition(text, index);
     if (!found) break;
     defs.push([normalizeLabel(found.label), found.def]);
@@ -484,6 +494,7 @@ export class BlockParser {
    * ends in the source.
    */
   addLine(line: string, start: number, end: number): void {
+    parseCounter.steps += 1 + line.length;
     this.lineNumber += 1;
     this.lineStart = start;
     this.lineEnd = end;
@@ -531,12 +542,16 @@ export class BlockParser {
     const closeUnmatched = () => {
       if (closedUnmatched) return;
       closedUnmatched = true;
-      while (this.tip !== lastMatched) this.close(this.tip);
+      while (this.tip !== lastMatched) {
+        parseCounter.steps += 1;
+        this.close(this.tip);
+      }
     };
     const add = (node: BlockNode, parent: BlockNode) => {
       closeUnmatched();
       let target = parent;
       while (!accepts(target, node.type)) {
+        parseCounter.steps += 1;
         this.close(target);
         target = target.parent!;
       }
@@ -549,6 +564,7 @@ export class BlockParser {
     let fenceOpened = false;
     if (container.type !== 'code' && container.type !== 'html') {
       for (;;) {
+        parseCounter.steps += 1;
         // An indented line can't break into a paragraph, even one it only
         // continues lazily. A list item or a lone tag can't start one when
         // the line continues a paragraph outright.
@@ -753,7 +769,10 @@ export class BlockParser {
 
   /** Closes every block still open, and returns the document. */
   finish(): BlockNode {
-    while (this.tip !== this.doc) this.close(this.tip);
+    while (this.tip !== this.doc) {
+      parseCounter.steps += 1;
+      this.close(this.tip);
+    }
     this.close(this.doc);
     return this.doc;
   }
@@ -773,6 +792,7 @@ export class BlockParser {
   /** Marks the line as part of a block and every block around it. */
   private touch(node: BlockNode): void {
     for (let at: BlockNode | null = node; at; at = at.parent) {
+      parseCounter.steps += 1;
       at.end = this.lineEnd;
       at.endLine = this.lineNumber;
     }
@@ -783,6 +803,7 @@ export class BlockParser {
    * are read, `'no'`, or `'consumed'` for a fence's closing line.
    */
   private continues(node: BlockNode, c: Cursor): 'yes' | 'no' | 'consumed' {
+    parseCounter.steps += 1;
     const indent = indentAhead(c);
     switch (node.type) {
       case 'blockquote':
@@ -968,6 +989,7 @@ export class BlockParser {
             node.lines.length > 0 &&
             isBlank(node.lines[node.lines.length - 1]!)
           ) {
+            parseCounter.steps += 1;
             node.lines.pop();
           }
         }
@@ -992,6 +1014,7 @@ export const MAX_DEPTH = 32;
 function depthOf(node: BlockNode): number {
   let depth = 0;
   for (let at: BlockNode | null = node; at; at = at.parent) {
+    parseCounter.steps += 1;
     if (at.type === 'blockquote' || at.type === 'listItem') depth += 1;
   }
   return depth;
@@ -1003,6 +1026,7 @@ function trimSpaces(text: string): string {
   let end = text.length;
   while (start < end && ' \t\n'.includes(text[start]!)) start += 1;
   while (end > start && ' \t\n'.includes(text[end - 1]!)) end -= 1;
+  parseCounter.steps += start + (text.length - end);
   return text.slice(start, end);
 }
 
@@ -1016,6 +1040,7 @@ function headingText(raw: string): string {
   while (end > 0 && isSpaceOrTab(raw[end - 1])) end -= 1;
   let hashes = end;
   while (hashes > 0 && raw[hashes - 1] === '#') hashes -= 1;
+  parseCounter.steps += raw.length - hashes;
   if (hashes < end && (hashes === 0 || isSpaceOrTab(raw[hashes - 1]))) {
     end = hashes;
   }
@@ -1051,6 +1076,7 @@ function accepts(parent: BlockNode, type: BlockType): boolean {
 function isTight(list: BlockNode): boolean {
   const items = list.children;
   for (let index = 0; index < items.length; index++) {
+    parseCounter.steps += 1 + items[index]!.children.length;
     const item = items[index]!;
     const next = items[index + 1];
     if (next && next.startLine > item.endLine + 1) return false;

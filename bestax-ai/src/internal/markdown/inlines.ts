@@ -103,11 +103,13 @@ export function holdBack(text: string): string {
     while (at > 0 && end - at < 32 && /[A-Za-z0-9#]/.test(text[at - 1]!)) {
       at -= 1;
     }
+    parseCounter.steps += 1 + (start - end) + slashes + (end - at);
     if (at > 0 && text[at - 1] === '&') {
       end = at - 1;
     } else {
       at = end;
       while (at > 0 && end - at < 64 && !/[\s<>]/.test(text[at - 1]!)) at -= 1;
+      parseCounter.steps += end - at;
       if (at > 0 && text[at - 1] === '<') end = at - 1;
     }
     if (end === start) return text.slice(0, end);
@@ -120,6 +122,7 @@ export function trimEndSpaces(text: string): string {
   while (end > 0 && (text[end - 1] === ' ' || text[end - 1] === '\t')) {
     end -= 1;
   }
+  parseCounter.steps += text.length - end;
   return end === text.length ? text : text.slice(0, end);
 }
 
@@ -145,6 +148,7 @@ class InlineParser {
   parse(): MdInline[] {
     const { text } = this;
     while (this.pos < text.length) {
+      parseCounter.steps += 1;
       const ch = text[this.pos]!;
       switch (ch) {
         case '\n':
@@ -184,6 +188,7 @@ class InlineParser {
         default: {
           PLAIN.lastIndex = this.pos;
           const match = PLAIN.exec(text)!;
+          parseCounter.steps += match[0].length;
           this.addText(match[0]);
           this.pos += match[0].length;
         }
@@ -238,6 +243,7 @@ class InlineParser {
   private between(from: Slot, to: Slot | null): MdInline[] {
     const nodes: MdInline[] = [];
     for (let at = from.next; at && at !== to; at = at.next) {
+      parseCounter.steps += 1;
       nodes.push(at.node);
       at.removed = true;
     }
@@ -283,6 +289,7 @@ class InlineParser {
       const value = last.node.value;
       let end = value.length;
       while (end > 0 && value[end - 1] === ' ') end -= 1;
+      parseCounter.steps += value.length - end;
       if (end < value.length) {
         hard = value.length - end >= 2;
         last.node.value = value.slice(0, end);
@@ -316,6 +323,7 @@ class InlineParser {
       const runs = new Map<number, number[]>();
       const pattern = /`+/g;
       for (const match of this.text.matchAll(pattern)) {
+        parseCounter.steps += match[0].length;
         const list = runs.get(match[0].length) ?? [];
         list.push(match.index);
         runs.set(match[0].length, list);
@@ -325,7 +333,9 @@ class InlineParser {
     const list = this.backtickRuns.get(length);
     if (!list) return -1;
     let at = this.runCursor.get(length) ?? 0;
+    const was = at;
     while (at < list.length && list[at]! < from) at += 1;
+    parseCounter.steps += at - was;
     this.runCursor.set(length, at);
     return at < list.length ? list[at]! : -1;
   }
@@ -335,6 +345,7 @@ class InlineParser {
     let end = this.pos;
     while (text[end] === '`') end += 1;
     const length = end - this.pos;
+    parseCounter.steps += length;
     const close = this.backtickRun(length, end);
     if (close >= 0) {
       this.append(
@@ -358,6 +369,7 @@ class InlineParser {
     let end = this.pos;
     while (text[end] === char) end += 1;
     const length = end - this.pos;
+    parseCounter.steps += length;
     if (char === '~' && length > 2) {
       this.addText(text.slice(this.pos, end));
       this.pos = end;
@@ -496,6 +508,7 @@ class InlineParser {
       // An inactive one was reached by an earlier link, which deactivated
       // everything below it, so the walk stops there.
       for (let at = this.brackets; at; at = at.prev) {
+        parseCounter.steps += 1;
         if (at.image) continue;
         if (!at.active) break;
         at.active = false;
@@ -553,11 +566,15 @@ class InlineParser {
 
   /** Removes a slot and everything after it, with their delimiters. */
   private truncateFrom(slot: Slot): void {
-    for (let at: Slot | null = slot; at; at = at.next) at.removed = true;
+    for (let at: Slot | null = slot; at; at = at.next) {
+      parseCounter.steps += 1;
+      at.removed = true;
+    }
     if (slot.prev) slot.prev.next = null;
     else this.head = null;
     this.last = slot.prev;
     for (let at = this.delimiters; at;) {
+      parseCounter.steps += 1;
       const prev = at.prev;
       if (at.slot.removed) this.removeDelimiter(at);
       at = prev;
@@ -568,10 +585,12 @@ class InlineParser {
   private dropOpenBrackets(): void {
     let earliestImage: Bracket | null = null;
     for (let at = this.brackets; at; at = at.prev) {
+      parseCounter.steps += 1;
       if (at.image) earliestImage = at;
     }
     if (earliestImage) this.truncateFrom(earliestImage.slot);
     for (let at = this.brackets; at; at = at.prev) {
+      parseCounter.steps += 1;
       if (!at.slot.removed) this.unlink(at.slot);
     }
     this.brackets = null;
@@ -630,6 +649,7 @@ class InlineParser {
       return kept.at;
     }
     const at = this.text.indexOf(marker, from);
+    parseCounter.steps += (at < 0 ? this.text.length : at) - from;
     this.found.set(marker, { from, at });
     return at;
   }
@@ -682,11 +702,13 @@ class InlineParser {
   private processEmphasis(bottom: Delimiter | null): void {
     let first: Delimiter | null = null;
     for (let at = this.delimiters; at && at !== bottom; at = at.prev) {
+      parseCounter.steps += 1;
       first = at;
     }
     const openersBottom = new Map<string, Delimiter | null>();
     let closer = first;
     while (closer) {
+      parseCounter.steps += 1;
       if (!closer.canClose) {
         closer = closer.next;
         continue;
@@ -696,6 +718,7 @@ class InlineParser {
       let opener = closer.prev;
       let found = false;
       while (opener && opener !== bottom && opener !== limit) {
+        parseCounter.steps += 1;
         if (opener.char === closer.char && opener.canOpen) {
           if (closer.char === '~') {
             if (opener.count === closer.count) {
@@ -759,6 +782,7 @@ class InlineParser {
       // Emphasis a stream has opened and not yet closed is drawn to the end,
       // innermost first, so an outer run takes the inner one in.
       for (let at = this.delimiters; at; at = at.prev) {
+        parseCounter.steps += 1;
         if (!at.canOpen || at.count === 0 || at.slot.removed) continue;
         const children = this.between(at.slot, null);
         if (children.length === 0) continue;
@@ -767,6 +791,7 @@ class InlineParser {
       }
     }
     while (this.delimiters && this.delimiters !== bottom) {
+      parseCounter.steps += 1;
       this.removeDelimiter(this.delimiters);
     }
   }
@@ -796,17 +821,20 @@ function codeValue(raw: string): string {
 
 /** Spaces, tabs and at most one line ending, as a link may have around its parts. */
 function skipLinkSpace(text: string, index: number): number {
+  const start = index;
   while (text[index] === ' ' || text[index] === '\t') index += 1;
   if (text[index] === '\n') {
     index += 1;
     while (text[index] === ' ' || text[index] === '\t') index += 1;
   }
+  parseCounter.steps += index - start;
   return index;
 }
 
 /** Whether text between brackets can be a link label. */
 function isLabel(label: string): boolean {
   if (label.length > 999 || label.trim() === '') return false;
+  parseCounter.steps += label.length;
   for (let index = 0; index < label.length; index++) {
     const ch = label[index];
     if (ch === '\\') index += 1;
@@ -820,6 +848,7 @@ export function plainText(nodes: MdInline[]): string {
   let out = '';
   const stack: MdInline[] = [...nodes].reverse();
   while (stack.length > 0) {
+    parseCounter.steps += 1;
     const node = stack.pop()!;
     switch (node.type) {
       case 'text':
@@ -865,6 +894,7 @@ function normalize(
   }
   const out: MdInline[] = [];
   for (const node of nodes) {
+    parseCounter.steps += 1;
     const previous = out[out.length - 1];
     if (node.type === 'text') {
       if (node.value === '') continue;
@@ -935,8 +965,10 @@ function trimAutolink(link: string): string {
     if (ch === '(') open += 1;
     else if (ch === ')') close += 1;
   }
+  parseCounter.steps += link.length;
   let end = link.length;
   for (;;) {
+    parseCounter.steps += 1;
     const last = link[end - 1];
     if (last !== undefined && '?!.,:*_~'.includes(last)) {
       end -= 1;
@@ -946,6 +978,7 @@ function trimAutolink(link: string): string {
     } else if (last === ';') {
       let at = end - 1;
       while (at > 0 && /[A-Za-z0-9]/.test(link[at - 1]!)) at -= 1;
+      parseCounter.steps += end - 1 - at;
       if (at === end - 1 || link[at - 1] !== '&') break;
       end = at - 1;
     } else {
@@ -1000,11 +1033,13 @@ function autolinkText(
       while (runStop < text.length && !/[\s<]/.test(text[runStop]!)) {
         runStop += 1;
         parseCounter.scanned += 1;
+        parseCounter.steps += 1;
       }
     }
     return runStop;
   };
   while (index < text.length) {
+    parseCounter.steps += 1;
     const boundary =
       index === 0 ? boundaryAtStart : /[\s*_~(]/.test(text[index - 1]!);
     const lower = text.slice(index, index + 8).toLowerCase();
@@ -1017,6 +1052,7 @@ function autolinkText(
           : -1;
     if (boundary && scheme >= 0) {
       const domain = DOMAIN.exec(text.slice(index + scheme));
+      parseCounter.steps += domain?.[0].length ?? 0;
       if (domain && validDomain(domain[0])) {
         const raw = text.slice(index, runEnd(index));
         const link = trimAutolink(raw);
@@ -1039,6 +1075,7 @@ function autolinkText(
       }
       const domain =
         start < index ? EMAIL_DOMAIN.exec(text.slice(index + 1)) : null;
+      parseCounter.steps += index - start + (domain?.[0].length ?? 0);
       if (domain && !/[-_]$/.test(domain[0])) {
         const end = index + 1 + domain[0].length;
         if (atEnd && runEnd(start) === text.length) break;

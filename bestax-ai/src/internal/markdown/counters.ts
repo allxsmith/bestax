@@ -10,4 +10,11 @@ export const parseCounter = {
   cells: 0,
   /** Characters the bare-URL autolinker reads to find where an address ends. */
   scanned: 0,
+  /**
+   * Characters and items the parser's loops step through, all of them
+   * together: a measure of a parse's work that doesn't depend on the
+   * machine. A regular expression's own work isn't in it, beyond what it
+   * matches.
+   */
+  steps: 0,
 };
