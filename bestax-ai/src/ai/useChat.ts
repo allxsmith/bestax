@@ -384,8 +384,8 @@ class ChatEngine {
    */
   acted = new Set<string>();
   /**
-   * Who owns the conversation: every stop, and every new turn, which stops
-   * what came before, takes the next number. A step that awaits something,
+   * Who owns the conversation: every stop, and every new turn (`begin`),
+   * whether it stopped something first or not, takes the next number. A step that awaits something,
    * an upload or a callback, notes the number first, and leaves the
    * conversation alone if it's changed when it resumes. A history change
    * that drops or settles a reply something works on takes the next number
@@ -712,9 +712,12 @@ class ChatEngine {
    * Makes `message` the reply in flight, before anything is committed, so a
    * callback the commit runs (`onMessagesChange` calling `stop`) finds it
    * and stops it. Its caller has stopped any request already in flight: one
-   * request at a time.
+   * request at a time. It's a new turn, so it takes the next epoch, and a
+   * step that noted the last one, such as a reply going on whose stop let
+   * another start inside it, finds it changed and leaves this one be.
    */
   begin(message: ChatMessage): Active {
+    this.epoch++;
     const active: Active = {
       controller: new AbortController(),
       run: startRun(message),

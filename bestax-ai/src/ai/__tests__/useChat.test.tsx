@@ -3217,6 +3217,71 @@ describe('useChat', () => {
       expect(result.current.messages[1].status).toBe('aborted');
     });
 
+    it("keeps a reply an upload's abort listener sends on, over the one that stopped the upload", async () => {
+      const server = route();
+      let answerC = () => {};
+      const { result } = renderChat({
+        adapter: takesFiles(anthropicAdapter({ fetch: server.fetch })),
+        tools: { get_weather: { needsApproval: false } },
+        upload: (_file, { signal }) => {
+          // The upload's cleanup answers the other waiting reply.
+          signal.addEventListener('abort', () => answerC());
+          return new Promise(() => {});
+        },
+      });
+      const waitingReply = (id: string): ChatMessage => ({
+        id,
+        role: 'assistant',
+        status: 'awaiting-action',
+        parentId: 'q',
+        parts: [
+          {
+            id: `${id}-call`,
+            type: 'tool-call',
+            toolCallId: `call-${id}`,
+            toolName: 'get_weather',
+            state: 'input-available',
+            inputText: '{}',
+            input: {},
+          },
+        ],
+      });
+      answerC = () =>
+        result.current.addToolOutput('call-C', { output: 'from C' }, 'C');
+      act(() => {
+        void result.current.send({
+          text: 'And this?',
+          files: [new File(['x'], 'a.png', { type: 'image/png' })],
+        });
+      });
+      act(() =>
+        result.current.setMessages([
+          {
+            id: 'q',
+            role: 'user',
+            status: 'done',
+            parentId: null,
+            parts: [{ id: 'p', type: 'text', text: 'Weather?', state: 'done' }],
+          },
+          waitingReply('B'),
+          waitingReply('C'),
+        ])
+      );
+      // B's result stops the upload, whose listener sends C on first.
+      act(() =>
+        result.current.addToolOutput('call-B', { output: 'from B' }, 'B')
+      );
+      await waitFor(() => expect(server.fetch).toHaveBeenCalled());
+      expect(server.fetch).toHaveBeenCalledTimes(1);
+      expect(JSON.stringify(server.requests[0].body)).toContain('from C');
+      // C's request is the one in flight, so stopping stops it.
+      act(() => result.current.stop());
+      expect(server.requests[0].signal.aborted).toBe(true);
+      expect(result.current.messages.find(m => m.id === 'C')?.status).not.toBe(
+        'pending'
+      );
+    });
+
     it('regenerates nothing when stopping the reply clears the history', async () => {
       const server = route();
       let clear = () => {};
