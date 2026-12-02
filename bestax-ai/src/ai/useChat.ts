@@ -368,6 +368,12 @@ class ChatEngine {
   /** Replies sent back by themselves since the user last acted. */
   autoSteps = 0;
   /**
+   * The replies whose waiting calls include one the user acted on, by
+   * deciding or by giving its output. Such a reply goes on once its last
+   * call ends, whichever ends last.
+   */
+  acted = new Set<string>();
+  /**
    * Who owns the conversation: every stop, and every new turn, which stops
    * what came before, takes the next number. A step that awaits something,
    * an upload or a callback, notes the number first, and leaves the
@@ -949,10 +955,10 @@ class ChatEngine {
   }
 
   /**
-   * Puts a changed call in its message, and goes on once nothing waits. A
-   * result from a tool that needed no decision goes on by itself, up to
+   * Puts a changed call in its message, and goes on once nothing waits.
+   * Results from tools that needed no decision go on by themselves, up to
    * `maxSteps` times in a row; past that, the reply ends with the results
-   * recorded.
+   * recorded. Results the user acted on any of go on whatever the count.
    */
   update(
     message: ChatMessage,
@@ -963,6 +969,7 @@ class ChatEngine {
     const parts = message.parts.slice();
     parts[index] = part;
     const changed: ChatMessage = { ...message, parts };
+    if (!automatic) this.acted.add(changed.id);
     const epoch = this.epoch;
     this.commit(this.replaced(changed)!);
     // The commit's callback may have stopped the chat, started another
@@ -972,7 +979,8 @@ class ChatEngine {
     if (!current || current.parts.some(entry => this.waitsHere(entry))) {
       return;
     }
-    if (automatic) {
+    // The calls the reply waited on have all ended.
+    if (!this.acted.delete(current.id)) {
       if (this.autoSteps >= Math.max(this.options.maxSteps ?? 5, 0)) {
         this.commit(this.replaced({ ...current, status: 'done' })!);
         if (this.holds(epoch, current.id, 'done')) this.status('idle');
@@ -1022,6 +1030,7 @@ class ChatEngine {
   halt(): number {
     this.uploads?.abort();
     this.uploads = null;
+    this.acted.clear();
     const epoch = this.release();
     for (const entry of this.running.values()) entry.controller.abort();
     this.running.clear();

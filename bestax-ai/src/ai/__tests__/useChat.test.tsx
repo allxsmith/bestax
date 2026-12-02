@@ -24,6 +24,7 @@ import {
   anthropicError,
   anthropicText,
   anthropicTool,
+  openAIText,
   openAITools,
 } from '../chat/__tests__/fixtures';
 import { openAIAdapter } from '../chat/openai';
@@ -2967,6 +2968,55 @@ describe('useChat', () => {
       await waitFor(() => expect(result.current.status).toBe('idle'));
       expect(result.current.messages[1].status).toBe('done');
     });
+
+    it.each([
+      ['approves', 'respond'],
+      ['gives the output of', 'addToolOutput'],
+    ] as const)(
+      'goes on with maxSteps at 0 when the user %s one call and an automatic one ends last',
+      async (_label, how) => {
+        const fetch = answering(openAITools, openAIText);
+        let endTime = (_time: string) => {};
+        const { result } = renderChat({
+          adapter: openAIAdapter({ fetch }),
+          tools: {
+            get_weather:
+              how === 'respond'
+                ? { execute: async () => 'sunny' }
+                : { needsApproval: false },
+            get_time: {
+              needsApproval: false,
+              execute: () =>
+                new Promise<string>(resolve => {
+                  endTime = resolve;
+                }),
+            },
+          },
+          maxSteps: 0,
+        });
+        await act(() => result.current.send('Weather and time?'));
+        await act(async () => {
+          if (how === 'respond') {
+            result.current.respond('call_a', { approved: true });
+          } else {
+            result.current.addToolOutput('call_a', { output: 'sunny' });
+          }
+        });
+        expect(fetch).toHaveBeenCalledTimes(1);
+        await act(async () => endTime('12:00'));
+        await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+        await waitFor(() => expect(result.current.status).toBe('idle'));
+        expect(result.current.messages[1].status).toBe('done');
+        // Both results went back.
+        const sentBack = JSON.parse(String(fetch.mock.calls[1][1].body))
+          .messages as { role: string; tool_call_id?: string }[];
+        expect(
+          sentBack
+            .filter(message => message.role === 'tool')
+            .map(message => message.tool_call_id)
+        ).toEqual(['call_a', 'call_b']);
+      }
+    );
 
     it("doesn't let answering settled calls defeat maxSteps", async () => {
       let n = 0;
