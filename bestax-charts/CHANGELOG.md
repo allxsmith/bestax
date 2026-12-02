@@ -1,3 +1,22 @@
+# [1.1.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-charts@1.0.0...@allxsmith/bestax-charts@1.1.0) (2026-12-02)
+
+
+### Bug Fixes
+
+* **bestax-charts:** write a radial bar's label in strong text when it doesn't fit on the bar ([c962601](https://github.com/allxsmith/bestax/commit/c962601fda1a8b5c7f8a70de70f216875f8dbf8e))
+* **bestax-migrate:** point rbx's Highlight TODO at CodeBlock, and list its ref ([fbbab06](https://github.com/allxsmith/bestax/commit/fbbab06cc19817e0c1d35221520eba6f6f522654))
+* **bulma-ui:** call CodeBlock's highlighter as an object, and name and draw it in more cases ([06e98c0](https://github.com/allxsmith/bestax/commit/06e98c040c87ccc63417cf2be86e6094ecfcc6fe))
+* **bulma-ui:** let Escape hide a Slider's value bubble ([58dda40](https://github.com/allxsmith/bestax/commit/58dda40d7495cd91fac01f7e1faff860893b077b)), closes [#2458](https://github.com/allxsmith/bestax/issues/2458)
+* **bulma-ui:** run a forwarded callback ref's cleanup the same way on React 18 and 19 ([b2a8f70](https://github.com/allxsmith/bestax/commit/b2a8f7018f6308302dae9b86a14ed3dff631cbfb)), closes [#2456](https://github.com/allxsmith/bestax/issues/2456)
+* **bulma-ui:** spell out CodeBlockTokenType, so its API page lists the token types ([fd1596b](https://github.com/allxsmith/bestax/commit/fd1596bc166c886886bd0b801045827dc227d2da))
+* **bulma-ui:** tell CodeBlock's highlighters apart by the highlighter, not its tokenize ([d119b11](https://github.com/allxsmith/bestax/commit/d119b11fc3d242be7b2ac8cfa2be10b7d25149a6))
+
+
+### Features
+
+* **bestax-charts:** add PieChart, FunnelChart and RadialBarChart ([e6f1d87](https://github.com/allxsmith/bestax/commit/e6f1d87e3a8e72d22167bd02fec5dd91121740b3))
+* **bulma-ui:** add CodeBlock, a code block that highlights through a tokenizer you pass ([1ba62ef](https://github.com/allxsmith/bestax/commit/1ba62ef50706bde861684d3e850c71637d9b4cee)), closes [#2465](https://github.com/allxsmith/bestax/issues/2465)
+
 # 1.0.0 (2026-12-01)
 
 
