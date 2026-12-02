@@ -296,8 +296,10 @@ Once you've taken a reply into the messages you pass, leaving it out stops its r
 leaving out a call whose tool is running in the browser. A reply you haven't taken yet keeps
 streaming toward you. `setMessages` stops what it drops the same way.
 
-`onMessagesChange` can call `stop` or `send` itself: whatever the hook was about to do after that
-change, such as sending a reply back with its tool results, it leaves to what the callback did.
+Your callbacks (`onMessagesChange`, `onFinish`, `onError`, `needsApproval`, `body` and a tool's
+`execute`) can call `stop`, `send` or `setMessages` themselves. Whatever the hook was about to do
+next, such as sending a reply back with its tool results or starting a tool, it does only if the
+reply is still there, as it left it, once the callback returns.
 
 While a reply streams, `onMessagesChange` fires about once a frame, so save on `onFinish` instead if
 writing that often is too much. For a list of conversations, see [`useConvos`](./useconvos.md).
@@ -397,6 +399,86 @@ export async function POST(request: Request) {
   }
 }
 ```
+
+#### With Server Tools
+
+A server tool, such as web search, runs inside Anthropic's API, and a long turn of one can pause
+(`stop_reason: "pause_turn"`). The route that gave Claude the tool resumes it: it sends the paused
+content back and streams the rest of the turn on, leaving out the paused message's stop and the next
+one's start, so the browser reads one reply. A reply that pauses with no route to resume it ends
+with the finish reason `paused`.
+
+```ts
+// app/api/chat/route.ts, with web search
+import Anthropic from '@anthropic-ai/sdk';
+
+const client = new Anthropic();
+const encoder = new TextEncoder();
+
+export async function POST(request: Request) {
+  const { messages } = await request.json();
+  if (!isConversation(messages)) {
+    return new Response('Bad request', { status: 400 });
+  }
+  const body = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const send = <Event extends { type: string }>(event: Event) =>
+        controller.enqueue(
+          encoder.encode(
+            `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`
+          )
+        );
+      let history: Anthropic.MessageParam[] = messages;
+      try {
+        // Resume a paused turn a few times at most.
+        for (let resumed = 0; resumed < 5; resumed++) {
+          const stream = client.messages.stream(
+            {
+              model: 'claude-opus-5-5',
+              max_tokens: 64000,
+              system: 'You are a helpful assistant.',
+              thinking: { type: 'adaptive', display: 'summarized' },
+              tools: [{ type: 'web_search_20260209', name: 'web_search' }],
+              messages: history,
+            },
+            { signal: request.signal }
+          );
+          let paused = false;
+          for await (const event of stream) {
+            if (
+              event.type === 'message_delta' &&
+              event.delta.stop_reason === 'pause_turn'
+            ) {
+              paused = true;
+            }
+            if (resumed > 0 && event.type === 'message_start') continue;
+            if (paused && event.type === 'message_stop') continue;
+            send(event);
+          }
+          if (!paused) break;
+          const message = await stream.finalMessage();
+          history = [
+            ...history,
+            { role: 'assistant', content: message.content },
+          ];
+        }
+      } catch {
+        send({
+          type: 'error',
+          error: { type: 'api_error', message: 'The model is unavailable.' },
+        });
+      }
+      controller.close();
+    },
+  });
+  return new Response(body, {
+    headers: { 'Content-Type': 'text/event-stream' },
+  });
+}
+```
+
+`isConversation` is the check from the route above. The route parses and writes each event again,
+rather than passing the bytes on, but the events, signatures included, are the API's own.
 
 ### OpenAI-Compatible
 
