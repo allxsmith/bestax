@@ -236,17 +236,27 @@ export interface UseChatResult<TMetadata = unknown> {
    * isn't waiting for one, such as one whose input is still arriving, is
    * left as it is, and a decision applies once. Approved, the call runs;
    * denied, the model is told. Once no call waits, the reply goes on.
+   *
+   * Two replies can hold calls with one id, such as branches restored from
+   * storage. The decision goes to the call in the message `messageId`
+   * names, or else to the one on the branch on screen.
    */
-  respond: (toolCallId: string, decision: ChatToolDecision) => void;
+  respond: (
+    toolCallId: string,
+    decision: ChatToolDecision,
+    messageId?: string
+  ) => void;
   /**
    * Records a tool call's output, or why it failed, for a call that waits
    * for one: one that needs no decision, or one that was approved. A call
    * still waiting for a decision is left as it is. Once no call waits, the
-   * reply goes on.
+   * reply goes on. Like `respond`, it goes to the call in the message
+   * `messageId` names, or else to the one on the branch on screen.
    */
   addToolOutput: (
     toolCallId: string,
-    result: { output: unknown } | { errorText: string }
+    result: { output: unknown } | { errorText: string },
+    messageId?: string
   ) => void;
   /**
    * Replaces every message, all branches, as `onMessagesChange` reports. A
@@ -895,28 +905,37 @@ class ChatEngine {
     if (found) this.record(found, result, entry.automatic);
   }
 
-  /** The message holding a tool call, and the call, newest first. */
+  /**
+   * The message holding a tool call, and the call: in reply `replyId`, or
+   * else the newest on the branch on screen, then the newest anywhere. Two
+   * replies can hold calls with one id, such as branches restored from
+   * storage, so a decision goes to the call the user sees.
+   */
   findCall(toolCallId: string, replyId?: string) {
-    for (let i = this.list.length - 1; i >= 0; i--) {
-      const message = this.list[i];
-      if (replyId !== undefined && message.id !== replyId) continue;
+    const holding = (message: ChatMessage) => {
       const index = message.parts.findIndex(
         part => part.type === 'tool-call' && part.toolCallId === toolCallId
       );
-      if (index >= 0) {
-        return {
-          message,
-          index,
-          part: message.parts[index] as ChatToolCallPart,
-        };
+      return index < 0
+        ? undefined
+        : { message, index, part: message.parts[index] as ChatToolCallPart };
+    };
+    const newest = (messages: ChatMessage[]) => {
+      for (let i = messages.length - 1; i >= 0; i--) {
+        const found = holding(messages[i]);
+        if (found) return found;
       }
+      return undefined;
+    };
+    if (replyId !== undefined) {
+      return newest(this.list.filter(message => message.id === replyId));
     }
-    return undefined;
+    return newest(visiblePath(this.list, this.selected)) ?? newest(this.list);
   }
 
   /**
-   * A call in one of `states`, in a reply waiting on the browser: the
-   * newest with that id, or the one in reply `replyId`.
+   * A call in one of `states`, in a reply waiting on the browser, found as
+   * `findCall` finds it.
    */
   waiting(
     toolCallId: string,
@@ -1290,9 +1309,13 @@ class ChatEngine {
     this.select(parent, pick.id);
   };
 
-  respond = (toolCallId: string, decision: ChatToolDecision) => {
+  respond = (
+    toolCallId: string,
+    decision: ChatToolDecision,
+    messageId?: string
+  ) => {
     this.sync();
-    const found = this.findCall(toolCallId);
+    const found = this.findCall(toolCallId, messageId);
     if (!found || found.message.status !== 'awaiting-action') return;
     const { part } = found;
     if (part.state !== 'awaiting-approval' || part.approval?.decision) return;
@@ -1347,10 +1370,15 @@ class ChatEngine {
 
   addToolOutput = (
     toolCallId: string,
-    result: { output: unknown } | { errorText: string }
+    result: { output: unknown } | { errorText: string },
+    messageId?: string
   ) => {
     this.sync();
-    const found = this.waiting(toolCallId, ['input-available', 'running']);
+    const found = this.waiting(
+      toolCallId,
+      ['input-available', 'running'],
+      messageId
+    );
     if (!found) return;
     const key = callKey(found.message.id, toolCallId);
     this.running.get(key)?.controller.abort();

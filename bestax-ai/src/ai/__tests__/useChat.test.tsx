@@ -3018,6 +3018,94 @@ describe('useChat', () => {
       }
     );
 
+    it.each(['respond', 'addToolOutput'] as const)(
+      '%s goes to the call on the branch on screen when two share an id',
+      async how => {
+        // Two replies to one question, restored from storage, each waiting
+        // on a call the provider gave the same id.
+        const waitingReply = (id: string, city: string): ChatMessage => ({
+          id,
+          role: 'assistant',
+          status: 'awaiting-action',
+          parentId: 'q',
+          parts: [
+            {
+              id: `${id}-call`,
+              type: 'tool-call',
+              toolCallId: 'toolu_01',
+              toolName: 'get_weather',
+              inputText: JSON.stringify({ city }),
+              input: { city },
+              ...(how === 'respond'
+                ? {
+                    state: 'awaiting-approval' as const,
+                    approval: { id: `${id}-approval` },
+                  }
+                : { state: 'input-available' as const }),
+            },
+          ],
+        });
+        const execute = vi.fn(async (input: unknown) => input);
+        const fetch = answering(anthropicText);
+        const { result } = renderChat({
+          adapter: anthropicAdapter({ fetch }),
+          tools: {
+            get_weather:
+              how === 'respond' ? { execute } : { needsApproval: false },
+          },
+          defaultMessages: [
+            {
+              id: 'q',
+              role: 'user',
+              status: 'done',
+              parentId: null,
+              parts: [
+                { id: 'p', type: 'text', text: 'Weather?', state: 'done' },
+              ],
+            },
+            waitingReply('oslo', 'Oslo'),
+            waitingReply('paris', 'Paris'),
+          ],
+        });
+        // The older reply is on screen.
+        act(() => result.current.switchBranch('paris', 0));
+        expect(result.current.messages[1].id).toBe('oslo');
+        const act1 = () =>
+          how === 'respond'
+            ? result.current.respond('toolu_01', { approved: true })
+            : result.current.addToolOutput('toolu_01', { output: 'cold' });
+        await act(async () => act1());
+        await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+        const sentBack = JSON.stringify(
+          JSON.parse(String(fetch.mock.calls[0][1].body)).messages
+        );
+        expect(sentBack).toContain('Oslo');
+        expect(sentBack).not.toContain('Paris');
+        if (how === 'respond') {
+          expect(execute).toHaveBeenCalledWith(
+            { city: 'Oslo' },
+            expect.anything()
+          );
+        }
+        // A message id names the other.
+        await act(async () =>
+          how === 'respond'
+            ? result.current.respond('toolu_01', { approved: true }, 'paris')
+            : result.current.addToolOutput(
+                'toolu_01',
+                { output: 'mild' },
+                'paris'
+              )
+        );
+        await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+        expect(
+          JSON.stringify(
+            JSON.parse(String(fetch.mock.calls[1][1].body)).messages
+          )
+        ).toContain('Paris');
+      }
+    );
+
     it("doesn't let answering settled calls defeat maxSteps", async () => {
       let n = 0;
       const reply = vi.fn((_request: ChatRequestContext) =>
