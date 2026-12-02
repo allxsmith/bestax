@@ -1396,13 +1396,26 @@ class ChatEngine {
       messageId
     );
     if (!found) return;
+    // The tool running for the call, if any, stops: taken out first, so
+    // what it returns is dropped, then told. Its abort listeners are the
+    // app's code and may change the history, so the call is found again.
     const key = callKey(found.message.id, toolCallId);
-    this.running.get(key)?.controller.abort();
+    const running = this.running.get(key);
     this.running.delete(key);
+    const epoch = this.epoch;
+    running?.controller.abort();
+    const current =
+      this.owns(epoch) &&
+      this.waiting(
+        toolCallId,
+        ['input-available', 'running'],
+        found.message.id
+      );
+    if (!current) return;
     // A valid result the app gives is the user acting: the count starts
     // again only now, so answering a call that's settled counts for nothing.
     this.autoSteps = 0;
-    this.record(found, result, false);
+    this.record(current, result, false);
   };
 
   setMessages = (

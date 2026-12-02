@@ -2929,6 +2929,62 @@ describe('useChat', () => {
       expect(result.current.status).toBe('idle');
     });
 
+    it.each([
+      ['clears the history', 'clear'],
+      ['answers the call itself', 'answer'],
+    ] as const)(
+      "records nothing when stopping a tool for the app's output %s",
+      async (_label, how) => {
+        let cleanup = () => {};
+        const fetch = answering(anthropicTool, anthropicText);
+        const { result } = renderChat({
+          adapter: anthropicAdapter({ fetch }),
+          tools: {
+            get_weather: {
+              needsApproval: false,
+              // A tool whose cleanup changes the history.
+              execute: (_input, { signal }) =>
+                new Promise(() => {
+                  signal.addEventListener('abort', () => cleanup());
+                }),
+            },
+          },
+        });
+        cleanup = () =>
+          how === 'clear'
+            ? result.current.setMessages([])
+            : result.current.setMessages(messages =>
+                messages.map(message => ({
+                  ...message,
+                  parts: message.parts.map(part =>
+                    part.type === 'tool-call'
+                      ? {
+                          ...part,
+                          state: 'output-available' as const,
+                          output: 'cached',
+                        }
+                      : part
+                  ),
+                }))
+              );
+        await act(() => result.current.send('Weather?'));
+        await act(async () => {
+          await Promise.resolve();
+        });
+        expect(callOf(result).state).toBe('running');
+        act(() =>
+          result.current.addToolOutput('toolu_01', { output: 'sunny' })
+        );
+        if (how === 'clear') {
+          expect(result.current.messages).toEqual([]);
+          expect(result.current.status).toBe('idle');
+        } else {
+          expect(callOf(result).output).toBe('cached');
+        }
+        expect(fetch).toHaveBeenCalledTimes(1);
+      }
+    );
+
     it('regenerates nothing when stopping the reply clears the history', async () => {
       const server = route();
       let clear = () => {};
