@@ -1,6 +1,5 @@
 import React, {
   forwardRef,
-  useCallback,
   useContext,
   useEffect,
   useId,
@@ -38,6 +37,7 @@ import { useControlled } from '../helpers/useControlled';
 import { chain, useHoverOpen } from '../helpers/useHoverOpen';
 import { useIsHydrated } from '../helpers/useIsHydrated';
 import { useLatestRef } from '../helpers/useLatestRef';
+import { useMergedRef } from '../helpers/mergeRefs';
 import {
   enabledMenuItems,
   isEnabledMenuItem,
@@ -137,35 +137,6 @@ type FloatButtonImplProps = FloatButtonOwnProps &
     'aria-label'?: string;
     'aria-labelledby'?: string;
   };
-
-/**
- * Sets `ownRef` and the ref a consumer forwarded to `node`. A callback ref
- * that returns a cleanup, as React 19 allows, has it held in `cleanupRef`
- * and run when the node goes, in place of a call with `null`, on React 18
- * as well; a callback that returns none gets `null`, as React gives it.
- */
-function attachRefs<T>(
-  node: T | null,
-  ownRef: React.MutableRefObject<T | null>,
-  forwardedRef: React.ForwardedRef<T>,
-  cleanupRef: React.MutableRefObject<(() => void) | null>
-): void {
-  ownRef.current = node;
-  if (typeof forwardedRef === 'function') {
-    if (node === null) {
-      const cleanup = cleanupRef.current;
-      cleanupRef.current = null;
-      if (cleanup) cleanup();
-      else forwardedRef(null);
-      return;
-    }
-    const cleanup: unknown = forwardedRef(node);
-    cleanupRef.current =
-      typeof cleanup === 'function' ? (cleanup as () => void) : null;
-  } else if (forwardedRef) {
-    forwardedRef.current = node;
-  }
-}
 
 /** What a float button takes inside a speed dial's menu, after its own props. */
 const MENU_ITEM = { role: 'menuitem', tabIndex: -1 } as const;
@@ -491,12 +462,7 @@ export const FloatButtonSpeedDial = forwardRef<
   // has left.
   const tabbedRef = useRef(false);
 
-  const refCleanupRef = useRef<(() => void) | null>(null);
-  const setRefs = useCallback(
-    (node: HTMLDivElement | null) =>
-      attachRefs(node, rootRef, ref, refCleanupRef),
-    [ref]
-  );
+  const setRefs = useMergedRef(rootRef, ref);
 
   // A sideways dial lays its actions out in a flex row, which runs in the
   // writing direction, so it reads the direction the browser computes when
@@ -955,12 +921,7 @@ export const FloatButtonBackToTop = forwardRef<
     'is-shown': shown,
   });
 
-  const refCleanupRef = useRef<(() => void) | null>(null);
-  const setRefs = useCallback(
-    (node: HTMLButtonElement | null) =>
-      attachRefs(node, buttonRef, ref, refCleanupRef),
-    [ref]
-  );
+  const setRefs = useMergedRef(buttonRef, ref);
 
   // A passive listener, read once a frame at most, and once at the start.
   useEffect(() => {

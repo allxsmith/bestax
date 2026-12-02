@@ -13,6 +13,7 @@ import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { withSubComponents } from '../helpers/withSubComponents';
 import { useClientLayoutEffect } from '../helpers/useClientLayoutEffect';
 import { useLatestRef } from '../helpers/useLatestRef';
+import { useMergedRef } from '../helpers/mergeRefs';
 import { flattenChildren } from '../helpers/flattenChildren';
 import { warnOnce } from '../helpers/devWarnings';
 import { useLocaleMatcher, type TextMatcher } from '../helpers/localeFormat';
@@ -395,17 +396,6 @@ const CommandContext = createContext<CommandContextValue | null>(null);
 
 const useCommand = () => useContext(CommandContext) ?? standalone;
 
-/** Hands a node to a forwarded ref and to one of the component's own. */
-function setRefs<T>(
-  node: T | null,
-  own: React.MutableRefObject<T | null>,
-  forwarded: React.ForwardedRef<T>
-) {
-  own.current = node;
-  if (typeof forwarded === 'function') forwarded(node);
-  else if (forwarded) forwarded.current = node;
-}
-
 /**
  * The default filter: the actions whose label, keywords or description hold
  * the search, ignoring case and the spaces around it, label matches first and
@@ -557,10 +547,7 @@ const CommandParts = forwardRef<HTMLDivElement, CommandPartsProps>(
     };
 
     const { rootRef } = engine;
-    const rootRefs = useCallback(
-      (node: HTMLDivElement | null) => setRefs(node, rootRef, ref),
-      [rootRef, ref]
-    );
+    const rootRefs = useMergedRef(rootRef, ref);
 
     return (
       // The ref after the spread, so the element stays the Command's.
@@ -609,10 +596,7 @@ export const CommandInput = forwardRef<HTMLInputElement, CommandInputProps>(
       return () => reportLoading(false);
     }, [reportLoading, isLoading]);
     const { inputRef } = engine;
-    const inputRefs = useCallback(
-      (node: HTMLInputElement | null) => setRefs(node, inputRef, ref),
-      [inputRef, ref]
-    );
+    const inputRefs = useMergedRef(inputRef, ref);
     const { expanded, highlighted } = engine;
     // A name the caller gave the field wins over the Command's `label`.
     const callerNamed = !!props['aria-label'] || 'aria-labelledby' in props;
@@ -1166,14 +1150,7 @@ export const CommandDialog = forwardRef<HTMLDivElement, CommandDialogProps>(
     // The box, as state, for the popups inside to portal into. It's what
     // carries `aria-modal`, rather than the Modal's root around it.
     const [scopeNode, setScopeNode] = useState<HTMLDivElement | null>(null);
-    const dialogRef = useCallback(
-      (node: HTMLDivElement | null) => {
-        setScopeNode(node);
-        if (typeof ref === 'function') ref(node);
-        else if (ref) ref.current = node;
-      },
-      [ref]
-    );
+    const dialogRef = useMergedRef<HTMLDivElement>(setScopeNode, ref);
 
     if (!open) return null;
 
