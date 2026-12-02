@@ -724,6 +724,12 @@ describe('toAnthropicMessages', () => {
           input: { q: 1 },
         },
         {
+          id: '3',
+          type: 'data',
+          name: ANTHROPIC_BLOCK,
+          data: { type: 'web_search_tool_result', tool_use_id: 's' },
+        },
+        {
           id: '2',
           type: 'tool-call',
           toolCallId: 'c',
@@ -737,8 +743,111 @@ describe('toAnthropicMessages', () => {
     };
     expect(toAnthropicMessages([message])[0].content).toEqual([
       { type: 'server_tool_use', id: 's', name: 'web_search', input: { q: 1 } },
+      { type: 'web_search_tool_result', tool_use_id: 's' },
       { type: 'tool_use', id: 'c', name: 'calc', input: {} },
     ]);
+  });
+
+  it("sends a paused turn's server call with no result only to resume the turn", () => {
+    const event = (data: Record<string, unknown>) =>
+      `event: ${String(data.type)}\ndata: ${JSON.stringify(data)}\n\n`;
+    // A route that passes the pause on rather than resuming it.
+    const paused = reply(
+      event({ type: 'message_start', message: { id: 'm', content: [] } }) +
+        event({
+          type: 'content_block_start',
+          index: 0,
+          content_block: { type: 'text', text: '' },
+        }) +
+        event({
+          type: 'content_block_delta',
+          index: 0,
+          delta: { type: 'text_delta', text: 'Searching.' },
+        }) +
+        event({ type: 'content_block_stop', index: 0 }) +
+        event({
+          type: 'content_block_start',
+          index: 1,
+          content_block: {
+            type: 'server_tool_use',
+            id: 'srv',
+            name: 'web_search',
+            input: {},
+          },
+        }) +
+        event({
+          type: 'content_block_delta',
+          index: 1,
+          delta: {
+            type: 'input_json_delta',
+            partial_json: '{"query":"bulma"}',
+          },
+        }) +
+        event({ type: 'content_block_stop', index: 1 }) +
+        event({ type: 'message_delta', delta: { stop_reason: 'pause_turn' } }) +
+        event({ type: 'message_stop' })
+    );
+    expect(paused).toMatchObject({ status: 'done', finishReason: 'paused' });
+    const types = (messages: ChatMessage[]) =>
+      toAnthropicMessages(messages).map(entry =>
+        entry.content.map(block => block.type)
+      );
+    // At the end, it's the turn to resume.
+    expect(types([user('q'), paused])).toEqual([
+      ['text'],
+      ['text', 'server_tool_use'],
+    ]);
+    // Before a new question, it's a call with no result, which the API
+    // refuses.
+    expect(types([user('q'), paused, user('next')])).toEqual([
+      ['text'],
+      ['text'],
+      ['text'],
+    ]);
+    // Nor before the results of the browser's own calls.
+    const withResults: ChatMessage = {
+      id: 'r',
+      role: 'assistant',
+      status: 'done',
+      parts: [
+        {
+          id: '1',
+          type: 'tool-call',
+          toolCallId: 's',
+          toolName: 'web_search',
+          providerExecuted: true,
+          state: 'input-available',
+          inputText: '{}',
+          input: { q: 1 },
+        },
+        {
+          id: '2',
+          type: 'tool-call',
+          toolCallId: 'c',
+          toolName: 'calc',
+          state: 'output-available',
+          inputText: '{}',
+          input: {},
+          output: 4,
+        },
+      ],
+    };
+    expect(types([withResults])).toEqual([['tool_use'], ['tool_result']]);
+    // Nor in a step that a later one follows.
+    const [serverCall] = withResults.parts;
+    const earlier: ChatMessage = {
+      ...withResults,
+      parts: [
+        serverCall,
+        { id: 's2', type: 'step' },
+        { id: 't', type: 'text', text: 'Done.', state: 'done' },
+      ],
+    };
+    expect(types([earlier])).toEqual([['text']]);
+    // A call whose result came back goes back with it either way.
+    expect(
+      types([user('q'), reply(anthropicCitations), user('next')])[1]
+    ).toContain('server_tool_use');
   });
 
   it('leaves out a client call that has no result, as a pair', () => {

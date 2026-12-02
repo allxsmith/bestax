@@ -403,7 +403,9 @@ function fileBlock(file: ChatFilePart): Block {
  * per step, each followed by its tool results. A thinking block with no
  * signature, a tool call whose input never finished, and a call with no
  * result yet are left out, since the API can't take a block cut short or a
- * call left unanswered, and so is an empty text block. A
+ * call left unanswered, and so is an empty text block. A server tool's call
+ * a paused turn left with no result goes back only at the very end, where
+ * it resumes the turn. A
  * file the API can't read, or whose URL it can't fetch, throws a
  * `ChatError` rather than go missing. System messages stay in the
  * browser: your server sets the system prompt.
@@ -412,7 +414,8 @@ export function toAnthropicMessages(
   messages: ChatMessage[]
 ): AnthropicMessageParam[] {
   const out: AnthropicMessageParam[] = [];
-  for (const message of sendable(messages)) {
+  const list = sendable(messages);
+  for (const [at, message] of list.entries()) {
     if (message.role === 'user') {
       const content: Block[] = [];
       for (const part of message.parts) {
@@ -425,9 +428,19 @@ export function toAnthropicMessages(
       if (content.length) out.push({ role: 'user', content });
       continue;
     }
-    for (const step of steps(message.parts)) {
-      const content: Block[] = [];
+    // The server tool calls whose results came back in this reply.
+    const answered = new Set(
+      message.parts.map(part =>
+        part.type === 'data' && part.name === ANTHROPIC_BLOCK
+          ? stringField(part.data, 'tool_use_id')
+          : undefined
+      )
+    );
+    const replySteps = steps(message.parts);
+    for (const [n, step] of replySteps.entries()) {
+      let content: Block[] = [];
       const results: Block[] = [];
+      const unanswered: Block[] = [];
       for (const part of step) {
         const kept = blockOf(part.providerData);
         if (part.type === 'text') {
@@ -451,14 +464,18 @@ export function toAnthropicMessages(
           ) {
             continue;
           }
-          content.push({
+          const block: Block = {
             ...(kept ?? {
               type: part.providerExecuted ? 'server_tool_use' : 'tool_use',
               id: part.toolCallId,
               name: part.toolName,
             }),
             input: part.input,
-          });
+          };
+          content.push(block);
+          if (part.providerExecuted && !answered.has(part.toolCallId)) {
+            unanswered.push(block);
+          }
           if (isClientResult(part)) {
             results.push(
               part.state === 'output-available'
@@ -482,6 +499,14 @@ export function toAnthropicMessages(
           if (isRecord(part.data)) content.push(part.data);
         }
       }
+      // A paused turn's call with no result: the request that ends on it
+      // resumes the turn, and before anything else the API refuses it.
+      const resumes =
+        at === list.length - 1 &&
+        n === replySteps.length - 1 &&
+        !results.length;
+      if (!resumes)
+        content = content.filter(block => !unanswered.includes(block));
       if (content.length) out.push({ role: 'assistant', content });
       if (results.length) out.push({ role: 'user', content: results });
     }
