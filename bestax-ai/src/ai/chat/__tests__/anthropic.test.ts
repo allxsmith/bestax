@@ -1,0 +1,716 @@
+import {
+  ANTHROPIC_BLOCK,
+  anthropicAdapter,
+  createAnthropicParser,
+  toAnthropicMessages,
+} from '../anthropic';
+import type { ChatMessage, ChatToolCallPart } from '../types';
+import {
+  anthropicCitations,
+  anthropicError,
+  anthropicText,
+  anthropicThinking,
+  anthropicTool,
+} from './fixtures';
+import { cutAt, encode, randomOffsets, replyFrom, seeded } from './helpers';
+
+const adapter = anthropicAdapter();
+const reply = (text: string) => replyFrom(adapter, [encode(text)]);
+const parse = (...data: unknown[]) => {
+  const parser = createAnthropicParser();
+  return data.flatMap(entry =>
+    parser({
+      event: 'message',
+      data: typeof entry === 'string' ? entry : JSON.stringify(entry),
+      id: '',
+    })
+  );
+};
+
+describe('the Anthropic parser', () => {
+  it('streams text into one part, and finishes on the stop reason', () => {
+    const message = reply(anthropicText);
+    expect(message).toMatchObject({
+      status: 'done',
+      finishReason: 'stop',
+      parts: [
+        {
+          type: 'text',
+          text: 'Hello there! ¿Qué tal? 👋',
+          state: 'done',
+          providerData: { anthropic: { type: 'text', text: '' } },
+        },
+      ],
+    });
+  });
+
+  it('keeps thinking with its signature, redacted thinking whole, and empty thinking', () => {
+    const { parts } = reply(anthropicThinking);
+    expect(parts.map(part => part.type)).toEqual([
+      'reasoning',
+      'reasoning',
+      'reasoning',
+      'text',
+    ]);
+    expect(parts[0]).toMatchObject({
+      text: 'Add the two: 2 + 2 = 4.',
+      state: 'done',
+      providerData: {
+        anthropic: {
+          type: 'thinking',
+          thinking: '',
+          signature: 'c2lnLW9uZQ==',
+        },
+      },
+    });
+    expect(parts[0]).toHaveProperty('startedAt');
+    expect(parts[0]).toHaveProperty('endedAt');
+    expect(parts[1]).toMatchObject({
+      redacted: true,
+      text: '',
+      providerData: {
+        anthropic: { type: 'redacted_thinking', data: 'ZW5jcnlwdGVk' },
+      },
+    });
+    expect(parts[2]).toMatchObject({
+      text: '',
+      providerData: { anthropic: { signature: 'c2lnLXR3bw==' } },
+    });
+  });
+
+  it('builds a tool call from its JSON deltas, and leaves it waiting', () => {
+    const message = reply(anthropicTool);
+    expect(message.status).toBe('awaiting-action');
+    expect(message.finishReason).toBe('tool-calls');
+    expect(message.parts[1]).toMatchObject({
+      type: 'tool-call',
+      toolCallId: 'toolu_01',
+      toolName: 'get_weather',
+      state: 'awaiting-approval',
+      inputText: '{"city": "Zürich"}',
+      input: { city: 'Zürich' },
+    });
+  });
+
+  it('reads server tools, their results, sources and citations', () => {
+    const { parts } = reply(anthropicCitations);
+    expect(parts.map(part => part.type)).toEqual([
+      'tool-call',
+      'data',
+      'source',
+      'text',
+      'source',
+      'text',
+      'source',
+    ]);
+    const [call, block, found, text, cited] = parts;
+    expect(call).toMatchObject({
+      providerExecuted: true,
+      state: 'output-available',
+      input: { query: 'bulma' },
+    });
+    expect((call as ChatToolCallPart).output).toEqual([
+      expect.objectContaining({ url: 'https://bulma.io/' }),
+    ]);
+    expect(block).toMatchObject({ name: ANTHROPIC_BLOCK });
+    expect(found).toMatchObject({ url: 'https://bulma.io/', title: 'Bulma' });
+    expect(cited).toMatchObject({
+      url: 'https://bulma.io/',
+      quote: 'Bulma is a free, open source CSS framework',
+    });
+    expect(text).toMatchObject({ citations: [cited.id] });
+    expect(parts[6]).toMatchObject({
+      title: 'Notes',
+      quote: 'Bulma is modular.',
+    });
+  });
+
+  it('keeps the text of a reply an error event cuts off, and marks it', () => {
+    const message = reply(anthropicError);
+    expect(message).toMatchObject({
+      status: 'error',
+      error: {
+        message: 'Overloaded',
+        code: 'overloaded_error',
+        retryable: true,
+      },
+      parts: [{ type: 'text', text: 'Partial', state: 'done' }],
+    });
+  });
+
+  it('gives every fixture the same reply at every byte split', () => {
+    for (const text of [
+      anthropicText,
+      anthropicThinking,
+      anthropicTool,
+      anthropicCitations,
+      anthropicError,
+    ]) {
+      const body = encode(text);
+      const expected = replyFrom(adapter, [body]);
+      for (let at = 1; at < body.length; at++) {
+        expect(replyFrom(adapter, cutAt(body, [at]))).toEqual(expected);
+      }
+      const random = seeded(body.length);
+      for (let round = 0; round < 20; round++) {
+        const offsets = randomOffsets(random, body.length, 2 + round * 3);
+        expect(replyFrom(adapter, cutAt(body, offsets))).toEqual(expected);
+      }
+    }
+  });
+
+  it('ends a stream cut after the stop reason, but not one cut before', () => {
+    const cut = anthropicText.slice(
+      0,
+      anthropicText.indexOf('event: message_stop')
+    );
+    expect(reply(cut).status).toBe('done');
+    const early = anthropicText.slice(
+      0,
+      anthropicText.indexOf('event: message_delta')
+    );
+    expect(reply(early).status).toBe('error');
+  });
+
+  it('reports an event that is not JSON', () => {
+    expect(parse('{nope')).toEqual([
+      expect.objectContaining({ type: 'error', code: 'invalid-event' }),
+    ]);
+  });
+
+  it('ignores pings, unknown events and unknown deltas', () => {
+    expect(
+      parse(
+        { type: 'ping' },
+        { type: 'mystery' },
+        {
+          type: 'content_block_start',
+          index: 0,
+          content_block: { type: 'text', text: '' },
+        },
+        { type: 'content_block_delta', index: 0, delta: { type: 'new_delta' } },
+        {
+          type: 'content_block_delta',
+          index: 0,
+          delta: { type: 'text_delta', text: '' },
+        },
+        {
+          type: 'content_block_delta',
+          index: 9,
+          delta: { type: 'text_delta', text: 'x' },
+        },
+        {
+          type: 'content_block_delta',
+          index: 0,
+          delta: { type: 'citations_delta' },
+        },
+        {
+          type: 'content_block_delta',
+          index: 0,
+          delta: { type: 'signature_delta' },
+        },
+        { type: 'content_block_start', index: 1 },
+        { type: 'content_block_stop', index: 7 },
+        { type: 'message_delta', delta: {} }
+      )
+    ).toEqual([{ type: 'part-start', key: '0', kind: 'text' }]);
+  });
+
+  it('keeps an unknown block whole, in its place', () => {
+    expect(
+      parse({
+        type: 'content_block_start',
+        index: 0,
+        content_block: { type: 'fallback', from: 'a' },
+      })
+    ).toEqual([
+      {
+        type: 'data',
+        name: ANTHROPIC_BLOCK,
+        data: { type: 'fallback', from: 'a' },
+      },
+    ]);
+  });
+
+  it('fails a tool call whose input is not a JSON object', () => {
+    expect(
+      parse(
+        {
+          type: 'content_block_start',
+          index: 0,
+          content_block: { type: 'tool_use', id: 't', name: 'n', input: {} },
+        },
+        {
+          type: 'content_block_delta',
+          index: 0,
+          delta: { type: 'input_json_delta', partial_json: '[1' },
+        },
+        { type: 'content_block_stop', index: 0 }
+      ).pop()
+    ).toEqual({
+      type: 'tool-error',
+      toolCallId: 't',
+      errorText: "The tool call's input isn't a JSON object.",
+    });
+  });
+
+  it('takes a tool call with no input deltas as an empty input', () => {
+    expect(
+      parse(
+        {
+          type: 'content_block_start',
+          index: 0,
+          content_block: { type: 'tool_use', id: 't', name: 'n', input: {} },
+        },
+        { type: 'content_block_stop', index: 0 }
+      ).pop()
+    ).toMatchObject({ type: 'tool-input', input: {} });
+  });
+
+  it('fails a server tool whose result is an error', () => {
+    expect(
+      parse({
+        type: 'content_block_start',
+        index: 1,
+        content_block: {
+          type: 'web_search_tool_result',
+          tool_use_id: 'srv',
+          content: {
+            type: 'web_search_tool_result_error',
+            error_code: 'max_uses_exceeded',
+          },
+        },
+      })
+    ).toContainEqual({
+      type: 'tool-error',
+      toolCallId: 'srv',
+      errorText: 'max_uses_exceeded',
+    });
+  });
+
+  it('maps every stop reason', () => {
+    const reasons = (stop: string) =>
+      parse({ type: 'message_delta', delta: { stop_reason: stop } });
+    expect(reasons('stop_sequence')).toEqual([
+      { type: 'finish', reason: 'stop' },
+    ]);
+    expect(reasons('model_context_window_exceeded')).toEqual([
+      { type: 'finish', reason: 'length' },
+    ]);
+    expect(reasons('refusal')).toEqual([{ type: 'finish', reason: 'refusal' }]);
+    expect(reasons('pause_turn')).toEqual([
+      { type: 'finish', reason: 'other' },
+    ]);
+  });
+
+  it('marks an error that a retry will not fix', () => {
+    expect(
+      parse({
+        type: 'error',
+        error: { type: 'invalid_request_error', message: 'Bad' },
+      })
+    ).toEqual([
+      {
+        type: 'error',
+        message: 'Bad',
+        code: 'invalid_request_error',
+        retryable: false,
+      },
+    ]);
+    expect(parse({ type: 'error' })).toEqual([
+      {
+        type: 'error',
+        message: 'The provider reported an error.',
+        code: undefined,
+        retryable: false,
+      },
+    ]);
+  });
+});
+
+describe('toAnthropicMessages', () => {
+  const user = (
+    text: string,
+    extra: Partial<ChatMessage> = {}
+  ): ChatMessage => ({
+    id: `u-${text}`,
+    role: 'user',
+    status: 'done',
+    parts: [{ id: 'p', type: 'text', text, state: 'done' }],
+    ...extra,
+  });
+
+  it('rebuilds a streamed reply into exactly the assistant turn the API sent', () => {
+    const streamed = reply(anthropicThinking);
+    // The final Message's content, as the Messages API returns it for this
+    // stream: each block as it started, with its deltas applied.
+    expect(toAnthropicMessages([user('2 + 2?'), streamed])).toEqual([
+      { role: 'user', content: [{ type: 'text', text: '2 + 2?' }] },
+      {
+        role: 'assistant',
+        content: [
+          {
+            type: 'thinking',
+            thinking: 'Add the two: 2 + 2 = 4.',
+            signature: 'c2lnLW9uZQ==',
+          },
+          { type: 'redacted_thinking', data: 'ZW5jcnlwdGVk' },
+          { type: 'thinking', thinking: '', signature: 'c2lnLXR3bw==' },
+          { type: 'text', text: 'It’s **4**.' },
+        ],
+      },
+    ]);
+  });
+
+  it('rebuilds server tools, their results and citations in stream order', () => {
+    const [, assistant] = toAnthropicMessages([
+      user('q'),
+      reply(anthropicCitations),
+    ]);
+    expect(assistant.content).toEqual([
+      {
+        type: 'server_tool_use',
+        id: 'srvtoolu_01',
+        name: 'web_search',
+        input: { query: 'bulma' },
+      },
+      {
+        type: 'web_search_tool_result',
+        tool_use_id: 'srvtoolu_01',
+        content: [
+          {
+            type: 'web_search_result',
+            title: 'Bulma',
+            url: 'https://bulma.io/',
+            encrypted_content: 'ZW5j',
+            page_age: null,
+          },
+        ],
+      },
+      {
+        type: 'text',
+        text: 'Bulma is a CSS framework.',
+        citations: [
+          {
+            type: 'web_search_result_location',
+            url: 'https://bulma.io/',
+            title: 'Bulma',
+            encrypted_index: 'aWR4',
+            cited_text: 'Bulma is a free, open source CSS framework',
+          },
+        ],
+      },
+      {
+        type: 'text',
+        text: ' The doc agrees.',
+        citations: [
+          {
+            type: 'char_location',
+            cited_text: 'Bulma is modular.',
+            document_index: 0,
+            document_title: 'Notes',
+            start_char_index: 0,
+            end_char_index: 17,
+          },
+        ],
+      },
+    ]);
+  });
+
+  it('follows a tool call with its result, and sends the model input, not the edit', () => {
+    const streamed = reply(anthropicTool);
+    const call = streamed.parts[1] as ChatToolCallPart;
+    const done: ChatMessage = {
+      ...streamed,
+      parts: [
+        streamed.parts[0],
+        {
+          ...call,
+          state: 'output-available',
+          output: { temp: 21 },
+          approval: { id: 'a', decision: 'approved', input: { city: 'Bern' } },
+        },
+      ],
+    };
+    expect(toAnthropicMessages([user('weather?'), done]).slice(1)).toEqual([
+      {
+        role: 'assistant',
+        content: [
+          { type: 'text', text: 'Checking the weather.' },
+          {
+            type: 'tool_use',
+            id: 'toolu_01',
+            name: 'get_weather',
+            input: { city: 'Zürich' },
+          },
+        ],
+      },
+      {
+        role: 'user',
+        content: [
+          {
+            type: 'tool_result',
+            tool_use_id: 'toolu_01',
+            content: '{"temp":21}',
+          },
+        ],
+      },
+    ]);
+  });
+
+  it('sends a denial and an error as error results the model reads', () => {
+    const call = (
+      id: string,
+      extra: Partial<ChatToolCallPart>
+    ): ChatToolCallPart => ({
+      id,
+      type: 'tool-call',
+      toolCallId: id,
+      toolName: 'run',
+      state: 'denied',
+      inputText: '{}',
+      input: {},
+      ...extra,
+    });
+    const message: ChatMessage = {
+      id: 'r',
+      role: 'assistant',
+      status: 'done',
+      parts: [
+        call('a', { approval: { id: 'x', decision: 'denied' } }),
+        call('b', {
+          approval: { id: 'y', decision: 'denied', note: 'Not today' },
+        }),
+        call('c', { state: 'output-error', errorText: 'Timed out' }),
+        call('d', { state: 'output-error' }),
+        call('e', { state: 'output-available', output: 'plain' }),
+        call('f', { state: 'output-error', input: undefined }),
+      ],
+    };
+    const [, results] = toAnthropicMessages([message]);
+    expect(results.content).toEqual([
+      {
+        type: 'tool_result',
+        tool_use_id: 'a',
+        content: 'The user denied this tool call.',
+        is_error: true,
+      },
+      {
+        type: 'tool_result',
+        tool_use_id: 'b',
+        content: 'The user denied this tool call: Not today',
+        is_error: true,
+      },
+      {
+        type: 'tool_result',
+        tool_use_id: 'c',
+        content: 'Timed out',
+        is_error: true,
+      },
+      {
+        type: 'tool_result',
+        tool_use_id: 'd',
+        content: 'The tool call failed.',
+        is_error: true,
+      },
+      { type: 'tool_result', tool_use_id: 'e', content: 'plain' },
+    ]);
+  });
+
+  it('leaves out what the API cannot take back, and what the browser keeps', () => {
+    const message: ChatMessage = {
+      id: 'r',
+      role: 'assistant',
+      status: 'aborted',
+      parts: [
+        { id: '1', type: 'reasoning', text: 'cut', state: 'done' },
+        { id: '2', type: 'text', text: '', state: 'done' },
+        {
+          id: '3',
+          type: 'tool-call',
+          toolCallId: 't',
+          toolName: 'n',
+          state: 'output-error',
+          inputText: '{"a',
+        },
+        { id: '4', type: 'reasoning', text: '', state: 'done', redacted: true },
+        { id: '5', type: 'source', url: 'https://x.test' },
+        { id: '6', type: 'data', name: 'tasks', data: [] },
+        { id: '7', type: 'data', name: ANTHROPIC_BLOCK, data: 'not a block' },
+        { id: '8', type: 'text', text: 'Kept', state: 'done' },
+      ],
+    };
+    expect(
+      toAnthropicMessages([
+        {
+          id: 's',
+          role: 'system',
+          status: 'done',
+          parts: [{ id: 'x', type: 'text', text: 'Be nice', state: 'done' }],
+        },
+        user(''),
+        message,
+        { id: 'p', role: 'assistant', status: 'pending', parts: [] },
+      ])
+    ).toEqual([
+      { role: 'assistant', content: [{ type: 'text', text: 'Kept' }] },
+    ]);
+  });
+
+  it('writes a tool call it never saw start from the part', () => {
+    const message: ChatMessage = {
+      id: 'r',
+      role: 'assistant',
+      status: 'done',
+      parts: [
+        {
+          id: '1',
+          type: 'tool-call',
+          toolCallId: 's',
+          toolName: 'web_search',
+          providerExecuted: true,
+          state: 'input-available',
+          inputText: '{}',
+          input: { q: 1 },
+        },
+        {
+          id: '2',
+          type: 'tool-call',
+          toolCallId: 'c',
+          toolName: 'calc',
+          state: 'input-available',
+          inputText: '{}',
+          input: {},
+        },
+      ],
+    };
+    expect(toAnthropicMessages([message])[0].content).toEqual([
+      { type: 'server_tool_use', id: 's', name: 'web_search', input: { q: 1 } },
+      { type: 'tool_use', id: 'c', name: 'calc', input: {} },
+    ]);
+  });
+
+  it('sends images and PDFs, inline or by URL', () => {
+    const message: ChatMessage = {
+      id: 'u',
+      role: 'user',
+      status: 'done',
+      parts: [
+        {
+          id: '1',
+          type: 'file',
+          url: 'data:image/png;base64,iVBO',
+          mediaType: 'image/png',
+        },
+        {
+          id: '2',
+          type: 'file',
+          url: 'https://x.test/a.pdf',
+          mediaType: 'application/pdf',
+        },
+        {
+          id: '3',
+          type: 'file',
+          url: 'data:application/pdf;name=a.pdf;base64,JVBE',
+          mediaType: 'application/pdf',
+        },
+        { id: '6', type: 'text', text: 'Look', state: 'done' },
+      ],
+    };
+    expect(toAnthropicMessages([message])[0].content).toEqual([
+      {
+        type: 'image',
+        source: { type: 'base64', media_type: 'image/png', data: 'iVBO' },
+      },
+      {
+        type: 'document',
+        source: { type: 'url', url: 'https://x.test/a.pdf' },
+      },
+      {
+        type: 'document',
+        source: { type: 'base64', media_type: 'application/pdf', data: 'JVBE' },
+      },
+      { type: 'text', text: 'Look' },
+    ]);
+  });
+
+  it('fails on a file it cannot send, rather than leave it out', () => {
+    const withFile = (
+      url: string,
+      mediaType: string,
+      name?: string
+    ): ChatMessage[] => [
+      {
+        id: 'u',
+        role: 'user',
+        status: 'done',
+        parts: [
+          { id: 'f', type: 'file', url, mediaType, ...(name ? { name } : {}) },
+        ],
+      },
+    ];
+    expect(() =>
+      toAnthropicMessages(withFile('/uploads/a.png', 'image/png', 'a.png'))
+    ).toThrow(
+      expect.objectContaining({
+        code: 'file-url',
+        retryable: false,
+        message:
+          "a.png can't be sent: its URL must be an absolute https: URL or a data: URL.",
+      })
+    );
+    expect(() =>
+      toAnthropicMessages(withFile('blob:abc', 'application/pdf'))
+    ).toThrow(expect.objectContaining({ code: 'file-url' }));
+    expect(() =>
+      toAnthropicMessages(
+        withFile('https://x.test/a.zip', 'application/zip', 'a.zip')
+      )
+    ).toThrow(
+      expect.objectContaining({
+        code: 'file-refused',
+        message: "a.zip can't be sent: this chat doesn't take application/zip.",
+      })
+    );
+  });
+});
+
+describe('anthropicAdapter', () => {
+  it("posts the messages to your route, beside the hook's body", () => {
+    const request = anthropicAdapter({
+      url: '/api/claude',
+      headers: () => ({ 'X-Token': 't' }),
+      credentials: 'include',
+    }).buildRequest({
+      messages: [
+        {
+          id: 'u',
+          role: 'user',
+          status: 'done',
+          parts: [{ id: 'p', type: 'text', text: 'Hi', state: 'done' }],
+        },
+      ],
+      trigger: 'send',
+      body: { conversationId: 'c1', messages: 'overridden' },
+    });
+    expect(request.url).toBe('/api/claude');
+    expect(request.init).toMatchObject({
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json', 'X-Token': 't' },
+    });
+    expect(JSON.parse(String(request.init.body))).toEqual({
+      conversationId: 'c1',
+      messages: [{ role: 'user', content: [{ type: 'text', text: 'Hi' }] }],
+    });
+  });
+
+  it('defaults to /api/chat, and to the global fetch', () => {
+    const plain = anthropicAdapter();
+    expect(plain.buildRequest({ messages: [], trigger: 'send' }).url).toBe(
+      '/api/chat'
+    );
+    expect(plain.fetch).toBeUndefined();
+    expect(plain.format).toBe('sse');
+  });
+});

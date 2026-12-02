@@ -1,0 +1,2039 @@
+import { StrictMode, useEffect, useState, type ReactNode } from 'react';
+import { act, render, renderHook, waitFor } from '@testing-library/react';
+import { aiSdkAdapter } from '../chat/aiSdk';
+import { anthropicAdapter } from '../chat/anthropic';
+import { createScriptedResponse, scriptedAdapter } from '../chat/scripted';
+import { textAdapter } from '../chat/text';
+import type {
+  ChatAdapter,
+  ChatMessage,
+  ChatRequestContext,
+  ChatStreamParser,
+  ChatToolCallPart,
+} from '../chat/types';
+import {
+  anthropicError,
+  anthropicText,
+  anthropicTool,
+  openAITools,
+} from '../chat/__tests__/fixtures';
+import { openAIAdapter } from '../chat/openai';
+import { useChat, type UseChatOptions, type UseChatResult } from '../useChat';
+
+/** A response body the test writes to, a chunk at a time. */
+function manualBody() {
+  let controller!: ReadableStreamDefaultController<Uint8Array>;
+  const stream = new ReadableStream<Uint8Array>({
+    start(c) {
+      controller = c;
+    },
+  });
+  return {
+    response: new Response(stream),
+    push: (text: string) => controller.enqueue(new TextEncoder().encode(text)),
+    close: () => controller.close(),
+    fail: () => controller.error(new TypeError('network')),
+  };
+}
+
+/**
+ * A route that answers each request with a body the test writes, and keeps
+ * each request's parsed body and signal.
+ */
+function route() {
+  const bodies: ReturnType<typeof manualBody>[] = [];
+  const requests: {
+    url: string;
+    body: Record<string, unknown>;
+    signal: AbortSignal;
+  }[] = [];
+  const fetch = vi.fn(async (url: string, init: RequestInit) => {
+    const body = manualBody();
+    bodies.push(body);
+    requests.push({
+      url,
+      body: JSON.parse(String(init.body)),
+      signal: init.signal!,
+    });
+    return body.response;
+  });
+  return { fetch, bodies, requests, last: () => bodies[bodies.length - 1] };
+}
+
+/** A route that answers each request with a fixed, scripted body. */
+const answering = (...bodies: string[]) => {
+  let n = 0;
+  return vi.fn(async (_url: string, init: RequestInit) =>
+    createScriptedResponse(bodies[Math.min(n++, bodies.length - 1)], {
+      signal: init.signal,
+    })
+  );
+};
+
+/** An adapter that lets any file through, for the hook's own file handling. */
+const takesFiles = (adapter: ChatAdapter): ChatAdapter => ({
+  ...adapter,
+  accept: undefined,
+});
+
+const ids = () => {
+  let n = 0;
+  return () => `m${++n}`;
+};
+
+function renderChat<T = unknown>(
+  options: Partial<UseChatOptions<T>> & { adapter: ChatAdapter }
+) {
+  const onMessagesChange = vi.fn();
+  const generateId = ids();
+  const hook = renderHook(
+    (props: Partial<UseChatOptions<T>>) =>
+      useChat<T>({
+        generateId,
+        onMessagesChange,
+        ...options,
+        ...props,
+      } as UseChatOptions<T>),
+    { initialProps: {} }
+  );
+  return {
+    ...hook,
+    onMessagesChange,
+    latest: () => onMessagesChange.mock.lastCall?.[0] as ChatMessage[],
+  };
+}
+
+const text = (message: ChatMessage | undefined) =>
+  message?.parts
+    .filter(part => part.type === 'text')
+    .map(part => part.text)
+    .join('');
+
+/** The tool call in the last message on screen. */
+const callOf = (result: { current: UseChatResult }) => {
+  const { messages } = result.current;
+  return messages[messages.length - 1].parts.find(
+    part => part.type === 'tool-call'
+  ) as ChatToolCallPart;
+};
+
+describe('useChat', () => {
+  it('sends a message and streams the reply into the visible messages', async () => {
+    const onFinish = vi.fn();
+    const { result, onMessagesChange } = renderChat({
+      adapter: textAdapter({ fetch: answering('Hello there') }),
+      onFinish,
+    });
+    expect(result.current.status).toBe('idle');
+    await act(() => result.current.send('Hi'));
+    expect(result.current.status).toBe('idle');
+    expect(result.current.messages).toMatchObject([
+      {
+        id: 'm1',
+        role: 'user',
+        status: 'done',
+        parts: [{ type: 'text', text: 'Hi' }],
+      },
+      { id: 'm3', role: 'assistant', status: 'done', finishReason: 'stop' },
+    ]);
+    expect(text(result.current.messages[1])).toBe('Hello there');
+    expect(result.current.messages[1]).not.toHaveProperty('parentId');
+    expect(onFinish).toHaveBeenCalledWith(result.current.messages[1]);
+    expect(onMessagesChange).toHaveBeenLastCalledWith(result.current.messages);
+  });
+
+  it('ignores an empty send', async () => {
+    const fetch = answering('x');
+    const { result } = renderChat({ adapter: textAdapter({ fetch }) });
+    await act(() => result.current.send({ text: '  ' }));
+    expect(fetch).not.toHaveBeenCalled();
+    expect(result.current.messages).toEqual([]);
+  });
+
+  it('adds both messages at once, before the reply arrives', async () => {
+    const server = route();
+    const { result } = renderChat({
+      adapter: textAdapter({ fetch: server.fetch }),
+    });
+    let sent!: Promise<void>;
+    act(() => {
+      sent = result.current.send('Hi');
+    });
+    await waitFor(() => expect(server.fetch).toHaveBeenCalled());
+    expect(result.current.status).toBe('submitted');
+    expect(result.current.messages.map(m => [m.role, m.status])).toEqual([
+      ['user', 'done'],
+      ['assistant', 'pending'],
+    ]);
+    await act(async () => {
+      server.last().push('Hey');
+    });
+    await waitFor(() => expect(text(result.current.messages[1])).toBe('Hey'));
+    expect(result.current.status).toBe('streaming');
+    expect(result.current.messages[1].status).toBe('streaming');
+    await act(async () => {
+      server.last().close();
+      await sent;
+    });
+    expect(result.current.messages[1].status).toBe('done');
+  });
+
+  describe('stopping', () => {
+    it('stops before the response: the reply is aborted, with nothing in it', async () => {
+      const fetch = vi.fn(
+        (_url: string, init: RequestInit) =>
+          new Promise<Response>((_, reject) =>
+            init.signal!.addEventListener('abort', () =>
+              reject(
+                Object.assign(new Error('aborted'), { name: 'AbortError' })
+              )
+            )
+          )
+      );
+      const { result } = renderChat({ adapter: textAdapter({ fetch }) });
+      let sent!: Promise<void>;
+      act(() => {
+        sent = result.current.send('Hi');
+      });
+      await waitFor(() => expect(fetch).toHaveBeenCalled());
+      await act(async () => {
+        result.current.stop();
+        await sent;
+      });
+      expect(result.current.status).toBe('idle');
+      expect(result.current.messages[1]).toMatchObject({
+        status: 'aborted',
+        parts: [],
+      });
+    });
+
+    it('stops mid-text: what arrived stays, closed', async () => {
+      const server = route();
+      const { result, onMessagesChange } = renderChat({
+        adapter: textAdapter({ fetch: server.fetch }),
+      });
+      let sent!: Promise<void>;
+      act(() => {
+        sent = result.current.send('Hi');
+      });
+      await waitFor(() => expect(server.fetch).toHaveBeenCalled());
+      await act(async () => server.last().push('Half'));
+      await waitFor(() =>
+        expect(text(result.current.messages[1])).toBe('Half')
+      );
+      await act(async () => {
+        result.current.stop();
+        await sent;
+      });
+      expect(server.requests[0].signal.aborted).toBe(true);
+      expect(result.current.messages[1]).toMatchObject({
+        status: 'aborted',
+        parts: [{ type: 'text', text: 'Half', state: 'done' }],
+      });
+      const calls = onMessagesChange.mock.calls.length;
+      expect(() => server.last().push('more')).toThrow();
+      expect(onMessagesChange).toHaveBeenCalledTimes(calls);
+    });
+
+    it('stops mid-tool-input: the call fails, so nothing half-written waits', async () => {
+      const server = route();
+      const { result } = renderChat({
+        adapter: anthropicAdapter({ fetch: server.fetch }),
+      });
+      let sent!: Promise<void>;
+      act(() => {
+        sent = result.current.send('Weather?');
+      });
+      await waitFor(() => expect(server.fetch).toHaveBeenCalled());
+      const cut = anthropicTool.indexOf('" \\"Zürich\\""');
+      await act(async () => server.last().push(anthropicTool.slice(0, cut)));
+      await waitFor(() =>
+        expect(callOf(result)?.state).toBe('input-streaming')
+      );
+      // A decision now would be on input that hasn't arrived.
+      act(() => result.current.respond('toolu_01', { approved: true }));
+      expect(callOf(result).state).toBe('input-streaming');
+      await act(async () => {
+        result.current.stop();
+        await sent;
+      });
+      expect(callOf(result)).toMatchObject({
+        state: 'output-error',
+        errorText: 'Stopped before the input finished.',
+      });
+    });
+  });
+
+  describe('errors', () => {
+    it('marks the reply, keeps its text, and reports an error event mid-stream', async () => {
+      const onError = vi.fn();
+      const { result } = renderChat({
+        adapter: anthropicAdapter({ fetch: answering(anthropicError) }),
+        onError,
+      });
+      await act(() => result.current.send('Hi'));
+      expect(result.current.status).toBe('error');
+      expect(result.current.error).toMatchObject({
+        message: 'Overloaded',
+        code: 'overloaded_error',
+      });
+      expect(onError).toHaveBeenCalledWith(result.current.error);
+      expect(result.current.messages[1]).toMatchObject({
+        status: 'error',
+        error: {
+          message: 'Overloaded',
+          code: 'overloaded_error',
+          retryable: true,
+        },
+        parts: [{ type: 'text', text: 'Partial', state: 'done' }],
+      });
+      act(() => result.current.clearError());
+      expect(result.current.error).toBeUndefined();
+      expect(result.current.status).toBe('idle');
+    });
+
+    it('reports an HTTP error once, with no retry', async () => {
+      const fetch = vi.fn(async () =>
+        createScriptedResponse('Sign in.', { status: 401 })
+      );
+      const { result } = renderChat({ adapter: textAdapter({ fetch }) });
+      await act(() => result.current.send('Hi'));
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(result.current.messages[1]).toMatchObject({
+        status: 'error',
+        error: { message: 'Sign in.', code: '401', retryable: false },
+        parts: [],
+      });
+    });
+
+    it('marks a reply the stream cut short, and a dropped connection', async () => {
+      const { result } = renderChat({
+        adapter: anthropicAdapter({
+          fetch: answering(anthropicText.slice(0, 300)),
+        }),
+      });
+      await act(() => result.current.send('Hi'));
+      expect(result.current.messages[1].error).toMatchObject({
+        code: 'incomplete',
+      });
+
+      const server = route();
+      const dropped = renderChat({
+        adapter: textAdapter({ fetch: server.fetch }),
+      });
+      let sent!: Promise<void>;
+      act(() => {
+        sent = dropped.result.current.send('Hi');
+      });
+      await waitFor(() => expect(server.fetch).toHaveBeenCalled());
+      await act(async () => {
+        server.last().push('Some');
+        await Promise.resolve();
+        server.last().fail();
+        await sent;
+      });
+      expect(dropped.result.current.messages[1]).toMatchObject({
+        status: 'error',
+        error: { code: 'network', retryable: true },
+        parts: [{ text: 'Some' }],
+      });
+    });
+
+    it('reports an adapter that throws', async () => {
+      const adapter: ChatAdapter = {
+        ...textAdapter(),
+        buildRequest: () => {
+          throw 'broken';
+        },
+      };
+      const { result } = renderChat({ adapter });
+      await act(() => result.current.send('Hi'));
+      // A programming error isn't the network's, and no retry fixes it.
+      expect(result.current.error).toMatchObject({
+        message: 'broken',
+        code: 'unexpected',
+        retryable: false,
+      });
+      expect(result.current.messages[1].error).toEqual({
+        message: 'broken',
+        code: 'unexpected',
+        retryable: false,
+      });
+
+      const body = renderChat({
+        adapter: textAdapter({ fetch: answering('x') }),
+        body: () => {
+          throw new Error('No session');
+        },
+      });
+      await act(() => body.result.current.send('Hi'));
+      expect(body.result.current.error).toMatchObject({
+        message: 'No session',
+        code: 'unexpected',
+      });
+    });
+  });
+
+  describe('branches', () => {
+    it('regenerates a reply beside the old one, and switches between them', async () => {
+      const fetch = answering('First', 'Second');
+      const { result } = renderChat({ adapter: textAdapter({ fetch }) });
+      await act(() => result.current.send('Hi'));
+      const first = result.current.messages[1];
+      await act(() => result.current.regenerate());
+      const second = result.current.messages[1];
+      expect(text(second)).toBe('Second');
+      expect(second).toMatchObject({ parentId: 'm1' });
+      expect(result.current.getBranches(second.id)).toEqual({
+        index: 1,
+        count: 2,
+      });
+      expect(result.current.getBranches(first.id)).toEqual({
+        index: 0,
+        count: 2,
+      });
+      expect(result.current.getBranches('nope')).toEqual({
+        index: -1,
+        count: 0,
+      });
+      // The request ended at the question, and said what it replaces.
+      expect(JSON.parse(String(fetch.mock.calls[1][1].body))).toEqual({
+        messages: [{ role: 'user', content: 'Hi' }],
+      });
+      act(() => result.current.switchBranch(second.id, 0));
+      expect(result.current.messages[1]).toBe(first);
+      act(() => result.current.switchBranch(first.id, 9));
+      expect(result.current.messages[1]).toBe(second);
+      act(() => result.current.switchBranch('nope', 0));
+      expect(result.current.messages[1]).toBe(second);
+    });
+
+    it('regenerates the reply to a given user message, or nothing without one', async () => {
+      const fetch = answering('A', 'B');
+      const { result } = renderChat({ adapter: textAdapter({ fetch }) });
+      await act(() => result.current.regenerate());
+      expect(fetch).not.toHaveBeenCalled();
+      await act(() => result.current.send('Q'));
+      await act(() => result.current.regenerate('m1'));
+      expect(
+        result.current.getBranches(result.current.messages[1].id).count
+      ).toBe(2);
+      await act(() => result.current.regenerate('missing'));
+      expect(fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it('tells the AI SDK which reply it regenerates', async () => {
+      const fetch = vi.fn(async (_url: string, init: RequestInit) =>
+        createScriptedResponse(
+          'data: {"type":"text-start","id":"t"}\n\ndata: {"type":"text-delta","id":"t","delta":"x"}\n\ndata: {"type":"finish"}\n\ndata: [DONE]\n\n',
+          { signal: init.signal }
+        )
+      );
+      const { result } = renderChat({ adapter: aiSdkAdapter({ fetch }) });
+      await act(() => result.current.send('Q'));
+      await act(() => result.current.regenerate());
+      expect(JSON.parse(String(fetch.mock.calls[1][1].body))).toMatchObject({
+        trigger: 'regenerate-message',
+        messageId: 'm3',
+      });
+    });
+
+    it('edits a question as a branch, keeping the original thread', async () => {
+      const fetch = answering('Original answer', 'Edited answer');
+      const { result, latest } = renderChat({
+        adapter: textAdapter({ fetch }),
+      });
+      await act(() =>
+        result.current.send({ text: 'Frist', metadata: { n: 1 } })
+      );
+      const original = result.current.messages[0];
+      await act(() => result.current.edit(original.id, 'First'));
+      const [question, answer] = result.current.messages;
+      expect(question).toMatchObject({
+        role: 'user',
+        parentId: null,
+        metadata: { n: 1 },
+        parts: [{ type: 'text', text: 'First' }],
+      });
+      expect(text(answer)).toBe('Edited answer');
+      expect(result.current.getBranches(question.id)).toEqual({
+        index: 1,
+        count: 2,
+      });
+      expect(latest()).toHaveLength(4);
+      act(() => result.current.switchBranch(question.id, 0));
+      expect(result.current.messages.map(text)).toEqual([
+        'Frist',
+        'Original answer',
+      ]);
+      await act(() => result.current.edit('missing', 'x'));
+      await act(() => result.current.edit(answer.id, 'not a question'));
+      expect(fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it('edits a later question with its files carried over', async () => {
+      const upload = vi.fn(async (file: File) => ({
+        url: `https://files.test/${file.name}`,
+        mediaType: file.type,
+        name: file.name,
+      }));
+      const { result } = renderChat({
+        adapter: takesFiles(
+          textAdapter({ fetch: answering('one', 'two', 'three') })
+        ),
+        upload,
+      });
+      await act(() => result.current.send('Hi'));
+      await act(() =>
+        result.current.send({
+          text: 'See',
+          files: [new File(['x'], 'a.png', { type: 'image/png' })],
+        })
+      );
+      const question = result.current.messages[2];
+      await act(() => result.current.edit(question.id, { text: '' }));
+      expect(result.current.messages[2]).toMatchObject({
+        parentId: result.current.messages[1].id,
+        parts: [{ type: 'file', url: 'https://files.test/a.png' }],
+      });
+      await act(() =>
+        result.current.edit(question.id, {
+          text: 'New',
+          files: [new File(['y'], 'b.png', { type: 'image/png' })],
+        })
+      );
+      expect(result.current.messages[2].parts).toMatchObject([
+        { type: 'text', text: 'New' },
+        { type: 'file', url: 'https://files.test/b.png' },
+      ]);
+    });
+  });
+
+  describe('approvals', () => {
+    it('makes an unlisted tool wait, and sends nothing until a decision', async () => {
+      const fetch = answering(anthropicTool);
+      const { result } = renderChat({ adapter: anthropicAdapter({ fetch }) });
+      await act(() => result.current.send('Weather?'));
+      expect(result.current.status).toBe('awaiting-action');
+      expect(result.current.messages[1].status).toBe('awaiting-action');
+      expect(callOf(result)).toMatchObject({
+        state: 'awaiting-approval',
+        approval: { id: expect.any(String) },
+      });
+      expect(callOf(result).approval).not.toHaveProperty('decision');
+      expect(fetch).toHaveBeenCalledTimes(1);
+      // An output can't stand in for the decision.
+      act(() => result.current.addToolOutput('toolu_01', { output: 'sunny' }));
+      expect(callOf(result).state).toBe('awaiting-approval');
+      expect(fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('runs the approved edit, keeps the model input, and takes a decision once', async () => {
+      const execute = vi.fn(async (input: unknown) => ({
+        temp: 18,
+        for: input,
+      }));
+      const fetch = answering(anthropicTool, anthropicText);
+      const { result } = renderChat({
+        adapter: anthropicAdapter({ fetch }),
+        tools: { get_weather: { execute } },
+      });
+      await act(() => result.current.send('Weather?'));
+      expect(callOf(result).state).toBe('awaiting-approval');
+      await act(async () => {
+        result.current.respond('toolu_01', {
+          approved: true,
+          input: { city: 'Bern' },
+        });
+        result.current.respond('toolu_01', { approved: false });
+      });
+      await waitFor(() => expect(result.current.status).toBe('idle'));
+      expect(execute).toHaveBeenCalledTimes(1);
+      expect(execute).toHaveBeenCalledWith(
+        { city: 'Bern' },
+        { signal: expect.any(AbortSignal) }
+      );
+      const reply = result.current.messages[1];
+      expect(reply.parts.map(part => part.type)).toEqual([
+        'text',
+        'tool-call',
+        'step',
+        'text',
+      ]);
+      expect(reply.parts[1]).toMatchObject({
+        input: { city: 'Zürich' },
+        state: 'output-available',
+        output: { temp: 18, for: { city: 'Bern' } },
+        approval: { decision: 'approved', input: { city: 'Bern' } },
+      });
+      // The continue request sent the model's call and the tool's result.
+      const sent = JSON.parse(String(fetch.mock.calls[1][1].body));
+      expect(sent.messages.slice(1)).toEqual([
+        {
+          role: 'assistant',
+          content: [
+            { type: 'text', text: 'Checking the weather.' },
+            {
+              type: 'tool_use',
+              id: 'toolu_01',
+              name: 'get_weather',
+              input: { city: 'Zürich' },
+            },
+          ],
+        },
+        {
+          role: 'user',
+          content: [
+            {
+              type: 'tool_result',
+              tool_use_id: 'toolu_01',
+              content: '{"temp":18,"for":{"city":"Bern"}}',
+            },
+          ],
+        },
+      ]);
+      act(() => result.current.respond('toolu_01', { approved: true }));
+      expect(execute).toHaveBeenCalledTimes(1);
+    });
+
+    it('sends a denial, with its note, for the model to read', async () => {
+      const fetch = answering(anthropicTool, anthropicText);
+      const { result } = renderChat({ adapter: anthropicAdapter({ fetch }) });
+      await act(() => result.current.send('Weather?'));
+      await act(async () => {
+        result.current.respond('toolu_01', {
+          approved: false,
+          note: 'Not now',
+          input: { x: 1 },
+        });
+      });
+      await waitFor(() => expect(result.current.status).toBe('idle'));
+      expect(result.current.messages[1].parts[1]).toMatchObject({
+        state: 'denied',
+        approval: { decision: 'denied', note: 'Not now' },
+      });
+      expect(
+        (result.current.messages[1].parts[1] as ChatToolCallPart).approval
+      ).not.toHaveProperty('input');
+      const sent = JSON.parse(String(fetch.mock.calls[1][1].body));
+      expect(sent.messages[2].content[0]).toEqual({
+        type: 'tool_result',
+        tool_use_id: 'toolu_01',
+        content: 'The user denied this tool call: Not now',
+        is_error: true,
+      });
+    });
+
+    it('runs a tool that needs no approval, and goes on by itself', async () => {
+      const fetch = answering(anthropicTool, anthropicText);
+      const { result } = renderChat({
+        adapter: anthropicAdapter({ fetch }),
+        tools: {
+          get_weather: { needsApproval: false, execute: async () => 'sunny' },
+        },
+      });
+      await act(() => result.current.send('Weather?'));
+      await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(result.current.status).toBe('idle'));
+      expect(result.current.messages[1].parts[1]).toMatchObject({
+        state: 'output-available',
+        output: 'sunny',
+      });
+    });
+
+    it('fails closed when needsApproval throws, or says anything but false', async () => {
+      for (const needsApproval of [
+        () => {
+          throw new Error('bug');
+        },
+        () => undefined as unknown as boolean,
+        (input: unknown) => (input as { city: string }).city === 'Zürich',
+      ]) {
+        const execute = vi.fn(async () => 'x');
+        const { result } = renderChat({
+          adapter: anthropicAdapter({ fetch: answering(anthropicTool) }),
+          tools: { get_weather: { needsApproval, execute } },
+        });
+        await act(() => result.current.send('Weather?'));
+        expect(callOf(result).state).toBe('awaiting-approval');
+        expect(execute).not.toHaveBeenCalled();
+      }
+    });
+
+    it('records a failed tool as an error, and goes on', async () => {
+      const fetch = answering(anthropicTool, anthropicText);
+      const { result } = renderChat({
+        adapter: anthropicAdapter({ fetch }),
+        tools: {
+          get_weather: {
+            needsApproval: () => false,
+            execute: async () => {
+              throw new Error('Offline');
+            },
+          },
+        },
+      });
+      await act(() => result.current.send('Weather?'));
+      await waitFor(() => expect(result.current.status).toBe('idle'));
+      expect(result.current.messages[1].parts[1]).toMatchObject({
+        state: 'output-error',
+        errorText: 'Offline',
+      });
+    });
+
+    it('waits for addToolOutput on a tool with no execute, once', async () => {
+      const fetch = answering(anthropicTool, anthropicText);
+      const { result } = renderChat({
+        adapter: anthropicAdapter({ fetch }),
+        tools: { get_weather: { needsApproval: false } },
+      });
+      await act(() => result.current.send('Weather?'));
+      expect(callOf(result).state).toBe('input-available');
+      expect(result.current.status).toBe('awaiting-action');
+      // It asked for no decision, so a decision changes nothing.
+      act(() => result.current.respond('toolu_01', { approved: true }));
+      expect(callOf(result).state).toBe('input-available');
+      expect(callOf(result)).not.toHaveProperty('approval');
+      await act(async () => {
+        result.current.addToolOutput('toolu_01', { errorText: 'No GPS' });
+        result.current.addToolOutput('toolu_01', { output: 'late' });
+        result.current.addToolOutput('unknown', { output: 1 });
+      });
+      await waitFor(() => expect(result.current.status).toBe('idle'));
+      expect(result.current.messages[1].parts[1]).toMatchObject({
+        state: 'output-error',
+        errorText: 'No GPS',
+      });
+      expect(fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it('waits for addToolOutput on an approved tool with no execute', async () => {
+      const fetch = answering(anthropicTool, anthropicText);
+      const { result } = renderChat({ adapter: anthropicAdapter({ fetch }) });
+      await act(() => result.current.send('Weather?'));
+      act(() => result.current.respond('toolu_01', { approved: true }));
+      expect(callOf(result)).toMatchObject({ state: 'running' });
+      expect(fetch).toHaveBeenCalledTimes(1);
+      await act(async () =>
+        result.current.addToolOutput('toolu_01', { output: 'rain' })
+      );
+      await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    });
+
+    it('takes the output the app adds over a tool still running', async () => {
+      let finish!: (value: unknown) => void;
+      const execute = vi.fn(
+        (_input: unknown, { signal }: { signal: AbortSignal }) =>
+          new Promise(resolve => {
+            finish = resolve;
+            expect(signal.aborted).toBe(false);
+          })
+      );
+      const fetch = answering(anthropicTool, anthropicText);
+      const { result } = renderChat({
+        adapter: anthropicAdapter({ fetch }),
+        tools: { get_weather: { execute } },
+      });
+      await act(() => result.current.send('Weather?'));
+      act(() => result.current.respond('toolu_01', { approved: true }));
+      await waitFor(() => expect(execute).toHaveBeenCalled());
+      expect(callOf(result).state).toBe('running');
+      expect(execute.mock.calls[0][1].signal.aborted).toBe(false);
+      await act(async () =>
+        result.current.addToolOutput('toolu_01', { output: 'manual' })
+      );
+      expect(execute.mock.calls[0][1].signal.aborted).toBe(true);
+      await act(async () => finish('ignored'));
+      await waitFor(() => expect(result.current.status).toBe('idle'));
+      expect(result.current.messages[1].parts[1]).toMatchObject({
+        output: 'manual',
+      });
+    });
+
+    it('drops a pending approval when stopped, or when the user sends again', async () => {
+      const fetch = answering(anthropicTool, anthropicText);
+      const { result } = renderChat({ adapter: anthropicAdapter({ fetch }) });
+      await act(() => result.current.send('Weather?'));
+      act(() => result.current.stop());
+      expect(result.current.messages[1]).toMatchObject({ status: 'aborted' });
+      expect(callOf(result)).toMatchObject({
+        state: 'output-error',
+        errorText: 'Stopped before a decision was made.',
+      });
+      act(() => result.current.respond('toolu_01', { approved: true }));
+      expect(callOf(result).state).toBe('output-error');
+
+      const again = renderChat({
+        adapter: anthropicAdapter({
+          fetch: answering(anthropicTool, anthropicText),
+        }),
+      });
+      await act(() => again.result.current.send('Weather?'));
+      await act(() => again.result.current.send('Never mind'));
+      expect(again.result.current.messages.map(m => m.status)).toEqual([
+        'done',
+        'aborted',
+        'done',
+        'done',
+      ]);
+    });
+
+    it('stops a tool running in the browser when stopped', async () => {
+      const execute = vi.fn(
+        (_input: unknown, { signal }: { signal: AbortSignal }) =>
+          new Promise((_, reject) =>
+            signal.addEventListener('abort', () => reject(new Error('stopped')))
+          )
+      );
+      const { result } = renderChat({
+        adapter: anthropicAdapter({ fetch: answering(anthropicTool) }),
+        tools: { get_weather: { needsApproval: false, execute } },
+      });
+      await act(() => result.current.send('Weather?'));
+      await waitFor(() => expect(execute).toHaveBeenCalled());
+      await act(async () => result.current.stop());
+      expect(execute.mock.calls[0][1].signal.aborted).toBe(true);
+      expect(callOf(result)).toMatchObject({
+        state: 'output-error',
+        errorText: 'Stopped before the tool finished.',
+      });
+    });
+
+    it('hands an approval to an AI SDK server, which runs the tool and goes on', async () => {
+      const replies = [
+        [
+          { type: 'start' },
+          {
+            type: 'tool-input-available',
+            toolCallId: 'c1',
+            toolName: 'deleteFile',
+            input: { path: 'a' },
+          },
+          {
+            type: 'tool-approval-request',
+            toolCallId: 'c1',
+            approvalId: 'ap1',
+          },
+          { type: 'finish' },
+        ],
+        [
+          { type: 'start-step' },
+          {
+            type: 'tool-output-available',
+            toolCallId: 'c1',
+            output: 'deleted',
+          },
+          { type: 'text-start', id: 't' },
+          { type: 'text-delta', id: 't', delta: 'Done.' },
+          { type: 'text-end', id: 't' },
+          { type: 'finish' },
+        ],
+      ];
+      const reply = vi.fn((_request: ChatRequestContext) => replies.shift()!);
+      const { result } = renderChat({
+        adapter: scriptedAdapter({ reply, delay: 0 }),
+      });
+      await act(() => result.current.send('Delete a'));
+      expect(callOf(result)).toMatchObject({
+        state: 'awaiting-approval',
+        approval: { id: 'ap1' },
+      });
+      await act(async () => result.current.respond('c1', { approved: true }));
+      await waitFor(() => expect(result.current.status).toBe('idle'));
+      expect(reply).toHaveBeenCalledTimes(2);
+      expect(reply.mock.calls[1][0]).toMatchObject({
+        trigger: 'continue',
+        messages: [
+          { role: 'user' },
+          {
+            role: 'assistant',
+            status: 'awaiting-action',
+            parts: [
+              {
+                state: 'running',
+                approval: { id: 'ap1', decision: 'approved' },
+              },
+            ],
+          },
+        ],
+      });
+      expect(result.current.messages[1].parts).toMatchObject([
+        { state: 'output-available', output: 'deleted' },
+        { type: 'step' },
+        { type: 'text', text: 'Done.' },
+      ]);
+    });
+
+    it('keeps an edited AI SDK call waiting for addToolOutput, since the server would run the original', async () => {
+      const reply = vi.fn(() => [
+        {
+          type: 'tool-input-available',
+          toolCallId: 'c1',
+          toolName: 'f',
+          input: { n: 1 },
+        },
+        { type: 'tool-approval-request', toolCallId: 'c1', approvalId: 'ap1' },
+        { type: 'finish' },
+      ]);
+      const { result } = renderChat({
+        adapter: scriptedAdapter({ reply, delay: 0 }),
+      });
+      await act(() => result.current.send('Go'));
+      await act(async () =>
+        result.current.respond('c1', { approved: true, input: { n: 2 } })
+      );
+      expect(callOf(result)).toMatchObject({
+        state: 'running',
+        approval: { input: { n: 2 } },
+      });
+      expect(reply).toHaveBeenCalledTimes(1);
+      expect(result.current.status).toBe('awaiting-action');
+    });
+  });
+
+  describe('history', () => {
+    it('starts from defaultMessages and replaces them with setMessages', async () => {
+      const start: ChatMessage[] = [
+        {
+          id: 'a',
+          role: 'user',
+          status: 'done',
+          parts: [{ id: 'p', type: 'text', text: 'Old', state: 'done' }],
+        },
+      ];
+      const { result, onMessagesChange } = renderChat({
+        adapter: textAdapter({ fetch: answering('x') }),
+        defaultMessages: start,
+      });
+      expect(result.current.messages).toEqual(start);
+      act(() =>
+        result.current.setMessages(previous => [
+          ...previous,
+          { ...start[0], id: 'b' },
+        ])
+      );
+      expect(result.current.messages.map(m => m.id)).toEqual(['a', 'b']);
+      act(() => result.current.setMessages([]));
+      expect(result.current.messages).toEqual([]);
+      expect(onMessagesChange).toHaveBeenLastCalledWith([]);
+    });
+
+    it('shows the messages its caller holds, and reports each change', async () => {
+      const seen: ChatMessage[][] = [];
+      let api!: UseChatResult;
+      function Chat({ follow }: { follow: boolean }) {
+        const [messages, setMessages] = useState<ChatMessage[]>([]);
+        const [generateId] = useState(ids);
+        api = useChat({
+          adapter: textAdapter({ fetch: answering('Reply') }),
+          messages,
+          onMessagesChange: next => {
+            seen.push(next);
+            if (follow) setMessages(next);
+          },
+          generateId,
+        });
+        return null;
+      }
+      const followed = render(<Chat follow />);
+      await act(() => api.send('Hi'));
+      expect(api.messages.map(text)).toEqual(['Hi', 'Reply']);
+      followed.unmount();
+
+      seen.length = 0;
+      render(<Chat follow={false} />);
+      await act(() => api.send('Hi'));
+      // Held by a caller that ignores the changes, nothing shows.
+      expect(api.messages).toEqual([]);
+      expect(seen[seen.length - 1].map(text)).toEqual(['Hi', 'Reply']);
+    });
+
+    it('adopts a list its caller changes, while a reply streams into it', async () => {
+      const server = route();
+      const extra: ChatMessage = {
+        id: 'x',
+        role: 'system',
+        status: 'done',
+        parts: [],
+        parentId: null,
+      };
+      const { result, rerender, latest } = renderChat({
+        adapter: textAdapter({ fetch: server.fetch }),
+      });
+      let sent!: Promise<void>;
+      act(() => {
+        sent = result.current.send('Hi');
+      });
+      await waitFor(() => expect(server.fetch).toHaveBeenCalled());
+      rerender({ messages: [extra, ...latest()] });
+      await act(async () => server.last().push('Streamed'));
+      await waitFor(() => expect(latest()[0]).toBe(extra));
+      await act(async () => {
+        server.last().close();
+        await sent;
+      });
+      expect(latest().map(m => m.id)).toEqual(['x', 'm1', 'm3']);
+    });
+
+    it('stops a reply its caller removes', async () => {
+      const server = route();
+      const { result } = renderChat({
+        adapter: textAdapter({ fetch: server.fetch }),
+      });
+      let sent!: Promise<void>;
+      act(() => {
+        sent = result.current.send('Hi');
+      });
+      await waitFor(() => expect(server.fetch).toHaveBeenCalled());
+      await act(async () => {
+        result.current.setMessages(previous => previous.slice(0, 1));
+        await sent;
+      });
+      expect(server.requests[0].signal.aborted).toBe(true);
+      expect(result.current.status).toBe('idle');
+      expect(result.current.messages).toHaveLength(1);
+    });
+
+    it('stops a reply removed between frames', async () => {
+      const server = route();
+      const { result, rerender, latest } = renderChat({
+        adapter: textAdapter({ fetch: server.fetch }),
+      });
+      let sent!: Promise<void>;
+      act(() => {
+        sent = result.current.send('Hi');
+      });
+      await waitFor(() => expect(server.fetch).toHaveBeenCalled());
+      rerender({ messages: latest().slice(0, 1) });
+      await act(async () => server.last().push('lost'));
+      await waitFor(() => expect(server.requests[0].signal.aborted).toBe(true));
+      await act(() => sent);
+      expect(result.current.status).toBe('idle');
+    });
+  });
+
+  it('batches a streamed reply to one update a frame', async () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
+      frames.push(callback)
+    );
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => {
+      frames[id - 1] = () => {};
+    });
+    try {
+      const server = route();
+      const { result, onMessagesChange } = renderChat({
+        adapter: anthropicAdapter({ fetch: server.fetch }),
+      });
+      let sent!: Promise<void>;
+      act(() => {
+        sent = result.current.send('Hi');
+      });
+      await waitFor(() => expect(server.fetch).toHaveBeenCalled());
+      const before = onMessagesChange.mock.calls.length;
+      const events = anthropicText.split('\n\n').filter(Boolean);
+      for (const event of events.slice(0, 5)) {
+        await act(async () => server.last().push(`${event}\n\n`));
+      }
+      expect(onMessagesChange).toHaveBeenCalledTimes(before);
+      expect(frames).toHaveLength(1);
+      act(() => frames[0](0));
+      expect(onMessagesChange).toHaveBeenCalledTimes(before + 1);
+      expect(text(result.current.messages[1])).toBe(
+        'Hello there! ¿Qué tal? 👋'
+      );
+      await act(async () => {
+        server.last().push(`${events.slice(5).join('\n\n')}\n\n`);
+        server.last().close();
+        await sent;
+      });
+      // The end commits at once, and the frame it asked for is cancelled.
+      expect(onMessagesChange).toHaveBeenCalledTimes(before + 2);
+      expect(result.current.messages[1].status).toBe('done');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('falls back to a timer where there are no frames', async () => {
+    vi.stubGlobal('requestAnimationFrame', undefined);
+    try {
+      const server = route();
+      const { result } = renderChat({
+        adapter: textAdapter({ fetch: server.fetch }),
+      });
+      let sent!: Promise<void>;
+      act(() => {
+        sent = result.current.send('Hi');
+      });
+      await waitFor(() => expect(server.fetch).toHaveBeenCalled());
+      await act(async () => server.last().push('Hey'));
+      await waitFor(() => expect(text(result.current.messages[1])).toBe('Hey'));
+      await act(async () => {
+        server.last().close();
+        await sent;
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('gives the same reply however the bytes are cut', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(5);
+    try {
+      const replies: ChatMessage[] = [];
+      for (const chunkSize of [0, 1, 3, 17]) {
+        const fetch = vi.fn(async (_url: string, init: RequestInit) =>
+          createScriptedResponse(anthropicTool, {
+            chunkSize,
+            signal: init.signal,
+          })
+        );
+        const { result } = renderChat({ adapter: anthropicAdapter({ fetch }) });
+        await act(() => result.current.send('Weather?'));
+        replies.push(result.current.messages[1]);
+      }
+      for (const reply of replies) expect(reply).toEqual(replies[0]);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('changes nothing after it unmounts, and stops the request', async () => {
+    const server = route();
+    const { result, unmount, onMessagesChange } = renderChat({
+      adapter: textAdapter({ fetch: server.fetch }),
+    });
+    let sent!: Promise<void>;
+    act(() => {
+      sent = result.current.send('Hi');
+    });
+    await waitFor(() => expect(server.fetch).toHaveBeenCalled());
+    const calls = onMessagesChange.mock.calls.length;
+    unmount();
+    expect(server.requests[0].signal.aborted).toBe(true);
+    await sent;
+    expect(onMessagesChange).toHaveBeenCalledTimes(calls);
+  });
+
+  it('stops tools and uploads in flight when it unmounts', async () => {
+    let signal!: AbortSignal;
+    const upload = vi.fn(
+      (_file: File, options: { signal: AbortSignal }) =>
+        new Promise<never>(() => {
+          signal = options.signal;
+        })
+    );
+    const { result, unmount } = renderChat({
+      adapter: takesFiles(textAdapter({ fetch: answering('x') })),
+      upload,
+    });
+    act(() => {
+      void result.current.send({
+        text: 'Hi',
+        files: [new File(['a'], 'a.txt')],
+      });
+    });
+    await waitFor(() => expect(upload).toHaveBeenCalled());
+    unmount();
+    expect(signal.aborted).toBe(true);
+
+    const execute = vi.fn(
+      (_input: unknown, options: { signal: AbortSignal }) =>
+        new Promise(() => {
+          signal = options.signal;
+        })
+    );
+    const tools = renderChat({
+      adapter: anthropicAdapter({ fetch: answering(anthropicTool) }),
+      tools: { get_weather: { needsApproval: false, execute } },
+    });
+    await act(() => tools.result.current.send('Weather?'));
+    await waitFor(() => expect(execute).toHaveBeenCalled());
+    tools.unmount();
+    expect(signal.aborted).toBe(true);
+  });
+
+  describe('files and request bodies', () => {
+    it('reads a file into a data URL without upload', async () => {
+      const fetch = answering('Nice');
+      const { result } = renderChat({ adapter: anthropicAdapter({ fetch }) });
+      await act(() =>
+        result.current.send({
+          text: '',
+          files: [new File(['hi'], 'a.png', { type: 'image/png' })],
+        })
+      );
+      expect(result.current.messages[0].parts).toEqual([
+        {
+          id: expect.any(String),
+          type: 'file',
+          url: 'data:image/png;base64,aGk=',
+          mediaType: 'image/png',
+          name: 'a.png',
+          size: 2,
+        },
+      ]);
+      expect(
+        JSON.parse(String(fetch.mock.calls[0][1].body)).messages[0].content
+      ).toEqual([
+        {
+          type: 'image',
+          source: { type: 'base64', media_type: 'image/png', data: 'aGk=' },
+        },
+      ]);
+      const untyped = renderChat({
+        adapter: takesFiles(textAdapter({ fetch: answering('x') })),
+      });
+      await act(() =>
+        untyped.result.current.send({
+          text: 'x',
+          files: [new File(['y'], 'b')],
+        })
+      );
+      expect(untyped.result.current.messages[0].parts[1]).toMatchObject({
+        mediaType: 'application/octet-stream',
+      });
+    });
+
+    it("refuses a file the adapter can't carry, before anything stops", async () => {
+      const onError = vi.fn();
+      const server = route();
+      const { result } = renderChat({
+        adapter: anthropicAdapter({ fetch: server.fetch }),
+        onError,
+      });
+      let sent!: Promise<void>;
+      act(() => {
+        sent = result.current.send('First');
+      });
+      await waitFor(() => expect(server.fetch).toHaveBeenCalled());
+      await act(() =>
+        result.current.send({
+          text: '',
+          files: [new File(['x'], 'notes.zip', { type: 'application/zip' })],
+        })
+      );
+      expect(result.current.error?.message).toBe(
+        "notes.zip can't be sent: this chat takes image/jpeg, image/png, image/gif, image/webp, application/pdf."
+      );
+      expect(result.current.error?.code).toBe('file-refused');
+      expect(onError).toHaveBeenCalledWith(result.current.error);
+      // The reply streaming already goes on, and no turn was added.
+      expect(server.requests[0].signal.aborted).toBe(false);
+      expect(result.current.status).toBe('submitted');
+      expect(result.current.messages).toHaveLength(2);
+      await act(async () => {
+        server.last().close();
+        await sent;
+      });
+
+      const text = renderChat({
+        adapter: textAdapter({ fetch: answering('x') }),
+      });
+      await act(() =>
+        text.result.current.send({
+          text: 'See',
+          files: [new File(['x'], 'a.png', { type: 'image/png' })],
+        })
+      );
+      expect(text.result.current.error?.message).toBe(
+        "a.png can't be sent: this chat takes no files."
+      );
+      expect(text.result.current.status).toBe('error');
+      expect(text.result.current.messages).toEqual([]);
+    });
+
+    it('refuses a large file without upload, and reports a failed upload', async () => {
+      const onError = vi.fn();
+      const fetch = answering('x');
+      const { result } = renderChat({
+        adapter: takesFiles(textAdapter({ fetch })),
+        onError,
+      });
+      const big = new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'big.bin');
+      await act(() => result.current.send({ text: 'Here', files: [big] }));
+      expect(fetch).not.toHaveBeenCalled();
+      expect(result.current.status).toBe('error');
+      expect(result.current.error?.message).toMatch(/big\.bin is over 5 MB/);
+      expect(result.current.error?.code).toBe('file-too-large');
+      expect(onError).toHaveBeenCalled();
+
+      const failing = renderChat({
+        adapter: takesFiles(textAdapter({ fetch })),
+        upload: async () => {
+          throw 'no space';
+        },
+      });
+      await act(() =>
+        failing.result.current.send({
+          text: 'Here',
+          files: [new File(['a'], 'a.txt')],
+        })
+      );
+      expect(failing.result.current.error).toMatchObject({
+        message: 'no space',
+        code: 'upload-failed',
+        retryable: true,
+      });
+    });
+
+    it('drops a send whose upload is stopped', async () => {
+      const fetch = answering('x');
+      const upload = vi.fn(
+        (_file: File, { signal }: { signal: AbortSignal }) =>
+          new Promise<never>((_, reject) =>
+            signal.addEventListener('abort', () =>
+              reject(
+                Object.assign(new Error('stopped'), { name: 'AbortError' })
+              )
+            )
+          )
+      );
+      const { result } = renderChat({
+        adapter: takesFiles(textAdapter({ fetch })),
+        upload,
+      });
+      let sent!: Promise<void>;
+      act(() => {
+        sent = result.current.send({
+          text: 'Hi',
+          files: [new File(['a'], 'a.txt')],
+        });
+      });
+      await waitFor(() => expect(upload).toHaveBeenCalled());
+      await act(async () => {
+        result.current.stop();
+        await sent;
+      });
+      expect(fetch).not.toHaveBeenCalled();
+      expect(result.current.messages).toEqual([]);
+      expect(result.current.error).toBeUndefined();
+    });
+
+    it('drops a send whose upload resolves after a stop', async () => {
+      let finish!: (file: { url: string; mediaType: string }) => void;
+      const upload = vi.fn(
+        () =>
+          new Promise<{ url: string; mediaType: string }>(
+            resolve => (finish = resolve)
+          )
+      );
+      const fetch = answering('x');
+      const { result } = renderChat({
+        adapter: takesFiles(textAdapter({ fetch })),
+        upload,
+      });
+      let sent!: Promise<void>;
+      act(() => {
+        sent = result.current.send({
+          text: 'Hi',
+          files: [new File(['a'], 'a.txt')],
+        });
+      });
+      await waitFor(() => expect(upload).toHaveBeenCalled());
+      await act(async () => {
+        result.current.stop();
+        finish({ url: 'u', mediaType: 'text/plain' });
+        await sent;
+      });
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
+    it("adds the body option's fields, read when the request is made", async () => {
+      let n = 0;
+      const fetch = answering('a', 'b');
+      const { result, rerender } = renderChat({
+        adapter: textAdapter({ fetch }),
+        body: () => ({ turn: ++n }),
+      });
+      await act(() => result.current.send('One'));
+      rerender({ body: { fixed: true } });
+      await act(() => result.current.send('Two'));
+      expect(JSON.parse(String(fetch.mock.calls[0][1].body))).toMatchObject({
+        turn: 1,
+      });
+      expect(JSON.parse(String(fetch.mock.calls[1][1].body))).toMatchObject({
+        fixed: true,
+      });
+    });
+  });
+
+  it('works under StrictMode', async () => {
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <StrictMode>{children}</StrictMode>
+    );
+    const { result } = renderHook(
+      () => useChat({ adapter: textAdapter({ fetch: answering('Strict') }) }),
+      { wrapper }
+    );
+    await act(() => result.current.send('Hi'));
+    expect(text(result.current.messages[1])).toBe('Strict');
+    expect(result.current.messages[0].id).toEqual(expect.any(String));
+  });
+
+  describe('edges', () => {
+    it('drops what a response sends after it was stopped', async () => {
+      let stopNow = () => {};
+      const adapter: ChatAdapter = {
+        ...textAdapter({ fetch: answering('abc') }),
+        createParser: () => {
+          const parser: ChatStreamParser = event => {
+            stopNow();
+            return [{ type: 'delta', key: 't', text: event.data }];
+          };
+          return parser;
+        },
+      };
+      const { result } = renderChat({ adapter });
+      stopNow = () => result.current.stop();
+      await act(() => result.current.send('Hi'));
+      expect(result.current.messages[1]).toMatchObject({
+        status: 'aborted',
+        parts: [],
+      });
+      expect(result.current.status).toBe('idle');
+    });
+
+    it('reports a server error with no code, and stops on a server abort', async () => {
+      const replies = [
+        [{ type: 'error', errorText: 'Quota used' }],
+        [
+          { type: 'text-start', id: 't' },
+          { type: 'text-delta', id: 't', delta: 'Par' },
+          { type: 'abort', reason: 'server' },
+        ],
+      ];
+      const { result } = renderChat({
+        adapter: scriptedAdapter({ reply: () => replies.shift()!, delay: 0 }),
+      });
+      await act(() => result.current.send('Hi'));
+      expect(result.current.error).toMatchObject({
+        message: 'Quota used',
+        code: 'stream',
+      });
+      expect(result.current.messages[1].error).toEqual({
+        message: 'Quota used',
+        retryable: true,
+      });
+      await act(() => result.current.send('Again'));
+      expect(result.current.status).toBe('idle');
+      expect(result.current.messages[3]).toMatchObject({
+        status: 'aborted',
+        parts: [{ text: 'Par', state: 'done' }],
+      });
+    });
+
+    it('goes on only once every parallel call is decided', async () => {
+      const fetch = answering(
+        openAITools,
+        'data: {"choices":[{"delta":{"content":"Ok"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n'
+      );
+      const { result } = renderChat({
+        adapter: openAIAdapter({ fetch }),
+        tools: { get_weather: { execute: async () => 'cold' } },
+      });
+      await act(() => result.current.send('Oslo?'));
+      await act(async () =>
+        result.current.respond('call_a', { approved: true })
+      );
+      await waitFor(() =>
+        expect(result.current.messages[1].parts[0]).toMatchObject({
+          state: 'output-available',
+        })
+      );
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(result.current.status).toBe('awaiting-action');
+      await act(async () =>
+        result.current.respond('call_b', { approved: false })
+      );
+      await waitFor(() => expect(result.current.status).toBe('idle'));
+      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(
+        JSON.parse(String(fetch.mock.calls[1][1].body)).messages.slice(2)
+      ).toEqual([
+        { role: 'tool', tool_call_id: 'call_a', content: 'cold' },
+        {
+          role: 'tool',
+          tool_call_id: 'call_b',
+          content: 'The user denied this tool call.',
+        },
+      ]);
+    });
+
+    it('has nothing to regenerate before a question', async () => {
+      const fetch = answering('x');
+      const { result } = renderChat({
+        adapter: textAdapter({ fetch }),
+        defaultMessages: [
+          {
+            id: 'hi',
+            role: 'assistant',
+            status: 'done',
+            parts: [{ id: 'p', type: 'text', text: 'Hello!', state: 'done' }],
+          },
+        ],
+      });
+      await act(() => result.current.regenerate());
+      expect(fetch).not.toHaveBeenCalled();
+      expect(result.current.messages).toHaveLength(1);
+    });
+
+    it('drops an edit whose upload fails', async () => {
+      const fetch = answering('one');
+      const { result } = renderChat({
+        adapter: takesFiles(textAdapter({ fetch })),
+        upload: async () => {
+          throw new Error('Disk full');
+        },
+      });
+      await act(() => result.current.send('Hi'));
+      await act(() =>
+        result.current.edit(result.current.messages[0].id, {
+          text: 'Hi',
+          files: [new File(['a'], 'a.txt')],
+        })
+      );
+      expect(result.current.error?.message).toBe('Disk full');
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(result.current.messages).toHaveLength(2);
+    });
+
+    it('reports a file it could not read', async () => {
+      vi.stubGlobal(
+        'FileReader',
+        class {
+          onerror: (() => void) | null = null;
+          readAsDataURL() {
+            setTimeout(() => this.onerror?.());
+          }
+        }
+      );
+      try {
+        const { result } = renderChat({
+          adapter: takesFiles(textAdapter({ fetch: answering('x') })),
+        });
+        await act(() =>
+          result.current.send({ text: 'Hi', files: [new File(['a'], 'a.txt')] })
+        );
+        expect(result.current.error).toMatchObject({
+          message: "Couldn't read a.txt.",
+          code: 'file-unreadable',
+        });
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it('keeps the status while a reply streams when the error is cleared', async () => {
+      const server = route();
+      const { result } = renderChat({
+        adapter: textAdapter({ fetch: server.fetch }),
+      });
+      let sent!: Promise<void>;
+      act(() => {
+        sent = result.current.send('Hi');
+      });
+      await waitFor(() => expect(server.fetch).toHaveBeenCalled());
+      await act(async () => server.last().push('a'));
+      await waitFor(() => expect(result.current.status).toBe('streaming'));
+      act(() => result.current.clearError());
+      expect(result.current.status).toBe('streaming');
+      await act(async () => {
+        server.last().close();
+        await sent;
+      });
+    });
+
+    it('does nothing once it has unmounted', async () => {
+      const fetch = answering(anthropicTool, anthropicText);
+      const { result, unmount, onMessagesChange } = renderChat({
+        adapter: anthropicAdapter({ fetch }),
+      });
+      await act(() => result.current.send('Weather?'));
+      const calls = onMessagesChange.mock.calls.length;
+      unmount();
+      result.current.respond('toolu_01', { approved: false });
+      result.current.switchBranch('m1', 0);
+      await result.current.regenerate();
+      await result.current.send('Hi');
+      await result.current.edit('m1', 'Edited');
+      result.current.setMessages([]);
+      result.current.stop();
+      await new Promise(resolve => setTimeout(resolve, 10));
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(onMessagesChange).toHaveBeenCalledTimes(calls);
+    });
+
+    it('stops a reply its caller removed before a frame came', async () => {
+      const server = route();
+      const { result, rerender, latest } = renderChat({
+        adapter: textAdapter({ fetch: server.fetch }),
+      });
+      let sent!: Promise<void>;
+      act(() => {
+        sent = result.current.send('Hi');
+      });
+      await waitFor(() => expect(server.fetch).toHaveBeenCalled());
+      rerender({ messages: latest().slice(0, 1) });
+      await act(async () => {
+        result.current.stop();
+        await sent;
+      });
+      expect(server.requests[0].signal.aborted).toBe(true);
+      expect(result.current.messages).toHaveLength(1);
+      expect(result.current.status).toBe('idle');
+    });
+
+    it('goes on from stored messages whose parents loop', async () => {
+      const fetch = answering(anthropicText);
+      const looped: ChatMessage[] = [
+        {
+          id: 'a',
+          role: 'user',
+          status: 'done',
+          parentId: 'b',
+          parts: [{ id: 'p', type: 'text', text: 'Q', state: 'done' }],
+        },
+        {
+          id: 'b',
+          role: 'assistant',
+          status: 'awaiting-action',
+          parentId: 'a',
+          parts: [
+            {
+              id: 'c',
+              type: 'tool-call',
+              toolCallId: 'call',
+              toolName: 'f',
+              state: 'awaiting-approval',
+              inputText: '{}',
+              input: {},
+              approval: { id: 'ap' },
+            },
+          ],
+        },
+      ];
+      const { result, latest } = renderChat({
+        adapter: anthropicAdapter({ fetch }),
+        defaultMessages: looped,
+      });
+      await act(async () =>
+        result.current.respond('call', { approved: false })
+      );
+      await waitFor(() =>
+        expect(latest().find(m => m.id === 'b')?.status).toBe('done')
+      );
+      expect(
+        JSON.parse(String(fetch.mock.calls[0][1].body)).messages.map(
+          (m: { role: string }) => m.role
+        )
+      ).toEqual(['user', 'assistant', 'user']);
+    });
+  });
+
+  describe('races and limits', () => {
+    it('stops the first reply when two sends come in one tick', async () => {
+      const server = route();
+      const { result, latest } = renderChat({
+        adapter: textAdapter({ fetch: server.fetch }),
+      });
+      let second!: Promise<void>;
+      act(() => {
+        void result.current.send('a');
+        second = result.current.send('b');
+      });
+      await waitFor(() => expect(server.fetch).toHaveBeenCalledTimes(2));
+      expect(server.requests[0].signal.aborted).toBe(true);
+      await act(async () => {
+        server.last().push('B');
+        server.last().close();
+        await second;
+      });
+      expect(latest().map(m => [m.role, m.status])).toEqual([
+        ['user', 'done'],
+        ['assistant', 'aborted'],
+        ['user', 'done'],
+        ['assistant', 'done'],
+      ]);
+    });
+
+    it('stops a reply when regenerate comes in the same tick as a send', async () => {
+      const server = route();
+      const { result, latest } = renderChat({
+        adapter: textAdapter({ fetch: server.fetch }),
+      });
+      act(() => {
+        void result.current.send('a');
+        void result.current.regenerate();
+      });
+      await waitFor(() => expect(server.fetch).toHaveBeenCalledTimes(2));
+      expect(latest().filter(m => m.status === 'pending')).toHaveLength(1);
+      expect(latest().filter(m => m.status === 'aborted')).toHaveLength(1);
+    });
+
+    it('sends a first prompt from a child effect on mount', async () => {
+      let chat!: UseChatResult;
+      function Prompt({ send }: { send: UseChatResult['send'] }) {
+        useEffect(() => {
+          void send('Hello');
+        }, [send]);
+        return null;
+      }
+      function Page() {
+        const [generateId] = useState(ids);
+        chat = useChat({
+          adapter: textAdapter({ fetch: answering('Hi there') }),
+          generateId,
+        });
+        return <Prompt send={chat.send} />;
+      }
+      render(<Page />);
+      await waitFor(() => expect(chat.status).toBe('idle'));
+      await waitFor(() =>
+        expect(chat.messages.map(text)).toEqual(['Hello', 'Hi there'])
+      );
+    });
+
+    it('runs nothing for a reply its caller dropped before it ended', async () => {
+      const server = route();
+      const onFinish = vi.fn();
+      const execute = vi.fn(async () => 'x');
+      const { result, rerender, latest } = renderChat({
+        adapter: anthropicAdapter({ fetch: server.fetch }),
+        tools: { get_weather: { needsApproval: false, execute } },
+        onFinish,
+      });
+      let sent!: Promise<void>;
+      act(() => {
+        sent = result.current.send('Weather?');
+      });
+      await waitFor(() => expect(server.fetch).toHaveBeenCalled());
+      // Another conversation's messages, with no key to remount the chat.
+      rerender({ messages: latest().slice(0, 1) });
+      await act(async () => {
+        server.last().push(anthropicTool);
+        server.last().close();
+        await sent;
+      });
+      expect(onFinish).not.toHaveBeenCalled();
+      expect(execute).not.toHaveBeenCalled();
+      expect(result.current.status).toBe('idle');
+    });
+
+    it('keeps awaiting-action when the error is cleared', async () => {
+      const { result } = renderChat({
+        adapter: anthropicAdapter({ fetch: answering(anthropicTool) }),
+      });
+      await act(() => result.current.send('Weather?'));
+      expect(result.current.status).toBe('awaiting-action');
+      act(() => result.current.clearError());
+      expect(result.current.status).toBe('awaiting-action');
+    });
+
+    it('refuses an edit bringing a file the adapter cannot carry', async () => {
+      const { result } = renderChat({
+        adapter: textAdapter({ fetch: answering('one', 'two') }),
+      });
+      await act(() => result.current.send('Hi'));
+      await act(() =>
+        result.current.edit(result.current.messages[0].id, {
+          text: 'Hi',
+          files: [new File(['x'], 'a.png', { type: 'image/png' })],
+        })
+      );
+      expect(result.current.error?.message).toBe(
+        "a.png can't be sent: this chat takes no files."
+      );
+      expect(result.current.messages).toHaveLength(2);
+    });
+
+    it('matches a type/* pattern in an adapter of your own', async () => {
+      const fetch = answering('x', 'y');
+      const { result } = renderChat({
+        adapter: { ...textAdapter({ fetch }), accept: ['image/*'] },
+      });
+      await act(() =>
+        result.current.send({
+          text: '',
+          files: [new File(['a'], 'a.svg', { type: 'image/svg+xml' })],
+        })
+      );
+      expect(fetch).toHaveBeenCalledTimes(1);
+      await act(() =>
+        result.current.send({
+          text: '',
+          files: [new File(['a'], 'a.txt', { type: 'text/plain' })],
+        })
+      );
+      expect(result.current.error?.message).toBe(
+        "a.txt can't be sent: this chat takes image/*."
+      );
+      expect(fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('edits nothing into an empty turn', async () => {
+      const server = route();
+      const { result, latest } = renderChat({
+        adapter: textAdapter({ fetch: server.fetch }),
+      });
+      let sent!: Promise<void>;
+      act(() => {
+        sent = result.current.send('Question');
+      });
+      await waitFor(() => expect(server.fetch).toHaveBeenCalled());
+      await act(() => result.current.edit(latest()[0].id, '   '));
+      await act(() => result.current.edit(latest()[0].id, { text: '' }));
+      expect(server.fetch).toHaveBeenCalledTimes(1);
+      expect(server.requests[0].signal.aborted).toBe(false);
+      expect(latest()).toHaveLength(2);
+      await act(async () => {
+        server.last().close();
+        await sent;
+      });
+    });
+
+    it("leaves the live reply alone when there's nothing to regenerate", async () => {
+      const server = route();
+      const { result } = renderChat({
+        adapter: textAdapter({ fetch: server.fetch }),
+        defaultMessages: [
+          {
+            id: 'hi',
+            role: 'assistant',
+            status: 'done',
+            parts: [{ id: 'p', type: 'text', text: 'Hello!', state: 'done' }],
+          },
+        ],
+      });
+      let sent!: Promise<void>;
+      act(() => {
+        sent = result.current.send('Question');
+      });
+      await waitFor(() => expect(server.fetch).toHaveBeenCalled());
+      await act(() => result.current.regenerate('hi'));
+      await act(() => result.current.regenerate('missing'));
+      expect(server.requests[0].signal.aborted).toBe(false);
+      expect(server.fetch).toHaveBeenCalledTimes(1);
+      await act(async () => {
+        server.last().close();
+        await sent;
+      });
+    });
+
+    it('ignores a branch index that is not a number', async () => {
+      const { result } = renderChat({
+        adapter: textAdapter({ fetch: answering('One', 'Two') }),
+      });
+      await act(() => result.current.send('Hi'));
+      await act(() => result.current.regenerate());
+      const shown = result.current.messages[1];
+      act(() => result.current.switchBranch(shown.id, Number.NaN));
+      act(() => result.current.switchBranch(shown.id, Infinity));
+      expect(result.current.messages[1]).toBe(shown);
+    });
+
+    /** A route whose model calls a tool on every step. */
+    const looping = () =>
+      vi.fn((_request: ChatRequestContext) => [
+        { type: 'start' },
+        {
+          type: 'tool-input-available',
+          toolCallId: `c${Math.random()}`,
+          toolName: 'lookup',
+          input: {},
+        },
+        { type: 'finish', finishReason: 'tool-calls' },
+      ]);
+
+    it('goes on by itself at most maxSteps times, then ends the reply', async () => {
+      const reply = looping();
+      const execute = vi.fn(async () => 'found');
+      const { result } = renderChat({
+        adapter: scriptedAdapter({ reply, delay: 0 }),
+        tools: { lookup: { needsApproval: false, execute } },
+      });
+      await act(() => result.current.send('Find it'));
+      await waitFor(() => expect(result.current.status).toBe('idle'));
+      // The first request, then five that went on by themselves.
+      expect(reply).toHaveBeenCalledTimes(6);
+      expect(execute).toHaveBeenCalledTimes(6);
+      const answer = result.current.messages[1];
+      expect(answer.status).toBe('done');
+      expect(
+        answer.parts.filter(part => part.type === 'tool-call')
+      ).toHaveLength(6);
+      expect(
+        answer.parts.every(
+          part => part.type !== 'tool-call' || part.state === 'output-available'
+        )
+      ).toBe(true);
+    });
+
+    it('counts the steps again from each user turn', async () => {
+      const reply = looping();
+      const { result } = renderChat({
+        adapter: scriptedAdapter({ reply, delay: 0 }),
+        tools: {
+          lookup: { needsApproval: false, execute: async () => 'found' },
+        },
+        maxSteps: 1,
+      });
+      await act(() => result.current.send('Find it'));
+      await waitFor(() => expect(result.current.status).toBe('idle'));
+      expect(reply).toHaveBeenCalledTimes(2);
+      await act(() => result.current.send('Again'));
+      await waitFor(() => expect(reply).toHaveBeenCalledTimes(4));
+      await waitFor(() => expect(result.current.status).toBe('idle'));
+      expect(reply).toHaveBeenCalledTimes(4);
+    });
+  });
+
+  describe('unsendable files, unanswered calls and edits', () => {
+    it('fails a request whose file URL the provider cannot fetch', async () => {
+      const fetch = answering('x');
+      const { result } = renderChat({
+        adapter: anthropicAdapter({ fetch }),
+        upload: async file => ({
+          url: `/uploads/${file.name}`,
+          mediaType: file.type,
+          name: file.name,
+        }),
+      });
+      await act(() =>
+        result.current.send({
+          text: 'Look',
+          files: [new File(['x'], 'a.png', { type: 'image/png' })],
+        })
+      );
+      expect(fetch).not.toHaveBeenCalled();
+      expect(result.current.error).toMatchObject({
+        code: 'file-url',
+        retryable: false,
+      });
+      expect(result.current.messages[1]).toMatchObject({
+        status: 'error',
+        error: { code: 'file-url', retryable: false },
+      });
+    });
+
+    it('fails an approved call the server never answered, so nothing waits', async () => {
+      const replies = [
+        [
+          {
+            type: 'tool-input-available',
+            toolCallId: 'c1',
+            toolName: 'deleteFile',
+            input: { path: 'a' },
+          },
+          {
+            type: 'tool-approval-request',
+            toolCallId: 'c1',
+            approvalId: 'ap1',
+          },
+          { type: 'finish' },
+        ],
+        [
+          { type: 'start-step' },
+          { type: 'text-start', id: 't' },
+          { type: 'text-delta', id: 't', delta: 'Hm.' },
+          { type: 'text-end', id: 't' },
+          { type: 'finish' },
+        ],
+      ];
+      const { result } = renderChat({
+        adapter: scriptedAdapter({ reply: () => replies.shift()!, delay: 0 }),
+      });
+      await act(() => result.current.send('Delete a'));
+      await act(async () => result.current.respond('c1', { approved: true }));
+      await waitFor(() => expect(result.current.status).toBe('idle'));
+      expect(result.current.messages[1]).toMatchObject({
+        status: 'done',
+        parts: [
+          {
+            state: 'output-error',
+            errorText: "The server didn't return this call's result.",
+          },
+          { type: 'step' },
+          { type: 'text', text: 'Hm.' },
+        ],
+      });
+    });
+
+    it('refuses an edit whose kept files the current adapter cannot carry', async () => {
+      const fetch = answering('one', 'two');
+      const { result, rerender } = renderChat({
+        adapter: takesFiles(textAdapter({ fetch })),
+      });
+      await act(() =>
+        result.current.send({
+          text: 'See',
+          files: [new File(['x'], 'a.png', { type: 'image/png' })],
+        })
+      );
+      rerender({ adapter: textAdapter({ fetch }) });
+      await act(() =>
+        result.current.edit(result.current.messages[0].id, 'See this')
+      );
+      expect(result.current.error).toMatchObject({
+        code: 'file-refused',
+        message: "a.png can't be sent: this chat takes no files.",
+      });
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(result.current.messages).toHaveLength(2);
+    });
+
+    it('runs an explicit null edit, not the model input', async () => {
+      const execute = vi.fn(async () => 'ran');
+      const { result } = renderChat({
+        adapter: anthropicAdapter({
+          fetch: answering(anthropicTool, anthropicText),
+        }),
+        tools: { get_weather: { execute } },
+      });
+      await act(() => result.current.send('Weather?'));
+      await act(async () =>
+        result.current.respond('toolu_01', { approved: true, input: null })
+      );
+      await waitFor(() => expect(execute).toHaveBeenCalled());
+      expect(execute).toHaveBeenCalledWith(null, {
+        signal: expect.any(AbortSignal),
+      });
+      await waitFor(() => expect(result.current.status).toBe('idle'));
+    });
+
+    it('settles a call on its final AI SDK output, not a preliminary one', async () => {
+      const { result } = renderChat({
+        adapter: scriptedAdapter({
+          reply: () => [
+            {
+              type: 'tool-input-available',
+              toolCallId: 'c',
+              toolName: 'search',
+              input: {},
+              providerExecuted: true,
+            },
+            {
+              type: 'tool-output-available',
+              toolCallId: 'c',
+              output: { hits: 1 },
+              preliminary: true,
+            },
+            {
+              type: 'tool-output-available',
+              toolCallId: 'c',
+              output: { hits: 9 },
+            },
+            { type: 'finish' },
+          ],
+          delay: 0,
+        }),
+      });
+      await act(() => result.current.send('Search'));
+      expect(callOf(result)).toMatchObject({
+        state: 'output-available',
+        output: { hits: 9 },
+      });
+    });
+  });
+});

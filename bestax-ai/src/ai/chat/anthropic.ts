@@ -1,0 +1,467 @@
+import type {
+  ChatAdapter,
+  ChatFilePart,
+  ChatFinishReason,
+  ChatMessage,
+  ChatStreamParser,
+  ChatUpdate,
+} from './types';
+import {
+  type ChatRouteOptions,
+  denialText,
+  isClientResult,
+  isRecord,
+  jsonRequest,
+  outputText,
+  parseJson,
+  refusedFile,
+  sendableUrl,
+  sendable,
+  steps,
+  stringField,
+} from './util';
+
+/** Options for anthropicAdapter. */
+export type AnthropicAdapterOptions = ChatRouteOptions;
+
+/** A content block of a Messages API message, as the API writes it. */
+type Block = Record<string, unknown>;
+
+/** A Messages API message, as the request takes it. */
+export interface AnthropicMessageParam {
+  /** Who wrote it. */
+  role: 'user' | 'assistant';
+  /** Its content blocks, in order. */
+  content: Block[];
+}
+
+/**
+ * The name of the data part that keeps a content block the hook has no part
+ * for, such as a web search's results, so it goes back to the API in its
+ * place. Nothing renders it unless the app registers a renderer for it.
+ */
+export const ANTHROPIC_BLOCK = 'anthropic-block';
+
+/** What a part keeps of its block, under `providerData`. */
+interface AnthropicData {
+  anthropic: Block;
+}
+
+const blockOf = (providerData: unknown): Block | undefined =>
+  isRecord(providerData) && isRecord(providerData.anthropic)
+    ? providerData.anthropic
+    : undefined;
+
+const finishReasons: Record<string, ChatFinishReason> = {
+  end_turn: 'stop',
+  stop_sequence: 'stop',
+  max_tokens: 'length',
+  model_context_window_exceeded: 'length',
+  tool_use: 'tool-calls',
+  refusal: 'refusal',
+};
+
+/** The provider's error types that a retry may get past. */
+const retryableErrors = new Set([
+  'overloaded_error',
+  'api_error',
+  'rate_limit_error',
+]);
+
+/** What the parser tracks about one open content block. */
+interface OpenBlock {
+  kind: 'text' | 'reasoning' | 'tool' | 'whole';
+  key: string;
+  start: Block;
+  citations: unknown[];
+  signature?: string;
+  inputText: string;
+}
+
+/**
+ * The Messages API's stream, as its docs describe it: `message_start`, each
+ * content block's start, deltas and stop, `message_delta` with the stop
+ * reason, and `message_stop`, which ends the reply, with `ping` and unknown
+ * events ignored.
+ */
+export function createAnthropicParser(): ChatStreamParser {
+  let finished = false;
+  let ended = false;
+  const open = new Map<string, OpenBlock>();
+
+  const keyOf = (index: unknown) => String(index);
+
+  const start = (index: unknown, block: Block): ChatUpdate[] => {
+    const key = keyOf(index);
+    const type = String(block.type);
+    const id = stringField(block, 'id');
+    const name = stringField(block, 'name');
+    const track = (kind: OpenBlock['kind']) =>
+      open.set(key, { kind, key, start: block, citations: [], inputText: '' });
+    if (type === 'text' || type === 'thinking') {
+      track(type === 'text' ? 'text' : 'reasoning');
+      return [
+        {
+          type: 'part-start',
+          key,
+          kind: type === 'text' ? 'text' : 'reasoning',
+        },
+      ];
+    }
+    if (type === 'redacted_thinking') {
+      const providerData: AnthropicData = { anthropic: block };
+      return [
+        {
+          type: 'part-start',
+          key,
+          kind: 'reasoning',
+          redacted: true,
+          providerData,
+        },
+        { type: 'part-end', key, providerData },
+      ];
+    }
+    if (type.endsWith('tool_use') && id && name) {
+      track('tool');
+      return [
+        {
+          type: 'tool-start',
+          toolCallId: id,
+          toolName: name,
+          providerExecuted: type !== 'tool_use',
+          providerData: { anthropic: block },
+        },
+      ];
+    }
+    // A block that arrives whole: a server tool's result, or a type this
+    // adapter doesn't know. It's kept as it came, so it goes back in place.
+    track('whole');
+    const updates: ChatUpdate[] = [
+      { type: 'data', name: ANTHROPIC_BLOCK, data: block },
+    ];
+    const toolUseId = stringField(block, 'tool_use_id');
+    if (toolUseId) {
+      const content = block.content;
+      const errorCode = stringField(content, 'error_code');
+      if (errorCode) {
+        updates.push({
+          type: 'tool-error',
+          toolCallId: toolUseId,
+          errorText: errorCode,
+        });
+      } else {
+        updates.push({
+          type: 'tool-output',
+          toolCallId: toolUseId,
+          output: content,
+        });
+        if (Array.isArray(content)) {
+          for (const result of content) {
+            const url = stringField(result, 'url');
+            if (url) {
+              updates.push({
+                type: 'source',
+                source: { url, title: stringField(result, 'title') },
+              });
+            }
+          }
+        }
+      }
+    }
+    return updates;
+  };
+
+  const delta = (index: unknown, value: unknown): ChatUpdate[] => {
+    const block = open.get(keyOf(index));
+    if (!block || !isRecord(value)) return [];
+    const { key } = block;
+    switch (value.type) {
+      case 'text_delta':
+      case 'thinking_delta': {
+        const text = stringField(
+          value,
+          value.type === 'text_delta' ? 'text' : 'thinking'
+        );
+        return text ? [{ type: 'delta', key, text }] : [];
+      }
+      case 'signature_delta':
+        block.signature =
+          (block.signature ?? '') + (stringField(value, 'signature') ?? '');
+        return [];
+      case 'input_json_delta': {
+        const text = stringField(value, 'partial_json') ?? '';
+        block.inputText += text;
+        const toolCallId = String(block.start.id);
+        return text ? [{ type: 'tool-delta', toolCallId, text }] : [];
+      }
+      case 'citations_delta': {
+        const citation = value.citation;
+        if (!isRecord(citation)) return [];
+        block.citations.push(citation);
+        return [
+          {
+            type: 'source',
+            citedBy: key,
+            source: {
+              url: stringField(citation, 'url'),
+              title:
+                stringField(citation, 'title') ??
+                stringField(citation, 'document_title'),
+              quote: stringField(citation, 'cited_text'),
+              providerData: { anthropic: citation },
+            },
+          },
+        ];
+      }
+      default:
+        return [];
+    }
+  };
+
+  const stop = (index: unknown): ChatUpdate[] => {
+    const key = keyOf(index);
+    const block = open.get(key);
+    open.delete(key);
+    if (!block) return [];
+    if (block.kind === 'text') {
+      const prior = Array.isArray(block.start.citations)
+        ? block.start.citations
+        : [];
+      const anthropic = block.citations.length
+        ? { ...block.start, citations: [...prior, ...block.citations] }
+        : block.start;
+      return [{ type: 'part-end', key, providerData: { anthropic } }];
+    }
+    if (block.kind === 'reasoning') {
+      const anthropic = block.signature
+        ? { ...block.start, signature: block.signature }
+        : block.start;
+      return [{ type: 'part-end', key, providerData: { anthropic } }];
+    }
+    if (block.kind === 'tool') {
+      const toolCallId = String(block.start.id);
+      const text = block.inputText.trim();
+      const parsed = text ? parseJson(text) : { value: {} };
+      return parsed && isRecord(parsed.value)
+        ? [
+            {
+              type: 'tool-input',
+              toolCallId,
+              input: parsed.value,
+              providerData: { anthropic: block.start },
+            },
+          ]
+        : [
+            {
+              type: 'tool-error',
+              toolCallId,
+              errorText: "The tool call's input isn't a JSON object.",
+            },
+          ];
+    }
+    return [];
+  };
+
+  const parser: ChatStreamParser = ({ data }) => {
+    const parsed = parseJson(data);
+    if (!parsed || !isRecord(parsed.value)) {
+      return [
+        {
+          type: 'error',
+          message: "The stream sent an event that isn't JSON.",
+          code: 'invalid-event',
+          retryable: true,
+        },
+      ];
+    }
+    const event = parsed.value;
+    switch (event.type) {
+      case 'message_start':
+        return [{ type: 'start' }];
+      case 'content_block_start':
+        return isRecord(event.content_block)
+          ? start(event.index, event.content_block)
+          : [];
+      case 'content_block_delta':
+        return delta(event.index, event.delta);
+      case 'content_block_stop':
+        return stop(event.index);
+      case 'message_delta': {
+        const reason = stringField(event.delta, 'stop_reason');
+        if (!reason) return [];
+        finished = true;
+        return [{ type: 'finish', reason: finishReasons[reason] ?? 'other' }];
+      }
+      case 'message_stop':
+        ended = true;
+        return [{ type: 'end' }];
+      case 'error': {
+        const errorType = stringField(event.error, 'type');
+        return [
+          {
+            type: 'error',
+            message:
+              stringField(event.error, 'message') ??
+              'The provider reported an error.',
+            code: errorType,
+            retryable: errorType ? retryableErrors.has(errorType) : false,
+          },
+        ];
+      }
+      default:
+        // `ping`, and the event types the API adds later.
+        return [];
+    }
+  };
+  // A stream cut after the stop reason still holds the whole reply.
+  parser.end = () => (finished && !ended ? [{ type: 'end' }] : []);
+  return parser;
+}
+
+/** The images and documents the Messages API reads. */
+const ANTHROPIC_FILES = [
+  'image/jpeg',
+  'image/png',
+  'image/gif',
+  'image/webp',
+  'application/pdf',
+];
+
+/** A `data:` URL's media type and base64 data. */
+const dataUrl = (url: string) => {
+  const match = /^data:([^;,]+)(?:;[^,]*)?;base64,(.*)$/s.exec(url);
+  return match ? { mediaType: match[1], data: match[2] } : undefined;
+};
+
+/** A file as a content block: an image or a PDF, by URL or inline. */
+function fileBlock(file: ChatFilePart): Block {
+  const type = file.mediaType.startsWith('image/')
+    ? 'image'
+    : file.mediaType === 'application/pdf'
+      ? 'document'
+      : undefined;
+  if (!type) throw refusedFile(file);
+  const inline = dataUrl(sendableUrl(file));
+  if (inline) {
+    return {
+      type,
+      source: {
+        type: 'base64',
+        media_type: inline.mediaType,
+        data: inline.data,
+      },
+    };
+  }
+  return { type, source: { type: 'url', url: file.url } };
+}
+
+/**
+ * Messages as the Messages API takes them. A reply goes back block for
+ * block as it streamed, thinking signatures included, one assistant turn
+ * per step, each followed by its tool results. A thinking block with no
+ * signature or a tool call whose input never finished is left out, since
+ * the API can't take a block cut short, and so is an empty text block. A
+ * file the API can't read, or whose URL it can't fetch, throws a
+ * `ChatError` rather than go missing. System messages stay in the
+ * browser: your server sets the system prompt.
+ */
+export function toAnthropicMessages(
+  messages: ChatMessage[]
+): AnthropicMessageParam[] {
+  const out: AnthropicMessageParam[] = [];
+  for (const message of sendable(messages)) {
+    if (message.role === 'user') {
+      const content: Block[] = [];
+      for (const part of message.parts) {
+        if (part.type === 'text' && part.text) {
+          content.push({ type: 'text', text: part.text });
+        } else if (part.type === 'file') {
+          content.push(fileBlock(part));
+        }
+      }
+      if (content.length) out.push({ role: 'user', content });
+      continue;
+    }
+    for (const step of steps(message.parts)) {
+      const content: Block[] = [];
+      const results: Block[] = [];
+      for (const part of step) {
+        const kept = blockOf(part.providerData);
+        if (part.type === 'text') {
+          if (part.text || kept?.citations) {
+            content.push({ ...(kept ?? { type: 'text' }), text: part.text });
+          }
+        } else if (part.type === 'reasoning') {
+          if (part.redacted) {
+            if (kept) content.push(kept);
+          } else if (kept && stringField(kept, 'signature')) {
+            content.push({ ...kept, thinking: part.text });
+          }
+        } else if (part.type === 'tool-call') {
+          if (part.input === undefined) continue;
+          content.push({
+            ...(kept ?? {
+              type: part.providerExecuted ? 'server_tool_use' : 'tool_use',
+              id: part.toolCallId,
+              name: part.toolName,
+            }),
+            input: part.input,
+          });
+          if (isClientResult(part)) {
+            results.push(
+              part.state === 'output-available'
+                ? {
+                    type: 'tool_result',
+                    tool_use_id: part.toolCallId,
+                    content: outputText(part.output),
+                  }
+                : {
+                    type: 'tool_result',
+                    tool_use_id: part.toolCallId,
+                    content:
+                      part.state === 'denied'
+                        ? denialText(part)
+                        : (part.errorText ?? 'The tool call failed.'),
+                    is_error: true,
+                  }
+            );
+          }
+        } else if (part.type === 'data' && part.name === ANTHROPIC_BLOCK) {
+          if (isRecord(part.data)) content.push(part.data);
+        }
+      }
+      if (content.length) out.push({ role: 'assistant', content });
+      if (results.length) out.push({ role: 'user', content: results });
+    }
+  }
+  return out;
+}
+
+/**
+ * An adapter for Anthropic's Messages API, streamed through your own route.
+ * It sends `{ messages }` in the Messages API's shape, with the fields of the
+ * hook's `body` beside them, and reads the API's event stream, which your
+ * route passes on unchanged. It carries the images and PDFs the Messages
+ * API reads, and the hook refuses any other file. Your route adds the key,
+ * the model, the system prompt and the tools, and should take nothing but
+ * `messages` from the browser.
+ *
+ * @function anthropicAdapter
+ * @param options - Your route's URL (`/api/chat` by default), headers and
+ * credentials.
+ * @returns The adapter, for `useChat`'s `adapter` option.
+ */
+export function anthropicAdapter(
+  options: AnthropicAdapterOptions = {}
+): ChatAdapter {
+  return {
+    format: 'sse',
+    buildRequest: context =>
+      jsonRequest(options, context, {
+        messages: toAnthropicMessages(context.messages),
+      }),
+    createParser: createAnthropicParser,
+    fetch: options.fetch,
+    accept: ANTHROPIC_FILES,
+  };
+}

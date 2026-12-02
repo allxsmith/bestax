@@ -10,7 +10,16 @@ the plan, the decisions and the order. Rollup builds ESM (one file per module) +
 - `src/ai/`: one component per module, with its story (`<Name>.stories.tsx`) beside it and its
   tests in `__tests__/`. The API docs generator files a module's page under the folder it sits in,
   so a component here is documented in `docs/docs/api/ai/`.
-- `src/index.ts`: the public API. It exports nothing until the first component lands.
+- `src/ai/useChat.ts` and `src/ai/useConvos.ts`: the data layer's hooks. Their pages,
+  `docs/docs/api/ai/usechat.md` and `useconvos.md`, are written by hand, as the helper hooks' are,
+  and listed in `GENERATED_EXEMPT` (`scripts/lib/api-sources.mjs`).
+- `src/ai/chat/`: what the hooks build on. The adapters (`anthropic.ts`, `openai.ts`, `aiSdk.ts`,
+  `text.ts`) are each a request builder and a parser for one wire format, over the shared SSE
+  framing in `sse.ts`, written to the HTML standard's event-stream rules; `request.ts` fetches and
+  reads, `reply.ts` applies a stream's updates to a message, `tree.ts` reads branches, and
+  `scripted.ts` streams a script with no server. Their tests' wire fixtures
+  (`chat/__tests__/fixtures.ts`) are written by hand from each provider's documented format.
+- `src/index.ts`: the public API.
 - `src/__tests__/manifest.test.ts`: holds `package.json` to the no-dependencies rule below.
 
 A component is the same artifacts as a bulma-ui component: the component, its tests, its story, its
@@ -37,9 +46,11 @@ need a library is a question for its issue before it is a dependency.
 - Names follow bulma-ui's "Naming and reuse" rules (`bulma-ui/CLAUDE.md`): `open` / `defaultOpen` /
   `onOpenChange`, `value` / `defaultValue` / `onChange`, `x` / `defaultX` / `onXChange` for other
   state, `is*` and `has*` named after a Bulma or bestax modifier class, `show*` for showing text,
-  Bulma's color names, `classPrefix` through `usePrefixedClassNames`, and translatable text that
-  reads `LocaleProvider`. `Message` and `Notification` are already Bulma's names, so the chat ones
-  take others.
+  Bulma's color names, `classPrefix` through `usePrefixedClassNames`, and anything locale-aware
+  reads `LocaleProvider`. Text a reader sees is English by default and the app can replace it: a
+  component takes it in a prop, as bulma-ui's pickers take `labels`, and a hook's errors carry a
+  stable `code` (`ChatError`) for the app to word, with the English `message` as the default.
+  `Message` and `Notification` are already Bulma's names, so the chat ones take others.
 - Class names, Sass variables and CSS variables follow `bulma-ui/src/scss/CLAUDE.md`.
 - TSDoc is the docs source, as in bulma-ui: a reader-facing summary on the component and a `/** */`
   on every props member. A caveat that would surprise a caller goes in the prop's TSDoc.
@@ -80,7 +91,12 @@ upstream's license, and `NOTICE` credits them.
 ## Tests and stories
 
 - Vitest + Testing Library on jsdom. Coverage threshold: 95% on every metric, as bestax-charts
-  holds. With no source yet there is nothing to measure, and the run passes.
+  holds.
+- jsdom has no web streams, so `vitest.setup.ts` makes Node's `ReadableStream`, the one its
+  `Response` reads, the global one. The chat tests stream replies through real `Response`s, made
+  with `createScriptedResponse`, rather than mocking the reader.
+- A wire format change gets a fixture written from the provider's docs, and the byte-split tests
+  (every split of each fixture gives the reply one chunk gives) cover it once it's in their lists.
 - A suite that imports `@allxsmith/bestax-bulma` reads its BUILD, so build it first
   (`pnpm --filter @allxsmith/bestax-bulma run build`); turbo orders that for `pnpm all`.
 - Stories live here and are built by bulma-ui's Storybook (`bulma-ui/.storybook/main.ts` globs this

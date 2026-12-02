@@ -1,0 +1,1116 @@
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+} from 'react';
+import {
+  applyUpdates,
+  dropPending,
+  isPending,
+  type ReplyOutcome,
+  type ReplyRun,
+  settle,
+  startRun,
+  type ToolRoute,
+} from './chat/reply';
+import { runRequest } from './chat/request';
+import { linkTo, parentsOf, ROOT, childrenOf, visiblePath } from './chat/tree';
+import type {
+  ChatAdapter,
+  ChatFilePart,
+  ChatMessage,
+  ChatPart,
+  ChatRequestContext,
+  ChatToolCallPart,
+} from './chat/types';
+import { ChatError, createId } from './chat/util';
+
+/** How the hook treats one tool the model may call. */
+export interface ChatToolConfig {
+  /**
+   * Whether a call waits for the user's decision before it runs: `true`, or
+   * a function of the call's input that returns `true` when this call
+   * needs one. A tool that isn't listed in `tools` always waits, and so
+   * does a call whose function throws or returns anything but `false`.
+   * @defaultValue true
+   */
+  needsApproval?: boolean | ((input: unknown) => boolean);
+  /**
+   * Runs the tool in the browser with the input that was approved (the
+   * user's edit, when they made one), and resolves with its output. It can
+   * call your server. Without it, the call waits for `addToolOutput`, or,
+   * with an adapter whose server runs approved tools (the AI SDK's), goes
+   * to the server once approved.
+   */
+  execute?: (
+    input: unknown,
+    options: { signal: AbortSignal }
+  ) => Promise<unknown>;
+}
+
+/** What `send` and `edit` take: the text, and any files. */
+export interface ChatInput<TMetadata = unknown> {
+  /** The user's words. Empty, the message needs a file. */
+  text: string;
+  /** Files to attach, uploaded with `upload` first when it's given. */
+  files?: File[];
+  /** The app's own data for the user's message. */
+  metadata?: TMetadata;
+}
+
+/** A file once it's stored, as `upload` resolves it. */
+export type ChatUploadedFile = Omit<ChatFilePart, 'id' | 'type'>;
+
+/** Options for useChat. */
+export interface UseChatOptions<TMetadata = unknown> {
+  /**
+   * Reads your route's wire format: `anthropicAdapter`, `openAIAdapter`,
+   * `aiSdkAdapter`, `textAdapter`, `sseAdapter`, or `scriptedAdapter` for a
+   * chat with no server. It's read on each request, so it can change.
+   */
+  adapter: ChatAdapter;
+  /**
+   * Every message, every branch included, when you hold the history:
+   * `onMessagesChange` gives you each new list to pass back. While a reply
+   * streams that's about once a frame.
+   */
+  messages?: ChatMessage<TMetadata>[];
+  /** The messages to start with, when the hook holds the history. */
+  defaultMessages?: ChatMessage<TMetadata>[];
+  /**
+   * Called with every message, all branches, each time they change: at
+   * most once a frame while a reply streams, and at once when it ends.
+   */
+  onMessagesChange?: (messages: ChatMessage<TMetadata>[]) => void;
+  /**
+   * The tools the browser knows, by name: whether each call needs a
+   * decision, and how to run it here. A tool that isn't listed always
+   * waits for a decision.
+   */
+  tools?: Record<string, ChatToolConfig>;
+  /**
+   * Stores a file the user attached, such as on your own storage, and
+   * resolves where it is. Without it a file becomes a `data:` URL, which
+   * suits a demo but makes every request carry the whole file, and one over
+   * 5 MB fails.
+   */
+  upload?: (
+    file: File,
+    options: { signal: AbortSignal }
+  ) => Promise<ChatUploadedFile>;
+  /**
+   * Extra fields for each request's body, or a function that returns them
+   * when the request is made. Your route decides what to trust: a model or
+   * a system prompt from the browser is anyone's to change.
+   */
+  body?: Record<string, unknown> | (() => Record<string, unknown>);
+  /**
+   * Called when a reply's stream has finished, with the reply, also when
+   * it waits on a tool call. Not called when it fails or is stopped.
+   */
+  onFinish?: (message: ChatMessage<TMetadata>) => void;
+  /**
+   * Called when a request fails, or a send is refused, with why. Its `code`
+   * says what happened in a way an app can word for itself.
+   */
+  onError?: (error: ChatError) => void;
+  /** Makes the id of each new message and part. */
+  generateId?: () => string;
+  /**
+   * How many times a request is tried again after a network failure, a
+   * 408, a 429 or a 5xx, before any of its reply has arrived. Once a reply
+   * has started, trying again is up to the user, with `regenerate`. A
+   * request that carries tool results or decisions is never tried again,
+   * since the server may have acted on it before it failed.
+   * @defaultValue 2
+   */
+  maxRetries?: number;
+  /**
+   * Milliseconds the server may take to answer, and then a reply may go
+   * without a byte, before it fails, or `0` for no limit.
+   * @defaultValue 0
+   */
+  idleTimeout?: number;
+  /**
+   * How many times in a row a reply goes back to the model by itself, after
+   * tools that needed no decision ran in the browser. When it's reached,
+   * the reply ends there, `done`, with those tools' results recorded, and
+   * the next message the user sends carries them. Each message the user
+   * sends, and each decision or output they give, starts the count again.
+   * It stops a model that keeps calling tools from looping on its own.
+   * @defaultValue 5
+   */
+  maxSteps?: number;
+}
+
+/**
+ * Where the conversation is: `submitted` once a request is sent,
+ * `streaming` while its reply arrives, `awaiting-action` while a tool call
+ * waits for a decision or an output, `error` after a request fails, and
+ * `idle` otherwise.
+ */
+export type ChatStatus =
+  'idle' | 'submitted' | 'streaming' | 'awaiting-action' | 'error';
+
+/** A decision on a tool call. */
+export interface ChatToolDecision {
+  /** `true` to run the call, `false` to tell the model it may not. */
+  approved: boolean;
+  /**
+   * The input to run instead of the model's, when the user changed it. It
+   * goes in the approval, never over the model's input. With no `execute`
+   * for the tool, an approved call with an edit waits for `addToolOutput`,
+   * since no adapter can hand an edit to a server's own tool runner.
+   */
+  input?: unknown;
+  /** A note from the user, which the model sees with a denial. */
+  note?: string;
+}
+
+/** What useChat returns. */
+export interface UseChatResult<TMetadata = unknown> {
+  /** The visible branch, oldest first. */
+  messages: ChatMessage<TMetadata>[];
+  /** Where the conversation is. */
+  status: ChatStatus;
+  /**
+   * Why the last request failed, or the last send was refused, until the
+   * next one or `clearError`. Its `code` is stable, for an app that words
+   * errors itself; its `message` is English.
+   */
+  error: ChatError | undefined;
+  /**
+   * Adds the user's message and a reply to the end of the visible branch,
+   * and streams the reply. A reply still streaming is stopped first, and
+   * tool calls still waiting are given up on. A message with no text and
+   * no file sends nothing, and a file the adapter can't carry is refused,
+   * with `error` naming it, before anything stops.
+   */
+  send: (input: string | ChatInput<TMetadata>) => Promise<void>;
+  /**
+   * Stops the reply: it keeps what arrived, closed, and becomes `aborted`.
+   * Waiting on tool calls, it gives them up.
+   */
+  stop: () => void;
+  /**
+   * Writes a new reply beside the given one (or the last visible one), as a
+   * branch, and switches to it. Given a user message, it writes a new reply
+   * to it.
+   */
+  regenerate: (messageId?: string) => Promise<void>;
+  /**
+   * Adds an edited copy of a user message beside it, as a branch, switches
+   * to it and streams a reply. The original stays. Files carry over unless
+   * the edit brings its own.
+   */
+  edit: (
+    userMessageId: string,
+    input: string | Omit<ChatInput<TMetadata>, 'metadata'>
+  ) => Promise<void>;
+  /**
+   * Where a message sits among the messages that share its parent: its
+   * index and their count, for a "2 / 3" branch picker.
+   */
+  getBranches: (messageId: string) => { index: number; count: number };
+  /** Shows the branch at `index` among the message's siblings. */
+  switchBranch: (messageId: string, index: number) => void;
+  /**
+   * Records the user's decision on a tool call waiting for one. A call that
+   * isn't waiting for one, such as one whose input is still arriving, is
+   * left as it is, and a decision applies once. Approved, the call runs;
+   * denied, the model is told. Once no call waits, the reply goes on.
+   */
+  respond: (toolCallId: string, decision: ChatToolDecision) => void;
+  /**
+   * Records a tool call's output, or why it failed, for a call that waits
+   * for one: one that needs no decision, or one that was approved. A call
+   * still waiting for a decision is left as it is. Once no call waits, the
+   * reply goes on.
+   */
+  addToolOutput: (
+    toolCallId: string,
+    result: { output: unknown } | { errorText: string }
+  ) => void;
+  /** Replaces every message, all branches, as `onMessagesChange` reports. */
+  setMessages: (
+    next:
+      | ChatMessage<TMetadata>[]
+      | ((previous: ChatMessage<TMetadata>[]) => ChatMessage<TMetadata>[])
+  ) => void;
+  /** Clears `error`, and a `status` of `error` with it. */
+  clearError: () => void;
+}
+
+/** The largest file that becomes a `data:` URL when there's no `upload`. */
+const DATA_URL_LIMIT = 5 * 1024 * 1024;
+
+const useClientLayoutEffect =
+  typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
+const now = () => Date.now();
+
+const isAbort = (error: unknown) => (error as Error)?.name === 'AbortError';
+
+const asError = (error: unknown) =>
+  error instanceof Error ? error : new Error(String(error));
+
+/** Whether a media type is one an adapter's `accept` list takes. */
+const accepts = (accept: readonly string[], type: string) =>
+  accept.some(entry =>
+    entry.endsWith('/*') ? type.startsWith(entry.slice(0, -1)) : entry === type
+  );
+
+/** A file as a `data:` URL. */
+function readDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () =>
+      reject(
+        new ChatError(`Couldn't read ${file.name}.`, 'file-unreadable', false)
+      );
+    reader.readAsDataURL(file);
+  });
+}
+
+/** A frame, or a timeout where there are no frames. */
+const frame = {
+  request: (callback: () => void): (() => void) => {
+    if (typeof requestAnimationFrame === 'function') {
+      const id = requestAnimationFrame(callback);
+      return () => cancelAnimationFrame(id);
+    }
+    const id = setTimeout(callback, 16);
+    return () => clearTimeout(id);
+  },
+};
+
+/** The state setters the engine drives. */
+interface Setters {
+  setOwn: (messages: ChatMessage[]) => void;
+  setSelected: (selected: Record<string, string>) => void;
+  setStatus: (status: ChatStatus) => void;
+  setError: (error: ChatError | undefined) => void;
+}
+
+/** The request in flight: its controller, and the reply it writes. */
+interface Active {
+  controller: AbortController;
+  run: ReplyRun;
+}
+
+/**
+ * The hook's working state, which callbacks read between renders: the
+ * newest list (ahead of a render, while a reply streams), the request in
+ * flight, and the tools running in the browser.
+ */
+class ChatEngine {
+  options: UseChatOptions;
+  list: ChatMessage[];
+  /** The list the last render had, to tell a new one from the caller. */
+  seen: ChatMessage[];
+  selected: Record<string, string> = {};
+  mounted = false;
+  active: Active | null = null;
+  cancelFrame: (() => void) | null = null;
+  uploads: AbortController | null = null;
+  /** The tools running in the browser, by tool call id. */
+  running = new Map<string, AbortController>();
+  /** The status last set, which `clearError` reads. */
+  current: ChatStatus = 'idle';
+  /** Replies sent back by themselves since the user last acted. */
+  autoSteps = 0;
+
+  private readonly set: Setters;
+
+  constructor(set: Setters, options: UseChatOptions, list: ChatMessage[]) {
+    this.set = set;
+    this.options = options;
+    this.list = list;
+    this.seen = list;
+  }
+
+  sync(
+    options: UseChatOptions,
+    list: ChatMessage[],
+    selected: Record<string, string>
+  ) {
+    this.options = options;
+    if (list !== this.seen) {
+      this.seen = list;
+      this.list = list;
+    }
+    this.selected = selected;
+  }
+
+  mount() {
+    this.mounted = true;
+    return () => {
+      this.mounted = false;
+      this.cancelFrame?.();
+      this.cancelFrame = null;
+      this.active?.controller.abort();
+      this.active = null;
+      this.uploads?.abort();
+      for (const controller of this.running.values()) controller.abort();
+      this.running.clear();
+    };
+  }
+
+  id = () => (this.options.generateId ?? createId)();
+
+  commit(next: ChatMessage[]) {
+    this.list = next;
+    if (!this.mounted) return;
+    if (this.options.messages === undefined) this.set.setOwn(next);
+    this.options.onMessagesChange?.(next);
+  }
+
+  status(status: ChatStatus) {
+    this.current = status;
+    if (this.mounted) this.set.setStatus(status);
+  }
+
+  /**
+   * Reports a failure that came before any request. A refused file leaves
+   * a reply that's streaming, and its status, as they are.
+   */
+  fail(reason: ChatError, status: ChatStatus) {
+    this.set.setError(reason);
+    this.status(status);
+    this.options.onError?.(reason);
+  }
+
+  /**
+   * An error for the first file the adapter can't carry, if any: a `File`,
+   * or a file part an edit carries over.
+   */
+  refused(files: { name?: string; type: string }[]): ChatError | undefined {
+    const { accept } = this.options.adapter;
+    const file = accept && files.find(entry => !accepts(accept, entry.type));
+    if (!file) return undefined;
+    const name = file.name ?? 'A file';
+    return new ChatError(
+      accept!.length
+        ? `${name} can't be sent: this chat takes ${accept!.join(', ')}.`
+        : `${name} can't be sent: this chat takes no files.`,
+      'file-refused',
+      false
+    );
+  }
+
+  select(parent: string, child: string) {
+    this.selected = { ...this.selected, [parent]: child };
+    if (this.mounted) this.set.setSelected(this.selected);
+  }
+
+  /** The list with `message` in place of the one with its id. */
+  replaced(message: ChatMessage): ChatMessage[] | undefined {
+    const at = this.list.findIndex(entry => entry.id === message.id);
+    if (at < 0) return undefined;
+    const next = this.list.slice();
+    next[at] = message;
+    return next;
+  }
+
+  /** The messages from the start of the conversation to `id`, inclusive. */
+  pathTo(id: string): ChatMessage[] {
+    const parents = parentsOf(this.list);
+    const byId = new Map(this.list.map(message => [message.id, message]));
+    const path: ChatMessage[] = [];
+    let at = id;
+    // No path is longer than the list: a `parentId` cycle in stored
+    // messages would otherwise go round for ever.
+    for (let n = 0; n < this.list.length && byId.has(at); n++) {
+      path.unshift(byId.get(at)!);
+      at = parents.get(at)!;
+    }
+    return path;
+  }
+
+  body(): Record<string, unknown> | undefined {
+    const { body } = this.options;
+    return typeof body === 'function' ? body() : body;
+  }
+
+  flush = () => {
+    this.cancelFrame = null;
+    // A frame is only ever asked for while a request is in flight, and
+    // cancelled when it ends.
+    const active = this.active!;
+    const next = this.replaced(active.run.message);
+    if (!next) {
+      // The caller removed the reply, so nothing reads it any more.
+      active.controller.abort();
+      this.active = null;
+      this.status('idle');
+      return;
+    }
+    this.commit(next);
+  };
+
+  /** Where a complete tool call goes when its reply ends. */
+  route = (part: ChatToolCallPart): ToolRoute => {
+    const tool = this.options.tools?.[part.toolName];
+    if (!tool) return 'approval';
+    let needs: boolean;
+    try {
+      needs =
+        typeof tool.needsApproval === 'function'
+          ? tool.needsApproval(part.input) !== false
+          : tool.needsApproval !== false;
+    } catch {
+      // A check that throws can't clear a call.
+      needs = true;
+    }
+    if (needs) return 'approval';
+    return tool.execute ? 'execute' : 'output';
+  };
+
+  /**
+   * Whether a call waits on the browser. An approved call the server will
+   * run, with no edit, waits on the next request instead.
+   */
+  waitsHere(part: ChatPart): boolean {
+    if (!isPending(part)) return false;
+    if (part.state !== 'running') return true;
+    const approval = part.approval;
+    return !(
+      approval?.decision === 'approved' &&
+      !('input' in approval) &&
+      !this.options.tools?.[part.toolName]?.execute &&
+      this.options.adapter.sendsApprovals
+    );
+  }
+
+  /** Starts a reply's request, writing into `message`. */
+  async run(message: ChatMessage, context: Omit<ChatRequestContext, 'body'>) {
+    // Nothing starts once the hook has gone.
+    if (!this.mounted) return;
+    const controller = new AbortController();
+    const run = startRun(message);
+    this.active = { controller, run };
+    this.set.setError(undefined);
+    this.status('submitted');
+    let streaming = false;
+    let failure: ChatError | undefined;
+    let outcome: ReplyOutcome = 'complete';
+    try {
+      await runRequest({
+        adapter: this.options.adapter,
+        context: { ...context, body: this.body() },
+        signal: controller.signal,
+        maxRetries: Math.max(this.options.maxRetries ?? 2, 0),
+        idleTimeout: Math.max(this.options.idleTimeout ?? 0, 0),
+        onUpdates: updates => {
+          if (this.active?.run !== run) return false;
+          applyUpdates(run, updates, this.id, now);
+          if (!streaming) {
+            streaming = true;
+            this.status('streaming');
+          }
+          if (!this.cancelFrame) this.cancelFrame = frame.request(this.flush);
+          return true;
+        },
+      });
+      if (run.error) outcome = 'error';
+      else if (run.aborted) outcome = 'aborted';
+      else if (!run.ended) {
+        outcome = 'error';
+        run.error = {
+          message: 'The reply ended before it was complete.',
+          code: 'incomplete',
+          retryable: true,
+        };
+      }
+    } catch (error) {
+      if (isAbort(error)) outcome = 'aborted';
+      else {
+        outcome = 'error';
+        // The runner reports what fetching and reading did as a ChatError;
+        // anything else threw building the request, which no retry fixes.
+        const reason =
+          error instanceof ChatError
+            ? error
+            : new ChatError(asError(error).message, 'unexpected', false);
+        run.error = {
+          message: reason.message,
+          code: reason.code,
+          retryable: reason.retryable,
+        };
+      }
+    }
+    if (outcome === 'error' && run.error) {
+      failure = new ChatError(
+        run.error.message,
+        run.error.code ?? 'stream',
+        Boolean(run.error.retryable)
+      );
+    }
+    if (this.active?.run === run) this.finish(run, outcome, failure);
+  }
+
+  /** Ends the request in flight: its reply settles and the list commits. */
+  finish(run: ReplyRun, outcome: ReplyOutcome, failure?: ChatError) {
+    this.cancelFrame?.();
+    this.cancelFrame = null;
+    this.active = null;
+    let message: ChatMessage =
+      outcome === 'error' ? { ...run.message, error: run.error } : run.message;
+    message = settle(message, outcome, this.route, this.id, now);
+    if (outcome === 'complete') {
+      // An approved call the server was to run, still with no result once
+      // its response is over, has nothing left to wait for.
+      const parts = message.parts.map(part =>
+        isPending(part) && !this.waitsHere(part)
+          ? {
+              ...part,
+              state: 'output-error' as const,
+              errorText: "The server didn't return this call's result.",
+              endedAt: now(),
+            }
+          : part
+      );
+      message = {
+        ...message,
+        parts,
+        status: parts.some(isPending) ? 'awaiting-action' : 'done',
+      };
+    }
+    const next = this.replaced(message);
+    if (!next) {
+      // The caller dropped the reply, so nothing it holds runs or reports.
+      this.status('idle');
+      return;
+    }
+    this.commit(next);
+    this.status(
+      outcome === 'error'
+        ? 'error'
+        : message.status === 'awaiting-action'
+          ? 'awaiting-action'
+          : 'idle'
+    );
+    if (failure) {
+      this.set.setError(failure);
+      this.options.onError?.(failure);
+    }
+    if (outcome !== 'complete') return;
+    this.options.onFinish?.(message);
+    for (const part of message.parts) {
+      if (
+        part.type === 'tool-call' &&
+        part.state === 'running' &&
+        !part.approval
+      ) {
+        this.execute(
+          part,
+          part.input,
+          this.options.tools![part.toolName].execute!
+        );
+      }
+    }
+  }
+
+  /** Runs a tool in the browser, and records what it returns. */
+  execute(
+    part: ChatToolCallPart,
+    input: unknown,
+    run: NonNullable<ChatToolConfig['execute']>
+  ) {
+    const controller = new AbortController();
+    this.running.set(part.toolCallId, controller);
+    Promise.resolve()
+      .then(() => run(input, { signal: controller.signal }))
+      .then(
+        output => this.resolve(part.toolCallId, controller, { output }),
+        error =>
+          this.resolve(part.toolCallId, controller, {
+            errorText: asError(error).message,
+          })
+      );
+  }
+
+  resolve(
+    toolCallId: string,
+    controller: AbortController,
+    result: { output: unknown } | { errorText: string }
+  ) {
+    // A tool that was stopped, or whose output the app gave first, is no
+    // longer in the map, and what it returns is dropped.
+    if (this.running.get(toolCallId) !== controller) return;
+    this.running.delete(toolCallId);
+    this.record(toolCallId, ['running'], result, true);
+  }
+
+  /** The message holding a tool call, and the call, newest first. */
+  findCall(toolCallId: string) {
+    for (let i = this.list.length - 1; i >= 0; i--) {
+      const message = this.list[i];
+      const index = message.parts.findIndex(
+        part => part.type === 'tool-call' && part.toolCallId === toolCallId
+      );
+      if (index >= 0) {
+        return {
+          message,
+          index,
+          part: message.parts[index] as ChatToolCallPart,
+        };
+      }
+    }
+    return undefined;
+  }
+
+  /** Writes a call's result, when its state is one of `states`. */
+  record(
+    toolCallId: string,
+    states: ChatToolCallPart['state'][],
+    result: { output: unknown } | { errorText: string },
+    automatic = false
+  ) {
+    const found = this.findCall(toolCallId);
+    if (!found || found.message.status !== 'awaiting-action') return;
+    if (!states.includes(found.part.state)) return;
+    const part: ChatToolCallPart =
+      'errorText' in result
+        ? {
+            ...found.part,
+            state: 'output-error',
+            errorText: result.errorText,
+            endedAt: now(),
+          }
+        : {
+            ...found.part,
+            state: 'output-available',
+            output: result.output,
+            endedAt: now(),
+          };
+    this.update(found.message, found.index, part, automatic);
+  }
+
+  /**
+   * Puts a changed call in its message, and goes on once nothing waits. A
+   * tool finishing in the browser goes on by itself, up to `maxSteps` times
+   * in a row; past that, the reply ends with the results recorded.
+   */
+  update(
+    message: ChatMessage,
+    index: number,
+    part: ChatToolCallPart,
+    automatic = false
+  ) {
+    const parts = message.parts.slice();
+    parts[index] = part;
+    const changed: ChatMessage = { ...message, parts };
+    this.commit(this.replaced(changed)!);
+    if (changed.parts.some(entry => this.waitsHere(entry))) return;
+    if (automatic) {
+      if (this.autoSteps >= Math.max(this.options.maxSteps ?? 5, 0)) {
+        this.commit(this.replaced({ ...changed, status: 'done' })!);
+        this.status('idle');
+        return;
+      }
+      this.autoSteps++;
+    }
+    void this.goOn(changed);
+  }
+
+  /** Sends the reply back with its tool results, and streams the rest. */
+  async goOn(message: ChatMessage) {
+    const reply: ChatMessage = {
+      ...message,
+      parts: [...message.parts, { id: this.id(), type: 'step' }],
+      status: 'pending',
+    };
+    this.commit(this.replaced(reply)!);
+    // The request carries the reply as it stood, with its tool results: a
+    // `pending` message is one with nothing in it yet.
+    await this.run(reply, {
+      messages: this.pathTo(message.id).map(entry =>
+        entry.id === reply.id ? message : entry
+      ),
+      trigger: 'continue',
+    });
+  }
+
+  /** Stops what's in flight and gives up on calls still waiting. */
+  halt() {
+    this.uploads?.abort();
+    this.uploads = null;
+    const active = this.active;
+    if (active) {
+      active.controller.abort();
+      this.finish(active.run, 'aborted');
+    }
+    for (const controller of this.running.values()) controller.abort();
+    this.running.clear();
+    let next = this.list;
+    for (const message of this.list) {
+      if (message.status !== 'awaiting-action') continue;
+      const at = next.indexOf(message);
+      next = next.slice();
+      next[at] = dropPending(message, now);
+    }
+    if (next !== this.list) this.commit(next);
+  }
+
+  /** The parts for attached files: uploaded, or as `data:` URLs. */
+  async fileParts(files: File[]): Promise<ChatPart[] | undefined> {
+    const controller = new AbortController();
+    this.uploads = controller;
+    try {
+      const parts: ChatPart[] = [];
+      for (const file of files) {
+        const { upload } = this.options;
+        if (upload) {
+          const stored = await upload(file, { signal: controller.signal });
+          parts.push({ ...stored, id: this.id(), type: 'file' });
+        } else {
+          if (file.size > DATA_URL_LIMIT) {
+            throw new ChatError(
+              `${file.name} is over 5 MB. Pass \`upload\` to store files before sending them.`,
+              'file-too-large',
+              false
+            );
+          }
+          parts.push({
+            id: this.id(),
+            type: 'file',
+            url: await readDataUrl(file),
+            mediaType: file.type || 'application/octet-stream',
+            name: file.name,
+            size: file.size,
+          });
+        }
+        if (controller.signal.aborted) return undefined;
+      }
+      return parts;
+    } catch (error) {
+      if (controller.signal.aborted || isAbort(error)) return undefined;
+      this.fail(
+        error instanceof ChatError
+          ? error
+          : new ChatError(asError(error).message, 'upload-failed', true),
+        'error'
+      );
+      return undefined;
+    } finally {
+      if (this.uploads === controller) this.uploads = null;
+    }
+  }
+
+  /** A new reply, waiting for its stream. */
+  reply(extra: Partial<ChatMessage> = {}): ChatMessage {
+    return {
+      id: this.id(),
+      role: 'assistant',
+      parts: [],
+      status: 'pending',
+      createdAt: now(),
+      ...extra,
+    };
+  }
+
+  send = async (input: string | ChatInput) => {
+    const { text, files, metadata } =
+      typeof input === 'string' ? { text: input } : (input as ChatInput);
+    if (!this.mounted || (!text.trim() && !files?.length)) return;
+    const refused = this.refused(files ?? []);
+    if (refused) {
+      this.fail(refused, this.current === 'idle' ? 'error' : this.current);
+      return;
+    }
+    this.halt();
+    this.autoSteps = 0;
+    this.status('submitted');
+    // With no files there's nothing to wait for, so the request starts in
+    // this call, and a second send right after stops this one's reply.
+    const fileParts = files?.length ? await this.fileParts(files) : [];
+    if (!fileParts) return;
+    const path = visiblePath(this.list, this.selected);
+    const parentId = path.length ? path[path.length - 1].id : null;
+    const user: ChatMessage = {
+      id: this.id(),
+      role: 'user',
+      parts: [
+        ...(text
+          ? [
+              {
+                id: this.id(),
+                type: 'text' as const,
+                text,
+                state: 'done' as const,
+              },
+            ]
+          : []),
+        ...fileParts,
+      ],
+      status: 'done',
+      createdAt: now(),
+      ...(metadata !== undefined ? { metadata } : {}),
+      ...linkTo(this.list, parentId),
+    };
+    const reply = this.reply();
+    this.commit([...this.list, user, reply]);
+    this.select(parentId ?? ROOT, user.id);
+    await this.run(reply, { messages: [...path, user], trigger: 'send' });
+  };
+
+  stop = () => {
+    this.halt();
+    this.status('idle');
+  };
+
+  regenerate = async (messageId?: string) => {
+    if (!this.mounted) return;
+    const target = messageId
+      ? this.list.find(message => message.id === messageId)
+      : visiblePath(this.list, this.selected).pop();
+    if (!target) return;
+    const parentId =
+      target.role === 'assistant'
+        ? parentsOf(this.list).get(target.id)!
+        : target.id;
+    // A reply needs a question: a greeting the app added has none before it.
+    if (!this.pathTo(parentId).some(message => message.role === 'user')) {
+      return;
+    }
+    // Only now is there a reply to write, so only now does one stop.
+    this.halt();
+    this.autoSteps = 0;
+    const context = this.pathTo(parentId);
+    const reply = this.reply(linkTo(this.list, parentId));
+    this.commit([...this.list, reply]);
+    this.select(parentId, reply.id);
+    await this.run(reply, {
+      messages: context,
+      trigger: 'regenerate',
+      ...(target.role === 'assistant' ? { messageId: target.id } : {}),
+    });
+  };
+
+  edit = async (
+    userMessageId: string,
+    input: string | Omit<ChatInput, 'metadata'>
+  ) => {
+    const target = this.list.find(
+      message => message.id === userMessageId && message.role === 'user'
+    );
+    if (!target || !this.mounted) return;
+    const { text, files } =
+      typeof input === 'string' ? { text: input, files: undefined } : input;
+    const kept = target.parts.filter(part => part.type === 'file');
+    // The rule `send` holds to: no text and no file sends nothing.
+    if (!text.trim() && !files?.length && !kept.length) return;
+    // Files carried over are checked too: the adapter may have changed.
+    const refused = this.refused(
+      files?.length
+        ? files
+        : kept.map(part => ({ name: part.name, type: part.mediaType }))
+    );
+    if (refused) {
+      this.fail(refused, this.current === 'idle' ? 'error' : this.current);
+      return;
+    }
+    this.halt();
+    this.autoSteps = 0;
+    this.status('submitted');
+    const fileParts = files?.length ? await this.fileParts(files) : kept;
+    if (!fileParts) return;
+    const parent = parentsOf(this.list).get(target.id)!;
+    const user: ChatMessage = {
+      id: this.id(),
+      role: 'user',
+      parts: [
+        ...(text
+          ? [
+              {
+                id: this.id(),
+                type: 'text' as const,
+                text,
+                state: 'done' as const,
+              },
+            ]
+          : []),
+        ...fileParts,
+      ],
+      status: 'done',
+      createdAt: now(),
+      ...(target.metadata !== undefined ? { metadata: target.metadata } : {}),
+      ...linkTo(this.list, parent === ROOT ? null : parent),
+    };
+    const reply = this.reply();
+    this.commit([...this.list, user, reply]);
+    this.select(parent, user.id);
+    await this.run(reply, {
+      messages: [...this.pathTo(parent), user],
+      trigger: 'send',
+    });
+  };
+
+  switchBranch = (messageId: string, index: number) => {
+    const parent = parentsOf(this.list).get(messageId);
+    if (parent === undefined || !Number.isFinite(index)) return;
+    const siblings = childrenOf(this.list).get(parent)!;
+    const pick =
+      siblings[Math.min(Math.max(Math.trunc(index), 0), siblings.length - 1)];
+    this.select(parent, pick.id);
+  };
+
+  respond = (toolCallId: string, decision: ChatToolDecision) => {
+    const found = this.findCall(toolCallId);
+    if (!found || found.message.status !== 'awaiting-action') return;
+    const { part } = found;
+    if (part.state !== 'awaiting-approval' || part.approval?.decision) return;
+    this.autoSteps = 0;
+    const approval = {
+      ...part.approval!,
+      decision: decision.approved ? ('approved' as const) : ('denied' as const),
+      ...(decision.approved && decision.input !== undefined
+        ? { input: decision.input }
+        : {}),
+      ...(decision.note ? { note: decision.note } : {}),
+    };
+    if (!decision.approved) {
+      this.update(found.message, found.index, {
+        ...part,
+        state: 'denied',
+        approval,
+        endedAt: now(),
+      });
+      return;
+    }
+    const approved: ChatToolCallPart = { ...part, state: 'running', approval };
+    const tool = this.options.tools?.[part.toolName];
+    if (tool?.execute) {
+      // Committed first, so the call is `running` before its tool starts.
+      const parts = found.message.parts.slice();
+      parts[found.index] = approved;
+      this.commit(this.replaced({ ...found.message, parts })!);
+      this.status('awaiting-action');
+      // An edit runs even when it's `null`: what was given is what runs.
+      this.execute(
+        approved,
+        'input' in approval ? approval.input : part.input,
+        tool.execute
+      );
+      return;
+    }
+    this.update(found.message, found.index, approved);
+  };
+
+  addToolOutput = (
+    toolCallId: string,
+    result: { output: unknown } | { errorText: string }
+  ) => {
+    const running = this.running.get(toolCallId);
+    if (running) {
+      running.abort();
+      this.running.delete(toolCallId);
+    }
+    this.autoSteps = 0;
+    this.record(toolCallId, ['input-available', 'running'], result);
+  };
+
+  setMessages = (
+    next: ChatMessage[] | ((previous: ChatMessage[]) => ChatMessage[])
+  ) => {
+    const list = typeof next === 'function' ? next(this.list) : next;
+    const active = this.active;
+    if (active && !list.some(message => message.id === active.run.message.id)) {
+      active.controller.abort();
+      this.active = null;
+      this.cancelFrame?.();
+      this.cancelFrame = null;
+      this.status('idle');
+    }
+    this.commit(list);
+  };
+
+  clearError = () => {
+    this.set.setError(undefined);
+    if (this.current === 'error') this.status('idle');
+  };
+}
+
+/**
+ * Holds a chat with a model through your own server route: the messages,
+ * every branch of them, the request in flight and its streamed reply, and
+ * the tool calls waiting on the user. Hand it an adapter for your route's
+ * wire format. It stays out of the way of rendering: everything it returns
+ * is plain data and functions.
+ *
+ * - A reply streams into `messages` as ordered parts (text, reasoning, tool
+ *   calls, sources, files, steps and data), at most once a frame.
+ * - Regenerating a reply or editing a question adds a branch beside it, with
+ *   `parentId`, rather than replacing it, and `switchBranch` moves between
+ *   them.
+ * - Tool calls fail closed: a tool not listed in `tools` waits for the
+ *   user's decision, `respond` takes a decision once and only once the input
+ *   is complete, and an edit goes in the approval, never over the model's
+ *   input.
+ * - Hold the history yourself with `messages` and `onMessagesChange`, or
+ *   let the hook hold it, starting from `defaultMessages`.
+ *
+ * @function useChat
+ * @param options - The adapter, the history, the tools and the callbacks.
+ * @returns The visible messages, the status, and what to do with them.
+ */
+export function useChat<TMetadata = unknown>(
+  options: UseChatOptions<TMetadata>
+): UseChatResult<TMetadata> {
+  const [own, setOwn] = useState<ChatMessage[]>(
+    () => (options.defaultMessages as ChatMessage[] | undefined) ?? []
+  );
+  const [selected, setSelected] = useState<Record<string, string>>({});
+  const [status, setStatus] = useState<ChatStatus>('idle');
+  const [error, setError] = useState<ChatError | undefined>(undefined);
+  const list = (options.messages as ChatMessage[] | undefined) ?? own;
+  const [engine] = useState(
+    () =>
+      new ChatEngine(
+        { setOwn, setSelected, setStatus, setError },
+        options as UseChatOptions,
+        list
+      )
+  );
+  useClientLayoutEffect(() => {
+    engine.sync(options as UseChatOptions, list, selected);
+  });
+  // A layout effect, so a child's effect that sends on mount, such as a
+  // first prompt, finds the hook ready: React runs every layout effect of a
+  // commit before any of its effects.
+  useClientLayoutEffect(() => engine.mount(), [engine]);
+
+  const messages = useMemo(() => visiblePath(list, selected), [list, selected]);
+  const getBranches = useCallback(
+    (messageId: string) => {
+      const parent = parentsOf(list).get(messageId);
+      if (parent === undefined) return { index: -1, count: 0 };
+      const siblings = childrenOf(list).get(parent)!;
+      return {
+        index: siblings.findIndex(message => message.id === messageId),
+        count: siblings.length,
+      };
+    },
+    [list]
+  );
+
+  return {
+    messages: messages as ChatMessage<TMetadata>[],
+    status,
+    error,
+    send: engine.send as UseChatResult<TMetadata>['send'],
+    stop: engine.stop,
+    regenerate: engine.regenerate,
+    edit: engine.edit,
+    getBranches,
+    switchBranch: engine.switchBranch,
+    respond: engine.respond,
+    addToolOutput: engine.addToolOutput,
+    setMessages: engine.setMessages as UseChatResult<TMetadata>['setMessages'],
+    clearError: engine.clearError,
+  };
+}
