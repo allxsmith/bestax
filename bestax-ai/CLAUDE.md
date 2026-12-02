@@ -38,26 +38,37 @@ and props regions from the TSDoc, as it does for bulma-ui. `docs/docs/api/ai/ove
 written by hand and holds the AI category's place in the API sidebar, which Docusaurus draws only
 around a page.
 
-## The chat engine's one rule
+## The chat engine's two rules
 
-`useChat`'s engine (`ChatEngine` in `src/ai/useChat.ts`) runs app code at many points: every
+`useChat`'s engine (`ChatEngine` in `src/ai/useChat.ts`) runs the app's code at many points: every
 commit runs `onMessagesChange`, and `onFinish`, `onError`, `needsApproval`, `body`, `upload`,
-`generateId` and a tool's `execute` are the app's too. Any of them can stop the chat, start a turn or
-replace the history. So a step that runs one notes the epoch first, and once it returns checks
-`holds(epoch, id, status)` (or `owns` where no reply is involved) before it publishes a status,
-calls another callback, `generateId` included, starts a tool or goes on. A stop, a new turn and a
-history change that drops or settles a reply something works on each take a new epoch; every new
-turn takes it in `begin`, whether or not it stopped something first. A new step that runs app code
-follows the same rule, with a test where the callback stops the chat and one where it sends.
+`generateId`, a tool's `execute`, the adapter's fetch and parser, and the abort listeners on every
+signal the engine hands out are the app's too. Any of them can stop the chat, start a turn, replace
+the history or throw. Two rules hold wherever one runs:
 
-Telling something to stop runs app code too: an `AbortController`'s listeners run as it aborts, and
-the request's, an upload's and a tool's signals are the app's. So a controller is taken out of the
-engine before it's told, and told last, once the step's own changes are committed (`release` for
-the request, `halt` for uploads and tools, and what `reconcile` returns to its caller). It's told
-in a `finally`, since once taken out nothing else can reach it, and a callback of the commit may
-throw. A step that goes on after telling one finds what it works on again, as `addToolOutput`
-does. The options a render passes reach the engine from an insertion
-effect, so only a render that commits is ever seen, and before any layout effect of the tree.
+- **Re-entry.** The step notes the epoch before the app's code and checks it after (`owns`, `holds`,
+  or what `commit` returns). Once it's changed, the step does nothing more: no other callback, no id
+  and no registration. `ids` makes a step's ids one at a time on that rule. A stop (`halt`), every
+  new turn (`begin`) and a history change that drops or settles a reply something works on each
+  take a new epoch.
+- **Throw.** The step makes its own changes before it runs the app's code: the list, the status,
+  what's registered and the calls it gives up on. So an error the code throws goes on to the step's
+  caller with nothing of the engine's left undone. Whatever the step stops is taken out of the
+  engine first and told last, in a `finally` (`halt`, and what `reconcile` returns to its caller).
+  `launch` registers a turn before its commit, so a stop the commit's callback makes finds it, and
+  fails that turn when the callback throws. Work the engine starts by itself, a tool's result going
+  on or a frame of the stream, has no caller, so an error there is left unhandled, after the
+  engine's own changes are made.
+
+`addToolOutput` tells the tool it replaces before recording the output, then finds the call again.
+The options a render passes reach the engine from an insertion effect, so only a render that commits
+is ever seen, and before any layout effect of the tree.
+
+A new step that runs the app's code follows both rules, and gets a row in the table in
+`src/ai/__tests__/useChat.test.tsx` ("the app's code, wherever the engine runs it"). The table runs
+each site re-entering with `send`, re-entering with `stop` and throwing, then checks that a reply
+still arriving has a request open, that the status agrees with what's in flight, that no callback
+runs after a stop, and that a final stop leaves nothing running.
 
 ## No runtime dependencies
 
