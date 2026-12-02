@@ -416,6 +416,17 @@ function ScrollAreaIcon() {
   );
 }
 
+// A block with a header strip, and angle brackets with a slash under it
+function CodeBlockIcon() {
+  return (
+    <svg {...iconProps}>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M3 8h18" />
+      <path d="M9 11.5l-2.5 2.5 2.5 2.5M15 11.5l2.5 2.5-2.5 2.5M13 11l-2 6" />
+    </svg>
+  );
+}
+
 // A list of lines, the second one marked with a bar at its start
 function TableOfContentsIcon() {
   return (
@@ -554,6 +565,7 @@ const ADDON_ICONS = {
   carousel: CarouselIcon,
   cascader: CascaderIcon,
   choicecard: ChoiceCardIcon,
+  codeblock: CodeBlockIcon,
   collapse: CollapseIcon,
   colorpicker: ColorPickerIcon,
   combobox: ComboboxIcon,
