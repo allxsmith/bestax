@@ -380,6 +380,17 @@ screen readers read.
 
 ---
 
+## AI kit
+
+Components for the interface of an AI app, from a package of its own, `@allxsmith/bestax-ai`,
+starting with a markdown renderer that streams a model's reply in and never renders it as HTML.
+
+[Markdown](/docs/api/ai/markdown)
+
+[Read the AI kit overview &rarr;](/docs/api/ai/overview)
+
+---
+
 ## Extras — free forever
 
 :::tip 🍺 Free as in beer
