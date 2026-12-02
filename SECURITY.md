@@ -4,7 +4,8 @@
 
 Security fixes land on the **latest release line only** — currently
 `@allxsmith/bestax-bulma` 5.x, `create-bestax` 4.x, `bestax-migrate` 2.x,
-`bestax-mcp` 1.x, and `@allxsmith/eslint-plugin-bestax` 1.x. Those release
+`bestax-mcp` 1.x, `@allxsmith/eslint-plugin-bestax` 1.x,
+`@allxsmith/bestax-charts` 1.x and `@allxsmith/bestax-ai` 1.x. Those release
 automatically from `main` (semantic-release), so the latest published version
 is always the patched one. Older majors may still work but receive no security
 updates; please upgrade.
@@ -16,6 +17,8 @@ updates; please upgrade.
 | `bestax-migrate`                  | 2.x (latest) | < 2.0       |
 | `bestax-mcp`                      | 1.x (latest) | —           |
 | `@allxsmith/eslint-plugin-bestax` | 1.x (latest) | < 1.0       |
+| `@allxsmith/bestax-charts`        | 1.x (latest) | —           |
+| `@allxsmith/bestax-ai`            | 1.x (latest) | —           |
 
 ## Supply-Chain Security
 
