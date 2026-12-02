@@ -155,6 +155,31 @@ describe('the OpenAI-compatible parser', () => {
     expect(updates.pop()).toEqual({ type: 'finish', reason: 'tool-calls' });
   });
 
+  it('goes back to a call its id names again, when a provider leaves out the index', () => {
+    const fragment = (fragment: Record<string, unknown>) => ({
+      choices: [{ delta: { tool_calls: [fragment] } }],
+    });
+    const updates = parse(
+      fragment({ id: 'a', function: { name: 'f', arguments: '{"x":' } }),
+      fragment({ id: 'b', function: { name: 'g', arguments: '{"y":2}' } }),
+      fragment({ id: 'a', function: { arguments: '1' } }),
+      // With no id, a fragment goes on with the call named last.
+      fragment({ function: { arguments: '}' } }),
+      { choices: [{ delta: {}, finish_reason: 'tool_calls' }] }
+    );
+    expect(updates.filter(update => update.type === 'tool-start').length).toBe(
+      2
+    );
+    expect(
+      updates.filter(
+        update => update.type === 'tool-input' || update.type === 'tool-error'
+      )
+    ).toEqual([
+      { type: 'tool-input', toolCallId: 'a', input: { x: 1 } },
+      { type: 'tool-input', toolCallId: 'b', input: { y: 2 } },
+    ]);
+  });
+
   it('starts a new call for a new id, when a provider leaves out the index', () => {
     const updates = parse(
       {

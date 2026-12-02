@@ -160,9 +160,12 @@ export function createOpenAIParser(reasoningField?: string): ChatStreamParser {
         const index = typeof fragment.index === 'number' ? fragment.index : 0;
         const fn = isRecord(fragment.function) ? fragment.function : {};
         const id = stringField(fragment, 'id');
-        let call = byIndex.get(index);
-        // A new id starts a new call, even at an index already used: some
-        // providers leave `index` out and tell calls apart by id alone.
+        // Some providers leave `index` out and tell calls apart by id
+        // alone, so an id names its call wherever its fragments fall, and a
+        // new id starts a new call, even at an index already used.
+        let call =
+          (id && calls.find(entry => entry.id === id)) || byIndex.get(index);
+        if (call && call.id === id) byIndex.set(index, call);
         if (!call || (id && id !== call.id)) {
           out.push(...close());
           call = { id: id ?? createId(), arguments: '' };
