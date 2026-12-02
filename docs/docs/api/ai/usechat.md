@@ -166,9 +166,9 @@ When a reply calls a tool, the call waits for the user's decision unless you lis
   leaves any other call as it is, so keep Approve disabled until the call's `state` is
   `awaiting-approval`.
 - A decision applies once. A second one changes nothing.
-- A decision goes to the call on the branch on screen. Two replies can hold calls with one id, such
-  as branches restored from storage, so to name another, pass its reply's id as the last argument
-  to `respond` or `addToolOutput`.
+- A decision goes to the call on the branch on screen. For a call on another branch, pass its reply's
+  id as the last argument to `respond` or `addToolOutput`: two replies can hold calls with one id,
+  such as branches restored from storage.
 - An edit goes in the approval, as `approval.input`, and that is what runs. The model's own `input`
   never changes, so the history the model sees stays as it wrote it.
 - Stopping, or sending something else, gives up on calls still waiting, so nothing is left to
