@@ -200,16 +200,16 @@ export function createAnthropicParser(): ChatStreamParser {
           toolCallId: toolUseId,
           output: content,
         });
-        if (Array.isArray(content)) {
-          for (const result of content) {
-            const url = stringField(result, 'url');
-            if (url) {
-              updates.push({
-                type: 'source',
-                source: { url, title: stringField(result, 'title') },
-              });
-            }
-          }
+        // Web search's results, or the one page web fetch read.
+        const results = Array.isArray(content) ? content : [content];
+        for (const result of results) {
+          if (!isRecord(result)) continue;
+          const url = stringField(result, 'url');
+          if (!url) continue;
+          const title =
+            stringField(result, 'title') ??
+            stringField(result.content, 'title');
+          updates.push({ type: 'source', source: { url, title } });
         }
       }
     }
@@ -290,13 +290,6 @@ export function createAnthropicParser(): ChatStreamParser {
         : block.start;
       return [{ type: 'part-end', key, providerData: { anthropic } }];
     }
-    if (block.kind === 'whole') {
-      return whole(
-        block.summary === undefined
-          ? block.start
-          : { ...block.start, content: block.summary }
-      );
-    }
     if (block.kind === 'tool') {
       const toolCallId = String(block.start.id);
       const text = block.inputText.trim();
@@ -322,7 +315,12 @@ export function createAnthropicParser(): ChatStreamParser {
             },
           ];
     }
-    return [];
+    // A whole block, with a compaction summary's deltas applied.
+    return whole(
+      block.summary === undefined
+        ? block.start
+        : { ...block.start, content: block.summary }
+    );
   };
 
   const parser: ChatStreamParser = ({ data }) => {
@@ -394,7 +392,7 @@ const textOf = (content: unknown): string =>
     ? content
     : Array.isArray(content)
       ? content
-          .map(entry => (isRecord(entry) ? stringField(entry, 'text') : ''))
+          .map(entry => stringField(entry, 'text'))
           .filter(Boolean)
           .join('\n')
       : '';

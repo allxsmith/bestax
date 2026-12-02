@@ -521,11 +521,49 @@ describe('the Anthropic parser', () => {
     expect(mcp(true, 'Bad input.').pop()).toMatchObject({
       errorText: 'Bad input.',
     });
+    expect(mcp(true, {}).pop()).toMatchObject({
+      errorText: 'The tool call failed.',
+    });
     expect(mcp(false, [{ type: 'text', text: 'Found.' }]).pop()).toEqual({
       type: 'tool-output',
       toolCallId: 'mcp',
       output: [{ type: 'text', text: 'Found.' }],
     });
+    expect(mcp(false, 'Found.').pop()).toEqual({
+      type: 'tool-output',
+      toolCallId: 'mcp',
+      output: 'Found.',
+    });
+  });
+
+  it('takes the page web fetch read as a source', () => {
+    const updates = parse(
+      {
+        type: 'content_block_start',
+        index: 0,
+        content_block: {
+          type: 'web_fetch_tool_result',
+          tool_use_id: 'srv',
+          content: {
+            type: 'web_fetch_result',
+            url: 'https://x.test/a',
+            content: {
+              type: 'document',
+              source: { type: 'text', media_type: 'text/plain', data: 'Hi' },
+              title: 'A page',
+            },
+          },
+        },
+      },
+      { type: 'content_block_stop', index: 0 }
+    );
+    expect(updates).toContainEqual({
+      type: 'source',
+      source: { url: 'https://x.test/a', title: 'A page' },
+    });
+    expect(updates).toContainEqual(
+      expect.objectContaining({ type: 'tool-output', toolCallId: 'srv' })
+    );
   });
 
   it('fails a server tool whose result is an error', () => {
@@ -1103,6 +1141,13 @@ describe('toAnthropicMessages', () => {
       expect.objectContaining({
         code: 'file-url',
         message: "a.svg can't be sent: its data: URL must be base64.",
+      })
+    );
+    expect(() =>
+      toAnthropicMessages(withFile('data:image/png,x', 'image/png'))
+    ).toThrow(
+      expect.objectContaining({
+        message: "A file can't be sent: its data: URL must be base64.",
       })
     );
     expect(() =>
