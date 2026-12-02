@@ -193,10 +193,12 @@ respond(call.toolCallId, { approved: false, note: 'Not to that address.' });
 ```
 
 Approved, a call with an `execute` runs in the browser. Without one, it waits for `addToolOutput`,
-which you call with what it returned, or with `errorText` when it failed. With `aiSdkAdapter`, an
-approved call with no edit goes to your AI SDK route, which runs it; if the route's next response
-holds no result for it, the call fails rather than wait. Denied, the model is told so, with the
-note. Once no call in the reply waits, the hook sends the reply back with its results, and
+which you call with what it returned, or with `errorText` when it failed. The one exception is a
+decision your AI SDK route asked for itself, with an approval request in its stream: approved with
+no edit and no `execute`, that call goes back to the route, which runs it, and if the route's next
+response holds no result for it, the call fails rather than wait. A decision the browser asked for,
+for a tool you didn't list or one whose `needsApproval` says so, never goes to the route as an
+approval. Denied, the model is told so, with the note. Once no call in the reply waits, the hook sends the reply back with its results, and
 the model's next step streams into the same message after a `step` part.
 
 When tools that need no decision keep running, the reply goes back by itself at most `maxSteps` times
@@ -290,6 +292,10 @@ function Conversation({ saved, save }) {
 }
 ```
 
+Once you've taken a reply into the messages you pass, leaving it out stops its request, as does
+leaving out a call whose tool is running in the browser. A reply you haven't taken yet keeps
+streaming toward you. `setMessages` stops what it drops the same way.
+
 While a reply streams, `onMessagesChange` fires about once a frame, so save on `onFinish` instead if
 writing that often is too much. For a list of conversations, see [`useConvos`](./useconvos.md).
 
@@ -329,17 +335,8 @@ browser but the messages. The routes below are Next.js route handlers; any serve
 response works the same way. Add your own authentication and rate limits, as for any route of yours.
 
 A route that forwards whatever the browser sends would let anyone use your key with any model,
-prompt or tool, so check what arrives:
-
-```ts
-// Only user and assistant turns, and not too many of them.
-const isConversation = (value: unknown): value is { role: string }[] =>
-  Array.isArray(value) &&
-  value.length <= 100 &&
-  value.every(
-    message => message?.role === 'user' || message?.role === 'assistant'
-  );
-```
+prompt or tool, so each route below checks what arrives against the shapes its adapter sends, and
+refuses a system message or a history past its limit.
 
 ### Anthropic
 
@@ -354,6 +351,20 @@ import Anthropic from '@anthropic-ai/sdk';
 
 // Reads ANTHROPIC_API_KEY from the server's environment.
 const client = new Anthropic();
+
+// User and assistant turns, each with its content, and not too many of
+// them. The API checks each content block's own shape.
+function isConversation(value: unknown): value is Anthropic.MessageParam[] {
+  return (
+    Array.isArray(value) &&
+    value.length <= 100 &&
+    value.every(
+      message =>
+        (message?.role === 'user' || message?.role === 'assistant') &&
+        (typeof message.content === 'string' || Array.isArray(message.content))
+    )
+  );
+}
 
 export async function POST(request: Request) {
   const { messages } = await request.json();
@@ -391,6 +402,21 @@ its base URL, key and model in the server's environment.
 
 ```ts
 // app/api/chat/route.ts
+
+// User and assistant turns, and the tool messages that answer a reply's
+// calls, and not too many of them.
+const isConversation = (value: unknown): boolean =>
+  Array.isArray(value) &&
+  value.length <= 100 &&
+  value.every(
+    message =>
+      message?.role === 'user' ||
+      message?.role === 'assistant' ||
+      (message?.role === 'tool' &&
+        typeof message.tool_call_id === 'string' &&
+        typeof message.content === 'string')
+  );
+
 export async function POST(request: Request) {
   const { messages } = await request.json();
   if (!isConversation(messages)) {
@@ -462,6 +488,19 @@ your route reads one.
 
 ```ts
 // app/api/chat/route.ts
+
+// Each message's role and text, as these adapters send them.
+const isConversation = (
+  value: unknown
+): value is { role: 'user' | 'assistant'; content: string }[] =>
+  Array.isArray(value) &&
+  value.length <= 100 &&
+  value.every(
+    message =>
+      (message?.role === 'user' || message?.role === 'assistant') &&
+      typeof message.content === 'string'
+  );
+
 export async function POST(request: Request) {
   const { messages } = await request.json();
   if (!isConversation(messages)) {
@@ -545,7 +584,7 @@ The callbacks are read when they fire, so an inline function is fine.
 | `switchBranch`  | `(messageId: string, index: number) => void`                                  | Shows the branch at `index` among the message's siblings.                                                                                                                                     |
 | `respond`       | `(toolCallId: string, decision: { approved, input?, note? }) => void`         | Decides a call waiting for a decision, once. `input` is the user's edit, which runs in place of the model's; `note` goes to the model with a denial.                                          |
 | `addToolOutput` | `(toolCallId: string, result: { output } \| { errorText }) => void`           | Records what a call returned, for a call that needs no decision or was approved.                                                                                                              |
-| `setMessages`   | `(next: ChatMessage[] \| (previous) => ChatMessage[]) => void`                | Replaces every message. Removing the reply that's streaming stops it.                                                                                                                         |
+| `setMessages`   | `(next: ChatMessage[] \| (previous) => ChatMessage[]) => void`                | Replaces every message. A reply it drops stops streaming, and a tool running for a call it drops stops.                                                                                       |
 | `clearError`    | `() => void`                                                                  | Clears `error`, and a `status` of `error` with it.                                                                                                                                            |
 
 On the server the hook fetches nothing, and once the component calling it unmounts, the request in

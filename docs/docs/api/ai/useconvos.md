@@ -134,6 +134,10 @@ Without `conversations`, the hook holds the list, starting from `defaultConversa
 yourself. The open id works the same way, with `activeId`, `defaultActiveId` and
 `onActiveIdChange`.
 
+Held by you, the list is yours: each call builds on the one you pass, so a change you don't pass back
+is dropped, and two changes in one handler, a `create` then a `rename`, need the first passed back
+before the second. Held by the hook, both calls see each other, as in the sidebar above.
+
 ---
 
 ## API
