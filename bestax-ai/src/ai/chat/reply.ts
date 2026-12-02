@@ -409,15 +409,15 @@ export function settle(
 }
 
 /**
- * A reply whose waiting tool calls are given up on: when the user stops it
- * or moves on, every call still waiting fails, so the history stays one a
- * provider takes, and nothing is left to approve.
+ * A reply that was waiting on the browser, given up on: when the user stops
+ * it or moves on, every call still waiting fails, so the history stays one
+ * a provider takes, and nothing is left to approve. A reply whose calls had
+ * all just settled, about to go on, is stopped before it did.
  */
 export function dropPending(
   message: ChatMessage,
   now: () => number
 ): ChatMessage {
-  if (!message.parts.some(isPending)) return message;
   return {
     ...message,
     status: 'aborted',

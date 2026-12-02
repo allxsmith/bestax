@@ -2371,4 +2371,376 @@ describe('useChat', () => {
       });
     });
   });
+
+  describe('a callback that stops the chat or starts a turn during a commit', () => {
+    /** A callback that runs `then` the first time `when` holds. */
+    const once = (when: (messages: ChatMessage[]) => boolean) => {
+      const hook = { then: () => {} };
+      let fired = false;
+      const onMessagesChange = (messages: ChatMessage[]) => {
+        if (!fired && when(messages)) {
+          fired = true;
+          hook.then();
+        }
+      };
+      return { hook, onMessagesChange };
+    };
+    const callState = (messages: ChatMessage[], toolCallId: string) =>
+      messages
+        .flatMap(message => message.parts)
+        .find(
+          (part): part is ChatToolCallPart =>
+            part.type === 'tool-call' && part.toolCallId === toolCallId
+        )?.state;
+
+    it('sends no continuation when it stops the chat as a call settles', async () => {
+      // The AI SDK route asked; approved, the call would go back to it.
+      const reply = vi.fn((_request: ChatRequestContext) => [
+        {
+          type: 'tool-input-available',
+          toolCallId: 'c1',
+          toolName: 'deleteFile',
+          input: {},
+        },
+        { type: 'tool-approval-request', toolCallId: 'c1', approvalId: 'ap1' },
+        { type: 'finish' },
+      ]);
+      const { hook, onMessagesChange } = once(
+        messages => callState(messages, 'c1') === 'running'
+      );
+      const { result } = renderChat({
+        adapter: scriptedAdapter({ reply, delay: 0 }),
+        onMessagesChange,
+      });
+      hook.then = () => result.current.stop();
+      await act(() => result.current.send('Delete'));
+      await act(async () => result.current.respond('c1', { approved: true }));
+      await act(async () => {
+        await new Promise(resolve => setTimeout(resolve, 20));
+      });
+      expect(reply).toHaveBeenCalledTimes(1);
+      expect(result.current.status).toBe('idle');
+      expect(result.current.messages[1].status).toBe('aborted');
+    });
+
+    it('sends no continuation when it stops the chat as an output arrives', async () => {
+      const fetch = answering(anthropicTool, anthropicText);
+      const { hook, onMessagesChange } = once(
+        messages => callState(messages, 'toolu_01') === 'output-available'
+      );
+      const { result } = renderChat({
+        adapter: anthropicAdapter({ fetch }),
+        tools: { get_weather: { needsApproval: false } },
+        onMessagesChange,
+      });
+      hook.then = () => result.current.stop();
+      await act(() => result.current.send('Weather?'));
+      await act(async () =>
+        result.current.addToolOutput('toolu_01', { output: 'sunny' })
+      );
+      await act(async () => {
+        await new Promise(resolve => setTimeout(resolve, 20));
+      });
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(result.current.messages[1]).toMatchObject({
+        status: 'aborted',
+        parts: [
+          { type: 'text' },
+          { state: 'output-available', output: 'sunny' },
+        ],
+      });
+    });
+
+    it('keeps the turn it sends as a call settles', async () => {
+      const fetch = answering(anthropicTool, anthropicText);
+      const { hook, onMessagesChange } = once(
+        messages => callState(messages, 'toolu_01') === 'denied'
+      );
+      const { result } = renderChat({
+        adapter: anthropicAdapter({ fetch }),
+        onMessagesChange,
+      });
+      hook.then = () => {
+        void result.current.send('Never mind');
+      };
+      await act(() => result.current.send('Weather?'));
+      await act(async () =>
+        result.current.respond('toolu_01', { approved: false })
+      );
+      await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+      const second = JSON.parse(String(fetch.mock.calls[1][1].body));
+      // The new turn's request, not the denied call's continuation.
+      expect(second.messages[second.messages.length - 1]).toEqual({
+        role: 'user',
+        content: [{ type: 'text', text: 'Never mind' }],
+      });
+      expect(result.current.messages[1].status).toBe('aborted');
+      expect(result.current.messages.map(m => m.role)).toEqual([
+        'user',
+        'assistant',
+        'user',
+        'assistant',
+      ]);
+    });
+
+    it('leaves the status to the turn it sends as a reply finishes', async () => {
+      const server = route();
+      const { hook, onMessagesChange } = once(messages =>
+        messages.some(m => m.role === 'assistant' && m.status === 'done')
+      );
+      const onFinish = vi.fn();
+      const { result } = renderChat({
+        adapter: textAdapter({ fetch: server.fetch }),
+        onMessagesChange,
+        onFinish,
+      });
+      hook.then = () => {
+        void result.current.send('Next');
+      };
+      let sent!: Promise<void>;
+      act(() => {
+        sent = result.current.send('First');
+      });
+      await waitFor(() => expect(server.fetch).toHaveBeenCalledTimes(1));
+      await act(async () => {
+        server.last().push('One');
+        server.last().close();
+        await sent;
+      });
+      expect(server.fetch).toHaveBeenCalledTimes(2);
+      expect(server.requests[1].signal.aborted).toBe(false);
+      expect(result.current.status).toBe('submitted');
+      expect(onFinish).not.toHaveBeenCalled();
+      await act(async () => {
+        server.last().close();
+      });
+    });
+
+    it('leaves the status to the turn it sends while a stop settles the reply', async () => {
+      const server = route();
+      const { hook, onMessagesChange } = once(messages =>
+        messages.some(m => m.status === 'aborted')
+      );
+      const { result } = renderChat({
+        adapter: textAdapter({ fetch: server.fetch }),
+        onMessagesChange,
+      });
+      hook.then = () => {
+        void result.current.send('Again');
+      };
+      act(() => {
+        void result.current.send('First');
+      });
+      await waitFor(() => expect(server.fetch).toHaveBeenCalledTimes(1));
+      act(() => result.current.stop());
+      await waitFor(() => expect(server.fetch).toHaveBeenCalledTimes(2));
+      expect(result.current.status).toBe('submitted');
+      expect(server.requests[1].signal.aborted).toBe(false);
+    });
+
+    it('drops a send whose stop handed the conversation to the turn it sends', async () => {
+      const server = route();
+      const { hook, onMessagesChange } = once(messages =>
+        messages.some(m => m.status === 'aborted')
+      );
+      const { result } = renderChat({
+        adapter: textAdapter({ fetch: server.fetch }),
+        onMessagesChange,
+      });
+      hook.then = () => {
+        void result.current.send('From the callback');
+      };
+      act(() => {
+        void result.current.send('First');
+      });
+      await waitFor(() => expect(server.fetch).toHaveBeenCalledTimes(1));
+      act(() => {
+        void result.current.send('Second');
+      });
+      await waitFor(() => expect(server.fetch).toHaveBeenCalledTimes(2));
+      expect(result.current.messages.map(text)).toEqual([
+        'First',
+        '',
+        'From the callback',
+        '',
+      ]);
+      expect(server.requests[1].signal.aborted).toBe(false);
+      await act(async () => {
+        await new Promise(resolve => setTimeout(resolve, 10));
+      });
+      expect(server.fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it('drops a regenerate or an edit whose stop handed the conversation over', async () => {
+      for (const act2 of ['regenerate', 'edit'] as const) {
+        const server = route();
+        const { hook, onMessagesChange } = once(messages =>
+          messages.some(m => m.status === 'aborted')
+        );
+        const { result } = renderChat({
+          adapter: textAdapter({ fetch: server.fetch }),
+          onMessagesChange,
+        });
+        hook.then = () => {
+          void result.current.send('From the callback');
+        };
+        act(() => {
+          void result.current.send('First');
+        });
+        await waitFor(() => expect(server.fetch).toHaveBeenCalledTimes(1));
+        act(() => {
+          void (act2 === 'regenerate'
+            ? result.current.regenerate()
+            : result.current.edit('m1', 'Edited'));
+        });
+        await waitFor(() => expect(server.fetch).toHaveBeenCalledTimes(2));
+        expect(server.requests[1].body).toEqual({
+          messages: [
+            { role: 'user', content: 'First' },
+            { role: 'user', content: 'From the callback' },
+          ],
+        });
+        await act(async () => {
+          await new Promise(resolve => setTimeout(resolve, 10));
+        });
+        expect(server.fetch).toHaveBeenCalledTimes(2);
+      }
+    });
+
+    it('waits on nothing when it stops the chat as a decision commits', async () => {
+      const execute = vi.fn(async () => 'x');
+      const { hook, onMessagesChange } = once(
+        messages => callState(messages, 'toolu_01') === 'running'
+      );
+      // A caller holding the history that never takes the changes, so no
+      // later render puts the status right.
+      const { result } = renderChat({
+        adapter: anthropicAdapter({ fetch: answering(anthropicTool) }),
+        tools: { get_weather: { execute } },
+        onMessagesChange,
+        messages: [],
+      });
+      hook.then = () => result.current.stop();
+      await act(() => result.current.send('Weather?'));
+      expect(result.current.status).toBe('awaiting-action');
+      await act(async () => {
+        result.current.respond('toolu_01', { approved: true });
+        await Promise.resolve();
+      });
+      expect(execute).not.toHaveBeenCalled();
+      expect(result.current.status).toBe('idle');
+    });
+
+    it('shows the edit it makes as a send commits', async () => {
+      const server = route();
+      const { hook, onMessagesChange } = once(messages =>
+        messages.some(m => m.status === 'pending')
+      );
+      const { result } = renderChat({
+        adapter: textAdapter({ fetch: server.fetch }),
+        onMessagesChange,
+      });
+      hook.then = () => {
+        void result.current.edit('m1', 'Edited');
+      };
+      act(() => {
+        void result.current.send('Original');
+      });
+      await waitFor(() => expect(server.fetch).toHaveBeenCalledTimes(1));
+      expect(result.current.messages.map(text)).toEqual(['Edited', '']);
+      expect(server.requests[0].body).toEqual({
+        messages: [{ role: 'user', content: 'Edited' }],
+      });
+    });
+
+    it('leaves the status to the turn it sends as the step limit ends a reply', async () => {
+      // The first turn calls a tool; the second hangs, so it stays submitted.
+      const replies = vi.fn((request: ChatRequestContext) =>
+        request.trigger === 'send' && replies.mock.calls.length > 1
+          ? new Promise<never>(() => {})
+          : [
+              {
+                type: 'tool-input-available',
+                toolCallId: 'c1',
+                toolName: 'lookup',
+                input: {},
+              },
+              { type: 'finish' },
+            ]
+      );
+      const { hook, onMessagesChange } = once(messages =>
+        messages.some(m => m.role === 'assistant' && m.status === 'done')
+      );
+      const { result } = renderChat({
+        adapter: scriptedAdapter({ reply: replies, delay: 0 }),
+        tools: {
+          lookup: { needsApproval: false, execute: async () => 'found' },
+        },
+        maxSteps: 0,
+        onMessagesChange,
+      });
+      hook.then = () => {
+        void result.current.send('Next');
+      };
+      await act(() => result.current.send('Find'));
+      await waitFor(() => expect(replies).toHaveBeenCalledTimes(2));
+      expect(replies.mock.calls[1][0].trigger).toBe('send');
+      expect(result.current.status).toBe('submitted');
+    });
+
+    it('goes on with nothing when stopping the other reply hands over the conversation', async () => {
+      const server = route();
+      const { hook, onMessagesChange } = once(messages =>
+        messages.some(m => m.id === 'm3' && m.status === 'aborted')
+      );
+      const { result } = renderChat({
+        adapter: anthropicAdapter({ fetch: server.fetch }),
+        onMessagesChange,
+      });
+      hook.then = () => {
+        void result.current.send('Instead');
+      };
+      act(() => {
+        void result.current.send('First');
+      });
+      await waitFor(() => expect(server.fetch).toHaveBeenCalledTimes(1));
+      act(() =>
+        result.current.setMessages(previous => [
+          ...previous,
+          {
+            id: 'old-r',
+            role: 'assistant',
+            status: 'awaiting-action',
+            parentId: null,
+            parts: [
+              {
+                id: 'c',
+                type: 'tool-call',
+                toolCallId: 'old-call',
+                toolName: 'f',
+                state: 'awaiting-approval',
+                inputText: '{}',
+                input: {},
+                approval: { id: 'ap' },
+              },
+            ],
+          },
+        ])
+      );
+      act(() => result.current.respond('old-call', { approved: false }));
+      await waitFor(() => expect(server.fetch).toHaveBeenCalledTimes(2));
+      // The second request is the callback's turn, not the continuation.
+      const second = server.requests[1].body as {
+        messages: { role: string; content: unknown }[];
+      };
+      expect(second.messages[second.messages.length - 1]).toEqual({
+        role: 'user',
+        content: [{ type: 'text', text: 'Instead' }],
+      });
+      await act(async () => {
+        await new Promise(resolve => setTimeout(resolve, 10));
+      });
+      expect(server.fetch).toHaveBeenCalledTimes(2);
+    });
+  });
 });

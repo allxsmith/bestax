@@ -350,9 +350,13 @@ describe('dropPending', () => {
     });
   });
 
-  it('returns a reply with nothing waiting as it is', () => {
+  it('stops a reply whose calls had all settled, keeping them', () => {
+    // About to go on when the user stopped it: it doesn't.
     const message = withParts(call({ state: 'output-available' }));
-    expect(dropPending(message, clock())).toBe(message);
+    expect(dropPending(message, clock())).toEqual({
+      ...message,
+      status: 'aborted',
+    });
     expect(isPending(call({ providerExecuted: true }))).toBe(false);
   });
 });
