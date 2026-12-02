@@ -10,8 +10,18 @@ the plan, the decisions and the order. Rollup builds ESM (one file per module) +
 - `src/ai/`: one component per module, with its story (`<Name>.stories.tsx`) beside it and its
   tests in `__tests__/`. The API docs generator files a module's page under the folder it sits in,
   so a component here is documented in `docs/docs/api/ai/`.
-- `src/index.ts`: the public API. It exports nothing until the first component lands.
+- `src/internal/`: what the components share and the package doesn't export. `markdown/` is
+  Markdown's parser: the block phase (`blocks.ts`), the inline phase (`inlines.ts`), the tree they
+  build (`ast.ts`), the streaming cache that keeps finished blocks (`stream.ts`) and the check every
+  address passes before it renders (`urls.ts`).
+- `src/index.ts`: the public API.
 - `src/__tests__/manifest.test.ts`: holds `package.json` to the no-dependencies rule below.
+- `conformance/`: the CommonMark conformance check, `pnpm --filter @allxsmith/bestax-ai run
+test:conformance`. It downloads the spec's examples, which are CC BY-SA, at a pinned version
+  checked by its SHA-256, so they're never committed, and holds the parser to the ratchet in
+  `commonmark.json`: an example that passes must keep passing, and one it differs on is listed
+  with the reason. A failure prints the example's number and link, never its text. CI runs it in
+  the test leg that runs this package's suite.
 
 A component is the same artifacts as a bulma-ui component: the component, its tests, its story, its
 API page in `docs/docs/api/ai/`, and its export. Then `pnpm gen` writes the page's overview, import
@@ -80,7 +90,10 @@ upstream's license, and `NOTICE` credits them.
 ## Tests and stories
 
 - Vitest + Testing Library on jsdom. Coverage threshold: 95% on every metric, as bestax-charts
-  holds. With no source yet there is nothing to measure, and the run passes.
+  holds. The suite runs offline. `test:conformance` downloads the spec's examples, so it's a
+  script of its own, outside the coverage run.
+- Markdown's parser cases are written for bestax. Don't copy the CommonMark or GFM spec's prose or
+  examples into a test: they're CC BY-SA, and the conformance check covers them.
 - A suite that imports `@allxsmith/bestax-bulma` reads its BUILD, so build it first
   (`pnpm --filter @allxsmith/bestax-bulma run build`); turbo orders that for `pnpm all`.
 - Stories live here and are built by bulma-ui's Storybook (`bulma-ui/.storybook/main.ts` globs this
