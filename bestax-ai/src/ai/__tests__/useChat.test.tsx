@@ -12,7 +12,7 @@ import { act, render, renderHook, waitFor } from '@testing-library/react';
 import { aiSdkAdapter } from '../chat/aiSdk';
 import { anthropicAdapter } from '../chat/anthropic';
 import { createScriptedResponse, scriptedAdapter } from '../chat/scripted';
-import { textAdapter } from '../chat/text';
+import { sseAdapter, textAdapter } from '../chat/text';
 import type {
   ChatAdapter,
   ChatMessage,
@@ -3184,6 +3184,82 @@ describe('useChat', () => {
         expect(() => result.current.stop()).toThrow('Saving failed.');
       });
       expect(server.requests[0].signal.aborted).toBe(true);
+      // The stop is whole all the same: the reply stopped, nothing busy.
+      expect(result.current.messages[1].status).toBe('aborted');
+      expect(result.current.status).toBe('idle');
+    });
+
+    it("gives up on waiting calls before a request's abort listener runs", async () => {
+      const server = route();
+      let answer = () => {};
+      const { result, latest } = renderChat({
+        adapter: anthropicAdapter({
+          fetch: async (url: string, init: RequestInit) => {
+            // The route's cleanup answers the waiting call.
+            init.signal!.addEventListener('abort', () => answer());
+            return server.fetch(url, init);
+          },
+        }),
+        tools: { get_weather: { needsApproval: false } },
+      });
+      answer = () =>
+        result.current.addToolOutput('toolu_01', { output: 'sunny' }, 'w');
+      act(() => {
+        void result.current.send('Hi');
+      });
+      await waitFor(() => expect(server.fetch).toHaveBeenCalled());
+      // A reply waiting on the browser, restored beside the one streaming.
+      act(() =>
+        result.current.setMessages(messages => [
+          ...messages,
+          {
+            id: 'w',
+            role: 'assistant',
+            status: 'awaiting-action',
+            parentId: null,
+            parts: [
+              {
+                id: 'c',
+                type: 'tool-call',
+                toolCallId: 'toolu_01',
+                toolName: 'get_weather',
+                state: 'input-available',
+                inputText: '{}',
+                input: {},
+              },
+            ],
+          },
+        ])
+      );
+      act(() => result.current.stop());
+      await act(async () => {
+        await new Promise(resolve => setTimeout(resolve, 0));
+      });
+      // The stop gave the call up first, so the answer found nothing to
+      // send on, and no request is left running.
+      expect(server.fetch).toHaveBeenCalledTimes(1);
+      expect(server.requests[0].signal.aborted).toBe(true);
+      expect(latest().find(m => m.id === 'w')?.status).toBe('aborted');
+      expect(result.current.status).toBe('idle');
+    });
+
+    it("fails a reply whose approval id generateId couldn't make", async () => {
+      let n = 0;
+      const { result } = renderChat({
+        adapter: anthropicAdapter({ fetch: answering(anthropicTool) }),
+        generateId: () => {
+          // The reply's ids, then the approval's, which fails.
+          if (++n > 5) throw new Error('No ids left.');
+          return `g${n}`;
+        },
+      });
+      await act(() => result.current.send('Weather?'));
+      expect(result.current.messages[1].status).toBe('error');
+      expect(result.current.status).toBe('error');
+      expect(result.current.error).toMatchObject({
+        code: 'unexpected',
+        message: 'No ids left.',
+      });
     });
 
     it('makes no approval ids for a reply a needsApproval stopped', async () => {
@@ -3220,7 +3296,7 @@ describe('useChat', () => {
     it("keeps a reply an upload's abort listener sends on, over the one that stopped the upload", async () => {
       const server = route();
       let answerC = () => {};
-      const { result } = renderChat({
+      const { result, latest } = renderChat({
         adapter: takesFiles(anthropicAdapter({ fetch: server.fetch })),
         tools: { get_weather: { needsApproval: false } },
         upload: (_file, { signal }) => {
@@ -3277,9 +3353,10 @@ describe('useChat', () => {
       // C's request is the one in flight, so stopping stops it.
       act(() => result.current.stop());
       expect(server.requests[0].signal.aborted).toBe(true);
-      expect(result.current.messages.find(m => m.id === 'C')?.status).not.toBe(
-        'pending'
-      );
+      // C is still in the history, stopped, not left pending or dropped.
+      expect(latest().find(m => m.id === 'C')).toMatchObject({
+        status: 'aborted',
+      });
     });
 
     it.each([
@@ -4007,5 +4084,743 @@ describe('useChat', () => {
       expect(signal).toBeUndefined();
       expect(result.current.status).toBe('idle');
     });
+  });
+});
+
+describe('the engine, when the app takes over or fails', () => {
+  it('stops a send still uploading when a history change takes the conversation', async () => {
+    let signal: AbortSignal | undefined;
+    let finish = () => {};
+    const fetch = vi.fn(answering(anthropicText));
+    const { result } = renderChat({
+      adapter: takesFiles(anthropicAdapter({ fetch })),
+      upload: (_file, options) => {
+        signal = options.signal;
+        return new Promise(resolve => {
+          finish = () =>
+            resolve({ url: 'https://x.test/a.png', mediaType: 'image/png' });
+        });
+      },
+    });
+    act(() => {
+      void result.current.send({
+        text: 'Look',
+        files: [new File(['x'], 'a.png', { type: 'image/png' })],
+      });
+    });
+    expect(result.current.status).toBe('submitted');
+    const waiting: ChatMessage = {
+      id: 'w',
+      role: 'assistant',
+      status: 'awaiting-action',
+      parts: [
+        {
+          id: 'c',
+          type: 'tool-call',
+          toolCallId: 'c1',
+          toolName: 'f',
+          state: 'input-available',
+          inputText: '{}',
+          input: {},
+        },
+      ],
+    };
+    act(() => result.current.setMessages([waiting]));
+    // Dropping a reply that waited takes the conversation, so the upload
+    // stops with it rather than leave the chat submitted.
+    act(() => result.current.setMessages([]));
+    expect(signal?.aborted).toBe(true);
+    expect(result.current.status).toBe('idle');
+    await act(async () => {
+      finish();
+      await Promise.resolve();
+    });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(result.current.messages).toEqual([]);
+  });
+
+  it('leaves a turn stopped, not failed, when the callback that stopped it throws', async () => {
+    let stop = () => {};
+    let once = true;
+    const fetch = vi.fn(answering(anthropicText));
+    const { result } = renderChat({
+      adapter: anthropicAdapter({ fetch }),
+      onMessagesChange: () => {
+        if (!once) return;
+        once = false;
+        stop();
+        throw new Error('The app failed.');
+      },
+    });
+    stop = () => result.current.stop();
+    await act(async () => {
+      await expect(result.current.send('Hi')).rejects.toThrow(
+        'The app failed.'
+      );
+    });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(result.current.messages[1].status).toBe('aborted');
+    expect(result.current.status).toBe('idle');
+  });
+
+  it("passes on the error of a generateId that stopped the chat making an approval's id", async () => {
+    let n = 0;
+    let stop = () => {};
+    const { result } = renderChat({
+      adapter: anthropicAdapter({ fetch: answering(anthropicTool) }),
+      generateId: () => {
+        // The reply's ids, then the approval's, which stops and fails.
+        if (++n > 5) {
+          stop();
+          throw new Error('No ids left.');
+        }
+        return `g${n}`;
+      },
+    });
+    stop = () => result.current.stop();
+    await act(async () => {
+      await expect(result.current.send('Weather?')).rejects.toThrow(
+        'No ids left.'
+      );
+    });
+    expect(result.current.messages[1].status).toBe('aborted');
+    expect(result.current.status).toBe('idle');
+  });
+
+  it('makes no other id in an event once a part id stopped the chat', async () => {
+    let n = 0;
+    let stopped = false;
+    const late: number[] = [];
+    let stop = () => {};
+    const { result } = renderChat({
+      // One event that opens two parts.
+      adapter: sseAdapter({
+        fetch: answering('data: two\n\n'),
+        parse: () => [
+          { type: 'part-start', key: 'a', kind: 'text' },
+          { type: 'part-start', key: 'b', kind: 'text' },
+        ],
+      }),
+      generateId: () => {
+        n++;
+        if (stopped) late.push(n);
+        // The send's ids, then the first part's, which stops the chat.
+        if (n === 4) {
+          stop();
+          stopped = true;
+        }
+        return `g${n}`;
+      },
+    });
+    stop = () => result.current.stop();
+    await act(() => result.current.send('Hi'));
+    expect(late).toEqual([]);
+    expect(result.current.status).toBe('idle');
+  });
+
+  it("stops a reply the caller hasn't taken yet", async () => {
+    const server = route();
+    // A caller holding the history that never takes a change.
+    const { result, rerender } = renderChat({
+      adapter: textAdapter({ fetch: server.fetch }),
+      messages: [],
+    });
+    act(() => {
+      void result.current.send('Hi');
+    });
+    await waitFor(() => expect(server.fetch).toHaveBeenCalled());
+    // A new history from the caller, still without the reply.
+    rerender({ messages: [] });
+    act(() => result.current.stop());
+    expect(server.requests[0].signal.aborted).toBe(true);
+    expect(result.current.status).toBe('idle');
+  });
+});
+
+describe("the app's code, wherever the engine runs it", () => {
+  type How = 'send' | 'stop' | 'throw';
+  interface Watched {
+    signal: AbortSignal;
+    done: boolean;
+  }
+  interface Ctx {
+    chat: () => UseChatResult;
+    /** Makes the site's next run misbehave. */
+    arm: () => void;
+    /** The misbehaviour, for a site the drive runs itself. */
+    hit: () => void;
+    /** Records a signal, which a final stop must leave aborted or done. */
+    watch: (signal: AbortSignal) => Watched;
+    /** Records a call of the app's code, which a stop must be the last of. */
+    called: (name: string) => void;
+    /** Runs an action, keeping what it throws or rejects with. */
+    run: (action: () => unknown) => Promise<void>;
+    /** The body of the `n`th request held open. */
+    open: (n: number) => ReturnType<typeof manualBody>;
+    /** Runs the frames waiting, and lets promises settle. */
+    settle: () => Promise<void>;
+  }
+  interface Site {
+    name: string;
+    /** The route's answer to each request: a body, or `null` to hold it. */
+    bodies: (string | null)[];
+    options?: (hit: () => void, ctx: Ctx) => Partial<UseChatOptions>;
+    /** When the site is `generateId` or `onMessagesChange`. */
+    hook?: 'generateId' | 'onMessagesChange';
+    /** The route's own code runs the site: in its fetch, or its signal. */
+    fetch?: 'call' | 'abort';
+    drive: (ctx: Ctx) => Promise<void>;
+    /** An abort listener's throw never reaches the engine: `abort()` doesn't throw. */
+    hows?: How[];
+  }
+
+  /** A fixture cut before its end, and the rest. */
+  const cut = (fixture: string) => {
+    const at = fixture.indexOf('event: message_delta');
+    return [fixture.slice(0, at), fixture.slice(at)] as const;
+  };
+  const file = () => new File(['x'], 'a.png', { type: 'image/png' });
+  const stored = { url: 'https://x.test/a.png', mediaType: 'image/png' };
+  const waitsForOutput = {
+    tools: { get_weather: { needsApproval: false } },
+  } satisfies Partial<UseChatOptions>;
+
+  const sites: Site[] = [
+    {
+      name: "generateId, for a send's ids",
+      hook: 'generateId',
+      bodies: [anthropicText],
+      drive: async ctx => {
+        ctx.arm();
+        await ctx.run(() => ctx.chat().send('Hi'));
+      },
+    },
+    {
+      name: "generateId, for a regenerated reply's id",
+      hook: 'generateId',
+      bodies: [anthropicText, anthropicText],
+      drive: async ctx => {
+        await ctx.run(() => ctx.chat().send('Hi'));
+        await ctx.settle();
+        ctx.arm();
+        await ctx.run(() => ctx.chat().regenerate());
+      },
+    },
+    {
+      name: "generateId, for an edit's ids",
+      hook: 'generateId',
+      bodies: [anthropicText, anthropicText],
+      drive: async ctx => {
+        await ctx.run(() => ctx.chat().send('Hi'));
+        await ctx.settle();
+        ctx.arm();
+        const [question] = ctx.chat().messages;
+        await ctx.run(() => ctx.chat().edit(question.id, 'Hello'));
+      },
+    },
+    {
+      name: "generateId, for a streamed part's id",
+      hook: 'generateId',
+      bodies: [null],
+      drive: async ctx => {
+        await ctx.run(() => ctx.chat().send('Hi'));
+        ctx.arm();
+        await ctx.run(() => ctx.open(0).push(cut(anthropicText)[0]));
+      },
+    },
+    {
+      name: "generateId, for an approval's id",
+      hook: 'generateId',
+      bodies: [null],
+      drive: async ctx => {
+        await ctx.run(() => ctx.chat().send('Weather?'));
+        await ctx.run(() => ctx.open(0).push(cut(anthropicTool)[0]));
+        await ctx.settle();
+        ctx.arm();
+        await ctx.run(() => {
+          ctx.open(0).push(cut(anthropicTool)[1]);
+          ctx.open(0).close();
+        });
+      },
+    },
+    {
+      name: "generateId, for a reply going on with its tool's output",
+      hook: 'generateId',
+      bodies: [anthropicTool],
+      options: () => waitsForOutput,
+      drive: async ctx => {
+        await ctx.run(() => ctx.chat().send('Weather?'));
+        await ctx.settle();
+        ctx.arm();
+        await ctx.run(() =>
+          ctx.chat().addToolOutput('toolu_01', { output: 'sunny' })
+        );
+      },
+    },
+    {
+      name: "generateId, for an uploaded file's id",
+      hook: 'generateId',
+      bodies: [anthropicText],
+      options: (_hit, ctx) => ({
+        upload: (_file, { signal }) => {
+          ctx.called('upload');
+          ctx.watch(signal).done = true;
+          ctx.arm();
+          return Promise.resolve(stored);
+        },
+      }),
+      drive: async ctx => {
+        // Two files: none is stored once the first one's id stops the chat.
+        await ctx.run(() =>
+          ctx.chat().send({ text: 'Look', files: [file(), file()] })
+        );
+      },
+    },
+    {
+      name: 'onMessagesChange, as a turn starts',
+      hook: 'onMessagesChange',
+      bodies: [anthropicText],
+      drive: async ctx => {
+        ctx.arm();
+        await ctx.run(() => ctx.chat().send('Hi'));
+      },
+    },
+    {
+      name: 'onMessagesChange, for a frame of the stream',
+      hook: 'onMessagesChange',
+      bodies: [null],
+      drive: async ctx => {
+        await ctx.run(() => ctx.chat().send('Hi'));
+        ctx.arm();
+        await ctx.run(() => ctx.open(0).push(cut(anthropicText)[0]));
+      },
+    },
+    {
+      name: 'onMessagesChange, as a reply ends',
+      hook: 'onMessagesChange',
+      bodies: [null],
+      drive: async ctx => {
+        await ctx.run(() => ctx.chat().send('Hi'));
+        await ctx.run(() => ctx.open(0).push(cut(anthropicText)[0]));
+        await ctx.settle();
+        ctx.arm();
+        await ctx.run(() => {
+          ctx.open(0).push(cut(anthropicText)[1]);
+          ctx.open(0).close();
+        });
+      },
+    },
+    {
+      name: 'onMessagesChange, as the chat stops',
+      hook: 'onMessagesChange',
+      bodies: [null],
+      drive: async ctx => {
+        await ctx.run(() => ctx.chat().send('Hi'));
+        await ctx.run(() => ctx.open(0).push(cut(anthropicText)[0]));
+        await ctx.settle();
+        ctx.arm();
+        await ctx.run(() => ctx.chat().stop());
+      },
+    },
+    {
+      name: "onMessagesChange, for a tool's output",
+      hook: 'onMessagesChange',
+      bodies: [anthropicTool],
+      options: () => waitsForOutput,
+      drive: async ctx => {
+        await ctx.run(() => ctx.chat().send('Weather?'));
+        await ctx.settle();
+        ctx.arm();
+        await ctx.run(() =>
+          ctx.chat().addToolOutput('toolu_01', { output: 'sunny' })
+        );
+      },
+    },
+    {
+      name: 'onMessagesChange, for a decision that starts a tool',
+      hook: 'onMessagesChange',
+      bodies: [anthropicTool],
+      options: (_hit, ctx) => ({
+        tools: {
+          get_weather: {
+            execute: (_input, { signal }) => {
+              ctx.called('execute');
+              return new Promise(() => {
+                ctx.watch(signal);
+              });
+            },
+          },
+        },
+      }),
+      drive: async ctx => {
+        await ctx.run(() => ctx.chat().send('Weather?'));
+        await ctx.settle();
+        ctx.arm();
+        await ctx.run(() => ctx.chat().respond('toolu_01', { approved: true }));
+      },
+    },
+    {
+      name: 'onMessagesChange, for setMessages',
+      hook: 'onMessagesChange',
+      bodies: [anthropicText],
+      drive: async ctx => {
+        await ctx.run(() => ctx.chat().send('Hi'));
+        await ctx.settle();
+        ctx.arm();
+        await ctx.run(() => ctx.chat().setMessages(list => list.slice(0, 1)));
+      },
+    },
+    {
+      name: 'onFinish',
+      bodies: [anthropicText],
+      options: (hit, ctx) => ({
+        onFinish: () => {
+          ctx.called('onFinish');
+          hit();
+        },
+      }),
+      drive: async ctx => {
+        ctx.arm();
+        await ctx.run(() => ctx.chat().send('Hi'));
+      },
+    },
+    {
+      name: 'onError',
+      bodies: [anthropicError],
+      options: (hit, ctx) => ({
+        onError: () => {
+          ctx.called('onError');
+          hit();
+        },
+      }),
+      drive: async ctx => {
+        ctx.arm();
+        await ctx.run(() => ctx.chat().send('Hi'));
+      },
+    },
+    {
+      name: 'needsApproval',
+      bodies: [anthropicTool],
+      options: (hit, ctx) => ({
+        tools: {
+          get_weather: {
+            needsApproval: () => {
+              ctx.called('needsApproval');
+              hit();
+              return true;
+            },
+          },
+        },
+      }),
+      drive: async ctx => {
+        ctx.arm();
+        await ctx.run(() => ctx.chat().send('Weather?'));
+      },
+    },
+    {
+      name: 'body',
+      bodies: [anthropicText],
+      options: (hit, ctx) => ({
+        body: () => {
+          ctx.called('body');
+          hit();
+          return {};
+        },
+      }),
+      drive: async ctx => {
+        ctx.arm();
+        await ctx.run(() => ctx.chat().send('Hi'));
+      },
+    },
+    {
+      name: 'upload',
+      bodies: [anthropicText],
+      options: (hit, ctx) => ({
+        upload: (_file, { signal }) => {
+          ctx.called('upload');
+          const watched = ctx.watch(signal);
+          try {
+            hit();
+          } finally {
+            watched.done = true;
+          }
+          return Promise.resolve(stored);
+        },
+      }),
+      drive: async ctx => {
+        ctx.arm();
+        await ctx.run(() => ctx.chat().send({ text: 'Look', files: [file()] }));
+      },
+    },
+    {
+      name: "a tool's execute",
+      bodies: [anthropicTool, anthropicText],
+      options: (hit, ctx) => ({
+        tools: {
+          get_weather: {
+            needsApproval: false,
+            execute: async (_input, { signal }) => {
+              ctx.called('execute');
+              const watched = ctx.watch(signal);
+              watched.done = true;
+              hit();
+              return 'sunny';
+            },
+          },
+        },
+      }),
+      drive: async ctx => {
+        ctx.arm();
+        await ctx.run(() => ctx.chat().send('Weather?'));
+      },
+    },
+    {
+      name: "the route's fetch",
+      fetch: 'call',
+      bodies: [anthropicText],
+      drive: async ctx => {
+        ctx.arm();
+        await ctx.run(() => ctx.chat().send('Hi'));
+      },
+    },
+    {
+      name: "a request's abort listener",
+      fetch: 'abort',
+      bodies: [null],
+      hows: ['send', 'stop'],
+      drive: async ctx => {
+        await ctx.run(() => ctx.chat().send('Hi'));
+        ctx.arm();
+        await ctx.run(() => ctx.chat().stop());
+      },
+    },
+    {
+      name: "a tool's abort listener",
+      bodies: [anthropicTool],
+      hows: ['send', 'stop'],
+      options: (hit, ctx) => ({
+        tools: {
+          get_weather: {
+            needsApproval: false,
+            execute: (_input, { signal }) => {
+              ctx.called('execute');
+              return new Promise(() => {
+                ctx.watch(signal);
+                signal.addEventListener('abort', hit);
+              });
+            },
+          },
+        },
+      }),
+      drive: async ctx => {
+        await ctx.run(() => ctx.chat().send('Weather?'));
+        await ctx.settle();
+        ctx.arm();
+        await ctx.run(() => ctx.chat().stop());
+      },
+    },
+    {
+      name: "an upload's abort listener",
+      bodies: [anthropicText],
+      hows: ['send', 'stop'],
+      options: (hit, ctx) => ({
+        upload: (_file, { signal }) => {
+          ctx.called('upload');
+          ctx.watch(signal);
+          signal.addEventListener('abort', hit);
+          return new Promise(() => {});
+        },
+      }),
+      drive: async ctx => {
+        await ctx.run(() => ctx.chat().send({ text: 'Look', files: [file()] }));
+        ctx.arm();
+        await ctx.run(() => ctx.chat().stop());
+      },
+    },
+    {
+      name: "setMessages's function",
+      bodies: [anthropicText],
+      drive: async ctx => {
+        await ctx.run(() => ctx.chat().send('Hi'));
+        await ctx.settle();
+        ctx.arm();
+        await ctx.run(() =>
+          ctx.chat().setMessages(list => {
+            ctx.hit();
+            return list.slice(0, 1);
+          })
+        );
+      },
+    },
+  ];
+
+  const cases = sites.flatMap(site =>
+    (site.hows ?? (['send', 'stop', 'throw'] as How[])).map(
+      how => [site.name, how, site] as const
+    )
+  );
+
+  it.each(cases)('%s, %s', async (_name, how, site) => {
+    const frames = new Map<number, FrameRequestCallback>();
+    let frameId = 0;
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      frames.set(++frameId, callback);
+      return frameId;
+    });
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
+    try {
+      const watched: Watched[] = [];
+      const requests: Watched[] = [];
+      const calls: string[] = [];
+      const errors: unknown[] = [];
+      const held: ReturnType<typeof manualBody>[] = [];
+      let history: ChatMessage[] = [];
+      let armed = false;
+      let fired = false;
+      let stoppedAt = -1;
+      let chat = (): UseChatResult => {
+        throw new Error('Not rendered yet.');
+      };
+      const hit = () => {
+        if (!armed || fired) return;
+        fired = true;
+        if (how === 'throw') throw new Error('The app failed.');
+        if (how === 'stop') {
+          chat().stop();
+          stoppedAt = calls.length;
+          return;
+        }
+        chat()
+          .send('Again')
+          .catch(error => errors.push(error));
+      };
+      const ctx: Ctx = {
+        chat: () => chat(),
+        arm: () => {
+          armed = true;
+        },
+        hit,
+        watch: signal => {
+          const entry = { signal, done: false };
+          watched.push(entry);
+          return entry;
+        },
+        called: name => {
+          calls.push(name);
+        },
+        run: async action => {
+          await act(async () => {
+            try {
+              const out = action();
+              if (out instanceof Promise) {
+                out.catch(error => errors.push(error));
+              }
+            } catch (error) {
+              errors.push(error);
+            }
+            await Promise.resolve();
+          });
+          await ctx.settle();
+        },
+        open: n => held[n],
+        settle: async () => {
+          for (let i = 0; i < 6; i++) {
+            await act(async () => {
+              for (const [id, callback] of [...frames]) {
+                frames.delete(id);
+                try {
+                  callback(0);
+                } catch (error) {
+                  errors.push(error);
+                }
+              }
+              await new Promise(resolve => setTimeout(resolve, 0));
+            });
+          }
+        },
+      };
+      const bodies = [...site.bodies];
+      const fetch = vi.fn(async (_url: string, init: RequestInit) => {
+        ctx.called('fetch');
+        const entry = ctx.watch(init.signal!);
+        requests.push(entry);
+        if (site.fetch === 'call') hit();
+        if (site.fetch === 'abort') {
+          init.signal!.addEventListener('abort', hit);
+        }
+        const body = bodies.shift();
+        if (typeof body === 'string') {
+          entry.done = true;
+          return createScriptedResponse(body, { signal: init.signal });
+        }
+        // Held open until the test closes it, or the reader lets go.
+        let controller!: ReadableStreamDefaultController<Uint8Array>;
+        const stream = new ReadableStream<Uint8Array>({
+          start(c) {
+            controller = c;
+          },
+          cancel() {
+            entry.done = true;
+          },
+        });
+        held.push({
+          response: new Response(stream),
+          push: text => controller.enqueue(new TextEncoder().encode(text)),
+          close: () => {
+            entry.done = true;
+            controller.close();
+          },
+          fail: () => controller.error(new TypeError('network')),
+        });
+        return held[held.length - 1].response;
+      });
+      let n = 0;
+      const own = site.options?.(hit, ctx) ?? {};
+      const { result } = renderHook(() =>
+        useChat({
+          adapter: takesFiles(anthropicAdapter({ fetch })),
+          ...own,
+          generateId: () => {
+            calls.push('generateId');
+            if (site.hook === 'generateId') hit();
+            return `m${++n}`;
+          },
+          onMessagesChange: (messages: ChatMessage[]) => {
+            history = messages;
+            calls.push('onMessagesChange');
+            if (site.hook === 'onMessagesChange') hit();
+          },
+        })
+      );
+      chat = () => result.current;
+      await site.drive(ctx);
+      await ctx.settle();
+      // The site ran, and misbehaved, before the checks below.
+      expect(fired).toBe(true);
+      armed = false;
+      const busy = (message: ChatMessage) =>
+        message.status === 'pending' || message.status === 'streaming';
+      // What shows agrees with what's in flight: a reply still arriving has
+      // a request still open, and a status that waits has a reply to wait on.
+      if (history.some(busy)) {
+        expect(
+          requests.some(entry => !entry.done && !entry.signal.aborted)
+        ).toBe(true);
+      } else {
+        expect(['submitted', 'streaming']).not.toContain(chat().status);
+      }
+      // Once a callback stopped the chat, none of the app's code ran after
+      // it: no callback, no id.
+      if (stoppedAt >= 0) expect(calls.slice(stoppedAt)).toEqual([]);
+      // A stop reaches everything in flight, and leaves nothing running.
+      await ctx.run(() => result.current.stop());
+      expect(history.filter(busy)).toEqual([]);
+      expect(chat().status).toBe('idle');
+      expect(
+        watched.filter(entry => !entry.done && !entry.signal.aborted)
+      ).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

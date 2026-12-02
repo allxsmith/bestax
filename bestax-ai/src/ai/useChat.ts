@@ -401,13 +401,13 @@ class ChatEngine {
    */
   acted = new Set<string>();
   /**
-   * Who owns the conversation: every stop, and every new turn (`begin`),
-   * whether it stopped something first or not, takes the next number. A step that awaits something,
-   * an upload or a callback, notes the number first, and leaves the
-   * conversation alone if it's changed when it resumes. A history change
-   * that drops or settles a reply something works on takes the next number
-   * too. Every callback is such a step, `onMessagesChange` on each commit
-   * included: whatever follows one checks `holds` first.
+   * Who owns the conversation: every stop (`halt`), every new turn
+   * (`begin`), and a history change that drops or settles a reply something
+   * works on, takes the next number. A step that runs the app's code notes
+   * the number first and checks it after, and does nothing more once it's
+   * changed: no other callback, no id and no registration. Before it runs
+   * the app's code it has made its own changes, so a callback that throws
+   * leaves nothing of the engine's undone.
    */
   epoch = 0;
 
@@ -460,6 +460,9 @@ class ChatEngine {
       before.some(message => message.id === id)
     );
     this.list = list;
+    // What it stops is told last, once the history is in. An action takes
+    // the history first, before it notes its epoch, so a turn an abort
+    // listener starts here comes before the action, not inside it.
     for (const controller of stopped) controller.abort();
   }
 
@@ -484,12 +487,6 @@ class ChatEngine {
     return message?.status === status ? message : undefined;
   }
 
-  /**
-   * Lets go of what a replaced history no longer holds: the request writing
-   * a reply it dropped (when `dropped` says the reply's gone, not just not
-   * taken yet), each tool running for a call that's gone or settled, and a
-   * status that waits on nothing.
-   */
   /**
    * Fits the engine to a new history: what it no longer holds stops. It
    * returns the request and tools to tell to stop, which the caller does
@@ -516,6 +513,12 @@ class ChatEngine {
       })
     ) {
       this.epoch++;
+      // A send still uploading would find the conversation taken and give
+      // up; it stops now, so nothing waits on it.
+      if (this.uploads) {
+        stopped.push(this.uploads);
+        this.uploads = null;
+      }
     }
     const active = this.active;
     if (active) {
@@ -573,13 +576,36 @@ class ChatEngine {
     };
   }
 
+  /** A new id. `generateId` is the app's code: see `ids`. */
   id = () => (this.options.generateId ?? createId)();
 
-  commit(next: ChatMessage[]) {
+  /**
+   * `count` new ids for the step that noted `epoch`, or none once the step
+   * loses the conversation on the way: no id is made after `generateId`
+   * stops the chat or starts a turn.
+   */
+  ids(epoch: number, count: number): string[] | undefined {
+    const out: string[] = [];
+    while (out.length < count) {
+      out.push(this.id());
+      if (!this.owns(epoch)) return undefined;
+    }
+    return out;
+  }
+
+  /**
+   * Puts `next` in place and tells the app, and says whether nothing that
+   * `onMessagesChange` did took the conversation over. A step makes its own
+   * changes, the status and what it registers, before it commits, so the
+   * callback finds them whole and an error it throws leaves none undone.
+   */
+  commit(next: ChatMessage[]): boolean {
+    const epoch = this.epoch;
     this.list = next;
-    if (!this.mounted) return;
+    if (!this.mounted) return false;
     if (this.options.messages === undefined) this.set.setOwn(next);
     this.options.onMessagesChange?.(next);
+    return this.owns(epoch);
   }
 
   status(status: ChatStatus) {
@@ -705,33 +731,13 @@ class ChatEngine {
   }
 
   /**
-   * Stops the request in flight, if any, and returns the epoch the caller
-   * holds once it has: `owns` says whether a callback the stop ran took the
-   * conversation over meanwhile.
-   */
-  release(): number {
-    const epoch = ++this.epoch;
-    const active = this.active;
-    if (active) {
-      // Settled and committed first, then told: the request's abort
-      // listeners can be the app's (a custom fetch), and find the stop
-      // whole. Told even when a callback of the commit throws.
-      try {
-        this.finish(active, 'aborted');
-      } finally {
-        active.controller.abort();
-      }
-    }
-    return epoch;
-  }
-
-  /**
    * Makes `message` the reply in flight, before anything is committed, so a
    * callback the commit runs (`onMessagesChange` calling `stop`) finds it
    * and stops it. Its caller has stopped any request already in flight: one
    * request at a time. It's a new turn, so it takes the next epoch, and a
    * step that noted the last one, such as a reply going on whose stop let
    * another start inside it, finds it changed and leaves this one be.
+   * `launch` is the one caller.
    */
   begin(message: ChatMessage): Active {
     this.epoch++;
@@ -744,6 +750,45 @@ class ChatEngine {
     this.set.setError(undefined);
     this.status('submitted');
     return active;
+  }
+
+  /**
+   * Starts the turn that writes `reply`: registers it, selects the branch
+   * it opens, puts `list` in place and tells the app, then sends `context`.
+   * A callback that stops the chat finds the turn registered and stops it.
+   * One that throws fails the turn, so no reply is left pending with no
+   * request, and the error goes on to the caller, synchronously: only the
+   * request runs after the first await.
+   */
+  launch(
+    reply: ChatMessage,
+    list: ChatMessage[],
+    context: Omit<ChatRequestContext, 'body'>,
+    select?: [ParentKey, string]
+  ) {
+    const active = this.begin(reply);
+    // Selected before the commit, whose callback may start a turn of its
+    // own that a later selection would hide.
+    if (select) this.select(...select);
+    try {
+      this.commit(list);
+    } catch (error) {
+      if (this.active === active) {
+        const reason = new ChatError(
+          asError(error).message,
+          'unexpected',
+          false
+        );
+        active.run.error = {
+          message: reason.message,
+          code: reason.code,
+          retryable: false,
+        };
+        this.finish(active, 'error', reason);
+      }
+      throw error;
+    }
+    return this.dispatch(active, context);
   }
 
   /**
@@ -781,7 +826,16 @@ class ChatEngine {
         idleTimeout: Math.max(this.options.idleTimeout ?? 0, 0),
         onUpdates: updates => {
           if (this.active !== active) return false;
-          applyUpdates(run, updates, this.id, now);
+          // A part's id is the app's `generateId`: none once a call of it
+          // has let go of this request.
+          applyUpdates(
+            run,
+            updates,
+            () => (this.active === active ? this.id() : ''),
+            now
+          );
+          // One of those ids may have stopped the chat.
+          if (this.active !== active) return false;
           if (!streaming) {
             streaming = true;
             this.status('streaming');
@@ -827,13 +881,16 @@ class ChatEngine {
     if (this.active === active) this.finish(active, outcome, failure);
   }
 
-  /** Ends the request in flight: its reply settles and the list commits. */
+  /**
+   * Ends the request in flight: its reply settles and the list commits.
+   * The engine's own changes come first (the request let go, the status,
+   * the error, the tools to run), then the app's callbacks, each only while
+   * none before it took the conversation over.
+   */
   finish(active: Active, outcome: ReplyOutcome, failure?: ChatError) {
     const { run } = active;
     this.cancelFrame?.();
     this.cancelFrame = null;
-    let message: ChatMessage =
-      outcome === 'error' ? { ...run.message, error: run.error } : run.message;
     // `settle` calls `needsApproval` for each call, and each may stop the
     // chat or replace the history. The request stays registered until it
     // returns, so a stop finds it and settles it as stopped, and this step
@@ -846,8 +903,32 @@ class ChatEngine {
       const where = this.route(part);
       return owned() ? where : 'output';
     };
-    message = settle(message, outcome, route, this.id, now);
-    if (this.active !== active) return;
+    const settled = (how: ReplyOutcome) =>
+      settle(
+        how === 'error' ? { ...run.message, error: run.error } : run.message,
+        how,
+        route,
+        this.id,
+        now
+      );
+    let message: ChatMessage;
+    try {
+      message = settled(outcome);
+    } catch (error) {
+      // `generateId` threw making an approval's id: the reply fails, and
+      // no other id is asked for it. One that stopped the chat first has
+      // had the reply settled by the stop, and its error goes on.
+      if (!owned()) throw error;
+      outcome = 'error';
+      failure = new ChatError(asError(error).message, 'unexpected', false);
+      run.error = {
+        message: failure.message,
+        code: failure.code,
+        retryable: false,
+      };
+      message = settled('error');
+    }
+    if (!owned()) return;
     this.active = null;
     if (outcome === 'complete') {
       // An approved call the request handed the server, still with no
@@ -874,12 +955,6 @@ class ChatEngine {
       this.status('idle');
       return;
     }
-    const epoch = this.epoch;
-    this.commit(next);
-    // A callback the commit ran that stopped the chat, started another turn
-    // or dropped the reply has taken over: nothing of this reply's reports
-    // or runs.
-    if (!this.holds(epoch, message.id, message.status)) return;
     this.status(
       outcome === 'error'
         ? 'error'
@@ -887,23 +962,27 @@ class ChatEngine {
           ? 'awaiting-action'
           : 'idle'
     );
+    if (failure) this.set.setError(failure);
+    if (outcome === 'complete') {
+      // Registered now, so a callback below that stops the chat or drops
+      // the call stops the tool too; each runs on the next microtask.
+      for (const part of message.parts) {
+        if (part.type !== 'tool-call') continue;
+        const tool =
+          part.state === 'running' && !part.approval
+            ? this.options.tools?.[part.toolName]?.execute
+            : undefined;
+        if (tool) this.execute(message.id, part, part.input, tool, true);
+      }
+    }
+    const epoch = this.epoch;
+    this.commit(next);
+    if (!this.holds(epoch, message.id, message.status)) return;
     if (failure) {
-      this.set.setError(failure);
       this.options.onError?.(failure);
+      if (!this.holds(epoch, message.id, message.status)) return;
     }
-    if (outcome !== 'complete') return;
-    this.options.onFinish?.(message);
-    // `onFinish` may have stopped the chat or replaced the history: only a
-    // call still running in the reply as it now stands starts its tool.
-    const current = this.holds(epoch, message.id, message.status);
-    for (const part of current?.parts ?? []) {
-      if (part.type !== 'tool-call') continue;
-      const tool =
-        part.state === 'running' && !part.approval
-          ? this.options.tools?.[part.toolName]?.execute
-          : undefined;
-      if (tool) this.execute(message.id, part, part.input, tool, true);
-    }
+    if (outcome === 'complete') this.options.onFinish?.(message);
   }
 
   /**
@@ -1051,8 +1130,8 @@ class ChatEngine {
     // The calls the reply waited on have all ended.
     if (!this.acted.delete(current.id)) {
       if (this.autoSteps >= Math.max(this.options.maxSteps ?? 5, 0)) {
+        this.status('idle');
         this.commit(this.replaced({ ...current, status: 'done' })!);
-        if (this.holds(epoch, current.id, 'done')) this.status('idle');
         return;
       }
       this.autoSteps++;
@@ -1060,35 +1139,37 @@ class ChatEngine {
     void this.goOn(current);
   }
 
-  /** Sends the reply back with its tool results, and streams the rest. */
-  async goOn(waiting: ChatMessage) {
+  /**
+   * Sends the reply back with its tool results, and streams the rest. Up
+   * to the request it runs synchronously, so an error the app's code
+   * throws on the way reaches the action that went on.
+   */
+  goOn(waiting: ChatMessage): Promise<void> | undefined {
     let message = waiting;
+    let epoch = this.epoch;
     if (this.active || this.uploads) {
       // A reply streaming elsewhere stops first, and so does a send still
       // uploading its files, which is a turn in flight too. Stopping
-      // commits, and an upload's abort listeners are the app's, so this
-      // reply goes on only as the list then holds it, still waiting and
-      // with nothing left to wait for.
-      const uploads = this.uploads;
-      this.uploads = null;
-      const epoch = this.release();
-      uploads?.abort();
+      // commits, and what's stopped is told, both running the app's code,
+      // so this reply goes on only as the list then holds it, still waiting
+      // and with nothing left to wait for.
+      epoch = this.halt(false);
       const current = this.holds(epoch, message.id, 'awaiting-action');
       if (!current || current.parts.some(part => this.waitsHere(part))) {
-        return;
+        return undefined;
       }
       message = current;
     }
+    const ids = this.ids(epoch, 1);
+    if (!ids) return undefined;
     const reply: ChatMessage = {
       ...message,
-      parts: [...message.parts, { id: this.id(), type: 'step' }],
+      parts: [...message.parts, { id: ids[0], type: 'step' }],
       status: 'pending',
     };
-    const active = this.begin(reply);
-    this.commit(this.replaced(reply)!);
     // The request carries the reply as it stood, with its tool results: a
     // `pending` message is one with nothing in it yet.
-    await this.dispatch(active, {
+    return this.launch(reply, this.replaced(reply)!, {
       messages: this.pathTo(message.id).map(entry =>
         entry.id === reply.id ? message : entry
       ),
@@ -1097,36 +1178,57 @@ class ChatEngine {
   }
 
   /**
-   * Stops what's in flight and gives up on calls still waiting. Returns the
-   * epoch its caller holds: stopping commits, so a callback may have taken
-   * the conversation over, and the caller checks `owns` before going on.
+   * Stops what's in flight: the request and a send's uploads, and with
+   * `everything`, the tools running and the calls still waiting, which it
+   * gives up on. It takes the next epoch and returns it, and the caller
+   * checks `owns` before going on.
+   *
+   * Its own changes come first: nothing stays registered, the reply in
+   * flight is settled as stopped, the waiting calls are dropped, the list
+   * is put in place and the status set. Then the app hears of them, once,
+   * through `onMessagesChange`, and last what was stopped is told, in a
+   * `finally`, since its abort listeners are the app's too. So a callback
+   * that throws or starts a turn finds the stop whole, and one a listener
+   * starts comes after it.
    */
-  halt(): number {
-    // Uploads and tools are taken out first and told to stop last: their
-    // abort listeners are the app's code, and run once the stop is whole,
-    // so one that starts a turn starts it after the stop, not inside it.
-    // Once taken out, nothing else can tell them, so they're told even when
-    // a callback of the stop's commits throws.
-    const uploads = this.uploads;
+  halt(everything = true): number {
+    const epoch = ++this.epoch;
+    const stopped: AbortController[] = [];
+    const active = this.active;
+    this.active = null;
+    this.cancelFrame?.();
+    this.cancelFrame = null;
+    if (active) stopped.push(active.controller);
+    if (this.uploads) stopped.push(this.uploads);
     this.uploads = null;
-    const tools = [...this.running.values()];
-    this.running.clear();
-    this.acted.clear();
-    try {
-      const epoch = this.release();
-      let next = this.list;
-      for (const message of this.list) {
-        if (message.status !== 'awaiting-action') continue;
-        const at = next.indexOf(message);
-        next = next.slice();
-        next[at] = dropPending(message, now);
-      }
-      if (next !== this.list) this.commit(next);
-      return epoch;
-    } finally {
-      uploads?.abort();
-      for (const tool of tools) tool.controller.abort();
+    if (everything) {
+      for (const tool of this.running.values()) stopped.push(tool.controller);
+      this.running.clear();
+      this.acted.clear();
     }
+    let next = this.list;
+    const put = (message: ChatMessage) => {
+      const at = next.findIndex(entry => entry.id === message.id);
+      if (at < 0) return;
+      next = next.slice();
+      next[at] = message;
+    };
+    // `settle` asks nothing and makes no id for a reply that's stopped.
+    if (active)
+      put(settle(active.run.message, 'aborted', this.route, this.id, now));
+    if (everything) {
+      for (const message of next) {
+        if (message.status === 'awaiting-action')
+          put(dropPending(message, now));
+      }
+    }
+    this.status('idle');
+    try {
+      if (next !== this.list) this.commit(next);
+    } finally {
+      for (const controller of stopped) controller.abort();
+    }
+    return epoch;
   }
 
   /**
@@ -1138,7 +1240,7 @@ class ChatEngine {
     files: File[],
     epoch: number
   ): Promise<ChatFilePart[] | undefined> {
-    const parts = await this.fileParts(files);
+    const parts = await this.fileParts(files, epoch);
     if (!parts || !this.owns(epoch)) return undefined;
     const refused = this.refused(
       parts.map(part => ({ name: part.name, type: part.mediaType }))
@@ -1150,8 +1252,16 @@ class ChatEngine {
     return parts;
   }
 
-  /** The parts for attached files: uploaded, or as `data:` URLs. */
-  async fileParts(files: File[]): Promise<ChatFilePart[] | undefined> {
+  /**
+   * The parts for attached files, uploaded or as `data:` URLs, for the step
+   * that noted `epoch`. `upload` and `generateId` are the app's code: after
+   * each, nothing goes on once the upload's been told to stop or the step
+   * has lost the conversation.
+   */
+  async fileParts(
+    files: File[],
+    epoch: number
+  ): Promise<ChatFilePart[] | undefined> {
     const controller = new AbortController();
     this.uploads = controller;
     try {
@@ -1161,14 +1271,19 @@ class ChatEngine {
         const stored: ChatUploadedFile = upload
           ? await upload(file, { signal: controller.signal })
           : await inline(file);
+        const wanted = () => !controller.signal.aborted && this.owns(epoch);
         // Told to stop while it was stored or read: nothing of it is kept,
         // and no id is made for it.
-        if (controller.signal.aborted) return undefined;
-        parts.push({ ...stored, id: this.id(), type: 'file' });
+        if (!wanted()) return undefined;
+        const id = this.id();
+        if (!wanted()) return undefined;
+        parts.push({ ...stored, id, type: 'file' });
       }
       return parts;
     } catch (error) {
-      if (controller.signal.aborted || isAbort(error)) return undefined;
+      if (controller.signal.aborted || isAbort(error) || !this.owns(epoch)) {
+        return undefined;
+      }
       this.fail(
         error instanceof ChatError
           ? error
@@ -1182,12 +1297,41 @@ class ChatEngine {
   }
 
   /** A new reply, waiting for its stream. */
-  reply(extra: Partial<ChatMessage> = {}): ChatMessage {
+  reply(id: string, extra: Partial<ChatMessage> = {}): ChatMessage {
     return {
-      id: this.id(),
+      id,
       role: 'assistant',
       parts: [],
       status: 'pending',
+      createdAt: now(),
+      ...extra,
+    };
+  }
+
+  /** A user message: its text, then its files, with `ids` from `ids`. */
+  question(
+    [id, textId]: string[],
+    text: string,
+    files: ChatFilePart[],
+    extra: Partial<ChatMessage>
+  ): ChatMessage {
+    return {
+      id,
+      role: 'user',
+      parts: [
+        ...(text
+          ? [
+              {
+                id: textId,
+                type: 'text' as const,
+                text,
+                state: 'done' as const,
+              },
+            ]
+          : []),
+        ...files,
+      ],
+      status: 'done',
       createdAt: now(),
       ...extra,
     };
@@ -1205,6 +1349,10 @@ class ChatEngine {
     }
     const epoch = this.halt();
     if (!this.owns(epoch)) return;
+    // The ids first, before anything shows as sent: `generateId` is the
+    // app's, and may stop the chat or throw.
+    const ids = this.ids(epoch, text ? 3 : 2);
+    if (!ids) return;
     this.autoSteps = 0;
     this.status('submitted');
     // With no files there's nothing to wait for, so the request starts in
@@ -1213,43 +1361,22 @@ class ChatEngine {
     if (!fileParts) return;
     const path = visiblePath(this.list, this.selected);
     const parentId = path.length ? path[path.length - 1].id : ROOT;
-    const user: ChatMessage = {
-      id: this.id(),
-      role: 'user',
-      parts: [
-        ...(text
-          ? [
-              {
-                id: this.id(),
-                type: 'text' as const,
-                text,
-                state: 'done' as const,
-              },
-            ]
-          : []),
-        ...fileParts,
-      ],
-      status: 'done',
-      createdAt: now(),
+    const user = this.question(ids, text, fileParts, {
       ...(metadata !== undefined ? { metadata } : {}),
       ...linkTo(this.list, parentId),
-    };
-    const reply = this.reply();
-    const active = this.begin(reply);
-    // Selected before the commit, whose callback may start a turn of its
-    // own that a later selection would hide.
-    this.select(parentId, user.id);
-    this.commit([...this.list, user, reply]);
-    await this.dispatch(active, {
-      messages: [...path, user],
-      trigger: 'send',
     });
+    const reply = this.reply(ids[ids.length - 1]);
+    await this.launch(
+      reply,
+      [...this.list, user, reply],
+      { messages: [...path, user], trigger: 'send' },
+      [parentId, user.id]
+    );
   };
 
   stop = () => {
     this.sync();
-    const epoch = this.halt();
-    if (this.owns(epoch)) this.status('idle');
+    this.halt();
   };
 
   /**
@@ -1277,22 +1404,26 @@ class ChatEngine {
       : visiblePath(this.list, this.selected).pop();
     if (!target || this.answering(target.id) === undefined) return;
     // Only now is there a reply to write, so only now does one stop.
-    if (!this.owns(this.halt())) return;
+    const epoch = this.halt();
+    if (!this.owns(epoch)) return;
     // Stopping commits, and its callback may have changed the history: the
     // reply goes where the list now puts it, or nowhere.
     const parentId = this.answering(target.id);
     if (parentId === undefined) return;
+    const ids = this.ids(epoch, 1);
+    if (!ids) return;
     this.autoSteps = 0;
-    const context = this.pathTo(parentId);
-    const reply = this.reply(linkTo(this.list, parentId));
-    const active = this.begin(reply);
-    this.select(parentId, reply.id);
-    this.commit([...this.list, reply]);
-    await this.dispatch(active, {
-      messages: context,
-      trigger: 'regenerate',
-      ...(target.role === 'assistant' ? { messageId: target.id } : {}),
-    });
+    const reply = this.reply(ids[0], linkTo(this.list, parentId));
+    await this.launch(
+      reply,
+      [...this.list, reply],
+      {
+        messages: this.pathTo(parentId),
+        trigger: 'regenerate',
+        ...(target.role === 'assistant' ? { messageId: target.id } : {}),
+      },
+      [parentId, reply.id]
+    );
   };
 
   edit = async (
@@ -1321,6 +1452,8 @@ class ChatEngine {
     }
     const epoch = this.halt();
     if (!this.owns(epoch)) return;
+    const ids = this.ids(epoch, text ? 3 : 2);
+    if (!ids) return;
     this.autoSteps = 0;
     this.status('submitted');
     const fileParts = files?.length ? await this.uploaded(files, epoch) : kept;
@@ -1332,35 +1465,17 @@ class ChatEngine {
       return;
     }
     const parent = parentsOf(this.list).get(target.id)!;
-    const user: ChatMessage = {
-      id: this.id(),
-      role: 'user',
-      parts: [
-        ...(text
-          ? [
-              {
-                id: this.id(),
-                type: 'text' as const,
-                text,
-                state: 'done' as const,
-              },
-            ]
-          : []),
-        ...fileParts,
-      ],
-      status: 'done',
-      createdAt: now(),
+    const user = this.question(ids, text, fileParts, {
       ...(target.metadata !== undefined ? { metadata: target.metadata } : {}),
       ...linkTo(this.list, parent),
-    };
-    const reply = this.reply();
-    const active = this.begin(reply);
-    this.select(parent, user.id);
-    this.commit([...this.list, user, reply]);
-    await this.dispatch(active, {
-      messages: [...this.pathTo(parent), user],
-      trigger: 'send',
     });
+    const reply = this.reply(ids[ids.length - 1]);
+    await this.launch(
+      reply,
+      [...this.list, user, reply],
+      { messages: [...this.pathTo(parent), user], trigger: 'send' },
+      [parent, user.id]
+    );
   };
 
   switchBranch = (messageId: string, index: number) => {
@@ -1418,15 +1533,8 @@ class ChatEngine {
       );
       const parts = found.message.parts.slice();
       parts[found.index] = approved;
-      const epoch = this.epoch;
+      this.status('awaiting-action');
       this.commit(this.replaced({ ...found.message, parts })!);
-      // Only while the reply still waits, and on this call's tool.
-      if (
-        this.holds(epoch, found.message.id, 'awaiting-action') &&
-        this.running.has(callKey(found.message.id, toolCallId))
-      ) {
-        this.status('awaiting-action');
-      }
       return;
     }
     this.update(found.message, found.index, approved);
@@ -1470,7 +1578,11 @@ class ChatEngine {
     next: ChatMessage[] | ((previous: ChatMessage[]) => ChatMessage[])
   ) => {
     this.sync();
+    // A function is the app's code, and one that took the conversation over
+    // has the last word.
+    const epoch = this.epoch;
     const list = typeof next === 'function' ? next(this.list) : next;
+    if (this.epoch !== epoch) return;
     const stopped = this.reconcile(list, () => true);
     // Told once the history is in, and even when a callback of its
     // commit throws: nothing else holds them now.
