@@ -1204,23 +1204,36 @@ class ChatEngine {
     if (this.owns(epoch)) this.status('idle');
   };
 
+  /**
+   * Where a regenerated reply goes for the message `id`: the question a
+   * reply answers, or the question itself. A reply needs a question, and a
+   * greeting the app added has none before it.
+   */
+  answering(id: string): ParentKey | undefined {
+    const target = this.list.find(message => message.id === id);
+    if (!target) return undefined;
+    const parentId =
+      target.role === 'assistant'
+        ? parentsOf(this.list).get(target.id)!
+        : target.id;
+    return this.pathTo(parentId).some(message => message.role === 'user')
+      ? parentId
+      : undefined;
+  }
+
   regenerate = async (messageId?: string) => {
     this.sync();
     if (!this.mounted) return;
     const target = messageId
       ? this.list.find(message => message.id === messageId)
       : visiblePath(this.list, this.selected).pop();
-    if (!target) return;
-    const parentId =
-      target.role === 'assistant'
-        ? parentsOf(this.list).get(target.id)!
-        : target.id;
-    // A reply needs a question: a greeting the app added has none before it.
-    if (!this.pathTo(parentId).some(message => message.role === 'user')) {
-      return;
-    }
+    if (!target || this.answering(target.id) === undefined) return;
     // Only now is there a reply to write, so only now does one stop.
     if (!this.owns(this.halt())) return;
+    // Stopping commits, and its callback may have changed the history: the
+    // reply goes where the list now puts it, or nowhere.
+    const parentId = this.answering(target.id);
+    if (parentId === undefined) return;
     this.autoSteps = 0;
     const context = this.pathTo(parentId);
     const reply = this.reply(linkTo(this.list, parentId));

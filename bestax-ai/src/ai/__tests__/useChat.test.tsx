@@ -2929,6 +2929,34 @@ describe('useChat', () => {
       expect(result.current.status).toBe('idle');
     });
 
+    it('regenerates nothing when stopping the reply clears the history', async () => {
+      const server = route();
+      let clear = () => {};
+      let cleared = false;
+      const { result } = renderChat({
+        adapter: textAdapter({ fetch: server.fetch }),
+        onMessagesChange: (messages: ChatMessage[]) => {
+          // An app that starts afresh once a reply is stopped.
+          if (!cleared && messages.some(m => m.status === 'aborted')) {
+            cleared = true;
+            clear();
+          }
+        },
+      });
+      clear = () => result.current.setMessages([]);
+      act(() => {
+        void result.current.send('Hi');
+      });
+      await waitFor(() => expect(server.fetch).toHaveBeenCalled());
+      await act(async () => {
+        void result.current.regenerate();
+        await Promise.resolve();
+      });
+      expect(result.current.messages).toEqual([]);
+      expect(server.fetch).toHaveBeenCalledTimes(1);
+      expect(result.current.status).toBe('idle');
+    });
+
     it("asks no later call's needsApproval once one stops the chat", async () => {
       let stop = () => {};
       const second = vi.fn(() => false);
