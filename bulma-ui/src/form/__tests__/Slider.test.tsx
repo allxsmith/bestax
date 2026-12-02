@@ -1,8 +1,9 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { Slider } from '../Slider';
 import { Field } from '../Field';
 import { Control } from '../Control';
+import { Modal } from '../../components/Modal';
 import { resetDevWarnings } from '../../helpers/devWarnings';
 import {
   ShadowPreview,
@@ -2812,5 +2813,228 @@ describe('an unnamed Slider in development (#2201)', () => {
     render(<Slider placeholder="Volume" />);
     expect(screen.getByRole('slider')).toHaveAccessibleName('');
     expect(unnamedWarnings()).toHaveLength(1);
+  });
+});
+
+describe('Escape puts away a value bubble (#2458)', () => {
+  const tip = (container: HTMLElement, part = '') =>
+    container.querySelector(`.slider-output${part}`) as HTMLElement;
+  // Whether a listener marked the key used: fireEvent returns false then.
+  const escape = (target: Element | Document) =>
+    !fireEvent.keyDown(target, { key: 'Escape' });
+  // Real focus, which moves `document.activeElement` and fires focusin.
+  const focus = (el: HTMLElement) => act(() => el.focus());
+
+  it('hides the bubble focus shows, marks the key used, and leaves the value and focus', () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <Slider
+        aria-label="Volume"
+        showOutput
+        defaultValue={40}
+        onChange={onChange}
+      />
+    );
+    const thumb = screen.getByRole('slider');
+    focus(thumb);
+    expect(tip(container)).toHaveClass('is-visible');
+
+    expect(escape(thumb)).toBe(true);
+    expect(tip(container)).not.toHaveClass('is-visible');
+    expect(thumb).toHaveFocus();
+    expect(thumb).toHaveValue('40');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('keeps it away while focus stays, as the value moves, and lets a second Escape go on', () => {
+    const { container } = render(
+      <Slider aria-label="Volume" showOutput defaultValue={40} />
+    );
+    const thumb = screen.getByRole('slider');
+    focus(thumb);
+    escape(thumb);
+
+    fireEvent.change(thumb, { target: { value: '45' } });
+    fireEvent.keyDown(thumb, { key: 'Home' });
+    expect(tip(container)).not.toHaveClass('is-visible');
+    expect(escape(thumb)).toBe(false);
+    expect(tip(container)).not.toHaveClass('is-visible');
+  });
+
+  it('shows it again when focus comes back to the thumb', () => {
+    const { container } = render(<Slider aria-label="Volume" showOutput />);
+    const thumb = screen.getByRole('slider');
+    focus(thumb);
+    escape(thumb);
+    act(() => thumb.blur());
+    focus(thumb);
+    expect(tip(container)).toHaveClass('is-visible');
+  });
+
+  it('hides the bubble the pointer shows while focus is elsewhere, and lets the key go on', () => {
+    const { container } = render(
+      <>
+        <input aria-label="Name" />
+        <Slider aria-label="Volume" showOutput />
+      </>
+    );
+    const field = screen.getByRole('textbox');
+    focus(field);
+    fireEvent.mouseEnter(screen.getByRole('slider'));
+    expect(tip(container)).toHaveClass('is-visible');
+
+    expect(escape(field)).toBe(false);
+    expect(tip(container)).not.toHaveClass('is-visible');
+    expect(field).toHaveFocus();
+  });
+
+  it('shows it again when the pointer comes back onto the thumb, not as it moves over the rest', () => {
+    const { container } = render(<Slider aria-label="Volume" showOutput />);
+    const thumb = screen.getByRole('slider');
+    fireEvent.mouseEnter(thumb);
+    escape(document.body);
+    expect(tip(container)).not.toHaveClass('is-visible');
+
+    fireEvent.mouseOver(tip(container));
+    expect(tip(container)).not.toHaveClass('is-visible');
+
+    fireEvent.mouseLeave(thumb);
+    fireEvent.mouseEnter(thumb);
+    fireEvent.mouseOver(thumb);
+    expect(tip(container)).toHaveClass('is-visible');
+  });
+
+  it('shows it again when the pointer comes back while focus stays on the thumb', () => {
+    const { container } = render(<Slider aria-label="Volume" showOutput />);
+    const thumb = screen.getByRole('slider');
+    focus(thumb);
+    fireEvent.mouseEnter(thumb);
+    escape(thumb);
+    expect(tip(container)).not.toHaveClass('is-visible');
+
+    fireEvent.mouseOver(thumb);
+    expect(tip(container)).toHaveClass('is-visible');
+  });
+
+  it('lets an Escape with no bubble showing go on', () => {
+    render(<Slider aria-label="Volume" />);
+    const thumb = screen.getByRole('slider');
+    focus(thumb);
+    expect(escape(thumb)).toBe(false);
+  });
+
+  it('leaves a bubble tooltip="always" shows, and lets the key go on', () => {
+    const { container } = render(
+      <Slider aria-label="Volume" tooltip="always" />
+    );
+    const thumb = screen.getByRole('slider');
+    focus(thumb);
+    expect(escape(thumb)).toBe(false);
+    expect(tip(container)).toHaveClass('is-visible');
+  });
+
+  it('ignores other keys, and an Escape that ends an IME composition', () => {
+    const { container } = render(<Slider aria-label="Volume" showOutput />);
+    const thumb = screen.getByRole('slider');
+    focus(thumb);
+    expect(fireEvent.keyDown(thumb, { key: 'Enter' })).toBe(true);
+    expect(fireEvent.keyDown(thumb, { key: 'Escape', isComposing: true })).toBe(
+      true
+    );
+    expect(fireEvent.keyDown(thumb, { key: 'Escape', keyCode: 229 })).toBe(
+      true
+    );
+    expect(tip(container)).toHaveClass('is-visible');
+  });
+
+  it('stops listening once the Slider unmounts', () => {
+    const { unmount } = render(<Slider aria-label="Volume" showOutput />);
+    focus(screen.getByRole('slider'));
+    unmount();
+    expect(escape(document.body)).toBe(false);
+  });
+
+  it('keeps a Modal around it open on the Escape that hides the bubble, and closes it on the next', () => {
+    const onClose = vi.fn();
+    render(
+      <Modal active onClose={onClose}>
+        <Slider aria-label="Volume" showOutput />
+      </Modal>
+    );
+    const thumb = screen.getByRole('slider');
+    focus(thumb);
+    escape(thumb);
+    expect(onClose).not.toHaveBeenCalled();
+    escape(thumb);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  describe('on a range', () => {
+    it('hides both bubbles showing with one Escape, the focused thumb’s and the hovered one’s', () => {
+      const { container } = render(
+        <Slider range aria-label="Price" showOutput defaultValue={[60, 70]} />
+      );
+      const [low, high] = screen.getAllByRole('slider');
+      focus(low);
+      fireEvent.mouseEnter(high);
+      expect(tip(container, '-low')).toHaveClass('is-visible');
+      expect(tip(container, '-high')).toHaveClass('is-visible');
+
+      expect(escape(low)).toBe(true);
+      expect(tip(container, '-low')).not.toHaveClass('is-visible');
+      expect(tip(container, '-high')).not.toHaveClass('is-visible');
+      expect(low).toHaveFocus();
+    });
+
+    it('hides only the bubble showing, and brings back only the one focus arrives on', () => {
+      const { container } = render(
+        <Slider range aria-label="Price" showOutput defaultValue={[20, 80]} />
+      );
+      const [low, high] = screen.getAllByRole('slider');
+      focus(high);
+      expect(escape(high)).toBe(true);
+      expect(tip(container, '-high')).not.toHaveClass('is-visible');
+
+      focus(low);
+      expect(tip(container, '-low')).toHaveClass('is-visible');
+      expect(tip(container, '-high')).not.toHaveClass('is-visible');
+      focus(high);
+      expect(tip(container, '-high')).toHaveClass('is-visible');
+    });
+
+    it('brings back the high thumb’s bubble when the pointer comes onto it', () => {
+      const { container } = render(
+        <Slider range aria-label="Price" showOutput defaultValue={[20, 80]} />
+      );
+      const [, high] = screen.getAllByRole('slider');
+      fireEvent.mouseEnter(high);
+      escape(document.body);
+      expect(tip(container, '-high')).not.toHaveClass('is-visible');
+
+      fireEvent.mouseLeave(high);
+      fireEvent.mouseEnter(high);
+      fireEvent.mouseOver(high);
+      expect(tip(container, '-high')).toHaveClass('is-visible');
+    });
+  });
+
+  it('hides it in a shadow root the page portals into, marking the key used from the thumb', () => {
+    render(
+      <ShadowPreview>
+        <Slider tooltip="auto" ariaLabel="Volume" />
+      </ShadowPreview>
+    );
+    const thumb = previewRoot().querySelector('input')!;
+    const bubble = () => previewRoot().querySelector('.slider-output')!;
+    mouseInFromPage(thumb);
+    focus(thumb);
+    expect(bubble()).toHaveClass('is-visible');
+
+    expect(escape(thumb)).toBe(true);
+    expect(bubble()).not.toHaveClass('is-visible');
+
+    mouseOutToPage(thumb);
+    mouseInFromPage(thumb);
+    expect(bubble()).toHaveClass('is-visible');
   });
 });
