@@ -174,12 +174,14 @@ export function createAnthropicParser(): ChatStreamParser {
       // The server ran the call, so its input was whole.
       updates.push(...release(toolUseId, false));
       const content = block.content;
+      // A result fails by an error object in its content (web search and
+      // fetch, code execution), or by a flag beside it (an MCP tool).
       const errorCode = stringField(content, 'error_code');
-      if (errorCode) {
+      if (errorCode || block.is_error === true) {
         updates.push({
           type: 'tool-error',
           toolCallId: toolUseId,
-          errorText: errorCode,
+          errorText: errorCode ?? (textOf(content) || 'The tool call failed.'),
         });
       } else {
         updates.push({
@@ -360,6 +362,17 @@ export function createAnthropicParser(): ChatStreamParser {
   parser.end = () => (finished && !ended ? [{ type: 'end' }] : []);
   return parser;
 }
+
+/** A result's text: a string, or the text blocks of a list. */
+const textOf = (content: unknown): string =>
+  typeof content === 'string'
+    ? content
+    : Array.isArray(content)
+      ? content
+          .map(entry => (isRecord(entry) ? stringField(entry, 'text') : ''))
+          .filter(Boolean)
+          .join('\n')
+      : '';
 
 /** The images and documents the Messages API reads. */
 const ANTHROPIC_FILES = [

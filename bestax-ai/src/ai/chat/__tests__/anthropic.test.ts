@@ -414,6 +414,58 @@ describe('the Anthropic parser', () => {
     });
   });
 
+  it("fails an MCP tool whose result says it's an error, and keeps one that isn't", () => {
+    const mcp = (isError: boolean, content: unknown) =>
+      parse(
+        {
+          type: 'content_block_start',
+          index: 0,
+          content_block: {
+            type: 'mcp_tool_use',
+            id: 'mcp',
+            name: 'lookup',
+            server_name: 'docs',
+            input: {},
+          },
+        },
+        {
+          type: 'content_block_delta',
+          index: 0,
+          delta: { type: 'input_json_delta', partial_json: '{"q":"x"}' },
+        },
+        { type: 'content_block_stop', index: 0 },
+        {
+          type: 'content_block_start',
+          index: 1,
+          content_block: {
+            type: 'mcp_tool_result',
+            tool_use_id: 'mcp',
+            is_error: isError,
+            content,
+          },
+        },
+        { type: 'content_block_stop', index: 1 }
+      ).filter(update => update.type.startsWith('tool-'));
+    expect(mcp(true, [{ type: 'text', text: 'Server down.' }]).pop()).toEqual({
+      type: 'tool-error',
+      toolCallId: 'mcp',
+      errorText: 'Server down.',
+    });
+    expect(mcp(true, []).pop()).toEqual({
+      type: 'tool-error',
+      toolCallId: 'mcp',
+      errorText: 'The tool call failed.',
+    });
+    expect(mcp(true, 'Bad input.').pop()).toMatchObject({
+      errorText: 'Bad input.',
+    });
+    expect(mcp(false, [{ type: 'text', text: 'Found.' }]).pop()).toEqual({
+      type: 'tool-output',
+      toolCallId: 'mcp',
+      output: [{ type: 'text', text: 'Found.' }],
+    });
+  });
+
   it('fails a server tool whose result is an error', () => {
     expect(
       parse({
