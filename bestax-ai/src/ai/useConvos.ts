@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useState } from 'react';
 import { createId } from './chat/util';
 
 /** One conversation in the list. */
@@ -98,9 +98,6 @@ export interface UseConvosResult<TMetadata = unknown> {
         ) => ChatConversation<TMetadata>[])
   ) => void;
 }
-
-const useClientLayoutEffect =
-  typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 /** The state setters the store drives. */
 interface ConvosSetters<TMetadata> {
@@ -251,9 +248,10 @@ export function useConvos<TMetadata = unknown>(
         activeId
       )
   );
-  useClientLayoutEffect(() => {
-    store.sync(options, conversations, activeId);
-  });
+  // During render, not in an effect: a child's layout effect runs before
+  // this component's, and a call it makes then must build on what the
+  // caller passes now, not on what the last render had.
+  store.sync(options, conversations, activeId);
 
   return {
     conversations,

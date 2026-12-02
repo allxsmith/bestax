@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { act, render, renderHook } from '@testing-library/react';
 import {
   useConvos,
@@ -194,5 +194,31 @@ describe('useConvos', () => {
     act(() => api.setActiveId('b'));
     act(() => api.remove('a'));
     expect(opened).toHaveBeenLastCalledWith(null);
+  });
+
+  it("builds on the caller's newest list in a child's layout effect", () => {
+    const reported: string[][] = [];
+    let replace = () => {};
+    function Child({ api, first }: { api: UseConvosResult; first: string }) {
+      // A child that acts as soon as the caller's list changes: its layout
+      // effect runs before the parent's.
+      useLayoutEffect(() => {
+        if (first === 'b') api.create({ title: 'New', activate: false });
+      }, [api, first]);
+      return null;
+    }
+    function Sidebar() {
+      const [conversations, setConversations] = useState([conversation('a')]);
+      replace = () => setConversations([conversation('b')]);
+      const api = useConvos({
+        conversations,
+        generateId: () => 'n',
+        onConversationsChange: next => reported.push(next.map(c => c.id)),
+      });
+      return <Child api={api} first={conversations[0].id} />;
+    }
+    render(<Sidebar />);
+    act(() => replace());
+    expect(reported).toEqual([['n', 'b']]);
   });
 });
