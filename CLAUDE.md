@@ -310,8 +310,9 @@ from. A credited exception carries `bestax:provenance-ok` and a reason in that s
 
 MIT would allow a copy that keeps the upstream's copyright notice, and we still don't copy: it
 keeps bestax's code its own and keeps third-party notices out of the packages. The ported
-templates under `templates/` and the docs content adapted from bulma.io are the exceptions: each
-keeps its upstream's license, and `NOTICE` credits them.
+templates under `templates/`, the Bun port behind auto-close-duplicates and the docs content
+adapted from bulma.io are the exceptions: each keeps its upstream's license, and `NOTICE` credits
+them.
 
 ## Workflow
 
