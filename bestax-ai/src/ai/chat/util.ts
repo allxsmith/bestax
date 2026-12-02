@@ -27,9 +27,12 @@ import type {
  * - `file-too-large`: a file is over 5 MB with no `upload`.
  * - `file-unreadable`: a file couldn't be read.
  * - `file-url`: a file's URL is one the provider can't fetch.
- * - `upload-failed`: `upload` threw.
- * - `unexpected`: something threw building the request, such as the `body`
- *   option. Trying again won't help.
+ * - `upload-failed`: `upload` threw or rejected.
+ * - `unexpected`: code threw outside fetching and reading: building the
+ *   request (the `body` option, say), handling the reply's stream (a
+ *   parser of the app's own), or the app's callbacks (`generateId`, or an
+ *   `onMessagesChange` that throws as a turn starts). Trying again won't
+ *   help.
  */
 export class ChatError extends Error {
   /** What went wrong, as one of the codes above. */

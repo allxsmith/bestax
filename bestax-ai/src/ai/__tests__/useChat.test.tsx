@@ -4229,19 +4229,175 @@ describe('the engine, when the app takes over or fails', () => {
       void result.current.send('Hi');
     });
     await waitFor(() => expect(server.fetch).toHaveBeenCalled());
-    // A new history from the caller, still without the reply.
+    // A new history from the caller, still without the reply: a reply not
+    // taken yet streams on.
     rerender({ messages: [] });
+    expect(server.requests[0].signal.aborted).toBe(false);
     act(() => result.current.stop());
     expect(server.requests[0].signal.aborted).toBe(true);
     expect(result.current.status).toBe('idle');
   });
+
+  it('keeps the status of the reply in flight when another one reaches maxSteps', async () => {
+    let held: ReturnType<typeof manualBody> | undefined;
+    const fetch = vi.fn(async (_url: string, init: RequestInit) => {
+      if (fetch.mock.calls.length === 1) {
+        return createScriptedResponse(anthropicTool, { signal: init.signal });
+      }
+      held = manualBody();
+      return held.response;
+    });
+    let finishA = (_output: string) => {};
+    const { result, latest } = renderChat({
+      adapter: anthropicAdapter({ fetch }),
+      maxSteps: 0,
+      tools: {
+        // A's tool, which runs in the browser with no decision.
+        get_weather: {
+          needsApproval: false,
+          execute: () =>
+            new Promise<string>(resolve => {
+              finishA = resolve;
+            }),
+        },
+        // B's, whose output the app gives.
+        lookup: { needsApproval: false },
+      },
+    });
+    await act(() => result.current.send('Weather?'));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    const replyA = latest()[1].id;
+    act(() =>
+      result.current.setMessages(messages => [
+        ...messages,
+        {
+          id: 'B',
+          role: 'assistant',
+          status: 'awaiting-action',
+          parentId: messages[0].id,
+          parts: [
+            {
+              id: 'b',
+              type: 'tool-call',
+              toolCallId: 'call-B',
+              toolName: 'lookup',
+              state: 'input-available',
+              inputText: '{}',
+              input: {},
+            },
+          ],
+        },
+      ])
+    );
+    // B goes on: the user gave its output.
+    act(() => result.current.addToolOutput('call-B', { output: 1 }, 'B'));
+    await waitFor(() => expect(held).toBeDefined());
+    expect(result.current.status).toBe('submitted');
+    // A's tool ends, and A stops at maxSteps, while B still waits for its
+    // first byte.
+    await act(async () => finishA('sunny'));
+    expect(latest().find(m => m.id === replyA)?.status).toBe('done');
+    expect(result.current.status).toBe('submitted');
+  });
+
+  it('keeps the status of a reply streaming when a decision starts a tool for another', async () => {
+    const server = route();
+    const { result } = renderChat({
+      adapter: anthropicAdapter({ fetch: server.fetch }),
+      tools: { get_weather: { execute: () => new Promise(() => {}) } },
+    });
+    act(() => {
+      void result.current.send('Hi');
+    });
+    await waitFor(() => expect(server.fetch).toHaveBeenCalled());
+    await act(async () =>
+      server
+        .last()
+        .push(
+          anthropicText.slice(0, anthropicText.indexOf('event: message_delta'))
+        )
+    );
+    await waitFor(() => expect(result.current.status).toBe('streaming'));
+    // A reply waiting on a decision, restored beside the one streaming.
+    act(() =>
+      result.current.setMessages(messages => [
+        ...messages,
+        {
+          id: 'A',
+          role: 'assistant',
+          status: 'awaiting-action',
+          parentId: null,
+          parts: [
+            {
+              id: 'a',
+              type: 'tool-call',
+              toolCallId: 'call-A',
+              toolName: 'get_weather',
+              state: 'awaiting-approval',
+              inputText: '{}',
+              input: {},
+              approval: { id: 'ap' },
+            },
+          ],
+        },
+      ])
+    );
+    act(() => result.current.respond('call-A', { approved: true }, 'A'));
+    expect(result.current.status).toBe('streaming');
+  });
+
+  it.each([
+    ['a parser', 'parse'],
+    ['an upload', 'upload'],
+  ] as const)(
+    "reports an AbortError of %s's own as a failure, not a stop",
+    async (_label, where) => {
+      const own = new DOMException('Its own reason.', 'AbortError');
+      const onError = vi.fn();
+      const { result } = renderChat({
+        adapter:
+          where === 'parse'
+            ? sseAdapter({
+                fetch: answering('data: one\n\n'),
+                parse: () => {
+                  throw own;
+                },
+              })
+            : takesFiles(textAdapter({ fetch: answering('Hi') })),
+        upload: () => Promise.reject(own),
+        onError,
+      });
+      await act(() =>
+        result.current.send(
+          where === 'parse'
+            ? 'Hi'
+            : {
+                text: 'Look',
+                files: [new File(['x'], 'a.png', { type: 'image/png' })],
+              }
+        )
+      );
+      expect(result.current.status).toBe('error');
+      expect(result.current.error?.code).toBe(
+        where === 'parse' ? 'unexpected' : 'upload-failed'
+      );
+      expect(onError).toHaveBeenCalledTimes(1);
+      if (where === 'parse') {
+        expect(result.current.messages[1].status).toBe('error');
+      }
+    }
+  );
 });
 
 describe("the app's code, wherever the engine runs it", () => {
-  type How = 'send' | 'stop' | 'throw';
+  /** Starts a turn, stops the chat, replaces the history, or throws. */
+  type How = 'send' | 'stop' | 'clear' | 'throw';
   interface Watched {
     signal: AbortSignal;
     done: boolean;
+    upload?: boolean;
   }
   interface Ctx {
     chat: () => UseChatResult;
@@ -4250,7 +4406,7 @@ describe("the app's code, wherever the engine runs it", () => {
     /** The misbehaviour, for a site the drive runs itself. */
     hit: () => void;
     /** Records a signal, which a final stop must leave aborted or done. */
-    watch: (signal: AbortSignal) => Watched;
+    watch: (signal: AbortSignal, upload?: 'upload') => Watched;
     /** Records a call of the app's code, which a stop must be the last of. */
     called: (name: string) => void;
     /** Runs an action, keeping what it throws or rejects with. */
@@ -4259,6 +4415,10 @@ describe("the app's code, wherever the engine runs it", () => {
     open: (n: number) => ReturnType<typeof manualBody>;
     /** Runs the frames waiting, and lets promises settle. */
     settle: () => Promise<void>;
+    /** The route's fetch, for a site with an adapter of its own. */
+    fetch: (url: string, init: RequestInit) => Promise<Response>;
+    /** The whole history, as `onMessagesChange` last had it. */
+    history: () => ChatMessage[];
   }
   interface Site {
     name: string;
@@ -4272,7 +4432,23 @@ describe("the app's code, wherever the engine runs it", () => {
     drive: (ctx: Ctx) => Promise<void>;
     /** An abort listener's throw never reaches the engine: `abort()` doesn't throw. */
     hows?: How[];
+    /** `generateId` calls to let through once armed, before the one that misbehaves. */
+    skip?: number;
+    /**
+     * Where a throw ends up: at the caller of the action that ran the site
+     * (the default), or handled by the engine, leaving what `thrown` checks.
+     */
+    thrown?: 'caller' | ((ctx: Ctx) => void);
   }
+
+  const failed = (code: string) => (ctx: Ctx) => {
+    const history = ctx.history();
+    expect(history[history.length - 1]).toMatchObject({
+      status: 'error',
+      error: { code },
+    });
+    expect(ctx.chat().status).toBe('error');
+  };
 
   /** A fixture cut before its end, and the rest. */
   const cut = (fixture: string) => {
@@ -4321,6 +4497,7 @@ describe("the app's code, wherever the engine runs it", () => {
     {
       name: "generateId, for a streamed part's id",
       hook: 'generateId',
+      thrown: failed('unexpected'),
       bodies: [null],
       drive: async ctx => {
         await ctx.run(() => ctx.chat().send('Hi'));
@@ -4331,6 +4508,7 @@ describe("the app's code, wherever the engine runs it", () => {
     {
       name: "generateId, for an approval's id",
       hook: 'generateId',
+      thrown: failed('unexpected'),
       bodies: [null],
       drive: async ctx => {
         await ctx.run(() => ctx.chat().send('Weather?'));
@@ -4360,17 +4538,19 @@ describe("the app's code, wherever the engine runs it", () => {
     {
       name: "generateId, for an uploaded file's id",
       hook: 'generateId',
+      // The send's own ids, then the first file's.
+      skip: 3,
       bodies: [anthropicText],
       options: (_hit, ctx) => ({
         upload: (_file, { signal }) => {
           ctx.called('upload');
-          ctx.watch(signal).done = true;
-          ctx.arm();
+          ctx.watch(signal, 'upload').done = true;
           return Promise.resolve(stored);
         },
       }),
       drive: async ctx => {
-        // Two files: none is stored once the first one's id stops the chat.
+        ctx.arm();
+        // Two files: none is stored once an id stops the chat.
         await ctx.run(() =>
           ctx.chat().send({ text: 'Look', files: [file(), file()] })
         );
@@ -4500,6 +4680,11 @@ describe("the app's code, wherever the engine runs it", () => {
     },
     {
       name: 'needsApproval',
+      // A check that throws can't clear a call: it waits for a decision.
+      thrown: ctx => {
+        expect(callOf({ current: ctx.chat() }).state).toBe('awaiting-approval');
+        expect(ctx.chat().status).toBe('awaiting-action');
+      },
       bodies: [anthropicTool],
       options: (hit, ctx) => ({
         tools: {
@@ -4519,6 +4704,7 @@ describe("the app's code, wherever the engine runs it", () => {
     },
     {
       name: 'body',
+      thrown: failed('unexpected'),
       bodies: [anthropicText],
       options: (hit, ctx) => ({
         body: () => {
@@ -4534,11 +4720,15 @@ describe("the app's code, wherever the engine runs it", () => {
     },
     {
       name: 'upload',
+      thrown: ctx => {
+        expect(ctx.chat().status).toBe('error');
+        expect(ctx.chat().error?.code).toBe('upload-failed');
+      },
       bodies: [anthropicText],
       options: (hit, ctx) => ({
         upload: (_file, { signal }) => {
           ctx.called('upload');
-          const watched = ctx.watch(signal);
+          const watched = ctx.watch(signal, 'upload');
           try {
             hit();
           } finally {
@@ -4554,6 +4744,18 @@ describe("the app's code, wherever the engine runs it", () => {
     },
     {
       name: "a tool's execute",
+      // A tool that throws fails its call, and the reply goes on with that.
+      thrown: ctx => {
+        const call = ctx
+          .history()
+          .flatMap(message => message.parts)
+          .find(part => part.type === 'tool-call');
+        expect(call).toMatchObject({
+          state: 'output-error',
+          errorText: 'The app failed.',
+        });
+        expect(ctx.history()[1].status).toBe('done');
+      },
       bodies: [anthropicTool, anthropicText],
       options: (hit, ctx) => ({
         tools: {
@@ -4577,6 +4779,8 @@ describe("the app's code, wherever the engine runs it", () => {
     {
       name: "the route's fetch",
       fetch: 'call',
+      thrown: failed('network'),
+      options: () => ({ maxRetries: 0 }),
       bodies: [anthropicText],
       drive: async ctx => {
         ctx.arm();
@@ -4584,10 +4788,36 @@ describe("the app's code, wherever the engine runs it", () => {
       },
     },
     {
+      name: "the adapter's parser",
+      thrown: failed('unexpected'),
+      bodies: [null],
+      options: (hit, ctx) => ({
+        adapter: sseAdapter({
+          fetch: ctx.fetch,
+          // Nothing for any event, so a stop it makes is the only thing
+          // that ends the reading early.
+          parse: () => {
+            ctx.called('parse');
+            hit();
+            return null;
+          },
+        }),
+      }),
+      drive: async ctx => {
+        await ctx.run(() => ctx.chat().send('Hi'));
+        ctx.arm();
+        // Two events in one chunk: none is parsed once one stops the chat.
+        await ctx.run(() => {
+          ctx.open(0).push('data: one\n\ndata: two\n\n');
+          ctx.open(0).close();
+        });
+      },
+    },
+    {
       name: "a request's abort listener",
       fetch: 'abort',
       bodies: [null],
-      hows: ['send', 'stop'],
+      hows: ['send', 'stop', 'clear'],
       drive: async ctx => {
         await ctx.run(() => ctx.chat().send('Hi'));
         ctx.arm();
@@ -4597,7 +4827,7 @@ describe("the app's code, wherever the engine runs it", () => {
     {
       name: "a tool's abort listener",
       bodies: [anthropicTool],
-      hows: ['send', 'stop'],
+      hows: ['send', 'stop', 'clear'],
       options: (hit, ctx) => ({
         tools: {
           get_weather: {
@@ -4622,11 +4852,11 @@ describe("the app's code, wherever the engine runs it", () => {
     {
       name: "an upload's abort listener",
       bodies: [anthropicText],
-      hows: ['send', 'stop'],
+      hows: ['send', 'stop', 'clear'],
       options: (hit, ctx) => ({
         upload: (_file, { signal }) => {
           ctx.called('upload');
-          ctx.watch(signal);
+          ctx.watch(signal, 'upload');
           signal.addEventListener('abort', hit);
           return new Promise(() => {});
         },
@@ -4655,7 +4885,7 @@ describe("the app's code, wherever the engine runs it", () => {
   ];
 
   const cases = sites.flatMap(site =>
-    (site.hows ?? (['send', 'stop', 'throw'] as How[])).map(
+    (site.hows ?? (['send', 'stop', 'clear', 'throw'] as How[])).map(
       how => [site.name, how, site] as const
     )
   );
@@ -4670,7 +4900,9 @@ describe("the app's code, wherever the engine runs it", () => {
     vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
     try {
       const watched: Watched[] = [];
-      const requests: Watched[] = [];
+      /** Each reply's newest request, and every request's history. */
+      const writes = new Map<string, Watched>();
+      const sent: { role: string }[][] = [];
       const calls: string[] = [];
       const errors: unknown[] = [];
       const held: ReturnType<typeof manualBody>[] = [];
@@ -4681,10 +4913,15 @@ describe("the app's code, wherever the engine runs it", () => {
       let chat = (): UseChatResult => {
         throw new Error('Not rendered yet.');
       };
+      const failure = new Error('The app failed.');
       const hit = () => {
         if (!armed || fired) return;
         fired = true;
-        if (how === 'throw') throw new Error('The app failed.');
+        if (how === 'throw') throw failure;
+        if (how === 'clear') {
+          chat().setMessages([]);
+          return;
+        }
         if (how === 'stop') {
           chat().stop();
           stoppedAt = calls.length;
@@ -4700,8 +4937,8 @@ describe("the app's code, wherever the engine runs it", () => {
           armed = true;
         },
         hit,
-        watch: signal => {
-          const entry = { signal, done: false };
+        watch: (signal, upload) => {
+          const entry = { signal, done: false, upload: !!upload };
           watched.push(entry);
           return entry;
         },
@@ -4723,6 +4960,8 @@ describe("the app's code, wherever the engine runs it", () => {
           await ctx.settle();
         },
         open: n => held[n],
+        fetch: (url, init) => fetch(url, init),
+        history: () => history,
         settle: async () => {
           for (let i = 0; i < 6; i++) {
             await act(async () => {
@@ -4743,8 +4982,20 @@ describe("the app's code, wherever the engine runs it", () => {
       const fetch = vi.fn(async (_url: string, init: RequestInit) => {
         ctx.called('fetch');
         const entry = ctx.watch(init.signal!);
-        requests.push(entry);
-        if (site.fetch === 'call') hit();
+        sent.push(JSON.parse(String(init.body)).messages);
+        // The reply this request writes: the newest one waiting for it.
+        const writing = [...history]
+          .reverse()
+          .find(message => message.status === 'pending');
+        if (writing) writes.set(writing.id, entry);
+        if (site.fetch === 'call') {
+          try {
+            hit();
+          } catch (error) {
+            entry.done = true;
+            throw error;
+          }
+        }
         if (site.fetch === 'abort') {
           init.signal!.addEventListener('abort', hit);
         }
@@ -4775,6 +5026,7 @@ describe("the app's code, wherever the engine runs it", () => {
         return held[held.length - 1].response;
       });
       let n = 0;
+      let skips = site.skip ?? 0;
       const own = site.options?.(hit, ctx) ?? {};
       const { result } = renderHook(() =>
         useChat({
@@ -4782,7 +5034,10 @@ describe("the app's code, wherever the engine runs it", () => {
           ...own,
           generateId: () => {
             calls.push('generateId');
-            if (site.hook === 'generateId') hit();
+            if (site.hook === 'generateId') {
+              if (armed && skips > 0) skips--;
+              else hit();
+            }
             return `m${++n}`;
           },
           onMessagesChange: (messages: ChatMessage[]) => {
@@ -4800,14 +5055,49 @@ describe("the app's code, wherever the engine runs it", () => {
       armed = false;
       const busy = (message: ChatMessage) =>
         message.status === 'pending' || message.status === 'streaming';
-      // What shows agrees with what's in flight: a reply still arriving has
-      // a request still open, and a status that waits has a reply to wait on.
-      if (history.some(busy)) {
+      const open = (entry: Watched | undefined) =>
+        !!entry && !entry.done && !entry.signal.aborted;
+      // A throw ends up where the site's contract says.
+      if (how === 'throw') {
+        if ((site.thrown ?? 'caller') === 'caller') {
+          expect(errors).toContain(failure);
+        } else {
+          expect(errors).not.toContain(failure);
+          (site.thrown as (ctx: Ctx) => void)(ctx);
+        }
+      }
+      // Each reply still arriving has its own request open, and the status
+      // agrees with the work in flight.
+      for (const message of history.filter(busy)) {
+        expect(open(writes.get(message.id))).toBe(true);
+      }
+      const uploading = watched.some(entry => entry.upload && open(entry));
+      const status = chat().status;
+      if (status === 'submitted' || status === 'streaming') {
+        expect(history.some(busy) || uploading).toBe(true);
+      } else if (status === 'awaiting-action') {
         expect(
-          requests.some(entry => !entry.done && !entry.signal.aborted)
+          history.some(message => message.status === 'awaiting-action')
         ).toBe(true);
       } else {
-        expect(['submitted', 'streaming']).not.toContain(chat().status);
+        expect(history.filter(busy)).toEqual([]);
+      }
+      // A reply waiting on the browser has a call to wait on.
+      const waits = (state: string) =>
+        state === 'input-available' ||
+        state === 'awaiting-approval' ||
+        state === 'running';
+      for (const message of history) {
+        if (message.status !== 'awaiting-action') continue;
+        expect(
+          message.parts.some(
+            part => part.type === 'tool-call' && waits(part.state)
+          )
+        ).toBe(true);
+      }
+      // No request went out without a question in it.
+      for (const messages of sent) {
+        expect(messages.some(message => message.role === 'user')).toBe(true);
       }
       // Once a callback stopped the chat, none of the app's code ran after
       // it: no callback, no id.

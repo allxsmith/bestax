@@ -550,15 +550,8 @@ class ChatEngine {
         this.running.delete(key);
       }
     }
-    if (
-      !this.active &&
-      !this.uploads &&
-      this.current !== 'idle' &&
-      this.current !== 'error' &&
-      !list.some(message => message.status === 'awaiting-action')
-    ) {
-      this.status('idle');
-    }
+    // A status that waited on what's gone waits on what's left.
+    if (this.current !== 'idle' && this.current !== 'error') this.rest(list);
     return stopped;
   }
 
@@ -611,6 +604,22 @@ class ChatEngine {
   status(status: ChatStatus) {
     this.current = status;
     if (this.mounted) this.set.setStatus(status);
+  }
+
+  /**
+   * The status once a reply settles that isn't the one in flight, or once
+   * nothing is: a request or a send's upload still in flight keeps its
+   * own; otherwise it's `awaiting-action` while a reply in `list`, the
+   * history as the step leaves it, waits on the browser, and `idle` when
+   * none does.
+   */
+  rest(list: ChatMessage[] = this.list) {
+    if (this.active || this.uploads) return;
+    this.status(
+      list.some(message => message.status === 'awaiting-action')
+        ? 'awaiting-action'
+        : 'idle'
+    );
   }
 
   /**
@@ -855,11 +864,14 @@ class ChatEngine {
         };
       }
     } catch (error) {
-      if (isAbort(error)) outcome = 'aborted';
+      // A stop only when this request was stopped: an `AbortError` of the
+      // app's own, from a parser, a fetch or a body, is a failure.
+      if (isAbort(error) && controller.signal.aborted) outcome = 'aborted';
       else {
         outcome = 'error';
         // The runner reports what fetching and reading did as a ChatError;
-        // anything else threw building the request, which no retry fixes.
+        // anything else threw building the request or handling the reply,
+        // the app's code among it, which no retry fixes.
         const reason =
           error instanceof ChatError
             ? error
@@ -952,7 +964,7 @@ class ChatEngine {
     const next = this.replaced(message);
     if (!next) {
       // The caller dropped the reply, so nothing it holds runs or reports.
-      this.status('idle');
+      this.rest();
       return;
     }
     this.status(
@@ -1117,54 +1129,81 @@ class ChatEngine {
     const parts = message.parts.slice();
     parts[index] = part;
     const changed: ChatMessage = { ...message, parts };
-    if (!automatic) this.acted.add(changed.id);
     const epoch = this.epoch;
-    this.commit(this.replaced(changed)!);
-    // The commit's callback may have stopped the chat, started another
-    // turn, or changed or dropped the reply: only the reply as it now
-    // stands, still waiting on this step, goes on.
-    const current = this.holds(epoch, changed.id, 'awaiting-action');
-    if (!current || current.parts.some(entry => this.waitsHere(entry))) {
+    // A reply left waiting on nothing goes on with a new step, whose id is
+    // made first: `generateId` is the app's, and one that throws or stops
+    // the chat does so before the result is in, so the call still waits.
+    let step: string | undefined;
+    if (!changed.parts.some(entry => this.waitsHere(entry))) {
+      step = this.ids(epoch, 1)?.[0];
+      if (step === undefined) return;
+    }
+    if (!automatic) this.acted.add(changed.id);
+    try {
+      this.commit(this.replaced(changed)!);
+    } catch (error) {
+      // The result is in; the reply still goes on or ends, rather than
+      // wait on nothing, and then the error goes on.
+      this.onwards(epoch, changed.id, step);
+      throw error;
+    }
+    this.onwards(epoch, changed.id, step);
+  }
+
+  /**
+   * Once a call of reply `id` has its result: when nothing else in the
+   * reply waits, it goes on, or ends at `maxSteps`. The commit's callback
+   * may have stopped the chat, started another turn, or changed or dropped
+   * the reply: only the reply as it now stands, still waiting on this
+   * step, goes on.
+   */
+  onwards(epoch: number, id: string, step: string | undefined) {
+    const current = this.holds(epoch, id, 'awaiting-action');
+    if (
+      !current ||
+      step === undefined ||
+      current.parts.some(entry => this.waitsHere(entry))
+    ) {
       return;
     }
     // The calls the reply waited on have all ended.
     if (!this.acted.delete(current.id)) {
       if (this.autoSteps >= Math.max(this.options.maxSteps ?? 5, 0)) {
-        this.status('idle');
-        this.commit(this.replaced({ ...current, status: 'done' })!);
+        const done = this.replaced({ ...current, status: 'done' })!;
+        // Another reply may be in flight: it keeps its status.
+        this.rest(done);
+        this.commit(done);
         return;
       }
       this.autoSteps++;
     }
-    void this.goOn(current);
+    void this.goOn(current, step);
   }
 
   /**
-   * Sends the reply back with its tool results, and streams the rest. Up
-   * to the request it runs synchronously, so an error the app's code
-   * throws on the way reaches the action that went on.
+   * Sends the reply back with its tool results, in a new step with id
+   * `step`, and streams the rest. Up to the request it runs synchronously,
+   * so an error the app's code throws on the way reaches the action that
+   * went on.
    */
-  goOn(waiting: ChatMessage): Promise<void> | undefined {
+  goOn(waiting: ChatMessage, step: string): Promise<void> | undefined {
     let message = waiting;
-    let epoch = this.epoch;
     if (this.active || this.uploads) {
       // A reply streaming elsewhere stops first, and so does a send still
       // uploading its files, which is a turn in flight too. Stopping
       // commits, and what's stopped is told, both running the app's code,
       // so this reply goes on only as the list then holds it, still waiting
       // and with nothing left to wait for.
-      epoch = this.halt(false);
+      const epoch = this.halt(false);
       const current = this.holds(epoch, message.id, 'awaiting-action');
       if (!current || current.parts.some(part => this.waitsHere(part))) {
         return undefined;
       }
       message = current;
     }
-    const ids = this.ids(epoch, 1);
-    if (!ids) return undefined;
     const reply: ChatMessage = {
       ...message,
-      parts: [...message.parts, { id: ids[0], type: 'step' }],
+      parts: [...message.parts, { id: step, type: 'step' }],
       status: 'pending',
     };
     // The request carries the reply as it stood, with its tool results: a
@@ -1222,7 +1261,7 @@ class ChatEngine {
           put(dropPending(message, now));
       }
     }
-    this.status('idle');
+    this.rest(next);
     try {
       if (next !== this.list) this.commit(next);
     } finally {
@@ -1238,9 +1277,10 @@ class ChatEngine {
    */
   async uploaded(
     files: File[],
-    epoch: number
+    epoch: number,
+    ids: string[]
   ): Promise<ChatFilePart[] | undefined> {
-    const parts = await this.fileParts(files, epoch);
+    const parts = await this.fileParts(files, epoch, ids);
     if (!parts || !this.owns(epoch)) return undefined;
     const refused = this.refused(
       parts.map(part => ({ name: part.name, type: part.mediaType }))
@@ -1254,34 +1294,34 @@ class ChatEngine {
 
   /**
    * The parts for attached files, uploaded or as `data:` URLs, for the step
-   * that noted `epoch`. `upload` and `generateId` are the app's code: after
-   * each, nothing goes on once the upload's been told to stop or the step
-   * has lost the conversation.
+   * that noted `epoch`, with the `ids` it made for them first. `upload` is
+   * the app's code: after each, nothing goes on once the upload's been
+   * told to stop or the step has lost the conversation.
    */
   async fileParts(
     files: File[],
-    epoch: number
+    epoch: number,
+    ids: string[]
   ): Promise<ChatFilePart[] | undefined> {
     const controller = new AbortController();
     this.uploads = controller;
     try {
       const parts: ChatFilePart[] = [];
-      for (const file of files) {
+      for (const [at, file] of files.entries()) {
         const { upload } = this.options;
         const stored: ChatUploadedFile = upload
           ? await upload(file, { signal: controller.signal })
           : await inline(file);
-        const wanted = () => !controller.signal.aborted && this.owns(epoch);
         // Told to stop while it was stored or read: nothing of it is kept,
-        // and no id is made for it.
-        if (!wanted()) return undefined;
-        const id = this.id();
-        if (!wanted()) return undefined;
-        parts.push({ ...stored, id, type: 'file' });
+        // and no other file is stored.
+        if (controller.signal.aborted || !this.owns(epoch)) return undefined;
+        parts.push({ ...stored, id: ids[at], type: 'file' });
       }
       return parts;
     } catch (error) {
-      if (controller.signal.aborted || isAbort(error) || !this.owns(epoch)) {
+      // Told to stop, or the conversation taken: nothing to report. An
+      // `AbortError` of the upload's own is a failure like any other.
+      if (controller.signal.aborted || !this.owns(epoch)) {
         return undefined;
       }
       this.fail(
@@ -1349,23 +1389,27 @@ class ChatEngine {
     }
     const epoch = this.halt();
     if (!this.owns(epoch)) return;
-    // The ids first, before anything shows as sent: `generateId` is the
-    // app's, and may stop the chat or throw.
-    const ids = this.ids(epoch, text ? 3 : 2);
+    // Every id first, the files' too, before anything shows as sent or is
+    // uploaded: `generateId` is the app's, and may stop the chat or throw.
+    const attached = files ?? [];
+    const ids = this.ids(epoch, (text ? 3 : 2) + attached.length);
     if (!ids) return;
+    const mine = ids.splice(0, text ? 3 : 2);
     this.autoSteps = 0;
     this.status('submitted');
     // With no files there's nothing to wait for, so the request starts in
     // this call, and a second send right after stops this one's reply.
-    const fileParts = files?.length ? await this.uploaded(files, epoch) : [];
+    const fileParts = attached.length
+      ? await this.uploaded(attached, epoch, ids)
+      : [];
     if (!fileParts) return;
     const path = visiblePath(this.list, this.selected);
     const parentId = path.length ? path[path.length - 1].id : ROOT;
-    const user = this.question(ids, text, fileParts, {
+    const user = this.question(mine, text, fileParts, {
       ...(metadata !== undefined ? { metadata } : {}),
       ...linkTo(this.list, parentId),
     });
-    const reply = this.reply(ids[ids.length - 1]);
+    const reply = this.reply(mine[mine.length - 1]);
     await this.launch(
       reply,
       [...this.list, user, reply],
@@ -1412,17 +1456,21 @@ class ChatEngine {
     if (parentId === undefined) return;
     const ids = this.ids(epoch, 1);
     if (!ids) return;
+    // `generateId` may have changed the history without taking the
+    // conversation: the reply goes where the list now puts it, or nowhere.
+    const placed = this.answering(target.id);
+    if (placed === undefined) return;
     this.autoSteps = 0;
-    const reply = this.reply(ids[0], linkTo(this.list, parentId));
+    const reply = this.reply(ids[0], linkTo(this.list, placed));
     await this.launch(
       reply,
       [...this.list, reply],
       {
-        messages: this.pathTo(parentId),
+        messages: this.pathTo(placed),
         trigger: 'regenerate',
         ...(target.role === 'assistant' ? { messageId: target.id } : {}),
       },
-      [parentId, reply.id]
+      [placed, reply.id]
     );
   };
 
@@ -1452,24 +1500,29 @@ class ChatEngine {
     }
     const epoch = this.halt();
     if (!this.owns(epoch)) return;
-    const ids = this.ids(epoch, text ? 3 : 2);
+    // Every id first, the new files' too, as `send` makes them.
+    const attached = files ?? [];
+    const ids = this.ids(epoch, (text ? 3 : 2) + attached.length);
     if (!ids) return;
+    const mine = ids.splice(0, text ? 3 : 2);
     this.autoSteps = 0;
     this.status('submitted');
-    const fileParts = files?.length ? await this.uploaded(files, epoch) : kept;
+    const fileParts = attached.length
+      ? await this.uploaded(attached, epoch, ids)
+      : kept;
     if (!fileParts) return;
     // The history may have changed during the upload: the edit goes beside
     // the question as it now stands, or nowhere if it's gone.
     if (!this.list.some(message => message.id === target.id)) {
-      this.status('idle');
+      this.rest();
       return;
     }
     const parent = parentsOf(this.list).get(target.id)!;
-    const user = this.question(ids, text, fileParts, {
+    const user = this.question(mine, text, fileParts, {
       ...(target.metadata !== undefined ? { metadata: target.metadata } : {}),
       ...linkTo(this.list, parent),
     });
-    const reply = this.reply(ids[ids.length - 1]);
+    const reply = this.reply(mine[mine.length - 1]);
     await this.launch(
       reply,
       [...this.list, user, reply],
@@ -1533,8 +1586,9 @@ class ChatEngine {
       );
       const parts = found.message.parts.slice();
       parts[found.index] = approved;
-      this.status('awaiting-action');
-      this.commit(this.replaced({ ...found.message, parts })!);
+      const next = this.replaced({ ...found.message, parts })!;
+      this.rest(next);
+      this.commit(next);
       return;
     }
     this.update(found.message, found.index, approved);
