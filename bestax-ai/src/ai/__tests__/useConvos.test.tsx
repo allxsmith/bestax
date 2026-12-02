@@ -156,6 +156,27 @@ describe('useConvos', () => {
     expect(b).toMatchObject({ pinned: false });
   });
 
+  it("doesn't open a conversation onConversationsChange removed as it was made", () => {
+    let api!: UseConvosResult;
+    const { result } = renderHook(() => {
+      api = useConvos({
+        defaultConversations: [conversation('a')],
+        defaultActiveId: 'a',
+        generateId: () => 'n',
+        // An app that allows one untitled conversation at most.
+        onConversationsChange: list => {
+          if (list.filter(c => !c.title).length > 0) api.remove('n');
+        },
+      });
+      return api;
+    });
+    act(() => {
+      result.current.create();
+    });
+    expect(result.current.conversations.map(c => c.id)).toEqual(['a']);
+    expect(result.current.activeId).toBe('a');
+  });
+
   it('removes a conversation, and closes it when it was open', () => {
     const { result } = renderHook(() =>
       useConvos({

@@ -209,7 +209,13 @@ class ConvosStore<TMetadata> {
       ...(init.metadata !== undefined ? { metadata: init.metadata } : {}),
     };
     this.setConversations(list => [conversation, ...list]);
-    if (init.activate !== false) this.setActiveId(conversation.id);
+    // `onConversationsChange` is the app's, and may have removed it again.
+    // The caller's own list is a proposal until they pass it back, so only
+    // the hook's own is checked.
+    const kept =
+      this.options.conversations !== undefined ||
+      this.ownList.some(entry => entry.id === conversation.id);
+    if (init.activate !== false && kept) this.setActiveId(conversation.id);
     return conversation;
   };
 
