@@ -7,6 +7,7 @@ import type {
   ChatUpdate,
 } from './types';
 import {
+  ChatError,
   type ChatRouteOptions,
   denialText,
   isClientResult,
@@ -369,10 +370,15 @@ const ANTHROPIC_FILES = [
   'application/pdf',
 ];
 
-/** A `data:` URL's media type and base64 data. */
+/**
+ * A `data:` URL's media type and base64 data. The scheme and its parameters
+ * take any case, as URLs do.
+ */
 const dataUrl = (url: string) => {
-  const match = /^data:([^;,]+)(?:;[^,]*)?;base64,(.*)$/s.exec(url);
-  return match ? { mediaType: match[1], data: match[2] } : undefined;
+  const match = /^data:([^;,]+)(?:;[^,]*)?;base64,(.*)$/is.exec(url);
+  return match
+    ? { mediaType: match[1].toLowerCase(), data: match[2] }
+    : undefined;
 };
 
 /** A file as a content block: an image or a PDF, by URL or inline. */
@@ -383,7 +389,16 @@ function fileBlock(file: ChatFilePart): Block {
       ? 'document'
       : undefined;
   if (!type) throw refusedFile(file);
-  const inline = dataUrl(sendableUrl(file));
+  const url = sendableUrl(file);
+  const inline = dataUrl(url);
+  // A `data:` URL is the file itself, never an address to fetch.
+  if (!inline && /^data:/i.test(url)) {
+    throw new ChatError(
+      `${file.name ?? 'A file'} can't be sent: its data: URL must be base64.`,
+      'file-url',
+      false
+    );
+  }
   if (inline) {
     return {
       type,

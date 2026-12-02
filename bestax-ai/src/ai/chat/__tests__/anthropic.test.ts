@@ -908,6 +908,13 @@ describe('toAnthropicMessages', () => {
           url: 'data:application/pdf;name=a.pdf;base64,JVBE',
           mediaType: 'application/pdf',
         },
+        // A URL's scheme and parameters take any case.
+        {
+          id: '4',
+          type: 'file',
+          url: 'DATA:IMAGE/PNG;BASE64,iVBO',
+          mediaType: 'image/png',
+        },
         { id: '6', type: 'text', text: 'Look', state: 'done' },
       ],
     };
@@ -923,6 +930,10 @@ describe('toAnthropicMessages', () => {
       {
         type: 'document',
         source: { type: 'base64', media_type: 'application/pdf', data: 'JVBE' },
+      },
+      {
+        type: 'image',
+        source: { type: 'base64', media_type: 'image/png', data: 'iVBO' },
       },
       { type: 'text', text: 'Look' },
     ]);
@@ -956,6 +967,17 @@ describe('toAnthropicMessages', () => {
     expect(() =>
       toAnthropicMessages(withFile('blob:abc', 'application/pdf'))
     ).toThrow(expect.objectContaining({ code: 'file-url' }));
+    // A data: URL that isn't base64 isn't sent as an address to fetch.
+    expect(() =>
+      toAnthropicMessages(
+        withFile('data:image/svg+xml,%3Csvg%3E', 'image/png', 'a.svg')
+      )
+    ).toThrow(
+      expect.objectContaining({
+        code: 'file-url',
+        message: "a.svg can't be sent: its data: URL must be base64.",
+      })
+    );
     expect(() =>
       toAnthropicMessages(
         withFile('https://x.test/a.zip', 'application/zip', 'a.zip')
