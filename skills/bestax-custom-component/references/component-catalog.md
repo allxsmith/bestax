@@ -3,10 +3,11 @@
 
 # Component catalog
 
-Every **documented** component of `@allxsmith/bestax-bulma`, so you **don't
-reinvent one that already exists**. Import everything from the package root
-(`@allxsmith/bestax-bulma`). Scan this list first; if a component fits, use it
-instead of hand-writing markup.
+Every **documented** component of
+`@allxsmith/bestax-bulma` and `@allxsmith/bestax-charts`, so you
+**don't reinvent one that already exists**. Import each from its package's root:
+`@allxsmith/bestax-bulma`, unless its section names another package. Scan this
+list first; if a component fits, use it instead of hand-writing markup.
 
 - **Full props are not listed here** (that would be too large to keep in context).
   Follow a component's link for its complete prop table, or see the per-skill
@@ -40,7 +41,7 @@ instead of hand-writing markup.
 - Raw `*Base` form exports (`InputBase`, `SelectBase`, `TextAreaBase`, …) are
   escape-hatch variants of the convenience wrappers above them; see the Form docs.
 
-140 documented components. Generated from the API docs — every exported
+152 documented components. Generated from the API docs — every exported
 component is guaranteed to appear (the generator fails if one lacks an API page).
 
 ## Elements
@@ -129,6 +130,23 @@ component is guaranteed to appear (the generator fails if one lacks an API page)
 - [Tooltip](https://bestax.io/docs/api/components/tooltip) — The `Tooltip` component displays helpful information when users hover over or focus on an element.
 - [Tour](https://bestax.io/docs/api/components/tour) — The `Tour` component walks a user through an interface one step at a time, each step a panel pointing at an element with the rest of the page dimmed around it.
 - [TreeView](https://bestax.io/docs/api/components/treeview) — The `TreeView` component renders a tree of items you browse and pick from, the way a file explorer works: one tab stop, the arrow keys to move…
+
+## Charts
+
+From `@allxsmith/bestax-charts`, a package of its own: install it with `npm install @allxsmith/bestax-charts recharts react-is` (`react-is` at your `react`'s major), beside `@allxsmith/bestax-bulma` ^5.83.0, and import from `@allxsmith/bestax-charts`.
+
+- [AreaChart](https://bestax.io/docs/api/charts/areachart) — The `AreaChart` component draws values as filled areas across the categories, one over another, stacked, as shares of a whole or split in two colors at zero.
+- [BarChart](https://bestax.io/docs/api/charts/barchart) — The `BarChart` component draws values as bars, one group per category, side by side, stacked, as shares of a whole or as a waterfall.
+- [ComposedChart](https://bestax.io/docs/api/charts/composedchart) — The `ComposedChart` component draws several series against the same categories, each as bars, a line or an area…
+- [FunnelChart](https://bestax.io/docs/api/charts/funnelchart) — The `FunnelChart` component draws the stages of a process as a funnel, each stage as wide as its value, such as the visitors who reach each step of a sign-up.
+- [LineChart](https://bestax.io/docs/api/charts/linechart) — The `LineChart` component draws values as lines across the categories, one line per series, to show how they change.
+- [PieChart](https://bestax.io/docs/api/charts/piechart) — The `PieChart` component draws parts of a whole as the slices of a pie or a donut, with each slice's share in the tooltip and the data table.
+- [RadarChart](https://bestax.io/docs/api/charts/radarchart) — The `RadarChart` component draws each series as a shape through its values on spokes, one spoke per category, to compare a few measures at a glance.
+- [RadialBarChart](https://bestax.io/docs/api/charts/radialbarchart) — The `RadialBarChart` component draws values as bars bent into rings, one ring per value, each filled as far as its value goes toward a full ring.
+- [Sankey](https://bestax.io/docs/api/charts/sankey) — The `Sankey` component draws flows between nodes, each link as wide as the amount that runs along it.
+- [ScatterChart](https://bestax.io/docs/api/charts/scatterchart) — The `ScatterChart` component draws points by two values, x across and y up, in groups, with an optional third value as each point's size for a bubble chart.
+- [SunburstChart](https://bestax.io/docs/api/charts/sunburstchart) — The `SunburstChart` component draws a tree of values as rings, each node a sector sized by its share of the whole, around its parent.
+- [Treemap](https://bestax.io/docs/api/charts/treemap) — The `Treemap` component draws a tree of values as nested tiles, each sized by its share of the whole.
 
 ## Form
 
