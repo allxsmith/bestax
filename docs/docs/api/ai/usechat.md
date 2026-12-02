@@ -360,16 +360,65 @@ import Anthropic from '@anthropic-ai/sdk';
 // Reads ANTHROPIC_API_KEY from the server's environment.
 const client = new Anthropic();
 
-// User and assistant turns, each with its content, and not too many of
-// them. The API checks each content block's own shape.
-function isConversation(value: unknown): value is Anthropic.MessageParam[] {
+type Block = Record<string, unknown>;
+const isRecord = (value: unknown): value is Block =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+// A file's source: inline base64, or a URL.
+const isSource = (source: unknown) =>
+  isRecord(source) &&
+  ((source.type === 'base64' &&
+    typeof source.media_type === 'string' &&
+    typeof source.data === 'string') ||
+    (source.type === 'url' && typeof source.url === 'string'));
+
+// The blocks the chat sends back, by type, each with the fields the API
+// reads. A Map, so a type such as `__proto__` finds nothing.
+const blocks = new Map<string, (block: Block) => boolean>([
+  ['text', block => typeof block.text === 'string'],
+  ['image', block => isSource(block.source)],
+  ['document', block => isSource(block.source)],
+  [
+    'thinking',
+    block =>
+      typeof block.thinking === 'string' && typeof block.signature === 'string',
+  ],
+  ['redacted_thinking', block => typeof block.data === 'string'],
+  // A tool you give the model is called, and answered, with these.
+  [
+    'tool_use',
+    block =>
+      typeof block.id === 'string' &&
+      typeof block.name === 'string' &&
+      isRecord(block.input),
+  ],
+  [
+    'tool_result',
+    block =>
+      typeof block.tool_use_id === 'string' &&
+      typeof block.content === 'string',
+  ],
+]);
+
+// User and assistant turns, each with text or blocks the route takes, and
+// not too many of them.
+function isConversation(
+  value: unknown,
+  takes = blocks
+): value is Anthropic.MessageParam[] {
   return (
     Array.isArray(value) &&
     value.length <= 100 &&
     value.every(
       message =>
         (message?.role === 'user' || message?.role === 'assistant') &&
-        (typeof message.content === 'string' || Array.isArray(message.content))
+        (typeof message.content === 'string' ||
+          (Array.isArray(message.content) &&
+            message.content.every(
+              (block: unknown) =>
+                isRecord(block) &&
+                (takes.get(String(block.type))?.(block) ?? false)
+            )))
     )
   );
 }
@@ -419,9 +468,25 @@ import Anthropic from '@anthropic-ai/sdk';
 const client = new Anthropic();
 const encoder = new TextEncoder();
 
+// The blocks from the route above, and web search's call and results.
+const withSearch = new Map([
+  ...blocks,
+  [
+    'server_tool_use',
+    (block: Block) =>
+      typeof block.id === 'string' &&
+      typeof block.name === 'string' &&
+      isRecord(block.input),
+  ],
+  [
+    'web_search_tool_result',
+    (block: Block) => typeof block.tool_use_id === 'string',
+  ],
+]);
+
 export async function POST(request: Request) {
   const { messages } = await request.json();
-  if (!isConversation(messages)) {
+  if (!isConversation(messages, withSearch)) {
     return new Response('Bad request', { status: 400 });
   }
   const body = new ReadableStream<Uint8Array>({
@@ -481,7 +546,7 @@ export async function POST(request: Request) {
 }
 ```
 
-`isConversation` is the check from the route above. The route parses and writes each event again,
+`isConversation` and `blocks` are from the route above. The route parses and writes each event again,
 rather than passing the bytes on, but the events, signatures included, are the API's own.
 
 ### OpenAI-Compatible
@@ -492,19 +557,72 @@ its base URL, key and model in the server's environment.
 ```ts
 // app/api/chat/route.ts
 
-// User and assistant turns, and the tool messages that answer a reply's
-// calls, and not too many of them.
-const isConversation = (value: unknown): boolean =>
-  Array.isArray(value) &&
-  value.length <= 100 &&
-  value.every(
-    message =>
-      message?.role === 'user' ||
-      message?.role === 'assistant' ||
-      (message?.role === 'tool' &&
+type Entry = Record<string, unknown>;
+const isRecord = (value: unknown): value is Entry =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+// Only these fields, so nothing else reaches the provider with your key.
+const only = (entry: Entry, ...keys: string[]) =>
+  Object.keys(entry).every(key => keys.includes(key));
+
+// A user message's parts: text, and images by URL.
+const isPart = (part: unknown) =>
+  isRecord(part) &&
+  ((part.type === 'text' &&
+    only(part, 'type', 'text') &&
+    typeof part.text === 'string') ||
+    (part.type === 'image_url' &&
+      only(part, 'type', 'image_url') &&
+      isRecord(part.image_url) &&
+      only(part.image_url, 'url') &&
+      typeof part.image_url.url === 'string'));
+
+// A call a reply made, with its arguments as they streamed.
+const isCall = (call: unknown) =>
+  isRecord(call) &&
+  only(call, 'id', 'type', 'function') &&
+  typeof call.id === 'string' &&
+  call.type === 'function' &&
+  isRecord(call.function) &&
+  only(call.function, 'name', 'arguments') &&
+  typeof call.function.name === 'string' &&
+  typeof call.function.arguments === 'string';
+
+// A user or assistant turn, or the tool message that answers a call.
+const isMessage = (message: unknown) => {
+  if (!isRecord(message)) return false;
+  switch (message.role) {
+    case 'user':
+      return (
+        only(message, 'role', 'content') &&
+        (typeof message.content === 'string' ||
+          (Array.isArray(message.content) && message.content.every(isPart)))
+      );
+    case 'assistant':
+      // With `reasoningField` set, list that field here too.
+      return (
+        only(message, 'role', 'content', 'refusal', 'tool_calls') &&
+        (message.content === null || typeof message.content === 'string') &&
+        (message.refusal === undefined ||
+          typeof message.refusal === 'string') &&
+        (message.tool_calls === undefined ||
+          (Array.isArray(message.tool_calls) &&
+            message.tool_calls.every(isCall)))
+      );
+    case 'tool':
+      return (
+        only(message, 'role', 'tool_call_id', 'content') &&
         typeof message.tool_call_id === 'string' &&
-        typeof message.content === 'string')
-  );
+        typeof message.content === 'string'
+      );
+    default:
+      return false;
+  }
+};
+
+// Those, and not too many of them.
+const isConversation = (value: unknown): boolean =>
+  Array.isArray(value) && value.length <= 100 && value.every(isMessage);
 
 export async function POST(request: Request) {
   const { messages } = await request.json();
