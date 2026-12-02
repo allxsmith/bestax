@@ -328,17 +328,87 @@ describe('the Anthropic parser', () => {
     });
   });
 
-  it('takes a tool call with no input deltas as an empty input', () => {
-    expect(
-      parse(
+  describe('a tool call with no input deltas', () => {
+    const inputless = [
+      {
+        type: 'content_block_start',
+        index: 0,
+        content_block: { type: 'tool_use', id: 't', name: 'n', input: {} },
+      },
+      { type: 'content_block_stop', index: 0 },
+    ];
+
+    it('waits for the stop reason, then takes an empty input', () => {
+      const parser = createAnthropicParser();
+      const feed = (event: unknown) =>
+        parser({ event: 'message', data: JSON.stringify(event), id: '' });
+      // Nothing settles the call at its block's end.
+      expect(inputless.flatMap(feed).map(update => update.type)).toEqual([
+        'tool-start',
+      ]);
+      expect(
+        feed({ type: 'message_delta', delta: { stop_reason: 'tool_use' } })
+      ).toEqual([
+        {
+          type: 'tool-input',
+          toolCallId: 't',
+          input: {},
+          providerData: { anthropic: inputless[0].content_block },
+        },
+        { type: 'finish', reason: 'tool-calls' },
+      ]);
+    });
+
+    it('fails it, with no input made up, when the token limit cut it short', () => {
+      const updates = parse(...inputless, {
+        type: 'message_delta',
+        delta: { stop_reason: 'max_tokens' },
+      });
+      expect(updates.filter(update => update.type === 'tool-input')).toEqual(
+        []
+      );
+      expect(updates.slice(-2)).toEqual([
+        {
+          type: 'tool-error',
+          toolCallId: 't',
+          errorText:
+            "The reply ran out of tokens before the call's input finished.",
+        },
+        { type: 'finish', reason: 'length' },
+      ]);
+    });
+
+    it("takes a server tool's input as whole once its result arrives", () => {
+      const updates = parse(
         {
           type: 'content_block_start',
           index: 0,
-          content_block: { type: 'tool_use', id: 't', name: 'n', input: {} },
+          content_block: {
+            type: 'server_tool_use',
+            id: 'srv',
+            name: 'web_fetch',
+            input: {},
+          },
         },
-        { type: 'content_block_stop', index: 0 }
-      ).pop()
-    ).toMatchObject({ type: 'tool-input', input: {} });
+        { type: 'content_block_stop', index: 0 },
+        {
+          type: 'content_block_start',
+          index: 1,
+          content_block: {
+            type: 'web_fetch_tool_result',
+            tool_use_id: 'srv',
+            content: { type: 'web_fetch_result' },
+          },
+        },
+        { type: 'content_block_stop', index: 1 },
+        { type: 'message_delta', delta: { stop_reason: 'max_tokens' } }
+      );
+      expect(
+        updates
+          .filter(update => update.type.startsWith('tool-'))
+          .map(update => update.type)
+      ).toEqual(['tool-start', 'tool-input', 'tool-output']);
+    });
   });
 
   it('fails a server tool whose result is an error', () => {

@@ -90,6 +90,33 @@ export function createAnthropicParser(): ChatStreamParser {
   let finished = false;
   let ended = false;
   const open = new Map<string, OpenBlock>();
+  /**
+   * Tool calls that ended with no input, by id. That's a call with no
+   * parameters, or one the token limit cut short before its first, and
+   * only the stop reason, which comes later, tells them apart.
+   */
+  const held = new Map<string, Block>();
+
+  const release = (toolCallId: string, cut: boolean): ChatUpdate[] => {
+    const start = held.get(toolCallId);
+    if (!start) return [];
+    held.delete(toolCallId);
+    return [
+      cut
+        ? {
+            type: 'tool-error',
+            toolCallId,
+            errorText:
+              "The reply ran out of tokens before the call's input finished.",
+          }
+        : {
+            type: 'tool-input',
+            toolCallId,
+            input: {},
+            providerData: { anthropic: start },
+          },
+    ];
+  };
 
   const keyOf = (index: unknown) => String(index);
 
@@ -143,6 +170,8 @@ export function createAnthropicParser(): ChatStreamParser {
     ];
     const toolUseId = stringField(block, 'tool_use_id');
     if (toolUseId) {
+      // The server ran the call, so its input was whole.
+      updates.push(...release(toolUseId, false));
       const content = block.content;
       const errorCode = stringField(content, 'error_code');
       if (errorCode) {
@@ -243,7 +272,11 @@ export function createAnthropicParser(): ChatStreamParser {
     if (block.kind === 'tool') {
       const toolCallId = String(block.start.id);
       const text = block.inputText.trim();
-      const parsed = text ? parseJson(text) : { value: {} };
+      if (!text) {
+        held.set(toolCallId, block.start);
+        return [];
+      }
+      const parsed = parseJson(text);
       return parsed && isRecord(parsed.value)
         ? [
             {
@@ -292,7 +325,11 @@ export function createAnthropicParser(): ChatStreamParser {
         const reason = stringField(event.delta, 'stop_reason');
         if (!reason) return [];
         finished = true;
-        return [{ type: 'finish', reason: finishReasons[reason] ?? 'other' }];
+        const finish = finishReasons[reason] ?? 'other';
+        return [
+          ...[...held.keys()].flatMap(id => release(id, finish === 'length')),
+          { type: 'finish', reason: finish },
+        ];
       }
       case 'message_stop':
         ended = true;
