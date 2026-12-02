@@ -82,6 +82,29 @@ describe('applyUpdates', () => {
     ]);
   });
 
+  it('marks a call provider-run when only its complete input says so', () => {
+    const { message } = apply([
+      { type: 'tool-start', toolCallId: 'c', toolName: 'search' },
+      {
+        type: 'tool-input',
+        toolCallId: 'c',
+        input: {},
+        providerExecuted: true,
+      },
+      {
+        type: 'tool-start',
+        toolCallId: 'd',
+        toolName: 'search',
+        providerExecuted: true,
+      },
+      { type: 'tool-input', toolCallId: 'd', input: {} },
+    ]);
+    expect(message.parts).toMatchObject([
+      { toolCallId: 'c', providerExecuted: true, state: 'input-available' },
+      { toolCallId: 'd', providerExecuted: true, state: 'input-available' },
+    ]);
+  });
+
   it('writes the input text of a call whose input arrived whole', () => {
     const { message } = apply([
       {

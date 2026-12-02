@@ -9,6 +9,8 @@ const message = (id: string, parentId?: string | null): ChatMessage => ({
   ...(parentId !== undefined ? { parentId } : {}),
 });
 
+const none = new Map();
+
 describe('the branch tree', () => {
   it('reads a plain array as a thread', () => {
     const list = [message('a'), message('b'), message('c')];
@@ -17,7 +19,7 @@ describe('the branch tree', () => {
       ['b', 'a'],
       ['c', 'b'],
     ]);
-    expect(visiblePath(list, {}).map(m => m.id)).toEqual(['a', 'b', 'c']);
+    expect(visiblePath(list, none).map(m => m.id)).toEqual(['a', 'b', 'c']);
   });
 
   it('starts the conversation at null, or at a parent that is not in the list', () => {
@@ -39,33 +41,48 @@ describe('the branch tree', () => {
       message('d', 'a'),
       message('e'),
     ];
-    expect(visiblePath(list, {}).map(m => m.id)).toEqual(['a', 'd', 'e']);
-    expect(visiblePath(list, { a: 'b' }).map(m => m.id)).toEqual([
+    expect(visiblePath(list, none).map(m => m.id)).toEqual(['a', 'd', 'e']);
+    expect(visiblePath(list, new Map([['a', 'b']])).map(m => m.id)).toEqual([
       'a',
       'b',
       'c',
     ]);
-    expect(visiblePath(list, { a: 'missing' }).map(m => m.id)).toEqual([
-      'a',
-      'd',
-      'e',
-    ]);
-    expect(visiblePath([], {})).toEqual([]);
+    expect(
+      visiblePath(list, new Map([['a', 'missing']])).map(m => m.id)
+    ).toEqual(['a', 'd', 'e']);
+    expect(visiblePath([], none)).toEqual([]);
   });
 
-  it('never reaches a parent cycle, and stops at a message that is its own parent', () => {
+  it('never reaches a parent cycle', () => {
     const list = [message('a', null), message('b', 'c'), message('c', 'b')];
-    expect(visiblePath(list, {}).map(m => m.id)).toEqual(['a']);
-    // An empty id is the start's own key.
-    expect(visiblePath([message('')], {}).map(m => m.id)).toEqual(['']);
+    expect(visiblePath(list, none).map(m => m.id)).toEqual(['a']);
+  });
+
+  it("keeps a message whose id is '' apart from the start", () => {
+    // Its reply names it as parent; the start is not ''.
+    const list = [message(''), message('reply', ''), message('other', null)];
+    expect([...parentsOf(list)]).toEqual([
+      ['', ROOT],
+      ['reply', ''],
+      ['other', ROOT],
+    ]);
+    expect(visiblePath(list, new Map([[ROOT, '']])).map(m => m.id)).toEqual([
+      '',
+      'reply',
+    ]);
+    expect(
+      childrenOf(list)
+        .get('')!
+        .map(m => m.id)
+    ).toEqual(['reply']);
   });
 
   it('writes a parent only when the array order does not say it', () => {
     const list = [message('a'), message('b')];
     expect(linkTo(list, 'b')).toEqual({});
     expect(linkTo(list, 'a')).toEqual({ parentId: 'a' });
-    expect(linkTo(list, null)).toEqual({ parentId: null });
-    expect(linkTo([], null)).toEqual({});
+    expect(linkTo(list, ROOT)).toEqual({ parentId: null });
+    expect(linkTo([], ROOT)).toEqual({});
     expect(linkTo([], 'x')).toEqual({ parentId: 'x' });
   });
 });

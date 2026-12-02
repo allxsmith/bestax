@@ -16,7 +16,15 @@ import {
   type ToolRoute,
 } from './chat/reply';
 import { runRequest } from './chat/request';
-import { linkTo, parentsOf, ROOT, childrenOf, visiblePath } from './chat/tree';
+import {
+  childrenOf,
+  linkTo,
+  type ParentKey,
+  parentsOf,
+  ROOT,
+  type Selection,
+  visiblePath,
+} from './chat/tree';
 import type {
   ChatAdapter,
   ChatFilePart,
@@ -290,7 +298,7 @@ const frame = {
 /** The state setters the engine drives. */
 interface Setters {
   setOwn: (messages: ChatMessage[]) => void;
-  setSelected: (selected: Record<string, string>) => void;
+  setSelected: (selected: Selection) => void;
   setStatus: (status: ChatStatus) => void;
   setError: (error: ChatError | undefined) => void;
 }
@@ -311,7 +319,7 @@ class ChatEngine {
   list: ChatMessage[];
   /** The list the last render had, to tell a new one from the caller. */
   seen: ChatMessage[];
-  selected: Record<string, string> = {};
+  selected: Selection = new Map();
   mounted = false;
   active: Active | null = null;
   cancelFrame: (() => void) | null = null;
@@ -332,11 +340,7 @@ class ChatEngine {
     this.seen = list;
   }
 
-  sync(
-    options: UseChatOptions,
-    list: ChatMessage[],
-    selected: Record<string, string>
-  ) {
+  sync(options: UseChatOptions, list: ChatMessage[], selected: Selection) {
     this.options = options;
     if (list !== this.seen) {
       this.seen = list;
@@ -401,8 +405,8 @@ class ChatEngine {
     );
   }
 
-  select(parent: string, child: string) {
-    this.selected = { ...this.selected, [parent]: child };
+  select(parent: ParentKey, child: string) {
+    this.selected = new Map(this.selected).set(parent, child);
     if (this.mounted) this.set.setSelected(this.selected);
   }
 
@@ -416,16 +420,19 @@ class ChatEngine {
   }
 
   /** The messages from the start of the conversation to `id`, inclusive. */
-  pathTo(id: string): ChatMessage[] {
+  pathTo(id: ParentKey): ChatMessage[] {
     const parents = parentsOf(this.list);
-    const byId = new Map(this.list.map(message => [message.id, message]));
+    const byId = new Map<ParentKey, ChatMessage>(
+      this.list.map(message => [message.id, message])
+    );
     const path: ChatMessage[] = [];
     let at = id;
     // No path is longer than the list: a `parentId` cycle in stored
     // messages would otherwise go round for ever.
     for (let n = 0; n < this.list.length && byId.has(at); n++) {
-      path.unshift(byId.get(at)!);
-      at = parents.get(at)!;
+      const message = byId.get(at)!;
+      path.unshift(message);
+      at = parents.get(message.id)!;
     }
     return path;
   }
@@ -830,7 +837,7 @@ class ChatEngine {
     const fileParts = files?.length ? await this.fileParts(files) : [];
     if (!fileParts) return;
     const path = visiblePath(this.list, this.selected);
-    const parentId = path.length ? path[path.length - 1].id : null;
+    const parentId = path.length ? path[path.length - 1].id : ROOT;
     const user: ChatMessage = {
       id: this.id(),
       role: 'user',
@@ -854,7 +861,7 @@ class ChatEngine {
     };
     const reply = this.reply();
     this.commit([...this.list, user, reply]);
-    this.select(parentId ?? ROOT, user.id);
+    this.select(parentId, user.id);
     await this.run(reply, { messages: [...path, user], trigger: 'send' });
   };
 
@@ -939,7 +946,7 @@ class ChatEngine {
       status: 'done',
       createdAt: now(),
       ...(target.metadata !== undefined ? { metadata: target.metadata } : {}),
-      ...linkTo(this.list, parent === ROOT ? null : parent),
+      ...linkTo(this.list, parent),
     };
     const reply = this.reply();
     this.commit([...this.list, user, reply]);
@@ -1064,7 +1071,7 @@ export function useChat<TMetadata = unknown>(
   const [own, setOwn] = useState<ChatMessage[]>(
     () => (options.defaultMessages as ChatMessage[] | undefined) ?? []
   );
-  const [selected, setSelected] = useState<Record<string, string>>({});
+  const [selected, setSelected] = useState<Selection>(() => new Map());
   const [status, setStatus] = useState<ChatStatus>('idle');
   const [error, setError] = useState<ChatError | undefined>(undefined);
   const list = (options.messages as ChatMessage[] | undefined) ?? own;

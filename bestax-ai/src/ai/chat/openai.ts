@@ -267,7 +267,9 @@ export function toOpenAIMessages(
           else text += part.text;
         } else if (part.type === 'reasoning') {
           reasoning += part.text;
-        } else if (part.type === 'tool-call' && part.input !== undefined) {
+        } else if (part.type === 'tool-call' && isClientResult(part)) {
+          // Only a call with its result goes back: one still waiting would
+          // leave the assistant's tool_calls unanswered, which is refused.
           toolCalls.push({
             id: part.toolCallId,
             type: 'function',
@@ -276,18 +278,16 @@ export function toOpenAIMessages(
               arguments: part.inputText || JSON.stringify(part.input),
             },
           });
-          if (isClientResult(part)) {
-            results.push({
-              role: 'tool',
-              tool_call_id: part.toolCallId,
-              content:
-                part.state === 'output-available'
-                  ? outputText(part.output)
-                  : part.state === 'denied'
-                    ? denialText(part)
-                    : (part.errorText ?? 'The tool call failed.'),
-            });
-          }
+          results.push({
+            role: 'tool',
+            tool_call_id: part.toolCallId,
+            content:
+              part.state === 'output-available'
+                ? outputText(part.output)
+                : part.state === 'denied'
+                  ? denialText(part)
+                  : (part.errorText ?? 'The tool call failed.'),
+          });
         }
       }
       if (!text && !refusal && !toolCalls.length) continue;

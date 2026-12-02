@@ -578,15 +578,50 @@ describe('toAnthropicMessages', () => {
           type: 'tool-call',
           toolCallId: 'c',
           toolName: 'calc',
-          state: 'input-available',
+          state: 'output-available',
           inputText: '{}',
           input: {},
+          output: 4,
         },
       ],
     };
     expect(toAnthropicMessages([message])[0].content).toEqual([
       { type: 'server_tool_use', id: 's', name: 'web_search', input: { q: 1 } },
       { type: 'tool_use', id: 'c', name: 'calc', input: {} },
+    ]);
+  });
+
+  it('leaves out a client call that has no result, as a pair', () => {
+    // Restored while it waited: a tool_use with no tool_result is refused.
+    const message: ChatMessage = {
+      id: 'r',
+      role: 'assistant',
+      status: 'done',
+      parts: [
+        { id: 't', type: 'text', text: 'Checking.', state: 'done' },
+        {
+          id: '1',
+          type: 'tool-call',
+          toolCallId: 'waiting',
+          toolName: 'calc',
+          state: 'awaiting-approval',
+          inputText: '{}',
+          input: {},
+          approval: { id: 'a' },
+        },
+        {
+          id: '2',
+          type: 'tool-call',
+          toolCallId: 'running',
+          toolName: 'calc',
+          state: 'input-available',
+          inputText: '{}',
+          input: {},
+        },
+      ],
+    };
+    expect(toAnthropicMessages([message])).toEqual([
+      { role: 'assistant', content: [{ type: 'text', text: 'Checking.' }] },
     ]);
   });
 

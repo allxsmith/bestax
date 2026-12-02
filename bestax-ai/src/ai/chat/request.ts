@@ -195,12 +195,17 @@ async function read(
   let stopped = false;
   const deliver = (updates: ChatUpdate[]) => {
     if (stopped || !updates.length) return;
-    // An error, or the end, is the last thing a reply says: a route that
+    // An error, a stop or the end is the last thing a reply says: a route that
     // keeps the connection open after it, with keep-alive pings, say,
     // doesn't keep the reply waiting.
     if (
       !onUpdates(updates) ||
-      updates.some(update => update.type === 'error' || update.type === 'end')
+      updates.some(
+        update =>
+          update.type === 'error' ||
+          update.type === 'abort' ||
+          update.type === 'end'
+      )
     ) {
       stopped = true;
     }

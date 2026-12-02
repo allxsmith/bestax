@@ -171,6 +171,9 @@ export function applyUpdates(
           state: 'input-available',
           input: update.input,
           inputText: part.inputText || (JSON.stringify(update.input) ?? ''),
+          // A start may leave out who runs the call; the complete input
+          // says, and a provider-run call stays one.
+          ...(update.providerExecuted ? { providerExecuted: true } : {}),
           ...(update.providerData !== undefined
             ? { providerData: update.providerData }
             : {}),

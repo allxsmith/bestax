@@ -1,3 +1,4 @@
+import { aiSdkAdapter } from '../aiSdk';
 import { anthropicAdapter } from '../anthropic';
 import { retryAfter, runRequest } from '../request';
 import { ChatError } from '../util';
@@ -380,6 +381,30 @@ describe('runRequest, at the end of a reply', () => {
     await promise;
     expect(cancelled).toBe(true);
     expect(updates[updates.length - 1]).toEqual({ type: 'end' });
+  });
+
+  it('stops reading at a stop, as at the end', async () => {
+    let cancelled = false;
+    const response = new Response(
+      new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(
+            new TextEncoder().encode(
+              'data: {"type":"abort","reason":"server"}\n\n: ping\n\n'
+            )
+          );
+        },
+        cancel() {
+          cancelled = true;
+        },
+      })
+    );
+    const { updates, promise } = run(
+      aiSdkAdapter({ fetch: async () => response })
+    );
+    await promise;
+    expect(cancelled).toBe(true);
+    expect(updates).toEqual([{ type: 'abort' }]);
   });
 
   it('times out an error response whose body stalls', async () => {

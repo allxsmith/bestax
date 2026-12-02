@@ -359,8 +359,9 @@ function fileBlock(file: ChatFilePart): Block {
  * Messages as the Messages API takes them. A reply goes back block for
  * block as it streamed, thinking signatures included, one assistant turn
  * per step, each followed by its tool results. A thinking block with no
- * signature or a tool call whose input never finished is left out, since
- * the API can't take a block cut short, and so is an empty text block. A
+ * signature, a tool call whose input never finished, and a call with no
+ * result yet are left out, since the API can't take a block cut short or a
+ * call left unanswered, and so is an empty text block. A
  * file the API can't read, or whose URL it can't fetch, throws a
  * `ChatError` rather than go missing. System messages stay in the
  * browser: your server sets the system prompt.
@@ -398,7 +399,16 @@ export function toAnthropicMessages(
             content.push({ ...kept, thinking: part.text });
           }
         } else if (part.type === 'tool-call') {
-          if (part.input === undefined) continue;
+          // A call goes back only with its result. One still waiting, or
+          // cut short, would be a tool_use with no tool_result, which the
+          // API refuses; a provider's own call carries its result itself.
+          if (
+            part.providerExecuted
+              ? part.input === undefined
+              : !isClientResult(part)
+          ) {
+            continue;
+          }
           content.push({
             ...(kept ?? {
               type: part.providerExecuted ? 'server_tool_use' : 'tool_use',

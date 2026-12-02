@@ -381,6 +381,29 @@ describe('toOpenAIMessages', () => {
       'image/gif',
     ]);
   });
+  it('leaves out a call that has no result yet', () => {
+    const message: ChatMessage = {
+      id: 'r',
+      role: 'assistant',
+      status: 'done',
+      parts: [
+        { id: 't', type: 'text', text: 'Checking.', state: 'done' },
+        {
+          id: '1',
+          type: 'tool-call',
+          toolCallId: 'waiting',
+          toolName: 'calc',
+          state: 'input-available',
+          inputText: '{}',
+          input: {},
+        },
+      ],
+    };
+    expect(toOpenAIMessages([message])).toEqual([
+      { role: 'assistant', content: 'Checking.' },
+    ]);
+  });
+
   it('leaves out empty messages, system messages and empty steps', () => {
     expect(
       toOpenAIMessages([
