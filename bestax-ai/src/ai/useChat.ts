@@ -307,6 +307,12 @@ interface Setters {
 interface Active {
   controller: AbortController;
   run: ReplyRun;
+  /**
+   * The approved calls the request handed the server to run, as recorded
+   * when it was sent, so the reply settles by what was sent rather than by
+   * options that may have changed since.
+   */
+  serverCalls: ReadonlySet<string>;
 }
 
 /**
@@ -330,6 +336,13 @@ class ChatEngine {
   current: ChatStatus = 'idle';
   /** Replies sent back by themselves since the user last acted. */
   autoSteps = 0;
+  /**
+   * Who owns the conversation: every stop, and every new turn, which stops
+   * what came before, takes the next number. A step that awaits something,
+   * an upload or a callback, notes the number first, and leaves the
+   * conversation alone if it's changed when it resumes.
+   */
+  epoch = 0;
 
   private readonly set: Setters;
 
@@ -343,10 +356,63 @@ class ChatEngine {
   sync(options: UseChatOptions, list: ChatMessage[], selected: Selection) {
     this.options = options;
     if (list !== this.seen) {
+      const before = this.seen;
       this.seen = list;
       this.list = list;
+      // A reply the caller had taken, and now leaves out, is one they
+      // dropped. One they haven't taken yet may still be on its way to them.
+      this.reconcile(list, id => before.some(message => message.id === id));
     }
     this.selected = selected;
+  }
+
+  /** Whether a step that noted `epoch` still owns the conversation. */
+  owns(epoch: number) {
+    return this.mounted && this.epoch === epoch;
+  }
+
+  /**
+   * Lets go of what a replaced history no longer holds: the request writing
+   * a reply it dropped (when `dropped` says the reply's gone, not just not
+   * taken yet), each tool running for a call that's gone or settled, and a
+   * status that waits on nothing.
+   */
+  reconcile(list: ChatMessage[], dropped: (id: string) => boolean) {
+    const active = this.active;
+    if (active) {
+      const { id } = active.run.message;
+      if (dropped(id) && !list.some(message => message.id === id)) {
+        active.controller.abort();
+        this.active = null;
+        this.cancelFrame?.();
+        this.cancelFrame = null;
+      }
+    }
+    for (const [toolCallId, controller] of this.running) {
+      const holds = list.some(
+        message =>
+          message.status === 'awaiting-action' &&
+          message.parts.some(
+            part =>
+              part.type === 'tool-call' &&
+              part.toolCallId === toolCallId &&
+              part.state === 'running'
+          )
+      );
+      if (!holds) {
+        controller.abort();
+        this.running.delete(toolCallId);
+      }
+    }
+    if (
+      !this.active &&
+      !this.uploads &&
+      this.current !== 'idle' &&
+      this.current !== 'error' &&
+      !list.some(message => message.status === 'awaiting-action')
+    ) {
+      this.status('idle');
+    }
   }
 
   mount() {
@@ -445,17 +511,10 @@ class ChatEngine {
   flush = () => {
     this.cancelFrame = null;
     // A frame is only ever asked for while a request is in flight, and
-    // cancelled when it ends.
-    const active = this.active!;
-    const next = this.replaced(active.run.message);
-    if (!next) {
-      // The caller removed the reply, so nothing reads it any more.
-      active.controller.abort();
-      this.active = null;
-      this.status('idle');
-      return;
-    }
-    this.commit(next);
+    // cancelled when it ends. A reply the caller hasn't taken yet waits
+    // for them; one they dropped was stopped when they did.
+    const next = this.replaced(this.active!.run.message);
+    if (next) this.commit(next);
   };
 
   /** Where a complete tool call goes when its reply ends. */
@@ -501,27 +560,59 @@ class ChatEngine {
     return isPending(part) && !this.serverRuns(part, this.options.adapter);
   }
 
-  /** Starts a reply's request, writing into `message`. */
-  async run(message: ChatMessage, context: Omit<ChatRequestContext, 'body'>) {
-    // Nothing starts once the hook has gone.
-    if (!this.mounted) return;
-    const controller = new AbortController();
-    const run = startRun(message);
-    this.active = { controller, run };
+  /**
+   * Makes `message` the reply in flight, before anything is committed, so a
+   * callback the commit runs (`onMessagesChange` calling `stop`) finds it
+   * and stops it. A reply already in flight stops: one request at a time.
+   */
+  begin(message: ChatMessage): Active {
+    const previous = this.active;
+    if (previous) {
+      previous.controller.abort();
+      this.finish(previous, 'aborted');
+    }
+    const active: Active = {
+      controller: new AbortController(),
+      run: startRun(message),
+      serverCalls: new Set(),
+    };
+    this.active = active;
     this.set.setError(undefined);
     this.status('submitted');
+    return active;
+  }
+
+  /**
+   * Sends the request for the reply `begin` registered, unless something
+   * stopped it since, and records what the request hands the server.
+   */
+  async dispatch(active: Active, context: Omit<ChatRequestContext, 'body'>) {
+    if (this.active !== active || !this.mounted) return;
+    const { run, controller } = active;
+    const { adapter } = this.options;
+    const last = context.messages[context.messages.length - 1];
+    if (last?.role === 'assistant') {
+      active.serverCalls = new Set(
+        last.parts
+          .filter(
+            (part): part is ChatToolCallPart =>
+              part.type === 'tool-call' && this.serverRuns(part, adapter)
+          )
+          .map(part => part.toolCallId)
+      );
+    }
     let streaming = false;
     let failure: ChatError | undefined;
     let outcome: ReplyOutcome = 'complete';
     try {
       await runRequest({
-        adapter: this.options.adapter,
+        adapter,
         context: { ...context, body: this.body() },
         signal: controller.signal,
         maxRetries: Math.max(this.options.maxRetries ?? 2, 0),
         idleTimeout: Math.max(this.options.idleTimeout ?? 0, 0),
         onUpdates: updates => {
-          if (this.active?.run !== run) return false;
+          if (this.active !== active) return false;
           applyUpdates(run, updates, this.id, now);
           if (!streaming) {
             streaming = true;
@@ -565,11 +656,12 @@ class ChatEngine {
         Boolean(run.error.retryable)
       );
     }
-    if (this.active?.run === run) this.finish(run, outcome, failure);
+    if (this.active === active) this.finish(active, outcome, failure);
   }
 
   /** Ends the request in flight: its reply settles and the list commits. */
-  finish(run: ReplyRun, outcome: ReplyOutcome, failure?: ChatError) {
+  finish(active: Active, outcome: ReplyOutcome, failure?: ChatError) {
+    const { run } = active;
     this.cancelFrame?.();
     this.cancelFrame = null;
     this.active = null;
@@ -577,10 +669,10 @@ class ChatEngine {
       outcome === 'error' ? { ...run.message, error: run.error } : run.message;
     message = settle(message, outcome, this.route, this.id, now);
     if (outcome === 'complete') {
-      // An approved call the server was to run, still with no result once
-      // its response is over, has nothing left to wait for.
+      // An approved call the request handed the server, still with no
+      // result once its response is over, has nothing left to wait for.
       const parts = message.parts.map(part =>
-        isPending(part) && !this.waitsHere(part)
+        isPending(part) && active.serverCalls.has(part.toolCallId)
           ? {
               ...part,
               state: 'output-error' as const,
@@ -614,19 +706,20 @@ class ChatEngine {
       this.options.onError?.(failure);
     }
     if (outcome !== 'complete') return;
+    const epoch = this.epoch;
     this.options.onFinish?.(message);
-    for (const part of message.parts) {
-      if (
-        part.type === 'tool-call' &&
-        part.state === 'running' &&
-        !part.approval
-      ) {
-        this.execute(
-          part,
-          part.input,
-          this.options.tools![part.toolName].execute!
-        );
-      }
+    // `onFinish` may have stopped the chat or replaced the history: only a
+    // call still running in the reply as it now stands starts its tool.
+    const current = this.owns(epoch)
+      ? this.list.find(entry => entry.id === message.id)
+      : undefined;
+    for (const part of current?.parts ?? []) {
+      if (part.type !== 'tool-call') continue;
+      const tool =
+        part.state === 'running' && !part.approval
+          ? this.options.tools?.[part.toolName]?.execute
+          : undefined;
+      if (tool) this.execute(part, part.input, tool);
     }
   }
 
@@ -639,7 +732,13 @@ class ChatEngine {
     const controller = new AbortController();
     this.running.set(part.toolCallId, controller);
     Promise.resolve()
-      .then(() => run(input, { signal: controller.signal }))
+      .then(() =>
+        // Stopped, or its call replaced, before its turn came: it never runs.
+        this.running.get(part.toolCallId) === controller &&
+        !controller.signal.aborted
+          ? run(input, { signal: controller.signal })
+          : undefined
+      )
       .then(
         output => this.resolve(part.toolCallId, controller, { output }),
         error =>
@@ -740,10 +839,11 @@ class ChatEngine {
       parts: [...message.parts, { id: this.id(), type: 'step' }],
       status: 'pending',
     };
+    const active = this.begin(reply);
     this.commit(this.replaced(reply)!);
     // The request carries the reply as it stood, with its tool results: a
     // `pending` message is one with nothing in it yet.
-    await this.run(reply, {
+    await this.dispatch(active, {
       messages: this.pathTo(message.id).map(entry =>
         entry.id === reply.id ? message : entry
       ),
@@ -753,12 +853,13 @@ class ChatEngine {
 
   /** Stops what's in flight and gives up on calls still waiting. */
   halt() {
+    this.epoch++;
     this.uploads?.abort();
     this.uploads = null;
     const active = this.active;
     if (active) {
       active.controller.abort();
-      this.finish(active.run, 'aborted');
+      this.finish(active, 'aborted');
     }
     for (const controller of this.running.values()) controller.abort();
     this.running.clear();
@@ -772,12 +873,33 @@ class ChatEngine {
     if (next !== this.list) this.commit(next);
   }
 
+  /**
+   * The parts for attached files, once stored, if the step that noted
+   * `epoch` still owns the conversation and the adapter that will send them
+   * can carry them: the app may have switched adapters during the upload.
+   */
+  async uploaded(
+    files: File[],
+    epoch: number
+  ): Promise<ChatFilePart[] | undefined> {
+    const parts = await this.fileParts(files);
+    if (!parts || !this.owns(epoch)) return undefined;
+    const refused = this.refused(
+      parts.map(part => ({ name: part.name, type: part.mediaType }))
+    );
+    if (refused) {
+      this.fail(refused, 'error');
+      return undefined;
+    }
+    return parts;
+  }
+
   /** The parts for attached files: uploaded, or as `data:` URLs. */
-  async fileParts(files: File[]): Promise<ChatPart[] | undefined> {
+  async fileParts(files: File[]): Promise<ChatFilePart[] | undefined> {
     const controller = new AbortController();
     this.uploads = controller;
     try {
-      const parts: ChatPart[] = [];
+      const parts: ChatFilePart[] = [];
       for (const file of files) {
         const { upload } = this.options;
         if (upload) {
@@ -841,9 +963,10 @@ class ChatEngine {
     this.halt();
     this.autoSteps = 0;
     this.status('submitted');
+    const epoch = this.epoch;
     // With no files there's nothing to wait for, so the request starts in
     // this call, and a second send right after stops this one's reply.
-    const fileParts = files?.length ? await this.fileParts(files) : [];
+    const fileParts = files?.length ? await this.uploaded(files, epoch) : [];
     if (!fileParts) return;
     const path = visiblePath(this.list, this.selected);
     const parentId = path.length ? path[path.length - 1].id : ROOT;
@@ -869,9 +992,13 @@ class ChatEngine {
       ...linkTo(this.list, parentId),
     };
     const reply = this.reply();
+    const active = this.begin(reply);
     this.commit([...this.list, user, reply]);
     this.select(parentId, user.id);
-    await this.run(reply, { messages: [...path, user], trigger: 'send' });
+    await this.dispatch(active, {
+      messages: [...path, user],
+      trigger: 'send',
+    });
   };
 
   stop = () => {
@@ -898,9 +1025,10 @@ class ChatEngine {
     this.autoSteps = 0;
     const context = this.pathTo(parentId);
     const reply = this.reply(linkTo(this.list, parentId));
+    const active = this.begin(reply);
     this.commit([...this.list, reply]);
     this.select(parentId, reply.id);
-    await this.run(reply, {
+    await this.dispatch(active, {
       messages: context,
       trigger: 'regenerate',
       ...(target.role === 'assistant' ? { messageId: target.id } : {}),
@@ -933,8 +1061,15 @@ class ChatEngine {
     this.halt();
     this.autoSteps = 0;
     this.status('submitted');
-    const fileParts = files?.length ? await this.fileParts(files) : kept;
+    const epoch = this.epoch;
+    const fileParts = files?.length ? await this.uploaded(files, epoch) : kept;
     if (!fileParts) return;
+    // The history may have changed during the upload: the edit goes beside
+    // the question as it now stands, or nowhere if it's gone.
+    if (!this.list.some(message => message.id === target.id)) {
+      this.status('idle');
+      return;
+    }
     const parent = parentsOf(this.list).get(target.id)!;
     const user: ChatMessage = {
       id: this.id(),
@@ -958,9 +1093,10 @@ class ChatEngine {
       ...linkTo(this.list, parent),
     };
     const reply = this.reply();
+    const active = this.begin(reply);
     this.commit([...this.list, user, reply]);
     this.select(parent, user.id);
-    await this.run(reply, {
+    await this.dispatch(active, {
       messages: [...this.pathTo(parent), user],
       trigger: 'send',
     });
@@ -1001,17 +1137,19 @@ class ChatEngine {
     const approved: ChatToolCallPart = { ...part, state: 'running', approval };
     const tool = this.options.tools?.[part.toolName];
     if (tool?.execute) {
-      // Committed first, so the call is `running` before its tool starts.
-      const parts = found.message.parts.slice();
-      parts[found.index] = approved;
-      this.commit(this.replaced({ ...found.message, parts })!);
-      this.status('awaiting-action');
-      // An edit runs even when it's `null`: what was given is what runs.
+      // The tool is registered before the commit, so a stop that the
+      // commit's callback makes stops it too. It runs on the next microtask,
+      // once the call is `running` in the list. An edit runs even when it's
+      // `null`: what was given is what runs.
       this.execute(
         approved,
         'input' in approval ? approval.input : part.input,
         tool.execute
       );
+      const parts = found.message.parts.slice();
+      parts[found.index] = approved;
+      this.commit(this.replaced({ ...found.message, parts })!);
+      this.status('awaiting-action');
       return;
     }
     this.update(found.message, found.index, approved);
@@ -1034,14 +1172,7 @@ class ChatEngine {
     next: ChatMessage[] | ((previous: ChatMessage[]) => ChatMessage[])
   ) => {
     const list = typeof next === 'function' ? next(this.list) : next;
-    const active = this.active;
-    if (active && !list.some(message => message.id === active.run.message.id)) {
-      active.controller.abort();
-      this.active = null;
-      this.cancelFrame?.();
-      this.cancelFrame = null;
-      this.status('idle');
-    }
+    this.reconcile(list, () => true);
     this.commit(list);
   };
 

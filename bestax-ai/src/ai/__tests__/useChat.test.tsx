@@ -994,7 +994,7 @@ describe('useChat', () => {
       expect(result.current.messages).toHaveLength(1);
     });
 
-    it('stops a reply removed between frames', async () => {
+    it('stops at once a reply the caller took and then dropped', async () => {
       const server = route();
       const { result, rerender, latest } = renderChat({
         adapter: textAdapter({ fetch: server.fetch }),
@@ -1004,9 +1004,9 @@ describe('useChat', () => {
         sent = result.current.send('Hi');
       });
       await waitFor(() => expect(server.fetch).toHaveBeenCalled());
+      // No byte has arrived, and no idle timeout would end the wait.
       rerender({ messages: latest().slice(0, 1) });
-      await act(async () => server.last().push('lost'));
-      await waitFor(() => expect(server.requests[0].signal.aborted).toBe(true));
+      expect(server.requests[0].signal.aborted).toBe(true);
       await act(() => sent);
       expect(result.current.status).toBe('idle');
     });
@@ -1695,24 +1695,34 @@ describe('useChat', () => {
       );
     });
 
-    it('runs nothing for a reply its caller dropped before it ended', async () => {
+    it('runs nothing for a reply its caller never took', async () => {
       const server = route();
       const onFinish = vi.fn();
       const execute = vi.fn(async () => 'x');
-      const { result, rerender, latest } = renderChat({
+      // A caller holding the history that never takes the reply.
+      const { result, rerender } = renderChat({
         adapter: anthropicAdapter({ fetch: server.fetch }),
         tools: { get_weather: { needsApproval: false, execute } },
         onFinish,
+        messages: [],
       });
       let sent!: Promise<void>;
       act(() => {
         sent = result.current.send('Weather?');
       });
       await waitFor(() => expect(server.fetch).toHaveBeenCalled());
-      // Another conversation's messages, with no key to remount the chat.
-      rerender({ messages: latest().slice(0, 1) });
+      // It renders again with a history of its own, without the reply: one
+      // it never took is still on its way, so the request goes on.
+      rerender({ messages: [] });
+      expect(server.requests[0].signal.aborted).toBe(false);
+      const half = anthropicTool.indexOf('event: content_block_start');
+      // A frame comes while the reply isn't in the list: nothing commits.
       await act(async () => {
-        server.last().push(anthropicTool);
+        server.last().push(anthropicTool.slice(0, half));
+        await new Promise(resolve => setTimeout(resolve, 40));
+      });
+      await act(async () => {
+        server.last().push(anthropicTool.slice(half));
         server.last().close();
         await sent;
       });
@@ -2074,6 +2084,290 @@ describe('useChat', () => {
         input: { path: 'a' },
         state: 'output-available',
         output: 'deleted',
+      });
+    });
+  });
+
+  describe('who owns the reply after an await or a callback', () => {
+    /** An upload the test finishes when it chooses. */
+    const slowUpload = () => {
+      let finish!: () => void;
+      const upload = vi.fn(
+        (file: File) =>
+          new Promise<{ url: string; mediaType: string }>(resolve => {
+            finish = () =>
+              resolve({
+                url: `https://files.test/${file.name}`,
+                mediaType: file.type,
+              });
+          })
+      );
+      return { upload, finish: () => finish() };
+    };
+
+    it('checks files again with the adapter in place once they are stored', async () => {
+      const fetch = answering('x');
+      const { upload, finish } = slowUpload();
+      const { result, rerender } = renderChat({
+        adapter: takesFiles(textAdapter({ fetch })),
+        upload,
+      });
+      let sent!: Promise<void>;
+      act(() => {
+        sent = result.current.send({
+          text: 'See',
+          files: [new File(['x'], 'a.png', { type: 'image/png' })],
+        });
+      });
+      await waitFor(() => expect(upload).toHaveBeenCalled());
+      // The app switches to an adapter that takes no files.
+      rerender({ adapter: textAdapter({ fetch }) });
+      await act(async () => {
+        finish();
+        await sent;
+      });
+      expect(fetch).not.toHaveBeenCalled();
+      // The stored file kept no name, so the error says what it can.
+      expect(result.current.error).toMatchObject({
+        code: 'file-refused',
+        message: "A file can't be sent: this chat takes no files.",
+      });
+      expect(result.current.messages).toEqual([]);
+    });
+
+    it('drops an edit whose question is gone once its upload is done', async () => {
+      const fetch = answering('one', 'two');
+      const { upload, finish } = slowUpload();
+      const { result } = renderChat({
+        adapter: takesFiles(textAdapter({ fetch })),
+        upload,
+      });
+      await act(() => result.current.send('Hi'));
+      let edited!: Promise<void>;
+      act(() => {
+        edited = result.current.edit(result.current.messages[0].id, {
+          text: 'Hi',
+          files: [new File(['x'], 'a.png', { type: 'image/png' })],
+        });
+      });
+      await waitFor(() => expect(upload).toHaveBeenCalled());
+      act(() => result.current.setMessages([]));
+      await act(async () => {
+        finish();
+        await edited;
+      });
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(result.current.messages).toEqual([]);
+      expect(result.current.status).toBe('idle');
+    });
+
+    it("doesn't send a reply that onMessagesChange stopped", async () => {
+      const fetch = vi.fn(answering('x'));
+      let stop = () => {};
+      const { result } = renderChat({
+        adapter: textAdapter({ fetch }),
+        onMessagesChange: (messages: ChatMessage[]) => {
+          if (messages.some(message => message.status === 'pending')) stop();
+        },
+      });
+      stop = () => result.current.stop();
+      await act(() => result.current.send('Hi'));
+      expect(fetch).not.toHaveBeenCalled();
+      expect(result.current.messages.map(m => m.status)).toEqual([
+        'done',
+        'aborted',
+      ]);
+      expect(result.current.status).toBe('idle');
+    });
+
+    it('starts no tool once onFinish has stopped the chat', async () => {
+      const execute = vi.fn(async () => 'x');
+      let stop = () => {};
+      const { result } = renderChat({
+        adapter: anthropicAdapter({ fetch: answering(anthropicTool) }),
+        tools: { get_weather: { needsApproval: false, execute } },
+        onFinish: () => stop(),
+      });
+      stop = () => result.current.stop();
+      await act(() => result.current.send('Weather?'));
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(execute).not.toHaveBeenCalled();
+      expect(callOf(result).state).toBe('output-error');
+    });
+
+    it('starts no tool for a reply onFinish cleared away', async () => {
+      const execute = vi.fn(async () => 'x');
+      let clear = () => {};
+      const { result } = renderChat({
+        adapter: anthropicAdapter({ fetch: answering(anthropicTool) }),
+        tools: { get_weather: { needsApproval: false, execute } },
+        onFinish: () => clear(),
+      });
+      clear = () => result.current.setMessages([]);
+      await act(() => result.current.send('Weather?'));
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(execute).not.toHaveBeenCalled();
+      expect(result.current.messages).toEqual([]);
+      expect(result.current.status).toBe('idle');
+    });
+
+    it('starts no tool once onFinish has unmounted the chat', async () => {
+      const execute = vi.fn(async () => 'x');
+      let leave = () => {};
+      const { result, unmount } = renderChat({
+        adapter: anthropicAdapter({ fetch: answering(anthropicTool) }),
+        tools: { get_weather: { needsApproval: false, execute } },
+        onFinish: () => leave(),
+      });
+      leave = unmount;
+      await act(() => result.current.send('Weather?'));
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(execute).not.toHaveBeenCalled();
+    });
+
+    it('never calls a tool approved and stopped in the same turn', async () => {
+      const execute = vi.fn(async () => 'x');
+      const { result } = renderChat({
+        adapter: anthropicAdapter({ fetch: answering(anthropicTool) }),
+        tools: { get_weather: { execute } },
+      });
+      await act(() => result.current.send('Weather?'));
+      await act(async () => {
+        result.current.respond('toolu_01', { approved: true });
+        result.current.stop();
+        await Promise.resolve();
+      });
+      expect(execute).not.toHaveBeenCalled();
+      expect(callOf(result)).toMatchObject({ state: 'output-error' });
+    });
+
+    it('stops a running tool and waits on nothing when the history is cleared', async () => {
+      let signal!: AbortSignal;
+      const execute = vi.fn(
+        (_input: unknown, options: { signal: AbortSignal }) =>
+          new Promise(() => {
+            signal = options.signal;
+          })
+      );
+      const { result } = renderChat({
+        adapter: anthropicAdapter({ fetch: answering(anthropicTool) }),
+        tools: { get_weather: { needsApproval: false, execute } },
+      });
+      await act(() => result.current.send('Weather?'));
+      await waitFor(() => expect(execute).toHaveBeenCalled());
+      expect(result.current.status).toBe('awaiting-action');
+      act(() => result.current.setMessages([]));
+      expect(signal.aborted).toBe(true);
+      expect(result.current.status).toBe('idle');
+    });
+
+    it('keeps a running tool whose call the new history still holds', async () => {
+      let signal!: AbortSignal;
+      const execute = vi.fn(
+        (_input: unknown, options: { signal: AbortSignal }) =>
+          new Promise(() => {
+            signal = options.signal;
+          })
+      );
+      const { result } = renderChat({
+        adapter: anthropicAdapter({ fetch: answering(anthropicTool) }),
+        tools: { get_weather: { needsApproval: false, execute } },
+      });
+      await act(() => result.current.send('Weather?'));
+      await waitFor(() => expect(execute).toHaveBeenCalled());
+      act(() => result.current.setMessages(previous => [...previous]));
+      expect(signal.aborted).toBe(false);
+      expect(result.current.status).toBe('awaiting-action');
+    });
+
+    it('stops the reply streaming before it goes on with another', async () => {
+      const server = route();
+      const { result } = renderChat({
+        adapter: anthropicAdapter({ fetch: server.fetch }),
+      });
+      let sent!: Promise<void>;
+      act(() => {
+        sent = result.current.send('First');
+      });
+      await waitFor(() => expect(server.fetch).toHaveBeenCalledTimes(1));
+      // A conversation the app loads beside it, waiting on a decision.
+      act(() =>
+        result.current.setMessages(previous => [
+          ...previous,
+          {
+            id: 'old-q',
+            role: 'user',
+            status: 'done',
+            parentId: null,
+            parts: [{ id: 'p', type: 'text', text: 'Old', state: 'done' }],
+          },
+          {
+            id: 'old-r',
+            role: 'assistant',
+            status: 'awaiting-action',
+            parts: [
+              {
+                id: 'c',
+                type: 'tool-call',
+                toolCallId: 'old-call',
+                toolName: 'f',
+                state: 'awaiting-approval',
+                inputText: '{}',
+                input: {},
+                approval: { id: 'ap' },
+              },
+            ],
+          },
+        ])
+      );
+      act(() => result.current.respond('old-call', { approved: false }));
+      await waitFor(() => expect(server.fetch).toHaveBeenCalledTimes(2));
+      expect(server.requests[0].signal.aborted).toBe(true);
+      expect(server.requests[1].signal.aborted).toBe(false);
+      await act(async () => {
+        await sent;
+        server.last().close();
+      });
+    });
+
+    it('settles a server-run call by what its request sent, not by a later adapter', async () => {
+      const server = route();
+      const first =
+        'data: {"type":"tool-input-available","toolCallId":"c1","toolName":"deleteFile","input":{}}\n\n' +
+        'data: {"type":"tool-approval-request","toolCallId":"c1","approvalId":"ap1"}\n\n' +
+        'data: {"type":"finish"}\n\ndata: [DONE]\n\n';
+      const { result, rerender } = renderChat({
+        adapter: aiSdkAdapter({ fetch: server.fetch }),
+      });
+      let sent!: Promise<void>;
+      act(() => {
+        sent = result.current.send('Delete');
+      });
+      await waitFor(() => expect(server.fetch).toHaveBeenCalledTimes(1));
+      await act(async () => {
+        server.last().push(first);
+        server.last().close();
+        await sent;
+      });
+      act(() => result.current.respond('c1', { approved: true }));
+      await waitFor(() => expect(server.fetch).toHaveBeenCalledTimes(2));
+      // The app switches to an adapter that carries no decisions while the
+      // continuation streams; the call went to the server all the same.
+      rerender({ adapter: anthropicAdapter({ fetch: server.fetch }) });
+      await act(async () => {
+        server.last().push('data: {"type":"finish"}\n\ndata: [DONE]\n\n');
+        server.last().close();
+      });
+      await waitFor(() => expect(result.current.status).toBe('idle'));
+      expect(callOf(result)).toMatchObject({
+        state: 'output-error',
+        errorText: "The server didn't return this call's result.",
       });
     });
   });
