@@ -86,8 +86,9 @@ function example() {
 ### Shapes
 
 A series' `shape` draws its points as circles (the default), crosses, diamonds, squares, stars,
-triangles or wyes. Giving the groups different shapes tells them apart by more than color, and the
-legend and tooltip draw the same shapes.
+triangles or wyes. Giving the groups different shapes tells them apart by more than color. The
+legend draws the same shapes, and so does the tooltip's series row, which a point `nameKey` names
+gets when there's more than one group.
 
 ```tsx live
 function example() {
@@ -497,7 +498,8 @@ in the package; [BarChart's Theming section](./barchart.md#theming) lists them.
   its label greyed, so its state isn't told by color alone. The keyboard skips a hidden series'
   points, and the data table keeps them.
 - Groups are told apart by color alone unless you give them different `shape`s, which the legend
-  and the tooltip draw as well. The swatches are `aria-hidden`; each entry's text says which
+  draws as well, and the tooltip's series row. A tooltip without that row names the group in its
+  title when there's more than one. The swatches are `aria-hidden`; each entry's text says which
   series it is.
 
 ---
@@ -577,7 +579,7 @@ in the package; [BarChart's Theming section](./barchart.md#theming) lists them.
 - `ScatterChartSeries`: One group of points, with points of its own. Its fields:
   - `name`: `string` — **Required.** A name for the group, unique among the series. `hiddenSeries` holds it, and the legend, the tooltip and the data table show it when the group has no `label`.
   - `data`: `readonly ChartRow[]` — **Required.** The group's points: one object each, with the keys `dataKey` names for its x and y values, and its size when `dataKey.z` is set.
-  - `shape`: `'circle'` | `'cross'` | `'diamond'` | `'square'` | `'star'` | `'triangle'` | `'wye'` — The shape of the group's points, which the legend and the tooltip draw too. Giving the groups different shapes tells them apart by more than color, for readers who can't tell the colors apart. Default `'circle'`.
+  - `shape`: `'circle'` | `'cross'` | `'diamond'` | `'square'` | `'star'` | `'triangle'` | `'wye'` — The shape of the group's points. The legend draws it too, and so does the tooltip's series row, which a point `nameKey` names gets when there's more than one group. Giving the groups different shapes tells them apart by more than color, for readers who can't tell the colors apart. Default `'circle'`.
   - `label`: `string` — What the legend, the tooltip and the data table call it. Defaults to `name`.
   - `color`: `ChartColor` — Its color. Without one, it takes the next of Bulma's palette colors.
 
