@@ -74,11 +74,9 @@ hand-written `## Usage` / `## Accessibility` sections of the API pages.
   that command, and `get_component` adds the peers' ranges under the import. The categories the index leaves out are
   `CATALOG_EXCLUDED_CATEGORIES` in `scripts/lib/api-catalog.mjs`.
 - **Only the library's version is stamped.** `generatedFrom` pins bestax-bulma,
-  and nothing pins the charts' release. The release job regenerates this index
-  before the packages beside the library release (`ci.yml`, "Regenerate the MCP
-  index"), so a charts version here would be the one before the release on main,
-  and every branch would fail `gen:mcp:check` until a restamp. A record carries
-  its package's name and the peers to install, which a release does not change.
+  and nothing pins the charts' release. A record carries its package's name and
+  the peers to install, which a release does not change, so the index has no
+  charts version to keep current.
 - **`ownClasses` is the library's alone.** It names the root classes bestax's
   stylesheet adds to Bulma's, and that stylesheet is the library's. A chart's
   `.chart` figure is styled by nothing, so a lookup calls it a class no
@@ -202,9 +200,9 @@ ways that publish fails quietly are documented in `VERSIONING.md` and
 
 The release job regenerates `data/` after bulma-ui's release and before this package's, and
 the publish packs that working tree, so the index a release ships is stamped with the
-`bestax-bulma` version released in the same run (#932). The charts release after this package in
-that job, which is why their records carry no version (see "Only the library's version is
-stamped" above). The release commit does not take the
+`bestax-bulma` version released in the same run (#932). The charts release before the
+regeneration too, so a failed charts publish stops the job before this package publishes an index
+that documents them (#2518). The release commit does not take the
 change; the job's last step commits it to main. `ci.yml` has the details, at "Regenerate the MCP
 index".
 
