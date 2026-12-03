@@ -266,7 +266,9 @@ export interface UseChatResult<TMetadata = unknown> {
    * stops. A reply still streaming keeps the `metadata` you set on it here,
    * while its parts and status stay the hook's to write. A function that
    * changes the history itself while it runs runs again on the history as
-   * it then stands, so both changes hold. Drop the question a turn began
+   * it then stands, so both changes hold, and one that changes it on that
+   * run too throws, since what it returns would undo that change. Drop the
+   * question a turn began
    * with, or move its reply off it, before its request goes out, and the
    * reply becomes `aborted` with nothing sent.
    */
@@ -896,7 +898,9 @@ class ChatEngine {
       // run, so it carries what the app's code changed. The adapter's
       // `buildRequest` can be the app's code too: one that changed the
       // history without taking the conversation builds again, once, on
-      // the history as it then stands, so its change is in.
+      // the history as it then stands, so its change is in. A change the
+      // second build makes is in the history, for the next request, but
+      // not in this one, so one that changes it every time still sends.
       for (let pass = 0; pass < 2 && !outcome; pass++) {
         if (this.active !== active) return undefined;
         if (lost()) outcome = 'aborted';
@@ -907,6 +911,9 @@ class ChatEngine {
           if (this.list === list) break;
         }
       }
+      // Each build is checked after, the last one too: a question it took
+      // away ends the turn, whichever pass it came on.
+      if (!outcome && this.active === active && lost()) outcome = 'aborted';
     } catch (error) {
       // One that stopped the chat first has had the reply settled by the
       // stop, and its error goes on. Otherwise the turn fails: it threw
@@ -1817,8 +1824,17 @@ class ChatEngine {
     let list = typeof next === 'function' ? next(before) : next;
     if (this.epoch !== epoch) return;
     if (typeof next === 'function' && this.list !== before) {
-      list = next(this.list);
+      const again = this.list;
+      list = next(again);
       if (this.epoch !== epoch) return;
+      // One that changes it on that run too would undo its own change with
+      // what it returns, so it's an error, and the history stays as its
+      // own calls left it.
+      if (this.list !== again) {
+        throw new Error(
+          'A setMessages function changed the history each time it ran. Return the new list from it instead.'
+        );
+      }
     }
     const stopped = this.reconcile(list, () => true);
     // The reply in flight is the engine's to write, its parts and status,

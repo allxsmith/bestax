@@ -4830,8 +4830,17 @@ describe("the app's code, wherever the engine runs it", () => {
    * settling anything (so the epoch stays), drops the questions and keeps
    * every reply, throws, or makes a history change of its own.
    */
-  type How =
+  type Single =
     'send' | 'stop' | 'clear' | 'touch' | 'orphan' | 'throw' | Mutation;
+  /**
+   * One misbehavior on the site's first call and another on its next, for
+   * a site the engine calls more than once in a step.
+   */
+  interface TwoStep {
+    name: string;
+    steps: [Single, Single];
+  }
+  type How = Single | TwoStep;
   interface Watched {
     signal: AbortSignal;
     done: boolean;
@@ -4884,11 +4893,17 @@ describe("the app's code, wherever the engine runs it", () => {
   }
 
   const failed = (code: string) => (ctx: Ctx) => {
-    const history = ctx.history();
-    expect(history[history.length - 1]).toMatchObject({
-      status: 'error',
-      error: { code },
-    });
+    // The reply, wherever a change to the history left it.
+    expect(
+      ctx
+        .history()
+        .some(
+          message =>
+            message.role === 'assistant' &&
+            message.status === 'error' &&
+            message.error?.code === code
+        )
+    ).toBe(true);
     expect(ctx.chat().status).toBe('error');
   };
 
@@ -5677,6 +5692,7 @@ describe("the app's code, wherever the engine runs it", () => {
     x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
     return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
   };
+  const nameOf = (how: How) => (typeof how === 'object' ? how.name : how);
   const settledStatus = (status: string) =>
     status === 'done' || status === 'error' || status === 'aborted';
   const inFlight = (message: ChatMessage) =>
@@ -5817,11 +5833,44 @@ describe("the app's code, wherever the engine runs it", () => {
     throws: true,
   }));
 
+  /**
+   * Two misbehaviors, one on a site's first call and another on its next,
+   * for each ordered pair of different ones: a site the engine calls more
+   * than once in a step must check after each call, the last one too.
+   */
+  const moveOff: Mutation = {
+    // In a thread linked by order, each reply then hangs off something
+    // other than its question.
+    name: 'move the questions after the replies',
+    mutate: list => [
+      ...list.filter(message => message.role !== 'user'),
+      ...list.filter(message => message.role === 'user'),
+    ],
+  };
+  const twoSteps: TwoStep[] = (
+    ['touch', 'orphan', moveOff, 'stop', 'throw'] as Single[]
+  ).flatMap((first, _, all) =>
+    all
+      .filter(second => second !== first)
+      .map(second => ({
+        name: `${nameOf(first)} on one call, then ${nameOf(second)} on the next`,
+        steps: [first, second] as [Single, Single],
+      }))
+  );
+
   describe('under history changes that may keep the epoch', () => {
     it.each(sites.map(site => [site.name, site] as const))(
       '%s',
       async (_name, site) => {
-        for (const [n, mutation] of [...combinations, ...crossed].entries()) {
+        // A site that never throws, or whose throw has no caller, leaves the
+        // throw out of its two steps as its row does.
+        const allowed = (step: Single) =>
+          typeof step === 'object' || (site.hows ?? [step]).includes(step);
+        for (const [n, mutation] of [
+          ...combinations,
+          ...crossed,
+          ...twoSteps.filter(two => two.steps.every(allowed)),
+        ].entries()) {
           try {
             await runCase(site, mutation, 2478 + n);
           } catch (error) {
@@ -5904,31 +5953,41 @@ describe("the app's code, wherever the engine runs it", () => {
         }
         return out;
       };
+      const steps: Single[] =
+        typeof how === 'object' && 'steps' in how ? how.steps : [how];
+      let hits = 0;
+      let threw = false;
       const hit = () => {
-        if (!armed || fired) return;
+        if (!armed || hits >= steps.length) return;
+        const step = steps[hits++];
         fired = true;
-        if (how === 'throw') throw failure;
-        if (how === 'clear') {
+        // A later change is the one whose result the checks look for.
+        change = undefined;
+        if (step === 'throw') {
+          threw = true;
+          throw failure;
+        }
+        if (step === 'clear') {
           chat().setMessages([]);
           return;
         }
-        if (how === 'orphan') {
+        if (step === 'orphan') {
           chat().setMessages(list =>
             list.filter(message => message.role !== 'user')
           );
           return;
         }
-        if (typeof how === 'object') {
+        if (typeof step === 'object') {
           const random = seeded(seed);
           chat().setMessages(list => {
-            const after = how.mutate(list, random);
+            const after = step.mutate(list, random);
             change = { before: list, after };
             return after;
           });
-          endingThrows = !!how.throws;
+          endingThrows = !!step.throws;
           return;
         }
-        if (how === 'touch') {
+        if (step === 'touch') {
           sentAtTouch = sent.length;
           chat().setMessages(list => {
             touched = list.map(message => message.id);
@@ -5954,7 +6013,7 @@ describe("the app's code, wherever the engine runs it", () => {
           });
           return;
         }
-        if (how === 'stop') {
+        if (step === 'stop') {
           chat().stop();
           stoppedAt = calls.length;
           return;
@@ -6160,7 +6219,11 @@ describe("the app's code, wherever the engine runs it", () => {
       const open = (entry: Watched | undefined) =>
         !!entry && !entry.done && !entry.signal.aborted;
       // A throw ends up where the site's contract says.
-      if (how === 'throw') {
+      if (threw && steps[0] !== 'throw') {
+        // A throw on a later call lands wherever that call's own step puts
+        // it, but somewhere: at the caller, or as a failure the chat shows.
+        expect(errors.includes(failure) || !!chat().error).toBe(true);
+      } else if (threw) {
         if ((site.thrown ?? 'caller') === 'caller') {
           expect(errors).toContain(failure);
         } else {
