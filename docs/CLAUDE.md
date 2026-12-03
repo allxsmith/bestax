@@ -109,10 +109,11 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   empty and grows one category per PR, so a page is only generated once its category lands.
 - Section order on a managed page: Overview, Import, Usage, _(page-specific extras)_,
   Accessibility, Related Components, Additional Resources, Props, CSS & Sass Variables.
-  Every category except `helpers/` is managed, and so is every page except `ai/overview.md`
-  (`GENERATED_EXEMPT` in `scripts/lib/api-sources.mjs` lists both). The hook pages in `helpers/`
-  have no `## Props` at all, `config.md`/`theme.md` follow the order but keep their hand-written
-  tables, and an exempt page needs only `## Overview` and `## Import`.
+  Every category except `helpers/` is managed, and so is every page except `ai/overview.md` and the
+  AI kit's hook pages (`GENERATED_EXEMPT` in `scripts/lib/api-sources.mjs` lists them). The hook
+  pages in `helpers/` and `ai/` have no `## Props` at all, `config.md`/`theme.md` follow the
+  order but keep their hand-written tables, and an exempt page needs only `## Overview` and
+  `## Import`.
 - The `props` region owns the tables and nothing else. Prose inside `## Props` is preserved
   above the opening marker or below the closing one — but prose sitting _between_ two tables
   has nowhere to go, so move it out first. A `###` heading that is not one of the component's

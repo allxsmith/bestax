@@ -2,17 +2,18 @@
 title: AI kit
 sidebar_label: AI kit
 sidebar_position: 9
-description: The AI kit, @allxsmith/bestax-ai, is a package for building the interface of an AI app with bestax-bulma, starting with Markdown, which renders a model's reply as it streams in.
+description: The AI kit, @allxsmith/bestax-ai, is a package for building the interface of an AI app with bestax-bulma, with Markdown for a model's reply as it streams in, and useChat and useConvos for the chat behind it.
 ---
 
 # AI kit
 
 The **AI kit** is a package of its own, `@allxsmith/bestax-ai`, for building the interface of an
-AI app with bestax-bulma. Its components arrive one at a time, and the first is
-[`Markdown`](../../api/ai/markdown.md), which renders a model's reply as it streams in. The reply
-comes out as React elements, never as HTML, with its code in bestax-bulma's `CodeBlock` and its
-tables in `Table`. [The AI kit overview](../../api/ai/overview.md) lists what's there so far and
-links the plan for what comes next.
+AI app with bestax-bulma. Its pieces arrive one at a time. [`Markdown`](../../api/ai/markdown.md)
+renders a model's reply as it streams in, as React elements, never as HTML, with its code in
+bestax-bulma's `CodeBlock` and its tables in `Table`. [`useChat`](../../api/ai/usechat.md) and
+[`useConvos`](../../api/ai/useconvos.md) hold the chat behind it and the list of conversations.
+[The AI kit overview](../../api/ai/overview.md) lists what's there so far and links the plan for
+what comes next.
 
 ```tsx live
 function example() {
@@ -72,7 +73,7 @@ installs nothing else. It has no stylesheet of its own to import either: it rend
 components, so the bestax-bulma stylesheet your app loads styles it.
 
 ```tsx
-import { Markdown } from '@allxsmith/bestax-ai';
+import { Markdown, useChat, useConvos } from '@allxsmith/bestax-ai';
 ```
 
 ---
@@ -84,8 +85,9 @@ The kit is built to a few decisions, which
 
 - **Replies stay text.** Whatever a model writes renders as React elements, never as HTML, since a
   prompt injection can put anything in a reply.
-- **Your keys stay on your server.** A provider's API key belongs on your server, and no example in
-  these docs puts one in the browser.
+- **Your keys stay on your server.** The chat hook reads each reply from a route on your own
+  server, through an adapter that takes the route's URL and not a provider's API key.
+  [Your Own Route](#your-own-route) says how.
 - **Accessible by default.** A reply is marked busy while it streams, rather than read out token by
   token. [Markdown's Accessibility section](../../api/ai/markdown.md#accessibility) covers the rest.
 
@@ -108,6 +110,101 @@ in a chat:
 - **`components`** renders elements with your own components, by the element's name, such as
   `pre` for code blocks. [Your Own Components](../../api/ai/markdown.md#your-own-components) shows
   how.
+
+---
+
+## Holding a Conversation
+
+[`useChat`](../../api/ai/usechat.md) holds a chat with a model: the messages and their branches,
+the reply as it streams in, and the tool calls waiting on the user. It renders nothing. It hands
+you plain data and functions, so the markup is yours, and each part of a reply's text can go
+straight to `Markdown` while it's still arriving.
+
+This one answers from a script, with `scriptedAdapter`, so it runs in the page with no server and
+no key:
+
+```tsx live
+function example() {
+  const [draft, setDraft] = useState('How do I search as someone types?');
+  const { messages, status, send } = useChat({
+    adapter: scriptedAdapter({
+      reply:
+        () => `Debounce the search: wait until the typing stops, then run it.
+
+- Clear the timer on each keystroke
+- Pick a delay that feels **quick** but skips most keystrokes`,
+    }),
+  });
+  const busy = status === 'submitted' || status === 'streaming';
+
+  return (
+    <Box>
+      <Block role="log" aria-busy={busy}>
+        {messages.map(message =>
+          message.role === 'user' ? (
+            <Paragraph key={message.id}>
+              <strong>You:</strong>{' '}
+              {message.parts
+                .map(part => (part.type === 'text' ? part.text : ''))
+                .join('')}
+            </Paragraph>
+          ) : (
+            <Block key={message.id}>
+              {message.parts.map(part =>
+                part.type === 'text' ? (
+                  <Markdown
+                    key={part.id}
+                    content={part.text}
+                    isStreaming={part.state === 'streaming'}
+                  />
+                ) : null
+              )}
+            </Block>
+          )
+        )}
+      </Block>
+      <form
+        onSubmit={event => {
+          event.preventDefault();
+          void send(draft);
+          setDraft('');
+        }}
+      >
+        <Input
+          label="Message"
+          value={draft}
+          onChange={event => setDraft(event.target.value)}
+        />
+        <Button type="submit" color="primary" isDisabled={busy}>
+          Send
+        </Button>
+      </form>
+    </Box>
+  );
+}
+```
+
+### Your Own Route
+
+In an app, swap `scriptedAdapter` for the adapter that reads what your route sends:
+`anthropicAdapter` for Anthropic's Messages API, `openAIAdapter` for OpenAI-compatible chat
+completions, `aiSdkAdapter` for a route built on the Vercel AI SDK, or `textAdapter` and
+`sseAdapter` for plain text and server-sent events. An adapter takes your route's URL, so the key,
+the model, the system prompt and the tools all stay on your server.
+[useChat's Server Routes](../../api/ai/usechat.md#server-routes) has a short route for each, and
+[Adapters](../../api/ai/usechat.md#adapters) says what each one sends and reads.
+
+Tool calls wait for the user's decision unless you say a tool needs none, and branches, attachments
+and holding the history yourself all have their place on the
+[useChat page](../../api/ai/usechat.md).
+
+### A List of Conversations
+
+[`useConvos`](../../api/ai/useconvos.md) holds the list for a sidebar: the conversations, which one
+is open, and creating, renaming, pinning and removing them. It holds no messages. Each
+conversation's chat is a `useChat` of its own, with the conversation's id as its React `key`, so
+opening another starts it afresh and stops a reply still streaming in the one you left. Your app
+loads and saves each conversation's messages.
 
 ---
 
@@ -181,6 +278,8 @@ CodeBlock works on its own as well, such as for a change a model suggests:
 
 - [AI kit overview](../../api/ai/overview.md): what the kit is, and the decisions it's built to.
 - [`Markdown`](../../api/ai/markdown.md): renders a reply as it streams in.
+- [`useChat`](../../api/ai/usechat.md): holds a chat with a model through your own server route.
+- [`useConvos`](../../api/ai/useconvos.md): holds the list of conversations for a sidebar.
 - [`TextArea`](../../api/form/textarea.md): the field a composer builds on.
 - [`CodeBlock`](../../api/components/codeblock.md): code in a reply, or on its own.
 - [`ConfigProvider`](../../api/helpers/config.md#a-default-code-highlighter): one highlighter for

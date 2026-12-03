@@ -60,9 +60,16 @@ export const MANAGED_CATEGORIES = new Set([
  * An entry is a category or one page's path from `docs/docs/api/`.
  * `ai/overview.md` introduces the AI kit rather than documenting an export,
  * and holds the AI category's place in the sidebar, which Docusaurus draws
- * only around a page.
+ * only around a page. The AI kit's hooks, `useChat` and `useConvos`, have
+ * no props to generate, so their pages are written the way the helper hooks'
+ * are.
  */
-export const GENERATED_EXEMPT = new Set(['helpers', 'ai/overview.md']);
+export const GENERATED_EXEMPT = new Set([
+  'helpers',
+  'ai/overview.md',
+  'ai/usechat.md',
+  'ai/useconvos.md',
+]);
 
 /**
  * Which SCSS partial(s) register a component's CSS variables.
