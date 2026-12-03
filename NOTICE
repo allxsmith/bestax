@@ -43,3 +43,7 @@ scripts/auto-close-duplicates.mjs, which .github/workflows/auto-close-duplicates
 .github/workflows/stale.yml: from .github/workflows/stale.yaml (https://github.com/oven-sh/bun/blob/43783cedd5653fa29bb9ac83df34633eae10fe75/.github/workflows/stale.yaml).
 
 .github/workflows/claude-repro.yml: modeled on the issue reproduction flow of Bun's robobun bot.
+
+Docs site
+
+docs/src/theme/CodeBlock/CustomCopyButton/styles.module.css: the styles of Docusaurus's copy button (https://github.com/facebook/docusaurus/blob/31b279fea6f19e520c0aea8b91dcf65c77f16560/packages/docusaurus-theme-classic/src/theme/CodeBlock/Buttons/CopyButton/styles.module.css), MIT license, Copyright (c) Facebook, Inc. and its affiliates. The file keeps that notice.
