@@ -72,6 +72,20 @@ test("a dated copyright notice in a comment is a hit unless it is bestax's", () 
   assert.deepEqual(code('// © 2026 bestax contributors'), []);
 });
 
+test('the word with (c) or the sign marks a notice without a year', () => {
+  for (const text of [
+    ['/* Copyright (c) Meta', ' Platforms, Inc. and affiliates. */'].join(''),
+    ['// Copyright \u00a9', ' Example Corp'].join(''),
+  ]) {
+    assert.deepEqual(whys(code(text)), ['copyright notice'], text);
+  }
+  assert.deepEqual(code(['// Copyright (c)', ' Alex Smith'].join('')), []);
+  assert.deepEqual(
+    code('// keeps the upstream copyright notice, as MIT asks'),
+    []
+  );
+});
+
 test('a credit without a year, or a footer a story renders, is not a notice', () => {
   assert.deepEqual(
     md('Bulma, © [Jeremy Thomas](https://github.com/jgthms).'),
