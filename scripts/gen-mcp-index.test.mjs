@@ -117,7 +117,15 @@ test('the catalog says what an app adds for each package, and stamps only the li
   assert.deepEqual(charts.install, [
     { name: '@allxsmith/bestax-charts' },
     { name: 'recharts', range: manifest.peerDependencies.recharts },
-    { name: 'react-is', peerOf: 'recharts', follows: 'react' },
+    {
+      name: 'react-is',
+      peerOf: 'recharts',
+      follows: 'react',
+      // The majors the charts take React at, so a command can pin react-is.
+      majors: manifest.peerDependencies.react
+        .split('||')
+        .map(arm => Number(arm.trim().match(/^\^(\d+)/)[1])),
+    },
   ]);
   assert.deepEqual(
     charts.needs.find(n => n.name === '@allxsmith/bestax-bulma'),

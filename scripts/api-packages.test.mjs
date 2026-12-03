@@ -101,7 +101,7 @@ test('an app using the library adds a package with the peers it lacks (#2454)', 
       homepage: 'https://example.test/pkg',
       peerDependencies: {
         '@allxsmith/bestax-bulma': '^5.0.0',
-        react: '^18 || ^19',
+        react: '^19.0.0 || ^18.0.0',
         chart: '^3.0.0',
         extra: '^1.0.0',
         opt: '*',
@@ -112,6 +112,8 @@ test('an app using the library adds a package with the peers it lacks (#2454)', 
       peerDependencies: {
         react: '^16 || ^19',
         'react-is': '^16 || ^19',
+        'react-dom': '^17 || ^18',
+        'dom-is': '^17 || ^18',
         extra: '^1.0.0',
         bare: '^2.0.0',
         types: '*',
@@ -133,13 +135,22 @@ test('an app using the library adds a package with the peers it lacks (#2454)', 
       { name: '@x/pkg' },
       { name: 'chart', range: '^3.0.0' },
       { name: 'extra', range: '^1.0.0' },
-      // Taken over the range `chart` takes `react` at, so it follows `react`.
-      { name: 'react-is', peerOf: 'chart', follows: 'react' },
+      // Taken over the range `chart` takes `react` at, so it follows `react`,
+      // at the majors `pkg` takes `react` over, lowest first.
+      {
+        name: 'react-is',
+        peerOf: 'chart',
+        follows: 'react',
+        majors: [18, 19],
+      },
+      // `pkg` takes no `react-dom`, so the library's range counts, and its
+      // arms name no full version, so no major is read from it.
+      { name: 'dom-is', peerOf: 'chart', follows: 'react-dom' },
       { name: 'bare', peerOf: 'chart' },
     ],
     needs: [
       { name: '@allxsmith/bestax-bulma', range: '^5.0.0' },
-      { name: 'react', range: '^18 || ^19' },
+      { name: 'react', range: '^19.0.0 || ^18.0.0' },
     ],
   });
   // The library adds itself alone, and needs its own peers.

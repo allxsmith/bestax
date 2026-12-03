@@ -3042,9 +3042,8 @@ describe('the charts', () => {
 
   it('heads the charts with their package and install command', async () => {
     const out = text(await call('list_components', { category: 'charts' }));
-    expect(out).toContain(
-      '## charts\nFrom `@allxsmith/bestax-charts`, a package of its own ' +
-        '(`npm install @allxsmith/bestax-charts recharts react-is`)'
+    expect(out).toMatch(
+      /^## charts\nFrom `@allxsmith\/bestax-charts`, a package of its own \(`npm install @allxsmith\/bestax-charts recharts react-is@\d+`\)/m
     );
     expect(out).toContain('**BarChart**');
     // On the unfiltered listing too, and on no library category.
@@ -3058,10 +3057,11 @@ describe('the charts', () => {
       "import { BarChart } from '@allxsmith/bestax-charts';"
     );
     expect(out).not.toContain("from '@allxsmith/bestax-bulma'");
-    expect(out).toContain(
-      '**Install:** `@allxsmith/bestax-charts` is a package of its own: ' +
-        '`npm install @allxsmith/bestax-charts recharts react-is`.'
+    expect(out).toMatch(
+      /\*\*Install:\*\* `@allxsmith\/bestax-charts` is a package of its own: `npm install @allxsmith\/bestax-charts recharts react-is@\d+`\./
     );
+    // The pin is the newest React major, and the line names the others.
+    expect(out).toMatch(/`react-is@\d+` with `react` \d+\./);
     // A library component gets no such line.
     expect(text(await call('get_component', { name: 'Button' }))).not.toContain(
       '**Install:**'
@@ -3099,6 +3099,25 @@ describe('the charts', () => {
     expect(out).toContain(
       'https://bestax.io/docs/api/charts/barchart?utm_source=bestax-mcp#theming'
     );
+  });
+
+  // The variables a chart reads are in no stylesheet, so the index's own list
+  // of them never names one: a search names the charts whose pages do.
+  it('finds a chart variable in a search across components', async () => {
+    const out = text(await call('get_css_variables', { query: 'chart-grid' }));
+    expect(out).not.toContain('No CSS variable matches');
+    expect(out).not.toContain('| CSS Variable |');
+    expect(out).toContain('`BarChart`');
+    expect(out).toContain('Theming');
+    expect(out).toContain('Pass one as `component` to see its section.');
+    // Beside the table, when a registered variable matches too.
+    const both = text(await call('get_css_variables', { query: 'color' }));
+    expect(both).toContain('| CSS Variable |');
+    expect(both).toContain('`BarChart`');
+    // And nothing extra where no section mentions the query.
+    expect(
+      text(await call('get_css_variables', { query: 'radius' }))
+    ).not.toContain('Theming');
   });
 
   it("calls a chart's root class no class of bestax's stylesheet", async () => {

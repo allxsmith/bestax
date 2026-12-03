@@ -67,9 +67,11 @@ hand-written `## Usage` / `## Accessibility` sections of the API pages.
   `import` line names it, so a chart's reads `@allxsmith/bestax-charts`. The
   catalog's `packages` says what an app that uses the library adds to use each
   one, read from the manifests by `installOf`: the package, its peers the app
-  lacks (`recharts`) and theirs (`react-is`). `list_components` heads a
-  category of another package with that command, and `get_component` adds the
-  peers' ranges under the import. The categories the index leaves out are
+  lacks (`recharts`) and theirs (`react-is`). The command pins `react-is` to
+  the newest React major the charts take and names the others, since an
+  unpinned one is the newest and misreads an older React's elements with no
+  error at install. `list_components` heads a category of another package with
+  that command, and `get_component` adds the peers' ranges under the import. The categories the index leaves out are
   `CATALOG_EXCLUDED_CATEGORIES` in `scripts/lib/api-catalog.mjs`.
 - **Only the library's version is stamped.** `generatedFrom` pins bestax-bulma,
   and nothing pins the charts' release. The release job regenerates this index
@@ -82,7 +84,8 @@ hand-written `## Usage` / `## Accessibility` sections of the API pages.
   `.chart` figure is styled by nothing, so a lookup calls it a class no
   stylesheet has a rule for. A chart's variables are not in `cssVars` either,
   since no SCSS registers them: its record carries its page's `## Theming`
-  section (`theming`), which `get_css_variables` answers with.
+  section (`theming`), which `get_css_variables` answers with, and which its
+  search across components reads too.
 - `gen:mcp:check` runs `git add --intent-to-add` before diffing. The output is a
   directory, and `git diff --exit-code` cannot see an untracked file — a newly
   added component would otherwise pass the gate.

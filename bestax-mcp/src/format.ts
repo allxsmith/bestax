@@ -74,9 +74,19 @@ export function inWords(items: string[]): string {
     : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 }
 
-/** The command that adds a package and the peers an app using the library lacks. */
+/**
+ * The command that adds a package and the peers an app using the library
+ * lacks. A peer that follows another package's major is pinned to the highest
+ * one (`react-is@19`), and `installLine` names the others.
+ */
 export function installCommand(pkg: PackageInfo): string {
-  return `npm install ${pkg.install.map(entry => entry.name).join(' ')}`;
+  return `npm install ${pkg.install
+    .map(entry =>
+      entry.majors?.length
+        ? `${entry.name}@${entry.majors[entry.majors.length - 1]}`
+        : entry.name
+    )
+    .join(' ')}`;
 }
 
 /**
@@ -104,7 +114,16 @@ export function installLine(pkg: PackageInfo): string {
     out.push(
       `${code(entry.name)} is a peer of ${code(entry.peerOf!)}` +
         (entry.follows
-          ? `: install the one at your ${code(entry.follows)}'s major.`
+          ? `: install the one at your ${code(entry.follows)}'s major` +
+            (entry.majors ?? [])
+              .slice(0, -1)
+              .map(
+                major =>
+                  `, ${code(`${entry.name}@${major}`)} with ` +
+                  `${code(entry.follows!)} ${major}`
+              )
+              .join('') +
+            '.'
           : '.')
     );
   }
@@ -780,10 +799,18 @@ export function renderCssVarsAnswer(
   if (!from && record.theming) {
     // A chart reads variables no stylesheet registers. "None" alone reads as
     // "can't be themed", so its page's own section answers instead.
+    const mentions =
+      query !== undefined &&
+      record.theming.toLowerCase().includes(query.toLowerCase());
     return (
-      `${record.name} registers no CSS variables in a stylesheet` +
-      (query ? `, so none match "${query}" here` : '') +
-      `. It reads the ones its page lists:\n\n${attributedLinks(record.theming)}`
+      `${record.name} registers no CSS variables in a stylesheet. It reads ` +
+      `the ones its page lists` +
+      (query
+        ? mentions
+          ? `, which mention "${query}"`
+          : `, which do not mention "${query}"`
+        : '') +
+      `:\n\n${attributedLinks(record.theming)}`
     );
   }
   if (!from) {

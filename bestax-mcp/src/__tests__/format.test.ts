@@ -590,16 +590,19 @@ describe('a component from a package beside the library', () => {
 
   it('names the command, the peers it takes and the ones the app has', async () => {
     const pkg = await charts();
+    // An unpinned react-is is the newest, which misreads an older React's
+    // elements, so the command pins the highest major the charts take React at.
     expect(installCommand(pkg)).toBe(
-      'npm install @allxsmith/bestax-charts recharts react-is'
+      'npm install @allxsmith/bestax-charts recharts react-is@19'
     );
     const line = installLine(pkg);
     expect(line).toContain(
-      '`npm install @allxsmith/bestax-charts recharts react-is`'
+      '`npm install @allxsmith/bestax-charts recharts react-is@19`'
     );
     expect(line).toMatch(/It takes `recharts` \^3\.\d+\.\d+ as a peer\./);
     expect(line).toContain(
-      "`react-is` is a peer of `recharts`: install the one at your `react`'s major."
+      "`react-is` is a peer of `recharts`: install the one at your `react`'s " +
+        'major, `react-is@18` with `react` 18.'
     );
     expect(line).toMatch(/It needs `@allxsmith\/bestax-bulma` \^5\./);
     expect(line).toContain(
@@ -615,12 +618,14 @@ describe('a component from a package beside the library', () => {
         { name: 'a', range: '^1.0.0' },
         { name: 'b', range: '^2.0.0' },
         { name: 'c', peerOf: 'a' },
+        { name: 'd', peerOf: 'a', follows: 'e' },
       ],
       needs: [],
     };
     expect(installLine(pkg)).toBe(
-      '**Install:** `x` is a package of its own: `npm install x a b c`. ' +
-        'It takes `a` ^1.0.0 and `b` ^2.0.0 as peers. `c` is a peer of `a`.'
+      '**Install:** `x` is a package of its own: `npm install x a b c d`. ' +
+        'It takes `a` ^1.0.0 and `b` ^2.0.0 as peers. `c` is a peer of `a`. ' +
+        "`d` is a peer of `a`: install the one at your `e`'s major."
     );
     expect(
       installLine({ name: 'y', install: [{ name: 'y' }], needs: [] })
@@ -648,7 +653,7 @@ describe('a component from a package beside the library', () => {
     const out = renderCatalog(catalog.components, options);
     expect(out).toContain(
       '## charts\nFrom `@allxsmith/bestax-charts`, a package of its own ' +
-        '(`npm install @allxsmith/bestax-charts recharts react-is`)'
+        '(`npm install @allxsmith/bestax-charts recharts react-is@19`)'
     );
     expect(out).toContain('## elements\n- **');
     expect(out.match(/^From `/gm)).toHaveLength(1);
@@ -672,8 +677,12 @@ describe('a component from a package beside the library', () => {
       /^BarChart registers no CSS variables in a stylesheet\. It reads the ones its page lists:\n\n/
     );
     expect(answer).toContain('--bulma-chart-grid-color');
+    // A query the section mentions is never called a miss above it.
     expect(renderCssVarsAnswer(record, [], 'grid')).toMatch(
-      /^BarChart registers no CSS variables in a stylesheet, so none match "grid" here\./
+      /^BarChart registers no CSS variables in a stylesheet\. It reads the ones its page lists, which mention "grid":\n\n/
+    );
+    expect(renderCssVarsAnswer(record, [], 'radius')).toMatch(
+      /^BarChart registers no CSS variables in a stylesheet\. It reads the ones its page lists, which do not mention "radius":\n\n/
     );
     const pointer = renderComponent(record, ['props']);
     expect(pointer).toContain(

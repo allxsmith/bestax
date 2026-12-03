@@ -243,7 +243,10 @@ async function noPartLine(
   return documentedLine(documented.name, documented.entry.section, record);
 }
 
-/** Load every component record. Only `search_bestax` needs this much. */
+/**
+ * Load every component record. `search_bestax` needs this much, and so does a
+ * `get_css_variables` search, for the Theming sections only records carry.
+ */
 async function allComponents(): Promise<ComponentRecord[]> {
   const catalog = await loadCatalog();
   return Promise.all(catalog.components.map(c => loadComponent(c.name)));
@@ -969,10 +972,27 @@ export async function createServer(
         .filter(([css]) => css.toLowerCase().includes(q))
         .slice(0, 60)
         .map(([css, declarers]) => [`\`${css}\``, declarers.join(', ')]);
-      if (!rows.length) {
+      // A component that reads variables no stylesheet registers (a chart's
+      // `--bulma-chart-*`) lists them in its page's Theming section, which the
+      // index above never holds, so a search names the ones that mention it.
+      const readers = (await allComponents())
+        .filter(record => record.theming?.toLowerCase().includes(q))
+        .map(record => `\`${record.name}\``);
+      if (!rows.length && !readers.length) {
         return textResult(`No CSS variable matches "${query}".`, note());
       }
-      return textResult(table(['CSS Variable', 'Declared by'], rows), note());
+      const readLine =
+        readers.length &&
+        `${inWords(readers)} ${readers.length === 1 ? 'reads' : 'read'} CSS ` +
+          `variables that no stylesheet registers, from the Theming ` +
+          `${readers.length === 1 ? 'section on its page' : 'sections on their pages'}, ` +
+          `which mention "${query}". Pass one as \`component\` to see its section.`;
+      return textResult(
+        [rows.length && table(['CSS Variable', 'Declared by'], rows), readLine]
+          .filter(Boolean)
+          .join('\n\n'),
+        note()
+      );
     }
   );
 

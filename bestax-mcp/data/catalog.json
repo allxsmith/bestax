@@ -20,7 +20,12 @@
       "install": [
         { "name": "@allxsmith/bestax-charts" },
         { "name": "recharts", "range": "^3.11.1" },
-        { "name": "react-is", "peerOf": "recharts", "follows": "react" }
+        {
+          "name": "react-is",
+          "peerOf": "recharts",
+          "follows": "react",
+          "majors": [18, 19]
+        }
       ],
       "needs": [
         { "name": "@allxsmith/bestax-bulma", "range": "^5.83.0" },

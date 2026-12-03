@@ -194,6 +194,12 @@ export interface InstallEntry {
    * version of this one at that package's major is one it takes (`react`).
    */
   follows?: string;
+  /**
+   * The majors of `follows` an app can have, lowest first, for a command to
+   * pin this one to: an unpinned `react-is` is the newest, which misreads an
+   * older React's elements.
+   */
+  majors?: number[];
 }
 
 /** A package the index documents, and what an app using the library adds to use it. */
