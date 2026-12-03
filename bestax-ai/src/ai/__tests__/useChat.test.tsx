@@ -12,6 +12,7 @@ import { act, render, renderHook, waitFor } from '@testing-library/react';
 import { aiSdkAdapter } from '../chat/aiSdk';
 import { anthropicAdapter } from '../chat/anthropic';
 import { createScriptedResponse, scriptedAdapter } from '../chat/scripted';
+import { parentsOf } from '../chat/tree';
 import { sseAdapter, textAdapter } from '../chat/text';
 import type {
   ChatAdapter,
@@ -4569,11 +4570,18 @@ describe('the engine, when the app takes over or fails', () => {
 });
 
 describe("the app's code, wherever the engine runs it", () => {
+  /** A history change the app makes at a site, which may keep the epoch. */
+  interface Mutation {
+    name: string;
+    mutate: (list: ChatMessage[], random: () => number) => ChatMessage[];
+  }
   /**
-   * Starts a turn, stops the chat, replaces the history, changes the
-   * history without settling anything (so the epoch stays), or throws.
+   * Starts a turn, stops the chat, replaces the history, changes it without
+   * settling anything (so the epoch stays), drops the questions and keeps
+   * every reply, throws, or makes a history change of its own.
    */
-  type How = 'send' | 'stop' | 'clear' | 'touch' | 'throw';
+  type How =
+    'send' | 'stop' | 'clear' | 'touch' | 'orphan' | 'throw' | Mutation;
   interface Watched {
     signal: AbortSignal;
     done: boolean;
@@ -5065,12 +5073,146 @@ describe("the app's code, wherever the engine runs it", () => {
   ];
 
   const cases = sites.flatMap(site =>
-    (site.hows ?? (['send', 'stop', 'clear', 'touch', 'throw'] as How[])).map(
-      how => [site.name, how, site] as const
-    )
+    (
+      site.hows ??
+      (['send', 'stop', 'clear', 'touch', 'orphan', 'throw'] as How[])
+    ).map(how => [site.name, how as string, site] as const)
   );
 
-  it.each(cases)('%s, %s', async (_name, how, site) => {
+  it.each(cases)('%s, %s', (_name, how, site) => runCase(site, how as How));
+
+  /** A seeded random source, so a run is the same every time. */
+  const seeded = (seed: number) => () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+  const settledStatus = (status: string) =>
+    status === 'done' || status === 'error' || status === 'aborted';
+  const waitingState = (state: string) =>
+    state === 'input-available' ||
+    state === 'awaiting-approval' ||
+    state === 'running';
+
+  const mutations: Mutation[] = [
+    {
+      name: 'drop the questions',
+      mutate: list => list.filter(message => message.role !== 'user'),
+    },
+    {
+      name: 'drop the other replies',
+      mutate: list => {
+        const last = [...list]
+          .reverse()
+          .find(message => message.role === 'assistant');
+        return list.filter(
+          message => message.role !== 'assistant' || message === last
+        );
+      },
+    },
+    {
+      name: 'drop the parent of the reply in flight',
+      mutate: list => {
+        const flying = list.find(
+          message =>
+            message.status === 'pending' || message.status === 'streaming'
+        );
+        if (!flying) return list;
+        const parent = parentsOf(list).get(flying.id);
+        return list.filter(message => message.id !== parent);
+      },
+    },
+    {
+      name: 'drop a call a reply waits on',
+      mutate: (list, random) => {
+        const waiting = list.filter(
+          message => message.status === 'awaiting-action'
+        );
+        if (!waiting.length) return list;
+        const reply = waiting[Math.floor(random() * waiting.length)];
+        const calls = reply.parts.filter(
+          part => part.type === 'tool-call' && waitingState(part.state)
+        );
+        if (!calls.length) return list;
+        const call = calls[Math.floor(random() * calls.length)];
+        return list.map(message =>
+          message === reply
+            ? { ...message, parts: message.parts.filter(part => part !== call) }
+            : message
+        );
+      },
+    },
+    {
+      name: 'reorder',
+      mutate: (list, random) => {
+        if (list.length < 2) return list;
+        const at = Math.floor(random() * list.length);
+        return [...list.slice(0, at), ...list.slice(at + 1), list[at]];
+      },
+    },
+    {
+      name: 'add unrelated messages',
+      mutate: list => [
+        ...list,
+        said('x-q', 'user', { parentId: null }),
+        said('x-a', 'assistant', { parentId: 'x-q' }),
+      ],
+    },
+    {
+      name: 'edit settled messages',
+      mutate: list =>
+        list.map(message =>
+          settledStatus(message.status)
+            ? {
+                ...message,
+                parts: message.parts.map(part =>
+                  part.type === 'text'
+                    ? { ...part, text: `${part.text} (edited)` }
+                    : part
+                ),
+              }
+            : message
+        ),
+    },
+    {
+      name: 'touch metadata',
+      mutate: list =>
+        list.map(message => ({ ...message, metadata: { touched: true } })),
+    },
+  ];
+  /** Each mutation, and each pair of them made at once. */
+  const combinations: Mutation[] = [
+    ...mutations,
+    ...mutations.flatMap((first, i) =>
+      mutations.slice(i + 1).map(second => ({
+        name: `${first.name}, then ${second.name}`,
+        mutate: (list: ChatMessage[], random: () => number) =>
+          second.mutate(first.mutate(list, random), random),
+      }))
+    ),
+  ];
+
+  describe('under history changes that may keep the epoch', () => {
+    it.each(sites.map(site => [site.name, site] as const))(
+      '%s',
+      async (_name, site) => {
+        for (const [n, mutation] of combinations.entries()) {
+          try {
+            await runCase(site, mutation, 2478 + n);
+          } catch (error) {
+            // Named for the change that broke it, with the check's own line.
+            (error as Error).message =
+              `${mutation.name}: ${(error as Error).message}`;
+            throw error;
+          }
+        }
+      },
+      60_000
+    );
+  });
+
+  async function runCase(site: Site, how: How, seed = 1) {
     const frames = new Map<number, FrameRequestCallback>();
     let frameId = 0;
     vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
@@ -5096,18 +5238,42 @@ describe("the app's code, wherever the engine runs it", () => {
       const failure = new Error('The app failed.');
       // What a touch changed: every message there was, and its questions.
       let touched: string[] | undefined;
+      let change: { before: ChatMessage[]; after: ChatMessage[] } | undefined;
+      /** Requests that left out the question their reply answers. */
+      const misses: string[] = [];
       let questions: string[] = [];
       let sentAtTouch = 0;
       const textOf = (message: ChatMessage) =>
         message.parts
           .map(part => (part.type === 'text' ? part.text : ''))
           .join('');
+      const wireText = (content: unknown) =>
+        typeof content === 'string'
+          ? content
+          : (content as { type: string; text?: string }[])
+              .map(block => (block.type === 'text' ? block.text : ''))
+              .join('');
       const hit = () => {
         if (!armed || fired) return;
         fired = true;
         if (how === 'throw') throw failure;
         if (how === 'clear') {
           chat().setMessages([]);
+          return;
+        }
+        if (how === 'orphan') {
+          chat().setMessages(list =>
+            list.filter(message => message.role !== 'user')
+          );
+          return;
+        }
+        if (typeof how === 'object') {
+          const random = seeded(seed);
+          chat().setMessages(list => {
+            const after = how.mutate(list, random);
+            change = { before: list, after };
+            return after;
+          });
           return;
         }
         if (how === 'touch') {
@@ -5196,12 +5362,37 @@ describe("the app's code, wherever the engine runs it", () => {
       const fetch = vi.fn(async (_url: string, init: RequestInit) => {
         ctx.called('fetch');
         const entry = ctx.watch(init.signal!);
-        sent.push(JSON.parse(String(init.body)).messages);
+        const messages = JSON.parse(String(init.body)).messages as {
+          role: string;
+          content: unknown;
+        }[];
+        sent.push(messages);
         // The reply this request writes: the newest one waiting for it.
         const writing = [...history]
           .reverse()
           .find(message => message.status === 'pending');
         if (writing) writes.set(writing.id, entry);
+        // It answers the question its links lead to, which the request
+        // holds.
+        if (writing) {
+          const parents = parentsOf(history);
+          const byId = new Map(history.map(message => [message.id, message]));
+          let at = parents.get(writing.id);
+          let question: ChatMessage | undefined;
+          for (let n = 0; n < history.length && typeof at === 'string'; n++) {
+            const message = byId.get(at)!;
+            if (message.role === 'user') {
+              question = message;
+              break;
+            }
+            at = parents.get(at);
+          }
+          const texts = messages
+            .filter(message => message.role === 'user')
+            .map(message => wireText(message.content));
+          if (!question || !texts.some(text => text.includes(textOf(question))))
+            misses.push(writing.id);
+        }
         if (site.fetch === 'call') {
           try {
             hit();
@@ -5296,13 +5487,25 @@ describe("the app's code, wherever the engine runs it", () => {
       } else {
         expect(history.filter(busy)).toEqual([]);
       }
-      // A reply waiting on the browser has a call to wait on.
+      // A reply waiting on the browser has a call to wait on, unless the
+      // app's own change took the last one away: that reply stays as the
+      // app left it, for the app to answer another way or stop.
       const waits = (state: string) =>
         state === 'input-available' ||
         state === 'awaiting-approval' ||
         state === 'running';
+      const leftWaiting = (message: ChatMessage) =>
+        change?.after.some(
+          entry =>
+            entry.id === message.id &&
+            entry.status === 'awaiting-action' &&
+            !entry.parts.some(
+              part => part.type === 'tool-call' && waits(part.state)
+            )
+        );
       for (const message of history) {
         if (message.status !== 'awaiting-action') continue;
+        if (leftWaiting(message)) continue;
         expect(
           message.parts.some(
             part => part.type === 'tool-call' && waits(part.state)
@@ -5316,25 +5519,45 @@ describe("the app's code, wherever the engine runs it", () => {
           if (!touched.includes(message.id)) continue;
           expect(message.metadata).toEqual({ touched: true });
         }
-        const said = (content: unknown) =>
-          typeof content === 'string'
-            ? content
-            : (content as { type: string; text?: string }[])
-                .map(block => (block.type === 'text' ? block.text : ''))
-                .join('');
         for (const messages of sent.slice(sentAtTouch)) {
           for (const message of messages) {
             if (message.role !== 'user') continue;
-            const text = said(message.content);
+            const text = wireText(message.content);
             if (questions.some(question => text.startsWith(question))) {
               expect(text).toContain('touched');
             }
           }
         }
       }
-      // No request went out without a question in it.
+      // No request went out without a question in it, nor without the
+      // question its reply answers.
       for (const messages of sent) {
         expect(messages.some(message => message.role === 'user')).toBe(true);
+      }
+      expect(misses).toEqual([]);
+      // What the app's change made of the history holds, unless the engine
+      // had to end a turn over it: nothing it dropped comes back, a message
+      // nothing works on stays as it set it, and so does the order.
+      if (change) {
+        const { before, after } = change;
+        const kept = new Set(after.map(message => message.id));
+        for (const message of before) {
+          if (kept.has(message.id)) continue;
+          expect(history.some(entry => entry.id === message.id)).toBe(false);
+        }
+        for (const message of after) {
+          const now = history.find(entry => entry.id === message.id);
+          if (!now) continue;
+          // The app's own data, on every message it kept.
+          expect(now.metadata).toEqual(message.metadata);
+          if (settledStatus(message.status)) expect(now).toEqual(message);
+        }
+        const order = history
+          .map(message => message.id)
+          .filter(id => kept.has(id));
+        expect(order).toEqual(
+          after.map(message => message.id).filter(id => order.includes(id))
+        );
       }
       // Once a callback stopped the chat, none of the app's code ran after
       // it: no callback, no id.
@@ -5349,5 +5572,5 @@ describe("the app's code, wherever the engine runs it", () => {
     } finally {
       vi.unstubAllGlobals();
     }
-  });
+  }
 });

@@ -264,7 +264,9 @@ export interface UseChatResult<TMetadata = unknown> {
    * stops. A reply still streaming keeps the `metadata` you set on it here,
    * while its parts and status stay the hook's to write. A function that
    * changes the history itself while it runs runs again on the history as
-   * it then stands, so both changes hold.
+   * it then stands, so both changes hold. Drop a reply's question, or move
+   * the reply off it, before its request goes out, and the reply becomes
+   * `aborted` with nothing sent.
    */
   setMessages: (
     next:
@@ -667,17 +669,20 @@ class ChatEngine {
     return next;
   }
 
-  /** The messages from the start of the conversation to `id`, inclusive. */
-  pathTo(id: ParentKey): ChatMessage[] {
-    const parents = parentsOf(this.list);
+  /**
+   * The messages from the start of the conversation to `id`, inclusive, in
+   * `list`, the history unless another is given.
+   */
+  pathTo(id: ParentKey, list = this.list): ChatMessage[] {
+    const parents = parentsOf(list);
     const byId = new Map<ParentKey, ChatMessage>(
-      this.list.map(message => [message.id, message])
+      list.map(message => [message.id, message])
     );
     const path: ChatMessage[] = [];
     let at = id;
     // No path is longer than the list: a `parentId` cycle in stored
     // messages would otherwise go round for ever.
-    for (let n = 0; n < this.list.length && byId.has(at); n++) {
+    for (let n = 0; n < list.length && byId.has(at); n++) {
       const message = byId.get(at)!;
       path.unshift(message);
       at = parents.get(message.id)!;
@@ -765,9 +770,9 @@ class ChatEngine {
   }
 
   /**
-   * Starts the turn that writes `reply`: registers it, selects the branch
-   * it opens, puts `list` in place and tells the app, then sends what
-   * `context` builds.
+   * Starts the turn that writes `reply`, the answer to the question on its
+   * path in `list`: registers it, selects the branch it opens, puts `list`
+   * in place and tells the app, then sends what `context` builds.
    * A callback that stops the chat finds the turn registered and stops it.
    * One that throws fails the turn, so no reply is left pending with no
    * request, and the error goes on to the caller, synchronously: only the
@@ -779,6 +784,11 @@ class ChatEngine {
     context: () => Omit<ChatRequestContext, 'body'>,
     select?: [ParentKey, string]
   ) {
+    // The question it answers, which the request must still hold: the
+    // nearest one before it.
+    const question = this.pathTo(reply.id, list)
+      .filter(message => message.role === 'user')
+      .pop()?.id;
     const active = this.begin(reply);
     // Selected before the commit, whose callback may start a turn of its
     // own that a later selection would hide.
@@ -801,7 +811,7 @@ class ChatEngine {
       }
       throw error;
     }
-    return this.dispatch(active, context);
+    return this.dispatch(active, question, context);
   }
 
   /**
@@ -810,6 +820,7 @@ class ChatEngine {
    */
   async dispatch(
     active: Active,
+    question: string | undefined,
     context: () => Omit<ChatRequestContext, 'body'>
   ) {
     if (this.active !== active || !this.mounted) return;
@@ -823,9 +834,22 @@ class ChatEngine {
       // request registered.
       const body = this.body();
       if (this.active !== active) return;
+      // The app's code may have taken the question away, or moved the reply
+      // off it, without taking the conversation. The turn has nothing to
+      // answer then, so it ends the way a history change ends one, as
+      // stopped: nothing failed, and trying again can't help.
+      if (
+        !this.pathTo(active.run.message.id).some(
+          message => message.id === question
+        )
+      ) {
+        this.finish(active, 'aborted');
+        return;
+      }
       // Built now, after `body`, from the list as it then stands: the app's
       // code may have changed the question or the history without taking
-      // the conversation, and the request carries what the list holds.
+      // the conversation, and the request carries what the list holds. It's
+      // built from the reply's path, so it holds the question too.
       const request = context();
       const last = request.messages[request.messages.length - 1];
       if (last?.role === 'assistant') {
