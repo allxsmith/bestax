@@ -259,9 +259,9 @@ Concrete rules:
   general-purpose write primitive wearing a read-shaped name.
 - Never add `Edit`, `Write`, `MultiEdit`, or `Task` to `ai-scan.yml`.
 - Every `anthropics/claude-code-action` step sets `--permission-mode` in its `claude_args`, the
-  mode its run had before v1.0.290: `default` in agent mode (a `prompt` with no
+  mode its run had before v1.0.273: `default` in agent mode (a `prompt` with no
   `track_progress`), `acceptEdits` in tag mode (the mention run in `claude.yml`, and
-  `claude-implement`, whose `track_progress` puts it in tag mode). Since v1.0.290 the action
+  `claude-implement`, whose `track_progress` puts it in tag mode). Since v1.0.273 the action
   starts a session in auto mode when no mode is set (anthropics/claude-code-action#2004), and in
   auto mode a safety review can run a call that no allow rule covers, so the allowlist would stop
   being the boundary with no diff here. A new step sets one too, and `auto` is a widening under
