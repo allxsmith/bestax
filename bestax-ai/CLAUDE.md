@@ -51,24 +51,28 @@ the history or throw. Two rules hold wherever one runs:
   and no registration. Code that changes the history without taking the conversation leaves the
   epoch as it was, so a reply or question the step found before the code is found again after it,
   and a request is built from the list as it stands once the app's code before it (the turn's
-  commit, `body`) has run. A turn whose reply no longer answers its question by then, because that
-  code dropped the question or moved the reply off it, sends nothing and ends as stopped, the way a
-  history change ends a turn. The reply in flight is the engine's to write, but its `metadata` is the
-  app's: `setMessages` sets it on the engine's copy, and settling takes it from there.
-  `ids` makes a step's ids one at a time on that rule, all of them before anything shows as sent.
-  The stream reader checks the signal before each call of the parser, which can be the app's. A
-  stop (`halt`), every new turn (`begin`) and a history change that drops or settles a reply
-  something works on each take a new epoch.
+  commit, `body`) has run. A turn whose reply no longer answers the question it began with by then,
+  because that code dropped the question or moved the reply off it, sends nothing and ends as
+  stopped, the way a history change ends a turn. A reply with no question before it as its turn
+  begins, such as a greeting the app opens with, had none to lose and goes on. The reply in flight
+  is the engine's to write, but its `metadata` is the app's: `setMessages` sets it on the engine's
+  copy, and settling takes it from there. `ids` makes a step's ids one at a time on that rule, all
+  of them before anything shows as sent. The stream reader checks the signal before each call of the
+  parser, which can be the app's. A stop (`halt`), every new turn (`begin`) and a history change
+  that drops or settles a reply something works on each take a new epoch.
 - **Throw.** The step makes its own changes before it runs the app's code: the list, the status,
   what's registered and the calls it gives up on. So an error the code throws goes on to the step's
   caller with nothing of the engine's left undone. Whatever the step stops is taken out of the
   engine first and told last, in a `finally` (`halt`, and what `reconcile` returns to its caller).
   `launch` registers a turn before its commit, so a stop the commit's callback makes finds it, and
-  fails that turn when the callback throws. A tool's result goes on or ends its reply even when the
-  commit that records it throws, so no reply is left waiting on nothing. A status a step sets for a
-  reply that isn't the one in flight goes through `rest`, which leaves a request or upload in flight
-  its own. Work the engine starts by itself, a tool's result going
-  on or a frame of the stream, has no caller, so an error there is left unhandled, after the
+  fails that turn when the callback throws. Up to the request, `dispatch` runs synchronously and
+  ends a turn outside any `try`, so an error the commit ending it throws reaches the action that
+  started it. Code of the app's that took the conversation and then threw has had its reply settled
+  by that, and its error goes on rather than failing a turn nobody holds. A tool's result goes on or
+  ends its reply even when the commit that records it throws, so no reply is left waiting on
+  nothing. A status a step sets for a reply that isn't the one in flight goes through `rest`, which
+  leaves a request or upload in flight its own. Work the engine starts by itself, a tool's result
+  going on or a frame of the stream, has no caller, so an error there is left unhandled, after the
   engine's own changes are made.
 
 `addToolOutput` tells the tool it replaces before recording the output, then finds the call again.
@@ -81,13 +85,15 @@ each site re-entering with `send`, re-entering with `stop`, replacing the histor
 without settling anything (so the epoch stays), dropping the questions and keeping every reply, and
 throwing, then checks that each reply still arriving has its own request open, that the status
 agrees with what's in flight, that a reply waiting has a call to wait on, that no request goes out
-without a question, or without the question its reply answers, that a throw ends up where the row
-says, that a change that kept the epoch survives in the history and in every request after it,
-that no callback runs after a stop, and that a final stop leaves nothing running. Below it, a
-seeded fuzz runs each site under history changes that can keep the epoch, one at a time and in
-pairs, with the same checks plus one: what the app's change made of the history holds unless the
-engine had to end a turn over it. A new kind of history change an app can make gets a mutation
-there.
+without the question its reply had as its turn began (or, for a reply with none, such as a greeting,
+without the reply), that a throw ends up where the row says, that a change that kept the epoch
+survives in the history and in every request after it, that no callback runs after a stop, and that
+a final stop leaves nothing running. Below it, a seeded fuzz runs each site under history changes
+that can keep the epoch, one at a time and in pairs, with the same checks plus one: what the app's
+change made of the history holds unless the engine had to end a turn over it. It runs each change
+once more with the commit that ends a turn throwing, and checks that the error reaches the action. A
+new kind of history change an app can make gets a mutation there, and a new shape of history, like
+the greeting rows, gets rows.
 
 ## No runtime dependencies
 
