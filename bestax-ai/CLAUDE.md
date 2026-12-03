@@ -66,14 +66,15 @@ a URL from a reply is checked before it becomes a link's `href` or an image's `s
 ## Other libraries
 
 The AI kit's research reads other libraries more than most work here does. The repo-wide rule is
-"Other libraries: what ships is ours; copy elsewhere only with a license and a credit" in the root `CLAUDE.md`. Learn from any library. Everything under `src/`
-ships, so copying into it needs the maintainer's approval first; ask, don't decide. A test may copy
-code whose license allows it, credited where it's used. Every copy is named in its commit message
-and in the PR, and paid, commercial or unlicensed source is never opened.
+"Other libraries: what ships is ours; copy elsewhere only with a license and a credit" in the
+root `CLAUDE.md`. Learn from any library. What `src/` builds ships (its `__tests__` folders and
+stories don't), so copying into it needs the maintainer's approval first: ask, don't decide. A
+test may copy code whose license allows it, credited where it's used. Every copy is named in its
+commit message and in the PR, and paid, commercial or unlicensed source is never opened.
 
 A PR in this package says what it drew on and what it copied, in its body under an "Origin and
 references" heading. In review, a PR without that section is a finding, and so is code that looks
-copied without its credit or, in `src/`, without the maintainer's approval.
+copied without its credit or, in shipped code, without the maintainer's approval.
 
 ## Tests and stories
 
