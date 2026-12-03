@@ -53,17 +53,20 @@ start a turn, replace the history or throw. Two rules hold wherever one runs:
   and a request is built from the list as it stands once the app's code before it (the turn's
   commit, `body`) has run, from the reply's own path. The adapter's `buildRequest` runs there too,
   and one that changes the history without taking the conversation builds again, once, on the
-  history as it then stands. A turn whose reply no longer answers the question it began with by
-  then, because that code dropped the question or moved the reply off it, sends nothing and ends as
-  stopped, the way a history change ends a turn. A reply with no question before it as its turn
-  begins, such as a greeting the app opens with, had none to lose and goes on. The reply in flight
-  is the engine's to write, but its `metadata` is the app's: `setMessages` sets it on the engine's
-  copy, and settling takes it from there. `ids` makes a step's ids one at a time on that rule, all
-  of them before anything shows as sent. The runner checks the signal before each try of the fetch,
-  after making the parser and before each call of it, all of which can be the app's, and reports a
-  stop as one wherever it lands, an error response's body included. A stop (`halt`), every new turn
-  (`begin`) and a history change that drops or settles a reply something works on each take a new
-  epoch.
+  history as it then stands. The question is checked after every build, the last one too: a bounded
+  repeat around the app's code checks after its last run as after the others. A `setMessages`
+  function that changes the history runs again the same way, and one that changes it on that run too
+  throws, rather than undo that change with what it returns. A turn whose reply no longer answers
+  the question it began with by then, because that code dropped the question or moved the reply off
+  it, sends nothing and ends as stopped, the way a history change ends a turn. A reply with no
+  question before it as its turn begins, such as a greeting the app opens with, had none to lose and
+  goes on. The reply in flight is the engine's to write, but its `metadata` is the app's:
+  `setMessages` sets it on the engine's copy, and settling takes it from there. `ids` makes a step's
+  ids one at a time on that rule, all of them before anything shows as sent. The runner checks the
+  signal before each try of the fetch, after making the parser and before each call of it, all of
+  which can be the app's, and reports a stop as one wherever it lands, an error response's body
+  included. A stop (`halt`), every new turn (`begin`) and a history change that drops or settles a
+  reply something works on each take a new epoch.
 - **Throw.** The step makes its own changes before it runs the app's code: the list, the status,
   what's registered and the calls it gives up on. So an error the code throws goes on to the step's
   caller with nothing of the engine's left undone. Whatever the step stops is taken out of the
@@ -98,8 +101,12 @@ after it, that no callback runs after a stop, and that a final stop leaves nothi
 it, a seeded fuzz runs each site under history changes that can keep the epoch, one at a time and in
 pairs, with the same checks plus one: what the app's change made of the history holds unless the
 engine had to end a turn over it. It runs each change once more with the commit that ends a turn
-throwing, and checks that the error reaches the action. A new kind of history change an app can make
-gets a mutation there, and a new shape of history, like the greeting rows, gets rows.
+throwing, and checks that the error reaches the action. It also runs two misbehaviors on each site,
+a different one on its first call and on its next (from touching, dropping the questions, moving the
+replies off them, stopping and throwing), so a site the engine calls more than once in a step is
+checked after each call; a throw on the later call must reach the caller or show as the chat's
+error. A new kind of history change an app can make gets a mutation there, and a new shape of
+history, like the greeting rows, gets rows.
 
 ## No runtime dependencies
 
