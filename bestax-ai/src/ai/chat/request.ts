@@ -156,11 +156,18 @@ export async function runRequest(options: RunRequestOptions): Promise<void> {
       // Nothing goes out once the request is stopped, before the first try
       // or while waiting for the next.
       if (signal.aborted) throw abortError();
+      let sent: Promise<Response>;
       try {
-        response = await idle(
-          send(url, { ...init, signal: local.signal }),
-          "The server didn't answer."
-        );
+        sent = send(url, { ...init, signal: local.signal });
+      } catch (error) {
+        // `fetch` never throws as it's called, so this is the app's own
+        // fetch: one that stopped the request and then threw has its own
+        // error go on. Otherwise it's handled as a failed fetch.
+        if (signal.aborted) throw error;
+        sent = Promise.reject(error);
+      }
+      try {
+        response = await idle(sent, "The server didn't answer.");
       } catch (error) {
         if (signal.aborted) throw abortError();
         if (error instanceof ChatError) throw error;
@@ -173,6 +180,12 @@ export async function runRequest(options: RunRequestOptions): Promise<void> {
           'network',
           true
         );
+      }
+      // A fetch that ignores its signal can answer after a stop: nothing of
+      // its answer is read, and no parser is made for it.
+      if (signal.aborted) {
+        response.body?.cancel().catch(ignore);
+        throw abortError();
       }
       if (response.ok) break;
       const { status } = response;

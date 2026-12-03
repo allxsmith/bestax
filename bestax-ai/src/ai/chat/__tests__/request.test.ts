@@ -299,6 +299,68 @@ describe('runRequest', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it("passes on the error of a fetch of the app's that stopped the request, then threw", async () => {
+    const failure = new Error('The app failed.');
+    const controller = new AbortController();
+    const promise = runRequest({
+      adapter: textAdapter({
+        fetch: () => {
+          controller.abort();
+          throw failure;
+        },
+      }),
+      request: { url: '/api/chat', init: {} },
+      trigger: 'send',
+      signal: controller.signal,
+      maxRetries: 0,
+      idleTimeout: 0,
+      onUpdates: () => true,
+    });
+    await expect(promise).rejects.toBe(failure);
+  });
+
+  it("fails a fetch of the app's that throws as it is called, unstopped, as a failed fetch", async () => {
+    const fetch = vi.fn(() => {
+      throw new TypeError('offline');
+    });
+    await expect(
+      run(textAdapter({ fetch }), { maxRetries: 0 }).promise
+    ).rejects.toMatchObject({
+      code: 'network',
+      message: "Couldn't reach the server: offline",
+    });
+  });
+
+  it('reads nothing a fetch that ignores its signal answers after a stop', async () => {
+    let cancelled = false;
+    const base = textAdapter({
+      fetch: async () => {
+        controller.abort();
+        return new Response(
+          new ReadableStream<Uint8Array>({
+            cancel() {
+              cancelled = true;
+            },
+          })
+        );
+      },
+    });
+    const createParser = vi.fn(base.createParser);
+    const controller = new AbortController();
+    const promise = runRequest({
+      adapter: { ...base, createParser },
+      request: { url: '/api/chat', init: {} },
+      trigger: 'send',
+      signal: controller.signal,
+      maxRetries: 0,
+      idleTimeout: 0,
+      onUpdates: () => true,
+    });
+    await expect(promise).rejects.toMatchObject({ name: 'AbortError' });
+    expect(createParser).not.toHaveBeenCalled();
+    expect(cancelled).toBe(true);
+  });
+
   it('reads nothing once making the parser stopped the request', async () => {
     let cancelled = false;
     // A body that sends nothing and ignores the signal: only a cancel

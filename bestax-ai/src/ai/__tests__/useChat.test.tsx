@@ -4256,6 +4256,17 @@ describe('the engine, when the app takes over or fails', () => {
         }),
       ],
       [
+        "a route's fetch that stopped the chat",
+        (chat: () => UseChatResult) => ({
+          adapter: anthropicAdapter({
+            fetch: () => {
+              chat().stop();
+              throw failure;
+            },
+          }),
+        }),
+      ],
+      [
         'a body that dropped the reply',
         (chat: () => UseChatResult) => ({
           body: () => {
@@ -4318,6 +4329,180 @@ describe('the engine, when the app takes over or fails', () => {
         )
       ).toEqual([]);
     });
+  });
+
+  it("ends a reply whose tool finished when its next step's id started another turn", async () => {
+    // Reply a1's tool runs; reply a2 waits for an output. The id a1 asks
+    // for to go on answers a2, whose turn then takes the conversation.
+    let release = (_output: unknown) => {};
+    let answerOther = false;
+    let n = 0;
+    let chat = (): UseChatResult => {
+      throw new Error('Not rendered yet.');
+    };
+    const call = (
+      id: string,
+      state: 'input-available' | 'awaiting-approval'
+    ): ChatMessage['parts'][number] => ({
+      id: `${id}-part`,
+      type: 'tool-call',
+      toolCallId: id,
+      toolName: 'get_weather',
+      state,
+      inputText: '{}',
+      input: {},
+      ...(state === 'awaiting-approval'
+        ? { approval: { id: `${id}-ap` } }
+        : {}),
+    });
+    const { result, latest } = renderChat({
+      adapter: anthropicAdapter({ fetch: answering(anthropicText) }),
+      tools: {
+        get_weather: {
+          execute: () =>
+            new Promise(resolve => {
+              release = resolve;
+            }),
+        },
+      },
+      generateId: () => {
+        if (answerOther) {
+          answerOther = false;
+          chat().addToolOutput('c2', { output: 'rainy' }, 'a2');
+        }
+        return `g${++n}`;
+      },
+      defaultMessages: [
+        said('q1', 'user'),
+        {
+          id: 'a1',
+          role: 'assistant',
+          status: 'awaiting-action',
+          parts: [call('c1', 'awaiting-approval')],
+        },
+        said('q2', 'user', { parentId: null }),
+        {
+          id: 'a2',
+          role: 'assistant',
+          status: 'awaiting-action',
+          parentId: 'q2',
+          parts: [call('c2', 'input-available')],
+        },
+      ],
+    });
+    chat = () => result.current;
+    await act(async () => {
+      result.current.respond('c1', { approved: true }, 'a1');
+      await Promise.resolve();
+    });
+    await act(async () => {
+      answerOther = true;
+      release('sunny');
+      await new Promise(resolve => setTimeout(resolve, 0));
+    });
+    await waitFor(() =>
+      expect(latest().find(m => m.id === 'a2')?.status).toBe('done')
+    );
+    const a1 = latest().find(m => m.id === 'a1')!;
+    expect(a1.status).toBe('aborted');
+    expect(a1.parts[0]).toMatchObject({
+      state: 'output-available',
+      output: 'sunny',
+    });
+  });
+
+  it('ends a reply whose tool an output replaced when the tool, stopping, took the conversation', async () => {
+    // Reply a1's tool runs, and stopping it drops reply a2, which waits:
+    // dropping a reply that waits takes the conversation.
+    let chat = (): UseChatResult => {
+      throw new Error('Not rendered yet.');
+    };
+    const call = (id: string): ChatMessage['parts'][number] => ({
+      id: `${id}-part`,
+      type: 'tool-call',
+      toolCallId: id,
+      toolName: 'get_weather',
+      state: 'awaiting-approval',
+      inputText: '{}',
+      input: {},
+      approval: { id: `${id}-ap` },
+    });
+    const { result, latest } = renderChat({
+      adapter: anthropicAdapter({ fetch: answering(anthropicText) }),
+      tools: {
+        get_weather: {
+          execute: (_input, { signal }) =>
+            new Promise(() => {
+              signal.addEventListener('abort', () =>
+                chat().setMessages(list => list.filter(m => m.id !== 'a2'))
+              );
+            }),
+        },
+      },
+      defaultMessages: [
+        said('q1', 'user'),
+        {
+          id: 'a1',
+          role: 'assistant',
+          status: 'awaiting-action',
+          parts: [call('c1')],
+        },
+        said('q2', 'user', { parentId: null }),
+        {
+          id: 'a2',
+          role: 'assistant',
+          status: 'awaiting-action',
+          parentId: 'q2',
+          parts: [call('c2')],
+        },
+      ],
+    });
+    chat = () => result.current;
+    await act(async () => {
+      result.current.respond('c1', { approved: true }, 'a1');
+      await Promise.resolve();
+    });
+    act(() => result.current.addToolOutput('c1', { output: 'sunny' }, 'a1'));
+    const a1 = latest().find(m => m.id === 'a1')!;
+    expect(a1.status).toBe('aborted');
+    expect(a1.parts[0]).toMatchObject({
+      state: 'output-available',
+      output: 'sunny',
+    });
+  });
+
+  it('keeps the parent a caller holding the history gives the reply in flight', async () => {
+    const server = route();
+    let held: ChatMessage[] = [];
+    const { result, rerender } = renderChat({
+      adapter: anthropicAdapter({ fetch: server.fetch }),
+      messages: [],
+      onMessagesChange: (messages: ChatMessage[]) => {
+        held = messages;
+      },
+    });
+    act(() => {
+      void result.current.send('Hi');
+    });
+    await waitFor(() => expect(server.fetch).toHaveBeenCalled());
+    rerender({ messages: held });
+    // The caller's own change: the reply hangs from the root, with its
+    // own data, while it streams.
+    const moved = held.map(message =>
+      message.role === 'assistant'
+        ? { ...message, parentId: null, metadata: { mine: true } }
+        : message
+    );
+    rerender({ messages: moved });
+    await act(async () => {
+      server.last().push(anthropicText);
+      server.last().close();
+      await new Promise(resolve => setTimeout(resolve, 20));
+    });
+    const reply = held.find(message => message.role === 'assistant')!;
+    expect(reply.status).toBe('done');
+    expect(reply.parentId).toBeNull();
+    expect(reply.metadata).toEqual({ mine: true });
   });
 
   it('settles a send stopped while an error response arrives, quietly', async () => {
@@ -4846,6 +5031,8 @@ describe("the app's code, wherever the engine runs it", () => {
     done: boolean;
     upload?: boolean;
     tool?: boolean;
+    /** For a tool, the call it runs for: its reply's id and its own. */
+    call?: string;
   }
   interface Ctx {
     chat: () => UseChatResult;
@@ -5567,7 +5754,21 @@ describe("the app's code, wherever the engine runs it", () => {
       name: "the route's fetch",
       fetch: 'call',
       thrown: failed('network'),
-      options: () => ({ maxRetries: 0 }),
+      options: (_hit, ctx) => {
+        // The parser made for its answer is the app's code too, so none is
+        // made once the fetch stopped the chat.
+        const base = anthropicAdapter({ fetch: ctx.fetch });
+        return {
+          maxRetries: 0,
+          adapter: {
+            ...base,
+            createParser: () => {
+              ctx.called('createParser');
+              return base.createParser();
+            },
+          },
+        };
+      },
       bodies: [anthropicText],
       drive: async ctx => {
         ctx.arm();
@@ -5940,6 +6141,19 @@ describe("the app's code, wherever the engine runs it", () => {
           : (content as { type: string; text?: string }[])
               .map(block => (block.type === 'text' ? block.text : ''))
               .join('');
+      const open = (entry: Watched | undefined) =>
+        !!entry && !entry.done && !entry.signal.aborted;
+      /** Each call shown running, by its reply's id and its own. */
+      const runningCalls = () =>
+        history.flatMap(message =>
+          message.parts.flatMap(part =>
+            part.type === 'tool-call' &&
+            part.state === 'running' &&
+            !part.providerExecuted
+              ? [`${message.id}:${part.toolCallId}`]
+              : []
+          )
+        );
       /** The messages before `id` in `list`, nearest first. */
       const before = (list: ChatMessage[], id: string) => {
         const parents = parentsOf(list);
@@ -6029,12 +6243,22 @@ describe("the app's code, wherever the engine runs it", () => {
         },
         hit,
         watch: (signal, kind) => {
-          const entry = {
+          const entry: Watched = {
             signal,
             done: false,
             upload: kind === 'upload',
             tool: kind === 'tool',
           };
+          // A tool runs for the call the engine just marked running, the
+          // first one no other live tool runs for.
+          if (kind === 'tool') {
+            const taken = new Set(
+              watched
+                .filter(other => other.tool && open(other))
+                .map(other => other.call)
+            );
+            entry.call = runningCalls().find(call => !taken.has(call));
+          }
           watched.push(entry);
           return entry;
         },
@@ -6216,13 +6440,23 @@ describe("the app's code, wherever the engine runs it", () => {
       endingThrows = false;
       const busy = (message: ChatMessage) =>
         message.status === 'pending' || message.status === 'streaming';
-      const open = (entry: Watched | undefined) =>
-        !!entry && !entry.done && !entry.signal.aborted;
       // A throw ends up where the site's contract says.
       if (threw && steps[0] !== 'throw') {
         // A throw on a later call lands wherever that call's own step puts
-        // it, but somewhere: at the caller, or as a failure the chat shows.
-        expect(errors.includes(failure) || !!chat().error).toBe(true);
+        // it, but somewhere, as itself: at the caller, or as the failure of
+        // the chat, a reply or a tool call.
+        const said = failure.message;
+        expect(
+          errors.includes(failure) ||
+            chat().error?.message === said ||
+            history.some(
+              message =>
+                message.error?.message === said ||
+                message.parts.some(
+                  part => part.type === 'tool-call' && part.errorText === said
+                )
+            )
+        ).toBe(true);
       } else if (threw) {
         if ((site.thrown ?? 'caller') === 'caller') {
           expect(errors).toContain(failure);
@@ -6281,18 +6515,13 @@ describe("the app's code, wherever the engine runs it", () => {
           )
         ).toBe(true);
       }
-      // A call shown running has a tool running for it.
-      const running = history.flatMap(message =>
-        message.parts.filter(
-          part =>
-            part.type === 'tool-call' &&
-            part.state === 'running' &&
-            !part.providerExecuted
-        )
+      // A call shown running has its own tool running for it.
+      const live = new Set(
+        watched
+          .filter(entry => entry.tool && open(entry))
+          .map(entry => entry.call)
       );
-      expect(running.length).toBeLessThanOrEqual(
-        watched.filter(entry => entry.tool && open(entry)).length
-      );
+      expect(runningCalls().filter(call => !live.has(call))).toEqual([]);
       // `onFinish` got each reply as the history held it.
       for (const { message, held } of finished) expect(message).toEqual(held);
       // What a touch changed survives, in the history and in every request
@@ -6331,8 +6560,10 @@ describe("the app's code, wherever the engine runs it", () => {
         for (const message of after) {
           const now = history.find(entry => entry.id === message.id);
           if (!now) continue;
-          // The app's own data, on every message it kept.
+          // The app's own data, and its place in the tree, on every message
+          // it kept.
           expect(now.metadata).toEqual(message.metadata);
+          expect(now.parentId).toEqual(message.parentId);
           if (settledStatus(message.status)) expect(now).toEqual(message);
         }
         const order = history

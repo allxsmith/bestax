@@ -61,7 +61,8 @@ export interface ChatMessage<TMetadata = unknown> {
    * The message this one follows, `null` for one that starts the
    * conversation. Left out, the message follows the one before it in the
    * array, so a plain array is a plain thread. Messages that share a parent
-   * are branches: an edited question, or a regenerated reply.
+   * are branches: an edited question, or a regenerated reply. The hook
+   * keeps what you set on a reply still streaming.
    */
   parentId?: string | null;
   /** When it was created, in milliseconds since the epoch. */
@@ -71,8 +72,8 @@ export interface ChatMessage<TMetadata = unknown> {
   /** What went wrong, on a message whose status is `error`. */
   error?: ChatMessageError;
   /**
-   * The app's own data. The hook never reads it, and keeps what
-   * `setMessages` sets on a reply still streaming.
+   * The app's own data. The hook never reads it, and keeps what you set
+   * on a reply still streaming.
    */
   metadata?: TMetadata;
 }

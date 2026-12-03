@@ -263,8 +263,8 @@ export interface UseChatResult<TMetadata = unknown> {
   /**
    * Replaces every message, all branches, as `onMessagesChange` reports. A
    * reply it drops stops streaming, and a tool running for a call it drops
-   * stops. A reply still streaming keeps the `metadata` you set on it here,
-   * while its parts and status stay the hook's to write. A function that
+   * stops. A reply still streaming keeps the `metadata` and `parentId` you
+   * set on it here, while its parts and status stay the hook's to write. A function that
    * changes the history itself while it runs runs again on the history as
    * it then stands, so both changes hold, and one that changes it on that
    * run too throws, since what it returns would undo that change. Drop the
@@ -314,6 +314,42 @@ const isAbort = (error: unknown) => (error as Error)?.name === 'AbortError';
 
 const asError = (error: unknown) =>
   error instanceof Error ? error : new Error(String(error));
+
+/** A call with its result: an output, or an error the model reads. */
+const resultPart = (
+  part: ChatToolCallPart,
+  result: { output: unknown } | { errorText: string }
+): ChatToolCallPart =>
+  'errorText' in result
+    ? {
+        ...part,
+        state: 'output-error',
+        errorText: result.errorText,
+        endedAt: now(),
+      }
+    : {
+        ...part,
+        state: 'output-available',
+        output: result.output,
+        endedAt: now(),
+      };
+
+/**
+ * `message` with the app's own fields of a reply from `from`: its
+ * `metadata` and its place in the tree, which the app may change while the
+ * engine writes the rest.
+ */
+const withOwnFields = (
+  message: ChatMessage,
+  from: ChatMessage
+): ChatMessage => {
+  const { parentId: _old, ...rest } = message;
+  return {
+    ...rest,
+    metadata: from.metadata,
+    ...(from.parentId === undefined ? {} : { parentId: from.parentId }),
+  };
+};
 
 /**
  * Records on `run` what a request's building or reading threw: the runner
@@ -504,11 +540,26 @@ class ChatEngine {
     const stopped = this.reconcile(list, id =>
       before.some(message => message.id === id)
     );
+    this.adopt(list);
     this.list = list;
     // What it stops is told last, once the history is in. An action takes
     // the history first, before it notes its epoch, so a turn an abort
     // listener starts here comes before the action, not inside it.
     for (const controller of stopped) controller.abort();
+  }
+
+  /**
+   * Takes the app's own fields of the reply in flight from `list`, a
+   * history the app set: its parts and status are the engine's to write,
+   * but its `metadata` and its place in the tree are the app's, and it
+   * streams on with them.
+   */
+  adopt(list: ChatMessage[]) {
+    const active = this.active;
+    const kept = active && list.find(m => m.id === active.run.message.id);
+    if (active && kept) {
+      active.run.message = withOwnFields(active.run.message, kept);
+    }
   }
 
   /** Whether a step that noted `epoch` still owns the conversation. */
@@ -1060,9 +1111,10 @@ class ChatEngine {
     }
     if (!owned()) return;
     this.active = null;
-    // The app's own data, as `setMessages` last set it on the reply in
-    // flight, which the callbacks settling ran may have done.
-    message = { ...message, metadata: run.message.metadata };
+    // The app's own fields, its data and its place in the tree, as it last
+    // set them on the reply in flight, which the callbacks settling ran
+    // may have done.
+    message = withOwnFields(message, run.message);
     if (outcome === 'complete') {
       // An approved call the request handed the server, still with no
       // result once its response is over, has nothing left to wait for.
@@ -1216,21 +1268,25 @@ class ChatEngine {
     result: { output: unknown } | { errorText: string },
     automatic: boolean
   ) {
-    const part: ChatToolCallPart =
-      'errorText' in result
-        ? {
-            ...found.part,
-            state: 'output-error',
-            errorText: result.errorText,
-            endedAt: now(),
-          }
-        : {
-            ...found.part,
-            state: 'output-available',
-            output: result.output,
-            endedAt: now(),
-          };
-    this.update(found.message, found.index, part, automatic);
+    this.update(
+      found.message,
+      found.index,
+      resultPart(found.part, result),
+      automatic
+    );
+  }
+
+  /**
+   * Ends `reply`, which isn't the one in flight, as stopped, with what it
+   * holds: a reply whose tool ran can't go on once the conversation is
+   * taken, and mustn't show a tool running that isn't. Another turn may be
+   * in flight: it keeps its status.
+   */
+  endStopped(reply: ChatMessage) {
+    const ended = this.replaced({ ...reply, status: 'aborted' })!;
+    this.acted.delete(reply.id);
+    this.rest(ended);
+    this.commit(ended);
   }
 
   /**
@@ -1296,7 +1352,15 @@ class ChatEngine {
         if (failed) this.failReply(failed, error);
         throw error;
       }
-      if (step === undefined) return;
+      if (step === undefined) {
+        // That code took the conversation, so the reply can't go on. A call
+        // still waiting for its input can be answered again, but one whose
+        // tool ran has no one to give its result again: the result goes in
+        // and the reply ends as stopped.
+        const stranded = before.state === 'running' && again();
+        if (stranded) this.endStopped(stranded);
+        return;
+      }
       const now = again();
       if (!now) return;
       changed = now;
@@ -1798,13 +1862,24 @@ class ChatEngine {
     this.running.delete(key);
     const epoch = this.epoch;
     running?.controller.abort();
-    const current =
-      this.owns(epoch) &&
-      this.waiting(
-        toolCallId,
-        ['input-available', 'running'],
-        found.message.id
-      );
+    if (!this.owns(epoch)) {
+      // Those listeners took the conversation. A call whose tool they
+      // stopped has no one to run it again: the output goes in and the
+      // reply ends as stopped, as it does in `update`.
+      const left =
+        running && this.waiting(toolCallId, ['running'], found.message.id);
+      if (left) {
+        const parts = left.message.parts.slice();
+        parts[left.index] = resultPart(left.part, result);
+        this.endStopped({ ...left.message, parts });
+      }
+      return;
+    }
+    const current = this.waiting(
+      toolCallId,
+      ['input-available', 'running'],
+      found.message.id
+    );
     if (!current) return;
     // A valid result the app gives is the user acting: the count starts
     // again only now, so answering a call that's settled counts for nothing.
@@ -1837,13 +1912,7 @@ class ChatEngine {
       }
     }
     const stopped = this.reconcile(list, () => true);
-    // The reply in flight is the engine's to write, its parts and status,
-    // but its `metadata` is the app's: it streams on with what's set here.
-    const active = this.active;
-    const kept = active && list.find(m => m.id === active.run.message.id);
-    if (active && kept) {
-      active.run.message = { ...active.run.message, metadata: kept.metadata };
-    }
+    this.adopt(list);
     // Told once the history is in, and even when a callback of its
     // commit throws: nothing else holds them now.
     try {
