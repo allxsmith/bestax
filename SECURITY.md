@@ -20,6 +20,139 @@ updates; please upgrade.
 | `@allxsmith/bestax-charts`        | 1.x (latest) | —           |
 | `@allxsmith/bestax-ai`            | 1.x (latest) | —           |
 
+## What You Can Expect from bestax
+
+This is what each package does and doesn't do that matters to the security of
+the app or machine you use it in. The argument for why these hold, with the
+threat model, the trust boundaries and the weaknesses we guard against, is the
+[security assurance case](https://bestax.io/docs/guides/security-assurance).
+
+### The Component Libraries
+
+`@allxsmith/bestax-bulma`, `@allxsmith/bestax-charts` and
+`@allxsmith/bestax-ai` are React components. They render what you pass them as
+React elements, so text you pass is escaped by React like any other JSX text.
+
+- **No network requests and no storage of their own.** Their source makes no
+  `fetch` or other request, and reads and writes no cookies, `localStorage`,
+  `sessionStorage` or IndexedDB. An image they render loads from the address
+  you give it, as the same element in your own JSX would.
+- **No HTML from strings, and no code from strings.** Their source never sets
+  `dangerouslySetInnerHTML` or `innerHTML`, and never calls `eval` or
+  `new Function`. Components forward the DOM props you give them, so a
+  `dangerouslySetInnerHTML` you pass yourself goes on to React, as it would
+  on a plain `<div>`.
+- **URLs pass through unchanged.** An `href` or `src` you pass is rendered as
+  you wrote it, and nothing checks its scheme. If a URL can come from a user or
+  a model, validate it before you pass it in. bestax-ai's `Markdown`, below, is
+  the exception.
+- **The clipboard is written only when asked.** `useClipboard`, and the
+  `CopyButton` and `CodeBlock` copy buttons built on it, write text to the
+  clipboard when `copy` is called, which the buttons do on a click. It uses the
+  Clipboard API and falls back to the browser's `copy` command where that's
+  missing or refused.
+- **CSV export keeps formulas inert.** `useDataTable`'s `toCSV` puts a `'` in
+  front of a field that a spreadsheet would read as the start of a formula
+  (`=`, `+`, `-`, `@`, a tab or a carriage return), unless it's a plain number.
+
+### bestax-ai's `Markdown`
+
+`Markdown` treats its `content`, typically a model's reply, as untrusted, since
+a prompt injection can put anything in a reply.
+
+- **Raw HTML renders as text.** `<script>`, `<img onerror>` and the rest show as
+  the characters they were written as. A bare `<br>` is the one tag it honors,
+  as a line break.
+- **Link schemes are checked** after the browser's URL parser reads the
+  address. Links may use `http`, `https` and `mailto` unless you set
+  `allowedProtocols`, and `javascript`, `vbscript`, `data`, `file` and `blob`
+  are refused whatever that list says.
+- **Relative addresses are dropped** unless your `allowUrl` admits them, and
+  `allowUrl` can narrow absolute ones too. A refused link renders as its text.
+- **Images don't load unless you set `showImages`.** Without it, an image is a
+  link to its address. With it, only `https` images load, with
+  `referrerPolicy="no-referrer"`.
+- **Every link gets `rel="noopener noreferrer"`,** passed to your own `a`
+  component as well if you give one through `components`.
+- **Headings get no ids,** so a reply can't take an id your page uses.
+
+The [Security section of its API page](https://bestax.io/docs/api/ai/markdown#security)
+has the details.
+
+### create-bestax
+
+- **It writes the new project into the directory you name,** from templates
+  inside the package. It empties a directory that isn't empty only with
+  `--overwrite` or a yes at the prompt, which `-y` never gives, and never empties
+  the working directory or a folder that holds it. Every flag is checked before
+  anything on disk changes.
+- **`--immediate` runs `<pm> install`, then `<pm> run dev`,** in the new
+  project, where `<pm>` is npm, pnpm, yarn or bun, whichever ran the CLI, or npm
+  when it can't tell. Nothing you type reaches that command line: the project
+  path is the working directory it runs in, not part of the command. It runs
+  only when you pass `--immediate` or say yes at its prompt, so a run under `-y`
+  or without a terminal never starts it unasked. Those commands do what they do
+  when you run them yourself.
+- **With Ionicons chosen,** the generated page loads the Ionicons loader from
+  unpkg, pinned to one version. It carries no integrity hash, because the loader
+  imports a file per icon that a hash on the loader wouldn't cover.
+- **Apart from what `--immediate`'s install fetches, its only network request
+  is the opt-in telemetry event** (see Telemetry, below).
+
+### bestax-migrate
+
+- **It rewrites files in place:** the source files it finds under the paths you
+  name, skipping folders such as `node_modules` and `.git`, and the nearest
+  `package.json` at or above each path unless you pass `--no-deps`. It never
+  runs an install. Run it on a clean git tree, so the diff shows every change.
+- **`--dry` writes none of those files.** It reports what would change.
+- **An HTML page becomes a new module beside it** (the `bulma-classes` source).
+  The page is left as it was, and the module is never written over a file that's
+  already there.
+- **It reads a page's local stylesheet or script as text, and never runs a
+  page's scripts.** A path whose `../` leaves the page's folder isn't opened.
+  Only run it on pages you trust: on Windows, a percent-encoded path that
+  decodes to another drive or a network share isn't caught yet.
+- **It starts no processes, and its only network request is the opt-in
+  telemetry event.**
+
+### bestax-mcp
+
+- **A local MCP server over stdio.** Everything it serves comes from an index
+  that ships inside the package, and its tools are marked read-only. It writes
+  no files, opens no network connections and sends no telemetry.
+- **It reads one value from your project:** the installed
+  `@allxsmith/bestax-bulma` version, from the `node_modules` folders from the
+  working directory (or `BESTAX_MCP_PROJECT_DIR`) up, to warn when its index
+  documents a different release. That version is quoted back into a model's context, so
+  anything that isn't a plain version string is ignored.
+  `BESTAX_MCP_NO_VERSION_CHECK=1` turns the lookup off.
+
+### The ESLint Plugin
+
+`@allxsmith/eslint-plugin-bestax` reads the code ESLint hands it and reports
+on it. Its code opens no files, makes no network requests and starts no
+processes. Some rules offer fixes, which change your files only when you run
+ESLint with `--fix`.
+
+### Telemetry
+
+`create-bestax` and `bestax-migrate` can send one anonymous event per run, and
+only after you opt in. No other package sends telemetry. Everything about it,
+including what is sent and how to turn it off, is on the
+[telemetry page](https://bestax.io/docs/guides/telemetry).
+
+### What bestax Doesn't Do
+
+- **No cryptography.** Nothing here hashes, encrypts, signs or generates
+  secrets at runtime.
+- **No authentication or authorization.** A `PasswordInput` or a sign-in form
+  built from these components is presentation. Checking who someone is, and
+  what they may do, is your app's job.
+- **No sanitizing of HTML or URLs you pass in.** The component libraries render
+  your props as given. The one check is `Markdown`'s, on the addresses in the
+  markdown it renders.
+
 ## Supply-Chain Security
 
 Measures active in this repository and its release pipeline:
@@ -170,7 +303,8 @@ Measures active in this repository and its release pipeline:
   read-only AI session for three things: code crafted to harm whoever runs it,
   prompt injection aimed at this repository's own automation, and social
   engineering. Anything not positively clean is labeled `needs-security-review`,
-  which every AI entry point we control refuses until a maintainer clears it.
+  which `claude-fix`, `claude-repro`, `@claude` and `@bestaxbot` refuse until a
+  maintainer clears it.
   Three properties make it worth trusting: it **fails closed** (a crashed or
   unparsable scan flags rather than passes), the session holds **no write tools,
   no PAT, and no write-scoped token** so an injected scan cannot post to or
