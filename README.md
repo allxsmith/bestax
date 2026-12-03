@@ -248,7 +248,7 @@ bestax-bulma is built on top of the incredible [Bulma](https://bulma.io) CSS fra
 [MIT License](https://github.com/jgthms/bulma/blob/main/LICENSE), whose notice ships with the
 package in [THIRD-PARTY-NOTICES.md](bulma-ui/THIRD-PARTY-NOTICES.md). Some example content
 and documentation is adapted from the Bulma website
-([CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)), © Jeremy Thomas.
+([CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)), © Jeremy Thomas. <!-- bestax:provenance-ok: credited in NOTICE -->
 
 If you find Bulma useful, please consider
 [sponsoring Jeremy Thomas](https://github.com/sponsors/jgthms) to support its continued

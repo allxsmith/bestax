@@ -326,7 +326,16 @@ license of the package itself.
 
 In review, a copy without its credit, one missing from its commit message or the PR, or one in
 shipped code without the maintainer's approval is a finding, and so is an empty "Origin and
-references" section.
+references" section. A PR the fix loop opens leaves the boxes for who wrote the change and the
+right to contribute to the maintainer, who ticks them before merging, so those two unticked are
+not an empty section.
+
+`check:conformance` (rule `provenance`) fails on the signs that need no judgment: license text, a
+copyright notice that isn't bestax's, and a comment saying code is a port or an adaptation of a
+source it recognizes. It recognizes a URL, a scoped package, an `owner/repo's` file and the
+well-known libraries it lists. It is a backstop, not a proof: a port that names an unfamiliar
+project, or says nothing, still needs review. A credit the rule flags, such as one that keeps the
+upstream's copyright line, carries `bestax:provenance-ok: <reason>` in that same comment.
 
 The ported templates under `templates/` and the docs content adapted from bulma.io predate this
 rule and are larger than a snippet: each keeps its upstream's license, and `NOTICE` credits them.

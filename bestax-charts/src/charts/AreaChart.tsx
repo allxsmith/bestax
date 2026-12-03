@@ -22,6 +22,7 @@ import {
 } from '../internal/cartesian';
 import { resolveColor, type ChartColor } from '../internal/colors';
 import { useChartFormat, usePercentFormat } from '../internal/format';
+import { readKey } from '../internal/keys';
 import {
   activePointDot,
   pointDot,
@@ -197,7 +198,7 @@ const signedDot =
       cx={cx}
       cy={cy}
       {...dot}
-      fill={Number(payload?.[name]) < 0 ? below : above}
+      fill={Number(readKey(payload, name)) < 0 ? below : above}
     />
   );
 
@@ -305,7 +306,9 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
     const tooltipContent = split
       ? (props: TooltipContentProps) => {
           const row = props.payload?.[0]?.payload as ChartRow | undefined;
-          const sign = Number(row?.[drawn[0].name]) < 0 ? below : above;
+          // Recharts asks for the tooltip with no row while nothing is hovered.
+          const sign =
+            row && Number(readKey(row, drawn[0].name)) < 0 ? below : above;
           return rowsTooltip(drawn, [sign], hidden, format)(props);
         }
       : rowsTooltip(drawn, colors, hidden, format);

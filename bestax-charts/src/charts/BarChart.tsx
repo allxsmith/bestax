@@ -22,6 +22,7 @@ import {
 import { ChartTooltip } from '../internal/ChartTooltip';
 import { resolveColor, type ChartColor } from '../internal/colors';
 import { useChartFormat, usePercentFormat } from '../internal/format';
+import { readKey } from '../internal/keys';
 import type {
   CartesianChartProps,
   CartesianChartSeries,
@@ -86,7 +87,7 @@ const WATERFALL_KEY = '__bestaxWaterfall';
 const waterfallRows = (data: readonly ChartRow[], name: string): ChartRow[] => {
   let total = 0;
   return data.map(row => {
-    const value = Number(row[name]) || 0;
+    const value = Number(readKey(row, name)) || 0;
     const start = row.standalone ? 0 : total;
     total = start + value;
     return { ...row, [WATERFALL_KEY]: [start, total] };
@@ -201,7 +202,7 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
                   {
                     key: step.name,
                     name: seriesLabel(step),
-                    value: format(row[step.name]),
+                    value: format(readKey(row, step.name)),
                     color: colors[0],
                   },
                   { key: 'total', name: totalLabel, value: runningTotal(row) },
