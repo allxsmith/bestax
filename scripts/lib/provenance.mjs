@@ -99,8 +99,18 @@ const LICENSE_TEXT = [
   /(?:^|\s)@license\b/,
 ];
 
-const COPYRIGHT =
-  /(?:\bcopyright\b\s*(?:\(c\)|©)?|©)\s*\d{4}(?:\s*[-–,]\s*\d{4})*,?\s+[^\s]/gi;
+// The word followed by "(c)" or the sign marks a notice with or without a
+// year, as Meta's yearless headers have it. The bare word or the bare sign
+// needs a year, so a credit with the sign before a name, and prose about
+// notices, are not notices.
+const COPYRIGHT = new RegExp(
+  '(?:' +
+    '\\bcopyright\\b\\s*(?:\\(c\\)|\u00a9)\\s*(?:\\d{4}(?:\\s*[-\\u2013,]\\s*\\d{4})*,?\\s+)?' +
+    '|' +
+    '(?:\\bcopyright\\b|\u00a9)\\s*\\d{4}(?:\\s*[-\\u2013,]\\s*\\d{4})*,?\\s+' +
+    ')\\S',
+  'gi'
+);
 
 const OWN_HOLDERS = /\b(?:alex smith|allxsmith|bestax)\b/i;
 

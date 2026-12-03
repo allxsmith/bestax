@@ -311,9 +311,9 @@ not a proof: a port that names an unfamiliar project, or says nothing, still nee
 credited exception carries `bestax:provenance-ok: <reason>` in that same comment.
 
 MIT would allow a copy that keeps the upstream's copyright notice, and we still don't copy: it
-keeps bestax's code its own and keeps third-party notices out of the packages. The ported
-templates under `templates/` and the docs content adapted from bulma.io are the exceptions: each
-keeps its upstream's license, and `NOTICE` credits them.
+keeps bestax's code its own and keeps third-party notices out of the packages. The exceptions are
+what `NOTICE` credits, such as the ported templates under `templates/` and the docs content adapted
+from bulma.io: each keeps its upstream's license.
 
 ## Workflow
 
