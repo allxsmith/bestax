@@ -560,7 +560,7 @@ jobs:
           # that reddens a block job weeks after a flip. Denied, not allow-listed
           # (#578).
           TURBO_TELEMETRY_DISABLED: '1'
-        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1.0.290
+        uses: anthropics/claude-code-action@d535f5172dec02b204866b393d6b20b9b2aaf98d # v1.0.266
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # On loop PRs the opener/labeler is claude[bot] (the implementer)
@@ -581,7 +581,6 @@ jobs:
           # off before its summary leaves its resolutions out of every verify
           # count, which holds review-converged back until a fresh review.
           claude_args: |
-            --permission-mode default
             --max-turns ${{ steps.dedupe.outputs.reviewed == 'true' && steps.focus.outputs.fresh != 'true' && '100' || '120' }}
             --model claude-opus-5-5
             --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh api:*),Bash(pnpm run:*),Bash(pnpm test:*),Bash(pnpm exec:*),Bash(pnpm --filter:*)"
