@@ -32,7 +32,12 @@ export function cutAt(bytes: Uint8Array, offsets: number[]): Uint8Array[] {
   return out;
 }
 
-/** A seeded generator of numbers in [0, 1), so a failure reproduces. */
+/**
+ * A seeded generator of numbers in [0, 1), so a failure reproduces.
+ * Mulberry32, by Tommy Ettinger (2017), dedicated to the public domain
+ * under CC0 1.0:
+ * https://gist.github.com/tommyettinger/46a874533244883189143505d203312c
+ */
 export function seeded(seed: number) {
   let state = seed >>> 0;
   return () => {

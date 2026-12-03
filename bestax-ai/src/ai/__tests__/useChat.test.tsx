@@ -5338,7 +5338,12 @@ describe("the app's code, wherever the engine runs it", () => {
 
   it.each(cases)('%s, %s', (_name, how, site) => runCase(site, how as How));
 
-  /** A seeded random source, so a run is the same every time. */
+  /**
+   * A seeded random source, so a run is the same every time.
+   * Mulberry32, by Tommy Ettinger (2017), dedicated to the public domain
+   * under CC0 1.0:
+   * https://gist.github.com/tommyettinger/46a874533244883189143505d203312c
+   */
   const seeded = (seed: number) => () => {
     seed = (seed + 0x6d2b79f5) | 0;
     let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
