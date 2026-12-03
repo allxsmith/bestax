@@ -51,7 +51,9 @@ the history or throw. Two rules hold wherever one runs:
   and no registration. Code that changes the history without taking the conversation leaves the
   epoch as it was, so a reply or question the step found before the code is found again after it,
   and a request is built from the list as it stands once the app's code before it (the turn's
-  commit, `body`) has run. The reply in flight is the engine's to write, but its `metadata` is the
+  commit, `body`) has run. A turn whose reply no longer answers its question by then, because that
+  code dropped the question or moved the reply off it, sends nothing and ends as stopped, the way a
+  history change ends a turn. The reply in flight is the engine's to write, but its `metadata` is the
   app's: `setMessages` sets it on the engine's copy, and settling takes it from there.
   `ids` makes a step's ids one at a time on that rule, all of them before anything shows as sent.
   The stream reader checks the signal before each call of the parser, which can be the app's. A
@@ -76,12 +78,16 @@ is ever seen, and before any layout effect of the tree.
 A new step that runs the app's code follows both rules, and gets a row in the table in
 `src/ai/__tests__/useChat.test.tsx` ("the app's code, wherever the engine runs it"). The table runs
 each site re-entering with `send`, re-entering with `stop`, replacing the history, changing it
-without settling anything (so the epoch stays) and throwing, then
-checks that each reply still arriving has its own request open, that the status agrees with what's
-in flight, that a reply waiting has a call to wait on, that no request goes out without a question,
-that a throw ends up where the row says, that a change that kept the epoch survives in the history
-and in every request after it, that no callback runs after a stop, and that a final stop leaves
-nothing running.
+without settling anything (so the epoch stays), dropping the questions and keeping every reply, and
+throwing, then checks that each reply still arriving has its own request open, that the status
+agrees with what's in flight, that a reply waiting has a call to wait on, that no request goes out
+without a question, or without the question its reply answers, that a throw ends up where the row
+says, that a change that kept the epoch survives in the history and in every request after it,
+that no callback runs after a stop, and that a final stop leaves nothing running. Below it, a
+seeded fuzz runs each site under history changes that can keep the epoch, one at a time and in
+pairs, with the same checks plus one: what the app's change made of the history holds unless the
+engine had to end a turn over it. A new kind of history change an app can make gets a mutation
+there.
 
 ## No runtime dependencies
 
