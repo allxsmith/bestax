@@ -1784,6 +1784,55 @@ describe('useChat', () => {
     });
   });
 
+  describe('a greeting the app opens with', () => {
+    it('goes on once its call is answered, with itself in the request', async () => {
+      const fetch = answering(anthropicText);
+      const { result, latest } = renderChat({
+        adapter: anthropicAdapter({ fetch }),
+        tools: { get_weather: { needsApproval: false } },
+        defaultMessages: [
+          {
+            id: 'greeting',
+            role: 'assistant',
+            status: 'awaiting-action',
+            parts: [
+              { id: 't', type: 'text', text: 'Where are you?', state: 'done' },
+              {
+                id: 'c',
+                type: 'tool-call',
+                toolCallId: 'call',
+                toolName: 'get_weather',
+                state: 'input-available',
+                inputText: '{}',
+                input: {},
+              },
+            ],
+          },
+        ],
+      });
+      await act(async () =>
+        result.current.addToolOutput('call', { output: 'Paris' })
+      );
+      await waitFor(() => expect(latest()[0].status).toBe('done'));
+      expect(fetch).toHaveBeenCalledTimes(1);
+      const { messages } = JSON.parse(String(fetch.mock.calls[0][1].body));
+      expect(messages).toMatchObject([
+        {
+          role: 'assistant',
+          content: [
+            { type: 'text', text: 'Where are you?' },
+            { type: 'tool_use', id: 'call', name: 'get_weather' },
+          ],
+        },
+        {
+          role: 'user',
+          content: [{ type: 'tool_result', tool_use_id: 'call' }],
+        },
+      ]);
+      expect(result.current.status).toBe('idle');
+    });
+  });
+
   describe('races and limits', () => {
     it('stops the first reply when two sends come in one tick', async () => {
       const server = route();
@@ -4164,6 +4213,83 @@ describe('the engine, when the app takes over or fails', () => {
     expect(result.current.status).toBe('idle');
   });
 
+  describe('passes on the error of code that took the conversation, then threw', () => {
+    const failure = new Error('The app failed.');
+    it.each([
+      [
+        'a body that stopped the chat',
+        (chat: () => UseChatResult) => ({
+          body: () => {
+            chat().stop();
+            throw failure;
+          },
+        }),
+      ],
+      [
+        'a body that dropped the reply',
+        (chat: () => UseChatResult) => ({
+          body: () => {
+            chat().setMessages(list => list.slice(0, 1));
+            throw failure;
+          },
+        }),
+      ],
+      [
+        'a parser that stopped the chat',
+        (chat: () => UseChatResult, fetch: ReturnType<typeof answering>) => ({
+          adapter: sseAdapter({
+            fetch,
+            parse: () => {
+              chat().stop();
+              throw failure;
+            },
+          }),
+        }),
+      ],
+      [
+        "a part's id that stopped the chat",
+        (chat: () => UseChatResult, fetch: ReturnType<typeof answering>) => {
+          let n = 0;
+          return {
+            adapter: sseAdapter({
+              fetch,
+              parse: () => [{ type: 'part-start', key: 'a', kind: 'text' }],
+            }),
+            // The send's ids, then the part's.
+            generateId: () => {
+              if (++n === 4) {
+                chat().stop();
+                throw failure;
+              }
+              return `g${n}`;
+            },
+          };
+        },
+      ],
+    ] as const)('%s', async (_name, options) => {
+      const fetch = answering('data: one\n\n');
+      let chat = (): UseChatResult => {
+        throw new Error('Not rendered yet.');
+      };
+      const { result } = renderChat({
+        adapter: anthropicAdapter({ fetch }),
+        ...options(() => chat(), fetch),
+      });
+      chat = () => result.current;
+      await act(async () => {
+        await expect(result.current.send('Hi')).rejects.toBe(failure);
+      });
+      expect(result.current.status).toBe('idle');
+      expect(result.current.error).toBeUndefined();
+      expect(
+        result.current.messages.filter(
+          message =>
+            message.status === 'pending' || message.status === 'streaming'
+        )
+      ).toEqual([]);
+    });
+  });
+
   it("passes on the error of a generateId that stopped the chat making an approval's id", async () => {
     let n = 0;
     let stop = () => {};
@@ -4574,6 +4700,11 @@ describe("the app's code, wherever the engine runs it", () => {
   interface Mutation {
     name: string;
     mutate: (list: ChatMessage[], random: () => number) => ChatMessage[];
+    /**
+     * Whether `onMessagesChange` throws on the commit of a turn the change
+     * ended, if one comes: the error reaches the action that ran the turn.
+     */
+    throws?: boolean;
   }
   /**
    * Starts a turn, stops the chat, replaces the history, changes it without
@@ -4620,7 +4751,10 @@ describe("the app's code, wherever the engine runs it", () => {
     drive: (ctx: Ctx) => Promise<void>;
     /** An abort listener's throw never reaches the engine: `abort()` doesn't throw. */
     hows?: How[];
-    /** `generateId` calls to let through once armed, before the one that misbehaves. */
+    /**
+     * Calls of the site's hook to let through once armed, before the one
+     * that misbehaves.
+     */
     skip?: number;
     /**
      * Where a throw ends up: at the caller of the action that ran the site
@@ -4648,6 +4782,42 @@ describe("the app's code, wherever the engine runs it", () => {
   const waitsForOutput = {
     tools: { get_weather: { needsApproval: false } },
   } satisfies Partial<UseChatOptions>;
+  /**
+   * A greeting the app opens with, waiting on a call: a reply with no
+   * question before it, which goes on once the call is answered.
+   */
+  const greeting = (
+    state: 'input-available' | 'awaiting-approval'
+  ): ChatMessage[] => [
+    {
+      id: 'greeting',
+      role: 'assistant',
+      status: 'awaiting-action',
+      parts: [
+        { id: 'g-text', type: 'text', text: 'Hello there', state: 'done' },
+        {
+          id: 'g-call',
+          type: 'tool-call',
+          toolCallId: 'toolu_g',
+          toolName: 'get_weather',
+          state,
+          inputText: '{}',
+          input: {},
+          ...(state === 'awaiting-approval'
+            ? { approval: { id: 'g-ap' } }
+            : {}),
+        },
+      ],
+    },
+  ];
+  /** The greeting, once it went on: its call answered, and done. */
+  const greeted = (state: string) => (ctx: Ctx) => {
+    const [message] = ctx.history();
+    expect(message.parts.find(part => part.type === 'tool-call')).toMatchObject(
+      { state }
+    );
+    expect(message.status).toBe('done');
+  };
 
   const sites: Site[] = [
     {
@@ -4802,6 +4972,93 @@ describe("the app's code, wherever the engine runs it", () => {
         await ctx.run(() =>
           ctx.chat().addToolOutput('toolu_01', { output: 'sunny' })
         );
+      },
+    },
+    {
+      name: 'onMessagesChange, as a reply goes on',
+      hook: 'onMessagesChange',
+      // The commit of the tool's output, then the reply's own.
+      skip: 1,
+      bodies: [anthropicTool, anthropicText],
+      options: () => waitsForOutput,
+      drive: async ctx => {
+        await ctx.run(() => ctx.chat().send('Weather?'));
+        await ctx.settle();
+        ctx.arm();
+        await ctx.run(() =>
+          ctx.chat().addToolOutput('toolu_01', { output: 'sunny' })
+        );
+      },
+    },
+    {
+      name: "generateId, for a greeting going on with its tool's output",
+      hook: 'generateId',
+      bodies: [anthropicText],
+      options: () => ({
+        ...waitsForOutput,
+        defaultMessages: greeting('input-available'),
+      }),
+      drive: async ctx => {
+        ctx.arm();
+        await ctx.run(() =>
+          ctx.chat().addToolOutput('toolu_g', { output: 'sunny' })
+        );
+      },
+    },
+    {
+      name: "onMessagesChange, for a greeting's tool output",
+      hook: 'onMessagesChange',
+      bodies: [anthropicText],
+      options: () => ({
+        ...waitsForOutput,
+        defaultMessages: greeting('input-available'),
+      }),
+      drive: async ctx => {
+        ctx.arm();
+        await ctx.run(() =>
+          ctx.chat().addToolOutput('toolu_g', { output: 'sunny' })
+        );
+      },
+    },
+    {
+      name: 'onMessagesChange, as a greeting goes on',
+      hook: 'onMessagesChange',
+      skip: 1,
+      bodies: [anthropicText],
+      options: () => ({
+        ...waitsForOutput,
+        defaultMessages: greeting('input-available'),
+      }),
+      drive: async ctx => {
+        ctx.arm();
+        await ctx.run(() =>
+          ctx.chat().addToolOutput('toolu_g', { output: 'sunny' })
+        );
+      },
+    },
+    {
+      name: "a greeting's tool's execute",
+      // A tool that throws fails its call, and the greeting goes on with
+      // that.
+      thrown: greeted('output-error'),
+      bodies: [anthropicText],
+      options: (hit, ctx) => ({
+        defaultMessages: greeting('awaiting-approval'),
+        tools: {
+          get_weather: {
+            execute: async (_input, { signal }) => {
+              ctx.called('execute');
+              const watched = ctx.watch(signal);
+              watched.done = true;
+              hit();
+              return 'sunny';
+            },
+          },
+        },
+      }),
+      drive: async ctx => {
+        ctx.arm();
+        await ctx.run(() => ctx.chat().respond('toolu_g', { approved: true }));
       },
     },
     {
@@ -5005,7 +5262,7 @@ describe("the app's code, wherever the engine runs it", () => {
       name: "a request's abort listener",
       fetch: 'abort',
       bodies: [null],
-      hows: ['send', 'stop', 'clear', 'touch'],
+      hows: ['send', 'stop', 'clear', 'touch', 'orphan'],
       drive: async ctx => {
         await ctx.run(() => ctx.chat().send('Hi'));
         ctx.arm();
@@ -5015,7 +5272,7 @@ describe("the app's code, wherever the engine runs it", () => {
     {
       name: "a tool's abort listener",
       bodies: [anthropicTool],
-      hows: ['send', 'stop', 'clear', 'touch'],
+      hows: ['send', 'stop', 'clear', 'touch', 'orphan'],
       options: (hit, ctx) => ({
         tools: {
           get_weather: {
@@ -5040,7 +5297,7 @@ describe("the app's code, wherever the engine runs it", () => {
     {
       name: "an upload's abort listener",
       bodies: [anthropicText],
-      hows: ['send', 'stop', 'clear', 'touch'],
+      hows: ['send', 'stop', 'clear', 'touch', 'orphan'],
       options: (hit, ctx) => ({
         upload: (_file, { signal }) => {
           ctx.called('upload');
@@ -5193,11 +5450,21 @@ describe("the app's code, wherever the engine runs it", () => {
     ),
   ];
 
+  /**
+   * Each mutation again, with `onMessagesChange` throwing on the commit
+   * that ends a turn it took the question from.
+   */
+  const crossed: Mutation[] = mutations.map(mutation => ({
+    ...mutation,
+    name: `${mutation.name}, then the commit ending the turn throws`,
+    throws: true,
+  }));
+
   describe('under history changes that may keep the epoch', () => {
     it.each(sites.map(site => [site.name, site] as const))(
       '%s',
       async (_name, site) => {
-        for (const [n, mutation] of combinations.entries()) {
+        for (const [n, mutation] of [...combinations, ...crossed].entries()) {
           try {
             await runCase(site, mutation, 2478 + n);
           } catch (error) {
@@ -5241,6 +5508,15 @@ describe("the app's code, wherever the engine runs it", () => {
       let change: { before: ChatMessage[]; after: ChatMessage[] } | undefined;
       /** Requests that left out the question their reply answers. */
       const misses: string[] = [];
+      /**
+       * The question each reply answered as its turn began, by the history
+       * the turn committed: `undefined` for one with none before it.
+       */
+      const asked = new Map<string, string | undefined>();
+      let statuses = new Map<string, ChatMessage['status']>();
+      const ending = new Error('The commit ending the turn failed.');
+      let endingThrows = false;
+      let endingThrown = false;
       let questions: string[] = [];
       let sentAtTouch = 0;
       const textOf = (message: ChatMessage) =>
@@ -5253,6 +5529,19 @@ describe("the app's code, wherever the engine runs it", () => {
           : (content as { type: string; text?: string }[])
               .map(block => (block.type === 'text' ? block.text : ''))
               .join('');
+      /** The messages before `id` in `list`, nearest first. */
+      const before = (list: ChatMessage[], id: string) => {
+        const parents = parentsOf(list);
+        const byId = new Map(list.map(message => [message.id, message]));
+        const out: ChatMessage[] = [];
+        let at = parents.get(id);
+        for (let n = 0; n < list.length && typeof at === 'string'; n++) {
+          const message = byId.get(at)!;
+          out.push(message);
+          at = parents.get(at);
+        }
+        return out;
+      };
       const hit = () => {
         if (!armed || fired) return;
         fired = true;
@@ -5274,6 +5563,7 @@ describe("the app's code, wherever the engine runs it", () => {
             change = { before: list, after };
             return after;
           });
+          endingThrows = !!how.throws;
           return;
         }
         if (how === 'touch') {
@@ -5372,25 +5662,26 @@ describe("the app's code, wherever the engine runs it", () => {
           .reverse()
           .find(message => message.status === 'pending');
         if (writing) writes.set(writing.id, entry);
-        // It answers the question its links lead to, which the request
-        // holds.
-        if (writing) {
-          const parents = parentsOf(history);
-          const byId = new Map(history.map(message => [message.id, message]));
-          let at = parents.get(writing.id);
-          let question: ChatMessage | undefined;
-          for (let n = 0; n < history.length && typeof at === 'string'; n++) {
-            const message = byId.get(at)!;
-            if (message.role === 'user') {
-              question = message;
-              break;
-            }
-            at = parents.get(at);
-          }
-          const texts = messages
-            .filter(message => message.role === 'user')
+        // It still answers the question it had as its turn began, which the
+        // request holds as the history now has it. A reply with none, such
+        // as a greeting the app added, goes on with itself in the request.
+        const texts = (role: string) =>
+          messages
+            .filter(message => message.role === role)
             .map(message => wireText(message.content));
-          if (!question || !texts.some(text => text.includes(textOf(question))))
+        if (!writing) misses.push('a request with no reply waiting for it');
+        else if (asked.get(writing.id) === undefined) {
+          const own = textOf(writing);
+          if (own && !texts('assistant').some(text => text.includes(own)))
+            misses.push(writing.id);
+        } else {
+          const question = before(history, writing.id).find(
+            message => message.id === asked.get(writing.id)
+          );
+          if (
+            !question ||
+            !texts('user').some(text => text.includes(textOf(question)))
+          )
             misses.push(writing.id);
         }
         if (site.fetch === 'call') {
@@ -5446,9 +5737,40 @@ describe("the app's code, wherever the engine runs it", () => {
             return `m${++n}`;
           },
           onMessagesChange: (messages: ChatMessage[]) => {
+            // A turn begins where its reply first shows as pending, and
+            // ends where one that was pending or streaming is stopped.
+            let ended = false;
+            for (const message of messages) {
+              const was = statuses.get(message.id);
+              if (message.status === 'pending' && was !== 'pending') {
+                asked.set(
+                  message.id,
+                  before(messages, message.id).find(
+                    entry => entry.role === 'user'
+                  )?.id
+                );
+              }
+              if (
+                message.status === 'aborted' &&
+                (was === 'pending' || was === 'streaming')
+              ) {
+                ended = true;
+              }
+            }
+            statuses = new Map(
+              messages.map(message => [message.id, message.status])
+            );
             history = messages;
             calls.push('onMessagesChange');
-            if (site.hook === 'onMessagesChange') hit();
+            if (ended && endingThrows) {
+              endingThrows = false;
+              endingThrown = true;
+              throw ending;
+            }
+            if (site.hook === 'onMessagesChange') {
+              if (armed && skips > 0) skips--;
+              else hit();
+            }
           },
         })
       );
@@ -5458,6 +5780,7 @@ describe("the app's code, wherever the engine runs it", () => {
       // The site ran, and misbehaved, before the checks below.
       expect(fired).toBe(true);
       armed = false;
+      endingThrows = false;
       const busy = (message: ChatMessage) =>
         message.status === 'pending' || message.status === 'streaming';
       const open = (entry: Watched | undefined) =>
@@ -5529,12 +5852,12 @@ describe("the app's code, wherever the engine runs it", () => {
           }
         }
       }
-      // No request went out without a question in it, nor without the
-      // question its reply answers.
-      for (const messages of sent) {
-        expect(messages.some(message => message.role === 'user')).toBe(true);
-      }
+      // No request went out without the question its reply had as its turn
+      // began, or, for a reply with none, without the reply.
       expect(misses).toEqual([]);
+      // A commit that ended a turn and threw: the error reached the action
+      // that ran the turn.
+      if (endingThrown) expect(errors).toContain(ending);
       // What the app's change made of the history holds, unless the engine
       // had to end a turn over it: nothing it dropped comes back, a message
       // nothing works on stays as it set it, and so does the order.

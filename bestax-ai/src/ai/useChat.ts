@@ -264,9 +264,9 @@ export interface UseChatResult<TMetadata = unknown> {
    * stops. A reply still streaming keeps the `metadata` you set on it here,
    * while its parts and status stay the hook's to write. A function that
    * changes the history itself while it runs runs again on the history as
-   * it then stands, so both changes hold. Drop a reply's question, or move
-   * the reply off it, before its request goes out, and the reply becomes
-   * `aborted` with nothing sent.
+   * it then stands, so both changes hold. Drop the question a turn began
+   * with, or move its reply off it, before its request goes out, and the
+   * reply becomes `aborted` with nothing sent.
    */
   setMessages: (
     next:
@@ -310,6 +310,34 @@ const isAbort = (error: unknown) => (error as Error)?.name === 'AbortError';
 
 const asError = (error: unknown) =>
   error instanceof Error ? error : new Error(String(error));
+
+/**
+ * Records on `run` what a request's building or reading threw: the runner
+ * reports what fetching and reading did as a ChatError, and anything else
+ * is code that threw building the request or handling the reply, the app's
+ * among it, which no retry fixes.
+ */
+const failed = (run: ReplyRun, error: unknown) => {
+  const reason =
+    error instanceof ChatError
+      ? error
+      : new ChatError(asError(error).message, 'unexpected', false);
+  run.error = {
+    message: reason.message,
+    code: reason.code,
+    retryable: reason.retryable,
+  };
+};
+
+/** The error a turn that ended with `outcome` reports, if it failed. */
+const failure = (run: ReplyRun, outcome: ReplyOutcome) =>
+  outcome === 'error' && run.error
+    ? new ChatError(
+        run.error.message,
+        run.error.code ?? 'stream',
+        Boolean(run.error.retryable)
+      )
+    : undefined;
 
 /** Whether a media type is one an adapter's `accept` list takes. */
 const accepts = (accept: readonly string[], type: string) =>
@@ -771,8 +799,9 @@ class ChatEngine {
 
   /**
    * Starts the turn that writes `reply`, the answer to the question on its
-   * path in `list`: registers it, selects the branch it opens, puts `list`
-   * in place and tells the app, then sends what `context` builds.
+   * path in `list` if there is one: registers it, selects the branch it
+   * opens, puts `list` in place and tells the app, then sends what
+   * `context` builds.
    * A callback that stops the chat finds the turn registered and stops it.
    * One that throws fails the turn, so no reply is left pending with no
    * request, and the error goes on to the caller, synchronously: only the
@@ -816,52 +845,82 @@ class ChatEngine {
 
   /**
    * Sends the request for the reply `begin` registered, unless something
-   * stopped it since, and records what the request hands the server.
+   * stopped it since. `question` is the one the reply answers, if one comes
+   * before it. Up to the request it runs synchronously, so an error the
+   * app's code throws ending the turn there reaches the action that
+   * started it, as one the turn's commit throws does.
    */
-  async dispatch(
+  dispatch(
     active: Active,
     question: string | undefined,
     context: () => Omit<ChatRequestContext, 'body'>
-  ) {
-    if (this.active !== active || !this.mounted) return;
-    const { run, controller } = active;
-    const { adapter } = this.options;
-    let streaming = false;
-    let failure: ChatError | undefined;
-    let outcome: ReplyOutcome = 'complete';
+  ): Promise<void> | undefined {
+    if (this.active !== active || !this.mounted) return undefined;
+    const { run } = active;
+    let body: Record<string, unknown> | undefined;
+    let outcome: ReplyOutcome | undefined;
     try {
       // `body` is the app's callback too: send only if it left this
       // request registered.
-      const body = this.body();
-      if (this.active !== active) return;
-      // The app's code may have taken the question away, or moved the reply
-      // off it, without taking the conversation. The turn has nothing to
-      // answer then, so it ends the way a history change ends one, as
-      // stopped: nothing failed, and trying again can't help.
-      if (
-        !this.pathTo(active.run.message.id).some(
-          message => message.id === question
-        )
-      ) {
-        this.finish(active, 'aborted');
-        return;
-      }
-      // Built now, after `body`, from the list as it then stands: the app's
-      // code may have changed the question or the history without taking
-      // the conversation, and the request carries what the list holds. It's
-      // built from the reply's path, so it holds the question too.
-      const request = context();
-      const last = request.messages[request.messages.length - 1];
-      if (last?.role === 'assistant') {
-        active.serverCalls = new Set(
-          last.parts
-            .filter(
-              (part): part is ChatToolCallPart =>
-                part.type === 'tool-call' && this.serverRuns(part, adapter)
-            )
-            .map(part => part.toolCallId)
-        );
-      }
+      body = this.body();
+    } catch (error) {
+      // One that stopped the chat first has had the reply settled by the
+      // stop, and its error goes on. Otherwise the turn fails: it threw
+      // building the request, which no retry fixes.
+      if (this.active !== active) throw error;
+      outcome = 'error';
+      failed(run, error);
+    }
+    if (this.active !== active) return undefined;
+    // The app's code may have taken the question away, or moved the reply
+    // off it, without taking the conversation. The turn has nothing to
+    // answer then, so it ends the way a history change ends one, as
+    // stopped: nothing failed, and trying again can't help. A reply with no
+    // question before it as the turn began, such as a greeting the app
+    // added, had none to lose.
+    if (
+      !outcome &&
+      question !== undefined &&
+      !this.pathTo(run.message.id).some(message => message.id === question)
+    ) {
+      outcome = 'aborted';
+    }
+    if (outcome) {
+      this.finish(active, outcome, failure(run, outcome));
+      return undefined;
+    }
+    // Built now, after `body`, from the list as it then stands: the app's
+    // code may have changed the question or the history without taking the
+    // conversation, and the request carries what the list holds. It's built
+    // from the reply's path, so it holds the question too.
+    return this.stream(active, context(), body);
+  }
+
+  /**
+   * Streams the reply for `request`, records what the request hands the
+   * server, and ends the turn.
+   */
+  async stream(
+    active: Active,
+    request: Omit<ChatRequestContext, 'body'>,
+    body: Record<string, unknown> | undefined
+  ) {
+    const { run, controller } = active;
+    const { adapter } = this.options;
+    let streaming = false;
+    let outcome: ReplyOutcome = 'complete';
+    const last = request.messages[request.messages.length - 1];
+    if (last?.role === 'assistant') {
+      active.serverCalls = new Set(
+        last.parts
+          .filter(
+            (part): part is ChatToolCallPart =>
+              part.type === 'tool-call' && this.serverRuns(part, adapter)
+          )
+          .map(part => part.toolCallId)
+      );
+    }
+    try {
       await runRequest({
         adapter,
         context: { ...request, body },
@@ -900,32 +959,20 @@ class ChatEngine {
       }
     } catch (error) {
       // A stop only when this request was stopped: an `AbortError` of the
-      // app's own, from a parser, a fetch or a body, is a failure.
+      // app's own, from a parser or a fetch, is a failure. Code of the
+      // app's that took the conversation and then threw, such as a parser
+      // or an id that stopped the chat, has had the reply settled, and its
+      // error goes on.
       if (isAbort(error) && controller.signal.aborted) outcome = 'aborted';
+      else if (this.active !== active) throw error;
       else {
         outcome = 'error';
-        // The runner reports what fetching and reading did as a ChatError;
-        // anything else threw building the request or handling the reply,
-        // the app's code among it, which no retry fixes.
-        const reason =
-          error instanceof ChatError
-            ? error
-            : new ChatError(asError(error).message, 'unexpected', false);
-        run.error = {
-          message: reason.message,
-          code: reason.code,
-          retryable: reason.retryable,
-        };
+        failed(run, error);
       }
     }
-    if (outcome === 'error' && run.error) {
-      failure = new ChatError(
-        run.error.message,
-        run.error.code ?? 'stream',
-        Boolean(run.error.retryable)
-      );
+    if (this.active === active) {
+      this.finish(active, outcome, failure(run, outcome));
     }
-    if (this.active === active) this.finish(active, outcome, failure);
   }
 
   /**
