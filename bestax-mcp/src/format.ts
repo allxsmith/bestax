@@ -90,6 +90,20 @@ export function installCommand(pkg: PackageInfo): string {
 }
 
 /**
+ * The line `get_props` and `get_examples` open with for a component of a
+ * package beside the library. Their tables and code carry no import, so an
+ * agent that reaches a chart through them, and never calls `get_component`,
+ * learns here where it comes from and what to install.
+ */
+export function packageLine(name: string, pkg: PackageInfo): string {
+  return (
+    `**Package:** \`${name}\` is imported from \`${pkg.name}\`, a package of ` +
+    `its own (\`${installCommand(pkg)}\`); \`get_component\` has its peers' ` +
+    `versions.`
+  );
+}
+
+/**
  * What an app adds to use a component of a package beside the library: the
  * command, the range it takes each peer over, what each peer's own peer
  * follows, and the peers the app already has, with the ranges it needs them

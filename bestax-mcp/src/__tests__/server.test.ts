@@ -3068,6 +3068,24 @@ describe('the charts', () => {
     );
   });
 
+  it("names a chart's package atop get_props and get_examples, whose tables and code name none", async () => {
+    const line =
+      /^\*\*Package:\*\* `BarChart` is imported from `@allxsmith\/bestax-charts`, a package of its own \(`npm install @allxsmith\/bestax-charts recharts react-is@\d+`\); `get_component` has its peers' versions\.$/m;
+    expect(text(await call('get_props', { component: 'BarChart' }))).toMatch(
+      line
+    );
+    expect(text(await call('get_examples', { component: 'BarChart' }))).toMatch(
+      line
+    );
+    // A library component's answers carry no such line.
+    expect(
+      text(await call('get_props', { component: 'Button' }))
+    ).not.toContain('**Package:**');
+    expect(
+      text(await call('get_examples', { component: 'Button' }))
+    ).not.toContain('**Package:**');
+  });
+
   it('serves the line on the component resource too', async () => {
     const res = await client.readResource({
       uri: 'bestax://components/Treemap',

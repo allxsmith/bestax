@@ -46,6 +46,7 @@ import {
   errorResult,
   HELPER_PROPS_PAGE,
   installLine,
+  packageLine,
   inWords,
   partLists,
   renderCatalog,
@@ -299,6 +300,14 @@ export async function createServer(
   const installFor = (record: ComponentRecord) => {
     const pkg = catalog.packages.find(p => p.name === record.package);
     return pkg && pkg.name !== library ? installLine(pkg) : undefined;
+  };
+  // The same, as one line atop get_props' and get_examples' answers, whose
+  // tables and code name no package.
+  const fromFor = (record: ComponentRecord) => {
+    const pkg = catalog.packages.find(p => p.name === record.package);
+    return pkg && pkg.name !== library
+      ? `${packageLine(record.name, pkg)}\n\n`
+      : '';
   };
   // The categories a package's components are listed under, by id.
   const categoriesOf = (pkg: string) =>
@@ -698,7 +707,10 @@ export async function createServer(
           ...partLists(named),
         ];
         if (named.doc) body.push(referencePointer(named));
-        return textResult(`# ${named.name}\n\n${body.join('\n\n')}`, note());
+        return textResult(
+          `# ${named.name}\n\n${fromFor(named)}${body.join('\n\n')}`,
+          note()
+        );
       }
 
       // A path through a static that is a component of its own names a part of
@@ -741,7 +753,8 @@ export async function createServer(
         );
       }
       return textResult(
-        (through && `${through}\n\n`) +
+        fromFor(record) +
+          (through && `${through}\n\n`) +
           renderPart(part, { owner: record.name, hasEntry }),
         note()
       );
@@ -861,6 +874,7 @@ export async function createServer(
       const unnamed = left.length - MAX_TITLES_LEFT;
       return textResult(
         `# ${name} examples\n\n` +
+          fromFor(record) +
           (path
             ? `From \`${record.name}\`'s documentation page, the ones that use it.\n\n`
             : '') +
