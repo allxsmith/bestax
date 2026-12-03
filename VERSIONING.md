@@ -70,9 +70,10 @@ them and what they do to bestax-mcp's changelog are in
 [`bestax-mcp/release.config.js`](./bestax-mcp/release.config.js), and
 `scripts/release-rules.test.mjs` holds them to bulma-ui's and bestax-charts'.
 
-The index is stamped with bestax-bulma's version only. The job regenerates it after bulma-ui's
-release and before the charts', so it names the charts' package and peers rather than a release
-of theirs (`bestax-mcp/CLAUDE.md` has the reason).
+The job releases bestax-bulma and bestax-charts before it regenerates the index, so a failed
+publish of either stops the job before bestax-mcp publishes an index that documents it. The index
+is stamped with bestax-bulma's version only, and names the charts' package and peers rather than a
+release of theirs (`bestax-mcp/CLAUDE.md` has the reason).
 
 ## Tags & Changelogs
 

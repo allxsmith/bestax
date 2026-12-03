@@ -74,9 +74,9 @@ export default {
           // The same for the charts, which the index documents beside the
           // library (#2454): every commit that releases bestax-charts releases
           // this package too, as a patch, so a chart's props and examples ship
-          // when the chart does. The index stamps no charts version, since the
-          // release job regenerates it before the charts release, so nothing
-          // in it waits on their release (bestax-mcp/CLAUDE.md). These are
+          // when the chart does. The release job releases the charts before it
+          // regenerates the index, so a failed charts publish stops it before
+          // this package publishes (bestax-mcp/CLAUDE.md). These are
           // the commits bestax-charts/release.config.js releases on, and
           // scripts/release-rules.test.mjs holds the two lists together. Last
           // with the bulma-ui group, for the same breaking rule.
