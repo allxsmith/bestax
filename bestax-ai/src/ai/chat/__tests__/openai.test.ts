@@ -455,6 +455,13 @@ describe('toOpenAIMessages', () => {
         ],
       },
     ]);
+    // A media type takes any case.
+    expect(
+      toOpenAIMessages(withFile('https://x.test/a.png', 'IMAGE/PNG'))[0].content
+    ).toContainEqual({
+      type: 'image_url',
+      image_url: { url: 'https://x.test/a.png' },
+    });
     expect(() =>
       toOpenAIMessages(
         withFile('data:application/pdf;base64,JVBE', 'application/pdf')

@@ -255,7 +255,10 @@ export function toOpenAIMessages(
         if (part.type === 'text' && part.text) {
           content.push({ type: 'text', text: part.text });
         } else if (part.type === 'file') {
-          if (!part.mediaType.startsWith('image/')) throw refusedFile(part);
+          // Media types take any case.
+          if (!part.mediaType.toLowerCase().startsWith('image/')) {
+            throw refusedFile(part);
+          }
           content.push({
             type: 'image_url',
             image_url: { url: sendableUrl(part) },

@@ -20,6 +20,10 @@ const broken = (first: string) =>
     })
   );
 
+/** The request an adapter builds for an empty history. */
+const built = (adapter: ChatAdapter) =>
+  adapter.buildRequest({ messages: [], trigger: 'send' });
+
 function run(
   adapter: ChatAdapter,
   options: Partial<Parameters<typeof runRequest>[0]> = {}
@@ -28,7 +32,8 @@ function run(
   const controller = new AbortController();
   const promise = runRequest({
     adapter,
-    context: { messages: [], trigger: 'send' },
+    request: built(adapter),
+    trigger: 'send',
     signal: controller.signal,
     maxRetries: 2,
     idleTimeout: 0,
@@ -43,6 +48,8 @@ function run(
 
 afterEach(() => {
   vi.useRealTimers();
+  // A spy on the global fetch goes back even when its test failed.
+  vi.restoreAllMocks();
 });
 
 describe('runRequest', () => {
@@ -71,7 +78,6 @@ describe('runRequest', () => {
       expect.objectContaining({ method: 'POST' })
     );
     expect(updates).toContainEqual({ type: 'delta', key: 'text', text: 'Hi' });
-    global.mockRestore();
   });
 
   it('tries again after a network failure, with a backoff', async () => {
@@ -259,20 +265,133 @@ describe('runRequest', () => {
     expect(reading.updates.length).toBeGreaterThan(0);
   });
 
-  it('rejects at once when already aborted while waiting to retry', async () => {
+  it('stops waiting to try again, and tries nothing more, when stopped', async () => {
+    const fetch = vi.fn(async () =>
+      createScriptedResponse('', {
+        status: 503,
+        headers: { 'Retry-After': '1' },
+      })
+    );
+    const request = run(textAdapter({ fetch }), { maxRetries: 2 });
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    request.controller.abort();
+    await expect(request.promise).rejects.toMatchObject({
+      name: 'AbortError',
+    });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends nothing for a request already stopped', async () => {
     const controller = new AbortController();
     controller.abort();
+    const fetch = vi.fn(async () => createScriptedResponse('Hi'));
     const promise = runRequest({
-      adapter: textAdapter({
-        fetch: async () => createScriptedResponse('', { status: 500 }),
-      }),
-      context: { messages: [], trigger: 'send' },
+      adapter: textAdapter({ fetch }),
+      request: { url: '/api/chat', init: {} },
+      trigger: 'send',
       signal: controller.signal,
       maxRetries: 1,
       idleTimeout: 0,
       onUpdates: () => true,
     });
     await expect(promise).rejects.toMatchObject({ name: 'AbortError' });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('reads nothing once making the parser stopped the request', async () => {
+    let cancelled = false;
+    // A body that sends nothing and ignores the signal: only a cancel
+    // lets go of it.
+    const base = textAdapter({
+      fetch: async () =>
+        new Response(
+          new ReadableStream<Uint8Array>({
+            cancel() {
+              cancelled = true;
+            },
+          })
+        ),
+    });
+    const controller = new AbortController();
+    const updates: ChatUpdate[] = [];
+    const promise = runRequest({
+      adapter: {
+        ...base,
+        createParser: () => {
+          controller.abort();
+          return base.createParser();
+        },
+      },
+      request: { url: '/api/chat', init: {} },
+      trigger: 'send',
+      signal: controller.signal,
+      maxRetries: 0,
+      idleTimeout: 0,
+      onUpdates: batch => {
+        updates.push(...batch);
+        return true;
+      },
+    });
+    await expect(promise).rejects.toMatchObject({ name: 'AbortError' });
+    expect(updates).toEqual([]);
+    expect(cancelled).toBe(true);
+  });
+
+  it('reports a stop, not the error, when stopped reading an error response', async () => {
+    let body!: ReadableStreamDefaultController<Uint8Array>;
+    const fetch = vi.fn(async (_url: string, init: RequestInit) => {
+      init.signal?.addEventListener('abort', () => {
+        const error = new Error('aborted');
+        error.name = 'AbortError';
+        body.error(error);
+      });
+      return new Response(
+        new ReadableStream<Uint8Array>({
+          start(c) {
+            body = c;
+            c.enqueue(new TextEncoder().encode('{"error":'));
+          },
+        }),
+        { status: 500 }
+      );
+    });
+    const request = run(textAdapter({ fetch }), { maxRetries: 0 });
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+    await new Promise(resolve => setTimeout(resolve, 0));
+    request.controller.abort();
+    await expect(request.promise).rejects.toMatchObject({
+      name: 'AbortError',
+    });
+  });
+
+  it('times out a read whose cancel ends it, rather than report the cancel', async () => {
+    // A same-realm reader, which a cancel ends as done before the timer's
+    // own rejection would otherwise land.
+    let finish = (_: ReadableStreamReadResult<Uint8Array>) => {};
+    const reader = {
+      read: () =>
+        new Promise<ReadableStreamReadResult<Uint8Array>>(resolve => {
+          finish = resolve;
+        }),
+      cancel: () => {
+        finish({ done: true, value: undefined });
+        return Promise.resolve();
+      },
+    };
+    const response = {
+      ok: true,
+      status: 200,
+      headers: new Headers(),
+      body: { getReader: () => reader, cancel: reader.cancel },
+    } as unknown as Response;
+    await expect(
+      run(textAdapter({ fetch: async () => response }), { idleTimeout: 10 })
+        .promise
+    ).rejects.toMatchObject({
+      code: 'timeout',
+      message: 'The reply stopped arriving.',
+    });
   });
 
   it('stops reading after an error update, or when told to', async () => {
@@ -298,7 +417,8 @@ describe('runRequest', () => {
       adapter: textAdapter({
         fetch: async () => createScriptedResponse(['a', 'b']),
       }),
-      context: { messages: [], trigger: 'send' },
+      request: { url: '/api/chat', init: {} },
+      trigger: 'send',
       signal: new AbortController().signal,
       maxRetries: 0,
       idleTimeout: 0,
@@ -385,14 +505,14 @@ describe('runRequest, carrying tool results', () => {
     );
     await expect(
       run(textAdapter({ fetch }), {
-        context: { messages: [], trigger: 'continue' },
+        trigger: 'continue',
       }).promise
     ).rejects.toMatchObject({ code: '503' });
     expect(fetch).toHaveBeenCalledTimes(1);
     const offline = vi.fn().mockRejectedValue(new TypeError('offline'));
     await expect(
       run(textAdapter({ fetch: offline }), {
-        context: { messages: [], trigger: 'continue' },
+        trigger: 'continue',
       }).promise
     ).rejects.toMatchObject({ code: 'network' });
     expect(offline).toHaveBeenCalledTimes(1);
@@ -513,7 +633,8 @@ describe('runRequest, with odd failures', () => {
     );
     const told = runRequest({
       adapter: textAdapter({ fetch: async () => response }),
-      context: { messages: [], trigger: 'send' },
+      request: { url: '/api/chat', init: {} },
+      trigger: 'send',
       signal: new AbortController().signal,
       maxRetries: 0,
       idleTimeout: 0,

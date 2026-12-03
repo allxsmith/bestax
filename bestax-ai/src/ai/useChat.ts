@@ -137,8 +137,10 @@ export interface UseChatOptions<TMetadata = unknown> {
    * How many times a request is tried again after a network failure, a
    * 408, a 429 or a 5xx, before any of its reply has arrived. Once a reply
    * has started, trying again is up to the user, with `regenerate`. A
-   * request that carries tool results or decisions is never tried again,
-   * since the server may have acted on it before it failed.
+   * reply going on, sent back with its new tool results or decisions, is
+   * never tried again, since the server may have acted on them before it
+   * failed. A new message's request is, though its history holds results
+   * from earlier turns.
    * @defaultValue 2
    */
   maxRetries?: number;
@@ -339,11 +341,19 @@ const failure = (run: ReplyRun, outcome: ReplyOutcome) =>
       )
     : undefined;
 
-/** Whether a media type is one an adapter's `accept` list takes. */
-const accepts = (accept: readonly string[], type: string) =>
-  accept.some(entry =>
-    entry.endsWith('/*') ? type.startsWith(entry.slice(0, -1)) : entry === type
-  );
+/**
+ * Whether a media type is one an adapter's `accept` list takes. Media
+ * types take any case, as an `<input>`'s `accept` does.
+ */
+const accepts = (accept: readonly string[], type: string) => {
+  const media = type.toLowerCase();
+  return accept.some(item => {
+    const entry = item.toLowerCase();
+    return entry.endsWith('/*')
+      ? media.startsWith(entry.slice(0, -1))
+      : entry === media;
+  });
+};
 
 /** A file as a `data:` URL. */
 function readDataUrl(file: File): Promise<string> {
@@ -718,6 +728,15 @@ class ChatEngine {
     return path;
   }
 
+  /**
+   * What a new reply answers: the messages before it on its path, as the
+   * list holds them when its request is built, so a change the app made
+   * to the history since the turn began, such as moving the reply, is in.
+   */
+  asked(id: string): ChatMessage[] {
+    return this.pathTo(id).slice(0, -1);
+  }
+
   body(): Record<string, unknown> | undefined {
     const { body } = this.options;
     return typeof body === 'function' ? body() : body;
@@ -857,12 +876,37 @@ class ChatEngine {
   ): Promise<void> | undefined {
     if (this.active !== active || !this.mounted) return undefined;
     const { run } = active;
-    let body: Record<string, unknown> | undefined;
+    // The app's code may have taken the question away, or moved the reply
+    // off it, without taking the conversation. The turn has nothing to
+    // answer then, so it ends the way a history change ends one, as
+    // stopped: nothing failed, and trying again can't help. A reply with no
+    // question before it as the turn began, such as a greeting the app
+    // added, had none to lose.
+    const lost = () =>
+      question !== undefined &&
+      !this.pathTo(run.message.id).some(message => message.id === question);
+    let request: ChatRequestContext | undefined;
+    let built: { url: string; init: RequestInit } | undefined;
     let outcome: ReplyOutcome | undefined;
     try {
       // `body` is the app's callback too: send only if it left this
       // request registered.
-      body = this.body();
+      const body = this.body();
+      // The request is built from the list as it stands once `body` has
+      // run, so it carries what the app's code changed. The adapter's
+      // `buildRequest` can be the app's code too: one that changed the
+      // history without taking the conversation builds again, once, on
+      // the history as it then stands, so its change is in.
+      for (let pass = 0; pass < 2 && !outcome; pass++) {
+        if (this.active !== active) return undefined;
+        if (lost()) outcome = 'aborted';
+        else {
+          const list = this.list;
+          request = { ...context(), body };
+          built = this.options.adapter.buildRequest(request);
+          if (this.list === list) break;
+        }
+      }
     } catch (error) {
       // One that stopped the chat first has had the reply settled by the
       // stop, and its error goes on. Otherwise the turn fails: it threw
@@ -872,38 +916,21 @@ class ChatEngine {
       failed(run, error);
     }
     if (this.active !== active) return undefined;
-    // The app's code may have taken the question away, or moved the reply
-    // off it, without taking the conversation. The turn has nothing to
-    // answer then, so it ends the way a history change ends one, as
-    // stopped: nothing failed, and trying again can't help. A reply with no
-    // question before it as the turn began, such as a greeting the app
-    // added, had none to lose.
-    if (
-      !outcome &&
-      question !== undefined &&
-      !this.pathTo(run.message.id).some(message => message.id === question)
-    ) {
-      outcome = 'aborted';
-    }
     if (outcome) {
       this.finish(active, outcome, failure(run, outcome));
       return undefined;
     }
-    // Built now, after `body`, from the list as it then stands: the app's
-    // code may have changed the question or the history without taking the
-    // conversation, and the request carries what the list holds. It's built
-    // from the reply's path, so it holds the question too.
-    return this.stream(active, context(), body);
+    return this.stream(active, request!, built!);
   }
 
   /**
-   * Streams the reply for `request`, records what the request hands the
-   * server, and ends the turn.
+   * Streams the reply for `request`, sent as `built`, records what the
+   * request hands the server, and ends the turn.
    */
   async stream(
     active: Active,
-    request: Omit<ChatRequestContext, 'body'>,
-    body: Record<string, unknown> | undefined
+    request: ChatRequestContext,
+    built: { url: string; init: RequestInit }
   ) {
     const { run, controller } = active;
     const { adapter } = this.options;
@@ -923,7 +950,8 @@ class ChatEngine {
     try {
       await runRequest({
         adapter,
-        context: { ...request, body },
+        request: built,
+        trigger: request.trigger,
         signal: controller.signal,
         maxRetries: Math.max(this.options.maxRetries ?? 2, 0),
         idleTimeout: Math.max(this.options.idleTimeout ?? 0, 0),
@@ -959,10 +987,11 @@ class ChatEngine {
       }
     } catch (error) {
       // A stop only when this request was stopped: an `AbortError` of the
-      // app's own, from a parser or a fetch, is a failure. Code of the
-      // app's that took the conversation and then threw, such as a parser
-      // or an id that stopped the chat, has had the reply settled, and its
-      // error goes on.
+      // app's own, from a parser or a fetch, is a failure. The runner
+      // reports a stop as one wherever it lands, an error response's body
+      // included, so any other error once the conversation was taken is
+      // code that took it and then threw, such as a parser or an id that
+      // stopped the chat: the reply is settled, and its error goes on.
       if (isAbort(error) && controller.signal.aborted) outcome = 'aborted';
       else if (this.active !== active) throw error;
       else {
@@ -1052,13 +1081,11 @@ class ChatEngine {
       this.rest();
       return;
     }
-    this.status(
-      outcome === 'error'
-        ? 'error'
-        : message.status === 'awaiting-action'
-          ? 'awaiting-action'
-          : 'idle'
-    );
+    // A failed request says so. Otherwise the chat rests by the whole
+    // history, so another reply still waiting, on a tool running for it,
+    // say, keeps it `awaiting-action`.
+    if (outcome === 'error') this.status('error');
+    else this.rest(next);
     if (failure) this.set.setError(failure);
     if (outcome === 'complete') {
       // Registered now, so a callback below that stops the chat or drops
@@ -1074,12 +1101,12 @@ class ChatEngine {
     }
     const epoch = this.epoch;
     this.commit(next);
-    if (!this.holds(epoch, message.id, message.status)) return;
-    if (failure) {
-      this.options.onError?.(failure);
-      if (!this.holds(epoch, message.id, message.status)) return;
-    }
-    if (outcome === 'complete') this.options.onFinish?.(message);
+    // `onFinish` gets the reply as the history then holds it, with what
+    // the commit's callback set on it, such as its `metadata`.
+    const held = this.holds(epoch, message.id, message.status);
+    if (!held) return;
+    if (failure) this.options.onError?.(failure);
+    else if (outcome === 'complete') this.options.onFinish?.(held);
   }
 
   /**
@@ -1200,6 +1227,26 @@ class ChatEngine {
   }
 
   /**
+   * Ends `reply`, which isn't the one in flight, as failed by the app's
+   * code that threw `error`, and reports it: the chat's status only when
+   * nothing else is in flight.
+   */
+  failReply(reply: ChatMessage, error: unknown) {
+    const reason = new ChatError(asError(error).message, 'unexpected', false);
+    const failed: ChatMessage = {
+      ...reply,
+      status: 'error',
+      error: { message: reason.message, code: reason.code, retryable: false },
+    };
+    this.acted.delete(failed.id);
+    if (!this.active && !this.uploads) this.status('error');
+    this.set.setError(reason);
+    const epoch = this.epoch;
+    this.commit(this.replaced(failed)!);
+    if (this.holds(epoch, failed.id, 'error')) this.options.onError?.(reason);
+  }
+
+  /**
    * Puts a changed call in its message, and goes on once nothing waits.
    * Results from tools that needed no decision go on by themselves, up to
    * `maxSteps` times in a row; past that, the reply ends with the results
@@ -1218,20 +1265,34 @@ class ChatEngine {
     };
     let changed = withPart(message, index);
     const epoch = this.epoch;
+    const before = message.parts[index] as ChatToolCallPart;
+    // The reply as it now stands, with the result in, while its call is
+    // still as it was found: `generateId` may have changed it without
+    // taking the conversation.
+    const again = () => {
+      const now = this.waiting(before.toolCallId, [before.state], message.id);
+      return now && withPart(now.message, now.index);
+    };
     // A reply left waiting on nothing goes on with a new step, whose id is
-    // made first: `generateId` is the app's, and one that throws or stops
-    // the chat does so before the result is in, so the call still waits.
+    // made first: `generateId` is the app's, and one that stops the chat
+    // does so before the result is in.
     let step: string | undefined;
     if (!changed.parts.some(entry => this.waitsHere(entry))) {
-      step = this.ids(epoch, 1)?.[0];
+      try {
+        step = this.ids(epoch, 1)?.[0];
+      } catch (error) {
+        // One that throws leaves the reply no step to go on with, and a
+        // tool that ran has no one to give its result again: the result
+        // goes in and the reply fails, rather than wait on nothing, and
+        // then the error goes on.
+        const failed = this.owns(epoch) && again();
+        if (failed) this.failReply(failed, error);
+        throw error;
+      }
       if (step === undefined) return;
-      // It may also have changed the reply without taking the
-      // conversation: the result goes into the reply as it now stands,
-      // while its call is still as it was found.
-      const before = message.parts[index] as ChatToolCallPart;
-      const now = this.waiting(before.toolCallId, [before.state], message.id);
+      const now = again();
       if (!now) return;
-      changed = withPart(now.message, now.index);
+      changed = now;
     }
     if (!automatic) this.acted.add(changed.id);
     try {
@@ -1283,15 +1344,25 @@ class ChatEngine {
    */
   goOn(waiting: ChatMessage, step: string): Promise<void> | undefined {
     let message = waiting;
+    let thrown: { error: unknown } | undefined;
     if (this.active || this.uploads) {
       // A reply streaming elsewhere stops first, and so does a send still
       // uploading its files, which is a turn in flight too. Stopping
       // commits, and what's stopped is told, both running the app's code,
       // so this reply goes on only as the list then holds it, still waiting
       // and with nothing left to wait for.
-      const epoch = this.halt(false);
+      const epoch = this.epoch + 1;
+      try {
+        this.halt(false);
+      } catch (error) {
+        // The stop is made, and telling the app threw: this reply goes on
+        // all the same, rather than wait on nothing, and then the error
+        // goes on, as when the commit recording its result throws.
+        thrown = { error };
+      }
       const current = this.holds(epoch, message.id, 'awaiting-action');
       if (!current || current.parts.some(part => this.waitsHere(part))) {
+        if (thrown) throw thrown.error;
         return undefined;
       }
       message = current;
@@ -1304,7 +1375,7 @@ class ChatEngine {
     // The request carries the reply as it stood, with its tool results,
     // and not the step just begun: a `pending` message is one with nothing
     // in it yet.
-    return this.launch(reply, this.replaced(reply)!, () => ({
+    const going = this.launch(reply, this.replaced(reply)!, () => ({
       messages: this.pathTo(reply.id).map(entry =>
         entry.id === reply.id
           ? {
@@ -1316,6 +1387,8 @@ class ChatEngine {
       ),
       trigger: 'continue',
     }));
+    if (thrown) throw thrown.error;
+    return going;
   }
 
   /**
@@ -1504,7 +1577,9 @@ class ChatEngine {
     const fileParts = attached.length
       ? await this.uploaded(attached, epoch, ids)
       : [];
-    if (!fileParts) return;
+    // A stop may have come between the upload's end and this, with no
+    // upload left to stop.
+    if (!fileParts || !this.owns(epoch)) return;
     const path = visiblePath(this.list, this.selected);
     const parentId = path.length ? path[path.length - 1].id : ROOT;
     const user = this.question(mine, text, fileParts, {
@@ -1515,7 +1590,7 @@ class ChatEngine {
     await this.launch(
       reply,
       [...this.list, user, reply],
-      () => ({ messages: this.pathTo(user.id), trigger: 'send' }),
+      () => ({ messages: this.asked(reply.id), trigger: 'send' }),
       [parentId, user.id]
     );
   };
@@ -1568,7 +1643,7 @@ class ChatEngine {
       reply,
       [...this.list, reply],
       () => ({
-        messages: this.pathTo(placed),
+        messages: this.asked(reply.id),
         trigger: 'regenerate',
         ...(target.role === 'assistant' ? { messageId: target.id } : {}),
       }),
@@ -1612,7 +1687,7 @@ class ChatEngine {
     const fileParts = attached.length
       ? await this.uploaded(attached, epoch, ids)
       : kept;
-    if (!fileParts) return;
+    if (!fileParts || !this.owns(epoch)) return;
     // The history may have changed during the upload: the edit goes beside
     // the question as it now stands, or nowhere if it's gone.
     if (!this.list.some(message => message.id === target.id)) {
@@ -1628,7 +1703,7 @@ class ChatEngine {
     await this.launch(
       reply,
       [...this.list, user, reply],
-      () => ({ messages: this.pathTo(user.id), trigger: 'send' }),
+      () => ({ messages: this.asked(reply.id), trigger: 'send' }),
       [parent, user.id]
     );
   };

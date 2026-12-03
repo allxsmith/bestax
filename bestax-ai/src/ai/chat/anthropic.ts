@@ -419,9 +419,11 @@ const dataUrl = (url: string) => {
 
 /** A file as a content block: an image or a PDF, by URL or inline. */
 function fileBlock(file: ChatFilePart): Block {
-  const type = file.mediaType.startsWith('image/')
+  // Media types take any case.
+  const media = file.mediaType.toLowerCase();
+  const type = media.startsWith('image/')
     ? 'image'
-    : file.mediaType === 'application/pdf'
+    : media === 'application/pdf'
       ? 'document'
       : undefined;
   if (!type) throw refusedFile(file);

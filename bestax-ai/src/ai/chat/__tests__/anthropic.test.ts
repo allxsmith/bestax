@@ -1150,6 +1150,14 @@ describe('toAnthropicMessages', () => {
         message: "A file can't be sent: its data: URL must be base64.",
       })
     );
+    // A media type takes any case.
+    const blocks = (mediaType: string) =>
+      toAnthropicMessages(withFile('https://x.test/f', mediaType)).flatMap(
+        message =>
+          (message.content as { type: string }[]).map(block => block.type)
+      );
+    expect(blocks('Image/PNG')).toEqual(['image']);
+    expect(blocks('Application/PDF')).toEqual(['document']);
     expect(() =>
       toAnthropicMessages(
         withFile('https://x.test/a.zip', 'application/zip', 'a.zip')

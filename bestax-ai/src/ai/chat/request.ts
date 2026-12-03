@@ -17,8 +17,12 @@ export function abortError(): Error {
 
 /** Options for runRequest. */
 export interface RunRequestOptions {
+  /** The adapter, for its fetch and its parser. */
   adapter: ChatAdapter;
-  context: ChatRequestContext;
+  /** The request its `buildRequest` built. */
+  request: { url: string; init: RequestInit };
+  /** What the request is for: a `continue` is never tried again. */
+  trigger: ChatRequestContext['trigger'];
   signal: AbortSignal;
   /** How many times to try again before the first byte. */
   maxRetries: number;
@@ -121,9 +125,9 @@ async function errorText(response: Response, idle: Idle): Promise<string> {
  * `for await`, which older Safari lacks.
  */
 export async function runRequest(options: RunRequestOptions): Promise<void> {
-  const { adapter, context, signal, idleTimeout, onUpdates } = options;
-  const maxRetries = context.trigger === 'continue' ? 0 : options.maxRetries;
-  const { url, init } = adapter.buildRequest(context);
+  const { adapter, request, signal, idleTimeout, onUpdates } = options;
+  const maxRetries = options.trigger === 'continue' ? 0 : options.maxRetries;
+  const { url, init } = request;
   const send = adapter.fetch ?? ((u: string, i: RequestInit) => fetch(u, i));
   // Aborted by the caller's signal and by the idle timer, so a timeout
   // stops the fetch or the body the way a stop does.
@@ -138,8 +142,10 @@ export async function runRequest(options: RunRequestOptions): Promise<void> {
       promise,
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => {
-          local.abort();
+          // Failed first, then stopped: stopping can end the wait on its own,
+          // a read that a cancel ends as done, say, and the timeout is why.
           reject(new ChatError(said, 'timeout', true));
+          local.abort();
         }, idleTimeout);
       }),
     ]).finally(() => clearTimeout(timer));
@@ -147,6 +153,9 @@ export async function runRequest(options: RunRequestOptions): Promise<void> {
   try {
     let response: Response;
     for (let attempt = 0; ; attempt++) {
+      // Nothing goes out once the request is stopped, before the first try
+      // or while waiting for the next.
+      if (signal.aborted) throw abortError();
       try {
         response = await idle(
           send(url, { ...init, signal: local.signal }),
@@ -175,11 +184,11 @@ export async function runRequest(options: RunRequestOptions): Promise<void> {
         await wait(delay, signal);
         continue;
       }
-      throw new ChatError(
-        await errorText(response, idle),
-        String(status),
-        retryable
-      );
+      const said = await errorText(response, idle);
+      // Reading the error stops when the request does, and a stopped
+      // request reports the stop, not the server's error.
+      if (signal.aborted) throw abortError();
+      throw new ChatError(said, String(status), retryable);
     }
     // A stop aborts `local` too, so reading throws when the caller stops.
     await read(response, adapter, local.signal, idle, onUpdates);
@@ -197,6 +206,12 @@ async function read(
   onUpdates: (updates: ChatUpdate[]) => boolean
 ) {
   const parser = adapter.createParser();
+  // Making the parser can be the app's code, and stop the reply before a
+  // byte of it is read.
+  if (signal.aborted) {
+    response.body?.cancel().catch(ignore);
+    throw abortError();
+  }
   // The parser can be the app's code, and one call of it can stop the
   // reply: none runs once the signal has, though a chunk read before the
   // stop may hold more events.
