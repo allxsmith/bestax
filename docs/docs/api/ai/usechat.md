@@ -304,9 +304,10 @@ Your callbacks (`onMessagesChange`, `onFinish`, `onError`, `needsApproval`, `bod
 next, such as sending a reply back with its tool results or starting a tool, it does only if the
 reply is still there, in the state it left it, once the callback returns. It goes on from the reply
 as your callback left it, so a change that settles nothing, such as to its `metadata`, holds. A
-request is built once your callbacks before it have run, so it carries their changes, and a turn
-whose question a callback drops (or moves the reply away from) sends nothing, and its reply becomes
-`aborted`, as if stopped.
+request is built once your callbacks before it have run, so it carries their changes. A turn ends
+when a callback drops the question it had, or moves the reply away from it: it sends nothing, and
+its reply becomes `aborted`, as if stopped. A reply with no question before it, such as a greeting
+you open the chat with, goes on once its calls are answered.
 
 While a reply streams, `onMessagesChange` fires about once a frame, so save on `onFinish` instead if
 writing that often is too much. For a list of conversations, see [`useConvos`](./useconvos.md).
