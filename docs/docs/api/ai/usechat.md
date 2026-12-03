@@ -302,7 +302,8 @@ streaming toward you. `setMessages` stops what it drops the same way.
 Your callbacks (`onMessagesChange`, `onFinish`, `onError`, `needsApproval`, `body` and a tool's
 `execute`) can call `stop`, `send` or `setMessages` themselves. Whatever the hook was about to do
 next, such as sending a reply back with its tool results or starting a tool, it does only if the
-reply is still there, as it left it, once the callback returns.
+reply is still there, in the state it left it, once the callback returns. It goes on from the reply
+as your callback left it, so a change that settles nothing, such as to its `metadata`, holds.
 
 While a reply streams, `onMessagesChange` fires about once a frame, so save on `onFinish` instead if
 writing that often is too much. For a list of conversations, see [`useConvos`](./useconvos.md).
@@ -799,7 +800,7 @@ The callbacks are read when they fire, so an inline function is fine.
 | `switchBranch`  | `(messageId: string, index: number) => void`                                              | Shows the branch at `index` among the message's siblings.                                                                                                                                     |
 | `respond`       | `(toolCallId: string, decision: { approved, input?, note? }, messageId?: string) => void` | Decides a call waiting for a decision, once. `input` is the user's edit, which runs in place of the model's; `note` goes to the model with a denial.                                          |
 | `addToolOutput` | `(toolCallId: string, result: { output } \| { errorText }, messageId?: string) => void`   | Records what a call returned, for a call that needs no decision or was approved. Both go to the call on the branch on screen, or in the reply `messageId` names.                              |
-| `setMessages`   | `(next: ChatMessage[] \| (previous) => ChatMessage[]) => void`                            | Replaces every message. A reply it drops stops streaming, and a tool running for a call it drops stops.                                                                                       |
+| `setMessages`   | `(next: ChatMessage[] \| (previous) => ChatMessage[]) => void`                            | Replaces every message. A reply it drops stops streaming, and a tool running for a call it drops stops. A reply still streaming keeps the `metadata` you set on it.                           |
 | `clearError`    | `() => void`                                                                              | Clears `error`, and a `status` of `error` with it.                                                                                                                                            |
 
 On the server the hook fetches nothing, and once the component calling it unmounts, the request in
