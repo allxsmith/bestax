@@ -5,7 +5,8 @@
  * code a fence shows are not. Fixtures are one-line strings joined with "\n",
  * so this file never holds a comment line the check would read as its own.
  */
-import { mkdtemp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +19,7 @@ import { checkProvenance } from './check-conformance.mjs';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const code = text => scanProvenance(text, { kind: 'script' });
 const style = text => scanProvenance(text, { kind: 'style' });
+const html = text => scanProvenance(text, { kind: 'html' });
 const md = text => scanProvenance(text, { kind: 'markdown' });
 const yaml = text => scanProvenance(text, { kind: 'yaml' });
 const whys = hits => hits.map(h => h.why);
@@ -361,6 +363,34 @@ test('YAML quoted values may span lines, and block scalars are data unless code'
   );
 });
 
+test('a # after a double quote inside plain YAML text is still a comment', () => {
+  assert.deepEqual(
+    whys(yaml(lines('name: a 5" screen', '# Ported from @scope/pkg'))),
+    ['origin comment']
+  );
+  assert.deepEqual(whys(yaml('name: say "hi # Ported from @scope/pkg')), [
+    'origin comment',
+  ]);
+});
+
+test('an HTML file is read for its comments, not its text', () => {
+  assert.deepEqual(
+    html(lines('<!--', '  Adapted from @scope/pkg', '-->', '<p>x</p>')).map(
+      h => [h.why, h.line]
+    ),
+    [['origin comment', 2]]
+  );
+  assert.deepEqual(
+    whys(html('<!-- Ported from --><p>x</p><!-- @scope/pkg -->')),
+    ['origin comment']
+  );
+  assert.deepEqual(html('<p>Ported from @scope/pkg</p>'), []);
+  assert.deepEqual(
+    whys(md(lines('```html', '<!-- lifted from react-aria -->', '```'))),
+    ['origin comment']
+  );
+});
+
 test('a fence is read in its own language', () => {
   assert.deepEqual(
     md(lines('```yaml', 'message: |', '  # Ported from @scope/pkg', '```')),
@@ -503,6 +533,9 @@ test("the check reads the repo's own files and skips where third-party text belo
     'pkg/CHANGELOG.md': 'Adapted from @scope/pkg.\n',
     'CODE_OF_CONDUCT.md': 'Adapted from @scope/pkg.\n',
     'scripts/old-port.mjs': hit,
+    '.github/scripts/s.sh': '# Ported from @scope/pkg\n',
+    'create-bestax/templates/vite/index.html':
+      '<!-- Ported from @scope/pkg -->\n',
   };
   for (const [rel, text] of Object.entries(files)) {
     await mkdir(dirname(join(root, rel)), { recursive: true });
@@ -518,8 +551,10 @@ test("the check reads the repo's own files and skips where third-party text belo
   const named = violations.map(v => v.split(' ')[0]).sort();
   assert.deepEqual(named, [
     '.claude/commands/c.md',
+    '.github/scripts/s.sh',
     '.github/workflows/w.yml',
     'bulma-ui/.storybook/preview.ts',
+    'create-bestax/templates/vite/index.html',
     'docs/docs/page.md',
     'scripts/gone.mjs',
     'src/a.ts',
@@ -527,6 +562,31 @@ test("the check reads the repo's own files and skips where third-party text belo
   assert.match(
     violations.find(v => v.startsWith('scripts/gone.mjs')),
     /outlived what it excused/
+  );
+});
+
+test('in a git checkout the check reads what git lists, so ignored output is skipped', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'provenance-git-'));
+  const git = (...args) =>
+    execFileSync('git', args, { cwd: root, stdio: 'ignore' });
+  git('init', '-q');
+  const hit = '// Ported from @scope/pkg\n';
+  const files = {
+    '.gitignore': 'out/\n',
+    'out/a.ts': hit,
+    'src/new.ts': hit,
+    'src/gone.ts': hit,
+  };
+  for (const [rel, text] of Object.entries(files)) {
+    await mkdir(dirname(join(root, rel)), { recursive: true });
+    await writeFile(join(root, rel), text);
+  }
+  git('add', 'src/gone.ts');
+  await rm(join(root, 'src/gone.ts'));
+  const violations = await checkProvenance(root, new Map());
+  assert.deepEqual(
+    violations.map(v => v.split(' ')[0]),
+    ['src/new.ts']
   );
 });
 

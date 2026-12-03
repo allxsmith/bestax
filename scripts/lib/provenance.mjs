@@ -151,6 +151,7 @@ const FENCE_KINDS = {
   shell: ['shell'],
   zsh: ['shell'],
   console: ['shell'],
+  html: ['html'],
 };
 
 /**
@@ -185,7 +186,9 @@ function commentLines(src, kind, ext, lineOffset = 0) {
       ? yamlReader()
       : kind === 'shell'
         ? shellComment
-        : styleReader();
+        : kind === 'html'
+          ? htmlReader()
+          : styleReader();
   const out = [];
   src.split(/\r?\n/).forEach((raw, i) => {
     const text = read(raw);
@@ -354,6 +357,29 @@ function styleReader() {
   };
 }
 
+/**
+ * A reader for HTML lines: the text of each `<!-- -->` comment, with an open
+ * one carried to the next line. A page's text and its inline scripts aren't
+ * read.
+ */
+function htmlReader() {
+  let open = false;
+  return raw => {
+    const parts = [];
+    let i = 0;
+    while (i < raw.length) {
+      const start = open ? i : raw.indexOf('<!--', i);
+      if (start === -1) break;
+      const from = open ? start : start + 4;
+      const end = raw.indexOf('-->', from);
+      parts.push(raw.slice(from, end === -1 ? raw.length : end).trim());
+      open = end === -1;
+      i = end === -1 ? raw.length : end + 3;
+    }
+    return parts.length ? parts.join(' ') : null;
+  };
+}
+
 /** A shell line's `#` comment, outside quotes, or `null`. */
 function shellComment(raw) {
   let quote = null;
@@ -374,8 +400,8 @@ function shellComment(raw) {
 /**
  * A reader for YAML lines. A `#` starts a comment at the line start or after
  * whitespace, never inside a quoted scalar, and a quoted scalar can run over
- * lines. A double quote opens one anywhere; a single quote only where a scalar
- * starts, since one in plain text is an apostrophe. A block scalar's lines
+ * lines. A quote opens one only where a scalar starts: inside plain text, a
+ * double quote is a literal and a single quote an apostrophe. A block scalar's lines
  * are data, except under `run:`, read as shell, and `script:`, read for `//`
  * comments, since those hold code.
  */
@@ -405,8 +431,8 @@ function yamlReader() {
         else if (quote === "'" && c === "'" && raw[i + 1] === "'") i += 1;
         else if (c === quote) quote = null;
       } else if (
-        c === '"' ||
-        (c === "'" && /(?:^|[:\-[{,])\s*$/.test(raw.slice(0, i)))
+        (c === '"' || c === "'") &&
+        /(?:^|[:\-[{,])\s*$/.test(raw.slice(0, i))
       ) {
         quote = c;
       } else if (c === '#' && (i === 0 || /\s/.test(raw[i - 1]))) {
