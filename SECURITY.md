@@ -112,8 +112,8 @@ has the details.
 - **It reads a page's local stylesheet or script as text, and never runs a
   page's scripts.** A path whose `../` leaves the page's folder isn't opened,
   and neither is a percent-encoded one that decodes to a path from the root,
-  on another drive or on a network share. A symbolic link inside the folder is
-  followed.
+  on another drive or on a network share. The check reads the path as written,
+  so a symbolic link inside the folder is followed, even to a file outside it.
 - **It starts no processes, and its only network request is the opt-in
   telemetry event.**
 

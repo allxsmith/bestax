@@ -316,9 +316,10 @@ bestax-mcp parses the installed library's `package.json` as JSON and never
 
 It doesn't open a stylesheet or script whose path leaves the page's folder:
 one a `../` takes out of it, or a percent-encoded one that decodes to a path
-from the root, on another drive or on a network share. A symbolic link inside
-the folder is followed. It writes a page's module beside the page and never
-over a file already there.
+from the root, on another drive or on a network share. The check reads the
+path as written, so a symbolic link inside the folder is followed, even to a
+file outside it. It writes a page's module beside the page and never over a
+file already there.
 
 ### Hard-coded credentials ([CWE-798](https://cwe.mitre.org/data/definitions/798.html))
 
