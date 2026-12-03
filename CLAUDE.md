@@ -288,26 +288,48 @@ issue. The other packages may take a major of their own when a change needs one:
   the ESLint plugin on `@allxsmith/bestax-bulma`, the way bulma-ui declares `bulma`); the test holds that declaration
   to the real manifests, so a removed dependency cannot leave a standing exemption.
 
-## Other libraries: references, never sources
+## Other libraries: what ships is ours; copy elsewhere only with a license and a credit
 
 Use AI and other libraries freely to work out what to build. A feature another library has is
-fair game to build for bestax, with the behavior and the prop names its users expect. Write the
-code, tests, CSS and docs as bestax's own, the way the bestax code beside them is written. Don't
-paste or port another library's.
+fair game to build for bestax, with the behavior and the prop names its users expect, written the
+way the bestax code beside it is written.
+
+**What ships is written as bestax's own.** That's everything a package publishes: React
+components, hooks, CSS, the CLIs and the MCP server. Copying code into it, even code whose license
+would allow the copy, needs the maintainer's approval first. Ask in the issue or the PR, and wait
+for a yes before the copy goes in. An AI agent asks rather than deciding this itself.
+
+**What doesn't ship can copy what its license allows** (tests, stories, scripts, docs tooling),
+credited where it's used:
+
+- **Public domain or CC0** (the Mulberry32 generator some tests use, say): a comment above it
+  that names the work, its author, its license and a link to where it came from.
+- **Permissive licenses** (MIT, ISC, BSD, Apache-2.0): the same comment with the upstream's
+  copyright line, and a line in `NOTICE`.
+- **Anything else** (copyleft such as GPL or CC BY-SA, or no license at all): don't copy it. Its
+  docs and how it behaves are fine to learn from.
+
+An approved copy into what ships follows the same license rules and credit, and its notice is
+published with the package when its license asks for that.
+
+**Every copy is stated loudly, where a reviewer sees it:**
+
+- The commit that adds it says in its message what it copies, from where, and under what license.
+  For shipped code it also links the maintainer's approval.
+- The PR's "Origin and references" section lists it. A copy into shipped code is also named at the
+  top of the PR body, and recorded on the issue.
 
 One hard line: don't open or reproduce the source of paid, commercial or unlicensed code (a Pro or
 enterprise package, a paid theme or template, a source-available product). Its docs and how it
 behaves are fine to use. An MIT repository can hold such packages, so when in doubt check the
 license of the package itself.
 
-The PR's "Origin and references" section says what the change drew on: fill it in and tick only
-what is true. In review, code that follows an upstream's structure, names or comments rather than
-the bestax code beside it is a finding, and so is that section left empty.
+In review, a copy without its credit, one missing from its commit message or the PR, or one in
+shipped code without the maintainer's approval is a finding, and so is an empty "Origin and
+references" section.
 
-MIT would allow a copy that keeps the upstream's copyright notice, and we still don't copy: it
-keeps bestax's code its own and keeps third-party notices out of the packages. The ported
-templates under `templates/` and the docs content adapted from bulma.io are the exceptions: each
-keeps its upstream's license, and `NOTICE` credits them.
+The ported templates under `templates/` and the docs content adapted from bulma.io predate this
+rule and are larger than a snippet: each keeps its upstream's license, and `NOTICE` credits them.
 
 ## Workflow
 

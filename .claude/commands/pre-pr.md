@@ -15,9 +15,11 @@ allowed-tools: Read, Bash(pnpm all), Bash(pnpm run:*), Bash(pnpm exec:*), Bash(g
    can NOT catch:
    - prop-level changes without matching story/docs/skills updates
    - missing listing surfaces (guide page section, homepage card — step 2)
-   - code, tests, CSS or docs that follow another library's structure, names
-     or comments rather than bestax's ("Other libraries" in `CLAUDE.md`), and
-     what the PR's "Origin and references" section will need to say
+   - code, tests, CSS or docs copied from elsewhere without its credit, from
+     a license that doesn't allow it, into shipped code without the
+     maintainer's approval, or missing from its commit message ("Other
+     libraries" in `CLAUDE.md`), and what the PR's "Origin and references"
+     section will need to say
    - skills sync for themeable or shared-helper changes (step 3)
      Always check each commit's type and scope: a scope-gated type needs a
      scope from `RELEASE_SCOPES` in `commitlint.config.js`, and a change to

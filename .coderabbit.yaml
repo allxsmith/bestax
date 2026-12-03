@@ -63,14 +63,18 @@ reviews:
         counts, run ids, or dates.
     - path: '**/*.{ts,tsx,js,mjs,scss,css,md,mdx}'
       instructions: >
-        Provenance ("Other libraries: references, never sources" in the root
-        CLAUDE.md). Flag code, tests, CSS or docs prose that looks copied or
-        ported from another library: structure, private names, comments or
-        test names that follow an upstream rather than the bestax code beside
-        them. Ask the author where it came from. Matching another library's
-        behavior or public prop names is allowed and is not a finding. The
-        ports under templates/ and the bulma.io docs content credited in
-        NOTICE are exempt.
+        Provenance ("Other libraries" in the root CLAUDE.md). Code a package
+        ships (components, hooks, CSS, CLIs, the MCP server) is written for
+        bestax, and a copy into it needs the maintainer's approval, linked in
+        its commit message and the PR. Tests, stories and scripts may copy
+        code whose license allows it (public domain or permissive), credited
+        where it's used. Flag code, tests, CSS or docs prose that looks copied
+        without that credit, without its commit message or PR naming it, into
+        shipped code without a linked approval, or from copyleft, unlicensed,
+        paid or commercial source, and ask the author where it came from. Matching another library's behavior or
+        public prop names is allowed and is not a finding. The ports under
+        templates/ and the bulma.io docs content credited in NOTICE are
+        exempt.
     - path: '**/*.{ts,tsx}'
       instructions: >
         Follow the repo ESLint + Prettier config (Prettier 3.9.4). Prefer

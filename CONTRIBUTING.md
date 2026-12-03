@@ -380,7 +380,7 @@ The short version for contributors:
 - **Reference related issues** if applicable.
 - **Keep PRs focused**: One feature/fix per PR is preferred.
 - **Ensure all quality checks pass** before requesting review.
-- **Write it yourself, and say where it came from.** Build any feature you like for bestax, with AI or without, but as bestax's own code: don't paste or port another library's code, tests, CSS or docs, and don't open the source of paid, commercial or unlicensed code. Fill in the PR template's "Origin and references" section, which reviewers check. ["Other libraries: references, never sources" in `CLAUDE.md`](./CLAUDE.md#other-libraries-references-never-sources) has the rule.
+- **What ships is bestax's own; say where everything came from.** Build any feature you like for bestax, with AI or without. Code that ships (components, hooks, CSS, the CLIs) is written for bestax: copying into it needs the maintainer's approval first, asked for in the issue or PR. Tests, stories and scripts can copy code whose license allows it (public domain, or permissive such as MIT), credited where it's used. Name every copy in its commit message and in the PR template's "Origin and references" section, which reviewers check. Don't copy copyleft or unlicensed code, and don't open the source of paid, commercial or unlicensed code. ["Other libraries: what ships is ours; copy elsewhere only with a license and a credit" in `CLAUDE.md`](./CLAUDE.md#other-libraries-what-ships-is-ours-copy-elsewhere-only-with-a-license-and-a-credit) has the rule.
 
 ---
 
