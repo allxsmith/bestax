@@ -293,7 +293,8 @@ Measures active in this repository and its release pipeline:
   read-only AI session for three things: code crafted to harm whoever runs it,
   prompt injection aimed at this repository's own automation, and social
   engineering. Anything not positively clean is labeled `needs-security-review`,
-  which every AI entry point we control refuses until a maintainer clears it.
+  which `claude-fix`, `claude-repro`, `@claude` and `@bestaxbot` refuse until a
+  maintainer clears it.
   Three properties make it worth trusting: it **fails closed** (a crashed or
   unparsable scan flags rather than passes), the session holds **no write tools,
   no PAT, and no write-scoped token** so an injected scan cannot post to or
