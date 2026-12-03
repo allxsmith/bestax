@@ -619,9 +619,11 @@ jobs:
       # No NPM_TOKEN: publishing authenticates via OIDC trusted publishing.
       # A present NPM_TOKEN takes precedence over OIDC and reintroduces the
       # EOTP (one-time password) failure on 2FA-protected accounts.
-      # All release steps are identical on purpose: each package's
-      # release.config.js decides how it publishes, and since #532 all of them
-      # answer `pnpm publish` through the same shared helper.
+      # All release steps run the same semantic-release on purpose: each
+      # package's release.config.js decides how it publishes, and since #532
+      # all of them answer `pnpm publish` through the same shared helper. The
+      # bestax-ai step launches it with npx rather than `pnpm exec`, and its
+      # comment says why.
       - name: Semantic Release (bulma-ui)
         working-directory: bulma-ui
         env:
@@ -769,6 +771,15 @@ jobs:
 
       # Placed and constrained as the charts step above, for the same reason:
       # bestax-ai's peer on @allxsmith/bestax-bulma is a written range too.
+      #
+      # `npx --no` instead of `pnpm exec` is for OpenSSF Scorecard's Packaging
+      # check, which knows a semantic-release step by a run line matching
+      # `npx.*semantic-release` and has no pattern for pnpm (#2515).
+      # It runs the same binary: npx puts the workspace's node_modules/.bin on
+      # PATH, and `--no` refuses to download, so a missing install fails the
+      # step rather than fetching semantic-release from the registry. One step
+      # is enough for the check. It's this one because only the MCP restamp
+      # runs after it, so a launcher problem would cost the least here.
       - name: Semantic Release (bestax-ai)
         working-directory: bestax-ai
         env:
@@ -777,7 +788,7 @@ jobs:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           git log -1 --show-signature
-          pnpm exec semantic-release
+          npx --no semantic-release
 
       # Runs last on purpose: after every publish has already succeeded, so a
       # failure here can never cost a release. If the push fails the job goes
