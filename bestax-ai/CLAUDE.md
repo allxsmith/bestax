@@ -69,8 +69,9 @@ The AI kit's research reads other libraries more than most work here does. The r
 "Other libraries: what ships is ours; copy elsewhere only with a license and a credit" in the
 root `CLAUDE.md`. Learn from any library. What `src/` builds ships (its `__tests__` folders and
 stories don't), so copying into it needs the maintainer's approval first: ask, don't decide. A
-test may copy code whose license allows it, credited where it's used. Every copy is named in its
-commit message and in the PR, and paid, commercial or unlicensed source is never opened.
+test may copy public-domain, CC0 or permissively licensed code, credited where it's used, and
+copyleft and unlicensed code stay out. Every copy is named in its commit message and in the PR,
+and paid, commercial or unlicensed source is never opened.
 
 A PR in this package says what it drew on and what it copied, in its body under an "Origin and
 references" heading. In review, a PR without that section is a finding, and so is code that looks
