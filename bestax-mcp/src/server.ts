@@ -981,12 +981,14 @@ export async function createServer(
       if (!rows.length && !readers.length) {
         return textResult(`No CSS variable matches "${query}".`, note());
       }
+      const one = readers.length === 1;
       const readLine =
         readers.length &&
-        `${inWords(readers)} ${readers.length === 1 ? 'reads' : 'read'} CSS ` +
-          `variables that no stylesheet registers, from the Theming ` +
-          `${readers.length === 1 ? 'section on its page' : 'sections on their pages'}, ` +
-          `which mention "${query}". Pass one as \`component\` to see its section.`;
+        `${inWords(readers)} ${one ? 'reads' : 'read'} CSS variables that no ` +
+          `stylesheet registers, from the Theming ` +
+          `${one ? 'section on its page, which mentions' : 'sections on their pages, which mention'} ` +
+          `"${query}". ${one ? 'Pass it' : 'Pass one'} as \`component\` to see ` +
+          `${one ? 'that' : 'its'} section.`;
       return textResult(
         [rows.length && table(['CSS Variable', 'Declared by'], rows), readLine]
           .filter(Boolean)
