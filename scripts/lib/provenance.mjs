@@ -100,7 +100,7 @@ const LICENSE_TEXT = [
 ];
 
 const COPYRIGHT =
-  /(?:\bcopyright\b\s*(?:\(c\)|©)?|©)\s*\d{4}(?:\s*[-–,]\s*\d{4})*,?\s+([^\s].{0,60})/gi;
+  /(?:\bcopyright\b\s*(?:\(c\)|©)?|©)\s*\d{4}(?:\s*[-–,]\s*\d{4})*,?\s+[^\s]/gi;
 
 const OWN_HOLDERS = /\b(?:alex smith|allxsmith|bestax)\b/i;
 
@@ -122,35 +122,36 @@ export function textBlocks(src, kind) {
     }
   };
   const lines = src.split(/\r?\n/);
-  let inBlockComment = false;
-  let inFence = false;
-  let fenceMark = '';
+  // What the code scanner carries from one line to the next: an open block
+  // comment, or an open template literal.
+  let state = { block: false, quote: null };
+  // The open fence's character and length. It closes only on a line of the
+  // same character, at least as long, with nothing after it.
+  let fence = null;
   lines.forEach((raw, i) => {
     const line = i + 1;
     if (kind === 'markdown') {
-      const fence = raw.match(/^\s*(`{3,}|~{3,})/);
-      if (fence && (!inFence || fence[1].startsWith(fenceMark))) {
-        inFence = !inFence;
-        fenceMark = inFence ? fence[1][0].repeat(3) : '';
-        inBlockComment = false;
+      const m = raw.match(/^\s*(`{3,}|~{3,})(.*)$/);
+      const opens = m && !fence;
+      const closes =
+        m &&
+        fence &&
+        m[1][0] === fence.char &&
+        m[1].length >= fence.length &&
+        !m[2].trim();
+      if (opens || closes) {
+        fence = opens ? { char: m[1][0], length: m[1].length } : null;
+        state = { block: false, quote: null };
         current = null;
         return;
       }
-      if (!inFence) {
+      if (!fence) {
         if (raw.trim()) push(line, raw.trim());
         else current = null;
         return;
       }
     }
-    if (kind === 'yaml') {
-      const m = raw.match(/(?:^|\s)#(.*)$/);
-      if (m) push(line, m[1].trim());
-      else current = null;
-      return;
-    }
-    // Code, and the fenced blocks of markdown.
-    const { text, open } = commentText(raw, inBlockComment);
-    inBlockComment = open;
+    const text = kind === 'yaml' ? yamlComment(raw) : commentText(raw, state);
     if (text !== null) push(line, text);
     else current = null;
   });
@@ -158,25 +159,74 @@ export function textBlocks(src, kind) {
 }
 
 /**
- * The comment text on one line of JS, TS or (S)CSS, and whether a block
- * comment is still open after it. `null` when the line has no comment. A `//`
- * counts only after whitespace, a bracket or the line start, so the `//` of a
- * URL is not a comment.
+ * The comment text on one line of JS, TS or (S)CSS, or `null` when the line
+ * has none. `state` carries an open block comment or template literal over to
+ * the next line. Quoted strings are skipped, so a comment delimiter inside one
+ * is text, not a comment. A `//` or `/*` counts only after whitespace, a
+ * bracket or the line start, so the `//` of a URL in JSX text is not one.
  */
-function commentText(raw, inBlock) {
-  if (inBlock) {
-    const close = raw.indexOf('*/');
-    if (close === -1) return { text: stripStar(raw), open: true };
-    return { text: stripStar(raw.slice(0, close)), open: false };
+function commentText(raw, state) {
+  let text = null;
+  const take = part => {
+    text = text === null ? part : `${text} ${part}`;
+  };
+  let i = 0;
+  while (i < raw.length) {
+    if (state.block) {
+      const close = raw.indexOf('*/', i);
+      take(stripStar(raw.slice(i, close === -1 ? raw.length : close)));
+      if (close === -1) return text;
+      state.block = false;
+      i = close + 2;
+    } else if (state.quote) {
+      if (raw[i] === '\\') i += 1;
+      else if (raw[i] === state.quote) state.quote = null;
+      i += 1;
+    } else if (`'"\``.includes(raw[i])) {
+      state.quote = raw[i];
+      i += 1;
+    } else if (
+      (raw.startsWith('//', i) || raw.startsWith('/*', i)) &&
+      (i === 0 || /[\s{(;,]/.test(raw[i - 1]))
+    ) {
+      if (raw[i + 1] === '/') {
+        take(raw.slice(i + 2).trim());
+        return text;
+      }
+      state.block = true;
+      i += 2;
+    } else {
+      i += 1;
+    }
   }
-  const m = raw.match(/(^|[\s{(;,])(\/\/|\/\*)/);
-  if (!m) return { text: null, open: false };
-  const start = m.index + m[1].length;
-  if (m[2] === '//') return { text: raw.slice(start + 2).trim(), open: false };
-  const rest = raw.slice(start + 2);
-  const close = rest.indexOf('*/');
-  if (close === -1) return { text: stripStar(rest), open: true };
-  return { text: stripStar(rest.slice(0, close)), open: false };
+  // A quoted string ends with its line; only a template literal runs on.
+  if (state.quote !== '`') state.quote = null;
+  return text;
+}
+
+/**
+ * The comment text on one line of YAML, or `null`. A `#` starts a comment
+ * only at the line start or after whitespace, and never inside a quoted
+ * scalar. A double quote opens one anywhere; a single quote only where a
+ * scalar starts, since one inside plain text is an apostrophe.
+ */
+function yamlComment(raw) {
+  let quote = null;
+  for (let i = 0; i < raw.length; i += 1) {
+    const c = raw[i];
+    if (quote) {
+      if (quote === '"' && c === '\\') i += 1;
+      else if (c === quote) quote = null;
+    } else if (
+      c === '"' ||
+      (c === "'" && /(?:^|[:\-[{,])\s*$/.test(raw.slice(0, i)))
+    ) {
+      quote = c;
+    } else if (c === '#' && (i === 0 || /\s/.test(raw[i - 1]))) {
+      return raw.slice(i + 1).trim();
+    }
+  }
+  return null;
 }
 
 function stripStar(text) {
@@ -202,6 +252,8 @@ export function scanProvenance(src, { kind }) {
     if (hasReasonedMarker(joined)) continue;
     // The first start is offset 0, so every offset has a line.
     const lineAt = offset => starts.filter(s => s.at <= offset).at(-1).line;
+    const lineEnd = offset =>
+      starts.find(s => s.at > offset)?.at ?? joined.length;
     const add = (offset, why, length) =>
       hits.push({
         line: lineAt(offset),
@@ -214,7 +266,10 @@ export function scanProvenance(src, { kind }) {
       if (m) add(m.index, 'license text', 60);
     }
     for (const m of joined.matchAll(COPYRIGHT)) {
-      if (!OWN_HOLDERS.test(m[1])) add(m.index, 'copyright notice', 60);
+      // The holder is judged on the notice's own line, so a line of
+      // commentary after it can't make a third-party notice look like ours.
+      const notice = joined.slice(m.index, lineEnd(m.index));
+      if (!OWN_HOLDERS.test(notice)) add(m.index, 'copyright notice', 60);
     }
     for (const m of joined.matchAll(ORIGIN)) {
       const after = joined.slice(
