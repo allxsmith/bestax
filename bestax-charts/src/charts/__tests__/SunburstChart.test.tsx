@@ -387,6 +387,16 @@ describe('SunburstChart', () => {
       } as never;
       HTMLElement.prototype.getBoundingClientRect = () =>
         ({ width: 500, height: 300 }) as DOMRect;
+      // recharts measures a container's content box from clientWidth and
+      // clientHeight, which jsdom leaves at 0.
+      Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+        configurable: true,
+        get: () => 500,
+      });
+      Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
+        configurable: true,
+        get: () => 300,
+      });
       try {
         const { container } = render(
           <SunburstChart
@@ -406,6 +416,9 @@ describe('SunburstChart', () => {
       } finally {
         globalThis.ResizeObserver = original;
         HTMLElement.prototype.getBoundingClientRect = measure;
+        // jsdom defines both on Element.prototype, which these shadowed.
+        Reflect.deleteProperty(HTMLElement.prototype, 'clientWidth');
+        Reflect.deleteProperty(HTMLElement.prototype, 'clientHeight');
       }
     });
 

@@ -473,6 +473,16 @@ describe('Treemap', () => {
       } as never;
       HTMLElement.prototype.getBoundingClientRect = () =>
         ({ width: 500, height: 200 }) as DOMRect;
+      // recharts measures a container's content box from clientWidth and
+      // clientHeight, which jsdom leaves at 0.
+      Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+        configurable: true,
+        get: () => 500,
+      });
+      Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
+        configurable: true,
+        get: () => 200,
+      });
       try {
         const { container } = render(
           <Treemap label="Spending" data={data} height="100%" width={500} />
@@ -485,6 +495,9 @@ describe('Treemap', () => {
       } finally {
         globalThis.ResizeObserver = original;
         HTMLElement.prototype.getBoundingClientRect = measure;
+        // jsdom defines both on Element.prototype, which these shadowed.
+        Reflect.deleteProperty(HTMLElement.prototype, 'clientWidth');
+        Reflect.deleteProperty(HTMLElement.prototype, 'clientHeight');
       }
     });
 
