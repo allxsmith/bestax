@@ -6,10 +6,10 @@ import ts from 'typescript';
  * saying what the code was ported, adapted or copied from that names the
  * source.
  *
- * The rule is "Other libraries: references, never sources" in the root
- * CLAUDE.md. This scanner checks only what the text says about itself. Whether
- * code merely looks carried over is left to review, because bestax builds
- * features in other libraries' shapes, with their prop names, on purpose.
+ * The rule is the "Other libraries" section of the root CLAUDE.md. This
+ * scanner checks only what the text says about itself. Whether code merely
+ * looks carried over is left to review, because bestax builds features in
+ * other libraries' shapes, with their prop names, on purpose.
  *
  * It reads only comments and prose: the comments of script, style sheet and
  * YAML files, and markdown outside its fenced blocks plus the comments inside
@@ -25,7 +25,7 @@ import ts from 'typescript';
  * source may sit on the next line of the same comment.
  *
  * A comment or paragraph carrying `bestax:provenance-ok: <reason>` is skipped,
- * for the credited exceptions the rule allows. The reason follows the token
+ * for the credited copies the rule allows. The reason follows the token
  * after a colon or a dash, so a bare token excuses nothing, wherever it sits.
  */
 
@@ -524,10 +524,10 @@ export function describeHit(rel, hit) {
     'origin comment': 'a comment saying this came from another project',
   }[hit.why];
   return (
-    `${rel} line ${hit.line}: "${hit.text}" is ${what}. bestax doesn't copy ` +
-    `other projects' code, tests, CSS or docs ("Other libraries: references, ` +
-    `never sources" in the root CLAUDE.md): write it as bestax's own and drop ` +
-    `the line. For an exception the rule allows, credit it in NOTICE and mark ` +
-    `the comment "${ALLOW_TOKEN}: <reason>".`
+    `${rel} line ${hit.line}: "${hit.text}" is ${what}. Code that ships is ` +
+    `bestax's own, and code that doesn't copies only what its license allows, ` +
+    `credited (the "Other libraries" section of the root CLAUDE.md). If this ` +
+    `isn't a credited copy, write it as bestax's own and drop the line. If it ` +
+    `is, mark the comment "${ALLOW_TOKEN}: <reason>".`
   );
 }
