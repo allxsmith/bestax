@@ -4277,17 +4277,17 @@ export async function checkImageHosts(root = REPO) {
 // libraries, and bestax-mcp's data is generated from docs this check reads at
 // their source.
 const PROVENANCE_KINDS = {
-  '.ts': 'code',
-  '.tsx': 'code',
-  '.mts': 'code',
-  '.cts': 'code',
-  '.js': 'code',
-  '.jsx': 'code',
-  '.mjs': 'code',
-  '.cjs': 'code',
-  '.scss': 'code',
-  '.sass': 'code',
-  '.css': 'code',
+  '.ts': 'script',
+  '.tsx': 'script',
+  '.mts': 'script',
+  '.cts': 'script',
+  '.js': 'script',
+  '.jsx': 'script',
+  '.mjs': 'script',
+  '.cjs': 'script',
+  '.scss': 'style',
+  '.sass': 'style',
+  '.css': 'style',
   '.md': 'markdown',
   '.mdx': 'markdown',
   '.yml': 'yaml',
@@ -4353,6 +4353,7 @@ export async function checkProvenance(root = REPO, exempt = PROVENANCE_EXEMPT) {
   for (const rel of await provenanceFiles(root, root)) {
     const hits = scanProvenance(await readFile(join(root, rel), 'utf8'), {
       kind: PROVENANCE_KINDS[extname(rel)],
+      ext: extname(rel),
     });
     if (!hits.length) continue;
     if (exempt.has(rel)) {
