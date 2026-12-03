@@ -51,6 +51,14 @@ the full policy.
   in your tree, Bestax included. (It's an npm command — for pnpm or yarn
   projects, rely on the lockfile guidance below and the provenance UI on
   npmjs.com.)
+- **Provenance on GitHub releases.** A package's GitHub release carries its
+  npm provenance as `<package>-<version>.intoto.jsonl` (a scoped name drops
+  its `@` and turns its `/` into a `-`), for tools that read release assets
+  rather than the registry. CI attaches it only after checking that the
+  attestation says this repository built that tarball, so a release whose
+  check failed has none. The file is the attestation's signed envelope, but
+  the certificate its signature verifies against stays in the bundle npm
+  serves, so verify it through npm as above.
 - **Lockfiles** — commit your lockfile and install with a frozen/ci install
   (`npm ci`, `pnpm install --frozen-lockfile`) so your builds resolve exactly
   what you reviewed. Bestax's own CI does the same.
