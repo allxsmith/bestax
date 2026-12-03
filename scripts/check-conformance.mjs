@@ -4292,6 +4292,8 @@ const PROVENANCE_KINDS = {
   '.mdx': 'markdown',
   '.yml': 'yaml',
   '.yaml': 'yaml',
+  '.sh': 'shell',
+  '.html': 'html',
 };
 const PROVENANCE_SKIP_DIRS = new Set([
   'node_modules',
@@ -4325,23 +4327,55 @@ const PROVENANCE_SKIP_FILES =
 // ends with what it excused.
 const PROVENANCE_EXEMPT = new Map();
 
-async function provenanceFiles(dir, root, out = []) {
+// In a git checkout the files come from git: the tracked ones plus new ones it
+// doesn't ignore, so gitignored output (eval runs, test reports, built apps) is
+// never read. Anywhere else, such as a test's temporary tree, the tree is
+// walked. Both go through the same skips.
+function gitFiles(root) {
+  try {
+    return execFileSync(
+      'git',
+      ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
+      { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
+    )
+      .split('\0')
+      .filter(Boolean);
+  } catch {
+    return null;
+  }
+}
+
+async function walkFiles(dir, root, out = []) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     const full = join(dir, entry.name);
     const rel = relative(root, full).split(sep).join('/');
-    if (entry.isDirectory()) {
-      if (PROVENANCE_SKIP_DIRS.has(entry.name)) continue;
-      if (PROVENANCE_SKIP_HIDDEN.has(entry.name)) continue;
-      if (PROVENANCE_SKIP_PATHS.has(rel)) continue;
-      await provenanceFiles(full, root, out);
-    } else if (
-      PROVENANCE_KINDS[extname(entry.name)] &&
-      !PROVENANCE_SKIP_FILES.test(entry.name)
-    ) {
-      out.push(rel);
-    }
+    if (entry.isDirectory()) await walkFiles(full, root, out);
+    else out.push(rel);
   }
   return out;
+}
+
+function provenanceSkipped(rel) {
+  const parts = rel.split('/');
+  const name = parts.at(-1);
+  const inSkippedDir = parts
+    .slice(0, -1)
+    .some(
+      (dir, k) =>
+        PROVENANCE_SKIP_DIRS.has(dir) ||
+        PROVENANCE_SKIP_HIDDEN.has(dir) ||
+        PROVENANCE_SKIP_PATHS.has(parts.slice(0, k + 1).join('/'))
+    );
+  return (
+    inSkippedDir ||
+    !PROVENANCE_KINDS[extname(name)] ||
+    PROVENANCE_SKIP_FILES.test(name)
+  );
+}
+
+async function provenanceFiles(root) {
+  const files = gitFiles(root) ?? (await walkFiles(root, root));
+  return files.filter(rel => !provenanceSkipped(rel)).sort();
 }
 
 // `root` and `exempt` are injectable so scripts/provenance.test.mjs can walk
@@ -4350,8 +4384,14 @@ async function provenanceFiles(dir, root, out = []) {
 export async function checkProvenance(root = REPO, exempt = PROVENANCE_EXEMPT) {
   const violations = [];
   const excused = new Set();
-  for (const rel of await provenanceFiles(root, root)) {
-    const hits = scanProvenance(await readFile(join(root, rel), 'utf8'), {
+  for (const rel of await provenanceFiles(root)) {
+    let src;
+    try {
+      src = await readFile(join(root, rel), 'utf8');
+    } catch {
+      continue; // listed by git but deleted in the working tree
+    }
+    const hits = scanProvenance(src, {
       kind: PROVENANCE_KINDS[extname(rel)],
       ext: extname(rel),
     });
