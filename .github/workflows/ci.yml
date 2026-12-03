@@ -654,6 +654,28 @@ jobs:
           git log -1 --show-signature
           pnpm exec semantic-release
 
+      # Before "Regenerate the MCP index", and that is load-bearing (#2518).
+      # The index documents the charts, and bestax-mcp patches with every
+      # charts release. Below it, a failed charts publish would leave npm
+      # serving an index that documents a chart or a prop npm does not have.
+      # Here a failure stops the job before bestax-mcp releases, at the cost
+      # any unguarded step ahead of the restamp has: the packages after it
+      # wait for the next run, and main can be left with a stale index (#521).
+      #
+      # Its place after the bulma-ui step is not load-bearing: the charts
+      # declare @allxsmith/bestax-bulma as a peer with a written range rather
+      # than `workspace:`, so nothing is computed from bulma-ui/package.json
+      # at pack time.
+      - name: Semantic Release (bestax-charts)
+        working-directory: bestax-charts
+        env:
+          GIT_COMMITTER_EMAIL: ${{ secrets.GIT_COMMITTER_EMAIL }}
+          GIT_COMMITTER_NAME: ${{ secrets.GIT_COMMITTER_NAME }}
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          git log -1 --show-signature
+          pnpm exec semantic-release
+
       # A bulma-ui release bumps bulma-ui/package.json, and gen-mcp-index.mjs
       # stamps that version into the COMMITTED bestax-mcp/data/catalog.json
       # (`generatedFrom.version`). Nothing above regenerates it, so main was
@@ -685,8 +707,8 @@ jobs:
       # (Same reason the `pnpm-lock.yaml` asset in bulma-ui/release.config.js
       # has never matched — the root lockfile is outside that cwd too.)
       #
-      # A failure here stops the job before bestax-mcp and eslint-plugin
-      # release, and skips the restamp push at the end of the job. In a run
+      # A failure here stops the job before bestax-mcp and the packages after
+      # it release, and skips the restamp push at the end of the job. In a run
       # that released bulma-ui, main is then stale as described above, so
       # Build and Test fails gen:mcp:check (in its checks part) on the pushes
       # to main that follow, and publish, which needs it, is skipped. Neither
@@ -754,23 +776,10 @@ jobs:
           git log -1 --show-signature
           pnpm exec semantic-release
 
-      # The charts declare @allxsmith/bestax-bulma as a peer with a written
-      # range rather than `workspace:`, so nothing is computed from
-      # bulma-ui/package.json at pack time and this step's place after the
-      # bulma-ui one is not load-bearing. It shares the eslint-plugin step's
-      # constraint of preceding the MCP restamp below.
-      - name: Semantic Release (bestax-charts)
-        working-directory: bestax-charts
-        env:
-          GIT_COMMITTER_EMAIL: ${{ secrets.GIT_COMMITTER_EMAIL }}
-          GIT_COMMITTER_NAME: ${{ secrets.GIT_COMMITTER_NAME }}
-          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
-        run: |
-          git log -1 --show-signature
-          pnpm exec semantic-release
-
-      # Placed and constrained as the charts step above, for the same reason:
-      # bestax-ai's peer on @allxsmith/bestax-bulma is a written range too.
+      # bestax-ai declares @allxsmith/bestax-bulma as a peer with a written
+      # range rather than `workspace:`, as the charts do, so its place after
+      # the bulma-ui step is not load-bearing. It shares the eslint-plugin
+      # step's constraint of preceding the MCP restamp below.
       #
       # `npx --no` instead of `pnpm exec` is for OpenSSF Scorecard's Packaging
       # check, which knows a semantic-release step by a run line matching
