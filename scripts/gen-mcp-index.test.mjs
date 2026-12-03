@@ -135,8 +135,8 @@ test('the catalog says what an app adds for each package, and stamps only the li
     }
   );
   assert.equal(charts.homepage, manifest.homepage);
-  // The release job restamps the index before the charts release, so a version
-  // of theirs would be one behind on main: only the library's is stamped.
+  // Only the library's version is stamped: a chart record carries its
+  // package's name and peers, which a charts release does not change.
   assert.equal(catalog.generatedFrom.package, '@allxsmith/bestax-bulma');
   for (const pkg of catalog.packages) assert.ok(!('version' in pkg), pkg.name);
 });
