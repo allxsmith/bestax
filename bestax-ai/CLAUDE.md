@@ -49,7 +49,10 @@ the history or throw. Two rules hold wherever one runs:
 - **Re-entry.** The step notes the epoch before the app's code and checks it after (`owns`, `holds`,
   or what `commit` returns). Once it's changed, the step does nothing more: no other callback, no id
   and no registration. Code that changes the history without taking the conversation leaves the
-  epoch as it was, so a reply or question the step found before the code is found again after it.
+  epoch as it was, so a reply or question the step found before the code is found again after it,
+  and a request is built from the list as it stands once the app's code before it (the turn's
+  commit, `body`) has run. The reply in flight is the engine's to write, but its `metadata` is the
+  app's: `setMessages` sets it on the engine's copy, and settling takes it from there.
   `ids` makes a step's ids one at a time on that rule, all of them before anything shows as sent.
   The stream reader checks the signal before each call of the parser, which can be the app's. A
   stop (`halt`), every new turn (`begin`) and a history change that drops or settles a reply
@@ -72,11 +75,13 @@ is ever seen, and before any layout effect of the tree.
 
 A new step that runs the app's code follows both rules, and gets a row in the table in
 `src/ai/__tests__/useChat.test.tsx` ("the app's code, wherever the engine runs it"). The table runs
-each site re-entering with `send`, re-entering with `stop`, replacing the history and throwing, then
+each site re-entering with `send`, re-entering with `stop`, replacing the history, changing it
+without settling anything (so the epoch stays) and throwing, then
 checks that each reply still arriving has its own request open, that the status agrees with what's
 in flight, that a reply waiting has a call to wait on, that no request goes out without a question,
-that a throw ends up where the row says, that no callback runs after a stop, and that a final stop
-leaves nothing running.
+that a throw ends up where the row says, that a change that kept the epoch survives in the history
+and in every request after it, that no callback runs after a stop, and that a final stop leaves
+nothing running.
 
 ## No runtime dependencies
 
