@@ -145,8 +145,9 @@ Measures active in this repository and its release pipeline:
   compatibility matrix, and `Dependency Review`) plus an approving review.
   These rules live in a repository ruleset. It has exactly one automation
   bypass: a GitHub App that carries out the release. Its token pushes
-  semantic-release's signed `chore(release)` commit and tag — the only writes
-  that bypass the ruleset — and is also what `@semantic-release/github`
+  semantic-release's `chore(release)` commit, which is signed, and its tag (a
+  lightweight tag, with no signature of its own) — the only writes that bypass
+  the ruleset — and is also what `@semantic-release/github`
   authenticates with to create the GitHub Release and to comment on and label
   the issues and pull requests a release closes. Its permissions are therefore
   `contents`, `issues` and `pull-requests` write, scoped to this repository
