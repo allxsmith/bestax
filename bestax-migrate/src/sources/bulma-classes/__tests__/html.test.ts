@@ -18,6 +18,7 @@ import {
   convertPage,
   excludedHtml,
   finishModule,
+  insideFolder,
   keepingMost,
   outputPathFor,
   pageDisplayOf,
@@ -1159,6 +1160,52 @@ describe('the stylesheets and scripts it loads', () => {
     }
   });
 
+  it('looks for nothing a decoded path names a root for, though POSIX would find it in the folder', () => {
+    const dir = tempDir();
+    // On POSIX each decoded path below is a file in the page's folder (a
+    // folder named `D:`, or one name with backslashes in it), so a look
+    // would find it. On Windows, they name another drive and a share.
+    fs.mkdirSync(path.join(dir, 'D:'));
+    fs.writeFileSync(path.join(dir, 'D:', 'secret.css'), '');
+    fs.writeFileSync(path.join(dir, 'D:', 'logo.png'), '');
+    fs.writeFileSync(
+      path.join(dir, 'D:nav.js'),
+      "document.querySelector('.navbar-burger');\n"
+    );
+    fs.writeFileSync(path.join(dir, '\\\\host\\share\\x.css'), '');
+    // From the root, yet in the folder: a browser reads it as a name there.
+    fs.writeFileSync(path.join(dir, 'site.css'), '');
+    const fromRoot = encodeURIComponent(path.join(dir, 'site.css'));
+    expect(fromRoot).toMatch(/^%2F/);
+    const { entries } = convert(
+      page(
+        [
+          link('%44:%2Fsecret.css'),
+          link('%5C%5Chost%5Cshare%5Cx.css'),
+          link(fromRoot),
+          '<script src="%44:nav.js"></script>',
+        ].join('\n'),
+        `${box}<img src="%44:%2Flogo.png" alt="">\n`
+      ),
+      {},
+      path.join(dir, 'home.html')
+    );
+    expect(entries.map(({ line, rule }) => `${line}:${rule}`)).toEqual([
+      '2:html-asset:stylesheet',
+      '3:html-asset:stylesheet',
+      '4:html-asset:stylesheet',
+      '5:html-asset:script',
+      '8:html-url:missing',
+    ]);
+    for (const { message } of entries.slice(0, 3)) {
+      expect(message).toContain('load it once for the app, from its entry');
+    }
+    expect(entries[3].message).toContain(
+      'load it in the app if the app still needs it'
+    );
+    expect(entries[4].message).toContain('(no `D:/logo.png` in its folder)');
+  });
+
   it("reports a path it can't search without failing the page", () => {
     const dir = tempDir();
     const locked = path.join(dir, 'locked');
@@ -1234,6 +1281,45 @@ describe('the stylesheets and scripts it loads', () => {
       'import "@allxsmith/bestax-bulma/bestax.css";'
     );
   });
+});
+
+describe('insideFolder, read the way each platform reads a path', () => {
+  const outside = [
+    '..',
+    '../a.css',
+    'css/../../a.css',
+    '/srv/a.css',
+    'D:/a.css',
+    'D:\\a.css',
+    'D:a.css',
+    'c:a.css',
+    '\\\\host\\share\\a.css',
+    '//host/share/a.css',
+  ];
+
+  it.each([
+    ['POSIX', path.posix, '/site', [] as string[]],
+    ['Windows', path.win32, 'C:\\site', ['..\\a.css', 'css\\..\\..\\a.css']],
+  ])(
+    'keeps a path in the folder on %s, and refuses one that leaves it or names a root',
+    (_, paths, dir, leaves) => {
+      for (const target of [
+        'a.css',
+        './css/a.css',
+        'css/../a.css',
+        '..a.css',
+      ]) {
+        expect(insideFolder(dir, target, paths)).toBe(true);
+      }
+      // The folder's own file, written from the root, still names a root.
+      for (const target of [...outside, ...leaves, `${dir}/a.css`]) {
+        expect([target, insideFolder(dir, target, paths)]).toEqual([
+          target,
+          false,
+        ]);
+      }
+    }
+  );
 });
 
 describe("bulma-carousel's own markup", () => {
