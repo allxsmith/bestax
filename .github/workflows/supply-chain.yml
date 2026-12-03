@@ -1028,6 +1028,12 @@ jobs:
   verify-provenance:
     name: Verify published provenance
     runs-on: ubuntu-latest
+    # A bound, now that `attach-sbom` waits on this job (#2515): a hung run
+    # stops here rather than holding the release's SBOMs for GitHub's six-hour
+    # default. It leaves room for both registry waits, the pinned install and
+    # the attestation, at the budget scripts/npm-install-retry.mjs sets, so
+    # raise it with that budget.
+    timeout-minutes: 45
 
     steps:
       # The provenance assertion moved out of this file and into
