@@ -314,11 +314,11 @@ bestax-mcp parses the installed library's `package.json` as JSON and never
 
 **Where:** bestax-migrate reading the files an HTML page references.
 
-It doesn't open a stylesheet or script that a `../` in its path takes out of
-the page's folder. That is the case the check covers, and only that one: on
-Windows, a percent-encoded path that decodes to another drive or a network
-share isn't caught yet, and a symbolic link inside the folder is followed. It
-writes a page's module beside the page and never over a file already there.
+It doesn't open a stylesheet or script whose path leaves the page's folder:
+one a `../` takes out of it, or a percent-encoded one that decodes to a path
+from the root, on another drive or on a network share. A symbolic link inside
+the folder is followed. It writes a page's module beside the page and never
+over a file already there.
 
 ### Hard-coded credentials ([CWE-798](https://cwe.mitre.org/data/definitions/798.html))
 

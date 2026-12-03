@@ -110,9 +110,10 @@ has the details.
   The page is left as it was, and the module is never written over a file that's
   already there.
 - **It reads a page's local stylesheet or script as text, and never runs a
-  page's scripts.** A path whose `../` leaves the page's folder isn't opened.
-  Only run it on pages you trust: on Windows, a percent-encoded path that
-  decodes to another drive or a network share isn't caught yet.
+  page's scripts.** A path whose `../` leaves the page's folder isn't opened,
+  and neither is a percent-encoded one that decodes to a path from the root,
+  on another drive or on a network share. A symbolic link inside the folder is
+  followed.
 - **It starts no processes, and its only network request is the opt-in
   telemetry event.**
 
