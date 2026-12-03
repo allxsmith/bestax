@@ -62,7 +62,9 @@ describe('checkUrl', () => {
   });
 
   it('only ever renders what resolves to the URL allowUrl saw', () => {
-    // Seeded, so a failure reproduces.
+    // Seeded, so a failure reproduces: a linear congruential generator with the multiplier and
+    // increment of the sample rand() in POSIX and the C standard,
+    // https://man7.org/linux/man-pages/man3/rand.3.html
     let seed = 2477;
     const next = () => {
       seed = (seed * 1103515245 + 12345) % 2 ** 31;
