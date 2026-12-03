@@ -307,8 +307,10 @@ leaves the boxes for who wrote the change and the right to contribute to the mai
 them before merging, so those two unticked are not an empty section.
 
 `check:conformance` (rule `provenance`) fails on the signs that need no judgment: license text, a
-copyright notice that isn't bestax's, and a comment naming the project code was ported or adapted
-from. A credited exception carries `bestax:provenance-ok: <reason>` in that same comment.
+copyright notice that isn't bestax's, and a comment saying code was ported or adapted from a source
+it recognizes (a URL, a scoped package, an `owner/repo`, or a well-known library). It is a backstop,
+not a proof: a port that names an unfamiliar project, or says nothing, still needs review. A
+credited exception carries `bestax:provenance-ok: <reason>` in that same comment.
 
 MIT would allow a copy that keeps the upstream's copyright notice, and we still don't copy: it
 keeps bestax's code its own and keeps third-party notices out of the packages. The ported
