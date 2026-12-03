@@ -1,6 +1,6 @@
 {
   "name": "@allxsmith/bestax-charts",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "Charts for bestax-bulma: Recharts' charts with Bulma colors, dark mode and a data table for screen readers",
   "main": "dist/index.cjs",
   "module": "dist/index.esm.js",
