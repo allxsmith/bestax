@@ -1335,7 +1335,13 @@ export async function build() {
       components,
       titles,
       subs,
-      barrelExports(),
+      // What every package the index documents exports, so a chart's part
+      // exported by a name of its own resolves as a library part's does.
+      new Set(
+        API_PACKAGES.filter(pkg => documented.has(pkg.name)).flatMap(pkg => [
+          ...barrelExports(pkg),
+        ])
+      ),
       imported
     ),
   };
