@@ -608,6 +608,35 @@ describe('AreaChart', () => {
         );
       });
 
+      it('colors by the sign of a nested value for a series named with dots', async () => {
+        const { container } = renderSplit({
+          hasDots: true,
+          data: [
+            { month: 'Jan', account: { balance: 120 } },
+            { month: 'Feb', account: { balance: -40 } },
+            // A row with the dotted key itself is read by it.
+            { month: 'Mar', 'account.balance': 30, account: { balance: -5 } },
+          ],
+          series: [{ name: 'account.balance', label: 'Balance' }],
+        });
+        expect(dots(container).map(dot => dot.getAttribute('fill'))).toEqual([
+          'var(--bulma-success)',
+          'var(--bulma-danger)',
+          'var(--bulma-success)',
+        ]);
+        expect(screen.getAllByRole('row')[3]).toHaveTextContent('Mar30');
+        await focusCategory(container, 1);
+        const box = tooltip(container)!;
+        expect(box).toHaveTextContent('FebBalance-40');
+        expect(box.querySelector('rect')).toHaveAttribute(
+          'fill',
+          'var(--bulma-danger)'
+        );
+        expect(
+          container.querySelector('.recharts-active-dot circle')
+        ).toHaveAttribute('fill', 'var(--bulma-danger)');
+      });
+
       it('draws nothing but the frame with no series', () => {
         const { container } = renderSplit({ series: [] });
         expect(fills(container)).toHaveLength(0);

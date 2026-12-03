@@ -112,7 +112,9 @@ export interface ChartLegendProps {
 export interface ChartSeries {
   /**
    * The key of `data` that holds this series' values, and the name
-   * `hiddenSeries` holds. No two series share one.
+   * `hiddenSeries` holds. No two series share one. A key with dots or
+   * brackets reads a nested value, as Recharts does: `scores.ana` reads
+   * `row.scores.ana`, unless a row has a `scores.ana` key of its own.
    */
   name: string;
   /** What the legend, the tooltip and the data table call it. Defaults to `name`. */
@@ -148,7 +150,11 @@ export interface ChartReferenceLine {
 export interface CartesianChartProps extends ChartBaseProps, ChartLegendProps {
   /** The rows to draw: one per category, with a key per series. */
   data: readonly ChartRow[];
-  /** The key of `data` that holds each row's category, such as `month`. */
+  /**
+   * The key of `data` that holds each row's category, such as `month`. A key
+   * with dots or brackets, such as `period.month`, reads a nested value, as
+   * Recharts does, unless a row has that key itself.
+   */
   dataKey: string;
   /** The series to draw, in order. */
   series: CartesianChartSeries[];

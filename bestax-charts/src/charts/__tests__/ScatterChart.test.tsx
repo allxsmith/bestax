@@ -148,6 +148,47 @@ describe('ScatterChart', () => {
       expect(headers).toEqual(['Ana', 'Ben', 'Cy', 'Group A 4']);
     });
 
+    it('reads keys with dots from nested values, as the points are placed', async () => {
+      const { container } = renderChart({
+        series: [
+          {
+            name: 'a',
+            label: 'Group A',
+            data: [
+              { who: { name: 'Ana' }, size: { h: 160, w: 55, age: 30 } },
+              // A point with a dotted key itself is read by it.
+              {
+                'who.name': 'Ben',
+                'size.h': 172,
+                who: { name: 'Nope' },
+                size: { h: 999, w: 68, age: 42 },
+              },
+            ],
+          },
+        ],
+        dataKey: { x: 'size.h', y: 'size.w', z: 'size.age' },
+        nameKey: 'who.name',
+      });
+      expect(points(container)).toHaveLength(2);
+      expect(
+        screen
+          .getAllByRole('row')
+          .slice(1)
+          .map(row =>
+            Array.from(row.querySelectorAll('th, td'), cell => cell.textContent)
+          )
+      ).toEqual([
+        ['Ana', '160', '55', '30'],
+        ['Ben', '172', '68', '42'],
+      ]);
+      await focusPoint(container, 1);
+      const box = tooltip(container)!;
+      expect(box.querySelector('.chart-tooltip-title')).toHaveTextContent(
+        /^Ben$/
+      );
+      expect(box).toHaveTextContent('size.h172size.w68size.age42');
+    });
+
     it('leaves out the series column for a single series', () => {
       renderChart({ series: [series[0]] });
       expect(

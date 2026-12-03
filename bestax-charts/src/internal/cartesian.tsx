@@ -12,6 +12,7 @@ import { ChartTooltip } from './ChartTooltip';
 import type { ChartFormat } from './format';
 import type { ChartTableData } from './ChartTable';
 import type { ChartLegendItem } from './ChartLegend';
+import { readKey } from './keys';
 import type {
   CartesianChartProps,
   CartesianChartSeries,
@@ -68,8 +69,8 @@ export const rowsTable = (
 ): ChartTableData => ({
   columns: [categoryLabel, ...series.map(seriesLabel)],
   rows: data.map(row => ({
-    header: String(row[dataKey] ?? ''),
-    cells: series.map(item => format(row[item.name])),
+    header: String(readKey(row, dataKey) ?? ''),
+    cells: series.map(item => format(readKey(row, item.name))),
   })),
 });
 
@@ -98,7 +99,7 @@ export const rowsTooltip =
                 {
                   key: item.name,
                   name: seriesLabel(item),
-                  value: format(row[item.name]),
+                  value: format(readKey(row, item.name)),
                   color: colors[index],
                 },
               ]

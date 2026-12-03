@@ -517,6 +517,34 @@ describe('LineChart', () => {
     });
   });
 
+  describe('keys with dots', () => {
+    it('reads nested values in the table, the tooltip and the labels, as the lines do', async () => {
+      const { container } = renderChart({
+        data: [
+          { period: { month: 'Jan' }, visits: { desktop: 120 } },
+          // A row with the dotted keys itself is read by them.
+          {
+            'period.month': 'Feb',
+            'visits.desktop': 150,
+            visits: { desktop: 1 },
+          },
+        ],
+        dataKey: 'period.month',
+        series: [{ name: 'visits.desktop', label: 'Desktop' }],
+        showLabels: true,
+      });
+      expect(labelTexts(container).map(text => text.textContent)).toEqual([
+        '120',
+        '150',
+      ]);
+      const rows = screen.getAllByRole('row');
+      expect(rows[1]).toHaveTextContent('Jan120');
+      expect(rows[2]).toHaveTextContent('Feb150');
+      await focusCategory(container, 1);
+      expect(tooltip(container)).toHaveTextContent('FebDesktop150');
+    });
+  });
+
   describe('sizing and rendering', () => {
     it('follows its container with a percentage width', () => {
       const { container } = render(
