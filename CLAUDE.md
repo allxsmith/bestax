@@ -302,7 +302,9 @@ license of the package itself.
 
 The PR's "Origin and references" section says what the change drew on: fill it in and tick only
 what is true. In review, code that follows an upstream's structure, names or comments rather than
-the bestax code beside it is a finding, and so is that section left empty.
+the bestax code beside it is a finding, and so is that section left empty. A PR the fix loop opens
+leaves the boxes for who wrote the change and the right to contribute to the maintainer, who ticks
+them before merging, so those two unticked are not an empty section.
 
 `check:conformance` (rule `provenance`) fails on the signs that need no judgment: license text, a
 copyright notice that isn't bestax's, and a comment saying code is a port or an adaptation of a
