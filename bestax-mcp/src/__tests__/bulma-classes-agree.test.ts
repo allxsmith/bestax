@@ -369,7 +369,11 @@ function compare(
   return mismatches;
 }
 
-/** A small seeded PRNG, so a failure names a case that reproduces. */
+/**
+ * A small seeded PRNG, so a failure names a case that reproduces. It's Mulberry32, by Tommy
+ * Ettinger (2017), dedicated to the public domain under CC0 1.0:
+ * https://gist.github.com/tommyettinger/46a874533244883189143505d203312c
+ */
 function random(seed: number): () => number {
   let state = seed;
   return () => {
