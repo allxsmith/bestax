@@ -36,9 +36,9 @@
     "prepare": "husky"
   },
   "devDependencies": {
-    "@commitlint/cli": "^21.2.4",
-    "@commitlint/config-conventional": "^21.2.4",
-    "@eslint-react/eslint-plugin": "^5.30.6",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@eslint-react/eslint-plugin": "^5.30.7",
     "@eslint/js": "^10.0.1",
     "@semantic-release/changelog": "^7.0.0",
     "@semantic-release/exec": "^7.1.0",
@@ -47,8 +47,8 @@
     "@semantic-release/npm": "^13.2.0",
     "@vitest/coverage-v8": "^5.1.2",
     "bulma": "^1.0.4",
-    "eslint": "^10.15.0",
-    "eslint-config-prettier": "^10.1.5",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-prettier": "^5.5.7",
     "fast-check": "^4.11.0",
     "globals": "^17.14.0",
@@ -60,7 +60,7 @@
     "turbo": "^2.11.13",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2",
-    "wrangler": "^4.168.0"
+    "wrangler": "^4.169.1"
   },
   "keywords": [
     "react",
