@@ -165,6 +165,77 @@ test('a YAML comment is read, wrapped lines included', () => {
   assert.deepEqual(yaml("run: echo 'ported from @scope/pkg'"), []);
 });
 
+test('a fence closes only on its own marker, as long or longer, with nothing after it', () => {
+  assert.deepEqual(
+    md(lines('````md', '```', 'SPDX-License-Identifier: MIT', '```', '````')),
+    []
+  );
+  assert.deepEqual(
+    md(lines('```', '``` still inside', 'Adapted from @scope/pkg.', '```')),
+    []
+  );
+  assert.deepEqual(
+    md(lines('```', '~~~', 'Adapted from @scope/pkg.', '```')),
+    []
+  );
+  assert.deepEqual(whys(md(lines('~~~', '~~~', 'Adapted from @scope/pkg.'))), [
+    'origin comment',
+  ]);
+});
+
+test('a # inside a quoted YAML value is not a comment', () => {
+  assert.deepEqual(yaml('name: "Example # Ported from @scope/pkg"'), []);
+  assert.deepEqual(yaml("name: 'Example # Ported from @scope/pkg'"), []);
+  assert.deepEqual(yaml('name: "say \\"hi\\" # Ported from @scope/pkg"'), []);
+  assert.deepEqual(whys(yaml('name: x # Ported from @scope/pkg')), [
+    'origin comment',
+  ]);
+  assert.deepEqual(whys(yaml("name: Alex's job # Ported from @scope/pkg")), [
+    'origin comment',
+  ]);
+});
+
+test('a comment delimiter inside a string is not a comment', () => {
+  assert.deepEqual(
+    code("const fixture = 'example /* SPDX-License-Identifier: MIT */';"),
+    []
+  );
+  assert.deepEqual(code('const s = "a // ported from @scope/pkg";'), []);
+  assert.deepEqual(
+    code(lines('const t = `a', '// Ported from @scope/pkg', '`;')),
+    []
+  );
+  assert.deepEqual(
+    whys(code("const a = 'it\\'s'; // Ported from @scope/pkg")),
+    ['origin comment']
+  );
+  assert.deepEqual(
+    whys(code(lines("const a = 'x", '// Ported from @scope/pkg'))),
+    ['origin comment']
+  );
+});
+
+test('two comments on one line are read together', () => {
+  assert.deepEqual(
+    whys(code('/* Ported from */ const a = 1; // @scope/pkg, trimmed')),
+    ['origin comment']
+  );
+});
+
+test('a copyright holder is judged on its own line', () => {
+  assert.deepEqual(
+    whys(
+      code(
+        lines(
+          '// Copyright 2024 Example Corp',
+          '// Integration notes for bestax.'
+        )
+      )
+    ),
+    ['copyright notice']
+  );
+});
+
 // --- the marker ----------------------------------------------------------------
 
 test('the marker with a reason excuses its own comment and nothing else', () => {
