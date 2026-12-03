@@ -434,6 +434,12 @@ jobs:
                  --label ai-loop \
                  --body "<summary; fill the PR template checklist; the body
                  MUST contain the literal line: Fixes #${{ github.event.issue.number }}>"
+               In the template's "Origin and references" section, fill in the
+               references line and tick only the two boxes about what you did:
+               nothing copied or ported, and no paid or unlicensed source.
+               Leave the "I wrote this change" and "I have the right to
+               contribute" boxes unticked. Only the maintainer can attest
+               those, and they tick them before merging.
                Then confirm it exists with `gh pr view --json url,number` and
                put that PR URL in your final comment. If `gh pr create` errors,
                report the exact error in your comment and STOP — never fall
