@@ -1,5 +1,14 @@
 # @allxsmith/bestax-ai
 
+[![npm version](https://img.shields.io/npm/v/@allxsmith/bestax-ai.svg)](https://www.npmjs.com/package/@allxsmith/bestax-ai)
+[![npm downloads](https://img.shields.io/npm/dm/@allxsmith/bestax-ai.svg)](https://www.npmjs.com/package/@allxsmith/bestax-ai)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Socket Badge](https://badge.socket.dev/npm/package/@allxsmith/bestax-ai/latest)](https://socket.dev/npm/package/@allxsmith/bestax-ai/overview)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/allxsmith/bestax/badge)](https://scorecard.dev/viewer/?uri=github.com/allxsmith/bestax)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/14361/badge)](https://www.bestpractices.dev/projects/14361)
+[![npm provenance](https://img.shields.io/badge/npm-provenance-3fb950.svg)](https://www.npmjs.com/package/@allxsmith/bestax-ai#provenance)
+[![Security policy](https://img.shields.io/badge/security-policy-blue.svg)](https://github.com/allxsmith/bestax/blob/main/SECURITY.md)
+
 Components for building AI app interfaces with [bestax-bulma](https://bestax.io): chat, a streaming
 markdown renderer, a chat hook with adapters for your own server endpoint, and views that show what
 an agent is doing, in Bulma's look.

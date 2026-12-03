@@ -39,7 +39,7 @@ const llmsSecurityBlock = [
   'Supply-chain posture — same claims as the package README; every item is verifiable:',
   '',
   '- Signed provenance on every release (sigstore; check `npm audit signatures` or the npm Provenance section)',
-  '- npm OIDC trusted publishing — no long-lived `NPM_TOKEN`; release commits and tags are GPG-signed',
+  '- npm OIDC trusted publishing — no long-lived `NPM_TOKEN`; release commits are GPG-signed',
   '- Socket.dev scans every PR for malware, install scripts, obfuscated code, and privilege escalation',
   '- Install scripts blocked unless allow-listed; versions younger than 3 days will not install',
   '- Every GitHub Action pinned to a full commit SHA',
