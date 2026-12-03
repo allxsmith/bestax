@@ -299,15 +299,17 @@ Once you've taken a reply into the messages you pass, leaving it out stops its r
 leaving out a call whose tool is running in the browser. A reply you haven't taken yet keeps
 streaming toward you. `setMessages` stops what it drops the same way.
 
-Your callbacks (`onMessagesChange`, `onFinish`, `onError`, `needsApproval`, `body` and a tool's
-`execute`) can call `stop`, `send` or `setMessages` themselves. Whatever the hook was about to do
-next, such as sending a reply back with its tool results or starting a tool, it does only if the
-reply is still there, in the state it left it, once the callback returns. It goes on from the reply
-as your callback left it, so a change that settles nothing, such as to its `metadata`, holds. A
-request is built once your callbacks before it have run, so it carries their changes. A turn ends
-when a callback drops the question it had, or moves the reply away from it: it sends nothing, and
-its reply becomes `aborted`, as if stopped. A reply with no question before it, such as a greeting
-you open the chat with, goes on once its calls are answered.
+Your callbacks (`onMessagesChange`, `onFinish`, `onError`, `needsApproval`, `body`, a tool's
+`execute`, and an adapter of your own's `buildRequest` and parser) can call `stop`, `send` or
+`setMessages` themselves. Whatever the hook was about to do next, such as sending a reply back with
+its tool results or starting a tool, it does only if the reply is still there, in the state it left
+it, once the callback returns. It goes on from the reply as your callback left it, so a change that
+settles nothing, such as to its `metadata`, holds. A request is built once your callbacks before it
+have run, so it carries their changes, and a `buildRequest` that changes the history builds once
+more on the history it left. A turn ends when a callback drops the question it had, or moves the
+reply away from it: it sends nothing, and its reply becomes `aborted`, as if stopped. A reply with
+no question before it, such as a greeting you open the chat with, goes on once its calls are
+answered.
 
 While a reply streams, `onMessagesChange` fires about once a frame, so save on `onFinish` instead if
 writing that often is too much. For a list of conversations, see [`useConvos`](./useconvos.md).
@@ -686,6 +688,10 @@ import {
 
 export async function POST(request: Request) {
   const body = await request.json();
+  // The SDK checks each message's shape, but not how many there are.
+  if (!Array.isArray(body?.messages) || body.messages.length > 100) {
+    return new Response('Bad request', { status: 400 });
+  }
   const messages = await validateUIMessages({ messages: body.messages });
   const result = streamText({
     model: anthropic('claude-opus-5-5'),
@@ -754,8 +760,10 @@ export async function POST(request: Request) {
   and render `data` parts only through components you choose.
 - **Requests retry only before the reply starts.** A network failure, a 408, a 429 or a 5xx is tried
   again (up to `maxRetries`, honoring `Retry-After`); once a reply has started, trying again is the
-  user's choice, with `regenerate`. A request that carries tool results or decisions is never tried
-  again, since your server may have acted on it before it failed.
+  user's choice, with `regenerate`. A reply going on, sent back with its new tool results or
+  decisions (`trigger: 'continue'`), is never tried again, since your server may have acted on them
+  before it failed. A new message's request is, though its history holds results from earlier
+  turns.
 - **Tools can't loop on their own.** A reply goes back to the model by itself at most `maxSteps` times
   in a row, after which the user has to act.
 
@@ -783,7 +791,7 @@ function useChat<TMetadata = unknown>(
 | `onFinish`         | `(message: ChatMessage) => void`                           | —       | Called when a reply's stream has finished, also when it waits on a tool call. Not called when it fails or is stopped, including when `onMessagesChange`, seeing the finished reply, stops the chat or starts another turn. |
 | `onError`          | `(error: ChatError) => void`                               | —       | Called when a request fails, or a send is refused, with the error and its `code`.                                                                                                                                          |
 | `generateId`       | `() => string`                                             | —       | Makes the id of each new message and part. The default doesn't need a secure context.                                                                                                                                      |
-| `maxRetries`       | `number`                                                   | `2`     | How many times a request is tried again after a network failure, a 408, a 429 or a 5xx, before any of its reply has arrived. A request carrying tool results or decisions is never tried again.                            |
+| `maxRetries`       | `number`                                                   | `2`     | How many times a request is tried again after a network failure, a 408, a 429 or a 5xx, before any of its reply has arrived. A reply going on with its new tool results or decisions is never tried again.                 |
 | `idleTimeout`      | `number`                                                   | `0`     | Milliseconds the server may take to answer, and then a reply may go without a byte, before it fails, or `0` for no limit.                                                                                                  |
 | `maxSteps`         | `number`                                                   | `5`     | How many times in a row a reply goes back to the model by itself, after tools that needed no decision ran in the browser. Then the reply ends, `done`, with their results recorded.                                        |
 
