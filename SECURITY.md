@@ -61,6 +61,14 @@ Measures active in this repository and its release pipeline:
   passes the flags correctly — and only outside CI, so that inspecting a
   tarball with `pnpm pack` stays quiet. Why it works that way is in
   [`VERSIONING.md`](./VERSIONING.md#release-process).
+- **Provenance on GitHub releases.** A package's GitHub release carries its
+  npm provenance as `<package>-<version>.intoto.jsonl`, for tools such as
+  OpenSSF Scorecard that read release assets rather than the registry.
+  `.github/workflows/supply-chain.yml` attaches it only after checking that
+  the attestation says this repository built that tarball, so a release whose
+  check failed has none. The file is the attestation's DSSE envelope. The
+  certificate its signature verifies against stays in the bundle npm serves,
+  so `npm audit signatures` is still the way to verify it.
 - **Licence text comes from the workspace root** — no package carries its own
   `LICENSE` file, and `pnpm publish` copies the root one into every tarball.
   npm did not, so releases before #532 shipped none. It is the right file
