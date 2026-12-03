@@ -4268,9 +4268,9 @@ export async function checkImageHosts(root = REPO) {
   return violations;
 }
 
-// The explicit signs that code or prose came from another project ("Other
-// libraries: references, never sources" in the root CLAUDE.md); the scanner
-// is in lib/provenance.mjs. Every comment and prose file is read, hidden
+// The explicit signs that code or prose came from another project (the
+// "Other libraries" section of the root CLAUDE.md); the scanner is in
+// lib/provenance.mjs. Every comment and prose file is read, hidden
 // directories' included, except tool state and where third-party text
 // belongs: the templates/ ports and the notice files keep their upstreams'
 // licenses, the changelogs quote commits, the blog's posts discuss other

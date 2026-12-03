@@ -278,7 +278,9 @@ describe('a streamed reply', () => {
   });
 
   it('ends as a one-shot parse does at random chunk sizes', () => {
-    // A small seeded generator, so a failure reproduces.
+    // A small seeded generator, so a failure reproduces: a linear congruential generator with
+    // the multiplier and increment of the sample rand() in POSIX and the C standard,
+    // https://man7.org/linux/man-pages/man3/rand.3.html
     let seed = 2477;
     const next = () => {
       seed = (seed * 1103515245 + 12345) % 2 ** 31;
@@ -516,6 +518,8 @@ describe('random replies', () => {
   ];
 
   it('stream to their one-shot result at random chunk sizes', () => {
+    // A linear congruential generator with the multiplier and increment of the sample rand() in
+    // POSIX and the C standard: https://man7.org/linux/man-pages/man3/rand.3.html
     let seed = 4242;
     const next = () => {
       seed = (seed * 1103515245 + 12345) % 2 ** 31;

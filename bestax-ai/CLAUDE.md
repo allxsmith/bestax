@@ -63,30 +63,19 @@ the page only as React elements and text. Nothing here uses `dangerouslySetInner
 or another way of handing a string to the HTML parser, raw HTML inside a reply renders as text, and
 a URL from a reply is checked before it becomes a link's `href` or an image's `src`.
 
-## Other libraries: references, never sources
+## Other libraries
 
-The AI kit's research reads other libraries more than most work here does, so the repo-wide rule
-(#2461) is stated here in full.
+The AI kit's research reads other libraries more than most work here does. The repo-wide rule is
+"Other libraries: what ships is ours; copy elsewhere only with a license and a credit" in the
+root `CLAUDE.md`. Learn from any library. What `src/` builds ships (its `__tests__` folders and
+stories don't), so copying into it needs the maintainer's approval first: ask, don't decide. A
+test may copy public-domain, CC0 or permissively licensed code, credited where it's used, and
+copyleft and unlicensed code stay out. Every copy is named in its commit message and in the PR,
+and paid, commercial or unlicensed source is never opened.
 
-Use AI and other libraries freely to work out what to build. A feature another library has is fair
-game to build for bestax, with the behavior and the prop names its users expect. Write the code,
-tests, CSS and docs as bestax's own, the way the bestax code beside them is written. Don't paste or
-port another library's.
-
-One hard line: don't open or reproduce the source of paid, commercial or unlicensed code (a Pro or
-enterprise package, a paid theme or template, a source-available product). Its docs and how it
-behaves are fine to use. An MIT repository can hold such packages, so when in doubt check the
-license of the package itself.
-
-A PR in this package says what it drew on, in its body under an "Origin and references" heading:
-the docs and specs it read, and which MIT projects it used as references. In review, a PR without
-that section is a finding, and so is code that follows an upstream's structure, names or comments
-rather than the bestax code beside it.
-
-MIT would allow a copy that keeps the upstream's copyright notice, and we still don't copy: it keeps
-bestax's code its own and keeps third-party notices out of the packages. The ported templates under
-`templates/` and the docs content adapted from bulma.io are the exceptions: each keeps its
-upstream's license, and `NOTICE` credits them.
+A PR in this package says what it drew on and what it copied, in its body under an "Origin and
+references" heading. In review, a PR without that section is a finding, and so is code that looks
+copied without its credit or, in shipped code, without the maintainer's approval.
 
 ## Tests and stories
 
