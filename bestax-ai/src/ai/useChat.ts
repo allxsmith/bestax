@@ -1277,24 +1277,34 @@ class ChatEngine {
   }
 
   /**
-   * Ends `reply`, which isn't the one in flight, as stopped, with what it
-   * holds: a reply whose tool ran can't go on once the conversation is
-   * taken, and mustn't show a tool running that isn't. Another turn may be
-   * in flight: it keeps its status.
+   * Puts `reply`, which isn't the one in flight, in the history with what
+   * it holds, once the step carrying it on can't: still waiting while a
+   * call in it does, so that call can be answered and the reply go on, and
+   * otherwise ended as stopped, rather than show a tool running that isn't.
+   * Another turn may be in flight: it keeps its status.
    */
-  endStopped(reply: ChatMessage) {
-    const ended = this.replaced({ ...reply, status: 'aborted' })!;
-    this.acted.delete(reply.id);
-    this.rest(ended);
-    this.commit(ended);
+  setAside(reply: ChatMessage) {
+    const waits = reply.parts.some(part => this.waitsHere(part));
+    const next = this.replaced(
+      waits ? reply : { ...reply, status: 'aborted' }
+    )!;
+    if (!waits) this.acted.delete(reply.id);
+    this.rest(next);
+    this.commit(next);
   }
 
   /**
    * Ends `reply`, which isn't the one in flight, as failed by the app's
    * code that threw `error`, and reports it: the chat's status only when
-   * nothing else is in flight.
+   * nothing else is in flight. One with a call still waiting is set aside.
    */
   failReply(reply: ChatMessage, error: unknown) {
+    // With a call in it still waiting, it waits on, the result in, and
+    // goes on once that call is answered.
+    if (reply.parts.some(part => this.waitsHere(part))) {
+      this.setAside(reply);
+      return;
+    }
     const reason = new ChatError(asError(error).message, 'unexpected', false);
     const failed: ChatMessage = {
       ...reply,
@@ -1356,9 +1366,9 @@ class ChatEngine {
         // That code took the conversation, so the reply can't go on. A call
         // still waiting for its input can be answered again, but one whose
         // tool ran has no one to give its result again: the result goes in
-        // and the reply ends as stopped.
+        // and the reply is set aside.
         const stranded = before.state === 'running' && again();
-        if (stranded) this.endStopped(stranded);
+        if (stranded) this.setAside(stranded);
         return;
       }
       const now = again();
@@ -1864,14 +1874,15 @@ class ChatEngine {
     running?.controller.abort();
     if (!this.owns(epoch)) {
       // Those listeners took the conversation. A call whose tool they
-      // stopped has no one to run it again: the output goes in and the
-      // reply ends as stopped, as it does in `update`.
+      // stopped has no one to run it again: the output goes in, and the
+      // reply waits on any other call in it or ends as stopped, as it does
+      // in `update`.
       const left =
         running && this.waiting(toolCallId, ['running'], found.message.id);
       if (left) {
         const parts = left.message.parts.slice();
         parts[left.index] = resultPart(left.part, result);
-        this.endStopped({ ...left.message, parts });
+        this.setAside({ ...left.message, parts });
       }
       return;
     }

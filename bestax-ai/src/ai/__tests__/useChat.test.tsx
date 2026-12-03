@@ -26,6 +26,7 @@ import {
   anthropicError,
   anthropicText,
   anthropicTool,
+  anthropicTwoTools,
   openAIText,
   openAITools,
 } from '../chat/__tests__/fixtures';
@@ -4411,64 +4412,158 @@ describe('the engine, when the app takes over or fails', () => {
     });
   });
 
-  it('ends a reply whose tool an output replaced when the tool, stopping, took the conversation', async () => {
-    // Reply a1's tool runs, and stopping it drops reply a2, which waits:
-    // dropping a reply that waits takes the conversation.
+  it.each([
+    ['ends', false],
+    ['leaves waiting on its other call', true],
+  ] as const)(
+    '%s a reply whose tool an output replaced when the tool, stopping, took the conversation',
+    async (_name, sibling) => {
+      // Reply a1's tool runs, and stopping it drops reply a2, which waits:
+      // dropping a reply that waits takes the conversation. With a second
+      // call in a1 still waiting, a1 waits on it, and goes on once it's
+      // answered.
+      let chat = (): UseChatResult => {
+        throw new Error('Not rendered yet.');
+      };
+      const call = (id: string): ChatMessage['parts'][number] => ({
+        id: `${id}-part`,
+        type: 'tool-call',
+        toolCallId: id,
+        toolName: 'get_weather',
+        state: 'awaiting-approval',
+        inputText: '{}',
+        input: {},
+        approval: { id: `${id}-ap` },
+      });
+      const { result, latest } = renderChat({
+        adapter: anthropicAdapter({ fetch: answering(anthropicText) }),
+        tools: {
+          get_weather: {
+            execute: (_input, { signal }) =>
+              new Promise(() => {
+                signal.addEventListener('abort', () =>
+                  chat().setMessages(list => list.filter(m => m.id !== 'a2'))
+                );
+              }),
+          },
+        },
+        defaultMessages: [
+          said('q1', 'user'),
+          {
+            id: 'a1',
+            role: 'assistant',
+            status: 'awaiting-action',
+            parts: sibling ? [call('c1'), call('c3')] : [call('c1')],
+          },
+          said('q2', 'user', { parentId: null }),
+          {
+            id: 'a2',
+            role: 'assistant',
+            status: 'awaiting-action',
+            parentId: 'q2',
+            parts: [call('c2')],
+          },
+        ],
+      });
+      chat = () => result.current;
+      await act(async () => {
+        result.current.respond('c1', { approved: true }, 'a1');
+        await Promise.resolve();
+      });
+      act(() => result.current.addToolOutput('c1', { output: 'sunny' }, 'a1'));
+      const a1 = latest().find(m => m.id === 'a1')!;
+      expect(a1.parts[0]).toMatchObject({
+        state: 'output-available',
+        output: 'sunny',
+      });
+      if (!sibling) {
+        expect(a1.status).toBe('aborted');
+        return;
+      }
+      expect(a1.status).toBe('awaiting-action');
+      expect(a1.parts[1]).toMatchObject({ state: 'awaiting-approval' });
+      await act(async () => {
+        result.current.respond('c3', { approved: false }, 'a1');
+        await new Promise(resolve => setTimeout(resolve, 0));
+      });
+      await waitFor(() =>
+        expect(latest().find(m => m.id === 'a1')?.status).toBe('done')
+      );
+    }
+  );
+
+  it("leaves a reply waiting when its next step's id throws after a call was added to it", async () => {
+    // The id the reply asks for to go on adds a call to it, then throws:
+    // the reply now waits on that call, with the output in, rather than
+    // fail while a call in it waits.
+    const failure = new Error('The app failed.');
+    let armed = false;
+    let n = 0;
     let chat = (): UseChatResult => {
       throw new Error('Not rendered yet.');
     };
-    const call = (id: string): ChatMessage['parts'][number] => ({
-      id: `${id}-part`,
-      type: 'tool-call',
-      toolCallId: id,
-      toolName: 'get_weather',
-      state: 'awaiting-approval',
-      inputText: '{}',
-      input: {},
-      approval: { id: `${id}-ap` },
-    });
     const { result, latest } = renderChat({
       adapter: anthropicAdapter({ fetch: answering(anthropicText) }),
-      tools: {
-        get_weather: {
-          execute: (_input, { signal }) =>
-            new Promise(() => {
-              signal.addEventListener('abort', () =>
-                chat().setMessages(list => list.filter(m => m.id !== 'a2'))
-              );
-            }),
-        },
+      tools: { get_weather: { needsApproval: false } },
+      generateId: () => {
+        if (armed) {
+          armed = false;
+          chat().setMessages(list =>
+            list.map(message =>
+              message.id === 'a'
+                ? {
+                    ...message,
+                    parts: [
+                      ...message.parts,
+                      {
+                        id: 'added',
+                        type: 'tool-call',
+                        toolCallId: 'c2',
+                        toolName: 'get_time',
+                        state: 'awaiting-approval',
+                        inputText: '{}',
+                        input: {},
+                        approval: { id: 'ap2' },
+                      },
+                    ],
+                  }
+                : message
+            )
+          );
+          throw failure;
+        }
+        return `g${++n}`;
       },
       defaultMessages: [
-        said('q1', 'user'),
+        said('q', 'user'),
         {
-          id: 'a1',
+          id: 'a',
           role: 'assistant',
           status: 'awaiting-action',
-          parts: [call('c1')],
-        },
-        said('q2', 'user', { parentId: null }),
-        {
-          id: 'a2',
-          role: 'assistant',
-          status: 'awaiting-action',
-          parentId: 'q2',
-          parts: [call('c2')],
+          parts: [
+            {
+              id: 'p',
+              type: 'tool-call',
+              toolCallId: 'c1',
+              toolName: 'get_weather',
+              state: 'input-available',
+              inputText: '{}',
+              input: {},
+            },
+          ],
         },
       ],
     });
     chat = () => result.current;
-    await act(async () => {
-      result.current.respond('c1', { approved: true }, 'a1');
-      await Promise.resolve();
-    });
-    act(() => result.current.addToolOutput('c1', { output: 'sunny' }, 'a1'));
-    const a1 = latest().find(m => m.id === 'a1')!;
-    expect(a1.status).toBe('aborted');
-    expect(a1.parts[0]).toMatchObject({
-      state: 'output-available',
-      output: 'sunny',
-    });
+    armed = true;
+    expect(() =>
+      act(() => result.current.addToolOutput('c1', { output: 'sunny' }))
+    ).toThrow(failure);
+    const reply = latest().find(message => message.id === 'a')!;
+    expect(reply.status).toBe('awaiting-action');
+    expect(
+      reply.parts.map(part => part.type === 'tool-call' && part.state)
+    ).toEqual(['output-available', 'awaiting-approval']);
   });
 
   it('keeps the parent a caller holding the history gives the reply in flight', async () => {
@@ -5171,6 +5266,21 @@ describe("the app's code, wherever the engine runs it", () => {
     expect(message.status).toBe('done');
   };
 
+  /**
+   * The rows whose reply also gets a call that still waits. A row whose
+   * site is the reply going on never gets there while another call waits,
+   * so it has none.
+   */
+  const SIBLING_ROWS = [
+    "generateId, for an approval's id",
+    "onMessagesChange, for a tool's output",
+    'onMessagesChange, for a decision that starts a tool',
+    "onMessagesChange, for a greeting's tool output",
+    'needsApproval',
+    "a tool's execute",
+    "a greeting's tool's execute",
+    "a tool's abort listener",
+  ];
   const sites: Site[] = [
     {
       name: "generateId, for a send's ids",
@@ -5872,6 +5982,68 @@ describe("the app's code, wherever the engine runs it", () => {
     },
   ];
 
+  /** A reply's second call, to a tool the chat doesn't have: it waits. */
+  const withWaitingSibling = (message: ChatMessage): ChatMessage =>
+    message.status === 'awaiting-action'
+      ? {
+          ...message,
+          parts: [
+            ...message.parts,
+            {
+              id: `${message.id}-sibling`,
+              type: 'tool-call',
+              toolCallId: `${message.id}-sibling`,
+              toolName: 'get_time',
+              state: 'awaiting-approval',
+              inputText: '{}',
+              input: {},
+              approval: { id: `${message.id}-sibling-approval` },
+            },
+          ],
+        }
+      : message;
+  /**
+   * Each tool row again, its reply holding a second call that still waits
+   * on the user, so every misbehavior and change meets a reply that waits
+   * on something besides the call the row works on.
+   */
+  sites.push(
+    ...sites
+      .filter(site => SIBLING_ROWS.includes(site.name))
+      .map((site): Site => ({
+        ...site,
+        name: `${site.name}, beside a call that still waits`,
+        bodies: site.bodies.map(body =>
+          body === anthropicTool ? anthropicTwoTools : body
+        ),
+        // A tool that throws fails its call, and its reply waits on the
+        // other one.
+        thrown: site.name.endsWith('execute')
+          ? ctx => {
+              const reply = ctx
+                .history()
+                .find(message =>
+                  message.parts.some(
+                    part =>
+                      part.type === 'tool-call' &&
+                      part.errorText === 'The app failed.'
+                  )
+                );
+              expect(reply?.status).toBe('awaiting-action');
+            }
+          : site.thrown,
+        options: (hit, ctx) => {
+          const own = site.options?.(hit, ctx) ?? {};
+          return own.defaultMessages
+            ? {
+                ...own,
+                defaultMessages: own.defaultMessages.map(withWaitingSibling),
+              }
+            : own;
+        },
+      }))
+  );
+
   const cases = sites.flatMap(site =>
     (
       site.hows ??
@@ -6489,6 +6661,15 @@ describe("the app's code, wherever the engine runs it", () => {
             []
           );
         }
+      }
+      // A settled reply holds no call that looks like it can be answered.
+      for (const message of history) {
+        if (!settledStatus(message.status)) continue;
+        expect(
+          message.parts.filter(
+            part => part.type === 'tool-call' && waitingState(part.state)
+          )
+        ).toEqual([]);
       }
       // A reply waiting on the browser has a call to wait on, unless the
       // app's own change took the last one away: that reply stays as the

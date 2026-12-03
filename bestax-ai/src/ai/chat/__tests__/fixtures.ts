@@ -92,6 +92,34 @@ export const anthropicTool =
   stopWith('tool_use') +
   messageStop;
 
+/**
+ * A reply with two calls: `get_weather`'s, as in `anthropicTool`, and a
+ * second, `get_time`'s, which a chat with no such tool waits on.
+ */
+export const anthropicTwoTools =
+  start() +
+  blockStart(0, { type: 'text', text: '' }) +
+  delta(0, { type: 'text_delta', text: 'Checking the weather.' }) +
+  blockStop(0) +
+  blockStart(1, {
+    type: 'tool_use',
+    id: 'toolu_01',
+    name: 'get_weather',
+    input: {},
+  }) +
+  delta(1, { type: 'input_json_delta', partial_json: '{"city": "Zürich"}' }) +
+  blockStop(1) +
+  blockStart(2, {
+    type: 'tool_use',
+    id: 'toolu_02',
+    name: 'get_time',
+    input: {},
+  }) +
+  delta(2, { type: 'input_json_delta', partial_json: '{}' }) +
+  blockStop(2) +
+  stopWith('tool_use') +
+  messageStop;
+
 export const anthropicCitations =
   start() +
   blockStart(0, {
