@@ -82,10 +82,13 @@ start a turn, replace the history or throw. Two rules hold wherever one runs:
   throws (the reply fails with the result in), when telling the app about the stop of a reply it
   replaces throws, or when the app's code takes the conversation before it can go on (a call whose
   tool ran gets its result and the reply ends as stopped), so no reply is left waiting on nothing,
-  and no call shows a tool running that isn't. A status a step sets for a reply that isn't the one
-  in flight goes through `rest`, which leaves a request or upload in flight its own. Work the engine
-  starts by itself, a tool's result going on or a frame of the stream, has no caller, so an error
-  there is left unhandled, after the engine's own changes are made.
+  and no call shows a tool running that isn't. A reply set aside like this, or failed, while another
+  call in it still waits, waits on that call instead, and goes on once it's answered: a reply that
+  ends, stopped or failed, holds no call that still looks answerable, since `halt` and settling give
+  those up. A status a step sets for a reply that isn't the one in flight goes through `rest`, which
+  leaves a request or upload in flight its own. Work the engine starts by itself, a tool's result
+  going on or a frame of the stream, has no caller, so an error there is left unhandled, after the
+  engine's own changes are made.
 
 `addToolOutput` tells the tool it replaces before recording the output, then finds the call again.
 The options a render passes reach the engine from an insertion effect, so only a render that commits
@@ -97,20 +100,22 @@ each site re-entering with `send`, re-entering with `stop`, replacing the histor
 without settling anything (so the epoch stays), dropping the questions and keeping every reply, and
 throwing, then checks that each reply still arriving has its own request open, that the status
 agrees with what's in flight (`awaiting-action` only with nothing in flight), that a reply waiting
-has a call to wait on, that a call shown running has its own tool running for it, that `onFinish`
-gets the reply as the history holds it, that no request goes out without the question its reply had
-as its turn began (or, for a reply with none, such as a greeting, without the reply), that a throw
-ends up where the row says, that a change that kept the epoch survives in the history and in every
-request after it, that no callback runs after a stop, and that a final stop leaves nothing running.
-Below it, a seeded fuzz runs each site under history changes that can keep the epoch, one at a time
-and in pairs, with the same checks plus one: what the app's change made of the history holds unless
-the engine had to end a turn over it. It runs each change once more with the commit that ends a turn
-throwing, and checks that the error reaches the action. It also runs two misbehaviors on each site,
-a different one on its first call and on its next (from touching, dropping the questions, moving the
-replies off them, stopping and throwing), so a site the engine calls more than once in a step is
-checked after each call; a throw on the later call must land as itself, at the caller or as the
-failure of the chat, a reply or a tool call. A new kind of history change an app can make gets a
-mutation there, and a new shape of history, like the greeting rows, gets rows.
+has a call to wait on, that a call shown running has its own tool running for it, that a reply that
+ended holds no call still waiting, that `onFinish` gets the reply as the history holds it, that no
+request goes out without the question its reply had as its turn began (or, for a reply with none,
+such as a greeting, without the reply), that a throw ends up where the row says, that a change that
+kept the epoch survives in the history and in every request after it, that no callback runs after a
+stop, and that a final stop leaves nothing running. Below it, a seeded fuzz runs each site under
+history changes that can keep the epoch, one at a time and in pairs, with the same checks plus one:
+what the app's change made of the history holds unless the engine had to end a turn over it. It runs
+each change once more with the commit that ends a turn throwing, and checks that the error reaches
+the action. It also runs two misbehaviors on each site, a different one on its first call and on its
+next (from touching, dropping the questions, moving the replies off them, stopping and throwing), so
+a site the engine calls more than once in a step is checked after each call; a throw on the later
+call must land as itself, at the caller or as the failure of the chat, a reply or a tool call. The
+tool rows run again with a second call in their reply that still waits, where the row's site is
+reached all the same. A new kind of history change an app can make gets a mutation there, and a new
+shape of history, like the greeting rows, gets rows.
 
 ## No runtime dependencies
 
