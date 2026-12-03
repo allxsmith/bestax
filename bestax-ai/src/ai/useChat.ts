@@ -261,7 +261,10 @@ export interface UseChatResult<TMetadata = unknown> {
   /**
    * Replaces every message, all branches, as `onMessagesChange` reports. A
    * reply it drops stops streaming, and a tool running for a call it drops
-   * stops.
+   * stops. A reply still streaming keeps the `metadata` you set on it here,
+   * while its parts and status stay the hook's to write. A function that
+   * changes the history itself while it runs runs again on the history as
+   * it then stands, so both changes hold.
    */
   setMessages: (
     next:
@@ -763,7 +766,8 @@ class ChatEngine {
 
   /**
    * Starts the turn that writes `reply`: registers it, selects the branch
-   * it opens, puts `list` in place and tells the app, then sends `context`.
+   * it opens, puts `list` in place and tells the app, then sends what
+   * `context` builds.
    * A callback that stops the chat finds the turn registered and stops it.
    * One that throws fails the turn, so no reply is left pending with no
    * request, and the error goes on to the caller, synchronously: only the
@@ -772,7 +776,7 @@ class ChatEngine {
   launch(
     reply: ChatMessage,
     list: ChatMessage[],
-    context: Omit<ChatRequestContext, 'body'>,
+    context: () => Omit<ChatRequestContext, 'body'>,
     select?: [ParentKey, string]
   ) {
     const active = this.begin(reply);
@@ -804,21 +808,13 @@ class ChatEngine {
    * Sends the request for the reply `begin` registered, unless something
    * stopped it since, and records what the request hands the server.
    */
-  async dispatch(active: Active, context: Omit<ChatRequestContext, 'body'>) {
+  async dispatch(
+    active: Active,
+    context: () => Omit<ChatRequestContext, 'body'>
+  ) {
     if (this.active !== active || !this.mounted) return;
     const { run, controller } = active;
     const { adapter } = this.options;
-    const last = context.messages[context.messages.length - 1];
-    if (last?.role === 'assistant') {
-      active.serverCalls = new Set(
-        last.parts
-          .filter(
-            (part): part is ChatToolCallPart =>
-              part.type === 'tool-call' && this.serverRuns(part, adapter)
-          )
-          .map(part => part.toolCallId)
-      );
-    }
     let streaming = false;
     let failure: ChatError | undefined;
     let outcome: ReplyOutcome = 'complete';
@@ -827,9 +823,24 @@ class ChatEngine {
       // request registered.
       const body = this.body();
       if (this.active !== active) return;
+      // Built now, after `body`, from the list as it then stands: the app's
+      // code may have changed the question or the history without taking
+      // the conversation, and the request carries what the list holds.
+      const request = context();
+      const last = request.messages[request.messages.length - 1];
+      if (last?.role === 'assistant') {
+        active.serverCalls = new Set(
+          last.parts
+            .filter(
+              (part): part is ChatToolCallPart =>
+                part.type === 'tool-call' && this.serverRuns(part, adapter)
+            )
+            .map(part => part.toolCallId)
+        );
+      }
       await runRequest({
         adapter,
-        context: { ...context, body },
+        context: { ...request, body },
         signal: controller.signal,
         maxRetries: Math.max(this.options.maxRetries ?? 2, 0),
         idleTimeout: Math.max(this.options.idleTimeout ?? 0, 0),
@@ -942,6 +953,9 @@ class ChatEngine {
     }
     if (!owned()) return;
     this.active = null;
+    // The app's own data, as `setMessages` last set it on the reply in
+    // flight, which the callbacks settling ran may have done.
+    message = { ...message, metadata: run.message.metadata };
     if (outcome === 'complete') {
       // An approved call the request handed the server, still with no
       // result once its response is over, has nothing left to wait for.
@@ -1126,9 +1140,12 @@ class ChatEngine {
     part: ChatToolCallPart,
     automatic = false
   ) {
-    const parts = message.parts.slice();
-    parts[index] = part;
-    const changed: ChatMessage = { ...message, parts };
+    const withPart = (reply: ChatMessage, at: number): ChatMessage => {
+      const parts = reply.parts.slice();
+      parts[at] = part;
+      return { ...reply, parts };
+    };
+    let changed = withPart(message, index);
     const epoch = this.epoch;
     // A reply left waiting on nothing goes on with a new step, whose id is
     // made first: `generateId` is the app's, and one that throws or stops
@@ -1137,6 +1154,13 @@ class ChatEngine {
     if (!changed.parts.some(entry => this.waitsHere(entry))) {
       step = this.ids(epoch, 1)?.[0];
       if (step === undefined) return;
+      // It may also have changed the reply without taking the
+      // conversation: the result goes into the reply as it now stands,
+      // while its call is still as it was found.
+      const before = message.parts[index] as ChatToolCallPart;
+      const now = this.waiting(before.toolCallId, [before.state], message.id);
+      if (!now) return;
+      changed = withPart(now.message, now.index);
     }
     if (!automatic) this.acted.add(changed.id);
     try {
@@ -1206,14 +1230,21 @@ class ChatEngine {
       parts: [...message.parts, { id: step, type: 'step' }],
       status: 'pending',
     };
-    // The request carries the reply as it stood, with its tool results: a
-    // `pending` message is one with nothing in it yet.
-    return this.launch(reply, this.replaced(reply)!, {
-      messages: this.pathTo(message.id).map(entry =>
-        entry.id === reply.id ? message : entry
+    // The request carries the reply as it stood, with its tool results,
+    // and not the step just begun: a `pending` message is one with nothing
+    // in it yet.
+    return this.launch(reply, this.replaced(reply)!, () => ({
+      messages: this.pathTo(reply.id).map(entry =>
+        entry.id === reply.id
+          ? {
+              ...entry,
+              status: message.status,
+              parts: entry.parts.filter(part => part.id !== step),
+            }
+          : entry
       ),
       trigger: 'continue',
-    });
+    }));
   }
 
   /**
@@ -1413,7 +1444,7 @@ class ChatEngine {
     await this.launch(
       reply,
       [...this.list, user, reply],
-      { messages: [...path, user], trigger: 'send' },
+      () => ({ messages: this.pathTo(user.id), trigger: 'send' }),
       [parentId, user.id]
     );
   };
@@ -1465,11 +1496,11 @@ class ChatEngine {
     await this.launch(
       reply,
       [...this.list, reply],
-      {
+      () => ({
         messages: this.pathTo(placed),
         trigger: 'regenerate',
         ...(target.role === 'assistant' ? { messageId: target.id } : {}),
-      },
+      }),
       [placed, reply.id]
     );
   };
@@ -1526,7 +1557,7 @@ class ChatEngine {
     await this.launch(
       reply,
       [...this.list, user, reply],
-      { messages: [...this.pathTo(parent), user], trigger: 'send' },
+      () => ({ messages: this.pathTo(user.id), trigger: 'send' }),
       [parent, user.id]
     );
   };
@@ -1633,11 +1664,24 @@ class ChatEngine {
   ) => {
     this.sync();
     // A function is the app's code, and one that took the conversation over
-    // has the last word.
+    // has the last word. One that changed the history without taking it
+    // runs again on the history as it now stands, so both changes hold.
     const epoch = this.epoch;
-    const list = typeof next === 'function' ? next(this.list) : next;
+    const before = this.list;
+    let list = typeof next === 'function' ? next(before) : next;
     if (this.epoch !== epoch) return;
+    if (typeof next === 'function' && this.list !== before) {
+      list = next(this.list);
+      if (this.epoch !== epoch) return;
+    }
     const stopped = this.reconcile(list, () => true);
+    // The reply in flight is the engine's to write, its parts and status,
+    // but its `metadata` is the app's: it streams on with what's set here.
+    const active = this.active;
+    const kept = active && list.find(m => m.id === active.run.message.id);
+    if (active && kept) {
+      active.run.message = { ...active.run.message, metadata: kept.metadata };
+    }
     // Told once the history is in, and even when a callback of its
     // commit throws: nothing else holds them now.
     try {

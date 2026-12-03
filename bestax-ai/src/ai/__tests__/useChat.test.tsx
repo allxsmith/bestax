@@ -4238,6 +4238,183 @@ describe('the engine, when the app takes over or fails', () => {
     expect(result.current.status).toBe('idle');
   });
 
+  it("keeps what generateId changed on a reply as its tool's output goes in", async () => {
+    const requests: ChatMessage[][] = [];
+    let n = 0;
+    let pin = () => {};
+    let armed = false;
+    const { result, latest } = renderChat({
+      adapter: scriptedAdapter({
+        delay: 0,
+        reply: ({ messages }) => {
+          requests.push(messages);
+          return requests.length === 1
+            ? [
+                {
+                  type: 'tool-input-available',
+                  toolCallId: 'c1',
+                  toolName: 'lookup',
+                  input: {},
+                },
+                { type: 'finish' },
+              ]
+            : 'Found it.';
+        },
+      }),
+      tools: { lookup: { needsApproval: false } },
+      generateId: () => {
+        if (armed) {
+          armed = false;
+          pin();
+        }
+        return `g${++n}`;
+      },
+    });
+    await act(() => result.current.send('Find it'));
+    const reply = latest()[1];
+    expect(reply.status).toBe('awaiting-action');
+    // The step's id is made as the output goes in, and the app marks the
+    // reply then, without settling it.
+    pin = () =>
+      result.current.setMessages(messages =>
+        messages.map(message =>
+          message.id === reply.id
+            ? { ...message, metadata: { pinned: true } }
+            : message
+        )
+      );
+    armed = true;
+    await act(async () => {
+      result.current.addToolOutput('c1', { output: 'here' });
+      await new Promise(resolve => setTimeout(resolve, 0));
+    });
+    await waitFor(() => expect(requests).toHaveLength(2));
+    expect(requests[1].find(m => m.id === reply.id)).toMatchObject({
+      metadata: { pinned: true },
+    });
+    await waitFor(() =>
+      expect(latest().find(m => m.id === reply.id)?.status).toBe('done')
+    );
+    expect(latest().find(m => m.id === reply.id)?.metadata).toEqual({
+      pinned: true,
+    });
+  });
+
+  it.each([
+    ['answers the call itself', 'answer'],
+    ['adds another call to wait on', 'add'],
+  ] as const)(
+    'records the output only where it still fits when generateId %s',
+    async (_label, how) => {
+      const requests: ChatMessage[][] = [];
+      let n = 0;
+      let change = () => {};
+      let armed = false;
+      const { result, latest } = renderChat({
+        adapter: scriptedAdapter({
+          delay: 0,
+          reply: ({ messages }) => {
+            requests.push(messages);
+            return [
+              {
+                type: 'tool-input-available',
+                toolCallId: 'c1',
+                toolName: 'lookup',
+                input: {},
+              },
+              { type: 'finish' },
+            ];
+          },
+        }),
+        tools: { lookup: { needsApproval: false } },
+        generateId: () => {
+          if (armed) {
+            armed = false;
+            change();
+          }
+          return `g${++n}`;
+        },
+      });
+      await act(() => result.current.send('Find it'));
+      const reply = latest()[1];
+      change = () =>
+        result.current.setMessages(messages =>
+          messages.map(message =>
+            message.id !== reply.id
+              ? message
+              : how === 'answer'
+                ? {
+                    ...message,
+                    parts: message.parts.map(part =>
+                      part.type === 'tool-call'
+                        ? {
+                            ...part,
+                            state: 'output-available' as const,
+                            output: 'theirs',
+                          }
+                        : part
+                    ),
+                  }
+                : {
+                    ...message,
+                    parts: [
+                      ...message.parts,
+                      {
+                        id: 'c2-part',
+                        type: 'tool-call' as const,
+                        toolCallId: 'c2',
+                        toolName: 'lookup',
+                        state: 'input-available' as const,
+                        inputText: '{}',
+                        input: {},
+                      },
+                    ],
+                  }
+          )
+        );
+      armed = true;
+      act(() => result.current.addToolOutput('c1', { output: 'mine' }));
+      await act(async () => {
+        await new Promise(resolve => setTimeout(resolve, 0));
+      });
+      const now = latest().find(m => m.id === reply.id)!;
+      const call = (id: string) =>
+        now.parts.find(
+          (part): part is ChatToolCallPart =>
+            part.type === 'tool-call' && part.toolCallId === id
+        );
+      expect(requests).toHaveLength(1);
+      expect(now.status).toBe('awaiting-action');
+      if (how === 'answer') {
+        // The app answered it first: its answer stands.
+        expect(call('c1')?.output).toBe('theirs');
+      } else {
+        // The output goes in, and the reply waits on the call the app added.
+        expect(call('c1')?.output).toBe('mine');
+        expect(call('c2')?.state).toBe('input-available');
+      }
+    }
+  );
+
+  it('applies no history from a function whose second run stops the chat', async () => {
+    const { result, latest } = renderChat({
+      adapter: textAdapter({ fetch: answering('Hello') }),
+    });
+    await act(() => result.current.send('Hi'));
+    let runs = 0;
+    act(() =>
+      result.current.setMessages(messages => {
+        runs++;
+        // The first run changes the history; the second stops the chat.
+        if (runs === 1) result.current.setMessages(messages.slice(0, 1));
+        else result.current.stop();
+        return [];
+      })
+    );
+    expect(runs).toBe(2);
+    expect(latest().map(m => m.role)).toEqual(['user']);
+  });
+
   it('keeps the status of the reply in flight when another one reaches maxSteps', async () => {
     let held: ReturnType<typeof manualBody> | undefined;
     const fetch = vi.fn(async (_url: string, init: RequestInit) => {
@@ -4392,8 +4569,11 @@ describe('the engine, when the app takes over or fails', () => {
 });
 
 describe("the app's code, wherever the engine runs it", () => {
-  /** Starts a turn, stops the chat, replaces the history, or throws. */
-  type How = 'send' | 'stop' | 'clear' | 'throw';
+  /**
+   * Starts a turn, stops the chat, replaces the history, changes the
+   * history without settling anything (so the epoch stays), or throws.
+   */
+  type How = 'send' | 'stop' | 'clear' | 'touch' | 'throw';
   interface Watched {
     signal: AbortSignal;
     done: boolean;
@@ -4817,7 +4997,7 @@ describe("the app's code, wherever the engine runs it", () => {
       name: "a request's abort listener",
       fetch: 'abort',
       bodies: [null],
-      hows: ['send', 'stop', 'clear'],
+      hows: ['send', 'stop', 'clear', 'touch'],
       drive: async ctx => {
         await ctx.run(() => ctx.chat().send('Hi'));
         ctx.arm();
@@ -4827,7 +5007,7 @@ describe("the app's code, wherever the engine runs it", () => {
     {
       name: "a tool's abort listener",
       bodies: [anthropicTool],
-      hows: ['send', 'stop', 'clear'],
+      hows: ['send', 'stop', 'clear', 'touch'],
       options: (hit, ctx) => ({
         tools: {
           get_weather: {
@@ -4852,7 +5032,7 @@ describe("the app's code, wherever the engine runs it", () => {
     {
       name: "an upload's abort listener",
       bodies: [anthropicText],
-      hows: ['send', 'stop', 'clear'],
+      hows: ['send', 'stop', 'clear', 'touch'],
       options: (hit, ctx) => ({
         upload: (_file, { signal }) => {
           ctx.called('upload');
@@ -4885,7 +5065,7 @@ describe("the app's code, wherever the engine runs it", () => {
   ];
 
   const cases = sites.flatMap(site =>
-    (site.hows ?? (['send', 'stop', 'clear', 'throw'] as How[])).map(
+    (site.hows ?? (['send', 'stop', 'clear', 'touch', 'throw'] as How[])).map(
       how => [site.name, how, site] as const
     )
   );
@@ -4902,7 +5082,7 @@ describe("the app's code, wherever the engine runs it", () => {
       const watched: Watched[] = [];
       /** Each reply's newest request, and every request's history. */
       const writes = new Map<string, Watched>();
-      const sent: { role: string }[][] = [];
+      const sent: { role: string; content: unknown }[][] = [];
       const calls: string[] = [];
       const errors: unknown[] = [];
       const held: ReturnType<typeof manualBody>[] = [];
@@ -4914,12 +5094,46 @@ describe("the app's code, wherever the engine runs it", () => {
         throw new Error('Not rendered yet.');
       };
       const failure = new Error('The app failed.');
+      // What a touch changed: every message there was, and its questions.
+      let touched: string[] | undefined;
+      let questions: string[] = [];
+      let sentAtTouch = 0;
+      const textOf = (message: ChatMessage) =>
+        message.parts
+          .map(part => (part.type === 'text' ? part.text : ''))
+          .join('');
       const hit = () => {
         if (!armed || fired) return;
         fired = true;
         if (how === 'throw') throw failure;
         if (how === 'clear') {
           chat().setMessages([]);
+          return;
+        }
+        if (how === 'touch') {
+          sentAtTouch = sent.length;
+          chat().setMessages(list => {
+            touched = list.map(message => message.id);
+            questions = list
+              .filter(message => message.role === 'user')
+              .map(textOf);
+            return list.map(message => ({
+              ...message,
+              metadata: { touched: true },
+              parts:
+                message.role === 'user'
+                  ? [
+                      ...message.parts,
+                      {
+                        id: `${message.id}-touch`,
+                        type: 'text' as const,
+                        text: ' touched',
+                        state: 'done' as const,
+                      },
+                    ]
+                  : message.parts,
+            }));
+          });
           return;
         }
         if (how === 'stop') {
@@ -5094,6 +5308,29 @@ describe("the app's code, wherever the engine runs it", () => {
             part => part.type === 'tool-call' && waits(part.state)
           )
         ).toBe(true);
+      }
+      // What a touch changed survives, in the history and in every request
+      // that went out after it.
+      if (touched) {
+        for (const message of history) {
+          if (!touched.includes(message.id)) continue;
+          expect(message.metadata).toEqual({ touched: true });
+        }
+        const said = (content: unknown) =>
+          typeof content === 'string'
+            ? content
+            : (content as { type: string; text?: string }[])
+                .map(block => (block.type === 'text' ? block.text : ''))
+                .join('');
+        for (const messages of sent.slice(sentAtTouch)) {
+          for (const message of messages) {
+            if (message.role !== 'user') continue;
+            const text = said(message.content);
+            if (questions.some(question => text.startsWith(question))) {
+              expect(text).toContain('touched');
+            }
+          }
+        }
       }
       // No request went out without a question in it.
       for (const messages of sent) {
