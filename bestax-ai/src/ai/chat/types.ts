@@ -70,7 +70,10 @@ export interface ChatMessage<TMetadata = unknown> {
   finishReason?: ChatFinishReason;
   /** What went wrong, on a message whose status is `error`. */
   error?: ChatMessageError;
-  /** The app's own data. The hook never reads it. */
+  /**
+   * The app's own data. The hook never reads it, and keeps what
+   * `setMessages` sets on a reply still streaming.
+   */
   metadata?: TMetadata;
 }
 
