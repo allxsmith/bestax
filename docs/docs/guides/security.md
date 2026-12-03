@@ -79,6 +79,16 @@ The monorepo applies defense-in-depth against supply-chain attacks:
   gate blocks PRs that introduce dependencies with known advisories; grouped
   Dependabot PRs keep the tree current on a weekly cadence.
 
+## What to expect, and why it holds
+
+What each package does and doesn't do that matters to your security (whether
+it makes network requests, what a CLI writes and runs, how bestax-ai's
+`Markdown` treats a model's reply) is listed in
+[SECURITY.md](https://github.com/allxsmith/bestax/blob/main/SECURITY.md#what-you-can-expect-from-bestax).
+The [security assurance case](/docs/guides/security-assurance) argues that
+those expectations hold: its threat model, its trust boundaries, the design
+principles behind the controls above, and the common weaknesses they counter.
+
 ## OpenSSF assessments
 
 Two OpenSSF programs cover this repository, and both publish their results
