@@ -505,6 +505,8 @@ test('a message names the file, the line, the rule and the way out', () => {
   const message = describeHit('src/a.ts', hit);
   assert.match(message, /^src\/a\.ts line 1: "Ported from @scope\/pkg"/);
   assert.match(message, /"Other libraries" section of the root CLAUDE\.md/);
+  assert.match(message, /a line in NOTICE when its license is permissive/);
+  assert.match(message, /maintainer's approval first when it ships/);
   assert.match(message, new RegExp(ALLOW_TOKEN));
 });
 

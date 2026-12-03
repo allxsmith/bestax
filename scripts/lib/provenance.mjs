@@ -528,6 +528,8 @@ export function describeHit(rel, hit) {
     `bestax's own, and code that doesn't copies only what its license allows, ` +
     `credited (the "Other libraries" section of the root CLAUDE.md). If this ` +
     `isn't a credited copy, write it as bestax's own and drop the line. If it ` +
-    `is, mark the comment "${ALLOW_TOKEN}: <reason>".`
+    `is, it needs a line in NOTICE when its license is permissive, and the ` +
+    `maintainer's approval first when it ships; then mark the comment ` +
+    `"${ALLOW_TOKEN}: <reason>".`
   );
 }
