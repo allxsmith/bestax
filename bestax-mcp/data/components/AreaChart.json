@@ -199,7 +199,7 @@
           "name": "dataKey",
           "type": "string",
           "default": null,
-          "description": "The key of `data` that holds each row's category, such as `month`.",
+          "description": "The key of `data` that holds each row's category, such as `month`. A key with dots or brackets, such as `period.month`, reads a nested value, as Recharts does, unless a row has that key itself.",
           "required": true,
           "inherited": true,
           "deprecated": false

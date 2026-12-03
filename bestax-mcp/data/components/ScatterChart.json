@@ -87,7 +87,7 @@
           "name": "dataKey",
           "type": "{ x: string; y: string; z?: string }",
           "default": null,
-          "description": "The keys of each point that hold its values: `x` and `y` place it, and `z`, when set, sizes it.",
+          "description": "The keys of each point that hold its values: `x` and `y` place it, and `z`, when set, sizes it. A key with dots or brackets, such as `measurements.height`, reads a nested value, as Recharts does, unless a point has that key itself.",
           "required": true,
           "inherited": false,
           "deprecated": false
@@ -96,7 +96,7 @@
           "name": "nameKey",
           "type": "string",
           "default": null,
-          "description": "A key of each point that names it, such as `country`. The name heads the point's row in the data table and titles its tooltip. Without one, a point is called by its series and its place in it, such as \"Group A 3\".",
+          "description": "A key of each point that names it, such as `country`. The name heads the point's row in the data table and titles its tooltip. Without one, a point is called by its series and its place in it, such as \"Group A 3\". A key with dots or brackets, such as `place.country`, reads a nested value, as the keys of `dataKey` do.",
           "required": false,
           "inherited": false,
           "deprecated": false

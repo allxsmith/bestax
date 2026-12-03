@@ -16,6 +16,7 @@ import { Swatch } from '../Swatch';
 import {
   cartesianParts,
   referenceLineElements,
+  rowsTable,
   rowsTooltip,
 } from '../cartesian';
 
@@ -74,6 +75,45 @@ describe('rowsTooltip', () => {
     );
     expect(container.querySelector('.chart-tooltip-title')).toBeNull();
     expect(container).toHaveTextContent('A1');
+  });
+
+  it('reads a series named with dots from the nested value, as Recharts draws it', () => {
+    const nested = rowsTooltip(
+      [
+        { name: 'scores.ana', label: 'Ana' },
+        { name: 'scores.ben', label: 'Ben' },
+      ],
+      ['red', 'blue'],
+      [],
+      value => String(value)
+    );
+    const row = { 'scores.ben': 9, scores: { ana: 3, ben: 4 } };
+    const { container } = render(
+      <>{nested(props({ payload: [{ payload: row }] as never }))}</>
+    );
+    // A row that has the dotted key itself is read by it.
+    expect(container).toHaveTextContent('Ana3Ben9');
+  });
+});
+
+describe('rowsTable', () => {
+  it('reads the category and the series with dots from the nested values', () => {
+    const table = rowsTable(
+      [
+        { period: { month: 'Jan' }, scores: { ana: 3, ben: 4 } },
+        { 'period.month': 'Feb', 'scores.ana': 5, scores: { ana: 6, ben: 7 } },
+      ],
+      'period.month',
+      [{ name: 'scores.ana', label: 'Ana' }, { name: 'scores.ben' }],
+      'Month',
+      value => String(value)
+    );
+    expect(table.columns).toEqual(['Month', 'Ana', 'scores.ben']);
+    // The second row has the dotted keys itself, which it's read by.
+    expect(table.rows).toEqual([
+      { header: 'Jan', cells: ['3', '4'] },
+      { header: 'Feb', cells: ['5', '7'] },
+    ]);
   });
 });
 
