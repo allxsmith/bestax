@@ -156,8 +156,9 @@ Centered; a collection of items → Card grid. For mixed requests, pick the domi
 - **A chart (revenue by month, signups by source, a share of a whole) is a chart from
   `@allxsmith/bestax-charts`**, not an SVG or canvas drawn by hand: `BarChart`, `LineChart`,
   `AreaChart`, `PieChart` and the rest, listed in the bestax-custom-component skill's catalog.
-  Install it with `npm install @allxsmith/bestax-charts recharts react-is` (`react-is` at your
-  `react`'s major) and import from `@allxsmith/bestax-charts`:
+  Install it with `npm install @allxsmith/bestax-charts recharts react-is@19` (`react-is@18` in a
+  React 18 app, since `react-is` follows your `react`'s major) and import from
+  `@allxsmith/bestax-charts`:
   `<BarChart label="Revenue by month" data={rows} dataKey="month" series={[{ name: 'revenue', label: 'Revenue', color: 'primary' }]} />`.
   `label` is required, since it names the chart and the data table screen readers read. A chart
   is as wide as its container and 300px tall unless `width` and `height` say otherwise, so the

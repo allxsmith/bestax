@@ -133,7 +133,7 @@ component is guaranteed to appear (the generator fails if one lacks an API page)
 
 ## Charts
 
-From `@allxsmith/bestax-charts`, a package of its own: install it with `npm install @allxsmith/bestax-charts recharts react-is` (`react-is` at your `react`'s major), beside `@allxsmith/bestax-bulma` ^5.83.0, and import from `@allxsmith/bestax-charts`.
+From `@allxsmith/bestax-charts`, a package of its own: install it with `npm install @allxsmith/bestax-charts recharts react-is@19` (`react-is` at your `react`'s major, `react-is@18` with `react` 18), beside `@allxsmith/bestax-bulma` ^5.83.0, and import from `@allxsmith/bestax-charts`.
 
 - [AreaChart](https://bestax.io/docs/api/charts/areachart) — The `AreaChart` component draws values as filled areas across the categories, one over another, stacked, as shares of a whole or split in two colors at zero.
 - [BarChart](https://bestax.io/docs/api/charts/barchart) — The `BarChart` component draws values as bars, one group per category, side by side, stacked, as shares of a whole or as a waterfall.

@@ -86,16 +86,31 @@ const code = text => `\`${text}\``;
  * library, from `installOf`: the command that adds the package and the peers
  * an app using the library lacks, what a peer's own peer follows (`react-is`
  * at your `react`'s major), the library release it needs, and where to import
- * from.
+ * from. A peer that follows a major is pinned in the command to the highest
+ * one (`react-is@19`), since an unpinned one is the newest, and the line names
+ * the others (`react-is@18` with `react` 18).
  */
 export function packageLine(pkg) {
   const follows = pkg.install
     .filter(entry => entry.follows)
-    .map(entry => `${code(entry.name)} at your ${code(entry.follows)}'s major`);
+    .map(
+      entry =>
+        `${code(entry.name)} at your ${code(entry.follows)}'s major` +
+        (entry.majors ?? [])
+          .slice(0, -1)
+          .map(
+            major =>
+              `, ${code(`${entry.name}@${major}`)} with ` +
+              `${code(entry.follows)} ${major}`
+          )
+          .join('')
+    );
+  const spec = entry =>
+    entry.majors?.length ? `${entry.name}@${entry.majors.at(-1)}` : entry.name;
   const library = pkg.needs.find(need => need.name === LIBRARY.name);
   return (
     `From ${code(pkg.name)}, a package of its own: install it with ` +
-    code(`npm install ${pkg.install.map(entry => entry.name).join(' ')}`) +
+    code(`npm install ${pkg.install.map(spec).join(' ')}`) +
     (follows.length ? ` (${follows.join(', ')})` : '') +
     (library ? `, beside ${code(library.name)} ${library.range}` : '') +
     `, and import from ${code(pkg.name)}.`

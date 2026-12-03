@@ -95,7 +95,12 @@ const charts = {
   install: [
     { name: '@allxsmith/bestax-charts' },
     { name: 'recharts', range: '^3.0.0' },
-    { name: 'react-is', peerOf: 'recharts', follows: 'react' },
+    {
+      name: 'react-is',
+      peerOf: 'recharts',
+      follows: 'react',
+      majors: [18, 19],
+    },
   ],
   needs: [
     { name: '@allxsmith/bestax-bulma', range: '^5.83.0' },
@@ -122,8 +127,8 @@ test('a package beside the library heads its section with its import and install
   assert.ok(
     markdown.includes(
       '## Charts\n\nFrom `@allxsmith/bestax-charts`, a package of its own: ' +
-        'install it with `npm install @allxsmith/bestax-charts recharts react-is` ' +
-        "(`react-is` at your `react`'s major), beside " +
+        'install it with `npm install @allxsmith/bestax-charts recharts react-is@19` ' +
+        "(`react-is` at your `react`'s major, `react-is@18` with `react` 18), beside " +
         '`@allxsmith/bestax-bulma` ^5.83.0, and import from ' +
         '`@allxsmith/bestax-charts`.\n\n- [BarChart]'
     ),
@@ -153,7 +158,7 @@ test('the real catalog covers every export and is a prettier fixpoint', async ()
   // out (CATALOG_EXCLUDED_CATEGORIES).
   assert.match(
     text,
-    /^## Charts\n\nFrom `@allxsmith\/bestax-charts`, a package of its own: install it with `npm install @allxsmith\/bestax-charts recharts react-is`/m
+    /^## Charts\n\nFrom `@allxsmith\/bestax-charts`, a package of its own: install it with `npm install @allxsmith\/bestax-charts recharts react-is@\d+`/m
   );
   assert.ok(text.includes('- [BarChart]'), 'the catalog lists no BarChart');
   assert.ok(!/^## AI$/m.test(text), 'the catalog has an AI section');
