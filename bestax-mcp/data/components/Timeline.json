@@ -50,6 +50,7 @@
   "related": ["Card", "Icon", "Steps", "Title", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/components-timeline--default",
   "summary": "The `Timeline` component renders a list of events in the order they happened, each with a marker on a line down the side. By default it's a record, an order's history, a ticket's activity or a changelog, and it marks nothing. With `active` it marks progress, for something that moves along on its own and is reported to the user: a parcel, a deployment, a claim. That reads oldest first, and `pending` ends it on what's under way. A journey the user moves through themselves, like a wizard or a checkout, is `Steps`. It's an `<ol role=\"list\">`, so it stays a list in Safari with its numbers hidden, and each title is a heading at the level `titleAs` sets. The markers are decoration and hidden from assistive tech, so the states are read as words: `aria-current=\"step\"` on the current item, and \"completed\", \"upcoming\" or \"in progress\" after the other titles, in the language the label props set. Nothing here is a control or a live region, so a timeline that changes on screen keeps a `role=\"status\"` region beside it.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Timeline } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/Timeline.tsx",
   "rootClass": "timeline",

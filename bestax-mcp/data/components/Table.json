@@ -42,6 +42,7 @@
   "related": ["Block", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/elements-table--default",
   "summary": "The `Table` component and its subcomponents provide a highly composable, Bulma-styled table system for React.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Table, Thead, Tbody, Tfoot, Tr, Th, Td } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/elements/Table.tsx",
   "rootClass": "table",

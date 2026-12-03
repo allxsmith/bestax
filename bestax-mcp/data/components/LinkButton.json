@@ -50,6 +50,7 @@
   "related": ["Button", "Buttons", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/elements-linkbutton--default",
   "summary": "The `LinkButton` component renders a `<button>` that visually looks like text or a link.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { LinkButton } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/elements/LinkButton.tsx",
   "rootClass": "link-button",

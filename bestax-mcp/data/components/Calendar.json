@@ -58,6 +58,7 @@
   "related": ["DateInput", "DateRangeInput", "Fieldset"],
   "storybook": "https://bestax.io/storybook/?path=/story/form-calendar",
   "summary": "The `Calendar` component shows months on the page, not behind an input, where a click picks a day or a range and each day can show what's on it. It's the grid the date pickers draw, with no `Field`, label or hidden input: a form that posts a date uses `DateInput inline` instead.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Calendar } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/form/Calendar.tsx",
   "rootClass": "calendar",

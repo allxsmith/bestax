@@ -78,6 +78,7 @@
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/components-datatable--default",
   "summary": "The `DataTable` component is a table of records that people can sort, search, page through and select rows from, rendered with bestax's own `Table` parts, `Checkbox` and `Pagination`. It's a native table, as in the WAI-ARIA Authoring Practices' sortable table: a sortable header holds a button, the sorted one carries `aria-sort`, and each row's checkbox is named for the row. It runs on `useDataTable`, which custom markup can use too.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { DataTable, useDataTable } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/DataTable.tsx",
   "rootClass": "data-table",

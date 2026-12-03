@@ -68,6 +68,7 @@
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/elements-iconbutton--default",
   "summary": "The `IconButton` component renders a button that shows only an icon, and requires a name for it. It renders through `Button`, so it takes everything `Button` takes, and adds the icon and a name the types require: `aria-label`, or `aria-labelledby` in its place. Bulma keeps a button whose only child is an `.icon` square at every size, and `isRounded` makes it a circle. It has no tooltip of its own: wrap it in `Tooltip` for a description.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { IconButton } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/elements/IconButton.tsx",
   "rootClass": "icon-button",

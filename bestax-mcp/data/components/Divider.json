@@ -30,6 +30,7 @@
   "related": ["Block", "Box", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/elements-divider--default",
   "summary": "The `Divider` component renders a styled horizontal rule (`<hr>`) element with Bulma helper class integration.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Divider } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/elements/Divider.tsx",
   "rootClass": null,

@@ -42,6 +42,7 @@
   "related": ["Button", "SegmentedControl", "ToggleButton", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/elements-button--default",
   "summary": "The `Buttons` component lets you group multiple `Button` elements together with Bulma's spacing, alignment, and add-on features.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Buttons } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/elements/Buttons.tsx",
   "rootClass": "buttons",

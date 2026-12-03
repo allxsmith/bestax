@@ -58,6 +58,7 @@
   "related": [],
   "storybook": null,
   "summary": "The `Switch` component provides a toggle switch for boolean on/off states.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Switch } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/form/Switch.tsx",
   "rootClass": "switch",

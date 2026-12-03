@@ -61,6 +61,7 @@
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/components-command--default",
   "summary": "The `Command` component is a search field over a list of things to do, which narrows as you type and runs the top match on Enter: inline by default, and a command palette in a modal as `Command.Dialog`. Given `actions`, it's one element. It renders the field, the list, the groups and the empty message, and filters the actions by label, keywords and description as the user types, with label matches first. `filter` takes over the matching, for fuzzy search. Built from parts, the app owns the items: what's in the list and how it's filtered, from the search `onQueryChange` reports. Nothing filters them, so a server's answer shows as it came. Either way, focus stays in the field, and the highlighted item is its `aria-activedescendant`. The first enabled item is highlighted whenever the items change, so Enter runs the top match. Running an item calls its own `onSelect`, then the Command's. When typing leaves the empty message on screen, its text is announced through a polite status region, once, after any loading ends. Result counts aren't announced: a screen reader reads the list's size from the markup, and a count on every keystroke talks over the typing.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Command } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/Command.tsx",
   "rootClass": "command",

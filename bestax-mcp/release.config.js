@@ -13,19 +13,19 @@ export default {
         // `release: false` replaces whatever matched above it, a release type
         // matching after a `false` replaces the `false`, the higher of two
         // release types stays, and `major` ends the walk. So the place of a
-        // rule in this list can decide a commit, which the bulma-ui group at
-        // the end depends on. Values are micromatch globs, hence the negated
-        // glob below.
+        // rule in this list can decide a commit, which the groups at the end
+        // depend on. Values are micromatch globs, hence the negated glob
+        // below.
         releaseRules: [
-          // Any commit scoped to something other than bestax-mcp or bulma-ui
-          // never releases this package. Without this, commits matching no
-          // rule fall back to the angular defaults and would bump this
-          // package too. bulma-ui is left out because its commits can release
-          // this package (the group at the end), so this `false` never meets
-          // them and its place in the list decides nothing. (Does not match
-          // unscoped commits: a scope on releasing types is enforced by
-          // commitlint instead.)
-          { scope: '!(bestax-mcp|bulma-ui)', release: false },
+          // Any commit scoped to something other than bestax-mcp or a package
+          // the index documents never releases this package. Without this,
+          // commits matching no rule fall back to the angular defaults and
+          // would bump this package too. bulma-ui and bestax-charts are left
+          // out because their commits can release this package (the groups at
+          // the end), so this `false` never meets them and its place in the
+          // list decides nothing. (Does not match unscoped commits: a scope on
+          // releasing types is enforced by commitlint instead.)
+          { scope: '!(bestax-mcp|bulma-ui|bestax-charts)', release: false },
 
           // bestax-mcp releases. Breaking changes need a "BREAKING CHANGE:"
           // footer, since the angular preset does not parse "feat(x)!:".
@@ -39,7 +39,7 @@ export default {
           // Types that release nothing, in any scope, unless a
           // "BREAKING CHANGE:" footer brings in a breaking rule: the
           // bestax-mcp `major` above ends the walk before these, and the
-          // bulma-ui rule below comes after them.
+          // breaking rules of the groups below come after them.
           { type: 'docs', release: false },
           { type: 'test', release: false },
           { type: 'chore', release: false },
@@ -70,15 +70,31 @@ export default {
           { type: 'refactor', scope: 'bulma-ui', release: 'patch' },
           { type: 'style', scope: 'bulma-ui', release: 'patch' },
           { breaking: true, scope: 'bulma-ui', release: 'patch' },
+
+          // The same for the charts, which the index documents beside the
+          // library (#2454): every commit that releases bestax-charts releases
+          // this package too, as a patch, so a chart's props and examples ship
+          // when the chart does. The index stamps no charts version, since the
+          // release job regenerates it before the charts release, so nothing
+          // in it waits on their release (bestax-mcp/CLAUDE.md). These are
+          // the commits bestax-charts/release.config.js releases on, and
+          // scripts/release-rules.test.mjs holds the two lists together. Last
+          // with the bulma-ui group, for the same breaking rule.
+          { type: 'feat', scope: 'bestax-charts', release: 'patch' },
+          { type: 'fix', scope: 'bestax-charts', release: 'patch' },
+          { type: 'perf', scope: 'bestax-charts', release: 'patch' },
+          { type: 'refactor', scope: 'bestax-charts', release: 'patch' },
+          { type: 'style', scope: 'bestax-charts', release: 'patch' },
+          { breaking: true, scope: 'bestax-charts', release: 'patch' },
         ],
       },
     ],
     // The notes list the feat, fix and perf commits since the last
     // bestax-mcp tag whatever their scope, so a release the rules above take
-    // from bulma-ui lists bulma-ui's commits. Left that way: they are what
-    // the new index documents. A breaking one lands under BREAKING CHANGES
-    // in a patch, and that heading then describes the library, not this
-    // server.
+    // from bulma-ui or bestax-charts lists that package's commits. Left that
+    // way: they are what the new index documents. A breaking one lands under
+    // BREAKING CHANGES in a patch, and that heading then describes the
+    // library or the charts, not this server.
     '@semantic-release/release-notes-generator',
     [
       '@semantic-release/changelog',

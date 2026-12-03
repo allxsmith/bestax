@@ -54,6 +54,7 @@
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/components-codeblock--default",
   "summary": "The `CodeBlock` component renders a block of code with a header that labels its language and copies it, and lines a highlighter can color. The code renders through `Pre`, so while its lines run past the edge it's a tab stop a keyboard can scroll, named by the `title` or the language. It's always left to right, while the header follows the page. Highlighting is a highlighter you pass, here or on `ConfigProvider` as `codeHighlighter`, that splits the code into lines of typed tokens: CodeBlock renders them as text in its own classes, colored from Bulma's `*-on-scheme` colors, and never as HTML. bestax ships no highlighter, and the docs show one built on Prism and one on Shiki. Line numbers and diff markers are drawn by CSS, so they're never copied or read out, and highlighted, added and removed lines are `<mark>`, `<ins>` and `<del>`.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { CodeBlock } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/CodeBlock.tsx",
   "rootClass": "code-block",

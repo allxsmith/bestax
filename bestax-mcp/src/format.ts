@@ -15,6 +15,7 @@ import type {
   ComponentRecord,
   CssVar,
   Example,
+  PackageInfo,
   Part,
   PropRow,
   Skill,
@@ -64,6 +65,91 @@ export function attributed(url: string): string {
   if (query.split('&').includes('utm_source=bestax-mcp')) return url;
   const sep = queryIndex === -1 ? '?' : '&';
   return `${withoutHash}${sep}utm_source=bestax-mcp${hash}`;
+}
+
+/** `a`, `a and b`, `a, b and c`. */
+export function inWords(items: string[]): string {
+  return items.length < 2
+    ? items.join('')
+    : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+}
+
+/**
+ * The command that adds a package and the peers an app using the library
+ * lacks. A peer that follows another package's major is pinned to the highest
+ * one (`react-is@19`), and `installLine` names the others.
+ */
+export function installCommand(pkg: PackageInfo): string {
+  return `npm install ${pkg.install
+    .map(entry =>
+      entry.majors?.length
+        ? `${entry.name}@${entry.majors[entry.majors.length - 1]}`
+        : entry.name
+    )
+    .join(' ')}`;
+}
+
+/**
+ * The line `get_props` and `get_examples` open with for a component of a
+ * package beside the library. Their tables and code carry no import, so an
+ * agent that reaches a chart through them, and never calls `get_component`,
+ * learns here where it comes from and what to install.
+ */
+export function packageLine(name: string, pkg: PackageInfo): string {
+  return (
+    `**Package:** \`${name}\` is imported from \`${pkg.name}\`, a package of ` +
+    `its own (\`${installCommand(pkg)}\`); \`get_component\` has its peers' ` +
+    `versions.`
+  );
+}
+
+/**
+ * What an app adds to use a component of a package beside the library: the
+ * command, the range it takes each peer over, what each peer's own peer
+ * follows, and the peers the app already has, with the ranges it needs them
+ * at. A chart reads `import { BarChart } from '@allxsmith/bestax-charts'`,
+ * and an agent that installs the package alone has a chart that cannot draw.
+ */
+export function installLine(pkg: PackageInfo): string {
+  const code = (name: string) => `\`${name}\``;
+  const out = [
+    `**Install:** \`${pkg.name}\` is a package of its own: ` +
+      `\`${installCommand(pkg)}\`.`,
+  ];
+  const peers = pkg.install.filter(entry => entry.range);
+  if (peers.length) {
+    out.push(
+      `It takes ${inWords(
+        peers.map(entry => `${code(entry.name)} ${entry.range}`)
+      )} as ${peers.length === 1 ? 'a peer' : 'peers'}.`
+    );
+  }
+  for (const entry of pkg.install.filter(entry => entry.peerOf)) {
+    out.push(
+      `${code(entry.name)} is a peer of ${code(entry.peerOf!)}` +
+        (entry.follows
+          ? `: install the one at your ${code(entry.follows)}'s major` +
+            (entry.majors ?? [])
+              .slice(0, -1)
+              .map(
+                major =>
+                  `, ${code(`${entry.name}@${major}`)} with ` +
+                  `${code(entry.follows!)} ${major}`
+              )
+              .join('') +
+            '.'
+          : '.')
+    );
+  }
+  if (pkg.needs.length) {
+    out.push(
+      `It needs ${inWords(
+        pkg.needs.map(need => `${code(need.name)} ${need.range}`)
+      )}.`
+    );
+  }
+  if (pkg.homepage) out.push(`Setup: ${attributed(pkg.homepage)}`);
+  return out.join(' ');
 }
 
 /** Stands in for a code span or an escaped character in a block's shadow. */
@@ -493,9 +579,12 @@ export function renderComponent(
   {
     hasEntry,
     lead,
+    install,
   }: Pick<PartOptions, 'hasEntry'> & {
     /** A line for under the heading: what the name asked for is to the record. */
     lead?: string;
+    /** What an app adds to use the record's package, when that is not the library. */
+    install?: string;
   } = {}
 ): string {
   const part =
@@ -537,6 +626,7 @@ export function renderComponent(
     if (record.summary) out.push(attributedLinks(record.summary));
   }
   out.push(`\`\`\`tsx\n${importOf(record, part)}\n\`\`\``);
+  if (install) out.push(install);
 
   // A page written as prose is opt-in, because useBulmaClasses' runs to tens of
   // thousands of characters. It used to be pushed unconditionally for every helper,
@@ -597,6 +687,15 @@ export function renderComponent(
     );
   } else if (from) {
     out.push(noCssVarsOfItsOwn(record));
+  } else if (record.theming) {
+    out.push(
+      ...(include.includes('cssVars')
+        ? ['## Theming', attributedLinks(record.theming)]
+        : [
+            `\`${record.name}\`'s page says how to theme it, with the CSS ` +
+              `variables it reads — pass \`include: ["cssVars"]\` to see that.`,
+          ])
+    );
   }
   if (include.includes('accessibility') && record.accessibility) {
     out.push('## Accessibility', attributedLinks(record.accessibility));
@@ -711,6 +810,23 @@ export function renderCssVarsAnswer(
     return whole ? `${rows}\n\n${record.name} ${whole}` : rows;
   }
   const from = cssVarsFromClause(record, query);
+  if (!from && record.theming) {
+    // A chart reads variables no stylesheet registers. "None" alone reads as
+    // "can't be themed", so its page's own section answers instead.
+    const mentions =
+      query !== undefined &&
+      record.theming.toLowerCase().includes(query.toLowerCase());
+    return (
+      `${record.name} registers no CSS variables in a stylesheet. It reads ` +
+      `the ones its page lists` +
+      (query
+        ? mentions
+          ? `, which mention "${query}"`
+          : `, which do not mention "${query}"`
+        : '') +
+      `:\n\n${attributedLinks(record.theming)}`
+    );
+  }
   if (!from) {
     return `${record.name} registers no CSS variables${
       query ? ` matching "${query}"` : ''
@@ -750,17 +866,45 @@ function noCssVarsOfItsOwn(record: ComponentRecord, query?: string): string {
   );
 }
 
-export function renderCatalog(entries: CatalogEntry[]): string {
+/**
+ * The catalog by category. A category whose components all come from a
+ * package beside the library says so under its heading, with the command that
+ * adds it, since every name below it imports from there: an agent choosing a
+ * chart from this list would otherwise reach for the library's package.
+ */
+export function renderCatalog(
+  entries: CatalogEntry[],
+  {
+    library,
+    packages = [],
+  }: {
+    /** The library's name, whose categories need no such line. */
+    library?: string;
+    /** The packages the index documents. */
+    packages?: PackageInfo[];
+  } = {}
+): string {
   const byCategory = new Map<string, CatalogEntry[]>();
   for (const e of entries) {
     const list = byCategory.get(e.category) ?? [];
     list.push(e);
     byCategory.set(e.category, list);
   }
+  const fromLine = (list: CatalogEntry[]) => {
+    const [first] = list;
+    const pkg = packages.find(p => p.name === first.package);
+    if (!pkg || pkg.name === library) return [];
+    if (list.some(e => e.package !== pkg.name)) return [];
+    return [
+      `From \`${pkg.name}\`, a package of its own ` +
+        `(\`${installCommand(pkg)}\`); \`get_component\` has its peers' versions.`,
+    ];
+  };
   return [...byCategory]
     .map(([category, list]) =>
       [
         `## ${category}`,
+        ...fromLine(list),
         ...list.map(
           e =>
             `- **${e.name}**${e.compound ? ' (compound)' : ''} — ${attributedLinks(

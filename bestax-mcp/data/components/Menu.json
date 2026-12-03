@@ -46,6 +46,7 @@
   "related": ["Collapse", "Panel", "Sidebar", "TreeView", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/components-menu--basic",
   "summary": "The `Menu` component provides Bulma's vertical navigation menu: a simple, accessible sidebar or section menu for your Bulma React UI.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Menu } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/Menu.tsx",
   "rootClass": "menu",

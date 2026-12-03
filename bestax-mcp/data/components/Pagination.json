@@ -46,6 +46,7 @@
   "related": ["Button", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/components-pagination--basic",
   "summary": "The `Pagination` component provides a flexible, composable Bulma pagination navigation for your Bulma React UI.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Pagination } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/Pagination.tsx",
   "rootClass": "pagination",

@@ -70,6 +70,7 @@
   "related": ["Avatar", "Icon", "Tag", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/components-badge--unread-count",
   "summary": "The `Badge` component is a small status/count indicator overlaid on the corner of another element, or rendered standalone.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Badge } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/Badge.tsx",
   "rootClass": "badge",

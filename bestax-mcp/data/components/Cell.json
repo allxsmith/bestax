@@ -34,6 +34,7 @@
   "related": [],
   "storybook": null,
   "summary": "The `Cell` component provides a single Bulma grid cell for use inside the [`Grid`](https://bestax.io/docs/api/grid) component.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Cell } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/grid/Cell.tsx",
   "rootClass": "cell",

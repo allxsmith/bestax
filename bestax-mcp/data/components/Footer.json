@@ -14,6 +14,7 @@
   "related": ["Container", "Content", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/layout-footer--default",
   "summary": "The `Footer` component provides a semantic and accessible site footer for your Bulma React UI.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Footer } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/layout/Footer.tsx",
   "rootClass": "footer",

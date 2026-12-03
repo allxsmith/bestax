@@ -53,15 +53,13 @@ export const UNDOCUMENTED_EXPORTS = new Set([
 ]);
 
 /**
- * Categories both catalogs leave out for now: the charts and the AI kit,
- * each a package of its own. The skill's catalog tells an agent to import
- * everything it lists from `@allxsmith/bestax-bulma`, and the MCP index
- * stamps that package's name and version on every record, so a chart or an
- * AI component listed in either would come with an import that fails. They
- * join once each catalog can name a component's own package. The
- * completeness guard still holds every one of their exports to its page.
+ * Categories both catalogs leave out: the AI kit's, which joins them in a
+ * change of its own. Both catalogs name each component's own package
+ * (`categoryPackages`), as the charts' records do (#2454), so a category
+ * joins by leaving this set. The completeness guard still holds every export
+ * of a category left out to its page.
  */
-export const CATALOG_EXCLUDED_CATEGORIES = new Set(['charts', 'ai']);
+export const CATALOG_EXCLUDED_CATEGORIES = new Set(['ai']);
 
 /** The categories from readApiPages that the catalogs list. */
 export function catalogCategories(categories) {
@@ -277,6 +275,36 @@ export async function missingPackagePages(categories, read = readBarrel) {
     missing.push(...missingApiPages(await read(pkg), categories));
   }
   return missing.sort(byCodePoint);
+}
+
+/**
+ * Each category's package, read from the barrels: the package whose barrel
+ * exports from `./<category>/`, so `charts` is bestax-charts' and `form` the
+ * library's. A category no barrel exports from is in no entry, and a caller
+ * takes it as the library's, as every category was before there was a second
+ * package. One that two barrels export from stops the build, since a page of
+ * it could then import from either.
+ *
+ * @param {(pkg) => Promise<string>} [read] A package's barrel source, a seam
+ *   for the tests.
+ * @returns {Promise<Map<string, object>>} Category to API_PACKAGES entry.
+ */
+export async function categoryPackages(read = readBarrel) {
+  const out = new Map();
+  for (const pkg of API_PACKAGES) {
+    for (const { cat } of parseExportedComponents(await read(pkg))) {
+      const other = out.get(cat);
+      if (other && other !== pkg) {
+        throw new Error(
+          `${other.dir}/src/index.ts and ${pkg.dir}/src/index.ts both export ` +
+            `from ./${cat}/, so the pages under docs/docs/api/${cat}/ could ` +
+            `import from either package. Give one of them a folder of its own.`
+        );
+      }
+      out.set(cat, pkg);
+    }
+  }
+  return out;
 }
 
 /** What a generator prints when `missing` is not empty. `from` names its output. */

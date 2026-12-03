@@ -78,6 +78,7 @@
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/elements-skeleton--default",
   "summary": "The `Skeleton` component provides a Bulma-styled skeleton loader for React applications, useful for indicating that content is loading. In forced colors, with bestax's CSS loaded, its shapes are drawn in the theme's `GrayText` and the text Bulma hides in a block stays hidden, where Bulma's shapes would take the page's color and that text would show.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Skeleton } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/elements/Skeleton.tsx",
   "rootClass": "skeleton-lines",

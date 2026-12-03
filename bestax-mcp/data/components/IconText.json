@@ -54,6 +54,7 @@
   "related": ["Button", "Icon", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/elements-icontext--default",
   "summary": "The `IconText` component provides a Bulma-styled horizontal arrangement of one or more `Icon` components and optional text.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { IconText } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/elements/IconText.tsx",
   "rootClass": "icon-text",

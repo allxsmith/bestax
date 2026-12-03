@@ -38,6 +38,7 @@
   "related": ["Box", "Checkboxes", "Field", "Radios", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/form-fieldset--default",
   "summary": "The `Fieldset` component groups a section of a form in a native `<fieldset>`, named by its `legend`, which a `disabled` switches off as a whole. It starts its own Field scope: inside it, nothing reads as inside a `Field` or `Control`, so the convenience inputs render their own `Field`, and a labeled `Field` around the Fieldset names nothing in it.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Fieldset } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/form/Fieldset.tsx",
   "rootClass": "fieldset",

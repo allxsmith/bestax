@@ -50,6 +50,7 @@
   "related": ["Content", "Popover", "Table", "Title", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/elements-descriptionlist--default",
   "summary": "The `DescriptionList` component lists facts about one thing, each a label and its value, such as an order's details or a profile. It's a `<dl>`, with a `<div>` for each item, a `<dt>` for each label and a `<dd>` for each value, so assistive tech gets HTML's own list of terms and definitions and no roles are added. Labels sit above their values on a phone and beside them from Bulma's tablet breakpoint up, where every label shares one column so the values line up. For data with two dimensions, such as several records with the same fields, use a `Table`.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { DescriptionList } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/elements/DescriptionList.tsx",
   "rootClass": "description-list",

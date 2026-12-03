@@ -16,7 +16,8 @@
  * pickers keep the rest on their container (#1469).
  *
  * This renders every part whose catch-all takes helper props, from the built
- * package, with a margin, a background color and a data attribute, and finds
+ * package its record imports from (the library, or the charts beside it),
+ * with a margin, a background color and a data attribute, and finds
  * the element each lands on. Where they land apart, the part must have a note
  * that names the element the margin is on, the element the background is on,
  * the element the attributes are on, and only classes those elements have.
@@ -27,8 +28,8 @@
  * nothing until it opens is given what opens it in RENDER_WITH, and one that
  * cannot be opened that way is in UNRENDERED, with why. A part this cannot
  * measure and that neither names fails, so a new component is measured rather
- * than skipped. It needs the build, and asserts it rather than skipping, since
- * Vitest exits 0 on a skip.
+ * than skipped. It needs the builds, and asserts them rather than skipping,
+ * since Vitest exits 0 on a skip.
  */
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -37,8 +38,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'vitest';
 
+import { API_PACKAGES } from './lib/api-packages.mjs';
+
 const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
-const PKG_DIR = join(REPO, 'bulma-ui');
 const RECORDS = join(REPO, 'bestax-mcp', 'data', 'components');
 
 /** The attribute that marks where the other attributes land. */
@@ -62,6 +64,11 @@ const TAKES_NO_BACKGROUND = new Map([
   ]),
 ]);
 
+/** A chart's label and data, which every chart needs before it renders. */
+const CHART = () => ({ label: 'A', data: [] });
+/** And the keys and series of a chart that plots rows against categories. */
+const ROWS_CHART = () => ({ ...CHART(), dataKey: 'x', series: [] });
+
 /**
  * What a part needs before it renders the element its helper props go on,
  * including a required prop it can't render without.
@@ -80,6 +87,18 @@ const RENDER_WITH = {
   TreeSelect: () => ({ data: [] }),
   Cascader: () => ({ data: [] }),
   CodeBlock: () => ({ code: 'a' }),
+  AreaChart: ROWS_CHART,
+  BarChart: ROWS_CHART,
+  ComposedChart: ROWS_CHART,
+  LineChart: ROWS_CHART,
+  RadarChart: ROWS_CHART,
+  FunnelChart: CHART,
+  PieChart: CHART,
+  RadialBarChart: CHART,
+  SunburstChart: CHART,
+  Treemap: CHART,
+  Sankey: () => ({ label: 'A', data: { nodes: [], links: [] } }),
+  ScatterChart: () => ({ label: 'A', dataKey: { x: 'x', y: 'y' }, series: [] }),
 };
 
 /** Parts a server render cannot open, with why. */
@@ -126,38 +145,47 @@ function openingTags(html) {
   }));
 }
 
-/** Every part of every record whose catch-all row takes the helper props. */
+/**
+ * Every part of every record whose catch-all row takes the helper props, with
+ * the package its record imports from.
+ */
 function helperParts() {
   return readdirSync(RECORDS)
     .filter(f => f.endsWith('.json'))
     .sort()
-    .flatMap(f => JSON.parse(readFileSync(join(RECORDS, f), 'utf8')).parts)
+    .flatMap(f => {
+      const record = JSON.parse(readFileSync(join(RECORDS, f), 'utf8'));
+      return record.parts.map(part => ({ ...part, package: record.package }));
+    })
     .filter(part => part.catchAll?.includes('Bulma helper props'));
 }
 
 /**
- * The package and the React it renders with, both resolved from bulma-ui, so
- * the render runs on the React the package itself imports.
+ * A package and the React it renders with, both resolved from the package's
+ * own directory, so the render runs on the React the package itself imports.
  */
-function loadLibrary() {
+function loadPackage(name) {
+  const pkg = API_PACKAGES.find(p => p.name === name);
+  assert.ok(pkg, `${name} is in the MCP index but not in API_PACKAGES`);
+  const dir = join(REPO, pkg.dir);
   assert.ok(
-    existsSync(join(PKG_DIR, 'dist')),
-    'bulma-ui/dist is absent, so the components cannot be rendered. Run ' +
-      '`pnpm --filter @allxsmith/bestax-bulma build` first, or the whole ' +
+    existsSync(join(dir, 'dist')),
+    `${pkg.dir}/dist is absent, so its components cannot be rendered. Run ` +
+      `\`pnpm exec turbo run build --filter=${name}\` first, or the whole ` +
       'gate with `pnpm all`.'
   );
-  const require = createRequire(join(PKG_DIR, 'package.json'));
+  const require = createRequire(join(dir, 'package.json'));
   return {
     React: require('react'),
     server: require('react-dom/server'),
-    lib: require('@allxsmith/bestax-bulma'),
+    lib: require(name),
   };
 }
 
 /** Where a part's helper props and its other attributes land, as tags. */
-function placement({ React, server, lib }, path) {
+function placement({ React, server, lib }, path, name) {
   const component = path.split('.').reduce((o, key) => o?.[key], lib);
-  assert.ok(component, `${path} is in the MCP index but not exported`);
+  assert.ok(component, `${path} is in the MCP index but ${name} exports none`);
   const html = server.renderToStaticMarkup(
     React.createElement(component, {
       [HELPER.prop]: HELPER.value,
@@ -203,7 +231,11 @@ describe('where helper props go', () => {
   for (const part of parts) {
     if (UNRENDERED.has(part.path)) continue;
     it(`${part.path} says where its helper props go if not with the rest`, () => {
-      const { helper, background, attrs } = placement(loadLibrary(), part.path);
+      const { helper, background, attrs } = placement(
+        loadPackage(part.package),
+        part.path,
+        part.package
+      );
       assert.ok(
         helper && attrs,
         `${part.path} rendered no element with ${HELPER.prop}'s class and ` +

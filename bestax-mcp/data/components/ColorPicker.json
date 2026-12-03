@@ -54,6 +54,7 @@
   "related": ["ColorSwatch", "Slider", "Theme", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/form-colorpicker--default",
   "summary": "The `ColorPicker` component is a panel for choosing a color: a saturation and brightness square, a hue slider, and the value as text, with alpha and swatches when asked for. Every part is operable by keyboard, and the square is two native range inputs, one per axis, with one tab stop. The value is a CSS color string in `format`, HSL by default.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { ColorPicker } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/form/ColorPicker.tsx",
   "rootClass": "color-picker",

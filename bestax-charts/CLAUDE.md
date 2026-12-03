@@ -16,7 +16,10 @@ stylesheet.
 
 A chart is the same artifacts as a bulma-ui component: the component, its tests, its story, its
 API page in `docs/docs/api/charts/`, and its export. Then `pnpm gen` writes the page's overview,
-import and props regions from the TSDoc, as it does for bulma-ui.
+import and props regions from the TSDoc, as it does for bulma-ui, and the MCP index and the skill
+catalog list the chart from the same page and TSDoc. Both also read this package's peers from
+`package.json` to say what an app installs with it (`installOf` in
+`scripts/lib/api-packages.mjs`), so a change to the peers wants `pnpm gen` too.
 
 ## The design every chart keeps
 
@@ -60,7 +63,9 @@ import and props regions from the TSDoc, as it does for bulma-ui.
 ## Releases
 
 Independent semantic-release keyed off the `bestax-charts` commit scope (`release.config.js`, tag
-`@allxsmith/bestax-charts@x.y.z`), published with `pnpm publish` like every package here. Its peer
+`@allxsmith/bestax-charts@x.y.z`), published with `pnpm publish` like every package here. Each
+release also patches bestax-mcp, so its index ships with the charts (VERSIONING.md, "bestax-mcp
+releases with the packages it documents"). Its peer
 range on `@allxsmith/bestax-bulma` is written by hand rather than `workspace:`, so raise its floor
 in the same change that starts using a newer bestax-bulma export. Recharts is a peer with one caret
 arm per major, as bulma-ui's peer ranges are (`bulma-ui/CLAUDE.md`).

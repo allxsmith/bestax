@@ -26,6 +26,7 @@
   "related": ["Center", "Columns", "Group", "Stack", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/layout-flex--default",
   "summary": "The `Flex` component is a flex container with CSS's own defaults, taking the flex container's properties as props. It's a row that doesn't wrap, with its children stretched across it and no gap, until you set otherwise. Use it for a layout of your own, such as a fixed side beside a growing one, with `flexGrow` and `flexShrink` on the children. Its children's own block margins are zeroed, so the gap is the only space. For a column of blocks or a row of controls with Bulma's spacing already in place, `Stack` and `Group` start closer.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Flex } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/layout/Flex.tsx",
   "rootClass": null,

@@ -45,6 +45,9 @@ import {
   documentedLine,
   errorResult,
   HELPER_PROPS_PAGE,
+  installLine,
+  packageLine,
+  inWords,
   partLists,
   renderCatalog,
   renderComponent,
@@ -241,7 +244,10 @@ async function noPartLine(
   return documentedLine(documented.name, documented.entry.section, record);
 }
 
-/** Load every component record. Only `search_bestax` needs this much. */
+/**
+ * Load every component record. `search_bestax` needs this much, and so does a
+ * `get_css_variables` search, for the Theming sections only records carry.
+ */
 async function allComponents(): Promise<ComponentRecord[]> {
   const catalog = await loadCatalog();
   return Promise.all(catalog.components.map(c => loadComponent(c.name)));
@@ -285,6 +291,31 @@ export async function createServer(
   const skills = await loadSkills();
   const entries = new Set(catalog.components.map(c => c.name));
   const hasEntry = (name: string) => entries.has(name);
+  // The library, and the packages beside it that the index documents too, such
+  // as the charts. A component of one of those imports from it, and an app adds
+  // it and its peers on their own.
+  const library = catalog.generatedFrom.package;
+  const beside = catalog.packages.filter(p => p.name !== library);
+  const catalogPackages = { library, packages: catalog.packages };
+  const installFor = (record: ComponentRecord) => {
+    const pkg = catalog.packages.find(p => p.name === record.package);
+    return pkg && pkg.name !== library ? installLine(pkg) : undefined;
+  };
+  // The same, as one line atop get_props' and get_examples' answers, whose
+  // tables and code name no package.
+  const fromFor = (record: ComponentRecord) => {
+    const pkg = catalog.packages.find(p => p.name === record.package);
+    return pkg && pkg.name !== library
+      ? `${packageLine(record.name, pkg)}\n\n`
+      : '';
+  };
+  // The categories a package's components are listed under, by id.
+  const categoriesOf = (pkg: string) =>
+    catalog.categories
+      .filter(c =>
+        catalog.components.some(e => e.category === c.id && e.package === pkg)
+      )
+      .map(c => `"${c.id}"`);
   const versions: VersionInfo = await resolveVersions(
     catalog.generatedFrom.version,
     options.cwd
@@ -341,7 +372,17 @@ export async function createServer(
       // move, not the builders.
       instructions:
         `Documentation for @allxsmith/bestax-bulma ${catalog.generatedFrom.version} — ` +
-        `React components for Bulma v1. Start with list_components to see what exists; ` +
+        `React components for Bulma v1` +
+        (beside.length
+          ? ` — and for ${inWords(
+              beside.map(
+                p => `${p.name} (category ${categoriesOf(p.name).join(', ')})`
+              )
+            )}, which ${beside.length === 1 ? 'is a package' : 'are packages'} ` +
+            `of its own beside it: a component's import names its package, and ` +
+            `get_component says what to install for one`
+          : '') +
+        `. Start with list_components to see what exists; ` +
         `its output names the tool to call next. Use search_bestax when you need a ` +
         `component whose name you do not know. Before writing any styling by hand, call ` +
         `get_helper_props: this library expects spacing, colour and typography ` +
@@ -538,16 +579,15 @@ export async function createServer(
       title: 'List components',
       annotations: READ_ONLY,
       description:
-        'Every documented component with a one-line purpose, grouped by ' +
-        'category. Cheap — use it to find the right name before calling ' +
-        'get_component.',
+        `Every documented component of ${inWords(
+          catalog.packages.map(p => p.name)
+        )}, with a one-line purpose, grouped by category. Cheap — use it to ` +
+        'find the right name before calling get_component.',
       inputSchema: {
         category: z
           .string()
           .optional()
-          .describe(
-            'elements, components, form, columns, grid, layout, helpers'
-          ),
+          .describe(catalog.categories.map(c => c.id).join(', ')),
       },
     },
     async ({ category }) => {
@@ -564,7 +604,10 @@ export async function createServer(
         );
       }
       const nearMiss = category ? '' : await nearMissRule();
-      return textResult(renderCatalog(entries) + NEXT_STEPS + nearMiss, note());
+      return textResult(
+        renderCatalog(entries, catalogPackages) + NEXT_STEPS + nearMiss,
+        note()
+      );
     }
   );
 
@@ -576,7 +619,8 @@ export async function createServer(
       title: 'Get component documentation',
       annotations: READ_ONLY,
       description:
-        'Import statement, summary and prop table for one component. Add ' +
+        'Import statement, summary and prop table for one component, and what ' +
+        'to install for one from a package beside the library. Add ' +
         '`include` for examples, CSS variables, accessibility notes or related ' +
         'components. A dot-path like "Navbar.Brand" answers with that part.',
       inputSchema: {
@@ -603,6 +647,7 @@ export async function createServer(
         renderComponent(record, include ?? ['props'], focus, {
           hasEntry,
           lead: await noPartLine(name, record),
+          install: installFor(record),
         }),
         note()
       );
@@ -662,7 +707,10 @@ export async function createServer(
           ...partLists(named),
         ];
         if (named.doc) body.push(referencePointer(named));
-        return textResult(`# ${named.name}\n\n${body.join('\n\n')}`, note());
+        return textResult(
+          `# ${named.name}\n\n${fromFor(named)}${body.join('\n\n')}`,
+          note()
+        );
       }
 
       // A path through a static that is a component of its own names a part of
@@ -705,7 +753,8 @@ export async function createServer(
         );
       }
       return textResult(
-        (through && `${through}\n\n`) +
+        fromFor(record) +
+          (through && `${through}\n\n`) +
           renderPart(part, { owner: record.name, hasEntry }),
         note()
       );
@@ -825,6 +874,7 @@ export async function createServer(
       const unnamed = left.length - MAX_TITLES_LEFT;
       return textResult(
         `# ${name} examples\n\n` +
+          fromFor(record) +
           (path
             ? `From \`${record.name}\`'s documentation page, the ones that use it.\n\n`
             : '') +
@@ -936,10 +986,29 @@ export async function createServer(
         .filter(([css]) => css.toLowerCase().includes(q))
         .slice(0, 60)
         .map(([css, declarers]) => [`\`${css}\``, declarers.join(', ')]);
-      if (!rows.length) {
+      // A component that reads variables no stylesheet registers (a chart's
+      // `--bulma-chart-*`) lists them in its page's Theming section, which the
+      // index above never holds, so a search names the ones that mention it.
+      const readers = (await allComponents())
+        .filter(record => record.theming?.toLowerCase().includes(q))
+        .map(record => `\`${record.name}\``);
+      if (!rows.length && !readers.length) {
         return textResult(`No CSS variable matches "${query}".`, note());
       }
-      return textResult(table(['CSS Variable', 'Declared by'], rows), note());
+      const one = readers.length === 1;
+      const readLine =
+        readers.length &&
+        `${inWords(readers)} ${one ? 'reads' : 'read'} CSS variables that no ` +
+          `stylesheet registers, from the Theming ` +
+          `${one ? 'section on its page, which mentions' : 'sections on their pages, which mention'} ` +
+          `"${query}". ${one ? 'Pass it' : 'Pass one'} as \`component\` to see ` +
+          `${one ? 'that' : 'its'} section.`;
+      return textResult(
+        [rows.length && table(['CSS Variable', 'Declared by'], rows), readLine]
+          .filter(Boolean)
+          .join('\n\n'),
+        note()
+      );
     }
   );
 
@@ -1097,7 +1166,7 @@ export async function createServer(
         {
           uri: uri.href,
           mimeType: 'text/markdown',
-          text: renderCatalog(catalog.components),
+          text: renderCatalog(catalog.components, catalogPackages),
         },
       ],
     })
@@ -1146,6 +1215,7 @@ export async function createServer(
             text: renderComponent(record, RESOURCE_INCLUDES, focus, {
               hasEntry,
               lead: await noPartLine(String(name), record),
+              install: installFor(record),
             }),
           },
         ],

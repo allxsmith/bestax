@@ -22,6 +22,7 @@
   "related": ["Affix", "Badge", "Buttons", "FloatButton"],
   "storybook": "https://bestax.io/storybook/?path=/story/components-floatbuttons--default",
   "summary": "The `FloatButtons` component stacks several float buttons in one corner of the screen, so none covers another. It's an `Affix` laid out as a column, `--bulma-float-buttons-gap` apart, top to bottom in the order they're written, which is also their reading and Tab order, and lined up on its corner's side. The buttons inside take no corner of their own, and their tooltips open away from that side.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { FloatButtons, FloatButton } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/FloatButtons.tsx",
   "rootClass": "float-buttons",

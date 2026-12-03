@@ -54,6 +54,7 @@
   "related": ["DateInput", "DateTimeInput", "Field"],
   "storybook": "https://bestax.io/storybook/?path=/story/form-daterangeinput",
   "summary": "The `DateRangeInput` component is a form input for a start and end date, picked from one popover calendar or typed into two segmented inputs.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { DateRangeInput } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/form/DateRangeInput.tsx",
   "rootClass": "daterangeinput",

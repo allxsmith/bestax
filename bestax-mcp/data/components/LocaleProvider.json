@@ -52,6 +52,7 @@
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/helpers-localeprovider--default",
   "summary": "Sets the language and writing direction for the part of the app inside it, on a wrapper `<div>` and on what the library portals out of it. The wrapper carries `dir` and `lang`, so CSS and the components that read the computed direction follow it, as they follow `<html dir>`. A `locale` alone sets the direction of its script, and a `dir` sets the direction whatever the locale. A nested provider keeps whatever it leaves unset. Inside it, the date and time pickers take its `locale` unless given their own, and their week starts on the first day of the locale they use unless `firstDayOfWeek` is set, and a picker with a `locale` of its own is read like a nested provider. With a `locale`, the numbers the library writes, such as page numbers and badge counts, follow it, and so does the filtering in `Combobox`, `Autocomplete`, `Taginput` and `Command`, which then ignores accents where the language treats letters as the same. The library's portaled content, such as a `Popover` panel, a `Modal` with `portal`, a `Toast` or a `Portal`'s children, keeps the same `dir` and `lang` though it renders outside the wrapper: in a container outside the wrapper, it sits in a `display: contents` element that carries them. Without a provider none of this changes.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { LocaleProvider, useLocale } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/helpers/LocaleProvider.tsx",
   "rootClass": null,

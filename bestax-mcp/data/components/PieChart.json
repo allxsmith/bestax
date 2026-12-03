@@ -1,0 +1,368 @@
+{
+  "name": "PieChart",
+  "kind": "component",
+  "category": "charts",
+  "slug": "charts/piechart",
+  "docsUrl": "https://bestax.io/docs/api/charts/piechart",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "function example() {\n  const visits = [\n    { name: 'Search', value: 4200, color: 'primary' },\n    { name: 'Direct', value: 2600, color: 'info' },\n    { name: 'Social', value: 1500, color: 'success' },\n    { name: 'Email', value: 900, color: 'warning' },\n  ];\n\n  return <PieChart label=\"Visits by source\" data={visits} hasLegend />;\n}"
+    },
+    {
+      "title": "Donut",
+      "code": "function example() {\n  const visits = [\n    { name: 'Search', value: 4200, color: 'primary' },\n    { name: 'Direct', value: 2600, color: 'info' },\n    { name: 'Social', value: 1500, color: 'success' },\n  ];\n\n  return (\n    <Columns>\n      <Column>\n        <PieChart\n          label=\"Visits by source\"\n          data={visits}\n          isDonut\n          centerLabel=\"8,300\"\n          description=\"8,300 visits in all, half of them from search.\"\n          height={240}\n        />\n      </Column>\n      <Column>\n        <PieChart\n          label=\"Visits by source, thin ring\"\n          data={visits}\n          isDonut\n          thickness={16}\n          paddingAngle={2}\n          height={240}\n        />\n      </Column>\n    </Columns>\n  );\n}"
+    },
+    {
+      "title": "Angles and Half Pies",
+      "code": "function example() {\n  const storage = [\n    { name: 'Photos', value: 48, color: 'link' },\n    { name: 'Apps', value: 22, color: 'info' },\n    { name: 'Mail', value: 9, color: 'warning' },\n  ];\n\n  return (\n    <PieChart\n      label=\"Storage used\"\n      data={storage}\n      unit=\" GB\"\n      isDonut\n      startAngle={180}\n      endAngle={0}\n      paddingAngle={2}\n      centerLabel=\"79 GB\"\n      hasLegend\n    />\n  );\n}"
+    },
+    {
+      "title": "Labels",
+      "code": "function example() {\n  const visits = [\n    { name: 'Search', value: 4200, color: 'primary' },\n    { name: 'Direct', value: 2600, color: 'info' },\n    { name: 'Social', value: 1500, color: 'success' },\n    { name: 'Email', value: 900, color: 'warning' },\n  ];\n\n  return (\n    <Columns>\n      <Column>\n        <PieChart\n          label=\"Visits by source\"\n          data={visits}\n          showLabels\n          height={240}\n        />\n      </Column>\n      <Column>\n        <PieChart\n          label=\"Share of visits by source\"\n          data={visits}\n          showLabels\n          labelsType=\"percent\"\n          labelsPosition=\"inside\"\n          height={240}\n        />\n      </Column>\n    </Columns>\n  );\n}"
+    },
+    {
+      "title": "Legend and Hidden Slices",
+      "code": "function example() {\n  const visits = [\n    { name: 'Search', value: 4200, color: 'primary' },\n    { name: 'Direct', value: 2600, color: 'info' },\n    { name: 'Social', value: 1500, color: 'success' },\n    { name: 'Email', value: 900, color: 'warning' },\n  ];\n  const [hidden, setHidden] = useState(['Search']);\n\n  return (\n    <>\n      <Buttons mb=\"3\">\n        <Button size=\"small\" onClick={() => setHidden([])}>\n          Show all\n        </Button>\n      </Buttons>\n      <PieChart\n        label=\"Visits by source\"\n        data={visits}\n        hasLegend\n        legendPosition=\"top\"\n        showLabels\n        labelsType=\"percent\"\n        hiddenSeries={hidden}\n        onHiddenSeriesChange={setHidden}\n      />\n    </>\n  );\n}"
+    },
+    {
+      "title": "Formatting Values",
+      "code": "function example() {\n  const spending = [\n    { name: 'Payroll', value: 48250 },\n    { name: 'Rent', value: 12000 },\n    { name: 'Software', value: 6400 },\n    { name: 'Travel', value: 3100 },\n  ];\n  const dollars = new Intl.NumberFormat('en-US', {\n    style: 'currency',\n    currency: 'USD',\n    maximumFractionDigits: 0,\n  });\n\n  return (\n    <PieChart\n      label=\"Spending by category\"\n      data={spending}\n      valueFormatter={value => dollars.format(value)}\n      showLabels\n    />\n  );\n}"
+    },
+    {
+      "title": "Colors",
+      "code": "function example() {\n  const visits = [\n    { name: 'Search', value: 4200, color: 'primary-30' },\n    { name: 'Direct', value: 2600, color: 'primary-45' },\n    { name: 'Social', value: 1500, color: 'primary-60' },\n    { name: 'Email', value: 900, color: 'primary-75' },\n  ];\n\n  return (\n    <PieChart\n      label=\"Visits by source\"\n      data={visits}\n      isDonut\n      showLabels\n      labelsPosition=\"inside\"\n      hasLegend\n    />\n  );\n}"
+    },
+    {
+      "title": "Showing the Data Table",
+      "code": "function example() {\n  const visits = [\n    { name: 'Recherche', value: 4200 },\n    { name: 'Direct', value: 2600 },\n    { name: 'Réseaux', value: 1500 },\n  ];\n\n  return (\n    <PieChart\n      label=\"Visites par source\"\n      showLabel\n      showTable\n      data={visits}\n      labels={{ name: 'Source', value: 'Visites', share: 'Part' }}\n      height={220}\n    />\n  );\n}"
+    },
+    {
+      "title": "Recharts Props and Children",
+      "code": "function example() {\n  const visits = [\n    { name: 'Search', value: 4200, color: 'url(#search-stripes)' },\n    { name: 'Direct', value: 2600, color: 'info' },\n    { name: 'Social', value: 1500, color: 'success' },\n  ];\n\n  return (\n    <PieChart\n      label=\"Visits by source\"\n      data={visits}\n      isDonut\n      paddingAngle={3}\n      strokeWidth={0}\n      pieProps={{ cornerRadius: 6 }}\n      hasLegend\n    >\n      <defs>\n        <pattern\n          id=\"search-stripes\"\n          width=\"8\"\n          height=\"8\"\n          patternUnits=\"userSpaceOnUse\"\n          patternTransform=\"rotate(45)\"\n        >\n          <rect width=\"8\" height=\"8\" fill=\"var(--bulma-primary)\" />\n          <line\n            x1=\"0\"\n            y1=\"0\"\n            x2=\"0\"\n            y2=\"8\"\n            stroke=\"var(--bulma-scheme-main)\"\n            strokeWidth=\"3\"\n          />\n        </pattern>\n      </defs>\n    </PieChart>\n  );\n}"
+    },
+    {
+      "title": "Size",
+      "code": "<PieChart\n  label=\"Two sources\"\n  data={[\n    { name: 'Search', value: 4200 },\n    { name: 'Direct', value: 2600 },\n  ]}\n  width={240}\n  height={180}\n/>"
+    }
+  ],
+  "accessibility": "- The chart is a `<figure>` named by `label`. The drawing is named by the same caption, and the\n  data table's caption is the same name. `description` is read with the name of both.\n- A data table of every slice renders beside the drawing, visually hidden with Bulma's\n  `is-sr-only`, so a screen reader reads the numbers the pie shows\n  ([WAI: complex images](https://www.w3.org/WAI/tutorials/images/complex/)). Each row has the\n  slice's name as its row header, then its value and its share of the whole. A hidden slice stays\n  in it. `showTable` puts it on screen.\n- The drawing is one tab stop: the chart turns off the extra stop Recharts gives a `Pie`. Once\n  it has focus, the tooltip shows the first slice, the right and left arrow keys move through the\n  slices in the order they're drawn (clockwise from the top by default), and Enter hides and\n  shows the tooltip (Recharts' keyboard layer).\n- Each legend entry is a `button` with `aria-pressed`. A hidden slice's swatch is drawn hollow\n  and its label greyed, so its state isn't told by color alone.\n- The swatches in the legend and tooltip are `aria-hidden`; each entry's text says which slice it\n  is.\n- Slices are told apart by color alone in the drawing. When that matters, write the values on\n  them with `showLabels`, or tell slices apart with a pattern fill (see Recharts Props and\n  Children). A label on a slice takes its Bulma color's `-invert` color; on a CSS color it takes\n  the chart's text color, so check that it reads.\n- `centerLabel` is drawn only, and a screen reader doesn't read it. Put what it says in\n  `description` when it matters.",
+  "related": [
+    "BarChart",
+    "FunnelChart",
+    "LocaleProvider",
+    "RadialBarChart",
+    "RingProgress",
+    "Table",
+    "useBulmaClasses"
+  ],
+  "storybook": "https://bestax.io/storybook/?path=/docs/charts-piechart--docs",
+  "summary": "The `PieChart` component draws parts of a whole as the slices of a pie or a donut, with each slice's share in the tooltip and the data table. It wraps Recharts' `PieChart` with Bulma colors, a legend that hides and shows slices, a tooltip in a Bulma box, and a data table that screen readers read. The arrow keys move through the slices once the chart has focus.",
+  "package": "@allxsmith/bestax-charts",
+  "import": "import { PieChart } from '@allxsmith/bestax-charts';",
+  "sourceFile": "bestax-charts/src/charts/PieChart.tsx",
+  "rootClass": null,
+  "parts": [
+    {
+      "path": "PieChart",
+      "summary": "The `PieChart` component draws parts of a whole as the slices of a pie or a donut, with each slice's share in the tooltip and the data table. It wraps Recharts' `PieChart` with Bulma colors, a legend that hides and shows slices, a tooltip in a Bulma box, and a data table that screen readers read. The arrow keys move through the slices once the chart has focus.",
+      "component": null,
+      "props": [
+        {
+          "name": "hiddenSeries",
+          "type": "string[]",
+          "default": null,
+          "description": "The names of the slices that are hidden, when you hold that state. A hidden slice leaves the drawing and the tooltip, and the slices shown share the whole pie, but it stays in the data table.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "isDonut",
+          "type": "boolean",
+          "default": "false",
+          "description": "Draws the pie as a ring, with a hole in the middle.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "thickness",
+          "type": "number",
+          "default": "40",
+          "description": "The ring's width in pixels, measured in from the pie's edge. Ignored unless `isDonut`. `pieProps` radii replace the ones the chart works out from it.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "centerLabel",
+          "type": "string",
+          "default": null,
+          "description": "Text written in the middle of a donut, such as a total. Ignored unless `isDonut`. It's drawn only, so a screen reader doesn't read it: say it in `description` too when it matters.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "paddingAngle",
+          "type": "number",
+          "default": "0",
+          "description": "The gap between slices, in degrees.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "startAngle",
+          "type": "number",
+          "default": "90",
+          "description": "Where the first slice starts, in degrees counter-clockwise from three o'clock. The default and `endAngle`'s run the slices clockwise from the top, as `RingProgress` does; `startAngle={180}` and `endAngle={0}` draw a half pie.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "endAngle",
+          "type": "number",
+          "default": "-270",
+          "description": "Where the last slice ends, in degrees counter-clockwise from three o'clock.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "showLabels",
+          "type": "boolean",
+          "default": "false",
+          "description": "Writes each slice's value, or its share with `labelsType=\"percent\"`, on or beside it. A label on a slice takes the `-invert` color of a Bulma color, which stays readable on it; on a CSS color it takes the chart's text color, so check that it reads.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "labelsType",
+          "type": "'value' | 'percent'",
+          "default": "'value'",
+          "description": "What the labels write: each slice's value, or its share of the slices shown.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "labelsPosition",
+          "type": "'inside' | 'outside'",
+          "default": "'outside'",
+          "description": "Where the labels sit: on each slice, or beside it with a line to it.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "strokeWidth",
+          "type": "number",
+          "default": "1",
+          "description": "The width of the border drawn around each slice in the page's background color, which keeps neighbouring slices apart. `0` draws none.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "pieProps",
+          "type": "Partial<Omit<PieProps, 'ref'>>",
+          "default": null,
+          "description": "Props passed to Recharts' `Pie`, after the chart's own, such as `cornerRadius`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "chartProps",
+          "type": "Partial<React.ComponentProps<typeof RechartsPieChart>>",
+          "default": null,
+          "description": "Props passed to Recharts' `PieChart`, after the chart's own, such as `margin`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "data",
+          "type": "readonly ChartSlice[]",
+          "default": null,
+          "description": "The slices to draw, in order, each a `name`, a `value` and an optional `color`.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "hasLegend",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows a legend of the slices. Each entry is a toggle button that hides or shows its slice.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "defaultHiddenSeries",
+          "type": "string[]",
+          "default": null,
+          "description": "The names of the slices hidden to begin with, when the chart holds it.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onHiddenSeriesChange",
+          "type": "(hiddenSeries: string[]) => void",
+          "default": null,
+          "description": "Called with the names of the hidden slices when the legend changes them.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labels",
+          "type": "{ name?: string; value?: string; share?: string }",
+          "default": null,
+          "description": "The data table's column headers and the tooltip's name for a share, for a page in another language. The table lists each slice's name, its value and its share: of the whole on a `PieChart`, of the first stage on a `FunnelChart`, and of `max` on a `RadialBarChart`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "tooltipProps",
+          "type": "Partial<TooltipProps>",
+          "default": null,
+          "description": "Props passed to Recharts' `Tooltip`, after the chart's own.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes to apply.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "default": null,
+          "description": "What the chart shows, such as \"Monthly sales\". It names the chart for assistive tech, and captions its data table. Shown above the chart with `showLabel`.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "default": null,
+          "description": "A sentence or two on what the chart says, such as the trend it shows. A screen reader reads it with the chart's name. Not shown on screen.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "showLabel",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows `label` above the chart as its caption.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "showTable",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows the chart's data table below it. The table is always there for screen readers, which read the numbers from it; this puts it on screen as well.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "hasTooltip",
+          "type": "boolean",
+          "default": "true",
+          "description": "Shows a tooltip with the values under the pointer, or under the keyboard focus as the arrow keys move through the chart.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "valueFormatter",
+          "type": "ChartValueFormatter",
+          "default": null,
+          "description": "Writes each value on the axes, in the tooltip, on the labels and in the data table. Without one, values are written as `useNumberFormat` writes a number, in the `LocaleProvider`'s locale.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "default": null,
+          "description": "Written after every value, such as `%` or ` kg`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "width",
+          "type": "ChartSize",
+          "default": "'100%'",
+          "description": "The chart's width, in pixels or as a percentage of its container. A percentage makes the chart follow its container's size as the browser measures it. Recharts draws in the browser either way: a server render holds the figure, its caption, legend and data table, and the drawing appears once the page hydrates.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "height",
+          "type": "ChartSize",
+          "default": "300",
+          "description": "The chart's height, in pixels or as a percentage of its container, which then needs a height of its own.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "More Recharts elements to draw inside the chart, such as a `Brush`, a `ReferenceArea`, or `<defs>` for a pattern a color names with `url(#id)`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "legendPosition",
+          "type": "'top' | 'bottom'",
+          "default": "'bottom'",
+          "description": "Where the legend sits.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLElement>",
+          "default": null,
+          "description": "Ref forwarded to the root `<figure>`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "catchAll": "All standard HTML attributes and Bulma helper props",
+      "types": []
+    }
+  ],
+  "cssVars": [],
+  "theming": "The chart draws its own lines and text from CSS variables that fall back to Bulma's tokens, so\nit follows `Theme` and dark mode with nothing set. A pie uses these, and the\n[`BarChart` Theming section](https://bestax.io/docs/api/charts/barchart#theming) lists the rest:\n\n```css\n:root {\n  --bulma-chart-stroke-color: var(--bulma-scheme-main); /* slice borders */\n  --bulma-chart-text-color: var(--bulma-text-weak); /* labels beside slices */\n  --bulma-chart-label-color: var(--bulma-text-strong); /* a donut's center */\n}\n```"
+}

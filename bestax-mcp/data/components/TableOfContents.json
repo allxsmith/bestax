@@ -30,6 +30,7 @@
   "related": ["Columns", "Menu", "Reveal", "Steps", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/components-tableofcontents--default",
   "summary": "The `TableOfContents` component lists a long page's sections as links in Bulma's menu look, and marks the one being read. It's a `<nav>` named by its title, holding `MenuList` and `MenuItem` links to each `#id`, rendered in full on the server. `useScrollSpy` picks the current section, and its link alone gets `is-active` and `aria-current=\"location\"`. Use the hook on its own to mark the section in view somewhere else, such as an app's nav `Menu`.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { TableOfContents, useScrollSpy } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/TableOfContents.tsx",
   "rootClass": "table-of-contents",

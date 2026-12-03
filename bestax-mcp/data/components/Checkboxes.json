@@ -34,6 +34,7 @@
   "related": ["Checkbox", "Field"],
   "storybook": "https://bestax.io/storybook/?path=/story/form-checkboxes--default",
   "summary": "The `Checkboxes` component wraps multiple `Checkbox` components in a Bulma-styled group.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Checkboxes, Checkbox } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/form/Checkboxes.tsx",
   "rootClass": "checkboxes",

@@ -54,6 +54,7 @@
   "related": ["Columns", "Menu", "ScrollArea", "TreeView", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/layout-splitter--default",
   "summary": "The `Splitter` component lays out two or more panes side by side or one above the other, with a handle between each pair to drag or move by keyboard. Each handle is a focusable `separator`, named by the `label` of the pane it speaks for. Sizes are percentages, so the server renders the layout the browser does, and `minSize` and `maxSize` also take `px` and `rem`. A `collapsible` pane shuts when dragged below half its minimum, and Enter on its handle shuts it and brings it back. `stepButtons` puts buttons on the handles that move them, and shut a collapsible pane, with a click, for a pointer that can't drag. It doesn't store sizes itself: keep them with `sizes` and `onSizesChange`.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Splitter } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/layout/Splitter.tsx",
   "rootClass": "splitter",

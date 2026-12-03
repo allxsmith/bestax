@@ -66,6 +66,7 @@
   "related": ["Autocomplete", "Input", "Tag"],
   "storybook": "https://bestax.io/storybook/?path=/story/form-taginput",
   "summary": "The `Taginput` component provides a tag/chip input field for managing multiple tags.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Taginput } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/form/Taginput.tsx",
   "rootClass": "taginput",

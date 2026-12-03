@@ -59,6 +59,7 @@
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/components-treeview--default",
   "summary": "The `TreeView` component renders a tree of items you browse and pick from, the way a file explorer works: one tab stop, the arrow keys to move, and Right and Left to open and close. It's the APG Tree View pattern, drawn to look like Bulma's menu. It isn't for site navigation: items aren't links, and a sidebar whose sections open and close is `Menu`'s job. The root owns which items are open, through `expanded`, `defaultExpanded` and `onExpandedChange`. `selectionMode` picks the kind of tree. With `none`, nothing is picked. With `single`, one item is, and `selected` says which. With `checkbox`, each item has a box, a check reaches every enabled item under it, closed branches included, and a parent with some of its items checked is mixed. With `checkbox-independent`, each item has a box that checks that item alone, so a parent means only itself and is never mixed. `selected` is read in a `single` tree only, and `checked` in the two checkbox trees only. Selection never follows focus. Disabled items stay reachable from the keys, so a screen reader finds them. The tree needs a name, from `aria-label` or `aria-labelledby`, and a development build warns when it has neither.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { TreeView } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/TreeView.tsx",
   "rootClass": "tree-view",

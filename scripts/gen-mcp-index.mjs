@@ -35,8 +35,14 @@
  * Completeness guard: cross-checks every package's barrel (`API_PACKAGES`) and
  * FAILS if an exported component has no API page — a component an agent cannot
  * look up is a component it will reinvent. The index itself leaves out the
- * categories in `CATALOG_EXCLUDED_CATEGORIES` (scripts/lib/api-catalog.mjs),
- * such as the charts, whose components import from a package of their own.
+ * categories in `CATALOG_EXCLUDED_CATEGORIES` (scripts/lib/api-catalog.mjs).
+ *
+ * It documents the library and the packages beside it, such as the charts.
+ * Each record names its own package, which its import line imports from, and
+ * the catalog says what an app adds to use each package (`installOf`). Only
+ * the library's version is stamped (`generatedFrom`): the release job
+ * restamps the index before the packages beside it release, so a version of
+ * theirs here would be one release behind on main (bestax-mcp/CLAUDE.md).
  *
  * Regenerate with `pnpm gen:mcp` (or `pnpm gen`, which runs all three).
  */
@@ -71,6 +77,7 @@ import {
   readApiPages,
 } from './lib/api-catalog.mjs';
 import { docsRoute } from './lib/docs-url.mjs';
+import { API_PACKAGES, LIBRARY, installOf } from './lib/api-packages.mjs';
 import {
   SITE_IMAGES_NOTE,
   hasSiteImages,
@@ -126,7 +133,11 @@ const { sections } = await importStripped(
   join(REPO, 'bestax-mcp', 'src', 'fences.ts')
 );
 
-const PACKAGE = '@allxsmith/bestax-bulma';
+/**
+ * The library, whose version the index is stamped with, and whose name a page
+ * written as prose (`helpers/`) imports from.
+ */
+const PACKAGE = LIBRARY.name;
 /** A name a page can document as a component: an exported identifier, capitalised. */
 const COMPONENT_NAME = /^[A-Z][A-Za-z0-9]*$/;
 const DOCS_BASE = 'https://bestax.io/docs';
@@ -985,11 +996,17 @@ function byHandOf(map, records) {
  * Where several components render the same root class (Stack and Group both
  * render `stack`), the one named after it owns it, and otherwise the first
  * by name. The key keeps the place the first of them gives it.
+ *
+ * Only the library's records count, since the stylesheet is the library's
+ * (`bestax.css`, `extras.css`). A package beside it styles its parts with
+ * Bulma's classes and ships no rule for a root class of its own: every chart
+ * draws a `.chart` figure that no stylesheet styles, so calling it a class of
+ * bestax's stylesheet would send a lookup to rules that are not there.
  */
-function ownClassesOf(records, vocabulary) {
-  const sorted = [...records.values()].sort((a, b) =>
-    byCodePoint(a.name, b.name)
-  );
+export function ownClassesOf(records, vocabulary) {
+  const sorted = [...records.values()]
+    .filter(record => record.package === PACKAGE)
+    .sort((a, b) => byCodePoint(a.name, b.name));
   const namesake = new Map();
   for (const record of sorted) {
     const root = record.rootClass;
@@ -1106,7 +1123,11 @@ export async function build() {
   const titles = new Set(
     categories.flatMap(({ pages }) => pages.map(({ fm }) => fm.title))
   );
-  const exported = exportedModules();
+  // Each package's exports by module, for the bases and companions a record
+  // documents, which come from the record's own package.
+  const exportedBy = new Map(
+    API_PACKAGES.map(pkg => [pkg.name, exportedModules(pkg)])
+  );
 
   for (const { dir, label, pages } of categories) {
     const members = [];
@@ -1171,6 +1192,8 @@ export async function build() {
         record = {
           ...common,
           summary: purpose,
+          // A page written as prose is the library's, as its import is.
+          package: PACKAGE,
           import: helperImport(name, lines, find(/^Import$/i), relPath),
           // The signature block alone: what a hook takes and returns, at a
           // fraction of the page. It is the hook's answer to a props table.
@@ -1202,9 +1225,16 @@ export async function build() {
         }
         const cssVars = await cssVarsFor(info);
         for (const v of cssVars) (cssVarIndex[v.css] ??= []).push(name);
+        const themingSection = find(/^Theming$/i);
+        const theming = themingSection
+          ? sectionBody(lines, themingSection)
+          : null;
         record = {
           ...common,
           summary: collapse(info.tsdoc),
+          // The package whose barrel exports it, which its import names: a
+          // chart's is `@allxsmith/bestax-charts`.
+          package: info.package,
           // A prose page's own Import block, as for a hook: IMPORT_COMPANIONS
           // is generated from the generated pages only, so it would drop the
           // hook a provider pairs with (`ConfigProvider, useConfig`).
@@ -1212,14 +1242,14 @@ export async function build() {
             ? helperImport(name, lines, find(/^Import$/i), relPath)
             : `import { ${(IMPORT_COMPANIONS[name] ?? [name]).join(
                 ', '
-              )} } from '${PACKAGE}';`,
+              )} } from '${info.package}';`,
           sourceFile: relative(REPO, info.sourceFile).split('\\').join('/'),
           rootClass: info.rootClass ?? null,
           parts: [
             ...info.tables.map(t => partOf(t)),
-            ...standaloneTables(name, info, titles, { exported }).map(
-              ({ table, role }) => partOf(table, role)
-            ),
+            ...standaloneTables(name, info, titles, {
+              exported: exportedBy.get(info.package),
+            }).map(({ table, role }) => partOf(table, role)),
           ],
           cssVars,
           // The component whose element this one renders, so its variables
@@ -1229,6 +1259,10 @@ export async function build() {
           ...(Object.hasOwn(RENDERS_ELEMENT_OF, name)
             ? { cssVarsFrom: RENDERS_ELEMENT_OF[name] }
             : {}),
+          // How a page with no stylesheet partial says to restyle its component,
+          // from its `## Theming` section: a chart reads `--bulma-chart-*`
+          // variables that no SCSS registers, so `cssVars` has none of them.
+          ...(theming ? { theming } : {}),
           ...(doc ? { doc } : {}),
         };
       }
@@ -1256,6 +1290,7 @@ export async function build() {
         category: dir,
         purpose,
         slug,
+        package: record.package,
         import: record.import,
         compound: family.length > 1,
         propCount: family.reduce((n, p) => n + p.props.length, 0),
@@ -1275,9 +1310,19 @@ export async function build() {
     await readFile(join(REPO, 'bulma-ui', 'package.json'), 'utf8')
   ).version;
 
+  // What an app adds to use each package the index documents, the library
+  // first, for the server to say beside a component of a package of its own.
+  const documented = new Set(catalogEntries.map(entry => entry.package));
+  const packages = await Promise.all(
+    API_PACKAGES.filter(pkg => documented.has(pkg.name)).map(pkg =>
+      installOf(pkg)
+    )
+  );
+
   const catalog = {
     schemaVersion: SCHEMA_VERSION,
     generatedFrom: { package: PACKAGE, version },
+    packages,
     docsBase: DOCS_BASE,
     categories: categoryList,
     components: catalogEntries.sort((a, b) => byCodePoint(a.name, b.name)),
@@ -1290,7 +1335,13 @@ export async function build() {
       components,
       titles,
       subs,
-      barrelExports(),
+      // What every package the index documents exports, so a chart's part
+      // exported by a name of its own resolves as a library part's does.
+      new Set(
+        API_PACKAGES.filter(pkg => documented.has(pkg.name)).flatMap(pkg => [
+          ...barrelExports(pkg),
+        ])
+      ),
       imported
     ),
   };

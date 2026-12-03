@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import {
   build,
   overviewSentence,
+  packageLine,
   renderCatalog,
 } from './gen-component-catalog.mjs';
 
@@ -80,17 +81,88 @@ test('the catalog lists titled pages by title, linking the served route', () => 
   assert.ok(!markdown.includes('## Empty'), 'an empty category is skipped');
   assert.match(markdown, /^2 documented components\./m);
   assert.match(markdown, /Regenerate with `pnpm gen:catalog`/);
+  // A catalog of the library alone imports everything from it.
+  assert.match(
+    markdown,
+    /Import everything from the package root\n\(`@allxsmith\/bestax-bulma`\)\./
+  );
+});
+
+// A chart imports from `@allxsmith/bestax-charts`, and draws only with its
+// peers installed, so its section says both (#2454).
+const charts = {
+  name: '@allxsmith/bestax-charts',
+  install: [
+    { name: '@allxsmith/bestax-charts' },
+    { name: 'recharts', range: '^3.0.0' },
+    {
+      name: 'react-is',
+      peerOf: 'recharts',
+      follows: 'react',
+      majors: [18, 19],
+    },
+  ],
+  needs: [
+    { name: '@allxsmith/bestax-bulma', range: '^5.83.0' },
+    { name: 'react', range: '^18.0.0 || ^19.0.0' },
+  ],
+};
+
+test('a package beside the library heads its section with its import and install', () => {
+  const { markdown } = renderCatalog(
+    [
+      {
+        dir: 'components',
+        label: 'Components',
+        pages: [page('components/card.md', 'Card', 'A card.')],
+      },
+      {
+        dir: 'charts',
+        label: 'Charts',
+        pages: [page('charts/barchart.md', 'BarChart', 'Bars.')],
+      },
+    ],
+    new Map([['charts', charts]])
+  );
+  assert.ok(
+    markdown.includes(
+      '## Charts\n\nFrom `@allxsmith/bestax-charts`, a package of its own: ' +
+        'install it with `npm install @allxsmith/bestax-charts recharts react-is@19` ' +
+        "(`react-is` at your `react`'s major, `react-is@18` with `react` 18), beside " +
+        '`@allxsmith/bestax-bulma` ^5.83.0, and import from ' +
+        '`@allxsmith/bestax-charts`.\n\n- [BarChart]'
+    ),
+    markdown
+  );
+  assert.match(markdown, /## Components\n\n- \[Card\]/);
+  assert.match(
+    markdown,
+    /`@allxsmith\/bestax-bulma` and `@allxsmith\/bestax-charts`, so you/
+  );
+  assert.match(markdown, /unless its section names another package\./);
+});
+
+test('the package line says only what the package has', () => {
+  assert.equal(
+    packageLine({ name: 'x', install: [{ name: 'x' }], needs: [] }),
+    'From `x`, a package of its own: install it with `npm install x`, and ' +
+      'import from `x`.'
+  );
 });
 
 test('the real catalog covers every export and is a prettier fixpoint', async () => {
   const { text, total, missing } = await build();
   assert.deepEqual(missing, []);
   assert.ok(total >= 80, `only ${total} components`);
-  // The charts and the AI kit have pages, and the catalog, whose every
-  // import is bestax-bulma's, leaves them out (CATALOG_EXCLUDED_CATEGORIES).
-  assert.ok(!text.includes('BarChart'), 'the catalog lists a chart');
-  assert.ok(!/^## Charts$/m.test(text), 'the catalog has a Charts section');
+  // The charts are listed under their own package, and the AI kit is left
+  // out (CATALOG_EXCLUDED_CATEGORIES).
+  assert.match(
+    text,
+    /^## Charts\n\nFrom `@allxsmith\/bestax-charts`, a package of its own: install it with `npm install @allxsmith\/bestax-charts recharts react-is@\d+`/m
+  );
+  assert.ok(text.includes('- [BarChart]'), 'the catalog lists no BarChart');
   assert.ok(!/^## AI$/m.test(text), 'the catalog has an AI section');
+  assert.equal((text.match(/^From `/gm) || []).length, 1, 'one package line');
   assert.equal(
     (text.match(/^- \[/gm) || []).length,
     total,

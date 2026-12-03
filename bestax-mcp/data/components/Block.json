@@ -39,6 +39,7 @@
   "related": ["Box", "Content", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/elements-block--default",
   "summary": "The `Block` component renders a simple container with Bulma's `.block` class, adding vertical margin between sections of content.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Block } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/elements/Block.tsx",
   "rootClass": "block",

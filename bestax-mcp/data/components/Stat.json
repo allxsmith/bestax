@@ -65,6 +65,7 @@
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/elements-stat--default",
   "summary": "The `Stat` component shows a figure with its name, and often a change and a note, such as a dashboard's revenue or an account's storage used. It's a label and its values in a description list: a `<dt>` for the label, and a `<dd>` each for the figure, the change and the note. On its own it renders its own `<dl>`; inside `Stats` it's a `<div>` in the row's. A number `value` is written by `NumberFormatter`, so it follows a `LocaleProvider`. A change is written with its sign (\"+12%\"), so the direction is in the text, beside a decorative arrow and a color.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Stat } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/elements/Stat.tsx",
   "rootClass": "stat",

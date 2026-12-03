@@ -62,6 +62,7 @@
   "related": ["Input", "Slider"],
   "storybook": "https://bestax.io/storybook/?path=/story/form-numberinput",
   "summary": "The `Numberinput` component provides a number input with increment/decrement buttons.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Numberinput } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/form/Numberinput.tsx",
   "rootClass": "numberinput",

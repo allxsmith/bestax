@@ -1,0 +1,264 @@
+{
+  "name": "Sankey",
+  "kind": "component",
+  "category": "charts",
+  "slug": "charts/sankey",
+  "docsUrl": "https://bestax.io/docs/api/charts/sankey",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "function example() {\n  const energy = {\n    nodes: [\n      { name: 'Solar', color: 'warning' },\n      { name: 'Wind', color: 'info' },\n      { name: 'Gas', color: 'danger' },\n      { name: 'Grid', color: 'link' },\n      { name: 'Homes', color: 'success' },\n      { name: 'Industry', color: 'primary' },\n    ],\n    links: [\n      { source: 0, target: 3, value: 120 },\n      { source: 1, target: 3, value: 180 },\n      { source: 2, target: 3, value: 260 },\n      { source: 3, target: 4, value: 250 },\n      { source: 3, target: 5, value: 310 },\n    ],\n  };\n\n  return (\n    <Sankey label=\"Electricity, from source to use\" data={energy} unit=\" TWh\" />\n  );\n}"
+    },
+    {
+      "title": "More Stages",
+      "code": "function example() {\n  const visits = {\n    nodes: [\n      { name: 'Search' },\n      { name: 'Social' },\n      { name: 'Home' },\n      { name: 'Pricing' },\n      { name: 'Docs' },\n      { name: 'Sign-up' },\n      { name: 'Left' },\n    ],\n    links: [\n      { source: 0, target: 2, value: 5400 },\n      { source: 1, target: 2, value: 2100 },\n      { source: 2, target: 3, value: 3200 },\n      { source: 2, target: 4, value: 2800 },\n      { source: 2, target: 6, value: 1500 },\n      { source: 3, target: 5, value: 900 },\n      { source: 3, target: 6, value: 2300 },\n      { source: 4, target: 5, value: 600 },\n      { source: 4, target: 6, value: 2200 },\n    ],\n  };\n\n  return <Sankey label=\"Where visitors go\" data={visits} height={360} />;\n}"
+    },
+    {
+      "title": "Nodes and Links",
+      "code": "function example() {\n  const budget = {\n    nodes: [\n      { name: 'Budget', color: 'link' },\n      { name: 'Staff' },\n      { name: 'Tools' },\n      { name: 'Travel' },\n    ],\n    links: [\n      { source: 0, target: 1, value: 600 },\n      { source: 0, target: 2, value: 250 },\n      { source: 0, target: 3, value: 150 },\n    ],\n  };\n\n  return (\n    <Sankey\n      label=\"Budget\"\n      data={budget}\n      nodeWidth={24}\n      nodePadding={24}\n      linkCurvature={0.2}\n      linkOpacity={0.7}\n      height={240}\n    />\n  );\n}"
+    },
+    {
+      "title": "Node Names",
+      "code": "function example() {\n  return (\n    <Sankey\n      label=\"Budget\"\n      showLabels={false}\n      data={{\n        nodes: [{ name: 'Budget' }, { name: 'Staff' }, { name: 'Tools' }],\n        links: [\n          { source: 0, target: 1, value: 600 },\n          { source: 0, target: 2, value: 250 },\n        ],\n      }}\n      height={200}\n    />\n  );\n}"
+    },
+    {
+      "title": "Formatting Values",
+      "code": "function example() {\n  const dollars = new Intl.NumberFormat('en-US', {\n    style: 'currency',\n    currency: 'USD',\n    maximumFractionDigits: 0,\n  });\n\n  return (\n    <Sankey\n      label=\"Where the money goes\"\n      data={{\n        nodes: [\n          { name: 'Revenue', color: 'success' },\n          { name: 'Salaries' },\n          { name: 'Hosting' },\n          { name: 'Profit', color: 'primary' },\n        ],\n        links: [\n          { source: 0, target: 1, value: 420000 },\n          { source: 0, target: 2, value: 90000 },\n          { source: 0, target: 3, value: 150000 },\n        ],\n      }}\n      valueFormatter={value => dollars.format(value)}\n      showTable\n      height={240}\n    />\n  );\n}"
+    },
+    {
+      "title": "Colors",
+      "code": "function example() {\n  return (\n    <Sankey\n      label=\"Traffic by channel\"\n      data={{\n        nodes: [\n          { name: 'Email', color: 'primary-40' },\n          { name: 'Ads', color: '#e76f51' },\n          { name: 'Site', color: 'grey-dark' },\n        ],\n        links: [\n          { source: 0, target: 2, value: 300 },\n          { source: 1, target: 2, value: 500 },\n        ],\n      }}\n      height={200}\n    />\n  );\n}"
+    },
+    {
+      "title": "Showing the Data Table",
+      "code": "function example() {\n  return (\n    <Sankey\n      label=\"Strom, von der Quelle zur Nutzung\"\n      showLabel\n      showTable\n      data={{\n        nodes: [\n          { name: 'Sonne', color: 'warning' },\n          { name: 'Wind', color: 'info' },\n          { name: 'Netz', color: 'link' },\n          { name: 'Haushalte', color: 'success' },\n        ],\n        links: [\n          { source: 0, target: 2, value: 120 },\n          { source: 1, target: 2, value: 180 },\n          { source: 2, target: 3, value: 300 },\n        ],\n      }}\n      labels={{ source: 'Von', target: 'Nach', value: 'Menge', total: 'Summe' }}\n      unit=\" TWh\"\n      height={220}\n    />\n  );\n}"
+    },
+    {
+      "title": "Recharts Props and Children",
+      "code": "function example() {\n  return (\n    <Sankey\n      label=\"Budget\"\n      data={{\n        nodes: [\n          { name: 'Budget', color: 'link' },\n          { name: 'Travel' },\n          { name: 'Tools' },\n          { name: 'Staff' },\n        ],\n        links: [\n          { source: 0, target: 1, value: 150 },\n          { source: 0, target: 2, value: 250 },\n          { source: 0, target: 3, value: 600 },\n        ],\n      }}\n      chartProps={{ sort: false }}\n      height={220}\n    />\n  );\n}"
+    },
+    {
+      "title": "Size",
+      "code": "<Sankey\n  label=\"Two flows\"\n  data={{\n    nodes: [{ name: 'In' }, { name: 'Kept' }, { name: 'Spent' }],\n    links: [\n      { source: 0, target: 1, value: 40 },\n      { source: 0, target: 2, value: 60 },\n    ],\n  }}\n  width={320}\n  height={180}\n/>"
+    }
+  ],
+  "accessibility": "- The chart is a `<figure>` named by `label`, which is also its data table's caption.\n  `description` is read with the name. The drawing is a picture (`role=\"img\"`) named and\n  described by the same caption and description.\n- A data table of every link renders beside the drawing, visually hidden with Bulma's\n  `is-sr-only`, so a screen reader reads the amounts the links show\n  ([WAI: complex images](https://www.w3.org/WAI/tutorials/images/complex/)). Each row is one flow:\n  headed by the node it runs from, then the node it runs to and its value, so reading along a row\n  follows the flow, and each cell down a column is announced with the node the flow leaves. A\n  node's total, which its height shows, is the larger of what flows into it and what flows out.\n  `showTable` puts the table on screen.\n- Recharts gives a Sankey a keyboard layer that makes the drawing a tab stop, but its arrow keys\n  can't reach the nodes or links and show an empty tooltip, so the chart turns it off: the\n  drawing is not a tab stop, and its tooltip follows the pointer only. The data table holds every\n  value the link tooltips show.\n- Node names are written beside the nodes in the chart's text color.\n- Each link takes the color of the node it leaves, so color says where a flow comes from in the\n  drawing. The data table's first column says it in words.",
+  "related": [
+    "BarChart",
+    "LocaleProvider",
+    "SunburstChart",
+    "Table",
+    "Treemap",
+    "useBulmaClasses"
+  ],
+  "storybook": "https://bestax.io/storybook/?path=/docs/charts-sankey--docs",
+  "summary": "The `Sankey` component draws flows between nodes, each link as wide as the amount that runs along it. It wraps Recharts' `Sankey` with Bulma colors, links in the colors of the nodes they leave, node names beside the nodes, a tooltip in a Bulma box, and a data table of every flow that screen readers read.",
+  "package": "@allxsmith/bestax-charts",
+  "import": "import { Sankey } from '@allxsmith/bestax-charts';",
+  "sourceFile": "bestax-charts/src/charts/Sankey.tsx",
+  "rootClass": null,
+  "parts": [
+    {
+      "path": "Sankey",
+      "summary": "The `Sankey` component draws flows between nodes, each link as wide as the amount that runs along it. It wraps Recharts' `Sankey` with Bulma colors, links in the colors of the nodes they leave, node names beside the nodes, a tooltip in a Bulma box, and a data table of every flow that screen readers read.",
+      "component": null,
+      "props": [
+        {
+          "name": "data",
+          "type": "{ nodes: readonly SankeyChartNode[]; links: readonly SankeyChartLink[] }",
+          "default": null,
+          "description": "The nodes, and the links that flow between them. A link whose `source` or `target` isn't the index of a node is left out, and so is one that runs from a node to itself or back to a node its flow came from: a Sankey draws flows that only move forward, and a loop leaves Recharts nowhere to put its nodes.",
+          "required": true,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "nodeWidth",
+          "type": "number",
+          "default": "10",
+          "description": "How wide each node's bar is, in pixels.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "nodePadding",
+          "type": "number",
+          "default": "10",
+          "description": "The gap between the nodes of one column, in pixels.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "linkCurvature",
+          "type": "number",
+          "default": "0.5",
+          "description": "How much the links curve, from 0 (straight) to 1.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "linkOpacity",
+          "type": "number",
+          "default": "0.4",
+          "description": "How opaque the links are, from 0 to 1. Each takes its source node's color, and see-through links let the nodes and the links they cross show.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "showLabels",
+          "type": "boolean",
+          "default": "true",
+          "description": "Writes each node's name beside it: on the right, or on the left of a node the flows end at.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "labels",
+          "type": "{ source?: string; target?: string; value?: string; total?: string }",
+          "default": null,
+          "description": "The header text of the data table and the tooltip, to translate.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "chartProps",
+          "type": "Partial<React.ComponentProps<typeof RechartsSankey>>",
+          "default": null,
+          "description": "Props passed to Recharts' `Sankey`, after the chart's own, such as `iterations`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "tooltipProps",
+          "type": "Partial<TooltipProps>",
+          "default": null,
+          "description": "Props passed to Recharts' `Tooltip`, after the chart's own.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes to apply.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "default": null,
+          "description": "What the chart shows, such as \"Monthly sales\". It names the chart for assistive tech, and captions its data table. Shown above the chart with `showLabel`.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "default": null,
+          "description": "A sentence or two on what the chart says, such as the trend it shows. A screen reader reads it with the chart's name. Not shown on screen.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "showLabel",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows `label` above the chart as its caption.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "showTable",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows the chart's data table below it. The table is always there for screen readers, which read the numbers from it; this puts it on screen as well.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "hasTooltip",
+          "type": "boolean",
+          "default": "true",
+          "description": "Shows a tooltip with the values under the pointer, or under the keyboard focus as the arrow keys move through the chart.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "valueFormatter",
+          "type": "ChartValueFormatter",
+          "default": null,
+          "description": "Writes each value on the axes, in the tooltip, on the labels and in the data table. Without one, values are written as `useNumberFormat` writes a number, in the `LocaleProvider`'s locale.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "default": null,
+          "description": "Written after every value, such as `%` or ` kg`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "width",
+          "type": "ChartSize",
+          "default": "'100%'",
+          "description": "The chart's width, in pixels or as a percentage of its container. A percentage makes the chart follow its container's size as the browser measures it. Recharts draws in the browser either way: a server render holds the figure, its caption, legend and data table, and the drawing appears once the page hydrates.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "height",
+          "type": "ChartSize",
+          "default": "300",
+          "description": "The chart's height, in pixels or as a percentage of its container, which then needs a height of its own.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "More Recharts elements to draw inside the chart, such as a `Brush`, a `ReferenceArea`, or `<defs>` for a pattern a color names with `url(#id)`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLElement>",
+          "default": null,
+          "description": "Ref forwarded to the root `<figure>`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "catchAll": "All standard HTML attributes and Bulma helper props",
+      "types": []
+    }
+  ],
+  "cssVars": [],
+  "theming": "The node names are written in `--bulma-chart-text-color`, which falls back to Bulma's\n`--bulma-text-weak`. The [BarChart's Theming section](https://bestax.io/docs/api/charts/barchart#theming) lists the other\nvariables the charts draw with.\n\n```css\n:root {\n  --bulma-chart-text-color: var(--bulma-text-weak); /* node names */\n}\n```"
+}

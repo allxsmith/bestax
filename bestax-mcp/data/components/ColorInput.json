@@ -54,6 +54,7 @@
   "related": ["ColorPicker", "ColorSwatch", "DateInput", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/form-colorinput--default",
   "summary": "The `ColorInput` component is a form field for a color: type it, or open a color picker from its launcher or its swatch. The value is a CSS color string, HSL by default, or empty. The panel is the `ColorPicker`'s square, hue slider and, when asked for, alpha slider, swatches and eye dropper, in the same popover the date pickers use.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { ColorInput } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/form/ColorInput.tsx",
   "rootClass": "colorinput",

@@ -67,6 +67,7 @@
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/elements-togglebutton--default",
   "summary": "The `ToggleButton` component renders a button that stays pressed until it's pressed again, and says whether it's on through `aria-pressed`. It's always a `<button type=\"button\">`, so it never submits a form and carries no form value: a setting saved with a form is a `Checkbox` or a `Switch`. A set of toggles that each turn on and off on their own goes in `Buttons hasAddons` with `role=\"group\"` and an `aria-label`. A set where only one can be on is a radio group rather than a row of these: use `SegmentedControl`, or `Radios` for a choice that's sent with a form.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { ToggleButton } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/elements/ToggleButton.tsx",
   "rootClass": null,

@@ -1,0 +1,464 @@
+{
+  "name": "LineChart",
+  "kind": "component",
+  "category": "charts",
+  "slug": "charts/linechart",
+  "docsUrl": "https://bestax.io/docs/api/charts/linechart",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "function example() {\n  const visitors = [\n    { month: 'Jan', desktop: 1860, mobile: 800 },\n    { month: 'Feb', desktop: 3050, mobile: 2000 },\n    { month: 'Mar', desktop: 2370, mobile: 1200 },\n    { month: 'Apr', desktop: 730, mobile: 1900 },\n    { month: 'May', desktop: 2090, mobile: 1300 },\n  ];\n\n  return (\n    <LineChart\n      label=\"Monthly visitors\"\n      data={visitors}\n      dataKey=\"month\"\n      series={[\n        { name: 'desktop', label: 'Desktop', color: 'primary' },\n        { name: 'mobile', label: 'Mobile', color: 'info' },\n      ]}\n      hasLegend\n    />\n  );\n}"
+    },
+    {
+      "title": "Curves",
+      "code": "function example() {\n  const plans = [\n    { month: 'Jan', basic: 120, pro: 40 },\n    { month: 'Feb', basic: 135, pro: 52 },\n    { month: 'Mar', basic: 128, pro: 61 },\n    { month: 'Apr', basic: 150, pro: 75 },\n    { month: 'May', basic: 162, pro: 80 },\n  ];\n\n  return (\n    <LineChart\n      label=\"Subscribers by plan\"\n      curveType=\"linear\"\n      data={plans}\n      dataKey=\"month\"\n      series={[\n        { name: 'basic', label: 'Basic', color: 'link' },\n        { name: 'pro', label: 'Pro', color: 'success', curveType: 'step' },\n      ]}\n      hasLegend\n    />\n  );\n}"
+    },
+    {
+      "title": "Dashed Series",
+      "code": "function example() {\n  const revenue = [\n    { month: 'Jul', actual: 4200, forecast: null },\n    { month: 'Aug', actual: 4600, forecast: null },\n    { month: 'Sep', actual: 5100, forecast: 5100 },\n    { month: 'Oct', actual: null, forecast: 5500 },\n    { month: 'Nov', actual: null, forecast: 5800 },\n  ];\n\n  return (\n    <LineChart\n      label=\"Revenue and forecast\"\n      data={revenue}\n      dataKey=\"month\"\n      series={[\n        { name: 'actual', label: 'Actual', color: 'primary' },\n        {\n          name: 'forecast',\n          label: 'Forecast',\n          color: 'primary',\n          strokeDasharray: '6 4',\n        },\n      ]}\n      connectNulls={false}\n      hasLegend\n    />\n  );\n}"
+    },
+    {
+      "title": "Dots, Gaps and Thickness",
+      "code": "function example() {\n  const readings = [\n    { hour: '08:00', temperature: 14 },\n    { hour: '09:00', temperature: 16 },\n    { hour: '10:00', temperature: null },\n    { hour: '11:00', temperature: 21 },\n    { hour: '12:00', temperature: 23 },\n  ];\n\n  return (\n    <Columns>\n      <Column>\n        <LineChart\n          label=\"Temperature, gap connected\"\n          showLabel\n          data={readings}\n          dataKey=\"hour\"\n          series={[\n            { name: 'temperature', label: 'Temperature', color: 'danger' },\n          ]}\n          unit=\" °C\"\n          height={220}\n        />\n      </Column>\n      <Column>\n        <LineChart\n          label=\"Temperature, gap broken\"\n          showLabel\n          data={readings}\n          dataKey=\"hour\"\n          series={[\n            { name: 'temperature', label: 'Temperature', color: 'danger' },\n          ]}\n          unit=\" °C\"\n          connectNulls={false}\n          hasDots={false}\n          strokeWidth={4}\n          height={220}\n        />\n      </Column>\n    </Columns>\n  );\n}"
+    },
+    {
+      "title": "Vertical",
+      "code": "function example() {\n  const ocean = [\n    { depth: '0 m', temperature: 24 },\n    { depth: '50 m', temperature: 22 },\n    { depth: '100 m', temperature: 17 },\n    { depth: '200 m', temperature: 11 },\n    { depth: '500 m', temperature: 7 },\n  ];\n\n  return (\n    <LineChart\n      label=\"Water temperature by depth\"\n      orientation=\"vertical\"\n      grid=\"vertical\"\n      data={ocean}\n      dataKey=\"depth\"\n      series={[{ name: 'temperature', label: 'Temperature', color: 'info' }]}\n      unit=\" °C\"\n      showLabels\n      height={260}\n    />\n  );\n}"
+    },
+    {
+      "title": "Axes, Grid and Labels",
+      "code": "function example() {\n  const visits = [\n    { day: 'Mon', visits: 320 },\n    { day: 'Tue', visits: 410 },\n    { day: 'Wed', visits: 380 },\n    { day: 'Thu', visits: 450 },\n    { day: 'Fri', visits: 290 },\n  ];\n\n  return (\n    <LineChart\n      label=\"Visits per day\"\n      data={visits}\n      dataKey=\"day\"\n      series={[{ name: 'visits', label: 'Visits', color: 'success' }]}\n      xAxisLabel=\"Day\"\n      yAxisLabel=\"Visits\"\n      grid=\"both\"\n      showLabels\n    />\n  );\n}"
+    },
+    {
+      "title": "Two Value Axes",
+      "code": "function example() {\n  const shop = [\n    { month: 'Jan', visitors: 9800, conversion: 2.1 },\n    { month: 'Feb', visitors: 12500, conversion: 2.6 },\n    { month: 'Mar', visitors: 11100, conversion: 2.4 },\n    { month: 'Apr', visitors: 8900, conversion: 1.8 },\n  ];\n\n  return (\n    <LineChart\n      label=\"Visitors and conversion\"\n      data={shop}\n      dataKey=\"month\"\n      series={[\n        { name: 'visitors', label: 'Visitors', color: 'primary' },\n        {\n          name: 'conversion',\n          label: 'Conversion',\n          color: 'success',\n          yAxisId: 'right',\n        },\n      ]}\n      hasRightYAxis\n      yAxisLabel=\"Visitors\"\n      rightYAxisLabel=\"Conversion (%)\"\n      hasLegend\n    />\n  );\n}"
+    },
+    {
+      "title": "Reference Lines",
+      "code": "function example() {\n  const signups = [\n    { week: 'W1', signups: 120 },\n    { week: 'W2', signups: 180 },\n    { week: 'W3', signups: 240 },\n    { week: 'W4', signups: 210 },\n    { week: 'W5', signups: 290 },\n  ];\n\n  return (\n    <LineChart\n      label=\"Weekly sign-ups\"\n      data={signups}\n      dataKey=\"week\"\n      series={[{ name: 'signups', label: 'Sign-ups', color: 'primary' }]}\n      referenceLines={[\n        { y: 200, label: 'Goal', color: 'success' },\n        { x: 'W3', label: 'Launch' },\n      ]}\n    />\n  );\n}"
+    },
+    {
+      "title": "Legend and Hidden Series",
+      "code": "function example() {\n  const visitors = [\n    { month: 'Jan', desktop: 1860, mobile: 800, tablet: 420 },\n    { month: 'Feb', desktop: 3050, mobile: 2000, tablet: 610 },\n    { month: 'Mar', desktop: 2370, mobile: 1200, tablet: 580 },\n    { month: 'Apr', desktop: 730, mobile: 1900, tablet: 690 },\n  ];\n  const [hidden, setHidden] = useState(['tablet']);\n\n  return (\n    <>\n      <Buttons mb=\"3\">\n        <Button size=\"small\" onClick={() => setHidden([])}>\n          Show all\n        </Button>\n      </Buttons>\n      <LineChart\n        label=\"Monthly visitors\"\n        data={visitors}\n        dataKey=\"month\"\n        series={[\n          { name: 'desktop', label: 'Desktop', color: 'primary' },\n          { name: 'mobile', label: 'Mobile', color: 'info' },\n          { name: 'tablet', label: 'Tablet', color: 'warning' },\n        ]}\n        hasLegend\n        legendPosition=\"top\"\n        hiddenSeries={hidden}\n        onHiddenSeriesChange={setHidden}\n      />\n    </>\n  );\n}"
+    },
+    {
+      "title": "Formatting Values",
+      "code": "function example() {\n  const price = [\n    { day: 'Mon', price: 182.4 },\n    { day: 'Tue', price: 185.1 },\n    { day: 'Wed', price: 179.9 },\n    { day: 'Thu', price: 188.3 },\n    { day: 'Fri', price: 191.7 },\n  ];\n  const dollars = new Intl.NumberFormat('en-US', {\n    style: 'currency',\n    currency: 'USD',\n  });\n\n  return (\n    <LineChart\n      label=\"Closing price\"\n      data={price}\n      dataKey=\"day\"\n      series={[{ name: 'price', label: 'Price', color: 'success' }]}\n      valueFormatter={value => dollars.format(value)}\n      yAxisProps={{ domain: ['dataMin - 5', 'dataMax + 5'] }}\n      showLabels\n    />\n  );\n}"
+    },
+    {
+      "title": "Colors",
+      "code": "function example() {\n  const scores = [\n    { round: '1', red: 30, blue: 20, green: 25 },\n    { round: '2', red: 45, blue: 38, green: 30 },\n    { round: '3', red: 52, blue: 60, green: 41 },\n    { round: '4', red: 70, blue: 66, green: 58 },\n  ];\n\n  return (\n    <LineChart\n      label=\"Scores by round\"\n      data={scores}\n      dataKey=\"round\"\n      series={[\n        { name: 'red', label: 'Red', color: 'danger-40' },\n        { name: 'blue', label: 'Blue', color: 'link-60' },\n        { name: 'green', label: 'Green', color: '#2a9d8f' },\n      ]}\n      hasLegend\n      height={240}\n    />\n  );\n}"
+    },
+    {
+      "title": "Showing the Data Table",
+      "code": "function example() {\n  const visitors = [\n    { month: 'Jan', desktop: 1860, mobile: 800 },\n    { month: 'Feb', desktop: 3050, mobile: 2000 },\n    { month: 'Mar', desktop: 2370, mobile: 1200 },\n  ];\n\n  return (\n    <LineChart\n      label=\"Monthly visitors\"\n      showLabel\n      showTable\n      data={visitors}\n      dataKey=\"month\"\n      series={[\n        { name: 'desktop', label: 'Desktop' },\n        { name: 'mobile', label: 'Mobile' },\n      ]}\n      height={200}\n    />\n  );\n}"
+    },
+    {
+      "title": "Recharts Props and Children",
+      "code": "function example() {\n  const visitors = [\n    { month: 'Jan', visitors: 1860 },\n    { month: 'Feb', visitors: 3050 },\n    { month: 'Mar', visitors: 2370 },\n    { month: 'Apr', visitors: 2730 },\n  ];\n\n  return (\n    <LineChart\n      label=\"Monthly visitors\"\n      data={visitors}\n      dataKey=\"month\"\n      series={[{ name: 'visitors', label: 'Visitors', color: 'link' }]}\n      lineProps={{ strokeLinecap: 'round' }}\n      chartProps={{ margin: { top: 24, right: 24, bottom: 0, left: 0 } }}\n      strokeWidth={4}\n    />\n  );\n}"
+    },
+    {
+      "title": "Size",
+      "code": "<LineChart\n  label=\"Two months\"\n  data={[\n    { month: 'Jan', visitors: 1200 },\n    { month: 'Feb', visitors: 1900 },\n  ]}\n  dataKey=\"month\"\n  series={[{ name: 'visitors', label: 'Visitors' }]}\n  width={320}\n  height={180}\n/>"
+    }
+  ],
+  "accessibility": "- The chart is a `<figure>` named by `label`, and the drawing is named by the same caption.\n  `description` describes both.\n- A data table of every category and series renders beside the drawing, visually hidden with\n  Bulma's `is-sr-only`, so a screen reader reads the numbers the lines show\n  ([WAI: complex images](https://www.w3.org/WAI/tutorials/images/complex/)). Its first column is\n  a row header, and a hidden series stays in it. `showTable` puts it on screen.\n- The drawing is a tab stop. Once it has focus, the left and right arrow keys move through the\n  categories; the tooltip shows each one's values and a larger dot marks each line's point there\n  (Recharts' keyboard layer).\n- Each legend entry is a `button` with `aria-pressed`. A hidden series' swatch is drawn hollow and\n  its label greyed, so its state isn't told by color alone.\n- The swatches in the legend and tooltip are `aria-hidden`; each entry's text says which series\n  it is.\n- Series colors are told apart by color alone in the drawing. When that matters, dash a series\n  with its `strokeDasharray`, write the values with `showLabels`, or keep the series few.",
+  "related": [
+    "AreaChart",
+    "BarChart",
+    "ComposedChart",
+    "LocaleProvider",
+    "Table",
+    "useBulmaClasses"
+  ],
+  "storybook": "https://bestax.io/storybook/?path=/docs/charts-linechart--docs",
+  "summary": "The `LineChart` component draws values as lines across the categories, one line per series, to show how they change. It wraps Recharts' `LineChart` with Bulma colors, a legend that hides and shows series, a tooltip in a Bulma box, and a data table that screen readers read. The arrow keys move through the categories once the chart has focus.",
+  "package": "@allxsmith/bestax-charts",
+  "import": "import { LineChart } from '@allxsmith/bestax-charts';",
+  "sourceFile": "bestax-charts/src/charts/LineChart.tsx",
+  "rootClass": null,
+  "parts": [
+    {
+      "path": "LineChart",
+      "summary": "The `LineChart` component draws values as lines across the categories, one line per series, to show how they change. It wraps Recharts' `LineChart` with Bulma colors, a legend that hides and shows series, a tooltip in a Bulma box, and a data table that screen readers read. The arrow keys move through the categories once the chart has focus.",
+      "component": null,
+      "props": [
+        {
+          "name": "series",
+          "type": "LineChartSeries[]",
+          "default": null,
+          "description": "The series to draw, in order.",
+          "required": true,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "curveType",
+          "type": "'linear' | 'monotone' | 'natural' | 'step' | 'stepBefore' | 'stepAfter' | 'bump'",
+          "default": "'monotone'",
+          "description": "How every line runs between its points, unless its series names its own.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "hasDots",
+          "type": "boolean",
+          "default": "true",
+          "description": "Draws a dot on each point. The point under the pointer or keyboard focus is marked with a larger dot either way.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "connectNulls",
+          "type": "boolean",
+          "default": "true",
+          "description": "Draws a line across a gap in the data, a row whose value is missing or `null`, rather than breaking it there.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "strokeWidth",
+          "type": "number",
+          "default": "2",
+          "description": "How thick each line is, in pixels.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "lineProps",
+          "type": "Partial<Omit<LineProps, 'ref'>>",
+          "default": null,
+          "description": "Props passed to every Recharts `Line`, after the chart's own, such as `dot`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "chartProps",
+          "type": "Partial<React.ComponentProps<typeof RechartsLineChart>>",
+          "default": null,
+          "description": "Props passed to Recharts' `LineChart`, after the chart's own, such as `margin`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "data",
+          "type": "readonly ChartRow[]",
+          "default": null,
+          "description": "The rows to draw: one per category, with a key per series.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "dataKey",
+          "type": "string",
+          "default": null,
+          "description": "The key of `data` that holds each row's category, such as `month`. A key with dots or brackets, such as `period.month`, reads a nested value, as Recharts does, unless a row has that key itself.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "orientation",
+          "type": "'horizontal' | 'vertical'",
+          "default": "'horizontal'",
+          "description": "Which way the chart runs. `vertical` puts the categories down the side and the values across.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "grid",
+          "type": "'horizontal' | 'vertical' | 'both' | 'none'",
+          "default": "'horizontal'",
+          "description": "Which grid lines to draw.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "gridProps",
+          "type": "Partial<CartesianGridProps>",
+          "default": null,
+          "description": "Props passed to Recharts' `CartesianGrid`, after the chart's own.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "hasXAxis",
+          "type": "boolean",
+          "default": "true",
+          "description": "Draws the x axis.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "hasYAxis",
+          "type": "boolean",
+          "default": "true",
+          "description": "Draws the y axis.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "xAxisLabel",
+          "type": "string",
+          "default": null,
+          "description": "A title for the x axis.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "yAxisLabel",
+          "type": "string",
+          "default": null,
+          "description": "A title for the y axis.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "xAxisProps",
+          "type": "Partial<XAxisProps>",
+          "default": null,
+          "description": "Props passed to Recharts' `XAxis`, after the chart's own.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "yAxisProps",
+          "type": "Partial<YAxisProps>",
+          "default": null,
+          "description": "Props passed to Recharts' `YAxis`, after the chart's own.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "hasRightYAxis",
+          "type": "boolean",
+          "default": "false",
+          "description": "Draws a second value axis on the right, for the series whose `yAxisId` is `right`. Ignored with `orientation=\"vertical\"`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "rightYAxisLabel",
+          "type": "string",
+          "default": null,
+          "description": "A title for the right y axis.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "rightYAxisProps",
+          "type": "Partial<YAxisProps>",
+          "default": null,
+          "description": "Props passed to Recharts' `YAxis` for the right axis, after the chart's own.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "referenceLines",
+          "type": "{ x?: string | number; y?: number; label?: string; color?: ChartColor }[]",
+          "default": null,
+          "description": "Lines drawn across the chart at given values, such as a target.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "showLabels",
+          "type": "boolean",
+          "default": "false",
+          "description": "Writes each value on the chart beside its mark.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "tooltipProps",
+          "type": "Partial<TooltipProps>",
+          "default": null,
+          "description": "Props passed to Recharts' `Tooltip`, after the chart's own.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes to apply.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "default": null,
+          "description": "What the chart shows, such as \"Monthly sales\". It names the chart for assistive tech, and captions its data table. Shown above the chart with `showLabel`.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "default": null,
+          "description": "A sentence or two on what the chart says, such as the trend it shows. A screen reader reads it with the chart's name. Not shown on screen.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "showLabel",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows `label` above the chart as its caption.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "showTable",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows the chart's data table below it. The table is always there for screen readers, which read the numbers from it; this puts it on screen as well.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "hasTooltip",
+          "type": "boolean",
+          "default": "true",
+          "description": "Shows a tooltip with the values under the pointer, or under the keyboard focus as the arrow keys move through the chart.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "valueFormatter",
+          "type": "ChartValueFormatter",
+          "default": null,
+          "description": "Writes each value on the axes, in the tooltip, on the labels and in the data table. Without one, values are written as `useNumberFormat` writes a number, in the `LocaleProvider`'s locale.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "default": null,
+          "description": "Written after every value, such as `%` or ` kg`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "width",
+          "type": "ChartSize",
+          "default": "'100%'",
+          "description": "The chart's width, in pixels or as a percentage of its container. A percentage makes the chart follow its container's size as the browser measures it. Recharts draws in the browser either way: a server render holds the figure, its caption, legend and data table, and the drawing appears once the page hydrates.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "height",
+          "type": "ChartSize",
+          "default": "300",
+          "description": "The chart's height, in pixels or as a percentage of its container, which then needs a height of its own.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "More Recharts elements to draw inside the chart, such as a `Brush`, a `ReferenceArea`, or `<defs>` for a pattern a color names with `url(#id)`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "hasLegend",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows a legend. Each entry is a toggle button that hides or shows its series.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "legendPosition",
+          "type": "'top' | 'bottom'",
+          "default": "'bottom'",
+          "description": "Where the legend sits.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "hiddenSeries",
+          "type": "string[]",
+          "default": null,
+          "description": "The names of the series that are hidden, when you hold that state.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "defaultHiddenSeries",
+          "type": "string[]",
+          "default": null,
+          "description": "The names of the series hidden to begin with, when the chart holds it.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onHiddenSeriesChange",
+          "type": "(hiddenSeries: string[]) => void",
+          "default": null,
+          "description": "Called with the names of the hidden series when the legend changes them.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLElement>",
+          "default": null,
+          "description": "Ref forwarded to the root `<figure>`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "catchAll": "All standard HTML attributes and Bulma helper props",
+      "types": []
+    }
+  ],
+  "cssVars": [],
+  "theming": "The chart draws its grid, axes, text and reference lines from the same `--bulma-chart-*` CSS\nvariables as every chart, with the same fallbacks to Bulma's tokens; see\n[BarChart's Theming section](https://bestax.io/docs/api/charts/barchart#theming). The line that marks the focused category\ntakes the axis color, and the ring around each dot takes `--bulma-chart-stroke-color`, which falls\nback to `--bulma-scheme-main`, the page's background."
+}

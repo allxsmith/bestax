@@ -66,6 +66,7 @@
   "related": ["Icon", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/components-tabs--alignment-centered",
   "summary": "The `Tabs` component provides flexible and fully-featured Bulma tab navigation for your Bulma React UI. Built from `Tabs.Tab`, the tabs follow the WAI-ARIA tabs pattern with manual activation: the tab list is a single tab stop, the arrow keys, Home and End move focus between tabs (skipping disabled ones), and Enter or Space activates the focused tab. Each tab names its `Tabs.Content.Item` in `aria-controls`, and each panel names its tab in `aria-labelledby`. Built from `Tabs.Item` with links inside, the tabs stay plain Bulma navigation.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Tabs } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/Tabs.tsx",
   "rootClass": "tabs",

@@ -55,6 +55,7 @@
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/elements-numberformatter--default",
   "summary": "The `NumberFormatter` component writes a number the way a locale writes it, such as a price, a percentage or a count, in a `<data>` element that keeps the number itself in its `value`. It formats with `Intl.NumberFormat`, in its own `locale`, else the `LocaleProvider`'s around it, else the runtime's, with `format` as the options. The `<data>` has no role and no class of its own, so a screen reader reads the formatted text and it takes the look of the text around it. For text outside JSX, such as an `aria-label`, `useNumberFormat` gives the same formatting as a function.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { NumberFormatter, useNumberFormat } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/elements/NumberFormatter.tsx",
   "rootClass": null,

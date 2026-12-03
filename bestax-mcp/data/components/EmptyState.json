@@ -59,6 +59,7 @@
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/components-emptystate--default",
   "summary": "The `EmptyState` component renders the block an app shows where content would be: an empty list, a search with no results, or a first-run screen. It's a column of a picture in a circle, a heading, a line of text and the actions, with one layout whether it's written with the `icon`, `title` and `description` props or with the parts. The children always render as written, after the parts the props render. It has no role and no live region. It arrives already filled and goes away when results come back, so it can't announce a search that matched nothing: keep a `role=\"status\"` region beside the search field for that, in the page the whole time. While the data loads, show a `Skeleton` or a `Loader` instead, so \"No projects yet\" doesn't flash first, and show a load that failed in a `Message` or a `Notification`.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { EmptyState } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/EmptyState.tsx",
   "rootClass": "empty-state",

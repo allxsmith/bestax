@@ -38,6 +38,7 @@
   "related": ["Code", "CodeBlock", "Figure", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/elements-pre--default",
   "summary": "The `Pre` component renders a styled `<pre>` element with Bulma helper class integration. Bulma scrolls a line longer than the block sideways rather than wrapping it. While the content overflows, the block is a tab stop you can scroll with the arrow keys, Safari included, as `ScrollArea`'s viewport and a responsive `Table` are, and a region when it has a name; while it fits, it's a plain `<pre>` with no tab stop.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Pre, Code } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/elements/Pre.tsx",
   "rootClass": null,

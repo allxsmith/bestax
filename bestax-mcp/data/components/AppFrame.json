@@ -61,6 +61,7 @@
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/layout-appframe--default",
   "summary": "The `AppFrame` component lays out an app's pages: a header across the top, a navigation column down the side, the page, and an aside and a footer, with the nav a drawer behind a burger on narrow screens. The header and the column stick while the document scrolls, and a skip link comes first. The layout is CSS, so the server renders it as the browser does. It holds two states, each yours to control: whether the drawer is open, and whether the column is collapsed. `AppFrame.Burger` and `useAppFrame()` toggle whichever applies at the current width.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { AppFrame, useAppFrame } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/layout/AppFrame.tsx",
   "rootClass": "app-frame",

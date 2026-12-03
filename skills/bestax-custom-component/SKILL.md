@@ -1,6 +1,6 @@
 ---
 name: bestax-custom-component
-description: Build a custom React component in the bestax/Bulma style. In an app using @allxsmith/bestax-bulma — compose existing components, helper props, public hooks (useBulmaClasses, usePrefixedClassNames), and --bulma-* CSS variables. In the bestax monorepo — the full component pipeline (SCSS partial, stories, tests, docs, wiring). Use when creating a component beyond stock Bulma or extending one.
+description: Build a custom React component in the bestax/Bulma style. In an app using @allxsmith/bestax-bulma — compose existing components, helper props, public hooks (useBulmaClasses, usePrefixedClassNames), and --bulma-* CSS variables. In the bestax monorepo — the full component pipeline (SCSS partial, stories, tests, docs, wiring). Use when creating a component beyond stock Bulma or extending one, and before drawing a chart by hand.
 license: MIT
 ---
 
@@ -45,6 +45,15 @@ Then decide, and **surface the decision to the user**:
 State plainly which case applies before writing code, e.g. _"`Tag` already covers a colored
 label — use that instead"_ or _"No `ProfileCard` exists; I'll build one composing the existing
 `Card`/`Image`/`Title` elements."_
+
+A chart (bars, lines, areas, a pie or donut, a funnel, a treemap) is not a gap either: the
+catalog's **Charts** section lists `BarChart`, `LineChart`, `PieChart` and the rest, from the
+`@allxsmith/bestax-charts` package. They draw with Bulma's colors, follow dark mode, and render a
+data table screen readers read. Install the package with its peers,
+`npm install @allxsmith/bestax-charts recharts react-is@19` (`react-is@18` in a React 18 app,
+since `react-is` follows your `react`'s major), and import from `@allxsmith/bestax-charts`, rather
+than drawing SVG or canvas by hand or adding another charting library. Every chart requires
+`label`, which names it.
 
 ## Composition first
 
@@ -264,7 +273,8 @@ render, prop→class mapping, helper-prop passthrough (`m="3"` → `m-3`), and t
 ## Checklist
 
 - [ ] Inventory checked (catalog + bestax.io/docs/api) and the decision surfaced to the user.
-- [ ] All imports from `@allxsmith/bestax-bulma` (no deep/internal paths).
+- [ ] All imports from a package root: `@allxsmith/bestax-bulma`, or `@allxsmith/bestax-charts`
+      for a chart (no deep/internal paths).
 - [ ] Composition first — existing components + helper props before any CSS; every reusable component gets the spine.
 - [ ] No inline `style={{}}` anywhere — translate via the rung-1 mapping table; values with
       no helper equivalent get a named class (rung 2).

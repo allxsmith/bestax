@@ -74,6 +74,7 @@
   "related": ["Control", "Field"],
   "storybook": "https://bestax.io/storybook/?path=/story/form-select--default",
   "summary": "The `Select` component provides a Bulma-styled dropdown for selecting one or more options.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Select, Field, Control } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/form/Select.tsx",
   "rootClass": "select",

@@ -182,6 +182,7 @@
   "related": ["DateTimeInput", "Input", "TimeInput"],
   "storybook": "https://bestax.io/storybook/?path=/story/form-dateinput",
   "summary": "The `DateInput` component is a form input that opens a popover calendar for date selection.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { DateInput } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/form/DateInput.tsx",
   "rootClass": "input",

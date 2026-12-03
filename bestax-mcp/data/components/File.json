@@ -82,6 +82,7 @@
   "related": ["Field", "Icon", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/form-file--default",
   "summary": "The `File` component provides a Bulma-styled file input, supporting color, size, boxed/fullwidth/align styles, icons, \"has name\", and filename display.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { File, Icon } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/form/File.tsx",
   "rootClass": "file",

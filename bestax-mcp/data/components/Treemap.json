@@ -1,0 +1,247 @@
+{
+  "name": "Treemap",
+  "kind": "component",
+  "category": "charts",
+  "slug": "charts/treemap",
+  "docsUrl": "https://bestax.io/docs/api/charts/treemap",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "function example() {\n  const budget = [\n    {\n      name: 'Housing',\n      children: [\n        { name: 'Rent', value: 1400 },\n        { name: 'Utilities', value: 180 },\n      ],\n    },\n    {\n      name: 'Food',\n      children: [\n        { name: 'Groceries', value: 520 },\n        { name: 'Dining out', value: 240 },\n      ],\n    },\n    { name: 'Transport', value: 400 },\n    { name: 'Savings', value: 600 },\n  ];\n\n  return <Treemap label=\"Monthly budget\" data={budget} />;\n}"
+    },
+    {
+      "title": "One Level at a Time",
+      "code": "function example() {\n  const budget = [\n    {\n      name: 'Housing',\n      children: [\n        { name: 'Rent', value: 1400 },\n        { name: 'Utilities', value: 180 },\n        { name: 'Insurance', value: 60 },\n      ],\n    },\n    {\n      name: 'Food',\n      children: [\n        { name: 'Groceries', value: 520 },\n        { name: 'Dining out', value: 240 },\n      ],\n    },\n    { name: 'Savings', value: 600 },\n  ];\n\n  return <Treemap label=\"Monthly budget\" type=\"nest\" data={budget} />;\n}"
+    },
+    {
+      "title": "Names on the Tiles",
+      "code": "function example() {\n  const budget = [\n    { name: 'Rent', value: 1400 },\n    { name: 'Groceries', value: 520 },\n    { name: 'Savings', value: 600 },\n  ];\n\n  return (\n    <Columns>\n      <Column>\n        <Treemap label=\"With names\" showLabel data={budget} height={200} />\n      </Column>\n      <Column>\n        <Treemap\n          label=\"Without names\"\n          showLabel\n          showLabels={false}\n          data={budget}\n          height={200}\n        />\n      </Column>\n    </Columns>\n  );\n}"
+    },
+    {
+      "title": "Tile Shape",
+      "code": "function example() {\n  const files = [\n    { name: 'src', value: 820 },\n    { name: 'docs', value: 410 },\n    { name: 'tests', value: 380 },\n    { name: 'scripts', value: 120 },\n    { name: 'assets', value: 90 },\n  ];\n\n  return <Treemap label=\"Lines by folder\" data={files} tileAspectRatio={1} />;\n}"
+    },
+    {
+      "title": "Formatting Values",
+      "code": "function example() {\n  const dollars = new Intl.NumberFormat('en-US', {\n    style: 'currency',\n    currency: 'USD',\n    maximumFractionDigits: 0,\n  });\n\n  return (\n    <Treemap\n      label=\"Revenue by product\"\n      data={[\n        { name: 'Pro plan', value: 48200 },\n        { name: 'Team plan', value: 31900 },\n        { name: 'Add-ons', value: 9400 },\n      ]}\n      valueFormatter={value => dollars.format(value)}\n      showTable\n    />\n  );\n}"
+    },
+    {
+      "title": "Colors",
+      "code": "function example() {\n  const teams = [\n    {\n      name: 'Design',\n      color: 'link-30',\n      children: [\n        { name: 'Research', value: 4 },\n        { name: 'Visual', value: 6, color: 'link-45' },\n      ],\n    },\n    {\n      name: 'Engineering',\n      color: 'success-30',\n      children: [\n        { name: 'Web', value: 12 },\n        { name: 'Platform', value: 8, color: 'success-45' },\n      ],\n    },\n  ];\n\n  return <Treemap label=\"People by team\" data={teams} height={240} />;\n}"
+    },
+    {
+      "title": "Showing the Data Table",
+      "code": "function example() {\n  return (\n    <Treemap\n      label=\"Haushalt\"\n      showLabel\n      showTable\n      data={[\n        {\n          name: 'Wohnen',\n          children: [\n            { name: 'Miete', value: 1250 },\n            { name: 'Strom', value: 95 },\n          ],\n        },\n        { name: 'Essen', value: 480 },\n      ]}\n      labels={{ name: 'Posten', value: 'Betrag', share: 'Anteil' }}\n      unit=\" €\"\n      height={200}\n    />\n  );\n}"
+    },
+    {
+      "title": "Recharts Props and Children",
+      "code": "function example() {\n  return (\n    <Treemap\n      label=\"Planned and unplanned work\"\n      data={[\n        { name: 'Planned', value: 700, color: 'info' },\n        { name: 'Unplanned', value: 300, color: 'url(#work-stripes)' },\n      ]}\n      chartProps={{ nodeGap: 4 }}\n      height={200}\n    >\n      <defs>\n        <pattern\n          id=\"work-stripes\"\n          width=\"8\"\n          height=\"8\"\n          patternUnits=\"userSpaceOnUse\"\n          patternTransform=\"rotate(45)\"\n        >\n          <rect width=\"8\" height=\"8\" fill=\"var(--bulma-warning)\" />\n          <line\n            x1=\"0\"\n            y1=\"0\"\n            x2=\"0\"\n            y2=\"8\"\n            stroke=\"var(--bulma-scheme-main)\"\n            strokeWidth=\"4\"\n          />\n        </pattern>\n      </defs>\n    </Treemap>\n  );\n}"
+    },
+    {
+      "title": "Size",
+      "code": "<Treemap\n  label=\"Two items\"\n  data={[\n    { name: 'Rent', value: 1400 },\n    { name: 'Food', value: 760 },\n  ]}\n  width={320}\n  height={180}\n/>"
+    }
+  ],
+  "accessibility": "- The chart is a `<figure>` named by `label`, which is also its data table's caption.\n  `description` is read with the name. A flat treemap's drawing is a picture (`role=\"img\"`) named\n  and described by the same caption and description.\n- A data table of every node renders beside the drawing, visually hidden with Bulma's\n  `is-sr-only`, so a screen reader reads the numbers the tiles show\n  ([WAI: complex images](https://www.w3.org/WAI/tutorials/images/complex/)). Each row is headed by\n  the node's path, such as \"Housing / Rent\", and gives its value and its share of the whole.\n  `showTable` puts it on screen.\n- Recharts' keyboard layer doesn't reach a treemap's tiles, so a flat treemap is not a tab stop\n  and its tooltip follows the pointer only. The data table holds every value the tooltip shows.\n- In a nest treemap each group is a button. Tab reaches it, and Enter or Space opens it; the\n  focus then moves to the breadcrumb's last step, which says where you are\n  (`aria-current=\"location\"`), and the steps before it are buttons that go back up. The\n  breadcrumb is a navigation landmark named by the chart's `label`. A focused group is ringed in\n  a color readable on it.\n- The names written on the tiles take the `-invert` color of a Bulma color, so they read on it in\n  light and dark mode. A name that doesn't fit its tile is left off; the data table names every\n  node.\n- Branches are told apart by color in the drawing. The names on the tiles and the paths in the\n  data table say which branch a tile is in; a pattern fill (see Recharts Props and Children) can\n  tell them apart too.",
+  "related": [
+    "BarChart",
+    "Breadcrumb",
+    "LocaleProvider",
+    "Sankey",
+    "SunburstChart",
+    "Table",
+    "useBulmaClasses"
+  ],
+  "storybook": "https://bestax.io/storybook/?path=/docs/charts-treemap--docs",
+  "summary": "The `Treemap` component draws a tree of values as nested tiles, each sized by its share of the whole. It wraps Recharts' `Treemap` with Bulma colors, names written in a color readable on each tile, a tooltip in a Bulma box, and a data table that screen readers read. A `nest` treemap draws one level at a time, and its groups open from the keyboard as well as the pointer.",
+  "package": "@allxsmith/bestax-charts",
+  "import": "import { Treemap } from '@allxsmith/bestax-charts';",
+  "sourceFile": "bestax-charts/src/charts/Treemap.tsx",
+  "rootClass": "chart",
+  "parts": [
+    {
+      "path": "Treemap",
+      "summary": "The `Treemap` component draws a tree of values as nested tiles, each sized by its share of the whole. It wraps Recharts' `Treemap` with Bulma colors, names written in a color readable on each tile, a tooltip in a Bulma box, and a data table that screen readers read. A `nest` treemap draws one level at a time, and its groups open from the keyboard as well as the pointer.",
+      "component": null,
+      "props": [
+        {
+          "name": "data",
+          "type": "readonly ChartNode[]",
+          "default": null,
+          "description": "The nodes to draw, each a tile sized by its value. A node's `children` are drawn inside it.",
+          "required": true,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "type",
+          "type": "'flat' | 'nest'",
+          "default": "'flat'",
+          "description": "How much of the tree it draws at once. `flat` draws every node, each group's children inside it. `nest` draws one level at a time, a group's name marked with ›: choosing a group, with the pointer or with Enter or Space once Tab has reached it, draws its children in its place, and a breadcrumb above the chart goes back up. The data table lists every node either way.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "tileAspectRatio",
+          "type": "number",
+          "default": "1.618 (the golden ratio)",
+          "description": "The width to height ratio the tiles keep near. Recharts calls it `aspectRatio`, a name the helper props already give Bulma's aspect ratio classes.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "showLabels",
+          "type": "boolean",
+          "default": "true",
+          "description": "Writes each node's name inside its tile, in a color readable on it, where the name fits. In a `flat` treemap only the innermost nodes are named, since they cover their groups.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "labels",
+          "type": "{ name?: string; value?: string; share?: string }",
+          "default": null,
+          "description": "The header text of the data table and the tooltip, to translate.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "chartProps",
+          "type": "Partial<React.ComponentProps<typeof RechartsTreemap>>",
+          "default": null,
+          "description": "Props passed to Recharts' `Treemap`, after the chart's own, such as `nodeGap`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "tooltipProps",
+          "type": "Partial<TooltipProps>",
+          "default": null,
+          "description": "Props passed to Recharts' `Tooltip`, after the chart's own.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes to apply.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "default": null,
+          "description": "What the chart shows, such as \"Monthly sales\". It names the chart for assistive tech, and captions its data table. Shown above the chart with `showLabel`.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "default": null,
+          "description": "A sentence or two on what the chart says, such as the trend it shows. A screen reader reads it with the chart's name. Not shown on screen.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "showLabel",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows `label` above the chart as its caption.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "showTable",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows the chart's data table below it. The table is always there for screen readers, which read the numbers from it; this puts it on screen as well.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "hasTooltip",
+          "type": "boolean",
+          "default": "true",
+          "description": "Shows a tooltip with the values under the pointer, or under the keyboard focus as the arrow keys move through the chart.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "valueFormatter",
+          "type": "ChartValueFormatter",
+          "default": null,
+          "description": "Writes each value on the axes, in the tooltip, on the labels and in the data table. Without one, values are written as `useNumberFormat` writes a number, in the `LocaleProvider`'s locale.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "default": null,
+          "description": "Written after every value, such as `%` or ` kg`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "width",
+          "type": "ChartSize",
+          "default": "'100%'",
+          "description": "The chart's width, in pixels or as a percentage of its container. A percentage makes the chart follow its container's size as the browser measures it. Recharts draws in the browser either way: a server render holds the figure, its caption, legend and data table, and the drawing appears once the page hydrates.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "height",
+          "type": "ChartSize",
+          "default": "300",
+          "description": "The chart's height, in pixels or as a percentage of its container, which then needs a height of its own.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "More Recharts elements to draw inside the chart, such as a `Brush`, a `ReferenceArea`, or `<defs>` for a pattern a color names with `url(#id)`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLElement>",
+          "default": null,
+          "description": "Ref forwarded to the root `<figure>`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "catchAll": "All standard HTML attributes and Bulma helper props",
+      "types": []
+    }
+  ],
+  "cssVars": [],
+  "theming": "The tiles are parted by `--bulma-chart-stroke-color`, which falls back to Bulma's\n`--bulma-scheme-main`. The [BarChart's Theming section](https://bestax.io/docs/api/charts/barchart#theming) lists the other\nvariables the charts draw with.\n\n```css\n:root {\n  --bulma-chart-stroke-color: var(--bulma-scheme-main); /* between tiles */\n}\n```"
+}

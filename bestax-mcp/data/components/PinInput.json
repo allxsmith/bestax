@@ -58,6 +58,7 @@
   "related": ["Field", "Input", "Numberinput", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/form-pininput--default",
   "summary": "The `PinInput` component is a field for a short code, such as a one-time code or a PIN, drawn as a row of boxes with one character in each. The code lives in one real `<input>` that lies over the boxes, so it is one field to a screen reader, and paste, autofill from a text message and password managers work on it as they do on any input. The boxes draw what it holds, and the box at the caret, or every box in a selection, shows Bulma's focus look.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { PinInput } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/form/PinInput.tsx",
   "rootClass": "pin-input",

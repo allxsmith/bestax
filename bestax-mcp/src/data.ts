@@ -128,6 +128,11 @@ export interface ComponentRecord {
   slug: string;
   docsUrl: string;
   summary: string;
+  /**
+   * The package its import names: `@allxsmith/bestax-bulma`, or one beside it
+   * such as `@allxsmith/bestax-charts`, which `Catalog.packages` describes.
+   */
+  package: string;
   import: string;
   examples: Example[];
   accessibility: string | null;
@@ -141,6 +146,12 @@ export interface ComponentRecord {
    * accepts. Absent when it renders its own.
    */
   cssVarsFrom?: string;
+  /**
+   * Its page's `## Theming` section, for a component whose variables no
+   * stylesheet registers, so `cssVars` has none of them: a chart reads
+   * `--bulma-chart-*` ones, which its page lists.
+   */
+  theming?: string;
   sourceFile?: string;
   rootClass?: string | null;
   /**
@@ -163,15 +174,51 @@ export interface CatalogEntry {
   category: string;
   purpose: string;
   slug: string;
+  /** As on its record. */
+  package: string;
   import: string;
   compound: boolean;
   propCount: number;
   exampleCount: number;
 }
 
+/** One package an app adds, or a peer of one. */
+export interface InstallEntry {
+  name: string;
+  /** The range the package takes this peer over, from its manifest. */
+  range?: string;
+  /** The peer that takes this one, for a peer's peer (`react-is`, of `recharts`). */
+  peerOf?: string;
+  /**
+   * A package the app has that `peerOf` takes over the same range, so the
+   * version of this one at that package's major is one it takes (`react`).
+   */
+  follows?: string;
+  /**
+   * The majors of `follows` an app can have, lowest first, for a command to
+   * pin this one to: an unpinned `react-is` is the newest, which misreads an
+   * older React's elements.
+   */
+  majors?: number[];
+}
+
+/** A package the index documents, and what an app using the library adds to use it. */
+export interface PackageInfo {
+  name: string;
+  /** Where its docs start, from its manifest's `homepage`. */
+  homepage?: string;
+  /** The package, then the peers an app using the library lacks. */
+  install: InstallEntry[];
+  /** Its peers an app using the library has, with the range it takes each over. */
+  needs: { name: string; range: string }[];
+}
+
 export interface Catalog {
   schemaVersion: number;
+  /** The library, the one package whose version the index is stamped with. */
   generatedFrom: { package: string; version: string };
+  /** Every package the index documents, the library first. */
+  packages: PackageInfo[];
   docsBase: string;
   categories: { id: string; label: string; components: string[] }[];
   components: CatalogEntry[];
