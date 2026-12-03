@@ -16,7 +16,8 @@ import { ALLOW_TOKEN, describeHit, scanProvenance } from './lib/provenance.mjs';
 import { checkProvenance } from './check-conformance.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const code = text => scanProvenance(text, { kind: 'code' });
+const code = text => scanProvenance(text, { kind: 'script' });
+const style = text => scanProvenance(text, { kind: 'style' });
 const md = text => scanProvenance(text, { kind: 'markdown' });
 const yaml = text => scanProvenance(text, { kind: 'yaml' });
 const whys = hits => hits.map(h => h.why);
@@ -248,6 +249,158 @@ test('a copyright holder is judged on its own line', () => {
     ),
     ['copyright notice']
   );
+});
+
+test('scripts are parsed, so regex literals, templates and JSX text are not comments', () => {
+  assert.deepEqual(
+    whys(code(lines("const re = /`{3,}|'/;", '// Ported from @scope/pkg'))),
+    ['origin comment']
+  );
+  assert.deepEqual(
+    code('const re = /\\/\\* SPDX-License-Identifier: MIT \\*\\//;'),
+    []
+  );
+  assert.deepEqual(
+    code('const s = `${`a /* SPDX-License-Identifier: MIT */`}`;'),
+    []
+  );
+  assert.deepEqual(
+    whys(
+      code(lines('const s = `${', '  // Ported from @scope/pkg', '  x', '}`;'))
+    ),
+    ['origin comment']
+  );
+  assert.deepEqual(
+    code('const a = <p>// ported from @scope/pkg, says the page</p>;'),
+    []
+  );
+  assert.deepEqual(
+    whys(code('const a = <p>{/* Ported from @scope/pkg */}</p>;')),
+    ['origin comment']
+  );
+});
+
+test('JSDoc, a shebang and an unclosed block comment are read too', () => {
+  assert.deepEqual(
+    code(
+      lines('/**', ' * Ported from @scope/pkg', ' */', 'export const a = 1;')
+    ).map(h => [h.why, h.line]),
+    [['origin comment', 2]]
+  );
+  assert.deepEqual(
+    code(lines('#!/usr/bin/env node', '// Ported from @scope/pkg')).map(
+      h => h.line
+    ),
+    [2]
+  );
+  assert.deepEqual(whys(code('const a = 1; /* Ported from @scope/pkg')), [
+    'origin comment',
+  ]);
+});
+
+test('a style sheet is read for its comments, outside quotes', () => {
+  assert.deepEqual(
+    whys(style('a { b: url(//x.io/y); } // ported from mantine')),
+    ['origin comment']
+  );
+  assert.deepEqual(
+    style("a::after { content: '/* ported from mantine */'; }"),
+    []
+  );
+  assert.deepEqual(
+    whys(style("a { content: 'it\\'s'; } // ported from mantine")),
+    ['origin comment']
+  );
+  assert.deepEqual(
+    whys(style(lines('/*', ' * Ported from', ' * mantine', ' */'))),
+    ['origin comment']
+  );
+});
+
+test('two comments on one style sheet line are read together', () => {
+  assert.deepEqual(whys(style('/* Ported from */ a { b: c; } // mantine')), [
+    'origin comment',
+  ]);
+});
+
+test('YAML quoted values may span lines, and block scalars are data unless code', () => {
+  assert.deepEqual(
+    yaml(lines('name: "Example', '  # Ported from @scope/pkg"')),
+    []
+  );
+  assert.deepEqual(yaml("name: 'it''s # not a comment'"), []);
+  assert.deepEqual(
+    yaml(
+      lines('message: |', '  # Ported from @scope/pkg', '', '  more', 'next: x')
+    ),
+    []
+  );
+  assert.deepEqual(
+    whys(
+      yaml(
+        lines('    run: |', '      # Ported from @scope/pkg', '      echo hi')
+      )
+    ),
+    ['origin comment']
+  );
+  assert.deepEqual(
+    whys(
+      yaml(
+        lines('  - script: | # inline note', '      // Ported from @scope/pkg')
+      )
+    ),
+    ['origin comment']
+  );
+  assert.deepEqual(
+    yaml(lines('  - script: |', "      const s = '# Ported from @scope/pkg';")),
+    []
+  );
+  assert.deepEqual(
+    whys(yaml(lines('message: >-', '  data', '# Ported from @scope/pkg'))),
+    ['origin comment']
+  );
+});
+
+test('a fence is read in its own language', () => {
+  assert.deepEqual(
+    md(lines('```yaml', 'message: |', '  # Ported from @scope/pkg', '```')),
+    []
+  );
+  assert.deepEqual(
+    md(lines('```bash', 'echo "a # b" # Ported from @scope/pkg', '```')).map(
+      h => h.line
+    ),
+    [2]
+  );
+  assert.deepEqual(
+    md(
+      lines(
+        '```sh',
+        'echo "say \\"hi\\" # still quoted"',
+        "echo 'a # b'",
+        '```'
+      )
+    ),
+    []
+  );
+  assert.deepEqual(
+    whys(
+      md(lines('```tsx', 'const re = /`/; // Ported from @scope/pkg', '```'))
+    ),
+    ['origin comment']
+  );
+  assert.deepEqual(
+    whys(md(lines('Intro.', '', '```', '// lifted from react-aria'))),
+    ['origin comment']
+  );
+});
+
+test('a holder is ours only when the notice names us first', () => {
+  assert.deepEqual(
+    whys(code('// Copyright (c) 2023 Example Corp, used in bestax')),
+    ['copyright notice']
+  );
+  assert.deepEqual(code('// Copyright (c) 2025 the bestax authors'), []);
 });
 
 // --- the marker ----------------------------------------------------------------
