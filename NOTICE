@@ -26,6 +26,24 @@ templates/tropico: restylianos's Bulma Tropico Template (https://github.com/rest
 
 Every image the templates ship was drawn for its bestax port, and none is taken from an upstream or any other source. The ports replace the upstreams' own images, whose sources the upstreams do not record, the stock and licensed images some of them use (from Unsplash, unDraw and Icons8), and the images they hot-link. Where an upstream shows Bulma's logo or its "made with Bulma" badge, the port names Bulma in text instead. Each template's README says how its images were made, and its image-provenance.json records each image with its SHA-256 hash.
 
+Scripts and workflows
+
+Some of this repository's automation comes from Bun (https://github.com/oven-sh/bun). Bun's LICENSE.md (https://github.com/oven-sh/bun/blob/main/LICENSE.md) says Bun itself is MIT-licensed, and each of these keeps that license. Each line links the Bun file at the version it came from.
+
+scripts/auto-close-duplicates.mjs, which .github/workflows/auto-close-duplicates.yml runs: a port of scripts/auto-close-duplicates.ts (https://github.com/oven-sh/bun/blob/759018caf9470be210f657fd69395de8c489c5ba/scripts/auto-close-duplicates.ts).
+
+.github/workflows/ai-triage.yml: from .github/workflows/claude-dedupe-issues.yml (https://github.com/oven-sh/bun/blob/23ff16d6e334a424811bd16d5a75ca1ac180e3ca/.github/workflows/claude-dedupe-issues.yml) and .github/workflows/claude-find-issues-for-pr.yml (https://github.com/oven-sh/bun/blob/23ff16d6e334a424811bd16d5a75ca1ac180e3ca/.github/workflows/claude-find-issues-for-pr.yml).
+
+.github/workflows/auto-label-claude-prs.yml: from .github/workflows/auto-label-claude-prs.yml (https://github.com/oven-sh/bun/blob/43783cedd5653fa29bb9ac83df34633eae10fe75/.github/workflows/auto-label-claude-prs.yml).
+
+.github/workflows/close-stale-bestaxbot-prs.yml: from .github/workflows/close-stale-robobun-prs.yml (https://github.com/oven-sh/bun/blob/4f39c21f1534e7d811c8605fdea8c0a86ffeaabf/.github/workflows/close-stale-robobun-prs.yml).
+
+.github/workflows/on-slop.yml: from .github/workflows/on-slop.yml (https://github.com/oven-sh/bun/blob/43783cedd5653fa29bb9ac83df34633eae10fe75/.github/workflows/on-slop.yml).
+
+.github/workflows/stale.yml: from .github/workflows/stale.yaml (https://github.com/oven-sh/bun/blob/43783cedd5653fa29bb9ac83df34633eae10fe75/.github/workflows/stale.yaml).
+
+.github/workflows/claude-repro.yml: modeled on the issue reproduction flow of Bun's robobun bot.
+
 Docs site
 
 docs/src/theme/CodeBlock/CustomCopyButton/styles.module.css: the styles of Docusaurus's copy button (https://github.com/facebook/docusaurus/blob/31b279fea6f19e520c0aea8b91dcf65c77f16560/packages/docusaurus-theme-classic/src/theme/CodeBlock/Buttons/CopyButton/styles.module.css), MIT license, Copyright (c) Facebook, Inc. and its affiliates. The file keeps that notice.

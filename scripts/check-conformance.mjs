@@ -4325,10 +4325,7 @@ const PROVENANCE_SKIP_FILES =
 // Files with a known hit whose decision is open, each with the issue that
 // decides it. An entry whose file no longer has a hit fails, so an exemption
 // ends with what it excused.
-const PROVENANCE_EXEMPT = new Map([
-  ['.github/workflows/auto-close-duplicates.yml', '#2499'],
-  ['scripts/auto-close-duplicates.mjs', '#2499'],
-]);
+const PROVENANCE_EXEMPT = new Map();
 
 // In a git checkout the files come from git: the tracked ones plus new ones it
 // doesn't ignore, so gitignored output (eval runs, test reports, built apps) is

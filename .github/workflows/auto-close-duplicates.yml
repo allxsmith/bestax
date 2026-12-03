@@ -3,7 +3,8 @@ name: Auto-close duplicates
 # Daily cron that closes issues the AI triage marked as duplicates, once the
 # objection window has elapsed with silence (#289, PR B). Ported from
 # oven-sh/bun's scripts/auto-close-duplicates.ts, with the window widened
-# from Bun's 3 days to 14.
+# from Bun's 3 days to 14. bestax:provenance-ok: a credited port, MIT, named
+# in NOTICE (#2499).
 #
 # A candidate is an open issue whose latest automation-authored comment
 # (bestaxbot today; github-actions[bot] or claude[bot] historically) carries

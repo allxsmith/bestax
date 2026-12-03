@@ -4,6 +4,7 @@
  *
  * Ported from oven-sh/bun's scripts/auto-close-duplicates.ts, with the
  * objection window widened from 3 to 14 days (deliberate owner choice).
+ * bestax:provenance-ok: a credited port, MIT, named in NOTICE (#2499).
  *
  * An issue is a close candidate when its LATEST automation-authored comment
  * (bestaxbot or a Bot-type account) carries the `<!-- ai-triage:dedupe -->`
