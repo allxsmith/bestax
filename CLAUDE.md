@@ -294,8 +294,8 @@ Use AI and other libraries freely to work out what to build. A feature another l
 fair game to build for bestax, with the behavior and the prop names its users expect, written the
 way the bestax code beside it is written.
 
-**What ships is written as bestax's own.** That's everything a package publishes: React
-components, hooks, CSS, the CLIs and the MCP server. Copying code into it, even code whose license
+**What ships is written as bestax's own.** That's anything a package publishes, such as React
+components, hooks, CSS, the CLIs, the MCP server, the ESLint plugin's rules and the skills. Copying code into it, even code whose license
 would allow the copy, needs the maintainer's approval first. Ask in the issue or the PR, and wait
 for a yes before the copy goes in. An AI agent asks rather than deciding this itself.
 

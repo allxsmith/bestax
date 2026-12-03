@@ -63,9 +63,9 @@ reviews:
         counts, run ids, or dates.
     - path: '**/*.{ts,tsx,js,mjs,scss,css,md,mdx}'
       instructions: >
-        Provenance ("Other libraries" in the root CLAUDE.md). Code a package
-        ships (components, hooks, CSS, CLIs, the MCP server) is written for
-        bestax, and a copy into it needs the maintainer's approval, linked in
+        Provenance ("Other libraries" in the root CLAUDE.md). Anything a
+        package publishes (components, hooks, CSS, CLIs, the MCP server, ESLint
+        rules, skills) is written for bestax, and a copy into it needs the maintainer's approval, linked in
         its commit message and the PR. Tests, stories and scripts may copy
         code whose license allows it (public domain or permissive), credited
         where it's used. Flag code, tests, CSS or docs prose that looks copied

@@ -24,7 +24,7 @@ List use cases or scenarios for this component.
 ## Origin and references
 
 - [ ] I wrote this change, or an AI tool wrote it under my direction, for bestax
-- [ ] Nothing is copied into code that ships (components, hooks, CSS, CLIs), or the maintainer approved the copy first (linked below)
+- [ ] Nothing is copied into code that ships (anything a package publishes), or the maintainer approved the copy first (linked below)
 - [ ] Anything else copied from elsewhere is under a license that allows it, credited where it's used, and named in its commit message and below
 - [ ] No paid, commercial or unlicensed source was read or reproduced to make it
 - [ ] I have the right to contribute it under this project's MIT license
