@@ -21,7 +21,11 @@
  * it. Nothing here reads an image.
  */
 
-/** A seeded PRNG (mulberry32): scenes use it instead of Math.random(). */
+/**
+ * A seeded PRNG, which scenes use instead of Math.random(). It's Mulberry32, by Tommy Ettinger
+ * (2017), dedicated to the public domain under CC0 1.0:
+ * https://gist.github.com/tommyettinger/46a874533244883189143505d203312c
+ */
 export function rng(seed) {
   let a = seed >>> 0;
   return () => {
