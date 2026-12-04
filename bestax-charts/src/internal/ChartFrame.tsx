@@ -10,13 +10,18 @@ import { ChartTable, type ChartTableData } from './ChartTable';
 import { useControlled } from './useControlled';
 import type { ChartLegendProps, ChartSize } from '../types';
 
-/** A legend for the frame to draw, and the state it toggles. */
-export interface ChartFrameLegend {
-  items: ChartLegendItem[];
-  hidden: string[];
-  onToggle: (name: string) => void;
-  position: 'top' | 'bottom';
-}
+/**
+ * A legend for the frame to draw: the series' entries and the state they
+ * toggle, or a legend the chart draws itself, such as a color scale.
+ */
+export type ChartFrameLegend =
+  | {
+      items: ChartLegendItem[];
+      hidden: string[];
+      onToggle: (name: string) => void;
+      position: 'top' | 'bottom';
+    }
+  | { content: React.ReactNode; position: 'top' | 'bottom' };
 
 export interface ChartFrameProps
   extends
@@ -31,6 +36,11 @@ export interface ChartFrameProps
   table: ChartTableData;
   /** The legend, or nothing for none. */
   legend?: ChartFrameLegend | null | undefined;
+  /**
+   * Attributes for the element around the drawing, such as the handlers of a
+   * keyboard layer the chart keeps itself, which the drawing's events reach.
+   */
+  plotProps?: React.HTMLAttributes<HTMLDivElement> | undefined;
   /**
    * Draws the Recharts chart, spreading the attributes it's given onto the
    * Recharts root chart, which passes them to its `<svg>`.
@@ -66,6 +76,7 @@ export const ChartFrame = forwardRef<HTMLElement, ChartFrameProps>(
       showTable = false,
       table,
       legend,
+      plotProps,
       children,
       ...props
     },
@@ -85,13 +96,15 @@ export const ChartFrame = forwardRef<HTMLElement, ChartFrameProps>(
       'is-sr-only'
     );
     const plotClass = usePrefixedClassNames('chart-plot');
-    const legendNode = legend ? (
+    const legendNode = !legend ? null : 'content' in legend ? (
+      legend.content
+    ) : (
       <ChartLegend
         items={legend.items}
         hidden={legend.hidden}
         onToggle={legend.onToggle}
       />
-    ) : null;
+    );
     return (
       <figure
         ref={ref}
@@ -109,7 +122,7 @@ export const ChartFrame = forwardRef<HTMLElement, ChartFrameProps>(
           </p>
         ) : null}
         {legend?.position === 'top' ? legendNode : null}
-        <div className={plotClass}>
+        <div {...plotProps} className={plotClass}>
           {children({
             'aria-labelledby': labelId,
             'aria-describedby': description ? descriptionId : undefined,

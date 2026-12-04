@@ -244,6 +244,7 @@ export const SCSS_SOURCES = {
   FunnelChart: [],
   Grid: [{ pkg: 'bulma', path: 'sass/grid/grid.scss' }],
   Group: [{ pkg: 'repo', path: 'bulma-ui/src/scss/layout/_stack.scss' }],
+  Heatmap: [],
   Hero: [{ pkg: 'bulma', path: 'sass/layout/hero.scss' }],
   HoverCard: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_hovercard.scss' },

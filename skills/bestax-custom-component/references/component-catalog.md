@@ -41,7 +41,7 @@ list first; if a component fits, use it instead of hand-writing markup.
 - Raw `*Base` form exports (`InputBase`, `SelectBase`, `TextAreaBase`, …) are
   escape-hatch variants of the convenience wrappers above them; see the Form docs.
 
-153 documented components. Generated from the API docs — every exported
+154 documented components. Generated from the API docs — every exported
 component is guaranteed to appear (the generator fails if one lacks an API page).
 
 ## Elements
@@ -140,6 +140,7 @@ From `@allxsmith/bestax-charts`, a package of its own: install it with `npm inst
 - [CandlestickChart](https://bestax.io/docs/api/charts/candlestickchart) — The `CandlestickChart` component draws each period's open, high, low and close prices as a candle or an OHLC bar…
 - [ComposedChart](https://bestax.io/docs/api/charts/composedchart) — The `ComposedChart` component draws several series against the same categories, each as bars, a line or an area…
 - [FunnelChart](https://bestax.io/docs/api/charts/funnelchart) — The `FunnelChart` component draws the stages of a process as a funnel, each stage as wide as its value, such as the visitors who reach each step of a sign-up.
+- [Heatmap](https://bestax.io/docs/api/charts/heatmap) — The `Heatmap` component draws a grid of cells colored by value, a column per x category and a row per y category…
 - [LineChart](https://bestax.io/docs/api/charts/linechart) — The `LineChart` component draws values as lines across the categories, one line per series, to show how they change.
 - [PieChart](https://bestax.io/docs/api/charts/piechart) — The `PieChart` component draws parts of a whole as the slices of a pie or a donut, with each slice's share in the tooltip and the data table.
 - [RadarChart](https://bestax.io/docs/api/charts/radarchart) — The `RadarChart` component draws each series as a shape through its values on spokes, one spoke per category, to compare a few measures at a glance.

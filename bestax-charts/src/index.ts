@@ -7,6 +7,7 @@ export * from './charts/BarChart';
 export * from './charts/CandlestickChart';
 export * from './charts/ComposedChart';
 export * from './charts/FunnelChart';
+export * from './charts/Heatmap';
 export * from './charts/LineChart';
 export * from './charts/PieChart';
 export * from './charts/RadarChart';

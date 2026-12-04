@@ -1,0 +1,379 @@
+{
+  "name": "Heatmap",
+  "kind": "component",
+  "category": "charts",
+  "slug": "charts/heatmap",
+  "docsUrl": "https://bestax.io/docs/api/charts/heatmap",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "function example() {\n  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];\n  const hours = ['0:00', '4:00', '8:00', '12:00', '16:00', '20:00'];\n  // Made-up pages: busiest in working hours on weekdays.\n  const pages = days.flatMap((day, d) =>\n    hours.map((hour, h) => ({\n      day,\n      hour,\n      pages: ((d * 5 + h * 3) % 4) + (d < 5 && h >= 2 && h <= 4 ? 6 : 0),\n    }))\n  );\n\n  return (\n    <Heatmap\n      label=\"On-call pages by hour\"\n      data={pages}\n      dataKey={{ x: 'hour', y: 'day', value: 'pages' }}\n      valueLabel=\"Pages\"\n    />\n  );\n}"
+    },
+    {
+      "title": "Diverging Scale",
+      "code": "function example() {\n  const assets = ['Stocks', 'Bonds', 'Gold', 'Real estate', 'Cash'];\n  const pairs: Record<string, number> = {\n    'Stocks Bonds': -0.3,\n    'Stocks Gold': 0.1,\n    'Stocks Real estate': 0.7,\n    'Stocks Cash': 0,\n    'Bonds Gold': 0.3,\n    'Bonds Real estate': -0.1,\n    'Bonds Cash': 0.2,\n    'Gold Real estate': 0.05,\n    'Gold Cash': -0.05,\n    'Real estate Cash': -0.15,\n  };\n  const correlations = assets.flatMap(row =>\n    assets.map(column => ({\n      row,\n      column,\n      r:\n        row === column\n          ? 1\n          : (pairs[`${row} ${column}`] ?? pairs[`${column} ${row}`]),\n    }))\n  );\n\n  return (\n    <Heatmap\n      label=\"Asset correlations\"\n      data={correlations}\n      dataKey={{ x: 'column', y: 'row', value: 'r' }}\n      colorScale=\"diverging\"\n      domain={[-1, 1]}\n      valueLabel=\"Correlation\"\n      valueFormatter={value => value.toFixed(2)}\n      showLabels\n      height={340}\n    />\n  );\n}"
+    },
+    {
+      "title": "The Scale's Domain",
+      "code": "function example() {\n  const apps = ['Web', 'iOS', 'Android'];\n  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];\n  // Made-up change in signups against each day's target, in percent.\n  const change = apps.flatMap((app, a) =>\n    days.map((day, d) => ({\n      app,\n      day,\n      change: ((a * 7 + d * 3) % 11) * 10 - 40,\n    }))\n  );\n\n  return (\n    <Heatmap\n      label=\"Signups against target\"\n      data={change}\n      dataKey={{ x: 'day', y: 'app', value: 'change' }}\n      colorScale=\"diverging\"\n      domain={[-50, 0, 100]}\n      valueLabel=\"Change\"\n      unit=\"%\"\n      showLabels\n      height={220}\n    />\n  );\n}"
+    },
+    {
+      "title": "Empty Cells",
+      "code": "function example() {\n  const failed = [\n    { team: 'Web', week: 'W1', failed: 3 },\n    { team: 'Web', week: 'W2', failed: 1 },\n    { team: 'Web', week: 'W4', failed: 6 },\n    { team: 'API', week: 'W1', failed: 2 },\n    { team: 'API', week: 'W3', failed: 4 },\n    { team: 'Data', week: 'W2', failed: 0 },\n    { team: 'Data', week: 'W4', failed: 5 },\n  ];\n\n  return (\n    <Heatmap\n      label=\"Failed builds by team and week\"\n      data={failed}\n      dataKey={{ x: 'week', y: 'team', value: 'failed' }}\n      xCategories={['W1', 'W2', 'W3', 'W4']}\n      valueLabel=\"Failed builds\"\n      showLabels\n      showTable\n      height={220}\n    />\n  );\n}"
+    },
+    {
+      "title": "Category Order",
+      "code": "function example() {\n  const visits = [\n    { size: 'Large', region: 'East', visits: 32 },\n    { size: 'Small', region: 'East', visits: 12 },\n    { size: 'Medium', region: 'West', visits: 21 },\n    { size: 'Small', region: 'West', visits: 8 },\n    { size: 'Large', region: 'North', visits: 27 },\n  ];\n\n  return (\n    <Heatmap\n      label=\"Store visits by size and region\"\n      data={visits}\n      dataKey={{ x: 'size', y: 'region', value: 'visits' }}\n      xCategories={['Small', 'Medium', 'Large']}\n      yCategories={['North', 'East', 'South', 'West']}\n      unit=\"k\"\n      showLabels\n      height={240}\n    />\n  );\n}"
+    },
+    {
+      "title": "Colors",
+      "code": "function example() {\n  const load = ['A', 'B', 'C', 'D'].flatMap((rack, r) =>\n    [1, 2, 3, 4, 5, 6].map(unit => ({\n      rack,\n      unit,\n      load: ((r * 13 + unit * 7) % 10) * 10,\n    }))\n  );\n\n  return (\n    <Heatmap\n      label=\"Server load by rack\"\n      data={load}\n      dataKey={{ x: 'unit', y: 'rack', value: 'load' }}\n      lowColor=\"warning\"\n      highColor=\"danger\"\n      domain={[0, 100]}\n      unit=\"%\"\n      valueLabel=\"Load\"\n      height={220}\n    />\n  );\n}"
+    },
+    {
+      "title": "Legend",
+      "code": "function example() {\n  const usage = ['Mon', 'Tue', 'Wed'].flatMap((day, d) =>\n    ['Morning', 'Afternoon', 'Evening'].map((part, p) => ({\n      day,\n      part,\n      minutes: 20 + ((d * 4 + p * 9) % 7) * 10,\n    }))\n  );\n\n  return (\n    <Heatmap\n      label=\"Minutes in the app\"\n      data={usage}\n      dataKey={{ x: 'day', y: 'part', value: 'minutes' }}\n      valueLabel=\"Minutes\"\n      legendPosition=\"top\"\n      height={200}\n    />\n  );\n}"
+    },
+    {
+      "title": "Axes",
+      "code": "function example() {\n  const scores = ['Ana', 'Ben', 'Cy'].flatMap((student, s) =>\n    ['Math', 'Art', 'Music', 'History'].map((subject, j) => ({\n      student,\n      subject,\n      score: 55 + ((s * 11 + j * 17) % 45),\n    }))\n  );\n\n  return (\n    <Heatmap\n      label=\"Test scores\"\n      data={scores}\n      dataKey={{ x: 'subject', y: 'student', value: 'score' }}\n      xAxisLabel=\"Subject\"\n      yAxisLabel=\"Student\"\n      xAxisProps={{ orientation: 'top' }}\n      domain={[0, 100]}\n      showLabels\n      height={220}\n    />\n  );\n}"
+    },
+    {
+      "title": "Formatting Values",
+      "code": "function example() {\n  return (\n    <LocaleProvider locale=\"de-DE\">\n      <Heatmap\n        label=\"Umsatz nach Filiale und Quartal\"\n        data={[\n          { store: 'Nord', quarter: 'Q1', sales: 1250.5 },\n          { store: 'Nord', quarter: 'Q2', sales: 1480.25 },\n          { store: 'Süd', quarter: 'Q1', sales: 980.75 },\n          { store: 'Süd', quarter: 'Q2', sales: 1120 },\n        ]}\n        dataKey={{ x: 'quarter', y: 'store', value: 'sales' }}\n        valueLabel=\"Umsatz\"\n        unit=\" €\"\n        labels={{ empty: 'Keine Daten' }}\n        showLabels\n        showTable\n        height={180}\n      />\n    </LocaleProvider>\n  );\n}"
+    },
+    {
+      "title": "Recharts Props and Children",
+      "code": "import { ReferenceArea } from 'recharts';\n\nfunction example() {\n  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];\n  const hours = ['9:00', '11:00', '13:00', '15:00', '17:00'];\n  const meetings = days.flatMap((day, d) =>\n    hours.map((hour, h) => ({ day, hour, meetings: (d * 3 + h * 2) % 5 }))\n  );\n\n  return (\n    <Heatmap\n      label=\"Meetings by hour\"\n      data={meetings}\n      dataKey={{ x: 'hour', y: 'day', value: 'meetings' }}\n      chartProps={{ margin: { top: 24, right: 10, bottom: 0, left: 0 } }}\n      height={260}\n    >\n      <ReferenceArea\n        x1=\"13:00\"\n        x2=\"13:00\"\n        fill=\"none\"\n        stroke=\"var(--bulma-danger)\"\n        strokeWidth={2}\n        strokeDasharray=\"6 4\"\n        label={{\n          value: 'Lunch',\n          position: 'top',\n          fill: 'var(--bulma-text)',\n          fontSize: 12,\n        }}\n      />\n    </Heatmap>\n  );\n}"
+    },
+    {
+      "title": "Size",
+      "code": "<Heatmap\n  label=\"Two by two\"\n  data={[\n    { x: 'A', y: 'One', value: 1 },\n    { x: 'B', y: 'One', value: 2 },\n    { x: 'A', y: 'Two', value: 3 },\n    { x: 'B', y: 'Two', value: 4 },\n  ]}\n  dataKey={{ x: 'x', y: 'y', value: 'value' }}\n  width={320}\n  height={180}\n/>"
+    }
+  ],
+  "accessibility": "- The chart is a `<figure>` named by `label`, which also captions the data table. The drawing's\n  `<svg>` takes the same name and `description` through `aria-labelledby` and\n  `aria-describedby`.\n- A data table of the grid renders beside the drawing, visually hidden with Bulma's `is-sr-only`,\n  so a screen reader reads the value each color shows\n  ([WAI: complex images](https://www.w3.org/WAI/tutorials/images/complex/)). It has a row per y\n  category and a column per x category, each headed, so a screen reader names a cell's row and\n  column as it reads its value, and an empty cell says it has no data. Its corner names both\n  axes, such as \"Day / Hour\". `showTable` puts it on screen.\n- The drawing is a tab stop, its first cell ringed the first time Tab reaches it, and the cell\n  the keyboard was last on after that. The arrow keys move a column or a row the way they point,\n  and stop at the grid's edges; Home and End go to the left and right ends of the row, and\n  Ctrl+Home and Ctrl+End to the grid's top left and bottom right cells, whichever way an axis\n  runs. The tooltip shows the ringed cell's categories and value, and Escape hides it. The ring\n  is drawn in two colors, dark and light in either color mode, so it shows on any cell, and above\n  anything drawn over the cells. A click that focuses the drawing leaves the ring off until a key\n  moves it. The pointer takes over from the keyboard when it moves onto a cell, even one under a\n  `ReferenceArea`, and the arrow keys then go on from that cell.\n- The legend is a key to the colors, so it's `aria-hidden`; a screen reader reads each value\n  from the data table instead.\n- Values are told by color alone in the drawing unless `showLabels` writes them in the cells, in\n  the strong text color with a halo of the background, which reads on a cell of any color. An\n  empty cell is hatched, not only left blank, so it isn't mistaken for a value at the scale's\n  background end.\n- Browsers leave an `<svg>` in its own colors in forced colors mode, so the cells keep the scale's\n  colors there too, and the values in the cells, the tooltip and the data table read as they do\n  elsewhere.",
+  "related": [
+    "BarChart",
+    "LocaleProvider",
+    "ScatterChart",
+    "Table",
+    "useBulmaClasses"
+  ],
+  "storybook": "https://bestax.io/storybook/?path=/docs/charts-heatmap--docs",
+  "summary": "The `Heatmap` component draws a grid of cells colored by value, a column per x category and a row per y category, such as a correlation matrix or activity by hour and day. It draws the cells itself, inside a Recharts chart that holds its axes and its tooltip, since Recharts has no heatmap. The colors run on a sequential or diverging scale mixed from Bulma colors, so they follow `Theme` and dark mode, with a legend of the scale, a tooltip in a Bulma box, and a data table that screen readers read. The arrow keys move through the cells once the chart has focus.",
+  "package": "@allxsmith/bestax-charts",
+  "import": "import { Heatmap } from '@allxsmith/bestax-charts';",
+  "sourceFile": "bestax-charts/src/charts/Heatmap.tsx",
+  "rootClass": "chart",
+  "parts": [
+    {
+      "path": "Heatmap",
+      "summary": "The `Heatmap` component draws a grid of cells colored by value, a column per x category and a row per y category, such as a correlation matrix or activity by hour and day. It draws the cells itself, inside a Recharts chart that holds its axes and its tooltip, since Recharts has no heatmap. The colors run on a sequential or diverging scale mixed from Bulma colors, so they follow `Theme` and dark mode, with a legend of the scale, a tooltip in a Bulma box, and a data table that screen readers read. The arrow keys move through the cells once the chart has focus.",
+      "component": null,
+      "props": [
+        {
+          "name": "data",
+          "type": "readonly ChartRow[]",
+          "default": null,
+          "description": "The cells to draw: one row each, with the keys `dataKey` names for its column, its row and its value. A pair of categories no row names, or a row whose value isn't a number, is drawn as an empty cell, which the tooltip and the data table call empty. A row whose x or y isn't a string or a number is left out, and when two rows name the same cell, the first is drawn.",
+          "required": true,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "dataKey",
+          "type": "{ x: string; y: string; value: string }",
+          "default": null,
+          "description": "The keys of each row that hold its cell: `x` its column, `y` its row and `value` the number its color shows. A key with dots or brackets, such as `pair.from`, reads a nested value, as Recharts does, unless a row has that key itself.",
+          "required": true,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "xCategories",
+          "type": "readonly ChartCategory[]",
+          "default": null,
+          "description": "The x categories, in the order the columns are drawn from the left. A category listed here that no row has is drawn as a column of empty cells, and categories `data` has that this leaves out follow the ones it lists, in the order they first appear. Without it, the columns follow the order their categories first appear in `data`. A category is matched by its text, so `'2024'` here is the year 2024 in the data.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "yCategories",
+          "type": "readonly ChartCategory[]",
+          "default": null,
+          "description": "The y categories, in the order the rows are drawn from the top. A category listed here that no row has is drawn as a row of empty cells, and categories `data` has that this leaves out follow the ones it lists, in the order they first appear. Without it, the rows follow the order their categories first appear in `data`. A category is matched by its text, as in `xCategories`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "colorScale",
+          "type": "'sequential' | 'diverging'",
+          "default": "'sequential'",
+          "description": "How the colors run. `sequential` runs from a faint tint of `highColor` at the scale's low end to `highColor` at its high end, for values that run one way, such as counts. `diverging` runs from `lowColor` at the low end, through the page's background at its middle, to `highColor` at the high end, for values on either side of a middle, such as correlations.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "highColor",
+          "type": "ChartColor",
+          "default": "'primary' on a sequential scale, 'info' on a diverging one",
+          "description": "The color of the scale's high end: a Bulma name, which follows `Theme` and dark mode, or a CSS color. The colors between are mixed from it by the browser with `color-mix()`, which takes a color and not a `url()` pattern.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "lowColor",
+          "type": "ChartColor",
+          "default": "'danger' on a diverging scale",
+          "description": "The color of the scale's low end, a Bulma name or a CSS color, as `highColor` takes. A sequential scale runs from this color, rather than from a tint of `highColor`, when it's given.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "domain",
+          "type": "[number, number] | [number, number, number]",
+          "default": null,
+          "description": "The values at the scale's ends: `[low, high]`, or `[low, middle, high]` on a diverging scale, whose middle is otherwise halfway between. A value past an end takes that end's color. Without one, a sequential scale spans the data's lowest value to its highest, and a diverging one is centered on zero and reaches the value farthest from it.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "showLabels",
+          "type": "boolean",
+          "default": "false",
+          "description": "Writes each cell's value inside it, where it fits, in the strong text color with a halo of the page's background, so it reads on any cell.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "hasLegend",
+          "type": "boolean",
+          "default": "true",
+          "description": "Shows a legend of the color scale: a strip of its colors with the values at its ends (and its middle, on a diverging scale), and a swatch for an empty cell when the grid has one. A grid with no values and no `domain` has no strip, since it has no span to show. The legend is a key to the colors, so screen readers skip it and read each value from the data table.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "legendPosition",
+          "type": "'top' | 'bottom'",
+          "default": "'bottom'",
+          "description": "Where the legend sits.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "hasXAxis",
+          "type": "boolean",
+          "default": "true",
+          "description": "Draws the x axis.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "hasYAxis",
+          "type": "boolean",
+          "default": "true",
+          "description": "Draws the y axis.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "xAxisLabel",
+          "type": "string",
+          "default": null,
+          "description": "A title for the x axis. It also heads the x category in the tooltip, and the data table's first column after the y axis title, as in \"Day / Hour\", which use `dataKey.x` without one.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "yAxisLabel",
+          "type": "string",
+          "default": null,
+          "description": "A title for the y axis. It also heads the y category in the tooltip and the data table's first column, before the x axis title, which use `dataKey.y` without one.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "valueLabel",
+          "type": "string",
+          "default": null,
+          "description": "What the values are, such as \"Correlation\". It titles the legend and heads the value in the tooltip, which uses `dataKey.value` without one.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "labels",
+          "type": "{ empty?: string }",
+          "default": null,
+          "description": "The text the chart writes itself, in the tooltip, the table and the legend, to translate.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "valueFormatter",
+          "type": "ChartValueFormatter",
+          "default": null,
+          "description": "Writes each value in the tooltip, the legend, the cells and the data table. Without one, values are written as `useNumberFormat` writes a number, in the `LocaleProvider`'s locale. The categories are written as the data has them.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "More Recharts elements to draw inside the chart, such as a `ReferenceArea` over a block of cells, named by their categories.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "xAxisProps",
+          "type": "Partial<XAxisProps>",
+          "default": null,
+          "description": "Props passed to Recharts' `XAxis`, after the chart's own, such as `orientation`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "yAxisProps",
+          "type": "Partial<YAxisProps>",
+          "default": null,
+          "description": "Props passed to Recharts' `YAxis`, after the chart's own.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "tooltipProps",
+          "type": "Partial<TooltipProps>",
+          "default": null,
+          "description": "Props passed to Recharts' `Tooltip`, after the chart's own.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "chartProps",
+          "type": "Partial<React.ComponentProps<typeof RechartsScatterChart>>",
+          "default": null,
+          "description": "Props passed to Recharts' `ScatterChart`, which holds the drawing, after the chart's own, such as `margin`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes to apply.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "default": null,
+          "description": "What the chart shows, such as \"Monthly sales\". It names the chart for assistive tech, and captions its data table. Shown above the chart with `showLabel`.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "default": null,
+          "description": "A sentence or two on what the chart says, such as the trend it shows. A screen reader reads it with the chart's name. Not shown on screen.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "showLabel",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows `label` above the chart as its caption.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "showTable",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows the chart's data table below it. The table is always there for screen readers, which read the numbers from it; this puts it on screen as well.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "hasTooltip",
+          "type": "boolean",
+          "default": "true",
+          "description": "Shows a tooltip with the values under the pointer, or under the keyboard focus as the arrow keys move through the chart.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "default": null,
+          "description": "Written after every value, such as `%` or ` kg`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "width",
+          "type": "ChartSize",
+          "default": "'100%'",
+          "description": "The chart's width, in pixels or as a percentage of its container. A percentage makes the chart follow its container's size as the browser measures it. Recharts draws in the browser either way: a server render holds the figure, its caption, legend and data table, and the drawing appears once the page hydrates.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "height",
+          "type": "ChartSize",
+          "default": "300",
+          "description": "The chart's height, in pixels or as a percentage of its container, which then needs a height of its own.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLElement>",
+          "default": null,
+          "description": "Ref forwarded to the root `<figure>`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "catchAll": "All standard HTML attributes and Bulma helper props",
+      "types": []
+    }
+  ],
+  "cssVars": [],
+  "theming": "The cells are parted by `--bulma-chart-stroke-color`, an empty cell's hatching and the legend's\nempty swatch are drawn in `--bulma-chart-grid-color`, the values in the cells in\n`--bulma-chart-label-color` with a halo of `--bulma-chart-stroke-color`, and the ticks and the\nlegend's values in `--bulma-chart-text-color`. The scale fades to `--bulma-scheme-main`, the\npage's own background. The [BarChart's Theming section](https://bestax.io/docs/api/charts/barchart#theming) lists the other\nvariables the charts draw with.\n\n```css\n:root {\n  --bulma-chart-stroke-color: var(--bulma-scheme-main); /* between cells */\n  --bulma-chart-grid-color: var(--bulma-border); /* empty cells' hatching */\n  --bulma-chart-label-color: var(--bulma-text-strong); /* values in the cells */\n}\n```"
+}
