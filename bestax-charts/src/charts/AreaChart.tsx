@@ -9,6 +9,7 @@ import {
   type AreaProps,
   type TooltipContentProps,
 } from 'recharts';
+import { bandAreas, useBandRanges } from '../internal/bands';
 import { ChartFrame, chartSize, useHiddenSeries } from '../internal/ChartFrame';
 import {
   cartesianParts,
@@ -33,6 +34,7 @@ import {
 import type {
   CartesianChartProps,
   CartesianChartSeries,
+  ChartBand,
   ChartRow,
 } from '../types';
 
@@ -114,8 +116,20 @@ export interface AreaChartProps extends CartesianChartProps {
    * @defaultValue true
    */
   hasGradient?: boolean;
+  /**
+   * Shaded ranges around series, such as a forecast's spread or a 50% and a
+   * 90% range around a median. Each names its series, its lower and upper
+   * keys, and a label. A band is drawn at the values its keys hold, so a
+   * stacked series, drawn on top of the ones below it, takes none.
+   */
+  bands?: ChartBand[] | undefined;
   /** Props passed to every Recharts `Area`, after the chart's own, such as `baseValue`. */
   areaProps?: Partial<Omit<AreaProps<ChartRow, unknown>, 'ref'>> | undefined;
+  /**
+   * Props passed to the Recharts `Area` each band is drawn with, after the
+   * chart's own, such as `fillOpacity`.
+   */
+  bandProps?: Partial<Omit<AreaProps<ChartRow, unknown>, 'ref'>> | undefined;
   /** Props passed to Recharts' `AreaChart`, after the chart's own, such as `margin`. */
   chartProps?:
     Partial<React.ComponentProps<typeof RechartsAreaChart>> | undefined;
@@ -267,7 +281,9 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
       unit,
       width,
       height,
+      bands,
       areaProps,
+      bandProps,
       chartProps,
       label,
       description,
@@ -279,6 +295,7 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
     const format = useChartFormat(valueFormatter, unit);
     const formatPercent = usePercentFormat();
     const defsId = useDefsId('area');
+    const bandRanges = useBandRanges();
     const [hidden, toggle] = useHiddenSeries({
       hiddenSeries,
       defaultHiddenSeries,
@@ -297,6 +314,13 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
       type === 'stacked' || type === 'percent'
         ? (item.stackId ?? 'stack')
         : item.stackId;
+    // The bands around a series drawn at its own values: one the chart draws,
+    // and doesn't stack.
+    const shownBands = (bands ?? []).filter(band =>
+      drawn.some(
+        item => item.name === band.series && stackId(item) === undefined
+      )
+    );
     // Each gradient spans its area's own box: down it, or from right to left
     // when the chart runs vertically, so the larger values come first.
     const direction = vertical
@@ -309,9 +333,9 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
           // Recharts asks for the tooltip with no row while nothing is hovered.
           const sign =
             row && Number(readKey(row, drawn[0].name)) < 0 ? below : above;
-          return rowsTooltip(drawn, [sign], hidden, format)(props);
+          return rowsTooltip(drawn, [sign], hidden, format, shownBands)(props);
         }
-      : rowsTooltip(drawn, colors, hidden, format);
+      : rowsTooltip(drawn, colors, hidden, format, shownBands);
 
     return (
       <ChartFrame
@@ -323,7 +347,8 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
           dataKey,
           drawn,
           categoryLabel(orientation, dataKey, xAxisLabel, yAxisLabel),
-          format
+          format,
+          shownBands
         )}
         legend={
           hasLegend
@@ -407,6 +432,17 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
                   : format(value),
               tooltipContent,
               cursor: 'line',
+            })}
+            {bandAreas({
+              series: drawn,
+              colors,
+              bands: shownBands,
+              rangeOf: bandRanges,
+              hidden,
+              curveOf: item => item.curveType ?? curveType,
+              axisOf: item => seriesAxisId(item, hasRightYAxis, orientation),
+              connectNulls,
+              bandProps,
             })}
             {drawn.map((item, index) => {
               const color = colors[index];
