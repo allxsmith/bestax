@@ -71,13 +71,19 @@ export function exportClashes(namesByPackage) {
 
 /**
  * The names the live scope holds from each peer, by peer, from every
- * package's `peerNames`.
+ * package's `peerNames`, once each where two packages name one peer.
  *
  * @param {{ peerNames?: Record<string, string[]> }[]} [packages]
  * @returns {Record<string, string[]>}
  */
 export function peerScopeNames(packages = EXTRA_PACKAGES) {
-  return Object.assign({}, ...packages.map(({ peerNames = {} }) => peerNames));
+  const byPeer = {};
+  for (const { peerNames = {} } of packages) {
+    for (const [peer, names] of Object.entries(peerNames)) {
+      byPeer[peer] = [...new Set([...(byPeer[peer] ?? []), ...names])];
+    }
+  }
+  return byPeer;
 }
 
 /**
@@ -92,6 +98,10 @@ export function peerScopeNames(packages = EXTRA_PACKAGES) {
  */
 export function packagesFor(sources, packages = EXTRA_PACKAGES) {
   return packages.filter(({ name, peerNames = {} }) =>
-    sources.some(source => source === name || Object.hasOwn(peerNames, source))
+    sources.some(
+      source =>
+        source === name ||
+        Object.prototype.hasOwnProperty.call(peerNames, source)
+    )
   );
 }

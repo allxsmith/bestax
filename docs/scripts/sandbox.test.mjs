@@ -8,7 +8,7 @@
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { describe, it } from 'vitest';
@@ -156,6 +156,33 @@ describe('EXTRA_PACKAGES', () => {
     );
     assert.ok(peerScopeNames().recharts.includes('ReferenceLine'));
     assert.ok(!peerScopeNames().recharts.includes('LineChart'));
+  });
+
+  it('joins the names two packages take from one peer', () => {
+    assert.deepEqual(
+      peerScopeNames([
+        { name: 'a', peerNames: { x: ['One', 'Two'] } },
+        { name: 'b', peerNames: { x: ['Two', 'Three'] } },
+      ]),
+      { x: ['One', 'Two', 'Three'] }
+    );
+  });
+
+  it('imports the copy of each peer its package draws with', () => {
+    // scope.js imports a peer's names from the site's own install, and the
+    // package draws with its own. Recharts' children read the chart's store
+    // and context, so two copies would draw nothing, with every check green.
+    const copyOf = (dir, peer) =>
+      realpathSync(createRequire(join(dir, 'package.json')).resolve(peer));
+    for (const { dir, peerNames = {} } of EXTRA_PACKAGES) {
+      for (const peer of Object.keys(peerNames)) {
+        assert.equal(
+          copyOf(DOCS, peer),
+          copyOf(join(DOCS, '..', dir), peer),
+          `the docs site and ${dir} install different copies of ${peer}`
+        );
+      }
+    }
   });
 
   it('installs a package for an import from it or from a peer it names', () => {

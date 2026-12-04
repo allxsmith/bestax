@@ -461,7 +461,8 @@ Each Recharts part the chart draws takes its own props after the chart's: `lineP
 `Line`, `chartProps` for Recharts' `LineChart`, and `xAxisProps`, `yAxisProps`,
 `rightYAxisProps` and `tooltipProps`. `children` adds more Recharts elements, imported from
 `recharts`, such as a `ReferenceArea`, a `Brush`, or here a `ReferenceLine` drawn as a `segment`
-between two points, a sloped line that `referenceLines`, straight across at one value, can't draw.
+between two points, a sloped line that `referenceLines`, across at a value or up from a category,
+can't draw.
 
 ```tsx live
 import { ReferenceLine } from 'recharts';

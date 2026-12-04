@@ -134,7 +134,8 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   so it goes when the mistake does. A fence the test cannot parse fails too, marked or not,
   since no rule can read it. An example that is not code at all belongs in a `text` fence.
   A `jsx live` or `tsx live` fence is also type-checked against the builds of the library and
-  of each package in `EXTRA_PACKAGES` (the charts and the AI kit), in `pnpm test`
+  of each package in `EXTRA_PACKAGES` (the charts and the AI kit), and against Recharts for the
+  names the charts' `peerNames` take from it, in `pnpm test`
   (`scripts/docs-fence-types.test.mjs`, whose header says how a live fence is read), so a prop
   the component does not take fails even though the page renders. One that is wrong on purpose
   takes `notypecheck` in its info string (` ```tsx live notypecheck `), which also changes
@@ -285,7 +286,8 @@ A gallery page is written this way:
   own few lines, or use mulberry32, which is public domain, with a comment crediting it.
 - An example that passes Recharts elements as `children` (a `ReferenceArea`, a `Brush`) says so
   in a sentence and opens with their `import` from `recharts`, since they come from Recharts
-  rather than bestax. The live editor drops the line and a sandbox writes its own. The live scope
+  rather than bestax. The live editor drops the line and a sandbox writes its own, and the fence
+  type-check fails on a fence that uses one without importing it. The live scope
   holds the ones the charts' `peerNames` list (see the sandbox buttons above), and one missing
   from that list goes on it. Reach for the chart's own props first (`referenceLines`) where they
   draw it.
