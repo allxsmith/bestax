@@ -90,7 +90,7 @@
           "name": "thickness",
           "type": "number",
           "default": "40",
-          "description": "The ring's width in pixels, measured in from the pie's edge. Ignored unless `isDonut`. `pieProps` radii replace the ones the chart works out from it.",
+          "description": "The ring's width in pixels, measured in from the pie's edge. Ignored unless `isDonut`. When the pie draws smaller to keep its labels inside the chart, the ring keeps its share of the radius. `pieProps` radii replace the ones the chart works out from it.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -153,7 +153,7 @@
           "name": "labelsPosition",
           "type": "'inside' | 'outside'",
           "default": "'outside'",
-          "description": "Where the labels sit: on each slice, or beside it with a line to it.",
+          "description": "Where the labels sit: on each slice, or beside it with a line to it. Beside the slices, on a chart too narrow or too short for the labels, the pie draws smaller to keep them inside the chart, down to a quarter of the radius that would fill the plot. A label too wide to fit even then leaves the pie its size, and so does `pieProps` that moves the pie or its labels or draws other data: `cx`, `cy`, `minAngle`, `label`, `data` or `dataKey`.",
           "required": false,
           "inherited": false,
           "deprecated": false
