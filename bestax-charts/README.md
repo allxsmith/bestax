@@ -47,7 +47,7 @@ export function Sales() {
 ## Charts
 
 `AreaChart`, `BarChart`, `ComposedChart`, `FunnelChart`, `LineChart`, `PieChart`, `RadarChart`, `RadialBarChart`, `Sankey`, `ScatterChart`, `SunburstChart` and `Treemap`, each named after the
-Recharts chart it wraps.
+Recharts chart it wraps, and `Heatmap`, which draws its own cells since Recharts has no heatmap.
 
 ## What it adds to Recharts
 
@@ -58,7 +58,8 @@ Recharts chart it wraps.
   follow `Theme` and dark mode. No stylesheet to import.
 - **Accessible by default.** Each chart is a `<figure>` named by its required `label`, with a data
   table of every value beside the drawing, visually hidden unless `showTable`. Recharts' keyboard
-  layer stays on, and the legend's entries are toggle buttons.
+  layer stays on (`Heatmap`'s own moves through its cells in two directions), and the legend's
+  entries are toggle buttons.
 - **Numbers in your locale.** Values follow bestax-bulma's `LocaleProvider`, or your
   `valueFormatter`.
 - **Recharts underneath.** Each part's props pass through (`xAxisProps`, `tooltipProps`,
