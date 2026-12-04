@@ -26,6 +26,7 @@
     "@allxsmith/bestax-bulma": "workspace:*",
     "@allxsmith/bestax-charts": "workspace:*",
     "@docusaurus/core": "^3.10.2",
+    "@docusaurus/plugin-content-docs": "^3.10.2",
     "@docusaurus/preset-classic": "^3.10.2",
     "@docusaurus/theme-common": "^3.10.2",
     "@docusaurus/theme-live-codeblock": "^3.10.2",

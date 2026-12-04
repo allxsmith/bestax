@@ -37,6 +37,8 @@ function example() {
 }
 ```
 
+The [Charts Gallery](./gallery/index.md) shows the charts at work in real apps, a page per genre.
+
 ---
 
 ## Installation
