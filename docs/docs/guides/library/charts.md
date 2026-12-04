@@ -76,6 +76,8 @@ kind:
   nodes, and `Sankey` takes `nodes` and the `links` between them.
 - **Points**, for `ScatterChart`: each series carries its own points, and `dataKey` names their x
   and y (and z, for bubble sizes).
+- **Cells**, for `Heatmap`: a row of `data` per cell, and `dataKey` names the keys that hold its
+  column, its row and its value.
 
 Every chart takes a `label`, which names it. It's required, because it's what a screen reader
 announces, and `showLabel` puts it on screen as a caption.
@@ -165,7 +167,9 @@ A chart is a picture of numbers, so bestax-charts makes sure the numbers are the
 - A data table of every value renders beside the drawing, visually hidden with Bulma's
   `is-sr-only`, so a screen reader reads what the drawing shows. `showTable` puts it on screen.
 - Recharts' keyboard layer stays on: the drawing is a tab stop, and the arrow keys move the
-  tooltip through the data. Each chart's API page says what the keys reach for that chart.
+  tooltip through the data. `Heatmap` keeps a keyboard layer of its own, whose arrow keys move
+  through its cells in two directions. Each chart's API page says what the keys reach for that
+  chart.
 - The legend's entries are toggle buttons (`aria-pressed`) that hide and show series, and a
   hidden one's entry shows a hollow swatch and greyed text, so its state isn't told by color
   alone.
@@ -567,6 +571,38 @@ function example() {
       ]}
       hasLegend
       height={280}
+    />
+  );
+}
+```
+
+### Heatmap
+
+A grid of cells colored by value, a column per x category and a row per y category, on a
+sequential scale or a diverging one, such as correlations from -1 to 1. Recharts has no heatmap,
+so the chart draws its own cells. [View full documentation.](../../api/charts/heatmap.md)
+
+```tsx live
+function example() {
+  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+  const hours = ['8:00', '10:00', '12:00', '14:00', '16:00', '18:00'];
+  // Made-up deploys: most of them late morning and early afternoon.
+  const deploys = days.flatMap((day, d) =>
+    hours.map((hour, h) => ({
+      day,
+      hour,
+      deploys: ((d * 3 + h * 5) % 4) + (h >= 1 && h <= 3 ? 5 : 0),
+    }))
+  );
+
+  return (
+    <Heatmap
+      label="Deploys by hour"
+      data={deploys}
+      dataKey={{ x: 'hour', y: 'day', value: 'deploys' }}
+      valueLabel="Deploys"
+      showLabels
+      height={260}
     />
   );
 }
