@@ -667,6 +667,7 @@ back to `--bulma-scheme-main`, the page's background.
 - [Charts guide](../../guides/library/charts/index.md)
 - In the gallery, Personal Finance (Saving and Investing): [Fee Drag](../../guides/library/charts/gallery/personal-finance-saving.md#fee-drag), [Social Security Claiming Age](../../guides/library/charts/gallery/personal-finance-saving.md#social-security-claiming-age)
 - In the gallery, Personal Finance (Budgeting and Debt): [Tax Brackets, Marginal and Effective](../../guides/library/charts/gallery/personal-finance-budgeting.md#tax-brackets-marginal-and-effective), [Debt Payoff, Avalanche Against Snowball](../../guides/library/charts/gallery/personal-finance-budgeting.md#debt-payoff-avalanche-against-snowball), [Rent Against Buy](../../guides/library/charts/gallery/personal-finance-budgeting.md#rent-against-buy)
+- In the gallery, Business Finance: [KPI Tiles with Sparklines](../../guides/library/charts/gallery/business-finance.md#kpi-tiles-with-sparklines)
 - [Recharts: LineChart](https://recharts.github.io/en-US/api/LineChart/)
 - [Storybook: LineChart Stories](https://bestax.io/storybook/?path=/docs/charts-linechart--docs)
 
