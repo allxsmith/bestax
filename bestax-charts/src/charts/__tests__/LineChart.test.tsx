@@ -411,6 +411,44 @@ describe('LineChart', () => {
       expect(tooltip(container)).not.toHaveTextContent('Mobile');
     });
 
+    it('leaves out a series with no value at the category, which the table keeps', async () => {
+      const { container } = renderChart({
+        data: [
+          { month: 'Jan', desktop: 120, mobile: 90 },
+          { month: 'Feb', desktop: 150, mobile: null },
+          { month: 'Mar', desktop: 0 },
+        ],
+        connectNulls: false,
+      });
+      const tooltipRows = () =>
+        Array.from(
+          tooltip(container)!.querySelectorAll('.chart-tooltip-row')
+        ).map(row => row.textContent);
+      await focusCategory(container, 1);
+      expect(tooltip(container)).toHaveTextContent('Feb');
+      expect(tooltipRows()).toEqual(['Desktop150']);
+      // A row with no key for the series has no value either, and 0 is one.
+      fireEvent.keyDown(container.querySelector('svg.recharts-surface')!, {
+        key: 'ArrowRight',
+      });
+      await act(async () => {});
+      expect(tooltipRows()).toEqual(['Desktop0']);
+      // A table row lists every column, so the gaps stay as empty cells.
+      expect(
+        screen
+          .getAllByRole('row')
+          .slice(2)
+          .map(row =>
+            within(row)
+              .getAllByRole('cell')
+              .map(cell => cell.textContent)
+          )
+      ).toEqual([
+        ['150', ''],
+        ['0', ''],
+      ]);
+    });
+
     it('is not drawn with hasTooltip false', async () => {
       const { container } = renderChart({ hasTooltip: false });
       await focusCategory(container, 1);

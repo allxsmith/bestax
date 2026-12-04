@@ -20,7 +20,7 @@ import { ChartTooltip, type ChartTooltipRow } from './ChartTooltip';
 import type { ChartFormat } from './format';
 import type { ChartTableData } from './ChartTable';
 import type { ChartLegendItem } from './ChartLegend';
-import { readKey } from './keys';
+import { isValue, readKey } from './keys';
 import type {
   CartesianChartProps,
   CartesianChartSeries,
@@ -104,6 +104,7 @@ export const rowsTable = (
  * The tooltip's content for a chart drawn from rows: the category, then each
  * shown series' value in the hovered row, read from the row itself, so a
  * stacked, percent or waterfall chart still shows the value the data holds.
+ * A series the row holds no value for, `null` or missing, has no line there.
  * A series' bands follow it, each written as its range where the row holds
  * both bounds.
  */
@@ -121,33 +122,37 @@ export const rowsTooltip =
     return (
       <ChartTooltip
         title={label === undefined ? undefined : String(label)}
-        rows={series.flatMap((item, index): ChartTooltipRow[] =>
-          hidden.includes(item.name)
-            ? []
-            : [
-                {
-                  key: item.name,
-                  name: seriesLabel(item),
-                  value: format(readKey(row, item.name)),
-                  color: colors[index],
-                },
-                ...bandsOf(item, bands).flatMap((band, place) => {
-                  const bounds = bandBounds(row, band);
-                  return bounds
-                    ? [
-                        {
-                          // Series names are unique, so this is among rows.
-                          key: `${item.name}\u0000band-${place}`,
-                          name: bandLabel(band),
-                          value: `${format(bounds.low)} – ${format(bounds.high)}`,
-                          color: colors[index],
-                          fillOpacity: BAND_FILL_OPACITY,
-                        },
-                      ]
-                    : [];
-                }),
-              ]
-        )}
+        rows={series.flatMap((item, index): ChartTooltipRow[] => {
+          if (hidden.includes(item.name)) return [];
+          const value = readKey(row, item.name);
+          return [
+            ...(isValue(value)
+              ? [
+                  {
+                    key: item.name,
+                    name: seriesLabel(item),
+                    value: format(value),
+                    color: colors[index],
+                  },
+                ]
+              : []),
+            ...bandsOf(item, bands).flatMap((band, place) => {
+              const bounds = bandBounds(row, band);
+              return bounds
+                ? [
+                    {
+                      // Series names are unique, so this is among rows.
+                      key: `${item.name}\u0000band-${place}`,
+                      name: bandLabel(band),
+                      value: `${format(bounds.low)} – ${format(bounds.high)}`,
+                      color: colors[index],
+                      fillOpacity: BAND_FILL_OPACITY,
+                    },
+                  ]
+                : [];
+            }),
+          ];
+        })}
       />
     );
   };
