@@ -121,6 +121,7 @@ export const SCSS_SOURCES = {
   Button: [{ pkg: 'bulma', path: 'sass/elements/button.scss' }],
   Buttons: [],
   Calendar: [{ pkg: 'repo', path: 'bulma-ui/src/scss/form/_dateinput.scss' }],
+  CandlestickChart: [],
   Card: [{ pkg: 'bulma', path: 'sass/components/card.scss' }],
   Carousel: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_carousel.scss' },

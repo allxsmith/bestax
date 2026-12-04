@@ -6,8 +6,9 @@ stylesheet.
 
 ## Layout
 
-- `src/charts/` — one component per Recharts top-level chart, under Recharts' own name, with its
-  story (`<Name>.stories.tsx`) beside it and its tests in `__tests__/`
+- `src/charts/` — one component per chart, with its story (`<Name>.stories.tsx`) beside it and
+  its tests in `__tests__/`. A chart Recharts has at the top level keeps Recharts' own name, and
+  one it lacks, such as `CandlestickChart`, is built from its parts
 - `src/internal/` — what the charts share and the package does not export: the `<figure>` frame,
   legend, tooltip and data table, colors, number formatting, and each family's helpers
 - `src/types.ts` — the public props every chart builds on (`ChartBaseProps`, `ChartLegendProps`,

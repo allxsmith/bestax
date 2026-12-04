@@ -374,7 +374,7 @@ Recharts' charts drawn with Bulma's colors, from a package of its own,
 `@allxsmith/bestax-charts`, with a legend that hides and shows series and a data table that
 screen readers read.
 
-[AreaChart](/docs/api/charts/areachart), [BarChart](/docs/api/charts/barchart), [ComposedChart](/docs/api/charts/composedchart), [FunnelChart](/docs/api/charts/funnelchart), [LineChart](/docs/api/charts/linechart), [PieChart](/docs/api/charts/piechart), [RadarChart](/docs/api/charts/radarchart), [RadialBarChart](/docs/api/charts/radialbarchart), [Sankey](/docs/api/charts/sankey), [ScatterChart](/docs/api/charts/scatterchart), [SunburstChart](/docs/api/charts/sunburstchart), [Treemap](/docs/api/charts/treemap)
+[AreaChart](/docs/api/charts/areachart), [BarChart](/docs/api/charts/barchart), [CandlestickChart](/docs/api/charts/candlestickchart), [ComposedChart](/docs/api/charts/composedchart), [FunnelChart](/docs/api/charts/funnelchart), [LineChart](/docs/api/charts/linechart), [PieChart](/docs/api/charts/piechart), [RadarChart](/docs/api/charts/radarchart), [RadialBarChart](/docs/api/charts/radialbarchart), [Sankey](/docs/api/charts/sankey), [ScatterChart](/docs/api/charts/scatterchart), [SunburstChart](/docs/api/charts/sunburstchart), [Treemap](/docs/api/charts/treemap)
 
 [Read the Charts guide &rarr;](./charts/index.md)
 
