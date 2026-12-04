@@ -251,3 +251,54 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   has the page open, validate through the parsed DOM and computed styles, not regexes over
   the source (quoting, `data-*` attributes, and transparent paint all fool regexes; two
   review rounds proved it).
+
+## The charts gallery
+
+The Charts guide is a sidebar category. `docs/guides/library/charts/index.md` is the guide, still
+at /docs/guides/library/charts, the URL bestax-charts' `homepage` (and with it bestax-mcp's
+install line), its README and `llms.txt` give. `charts/gallery/` is the gallery: its `index.md`
+introduces it, and each genre is a page beside it, as #2514 lists them. The index lists the pages
+with `<GalleryCards />` (`src/components/GalleryCards`), Docusaurus's own doc cards for the
+category the page is the index of, so a new page needs no edit to the index. A card shows the
+page's `title` and the first line's worth of its frontmatter `description`, cut short with an
+ellipsis, so start the description with the examples a reader would look for. The API pages stay
+in `docs/api/charts/`.
+
+A gallery page is written this way:
+
+- Each example is a `###` section: a sentence on what it shows and why that chart, then one
+  `tsx live` fence. That fence is linted and type-checked like any other (see Conventions) and
+  opens in StackBlitz and CodeSandbox, so an example runs as pasted, with nothing from the page
+  around it.
+- The data is invented: fictional people, funds, companies and tickers, never a real index or
+  market series, which carry licensing. A long series comes from a short seeded generator in the
+  example rather than a long literal array, so the code stays readable and copyable. Write your
+  own few lines, or use mulberry32, which is public domain, with a comment crediting it.
+- The live scope holds the bestax packages and React, not Recharts, so a live example draws with
+  the chart's own props (`referenceLines`, `series`) and cannot pass Recharts elements as
+  `children`. An example that does pass them, once it can, says so in a sentence.
+- A finance page says once, at the top, that the numbers are made up to show the charts and are
+  not financial advice. Money is written with `valueFormatter` and `Intl.NumberFormat`'s
+  currency style.
+- Each example is linked from its chart's API page, in a bullet under Additional Resources that
+  names the gallery page and links its examples that use the chart:
+  `- In the gallery, Personal Finance: [Compound growth](../../guides/library/charts/gallery/personal-finance.md#compound-growth)`.
+  The PR that adds the example adds the link.
+
+Page weight. A live example mounts only once it comes near the viewport (`DeferredShadowPreview`
+in `src/theme/CodeBlock/index.js`), and every preview on a page adopts the same base stylesheets
+(`useShadowStyleSheets`), so a page pays on load for the examples near its top and for the rest
+as the reader scrolls to them. Keep a page to about a dozen examples all the same. <!-- bestax:count-ok: a size to aim for, from #2507, not a tally -->
+
+- **The budget:** on a production build, a gallery page loads no more JavaScript than the
+  reference page, `REFERENCE` in `scripts/page-weight-lib.mjs` (the busiest charts API page when
+  the budget was set), and its total blocking time stays within `blockingLimit` of the
+  reference's, which allows for the noise between runs.
+- **The check:** build the site, serve it with
+  `pnpm --filter @allxsmith/bestax-docs run serve --port 3005 --no-open`, then run
+  `pnpm --filter @allxsmith/bestax-docs run page-weight <path>` for each new or changed gallery
+  page. It measures the page and the reference in the same run, so a slower machine slows both,
+  prints both, and fails on a page over budget. Its header says how it counts. Put its output in
+  the PR.
+- **A page over budget splits in two** along a line in its genre, such as saving against
+  spending, rather than dropping examples. Both pages get their own card on the index.

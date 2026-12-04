@@ -10,6 +10,7 @@
     "test": "vitest run",
     "test:coverage": "pnpm run test",
     "a11y": "node scripts/a11y-scan.mjs",
+    "page-weight": "node scripts/page-weight.mjs",
     "rasterize:cover": "node scripts/rasterize-cover.mjs",
     "screenshot:template": "node scripts/screenshot-template.mjs",
     "draw:template-art": "node scripts/template-art/draw.mjs",
