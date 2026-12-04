@@ -3133,11 +3133,9 @@ describe('the charts', () => {
         '"chart-grid". Pass one as `component` to see its section.'
     );
     // One component, where only one section mentions it.
-    expect(
-      text(await call('get_css_variables', { query: 'chart-cursor' }))
-    ).toBe(
+    expect(text(await call('get_css_variables', { query: 'chart-axis' }))).toBe(
       '`BarChart` reads CSS variables that no stylesheet registers, from the ' +
-        'Theming section on its page, which mentions "chart-cursor". Pass it ' +
+        'Theming section on its page, which mentions "chart-axis". Pass it ' +
         'as `component` to see that section.'
     );
     // Beside the table, when a registered variable matches too.
