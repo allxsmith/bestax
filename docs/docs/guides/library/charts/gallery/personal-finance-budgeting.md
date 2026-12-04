@@ -123,8 +123,11 @@ function example() {
     currency: 'USD',
     maximumFractionDigits: 0,
   });
-  // mulberry32, a public-domain seeded random number generator by Tommy
-  // Ettinger: the same seed gives the same transactions on every render.
+  // mulberry32, by Tommy Ettinger (2017), dedicated to the public domain
+  // under CC0 1.0:
+  // https://gist.github.com/tommyettinger/46a874533244883189143505d203312c
+  // A seeded random number generator: the same seed gives the same
+  // transactions on every render.
   function mulberry32(seed: number) {
     return () => {
       seed = (seed + 0x6d2b79f5) | 0;
