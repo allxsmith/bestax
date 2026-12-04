@@ -110,7 +110,9 @@ async function load(browser, url) {
         QUIET_MS,
         { timeout: LOAD_TIMEOUT_MS, polling: 250 }
       )
-      .catch(() => {
+      .catch(error => {
+        // Anything else, such as the page crashing, keeps its own message.
+        if (error?.name !== 'TimeoutError') throw error;
         throw new Failure(
           `${url} never went ${QUIET_MS / 1000} s without a long task in ${
             LOAD_TIMEOUT_MS / 1000
@@ -183,7 +185,8 @@ async function main() {
     const [reference, ...pages] = await measure(
       browser,
       base,
-      [REFERENCE, ...paths.filter(path => path !== REFERENCE)],
+      // Each page once, however often it was named.
+      [...new Set([REFERENCE, ...paths])],
       runs
     );
     console.log(`Reference: ${describe(reference)}`);

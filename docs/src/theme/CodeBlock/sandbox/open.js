@@ -12,7 +12,7 @@ import tsconfigNode from '!!raw-loader!@site/../create-bestax/templates/vite-ts/
 import viteConfig from '!!raw-loader!@site/../create-bestax/templates/vite-ts/vite.config.ts';
 import { docsOnlyNames, packageExports, reactScopeNames } from '../scope';
 import { toExampleModule } from './example.mjs';
-import { EXTRA_PACKAGES } from './packages.mjs';
+import { EXTRA_PACKAGES, packagesFor } from './packages.mjs';
 import { importedStylesheets } from './moduleLines.mjs';
 import {
   codesandboxFiles,
@@ -76,9 +76,7 @@ function prepare({ code, sourceUrl, bestaxVersion, packageVersions }) {
     app: example.source,
     icons: iconLibrariesIn(code),
     sheets: librarySheetsIn(importedStylesheets(code)),
-    packages: EXTRA_PACKAGES.filter(({ name }) =>
-      example.packages.includes(name)
-    ),
+    packages: packagesFor(example.packages),
     template: TEMPLATE,
     versions: sandboxVersions(
       bestaxVersion,
