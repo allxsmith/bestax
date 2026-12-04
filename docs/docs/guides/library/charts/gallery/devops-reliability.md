@@ -22,7 +22,166 @@ running a service.
 
 ---
 
-## Latency and Errors
+## Errors and Latency
+
+### SLO Error Budget Burn-Down
+
+A 99.9% availability objective over 30 days leaves 0.1% of the month to fail in, about 43 minutes of
+full outage: the error budget. A line of the budget left each day, against a dashed line of an even
+burn, shows whether the month is on course. Stray errors spend a little every day, and two incidents
+spend much of it, each shaded with a Recharts `ReferenceArea`, imported from `recharts` and passed
+as the chart's child. The bands and the `description`, which names the incidents for a screen
+reader, are drawn from the `incidents` list, so an incident moved to another day takes its band with
+it.
+
+```tsx live
+import { ReferenceArea } from 'recharts';
+
+function example() {
+  // mulberry32, by Tommy Ettinger (2017), dedicated to the public domain
+  // under CC0 1.0:
+  // https://gist.github.com/tommyettinger/46a874533244883189143505d203312c
+  // A seeded random number generator: the same seed gives the same
+  // errors on every render.
+  function mulberry32(seed: number) {
+    return () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const random = mulberry32(999);
+  const percent = new Intl.NumberFormat('en-US', {
+    style: 'percent',
+    maximumFractionDigits: 0,
+  });
+
+  // The budget in minutes of full outage, and the day of the month each
+  // incident happened and the minutes it spent.
+  const budget = 30 * 24 * 60 * (1 - 0.999);
+  const incidents = [
+    { day: 9, minutes: 14, name: 'Failover' },
+    { day: 21, minutes: 11, name: 'Config push' },
+  ];
+  let spent = 0;
+  const days = Array.from({ length: 30 }, (_, i) => {
+    const incident = incidents.find(({ day }) => day === i + 1);
+    spent += 0.2 + random() * 0.5 + (incident?.minutes ?? 0);
+    return {
+      day: `Nov ${i + 1}`,
+      left: 1 - spent / budget,
+      even: 1 - (i + 1) / 30,
+    };
+  });
+
+  return (
+    <LineChart
+      label="Checkout API error budget left, November, at 99.9%"
+      description={`Incidents spent much of the budget: ${incidents
+        .map(({ day, name }) => `${name} on November ${day}`)
+        .join(', ')}.`}
+      data={days}
+      dataKey="day"
+      series={[
+        { name: 'left', label: 'Budget left', color: 'link' },
+        {
+          name: 'even',
+          label: 'Even burn',
+          color: 'grey',
+          strokeDasharray: '6 4',
+        },
+      ]}
+      valueFormatter={value => percent.format(value)}
+      yAxisProps={{ domain: [0, 1] }}
+      curveType="linear"
+      hasDots={false}
+      hasLegend
+    >
+      {incidents.map(({ day, name }) => (
+        // From the day before to the day itself, where the line drops.
+        <ReferenceArea
+          key={day}
+          x1={`Nov ${Math.max(1, day - 1)}`}
+          x2={`Nov ${day}`}
+          fill="var(--bulma-danger)"
+          fillOpacity={0.15}
+          label={{
+            value: name,
+            position: 'insideTop',
+            fill: 'var(--bulma-text)',
+            fontSize: 12,
+          }}
+        />
+      ))}
+    </LineChart>
+  );
+}
+```
+
+### Traffic Against Error Rate
+
+A day of requests by the hour, as bars, and the share of them that failed with a 5xx error, as a
+line on its own axis on the right. An error rate means little without the traffic behind it: the
+same 2% fails far more requests in the busiest hour than in the quietest. The two share one
+`valueFormatter`, so the error rate's unit goes in its label.
+
+```tsx live
+function example() {
+  // mulberry32, by Tommy Ettinger (2017), dedicated to the public domain
+  // under CC0 1.0:
+  // https://gist.github.com/tommyettinger/46a874533244883189143505d203312c
+  // A seeded random number generator: the same seed gives the same
+  // traffic on every render.
+  function mulberry32(seed: number) {
+    return () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const random = mulberry32(5);
+  const compact = new Intl.NumberFormat('en-US', {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  });
+
+  // Quiet overnight and busiest in the afternoon. Most hours fail about
+  // 0.2% of requests; the 16:00 deploy sends that up until it's rolled back.
+  const afterDeploy: Record<number, number> = { 16: 2.4, 17: 0.9 };
+  const hours = Array.from({ length: 24 }, (_, hour) => {
+    const busy = (1 - Math.cos(((hour - 3) / 24) * 2 * Math.PI)) / 2;
+    return {
+      hour: `${String(hour).padStart(2, '0')}:00`,
+      requests: Math.round((40_000 + 180_000 * busy) * (0.9 + random() * 0.2)),
+      errors: afterDeploy[hour] ?? Math.round((0.1 + random() * 0.2) * 10) / 10,
+    };
+  });
+
+  return (
+    <ComposedChart
+      label="Checkout API requests and 5xx error rate, by hour"
+      data={hours}
+      dataKey="hour"
+      series={[
+        { name: 'requests', label: 'Requests', color: 'link', type: 'bar' },
+        {
+          name: 'errors',
+          label: '5xx rate (%)',
+          color: 'danger',
+          yAxisId: 'right',
+        },
+      ]}
+      hasRightYAxis
+      yAxisLabel="Requests"
+      rightYAxisLabel="5xx rate (%)"
+      valueFormatter={value => compact.format(value)}
+      hasLegend
+    />
+  );
+}
+```
 
 ### Latency Percentiles with an SLO Line
 
@@ -153,162 +312,6 @@ function example() {
       yAxisProps={{ width: 110 }}
       height={320}
     />
-  );
-}
-```
-
-### Traffic Against Error Rate
-
-A day of requests by the hour, as bars, and the share of them that failed with a 5xx error, as a
-line on its own axis on the right. An error rate means little without the traffic behind it: the
-same 2% fails far more requests in the busiest hour than in the quietest. The two share one
-`valueFormatter`, so the error rate's unit goes in its label.
-
-```tsx live
-function example() {
-  // mulberry32, by Tommy Ettinger (2017), dedicated to the public domain
-  // under CC0 1.0:
-  // https://gist.github.com/tommyettinger/46a874533244883189143505d203312c
-  // A seeded random number generator: the same seed gives the same
-  // traffic on every render.
-  function mulberry32(seed: number) {
-    return () => {
-      seed = (seed + 0x6d2b79f5) | 0;
-      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-  const random = mulberry32(5);
-  const compact = new Intl.NumberFormat('en-US', {
-    notation: 'compact',
-    maximumFractionDigits: 1,
-  });
-
-  // Quiet overnight and busiest in the afternoon. Most hours fail about
-  // 0.2% of requests; the 16:00 deploy sends that up until it's rolled back.
-  const afterDeploy: Record<number, number> = { 16: 2.4, 17: 0.9 };
-  const hours = Array.from({ length: 24 }, (_, hour) => {
-    const busy = (1 - Math.cos(((hour - 3) / 24) * 2 * Math.PI)) / 2;
-    return {
-      hour: `${String(hour).padStart(2, '0')}:00`,
-      requests: Math.round((40_000 + 180_000 * busy) * (0.9 + random() * 0.2)),
-      errors: afterDeploy[hour] ?? Math.round((0.1 + random() * 0.2) * 10) / 10,
-    };
-  });
-
-  return (
-    <ComposedChart
-      label="Checkout API requests and 5xx error rate, by hour"
-      data={hours}
-      dataKey="hour"
-      series={[
-        { name: 'requests', label: 'Requests', color: 'link', type: 'bar' },
-        {
-          name: 'errors',
-          label: '5xx rate (%)',
-          color: 'danger',
-          yAxisId: 'right',
-        },
-      ]}
-      hasRightYAxis
-      yAxisLabel="Requests"
-      rightYAxisLabel="5xx rate (%)"
-      valueFormatter={value => compact.format(value)}
-      hasLegend
-    />
-  );
-}
-```
-
-### SLO Error Budget Burn-Down
-
-A 99.9% availability objective over 30 days leaves 0.1% of the month to fail in, about 43 minutes of
-full outage: the error budget. A line of the budget left each day, against a dashed line of an even
-burn, shows whether the month is on course. Stray errors spend a little every day, and two incidents
-spend most of it, each shaded with a Recharts `ReferenceArea`, imported from `recharts` and passed
-as the chart's child. The `description` names the incidents for a screen reader.
-
-```tsx live
-import { ReferenceArea } from 'recharts';
-
-function example() {
-  // mulberry32, by Tommy Ettinger (2017), dedicated to the public domain
-  // under CC0 1.0:
-  // https://gist.github.com/tommyettinger/46a874533244883189143505d203312c
-  // A seeded random number generator: the same seed gives the same
-  // errors on every render.
-  function mulberry32(seed: number) {
-    return () => {
-      seed = (seed + 0x6d2b79f5) | 0;
-      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-  const random = mulberry32(999);
-  const percent = new Intl.NumberFormat('en-US', {
-    style: 'percent',
-    maximumFractionDigits: 0,
-  });
-
-  // The budget in minutes of full outage, and the minutes each incident
-  // spent, by the day of the month it happened.
-  const budget = 30 * 24 * 60 * (1 - 0.999);
-  const incidents: Record<number, number> = { 9: 14, 21: 11 };
-  let spent = 0;
-  const days = Array.from({ length: 30 }, (_, i) => {
-    spent += 0.2 + random() * 0.5 + (incidents[i + 1] ?? 0);
-    return {
-      day: `Nov ${i + 1}`,
-      left: 1 - spent / budget,
-      even: 1 - (i + 1) / 30,
-    };
-  });
-  const incident = {
-    fill: 'var(--bulma-danger)',
-    fillOpacity: 0.15,
-  };
-  const incidentLabel = {
-    position: 'insideTop' as const,
-    fill: 'var(--bulma-text)',
-    fontSize: 12,
-  };
-
-  return (
-    <LineChart
-      label="Checkout API error budget left, November, at 99.9%"
-      description="A database failover on November 9 and a bad configuration push on November 21 spent most of the budget."
-      data={days}
-      dataKey="day"
-      series={[
-        { name: 'left', label: 'Budget left', color: 'link' },
-        {
-          name: 'even',
-          label: 'Even burn',
-          color: 'grey',
-          strokeDasharray: '6 4',
-        },
-      ]}
-      valueFormatter={value => percent.format(value)}
-      yAxisProps={{ domain: [0, 1] }}
-      curveType="linear"
-      hasDots={false}
-      hasLegend
-    >
-      <ReferenceArea
-        x1="Nov 8"
-        x2="Nov 9"
-        {...incident}
-        label={{ value: 'Failover', ...incidentLabel }}
-      />
-      <ReferenceArea
-        x1="Nov 20"
-        x2="Nov 21"
-        {...incident}
-        label={{ value: 'Config push', ...incidentLabel }}
-      />
-    </LineChart>
   );
 }
 ```
@@ -621,9 +624,9 @@ function example() {
 
 Three months of a team's pages, counted by the weekday and the hour they came in. A heatmap of day
 against hour shows the pattern a list of pages hides: most arrive in working hours on weekdays, when
-changes ship, and a nightly batch job pages someone at 2:00 most nights, the one worth fixing first.
-Each cell is a count, so its color runs one way, from a faint tint for the fewest pages to full red
-for the most.
+changes ship, and a nightly batch job pages someone at 02:00 most nights, the one worth fixing
+first. Each cell is a count, so its color runs one way, from a faint tint for the fewest pages to
+full red for the most.
 
 ```tsx live
 function example() {
@@ -652,7 +655,7 @@ function example() {
       for (let week = 0; week < 13; week++) {
         if (random() < 0.04 + working + batch) pages++;
       }
-      return { day, hour: `${hour}:00`, pages };
+      return { day, hour: `${String(hour).padStart(2, '0')}:00`, pages };
     })
   );
 

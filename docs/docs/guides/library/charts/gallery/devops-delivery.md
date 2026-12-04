@@ -7,9 +7,9 @@ description: DORA metrics, CI pipeline time by stage, a build time control chart
 
 # Engineering and DevOps: Delivery
 
-Charts for an engineering team's dashboard or its retrospective: how often the team ships and how
-long a change takes to get out, where a build spends its minutes, how work moves through a sprint
-and through review, which code changes most, which tests can't be trusted, and what the cloud bill
+Charts for an engineering team's dashboard or its retrospective: how work moves through a sprint and
+through review, how often the team ships and how long a change takes to get out, where a build
+spends its minutes, which code changes most, which tests can't be trusted, and what the cloud bill
 pays for. Where an example needs a long series, a few lines of seeded random numbers make it, so
 change the seed or the numbers around it and the chart redraws with a new team.
 [Reliability](./devops-reliability.md) has the other half of the genre.
@@ -20,256 +20,6 @@ The team, its code and every number on this page are made up to show the charts.
 for running a team.
 
 :::
-
----
-
-## Shipping
-
-### DORA Metrics
-
-The measures DORA's research ties to how well a team delivers, over twelve weeks: how often it
-deploys, how long a change takes from commit to production, what share of its deploys fail, and how
-long service takes to come back when one does. Each gets the chart that suits it, side by side in
-Bulma [`Columns`](../../../../api/columns/columns.md): bars for a count each week, a line for a time
-that trends, a half-ring gauge for one share over the whole span, and bars again for the restore
-times, which leave a gap in a week with nothing to restore. `showLabel` puts each chart's name above
-it, and the gauge's name carries its figure, which a thin slice of ring is hard to read. Recharts'
-`cy`, `innerRadius` and `outerRadius`, passed through `chartProps`, set the half ring low and wide,
-so it fills its column.
-
-```tsx live
-function example() {
-  // mulberry32, by Tommy Ettinger (2017), dedicated to the public domain
-  // under CC0 1.0:
-  // https://gist.github.com/tommyettinger/46a874533244883189143505d203312c
-  // A seeded random number generator: the same seed gives the same weeks
-  // on every render.
-  function mulberry32(seed: number) {
-    return () => {
-      seed = (seed + 0x6d2b79f5) | 0;
-      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-  const random = mulberry32(4);
-  const hours = (value: number) => `${value} h`;
-
-  // 6 to 14 deploys a week, about one in twelve of which fails, and
-  // changes that reach production faster as the team splits up its big
-  // pull requests.
-  const weeks = Array.from({ length: 12 }, (_, i) => {
-    const deploys = 6 + Math.floor(random() * 9);
-    let failures = 0;
-    for (let deploy = 0; deploy < deploys; deploy++) {
-      if (random() < 0.08) failures++;
-    }
-    return {
-      week: `Week ${i + 1}`,
-      deploys,
-      failures,
-      leadTime: Math.round((40 - i * 2 + random() * 8) * 10) / 10,
-      restore: failures ? Math.round((0.5 + random() * 3) * 10) / 10 : null,
-    };
-  });
-  const total = (key: 'deploys' | 'failures') =>
-    weeks.reduce((sum, week) => sum + week[key], 0);
-  const failureRate = Math.round((total('failures') / total('deploys')) * 100);
-
-  return (
-    <Columns isMultiline>
-      <Column size="half">
-        <BarChart
-          label="Deployment frequency, deploys a week"
-          showLabel
-          data={weeks}
-          dataKey="week"
-          series={[{ name: 'deploys', label: 'Deploys', color: 'link' }]}
-          height={200}
-        />
-      </Column>
-      <Column size="half">
-        <LineChart
-          label="Lead time for changes, median hours"
-          showLabel
-          data={weeks}
-          dataKey="week"
-          series={[{ name: 'leadTime', label: 'Lead time', color: 'primary' }]}
-          valueFormatter={hours}
-          height={200}
-        />
-      </Column>
-      <Column size="half">
-        <RadialBarChart
-          label={`Change failure rate, ${failureRate}% of deploys`}
-          showLabel
-          data={[
-            {
-              name: 'Deploys that failed',
-              value: failureRate,
-              color: 'danger',
-            },
-          ]}
-          max={100}
-          unit="%"
-          startAngle={180}
-          endAngle={0}
-          chartProps={{ cy: '90%', innerRadius: '100%', outerRadius: '160%' }}
-          height={200}
-        />
-      </Column>
-      <Column size="half">
-        <BarChart
-          label="Time to restore service, hours"
-          showLabel
-          data={weeks}
-          dataKey="week"
-          series={[
-            { name: 'restore', label: 'Time to restore', color: 'warning' },
-          ]}
-          valueFormatter={hours}
-          yAxisProps={{ allowDecimals: false }}
-          height={200}
-        />
-      </Column>
-    </Columns>
-  );
-}
-```
-
-### CI Pipeline Time by Stage
-
-The last twenty builds of one pipeline, each a bar stacked from the minutes of its stages, with a
-reference line at the 15 minutes the team allows a build. Stacking shows the total and what makes it
-up at once: the tests take the most every time, and the one build over budget missed the dependency
-cache and spent its extra minutes installing. The `description` gives the budget to a screen reader,
-since the data table lists the stages alone.
-
-```tsx live
-function example() {
-  // mulberry32, by Tommy Ettinger (2017), dedicated to the public domain
-  // under CC0 1.0:
-  // https://gist.github.com/tommyettinger/46a874533244883189143505d203312c
-  // A seeded random number generator: the same seed gives the same builds
-  // on every render.
-  function mulberry32(seed: number) {
-    return () => {
-      seed = (seed + 0x6d2b79f5) | 0;
-      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-  const random = mulberry32(12);
-  const tenths = (value: number) => Math.round(value * 10) / 10;
-  const budget = 15;
-
-  // Each stage's minutes, give or take. Build 1214 missed the dependency
-  // cache, so its install ran from scratch.
-  const builds = Array.from({ length: 20 }, (_, i) => {
-    const id = 1201 + i;
-    return {
-      build: `#${id}`,
-      install: tenths(id === 1214 ? 6.5 : 0.8 + random() * 0.6),
-      lint: tenths(1 + random() * 0.4),
-      test: tenths(5 + random() * 2),
-      package: tenths(1.8 + random() * 0.6),
-      deploy: tenths(2 + random()),
-    };
-  });
-
-  return (
-    <BarChart
-      label="CI pipeline minutes by stage, last 20 builds"
-      description={`The team allows a build ${budget} minutes.`}
-      type="stacked"
-      data={builds}
-      dataKey="build"
-      series={[
-        { name: 'install', label: 'Install', color: 'grey' },
-        { name: 'lint', label: 'Lint', color: 'info' },
-        { name: 'test', label: 'Test', color: 'link' },
-        { name: 'package', label: 'Package', color: 'primary' },
-        { name: 'deploy', label: 'Deploy', color: 'success' },
-      ]}
-      referenceLines={[{ y: budget, label: `Budget: ${budget} min` }]}
-      valueFormatter={value => `${value} min`}
-      hasLegend
-    />
-  );
-}
-```
-
-### Build Time Control Chart
-
-Fifty builds' times in order, with the reference lines of a control chart: the mean of the first
-thirty builds, and three standard deviations either side of it. A build between the limits is the
-usual noise, so nobody needs to chase it, and a run of builds above the upper one is a change worth
-finding. Here a new test suite lands at build 2438 and every build after it runs about two minutes
-longer. Recharts leaves off a reference line that falls outside the value axis, so `yAxisProps` sets
-the axis to take in both limits, with a tick on every minute, and the `description` gives their
-values.
-
-```tsx live
-function example() {
-  // mulberry32, by Tommy Ettinger (2017), dedicated to the public domain
-  // under CC0 1.0:
-  // https://gist.github.com/tommyettinger/46a874533244883189143505d203312c
-  // A seeded random number generator: the same seed gives the same builds
-  // on every render.
-  function mulberry32(seed: number) {
-    return () => {
-      seed = (seed + 0x6d2b79f5) | 0;
-      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-  const random = mulberry32(50);
-  const minutes = (value: number) => `${value.toFixed(1)} min`;
-
-  // About 8 minutes a build. The sum of three random numbers clusters
-  // around its middle, a rough bell curve, for the noise.
-  const builds = Array.from({ length: 50 }, (_, i) => {
-    const noise = random() + random() + random() - 1.5;
-    const time = 8 + noise * 0.8 + (i >= 37 ? 2 : 0);
-    return { build: `#${2401 + i}`, minutes: Math.round(time * 10) / 10 };
-  });
-
-  // The limits come from the builds before the change.
-  const baseline = builds.slice(0, 30).map(build => build.minutes);
-  const mean = baseline.reduce((sum, time) => sum + time, 0) / baseline.length;
-  const sigma = Math.sqrt(
-    baseline.reduce((sum, time) => sum + (time - mean) ** 2, 0) /
-      (baseline.length - 1)
-  );
-  const upper = mean + 3 * sigma;
-  const lower = mean - 3 * sigma;
-  const slowest = Math.max(...builds.map(build => build.minutes));
-  // A whole minute at each end, with a tick on every minute between.
-  const low = Math.floor(lower - sigma);
-  const high = Math.ceil(Math.max(upper, slowest));
-
-  return (
-    <LineChart
-      label="Build minutes, last 50 builds, with control limits"
-      description={`The mean is ${minutes(mean)}, and the control limits are ${minutes(lower)} and ${minutes(upper)}.`}
-      data={builds}
-      dataKey="build"
-      series={[{ name: 'minutes', label: 'Build time', color: 'link' }]}
-      referenceLines={[
-        { y: upper, label: 'Upper limit', color: 'danger' },
-        { y: mean, label: 'Mean' },
-        { y: lower, label: 'Lower limit', color: 'danger' },
-      ]}
-      valueFormatter={minutes}
-      yAxisProps={{ domain: [low, high], tickCount: high - low + 1, width: 70 }}
-      curveType="linear"
-      xAxisProps={{ minTickGap: 24 }}
-    />
-  );
-}
-```
 
 ---
 
@@ -447,6 +197,255 @@ function example() {
 
 ---
 
+## Shipping
+
+### DORA Metrics
+
+The measures DORA's research ties to how well a team delivers, over twelve weeks: how often it
+deploys, how long a change takes from commit to production, what share of its deploys fail, and how
+long service takes to come back when one does. Each gets the chart that suits it, side by side in
+Bulma [`Columns`](../../../../api/columns/columns.md): bars for a count each week, a line for a time
+that trends, a half-ring gauge for one share over the whole span, and bars again for the restore
+times, which leave a gap in a week with nothing to restore. `showLabel` puts each chart's name above
+it, and the gauge's name carries its figure, which a thin slice of ring is hard to read. Recharts'
+`cy` and `innerRadius`, passed through `chartProps`, center the half ring in its box and narrow it
+to a band.
+
+```tsx live
+function example() {
+  // mulberry32, by Tommy Ettinger (2017), dedicated to the public domain
+  // under CC0 1.0:
+  // https://gist.github.com/tommyettinger/46a874533244883189143505d203312c
+  // A seeded random number generator: the same seed gives the same weeks
+  // on every render.
+  function mulberry32(seed: number) {
+    return () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const random = mulberry32(4);
+  const hours = (value: number) => `${value} h`;
+
+  // 6 to 14 deploys a week, about one in twelve of which fails, and
+  // changes that reach production faster as the team splits up its big
+  // pull requests.
+  const weeks = Array.from({ length: 12 }, (_, i) => {
+    const deploys = 6 + Math.floor(random() * 9);
+    let failures = 0;
+    for (let deploy = 0; deploy < deploys; deploy++) {
+      if (random() < 0.08) failures++;
+    }
+    return {
+      week: `Week ${i + 1}`,
+      deploys,
+      failures,
+      leadTime: Math.round((40 - i * 2 + random() * 8) * 10) / 10,
+      restore: failures ? Math.round((0.5 + random() * 3) * 10) / 10 : null,
+    };
+  });
+  const total = (key: 'deploys' | 'failures') =>
+    weeks.reduce((sum, week) => sum + week[key], 0);
+  const failureRate = Math.round((total('failures') / total('deploys')) * 100);
+
+  return (
+    <Columns isMultiline>
+      <Column size="half">
+        <BarChart
+          label="Deployment frequency, deploys a week"
+          showLabel
+          data={weeks}
+          dataKey="week"
+          series={[{ name: 'deploys', label: 'Deploys', color: 'link' }]}
+          height={200}
+        />
+      </Column>
+      <Column size="half">
+        <LineChart
+          label="Lead time for changes, median hours"
+          showLabel
+          data={weeks}
+          dataKey="week"
+          series={[{ name: 'leadTime', label: 'Lead time', color: 'primary' }]}
+          valueFormatter={hours}
+          height={200}
+        />
+      </Column>
+      <Column size="half">
+        <RadialBarChart
+          label={`Change failure rate, ${failureRate}% of deploys`}
+          showLabel
+          data={[
+            {
+              name: 'Deploys that failed',
+              value: failureRate,
+              color: 'danger',
+            },
+          ]}
+          max={100}
+          unit="%"
+          startAngle={180}
+          endAngle={0}
+          chartProps={{ cy: '75%', innerRadius: '60%' }}
+          height={200}
+        />
+      </Column>
+      <Column size="half">
+        <BarChart
+          label="Time to restore service, hours"
+          showLabel
+          data={weeks}
+          dataKey="week"
+          series={[
+            { name: 'restore', label: 'Time to restore', color: 'warning' },
+          ]}
+          valueFormatter={hours}
+          yAxisProps={{ allowDecimals: false }}
+          height={200}
+        />
+      </Column>
+    </Columns>
+  );
+}
+```
+
+### CI Pipeline Time by Stage
+
+The last twenty builds of one pipeline, each a bar stacked from the minutes of its stages, with a
+reference line at the 15 minutes the team allows a build. Stacking shows the total and what makes it
+up at once: the tests take the longest in a usual build, and the one build over budget missed the
+dependency cache and spent its extra minutes installing. The `description` gives the budget to a
+screen reader, since the data table lists the stages alone.
+
+```tsx live
+function example() {
+  // mulberry32, by Tommy Ettinger (2017), dedicated to the public domain
+  // under CC0 1.0:
+  // https://gist.github.com/tommyettinger/46a874533244883189143505d203312c
+  // A seeded random number generator: the same seed gives the same builds
+  // on every render.
+  function mulberry32(seed: number) {
+    return () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const random = mulberry32(12);
+  const tenths = (value: number) => Math.round(value * 10) / 10;
+  const budget = 15;
+
+  // Each stage's minutes, give or take. Build 1214 missed the dependency
+  // cache, so its install ran from scratch.
+  const builds = Array.from({ length: 20 }, (_, i) => {
+    const id = 1201 + i;
+    return {
+      build: `#${id}`,
+      install: tenths(id === 1214 ? 6.5 : 0.8 + random() * 0.6),
+      lint: tenths(1 + random() * 0.4),
+      test: tenths(5 + random() * 2),
+      package: tenths(1.8 + random() * 0.6),
+      deploy: tenths(2 + random()),
+    };
+  });
+
+  return (
+    <BarChart
+      label="CI pipeline minutes by stage, last 20 builds"
+      description={`The team allows a build ${budget} minutes.`}
+      type="stacked"
+      data={builds}
+      dataKey="build"
+      series={[
+        { name: 'install', label: 'Install', color: 'grey' },
+        { name: 'lint', label: 'Lint', color: 'info' },
+        { name: 'test', label: 'Test', color: 'link' },
+        { name: 'package', label: 'Package', color: 'primary' },
+        { name: 'deploy', label: 'Deploy', color: 'success' },
+      ]}
+      referenceLines={[{ y: budget, label: `Budget: ${budget} min` }]}
+      valueFormatter={value => `${value} min`}
+      hasLegend
+    />
+  );
+}
+```
+
+### Build Time Control Chart
+
+Fifty builds' times in order, with the reference lines of a control chart: the mean of the first
+thirty builds, and three standard deviations either side of it. A build between the limits is the
+usual noise, so nobody needs to chase it, and a run of builds above the upper one is a change worth
+finding. Here a new test suite lands at build 2438 and every build after it runs about two minutes
+longer. `yAxisProps` sets the axis to take in both limits, with a tick on every minute, and the
+`description` gives their values.
+
+```tsx live
+function example() {
+  // mulberry32, by Tommy Ettinger (2017), dedicated to the public domain
+  // under CC0 1.0:
+  // https://gist.github.com/tommyettinger/46a874533244883189143505d203312c
+  // A seeded random number generator: the same seed gives the same builds
+  // on every render.
+  function mulberry32(seed: number) {
+    return () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const random = mulberry32(50);
+  const minutes = (value: number) => `${value.toFixed(1)} min`;
+
+  // About 8 minutes a build. The sum of three random numbers clusters
+  // around its middle, a rough bell curve, for the noise.
+  const builds = Array.from({ length: 50 }, (_, i) => {
+    const noise = random() + random() + random() - 1.5;
+    const time = 8 + noise * 0.8 + (i >= 37 ? 2 : 0);
+    return { build: `#${2401 + i}`, minutes: Math.round(time * 10) / 10 };
+  });
+
+  // The limits come from the builds before the change.
+  const baseline = builds.slice(0, 30).map(build => build.minutes);
+  const mean = baseline.reduce((sum, time) => sum + time, 0) / baseline.length;
+  const sigma = Math.sqrt(
+    baseline.reduce((sum, time) => sum + (time - mean) ** 2, 0) /
+      (baseline.length - 1)
+  );
+  const upper = mean + 3 * sigma;
+  const lower = mean - 3 * sigma;
+  const slowest = Math.max(...builds.map(build => build.minutes));
+  // A whole minute at each end, with a tick on every minute between.
+  const low = Math.floor(lower - sigma);
+  const high = Math.ceil(Math.max(upper, slowest));
+
+  return (
+    <LineChart
+      label="Build minutes, last 50 builds, with control limits"
+      description={`The mean is ${minutes(mean)}, and the control limits are ${minutes(lower)} and ${minutes(upper)}.`}
+      data={builds}
+      dataKey="build"
+      series={[{ name: 'minutes', label: 'Build time', color: 'link' }]}
+      referenceLines={[
+        { y: upper, label: 'Upper limit', color: 'danger' },
+        { y: mean, label: 'Mean' },
+        { y: lower, label: 'Lower limit', color: 'danger' },
+      ]}
+      valueFormatter={minutes}
+      yAxisProps={{ domain: [low, high], tickCount: high - low + 1, width: 70 }}
+      curveType="linear"
+      xAxisProps={{ minTickGap: 24 }}
+    />
+  );
+}
+```
+
+---
+
 ## Code and Costs
 
 ### Code Hotspots
@@ -510,19 +509,20 @@ function example() {
       description="A file past 20 commits and a complexity of 30 is a hotspot."
       dataKey={{ x: 'commits', y: 'complexity', z: 'lines' }}
       nameKey="path"
+      // The hotspots come last, so they draw over the other files.
       series={[
+        {
+          name: 'others',
+          label: 'Other files',
+          color: 'link',
+          data: files.filter(file => !isHotspot(file)),
+        },
         {
           name: 'hotspots',
           label: 'Hotspots',
           color: 'danger',
           shape: 'diamond',
           data: files.filter(isHotspot),
-        },
-        {
-          name: 'others',
-          label: 'Other files',
-          color: 'link',
-          data: files.filter(file => !isHotspot(file)),
         },
       ]}
       referenceLines={[{ x: 20 }, { y: 30 }]}
@@ -544,11 +544,12 @@ function example() {
 A test suite's recent runs, test by test, each cell a pass or a fail. A grid of test against run
 tells a flaky test from a broken one: a flaky test fails now and then with nothing changed, a
 scatter of red along its row, and a broken one turns red from one run on and stays red. The value is
-0 for a pass and 1 for a fail, on a scale from `success` to `danger`, and `valueFormatter` writes
-the words. A run that skipped a test leaves its cell empty, which `labels` calls Skipped, and
-`yCategories` sorts the tests with the most failures to the top. On a narrow screen the test names
-take much of the width and the cells narrow to slivers, which still show each row's pattern, and the
-tooltip and the data table give each run's result.
+0 for a pass and 1 for a fail, on a scale from a faint tint up to `danger`, so a fail stands out by
+its lightness as well as its color, and `valueFormatter` writes the words. A run that skipped a test
+leaves its cell empty, which `labels` calls Skipped, and `yCategories` sorts the tests with the most
+failures to the top. On a narrow screen the test names take much of the width and the cells narrow
+to slivers, which still show each row's pattern, and the tooltip and the data table give each run's
+result.
 
 ```tsx live
 function example() {
@@ -614,7 +615,6 @@ function example() {
       data={cells}
       dataKey={{ x: 'run', y: 'test', value: 'result' }}
       yCategories={[...tests].sort((a, b) => failures(b) - failures(a))}
-      lowColor="success"
       highColor="danger"
       domain={[0, 1]}
       valueLabel="Result"
