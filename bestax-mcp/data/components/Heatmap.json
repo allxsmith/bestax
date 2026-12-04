@@ -43,7 +43,7 @@
     },
     {
       "title": "Recharts Props and Children",
-      "code": "function example() {\n  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];\n  const hours = ['9:00', '11:00', '13:00', '15:00', '17:00'];\n  const meetings = days.flatMap((day, d) =>\n    hours.map((hour, h) => ({ day, hour, meetings: (d * 3 + h * 2) % 5 }))\n  );\n\n  return (\n    <Heatmap\n      label=\"Meetings by hour\"\n      data={meetings}\n      dataKey={{ x: 'hour', y: 'day', value: 'meetings' }}\n      chartProps={{ margin: { top: 10, right: 10, bottom: 0, left: 0 } }}\n      tooltipProps={{ offset: 24 }}\n      height={240}\n    />\n  );\n}"
+      "code": "import { ReferenceArea } from 'recharts';\n\nfunction example() {\n  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];\n  const hours = ['9:00', '11:00', '13:00', '15:00', '17:00'];\n  const meetings = days.flatMap((day, d) =>\n    hours.map((hour, h) => ({ day, hour, meetings: (d * 3 + h * 2) % 5 }))\n  );\n\n  return (\n    <Heatmap\n      label=\"Meetings by hour\"\n      data={meetings}\n      dataKey={{ x: 'hour', y: 'day', value: 'meetings' }}\n      chartProps={{ margin: { top: 24, right: 10, bottom: 0, left: 0 } }}\n      height={260}\n    >\n      <ReferenceArea\n        x1=\"13:00\"\n        x2=\"13:00\"\n        fill=\"none\"\n        stroke=\"var(--bulma-danger)\"\n        strokeWidth={2}\n        strokeDasharray=\"6 4\"\n        label={{\n          value: 'Lunch',\n          position: 'top',\n          fill: 'var(--bulma-text)',\n          fontSize: 12,\n        }}\n      />\n    </Heatmap>\n  );\n}"
     },
     {
       "title": "Size",
