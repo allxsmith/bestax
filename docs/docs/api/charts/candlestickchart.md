@@ -519,6 +519,7 @@ Bulma's `success` and `danger` unless you set them, so they follow your theme's 
 ## Additional Resources
 
 - [Charts guide](../../guides/library/charts/index.md)
+- In the gallery, Markets and Investing: [Price with Volume](../../guides/library/charts/gallery/markets.md#price-with-volume)
 - [Recharts: BarChart](https://recharts.github.io/en-US/api/BarChart/)
 - [Recharts: Bar](https://recharts.github.io/en-US/api/Bar/)
 - [Storybook: CandlestickChart Stories](https://bestax.io/storybook/?path=/docs/charts-candlestickchart--docs)
