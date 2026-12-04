@@ -353,11 +353,14 @@ function example() {
 ### Recharts Props and Children
 
 `chartProps` goes to the Recharts `ScatterChart` that holds the drawing, after the chart's own
-props (here, `margin`), `tooltipProps` to its `Tooltip` (here, `offset`, to keep it clear of the
-cell), and `xAxisProps` and `yAxisProps` to its axes. `children` adds more Recharts elements
-inside the drawing, such as a `ReferenceArea` over a block of cells, named by their categories.
+props (here, `margin`), `tooltipProps` to its `Tooltip`, and `xAxisProps` and `yAxisProps` to its
+axes. `children` adds more Recharts elements, imported from `recharts`, such as a `ReferenceArea`
+over a block of cells, named by their categories: here, the lunch hours. The pointer still finds
+the cells under it.
 
 ```tsx live
+import { ReferenceArea } from 'recharts';
+
 function example() {
   const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
   const hours = ['9:00', '11:00', '13:00', '15:00', '17:00'];
@@ -370,10 +373,24 @@ function example() {
       label="Meetings by hour"
       data={meetings}
       dataKey={{ x: 'hour', y: 'day', value: 'meetings' }}
-      chartProps={{ margin: { top: 10, right: 10, bottom: 0, left: 0 } }}
-      tooltipProps={{ offset: 24 }}
-      height={240}
-    />
+      chartProps={{ margin: { top: 24, right: 10, bottom: 0, left: 0 } }}
+      height={260}
+    >
+      <ReferenceArea
+        x1="13:00"
+        x2="13:00"
+        fill="none"
+        stroke="var(--bulma-danger)"
+        strokeWidth={2}
+        strokeDasharray="6 4"
+        label={{
+          value: 'Lunch',
+          position: 'top',
+          fill: 'var(--bulma-text)',
+          fontSize: 12,
+        }}
+      />
+    </Heatmap>
   );
 }
 ```
