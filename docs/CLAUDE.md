@@ -164,7 +164,14 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   package and installs the package and its peers too (`releaseRange` in `sandbox/projects.mjs`
   says which release). `scope.js` imports each listed package and stops the build if it misses
   one, or if two packages ever export the same name. A package added to the list also needs its
-  `import * as` line in `scope.js` and a `workspace:*` dependency in `package.json`.
+  `import * as` line in `scope.js` and a `workspace:*` dependency in `package.json`. A package's
+  `peerNames` lists names the scope takes from one of its peers: the Recharts elements a chart
+  takes as `children` (`ReferenceLine`, `ReferenceArea`, `Brush` and the rest). They go in by
+  name, not as the whole module, because Recharts' chart names are the charts' own and its `Cell`
+  and `Tooltip` are the library's, so the same clash check covers them. A sandbox imports them
+  from the peer and installs the package that names it, and the fence type-check reads their
+  types from the copy that package installs. A name added there also needs its value in
+  `PEER_VALUES` in `scope.js`, or the build stops.
   An example that imports a prefixed build opens with the library stylesheets it imports in place
   of the template's `bestax.css` (`librarySheetsIn` in `sandbox/projects.mjs`, which says how that
   differs from the page's preview).
@@ -276,9 +283,12 @@ A gallery page is written this way:
   market series, which carry licensing. A long series comes from a short seeded generator in the
   example rather than a long literal array, so the code stays readable and copyable. Write your
   own few lines, or use mulberry32, which is public domain, with a comment crediting it.
-- The live scope holds the bestax packages and React, not Recharts, so a live example draws with
-  the chart's own props (`referenceLines`, `series`) and cannot pass Recharts elements as
-  `children`. An example that does pass them, once it can, says so in a sentence.
+- An example that passes Recharts elements as `children` (a `ReferenceArea`, a `Brush`) says so
+  in a sentence and opens with their `import` from `recharts`, since they come from Recharts
+  rather than bestax. The live editor drops the line and a sandbox writes its own. The live scope
+  holds the ones the charts' `peerNames` list (see the sandbox buttons above), and one missing
+  from that list goes on it. Reach for the chart's own props first (`referenceLines`) where they
+  draw it.
 - A finance page says once, at the top, that the numbers are made up to show the charts and are
   not financial advice. Money is written with `valueFormatter` and `Intl.NumberFormat`'s
   currency style.
