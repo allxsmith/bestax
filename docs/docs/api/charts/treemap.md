@@ -364,6 +364,7 @@ variables the charts draw with.
 ## Additional Resources
 
 - [Charts guide](../../guides/library/charts/index.md)
+- In the gallery, Markets and Investing: [Sector Map](../../guides/library/charts/gallery/markets.md#sector-map)
 - [Recharts: Treemap](https://recharts.github.io/en-US/api/Treemap/)
 - [Storybook: Treemap Stories](https://bestax.io/storybook/?path=/docs/charts-treemap--docs)
 

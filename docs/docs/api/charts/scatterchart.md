@@ -517,6 +517,7 @@ in the package; [BarChart's Theming section](./barchart.md#theming) lists them.
 ## Additional Resources
 
 - [Charts guide](../../guides/library/charts/index.md)
+- In the gallery, Markets and Investing: [Risk Against Return](../../guides/library/charts/gallery/markets.md#risk-against-return)
 - [Recharts: ScatterChart](https://recharts.github.io/en-US/api/ScatterChart/)
 - [Storybook: ScatterChart Stories](https://bestax.io/storybook/?path=/docs/charts-scatterchart--docs)
 

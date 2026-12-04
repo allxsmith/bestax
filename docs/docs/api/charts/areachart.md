@@ -600,6 +600,7 @@ back to `--bulma-scheme-main`, the page's background.
 ## Additional Resources
 
 - [Charts guide](../../guides/library/charts/index.md)
+- In the gallery, Markets and Investing: [Drawdown](../../guides/library/charts/gallery/markets.md#drawdown)
 - [Recharts: AreaChart](https://recharts.github.io/en-US/api/AreaChart/)
 - [Storybook: AreaChart Stories](https://bestax.io/storybook/?path=/docs/charts-areachart--docs)
 

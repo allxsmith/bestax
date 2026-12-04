@@ -552,6 +552,7 @@ back to `--bulma-scheme-main`, the page's background.
 ## Additional Resources
 
 - [Charts guide](../../guides/library/charts/index.md)
+- In the gallery, Markets and Investing: [Price with Moving Averages](../../guides/library/charts/gallery/markets.md#price-with-moving-averages), [Portfolio Against Benchmark](../../guides/library/charts/gallery/markets.md#portfolio-against-benchmark)
 - [Recharts: LineChart](https://recharts.github.io/en-US/api/LineChart/)
 - [Storybook: LineChart Stories](https://bestax.io/storybook/?path=/docs/charts-linechart--docs)
 

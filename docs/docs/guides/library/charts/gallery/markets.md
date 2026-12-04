@@ -1,0 +1,410 @@
+---
+title: Markets and Investing
+sidebar_label: Markets and Investing
+sidebar_position: 2
+description: Moving averages, a drawdown, a sector map, a portfolio against its benchmark, an allocation donut and funds by risk and return, drawn from invented prices.
+---
+
+# Markets and Investing
+
+Charts for a brokerage app, a fund's factsheet or a portfolio tracker: a price and its trend, how
+far a fund fell from its high, a market by sector, and a portfolio measured against what it could
+have held instead. The companies, funds and indexes are made up. Where an example needs a long run
+of prices, a seeded random walk of a few lines makes it, so change its seed or its drift and the
+chart redraws with a new market.
+
+:::note
+
+The numbers on this page are made up to show the charts. They are not financial advice.
+
+:::
+
+---
+
+## Prices and the Market
+
+### Price with Moving Averages
+
+A year of daily closes for a made-up company, with its 50-day and 200-day moving averages. Dashes
+tell the averages apart from the price and from each other, and a reference line marks the day
+the 50-day average crossed above the 200-day, worked out from the same rows. The example makes
+the closes of the year before as well, since a 200-day average needs 200 closes behind its first
+point.
+
+```tsx live
+function example() {
+  // mulberry32, a public-domain seeded random number generator by Tommy
+  // Ettinger: the same seed draws the same prices on every render.
+  function mulberry32(seed: number) {
+    return () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const random = mulberry32(17);
+  const dollars = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+  });
+  const dateOf = new Intl.DateTimeFormat('en-US', {
+    dateStyle: 'medium',
+    timeZone: 'UTC',
+  });
+
+  // A close for each weekday, moving up to 2% either way with a small drift.
+  const day = new Date('2025-01-01');
+  const dates: string[] = [];
+  const closes: number[] = [];
+  let price = 80;
+  while (closes.length < 451) {
+    day.setUTCDate(day.getUTCDate() + 1);
+    if (day.getUTCDay() % 6 === 0) continue; // Saturday or Sunday
+    price *= 1 + 0.0006 + (random() - 0.5) * 0.04;
+    dates.push(dateOf.format(day));
+    closes.push(price);
+  }
+  const average = (end: number, length: number) =>
+    closes
+      .slice(end - length + 1, end + 1)
+      .reduce((sum, close) => sum + close, 0) / length;
+
+  // The last year, from the first day with 200 closes behind it.
+  const days = closes.slice(199).map((close, i) => ({
+    date: dates[i + 199],
+    close,
+    short: average(i + 199, 50),
+    long: average(i + 199, 200),
+  }));
+  const cross = days.find(
+    (row, i) =>
+      i > 0 && row.short > row.long && days[i - 1].short <= days[i - 1].long
+  );
+
+  return (
+    <LineChart
+      label="Quillfeather Instruments, daily close and moving averages"
+      data={days}
+      dataKey="date"
+      series={[
+        { name: 'close', label: 'Close', color: 'link' },
+        {
+          name: 'short',
+          label: '50-day average',
+          color: 'warning',
+          strokeDasharray: '6 3',
+        },
+        {
+          name: 'long',
+          label: '200-day average',
+          color: 'danger',
+          strokeDasharray: '2 2',
+        },
+      ]}
+      referenceLines={
+        cross ? [{ x: cross.date, label: '50-day crosses above' }] : []
+      }
+      valueFormatter={value => dollars.format(value)}
+      yAxisProps={{ domain: ['auto', 'auto'] }}
+      hasDots={false}
+      hasLegend
+    />
+  );
+}
+```
+
+### Drawdown
+
+Three years of a made-up fund, each week drawn as how far it stood below its highest close so far,
+so the chart sits at zero on a new high and dips below it as the fund falls. An area under zero
+reads as how deep and how long each fall went, which a price chart hides in its ups and downs. A
+reference line marks the deepest fall.
+
+```tsx live
+function example() {
+  // mulberry32, a public-domain seeded random number generator by Tommy
+  // Ettinger: the same seed draws the same prices on every render.
+  function mulberry32(seed: number) {
+    return () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const random = mulberry32(54);
+  const percent = new Intl.NumberFormat('en-US', {
+    style: 'percent',
+    maximumFractionDigits: 1,
+  });
+  const dateOf = new Intl.DateTimeFormat('en-US', {
+    dateStyle: 'medium',
+    timeZone: 'UTC',
+  });
+
+  // A price each Friday, and how far it is below the highest one so far.
+  let price = 100;
+  let peak = price;
+  const weeks = Array.from({ length: 157 }, (_, week) => {
+    if (week > 0) price *= 1 + 0.002 + (random() - 0.5) * 0.09;
+    peak = Math.max(peak, price);
+    return {
+      date: dateOf.format(Date.UTC(2023, 0, 6 + week * 7)),
+      drawdown: price / peak - 1,
+    };
+  });
+  const worst = Math.min(...weeks.map(week => week.drawdown));
+
+  return (
+    <AreaChart
+      label="Thistledown Growth Fund, below its last high"
+      description={`The fund's worst week stood ${percent.format(-worst)} below its high.`}
+      data={weeks}
+      dataKey="date"
+      series={[{ name: 'drawdown', label: 'Below its high', color: 'danger' }]}
+      referenceLines={[{ y: worst, label: `Worst: ${percent.format(worst)}` }]}
+      valueFormatter={value => percent.format(value)}
+      hasGradient={false}
+      fillOpacity={0.3}
+    />
+  );
+}
+```
+
+### Sector Map
+
+A made-up stock market's sectors, each tile sized by the sector's market cap and colored by how
+it moved today: green for up, red for down, a deeper shade for a move of 1% or more, and grey for
+no move at all. The change is written in each sector's name too, so the tile, its tooltip and the
+data table say it in words as well as in color. A tile too small for its name, as on a narrow
+screen, leaves it to the tooltip and the table.
+
+```tsx live
+function example() {
+  const dollars = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  });
+  const signed = new Intl.NumberFormat('en-US', {
+    style: 'percent',
+    maximumFractionDigits: 1,
+    signDisplay: 'exceptZero',
+  });
+
+  // Each sector's market cap, in dollars, and its move today.
+  const sectors = [
+    { sector: 'Technology', cap: 5.3e12, move: 0.021 },
+    { sector: 'Financials', cap: 4.5e12, move: 0.004 },
+    { sector: 'Health Care', cap: 3.9e12, move: -0.012 },
+    { sector: 'Consumer', cap: 3.7e12, move: 0.009 },
+    { sector: 'Media', cap: 3.6e12, move: 0.015 },
+    { sector: 'Industry', cap: 3.4e12, move: -0.003 },
+    { sector: 'Staples', cap: 2.9e12, move: -0.007 },
+    { sector: 'Energy', cap: 2.2e12, move: -0.024 },
+    { sector: 'Utilities', cap: 2.0e12, move: 0.002 },
+    { sector: 'Property', cap: 1.8e12, move: -0.011 },
+    { sector: 'Mining', cap: 1.3e12, move: 0.006 },
+  ];
+  const colorOf = (move: number) => {
+    if (move <= -0.01) return 'danger-50';
+    if (move < 0) return 'danger-75';
+    if (move === 0) return 'grey-light';
+    if (move < 0.01) return 'success-75';
+    return 'success-40';
+  };
+
+  return (
+    <Treemap
+      label="Sectors by market cap, with today's move"
+      description="Each tile is a sector, sized by its market cap. Green tiles rose today and red tiles fell, in a deeper shade for a move of 1% or more."
+      data={sectors.map(({ sector, cap, move }) => ({
+        name: `${sector} ${signed.format(move)}`,
+        value: cap,
+        color: colorOf(move),
+      }))}
+      valueFormatter={value => dollars.format(value)}
+      height={320}
+    />
+  );
+}
+```
+
+---
+
+## Portfolios and Funds
+
+### Portfolio Against Benchmark
+
+Five years of a made-up portfolio beside the index it measures itself against. Both lines start at
+100, so each reads as what 100 put in at the start had grown to, and the reference line at 100
+shows when either was worth less than it began with. This portfolio holds bonds beside its
+stocks, so it fell less than the index in the first year's slump and trailed it in the rally
+after.
+
+```tsx live
+function example() {
+  // mulberry32, a public-domain seeded random number generator by Tommy
+  // Ettinger: the same seed draws the same prices on every render.
+  function mulberry32(seed: number) {
+    return () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const random = mulberry32(319);
+  const monthOf = new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+
+  // Each month the market moves, and the portfolio, which holds bonds as
+  // well as stocks, follows part of the way, plus moves of its own.
+  let portfolio = 100;
+  let benchmark = 100;
+  const months = Array.from({ length: 61 }, (_, month) => {
+    if (month > 0) {
+      const market = (random() - 0.5) * 0.12;
+      benchmark *= 1 + 0.007 + market;
+      portfolio *= 1 + 0.006 + market * 0.6 + (random() - 0.5) * 0.02;
+    }
+    return {
+      month: monthOf.format(Date.UTC(2021, month, 1)),
+      portfolio: Math.round(portfolio * 10) / 10,
+      benchmark: Math.round(benchmark * 10) / 10,
+    };
+  });
+
+  return (
+    <LineChart
+      label="A portfolio against its benchmark, both starting at 100"
+      data={months}
+      dataKey="month"
+      series={[
+        { name: 'portfolio', label: 'Portfolio', color: 'primary' },
+        {
+          name: 'benchmark',
+          label: 'Saltmarsh All-Market Index',
+          color: 'grey',
+          strokeDasharray: '5 5',
+        },
+      ]}
+      referenceLines={[{ y: 100, label: 'Start' }]}
+      yAxisProps={{ domain: ['auto', 'auto'], tickCount: 6 }}
+      hasDots={false}
+      hasLegend
+    />
+  );
+}
+```
+
+### Allocation
+
+A three-fund portfolio as a donut, with the total in the middle where a pie would have its center.
+The labels give each fund's share and the tooltip its amount. The center text is drawn only, so
+the chart's `description` says the total for a screen reader.
+
+```tsx live
+function example() {
+  const dollars = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    maximumFractionDigits: 0,
+  });
+  const holdings = [
+    { name: 'Fernhollow Total Market Fund', value: 84600, color: 'primary' },
+    { name: 'Fernhollow International Fund', value: 37200, color: 'link' },
+    { name: 'Fernhollow Bond Fund', value: 28200, color: 'info' },
+  ];
+  const total = holdings.reduce((sum, holding) => sum + holding.value, 0);
+
+  return (
+    <PieChart
+      label="A three-fund portfolio"
+      description={`${dollars.format(total)} in all.`}
+      data={holdings}
+      isDonut
+      centerLabel={dollars.format(total)}
+      valueFormatter={value => dollars.format(value)}
+      showLabels
+      labelsType="percent"
+      labelsPosition="inside"
+      hasLegend
+      height={320}
+    />
+  );
+}
+```
+
+### Risk Against Return
+
+Made-up funds, each a point placed by how much its price swings in a year, its volatility, and
+what it returned. Funds that swing more tend to return more, and spread wider, and a point below
+its neighbors is a fund that took the risk without the reward. Each kind of fund has its own shape
+as well as its own color, and the tooltip names the fund.
+
+```tsx live
+function example() {
+  // mulberry32, a public-domain seeded random number generator by Tommy
+  // Ettinger: the same seed places the same funds on every render.
+  function mulberry32(seed: number) {
+    return () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const random = mulberry32(8);
+  const families = [
+    'Copperwick',
+    'Fernhollow',
+    'Marrowfield',
+    'Quillfeather',
+    'Saltmarsh',
+  ];
+  const kinds = [
+    { name: 'Bond', risk: 4, color: 'info', shape: 'circle' },
+    { name: 'Balanced', risk: 9, color: 'success', shape: 'square' },
+    { name: 'Stock', risk: 15, color: 'warning', shape: 'triangle' },
+    { name: 'Small-Cap', risk: 21, color: 'danger', shape: 'diamond' },
+  ] as const;
+  const round = (value: number) => Math.round(value * 10) / 10;
+
+  return (
+    <ScatterChart
+      label="Funds by yearly volatility and return"
+      dataKey={{ x: 'volatility', y: 'yearly' }}
+      nameKey="fund"
+      series={kinds.map(kind => ({
+        name: kind.name,
+        label: `${kind.name} funds`,
+        color: kind.color,
+        shape: kind.shape,
+        // Each fund swings near its kind's risk, and returns about a third
+        // of it on top of 1.5%, give or take more the more it swings.
+        data: families.map(family => {
+          const volatility = kind.risk + (random() - 0.5) * 5;
+          const luck = (random() - 0.5) * volatility * 0.5;
+          return {
+            fund: `${family} ${kind.name} Fund`,
+            volatility: round(volatility),
+            yearly: round(1.5 + volatility * 0.35 + luck),
+          };
+        }),
+      }))}
+      xAxisLabel="Volatility"
+      yAxisLabel="Return"
+      xUnit="%"
+      unit="%"
+      hasLegend
+      height={340}
+    />
+  );
+}
+```

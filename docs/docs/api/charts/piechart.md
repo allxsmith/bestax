@@ -425,6 +425,7 @@ it follows `Theme` and dark mode with nothing set. A pie uses these, and the
 ## Additional Resources
 
 - [Charts guide](../../guides/library/charts/index.md)
+- In the gallery, Markets and Investing: [Allocation](../../guides/library/charts/gallery/markets.md#allocation)
 - [Recharts: PieChart](https://recharts.github.io/en-US/api/PieChart/)
 - [Recharts: Pie](https://recharts.github.io/en-US/api/Pie/)
 - [Storybook: PieChart Stories](https://bestax.io/storybook/?path=/docs/charts-piechart--docs)
