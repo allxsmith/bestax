@@ -294,6 +294,35 @@ describe('BarChart', () => {
       expect(tooltip(container)).toBeNull();
     });
 
+    it('gives a waterfall step’s tooltip swatch the color its bar takes', async () => {
+      const { container } = renderChart({
+        type: 'waterfall',
+        data: [
+          { item: 'Start', amount: 100, standalone: true },
+          { item: 'Payroll', amount: -40, color: 'danger' },
+          { item: 'Refund', amount: 10, color: '#2a9d8f' },
+        ],
+        dataKey: 'item',
+        series: [{ name: 'amount', label: 'Amount', color: 'info' }],
+      });
+      const swatch = () => tooltip(container)!.querySelector('rect');
+      const fills = bars(container).map(bar => bar.getAttribute('fill'));
+      expect(fills).toEqual([
+        'var(--bulma-info)',
+        'var(--bulma-danger)',
+        '#2a9d8f',
+      ]);
+      // A row with no color of its own, a Bulma name, and any CSS color.
+      for (const [steps, item] of ['Start', 'Payroll', 'Refund'].entries()) {
+        await focusCategory(container, steps);
+        expect(tooltip(container)).toHaveTextContent(item);
+        expect(swatch()).toHaveAttribute('fill', fills[steps]);
+        act(() =>
+          container.querySelector<SVGSVGElement>('svg.recharts-surface')!.blur()
+        );
+      }
+    });
+
     it('shows no waterfall tooltip while nothing is hovered', () => {
       const { container } = renderChart({
         type: 'waterfall',
