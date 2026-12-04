@@ -14,6 +14,8 @@ export interface ChartTooltipRow {
   color?: string | undefined;
   /** The shape the swatch draws in place of its square. */
   shape?: SymbolType | undefined;
+  /** How opaque the swatch's fill is, for a value drawn faint, such as a band. */
+  fillOpacity?: number | undefined;
 }
 
 interface ChartTooltipProps {
@@ -53,7 +55,13 @@ export function ChartTooltip({ title, rows }: ChartTooltipProps) {
       {title ? <p className={titleClass}>{title}</p> : null}
       {rows.map(row => (
         <div key={row.key} className={rowClass}>
-          {row.color ? <Swatch color={row.color} shape={row.shape} /> : null}
+          {row.color ? (
+            <Swatch
+              color={row.color}
+              shape={row.shape}
+              fillOpacity={row.fillOpacity}
+            />
+          ) : null}
           <span>{row.name}</span>
           <span className={valueClass}>{row.value}</span>
         </div>

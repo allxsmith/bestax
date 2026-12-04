@@ -36,6 +36,19 @@ const cashFlow = [
   { month: 'Aug', net: 900 },
 ];
 
+// A made-up town's average daily high by month, and the range most days
+// fall in.
+const highs = [
+  { month: 'Jan', average: 6, low: 1, high: 11 },
+  { month: 'Feb', average: 8, low: 3, high: 13 },
+  { month: 'Mar', average: 12, low: 6, high: 18 },
+  { month: 'Apr', average: 16, low: 10, high: 22 },
+  { month: 'May', average: 20, low: 14, high: 26 },
+  { month: 'Jun', average: 24, low: 18, high: 30 },
+  { month: 'Jul', average: 27, low: 22, high: 33 },
+  { month: 'Aug', average: 26, low: 21, high: 32 },
+];
+
 const uptime = [
   { day: 'Mon', requests: 4200 },
   { day: 'Tue', requests: 4800 },
@@ -214,9 +227,18 @@ const meta: Meta<typeof AreaChart> = {
       control: 'number',
       description: 'Height in pixels, or a percentage of the container',
     },
+    bands: {
+      control: false,
+      description:
+        'Shaded ranges around series, each with its series, lower and upper keys and a label',
+    },
     areaProps: {
       control: false,
       description: 'Props passed to every Recharts Area',
+    },
+    bandProps: {
+      control: false,
+      description: 'Props passed to the Recharts Area each band is drawn with',
     },
     chartProps: {
       control: false,
@@ -311,6 +333,38 @@ export const SplitColors: Story = {
 
 export const SplitVertical: Story = {
   args: { ...Split.args, orientation: 'vertical', grid: 'vertical' },
+};
+
+export const RangeBand: Story = {
+  args: {
+    label: 'Daily highs by month',
+    data: highs,
+    series: [{ name: 'average', label: 'Average high', color: 'warning' }],
+    bands: [
+      {
+        series: 'average',
+        lower: 'low',
+        upper: 'high',
+        label: 'Usual range',
+        lowerLabel: 'Usual low',
+        upperLabel: 'Usual high',
+      },
+    ],
+    unit: '°C',
+    hasLegend: false,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const table = canvas.getByRole('table', { name: 'Daily highs by month' });
+    const rows = within(table).getAllByRole('row');
+    await expect(rows[0]).toHaveTextContent(
+      'monthAverage highUsual lowUsual high'
+    );
+    await expect(rows[1]).toHaveTextContent('Jan6°C1°C11°C');
+    await expect(canvasElement.querySelectorAll('.recharts-area')).toHaveLength(
+      2
+    );
+  },
 };
 
 export const FlatFill: Story = { args: { hasGradient: false } };

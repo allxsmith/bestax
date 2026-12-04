@@ -7,8 +7,16 @@ import {
   YAxis,
   type TooltipContentProps,
 } from 'recharts';
+import {
+  BAND_FILL_OPACITY,
+  bandBounds,
+  bandLabel,
+  bandLowerLabel,
+  bandsOf,
+  bandUpperLabel,
+} from './bands';
 import { chartTokens, colorAt, resolveColor } from './colors';
-import { ChartTooltip } from './ChartTooltip';
+import { ChartTooltip, type ChartTooltipRow } from './ChartTooltip';
 import type { ChartFormat } from './format';
 import type { ChartTableData } from './ChartTable';
 import type { ChartLegendItem } from './ChartLegend';
@@ -16,6 +24,7 @@ import { readKey } from './keys';
 import type {
   CartesianChartProps,
   CartesianChartSeries,
+  ChartBand,
   ChartReferenceLine,
   ChartRow,
 } from '../types';
@@ -58,19 +67,36 @@ export const legendItems = (
 
 /**
  * The data table of a chart drawn from rows: a row per category, a column per
- * series, headed by `categoryLabel`.
+ * series, headed by `categoryLabel`. A series' bands follow it, a column for
+ * each bound.
  */
 export const rowsTable = (
   data: readonly ChartRow[],
   dataKey: string,
   series: CartesianChartSeries[],
   categoryLabel: string,
-  format: ChartFormat
+  format: ChartFormat,
+  bands: ChartBand[] = []
 ): ChartTableData => ({
-  columns: [categoryLabel, ...series.map(seriesLabel)],
+  columns: [
+    categoryLabel,
+    ...series.flatMap(item => [
+      seriesLabel(item),
+      ...bandsOf(item, bands).flatMap(band => [
+        bandLowerLabel(band),
+        bandUpperLabel(band),
+      ]),
+    ]),
+  ],
   rows: data.map(row => ({
     header: String(readKey(row, dataKey) ?? ''),
-    cells: series.map(item => format(readKey(row, item.name))),
+    cells: series.flatMap(item => [
+      format(readKey(row, item.name)),
+      ...bandsOf(item, bands).flatMap(band => [
+        format(readKey(row, band.lower)),
+        format(readKey(row, band.upper)),
+      ]),
+    ]),
   })),
 });
 
@@ -78,13 +104,16 @@ export const rowsTable = (
  * The tooltip's content for a chart drawn from rows: the category, then each
  * shown series' value in the hovered row, read from the row itself, so a
  * stacked, percent or waterfall chart still shows the value the data holds.
+ * A series' bands follow it, each written as its range where the row holds
+ * both bounds.
  */
 export const rowsTooltip =
   (
     series: CartesianChartSeries[],
     colors: string[],
     hidden: string[],
-    format: ChartFormat
+    format: ChartFormat,
+    bands: ChartBand[] = []
   ) =>
   ({ active, payload, label }: TooltipContentProps) => {
     const row = payload?.[0]?.payload as ChartRow | undefined;
@@ -92,7 +121,7 @@ export const rowsTooltip =
     return (
       <ChartTooltip
         title={label === undefined ? undefined : String(label)}
-        rows={series.flatMap((item, index) =>
+        rows={series.flatMap((item, index): ChartTooltipRow[] =>
           hidden.includes(item.name)
             ? []
             : [
@@ -102,6 +131,21 @@ export const rowsTooltip =
                   value: format(readKey(row, item.name)),
                   color: colors[index],
                 },
+                ...bandsOf(item, bands).flatMap((band, place) => {
+                  const bounds = bandBounds(row, band);
+                  return bounds
+                    ? [
+                        {
+                          // Series names are unique, so this is among rows.
+                          key: `${item.name}\u0000band-${place}`,
+                          name: bandLabel(band),
+                          value: `${format(bounds.low)} – ${format(bounds.high)}`,
+                          color: colors[index],
+                          fillOpacity: BAND_FILL_OPACITY,
+                        },
+                      ]
+                    : [];
+                }),
               ]
         )}
       />

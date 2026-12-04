@@ -64,7 +64,7 @@ export interface BarChartProps extends CartesianChartProps {
    * bar a share of its category's total. `waterfall` draws the first series
    * as steps, each bar starting where the last ended; a row with
    * `standalone: true` starts from zero instead, for a total, and a row's own
-   * `color` key colors its bar.
+   * `color` key colors its bar and its swatch in the tooltip.
    * @defaultValue 'default'
    */
   type?: 'default' | 'stacked' | 'percent' | 'waterfall' | undefined;
@@ -180,6 +180,10 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
     // so the table and the tooltip write it beside each step.
     const runningTotal = (row: ChartRow | undefined) =>
       format((row?.[WATERFALL_KEY] as [number, number] | undefined)?.[1]);
+    // A waterfall step's color: its row's own `color`, or the series'. Its
+    // bar and its tooltip swatch both take it.
+    const stepColor = (row: ChartRow) =>
+      row.color ? resolveColor(row.color as ChartColor) : colors[0];
     const table = rowsTable(
       data,
       dataKey,
@@ -203,7 +207,7 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
                     key: step.name,
                     name: seriesLabel(step),
                     value: format(readKey(row, step.name)),
-                    color: colors[0],
+                    color: stepColor(row),
                   },
                   { key: 'total', name: totalLabel, value: runningTotal(row) },
                 ]}
@@ -290,14 +294,7 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
               >
                 {waterfall
                   ? rows.map((row, rowIndex) => (
-                      <Cell
-                        key={rowIndex}
-                        fill={
-                          row.color
-                            ? resolveColor(row.color as ChartColor)
-                            : colors[index]
-                        }
-                      />
+                      <Cell key={rowIndex} fill={stepColor(row)} />
                     ))
                   : null}
                 {showLabels ? (

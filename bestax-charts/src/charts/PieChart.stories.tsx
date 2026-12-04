@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import {
   Button,
   Buttons,
@@ -22,6 +22,15 @@ const budget = [
   { name: 'Rent', value: 12000 },
   { name: 'Software', value: 6400.25 },
   { name: 'Travel', value: 3100 },
+];
+
+// Shares of a made-up portfolio.
+const holdings = [
+  { name: 'Stocks', value: 56.4 },
+  { name: 'Bonds', value: 21.3 },
+  { name: 'Cash', value: 4.1 },
+  { name: 'Property', value: 9.7 },
+  { name: 'Gold', value: 8.5 },
 ];
 
 const meta: Meta<typeof PieChart> = {
@@ -225,6 +234,41 @@ export const LabelsInside: Story = {
 
 export const PercentLabels: Story = {
   args: { showLabels: true, labelsType: 'percent' },
+};
+
+// As narrow as a phone: the pie shrinks so each label beside it stays inside
+// the chart, which the play function checks against the drawn text.
+export const NarrowWithLabelsOutside: Story = {
+  args: {
+    label: 'A made-up portfolio',
+    data: holdings,
+    isDonut: true,
+    showLabels: true,
+    labelsType: 'percent',
+    width: 320,
+  },
+  play: async ({ canvasElement }) => {
+    const labels = () =>
+      Array.from(
+        canvasElement.querySelectorAll<SVGTextElement>(
+          '.recharts-pie-label-text'
+        )
+      );
+    // Recharts writes the labels once its marks have grown in.
+    await waitFor(() => expect(labels()).toHaveLength(5), {
+      timeout: 5000,
+    });
+    const chart = canvasElement
+      .querySelector('svg.recharts-surface')!
+      .getBoundingClientRect();
+    for (const label of labels()) {
+      const box = label.getBoundingClientRect();
+      await expect(box.left).toBeGreaterThanOrEqual(chart.left);
+      await expect(box.right).toBeLessThanOrEqual(chart.right);
+      await expect(box.top).toBeGreaterThanOrEqual(chart.top);
+      await expect(box.bottom).toBeLessThanOrEqual(chart.bottom);
+    }
+  },
 };
 
 export const DonutWithLabels: Story = {

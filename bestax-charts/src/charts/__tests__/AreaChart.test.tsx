@@ -745,6 +745,142 @@ describe('AreaChart', () => {
     });
   });
 
+  describe('bands', () => {
+    const forecast = [
+      { month: 'Jan', desktop: 120, low: 100, high: 140, mobile: 90 },
+      { month: 'Feb', desktop: 150, low: 120, high: 190, mobile: 60 },
+      { month: 'Mar', desktop: 90, low: 60, high: 130, mobile: 110 },
+    ];
+
+    const range: NonNullable<AreaChartProps['bands']>[number] = {
+      series: 'desktop',
+      lower: 'low',
+      upper: 'high',
+      label: 'Range',
+    };
+
+    /** The faint, flat fills: the bands, not the series' gradients. */
+    const bandFills = (container: HTMLElement) =>
+      fills(container).filter(
+        fill => fill.getAttribute('fill-opacity') === '0.2'
+      );
+
+    const tooltipRows = (container: HTMLElement) =>
+      Array.from(
+        tooltip(container)!.querySelectorAll('.chart-tooltip-row')
+      ).map(row => row.textContent);
+
+    it('draws a band behind its series in its color, faint, with an edge along each bound', () => {
+      const { container } = renderChart({ data: forecast, bands: [range] });
+      const all = fills(container);
+      expect(all).toHaveLength(3);
+      expect(all[0]).toHaveAttribute('fill', 'var(--bulma-primary)');
+      expect(all[0]).toHaveAttribute('fill-opacity', '0.2');
+      // Two edges for the band, then one for each series.
+      const bandEdges = edges(container).slice(0, 2);
+      expect(edges(container)).toHaveLength(4);
+      for (const edge of bandEdges) {
+        expect(edge).toHaveAttribute('stroke', 'var(--bulma-primary)');
+        expect(edge).toHaveAttribute('stroke-width', '1');
+      }
+    });
+
+    it('lists its bounds in the data table and its range in the tooltip', async () => {
+      const { container } = renderChart({ data: forecast, bands: [range] });
+      expect(
+        screen.getAllByRole('columnheader').map(header => header.textContent)
+      ).toEqual(['month', 'Desktop', 'low', 'high', 'Mobile']);
+      await focusCategory(container, 1);
+      expect(tooltipRows(container)).toEqual([
+        'Desktop150',
+        'Range120 – 190',
+        'Mobile60',
+      ]);
+    });
+
+    it.each<[string, Partial<AreaChartProps>]>([
+      ['a stacked chart', { type: 'stacked' }],
+      ['a percent chart', { type: 'percent' }],
+      [
+        'a series with a stackId',
+        { series: [{ ...series[0], stackId: 'a' }, series[1]] },
+      ],
+      ['a chart stacked through areaProps', { areaProps: { stackId: 'a' } }],
+    ])('draws and lists no band around a stacked series, in %s', (_, props) => {
+      const { container } = renderChart({
+        data: forecast,
+        bands: [range],
+        ...props,
+      });
+      expect(bandFills(container)).toHaveLength(0);
+      expect(fills(container)).toHaveLength(2);
+      expect(screen.getAllByRole('columnheader')).toHaveLength(3);
+    });
+
+    it('splits a split series’ band in the same two colors, and signs its swatch', async () => {
+      const { container } = renderChart({
+        type: 'split',
+        data: [
+          { month: 'Jan', balance: 120, low: 80, high: 150 },
+          { month: 'Feb', balance: -40, low: -90, high: 10 },
+          { month: 'Mar', balance: 30, low: -10, high: 70 },
+        ],
+        series: [{ name: 'balance', label: 'Balance' }],
+        bands: [{ series: 'balance', lower: 'low', upper: 'high' }],
+      });
+      const [band, area] = fills(container);
+      expect(band.getAttribute('fill')).toMatch(/^url\(#.+-split\)$/);
+      expect(band).toHaveAttribute('fill', area.getAttribute('fill'));
+      expect(band).toHaveAttribute('fill-opacity', '0.2');
+      await focusCategory(container, 1);
+      const swatches = tooltip(container)!.querySelectorAll('rect');
+      expect(tooltipRows(container)).toEqual([
+        'Balance-40',
+        'low–high-90 – 10',
+      ]);
+      for (const swatch of Array.from(swatches)) {
+        expect(swatch).toHaveAttribute('fill', 'var(--bulma-danger)');
+      }
+    });
+
+    it('draws no band around a series a split chart leaves out', () => {
+      const { container } = renderChart({
+        type: 'split',
+        data: forecast,
+        bands: [{ ...range, series: 'mobile' }],
+      });
+      // The split series' own area, and nothing more.
+      expect(fills(container)).toHaveLength(1);
+      expect(screen.getAllByRole('columnheader')).toHaveLength(2);
+    });
+
+    it('hides and shows with its series', async () => {
+      const user = userEvent.setup();
+      const { container } = renderChart({
+        data: forecast,
+        bands: [range],
+        hasLegend: true,
+      });
+      await user.click(screen.getByRole('button', { name: 'Desktop' }));
+      expect(fills(container)).toHaveLength(1);
+      expect(screen.getAllByRole('columnheader')).toHaveLength(5);
+      await user.click(screen.getByRole('button', { name: 'Desktop' }));
+      expect(fills(container)).toHaveLength(3);
+    });
+
+    it('passes bandProps through, after the chart’s own, and areaProps to the series alone', () => {
+      const { container } = renderChart({
+        data: forecast,
+        bands: [range],
+        bandProps: { fillOpacity: 0.5, className: 'my-band' },
+        areaProps: { className: 'my-area' },
+      });
+      expect(fills(container)[0]).toHaveAttribute('fill-opacity', '0.5');
+      expect(container.querySelectorAll('.my-band')).toHaveLength(1);
+      expect(container.querySelectorAll('.my-area')).toHaveLength(2);
+    });
+  });
+
   describe('the tooltip', () => {
     it('shows the category and each series value under the keyboard focus', async () => {
       const { container } = renderChart({ unit: ' visits' });

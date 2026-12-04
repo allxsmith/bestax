@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import type { LabelProps, TooltipContentProps } from 'recharts';
-import { shownSlices, sliceLabel, slicesTooltip } from '../slices';
+import { labelWidth, shownSlices, sliceLabel, slicesTooltip } from '../slices';
 
 describe('shownSlices', () => {
   it('keeps each slice its color and gives it its share of those shown', () => {
@@ -84,5 +84,23 @@ describe('sliceLabel', () => {
     const text = container.querySelector('text')!;
     expect(text).toHaveTextContent('two');
     expect(text).toHaveAttribute('fill', 'blue');
+  });
+});
+
+describe('labelWidth', () => {
+  it('counts each character at about its width in ems, a little over', () => {
+    // Digits and lowercase letters at 0.65em, stops and spaces at 0.4em.
+    expect(labelWidth('12.5', 10)).toBeCloseTo(23.5);
+    expect(labelWidth('ab c', 10)).toBeCloseTo(23.5);
+    // Capitals at 0.8em, and % and the widest letters at a full em.
+    expect(labelWidth('AB', 10)).toBeCloseTo(16);
+    expect(labelWidth('%Mw', 10)).toBeCloseTo(30);
+  });
+
+  it('gives letters past ASCII more room, and CJK a full em', () => {
+    expect(labelWidth('Éж', 10)).toBeCloseTo(18);
+    expect(labelWidth('円', 10)).toBeCloseTo(10);
+    // A narrow no-break space, as a locale writes between digits, is narrow.
+    expect(labelWidth('1\u202f234', 10)).toBeCloseTo(30);
   });
 });

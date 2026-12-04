@@ -134,6 +134,40 @@ export interface CartesianChartSeries extends ChartSeries {
   yAxisId?: 'left' | 'right' | undefined;
 }
 
+/**
+ * A shaded range around a series, between two keys of `data`, such as a
+ * forecast's spread or a confidence interval. It's drawn in its series'
+ * color, faint, with a thin edge along each bound, and it hides and shows
+ * with its series. The data table gives each bound a column after its
+ * series', and the tooltip writes the range for the category under the
+ * pointer or the keyboard focus.
+ */
+export interface ChartBand {
+  /**
+   * The `name` of the series it surrounds. A series can have several bands,
+   * such as a 50% and a 90% range. A band whose series isn't drawn isn't
+   * either.
+   */
+  series: string;
+  /**
+   * The key of `data` that holds the band's lower bound, read as a series'
+   * `name` is. Where a row has no value for either bound, the band has a
+   * gap, drawn across or broken as the chart's `connectNulls` says.
+   */
+  lower: string;
+  /** The key of `data` that holds the band's upper bound. */
+  upper: string;
+  /**
+   * What the tooltip calls the band, such as `90% range`. Defaults to its
+   * two bounds' labels with a dash between them.
+   */
+  label?: string | undefined;
+  /** What the data table heads the column of lower bounds. Defaults to `lower`. */
+  lowerLabel?: string | undefined;
+  /** What the data table heads the column of upper bounds. Defaults to `upper`. */
+  upperLabel?: string | undefined;
+}
+
 /** A line drawn across a chart at one value, such as a target. */
 export interface ChartReferenceLine {
   /** Where it crosses the category axis, as a category of `data`. */

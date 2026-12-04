@@ -18,6 +18,10 @@
       "code": "function example() {\n  const cashFlow = [\n    { month: 'Jan', net: 1200 },\n    { month: 'Feb', net: 800 },\n    { month: 'Mar', net: -400 },\n    { month: 'Apr', net: -900 },\n    { month: 'May', net: 300 },\n    { month: 'Jun', net: 1500 },\n  ];\n\n  return (\n    <AreaChart\n      label=\"Net cash flow\"\n      type=\"split\"\n      data={cashFlow}\n      dataKey=\"month\"\n      series={[{ name: 'net', label: 'Net' }]}\n      referenceLines={[{ y: 0 }]}\n      hasDots\n    />\n  );\n}"
     },
     {
+      "title": "Range Bands",
+      "code": "function example() {\n  // A made-up town's average daily high, and the range most days fall in.\n  const highs = [\n    { month: 'Jan', average: 6, low: 1, high: 11 },\n    { month: 'Feb', average: 8, low: 3, high: 13 },\n    { month: 'Mar', average: 12, low: 6, high: 18 },\n    { month: 'Apr', average: 16, low: 10, high: 22 },\n    { month: 'May', average: 20, low: 14, high: 26 },\n    { month: 'Jun', average: 24, low: 18, high: 30 },\n  ];\n\n  return (\n    <AreaChart\n      label=\"Daily highs by month\"\n      data={highs}\n      dataKey=\"month\"\n      series={[{ name: 'average', label: 'Average high', color: 'warning' }]}\n      bands={[\n        {\n          series: 'average',\n          lower: 'low',\n          upper: 'high',\n          label: 'Usual range',\n          lowerLabel: 'Usual low',\n          upperLabel: 'Usual high',\n        },\n      ]}\n      unit=\"°C\"\n    />\n  );\n}"
+    },
+    {
       "title": "Fill",
       "code": "function example() {\n  const traffic = [\n    { month: 'Jan', organic: 1860, paid: 800 },\n    { month: 'Feb', organic: 3050, paid: 2000 },\n    { month: 'Mar', organic: 2370, paid: 1200 },\n    { month: 'Apr', organic: 730, paid: 1900 },\n  ];\n  const series = [\n    { name: 'organic', label: 'Organic', color: 'primary' },\n    { name: 'paid', label: 'Paid', color: 'info' },\n  ];\n\n  return (\n    <Columns>\n      <Column>\n        <AreaChart\n          label=\"Stronger gradient\"\n          showLabel\n          data={traffic}\n          dataKey=\"month\"\n          series={series}\n          fillOpacity={0.6}\n          height={220}\n        />\n      </Column>\n      <Column>\n        <AreaChart\n          label=\"Flat fill\"\n          showLabel\n          data={traffic}\n          dataKey=\"month\"\n          series={series}\n          hasGradient={false}\n          fillOpacity={0.35}\n          height={220}\n        />\n      </Column>\n    </Columns>\n  );\n}"
     },
@@ -66,7 +70,7 @@
       "code": "<AreaChart\n  label=\"Two months\"\n  data={[\n    { month: 'Jan', visitors: 1200 },\n    { month: 'Feb', visitors: 1900 },\n  ]}\n  dataKey=\"month\"\n  series={[{ name: 'visitors', label: 'Visitors' }]}\n  width={320}\n  height={180}\n/>"
     }
   ],
-  "accessibility": "- The chart is a `<figure>` named by `label`, and the drawing is named by the same caption.\n  `description` describes both.\n- A data table of every category and series renders beside the drawing, visually hidden with\n  Bulma's `is-sr-only`, so a screen reader reads the numbers the areas show\n  ([WAI: complex images](https://www.w3.org/WAI/tutorials/images/complex/)). Its first column is\n  a row header, and a hidden series stays in it. It lists the values the data holds, so a stacked\n  or percent chart's table reads the same as a default one's. `showTable` puts it on screen.\n- The drawing is a tab stop. Once it has focus, the left and right arrow keys move through the\n  categories; the tooltip shows each one's values and a dot marks each area's point there\n  (Recharts' keyboard layer).\n- Each legend entry is a `button` with `aria-pressed`. A hidden series' swatch is drawn hollow and\n  its label greyed, so its state isn't told by color alone.\n- The swatches in the legend and tooltip are `aria-hidden`; each entry's text says which series\n  it is.\n- Series colors are told apart by color alone in the drawing. When that matters, dash a series'\n  edge with its `strokeDasharray`, write the values with `showLabels`, or keep the series few.\n  A split chart's two colors repeat what the value axis already says, above or below zero, and\n  a reference line at zero marks where they meet.",
+  "accessibility": "- The chart is a `<figure>` named by `label`, and the drawing is named by the same caption.\n  `description` describes both.\n- A data table of every category and series renders beside the drawing, visually hidden with\n  Bulma's `is-sr-only`, so a screen reader reads the numbers the areas show\n  ([WAI: complex images](https://www.w3.org/WAI/tutorials/images/complex/)). Its first column is\n  a row header, and a hidden series stays in it. It lists the values the data holds, so a stacked\n  or percent chart's table reads the same as a default one's. `showTable` puts it on screen.\n- The drawing is a tab stop. Once it has focus, the left and right arrow keys move through the\n  categories; the tooltip shows each one's values and a dot marks each area's point there\n  (Recharts' keyboard layer).\n- Each legend entry is a `button` with `aria-pressed`. A hidden series' swatch is drawn hollow and\n  its label greyed, so its state isn't told by color alone.\n- The swatches in the legend and tooltip are `aria-hidden`; each entry's text says which series\n  it is.\n- Series colors are told apart by color alone in the drawing. When that matters, dash a series'\n  edge with its `strokeDasharray`, write the values with `showLabels`, or keep the series few.\n  A split chart's two colors repeat what the value axis already says, above or below zero, and\n  a reference line at zero marks where they meet.\n- A band isn't only drawn: the data table gives each of its bounds a column, and the tooltip\n  writes its range. Its fill is faint, and a thin edge in its series' color runs along each\n  bound, so its extent stays plain where the fill hardly shows, as on the dark page forced colors\n  can bring, where the chart keeps its own colors.",
   "related": [
     "BarChart",
     "ComposedChart",
@@ -145,7 +149,7 @@
           "name": "strokeWidth",
           "type": "number",
           "default": "2",
-          "description": "How thick each area's edge is, in pixels.",
+          "description": "How thick each series' edge is, in pixels. A band's edges take `bandProps`.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -154,7 +158,7 @@
           "name": "fillOpacity",
           "type": "number",
           "default": "0.2",
-          "description": "How opaque each area's fill is, from 0 to 1. With `hasGradient`, it's the opacity the fade starts from.",
+          "description": "How opaque each series' fill is, from 0 to 1. With `hasGradient`, it's the opacity the fade starts from. A band's fill takes `bandProps`.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -163,7 +167,16 @@
           "name": "hasGradient",
           "type": "boolean",
           "default": "true",
-          "description": "Fades each area's fill from `fillOpacity` at its top to nothing at its bottom, or from its right to its left when the chart runs vertically, so an area of positive values is strongest along its edge and fades toward the axis. Without it, the fill is one flat color. A `split` chart always fills flat, in its two colors.",
+          "description": "Fades each series' fill from `fillOpacity` at its top to nothing at its bottom, or from its right to its left when the chart runs vertically, so an area of positive values is strongest along its edge and fades toward the axis. Without it, the fill is one flat color. A `split` chart always fills flat, in its two colors, and so does every band.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "bands",
+          "type": "ChartBand[]",
+          "default": null,
+          "description": "Shaded ranges around series, such as a forecast's spread or a 50% and a 90% range around a median. Each names its series, its lower and upper keys, and a label. A band is drawn at the values its keys hold, so a stacked series, drawn on top of the ones below it, takes none, however it's stacked: by `type`, its own `stackId`, or one in `areaProps`.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -172,7 +185,16 @@
           "name": "areaProps",
           "type": "Partial<Omit<AreaProps<ChartRow, unknown>, 'ref'>>",
           "default": null,
-          "description": "Props passed to every Recharts `Area`, after the chart's own, such as `baseValue`.",
+          "description": "Props passed to every series' Recharts `Area`, after the chart's own, such as `baseValue`. A band's `Area` takes `bandProps`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "bandProps",
+          "type": "Partial<Omit<AreaProps<ChartRow, unknown>, 'ref'>>",
+          "default": null,
+          "description": "Props passed to the Recharts `Area` each band is drawn with, after the chart's own, such as `fillOpacity`.",
           "required": false,
           "inherited": false,
           "deprecated": false

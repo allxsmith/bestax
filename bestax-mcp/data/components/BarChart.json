@@ -91,7 +91,7 @@
           "name": "type",
           "type": "'default' | 'stacked' | 'percent' | 'waterfall'",
           "default": "'default'",
-          "description": "How the series share a category. `default` draws them side by side, `stacked` one on another, and `percent` stacked to the same height, each bar a share of its category's total. `waterfall` draws the first series as steps, each bar starting where the last ended; a row with `standalone: true` starts from zero instead, for a total, and a row's own `color` key colors its bar.",
+          "description": "How the series share a category. `default` draws them side by side, `stacked` one on another, and `percent` stacked to the same height, each bar a share of its category's total. `waterfall` draws the first series as steps, each bar starting where the last ended; a row with `standalone: true` starts from zero instead, for a total, and a row's own `color` key colors its bar and its swatch in the tooltip.",
           "required": false,
           "inherited": false,
           "deprecated": false
