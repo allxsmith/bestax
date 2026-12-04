@@ -2,13 +2,13 @@
 title: Markets and Investing
 sidebar_label: Markets and Investing
 sidebar_position: 2
-description: Moving averages, a drawdown, a sector map, a portfolio against its benchmark, an allocation donut and funds by risk and return, drawn from invented prices.
+description: A sector map, moving averages, a drawdown, a portfolio against its benchmark, an allocation donut and funds by risk and return, drawn from invented prices.
 ---
 
 # Markets and Investing
 
-Charts for a brokerage app, a fund's factsheet or a portfolio tracker: a price and its trend, how
-far a fund fell from its high, a market by sector, and a portfolio measured against what it could
+Charts for a brokerage app, a fund's factsheet or a portfolio tracker: a market by sector, a price
+and its trend, how far a fund fell from its high, and a portfolio measured against what it could
 have held instead. The companies, funds and indexes are made up. Where an example needs a long run
 of prices, a seeded random walk of a few lines makes it, so change its seed or its drift and the
 chart redraws with a new market.
@@ -22,6 +22,66 @@ The numbers on this page are made up to show the charts. They are not financial 
 ---
 
 ## Prices and the Market
+
+### Sector Map
+
+A made-up stock market's sectors, each tile sized by the sector's market cap and colored by how
+it moved today: green for up, red for down, a deeper shade for a move of 1% or more, and grey for
+no move at all. The change is written in each sector's name too, so the tile, its tooltip and the
+data table say it in words as well as in color. A tile too small for its name, as on a narrow
+screen, leaves it to the tooltip and the table.
+
+```tsx live
+function example() {
+  const dollars = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  });
+  const signed = new Intl.NumberFormat('en-US', {
+    style: 'percent',
+    maximumFractionDigits: 1,
+    signDisplay: 'exceptZero',
+  });
+
+  // Each sector's market cap, in dollars, and its move today.
+  const sectors = [
+    { sector: 'Technology', cap: 5.3e12, move: 0.021 },
+    { sector: 'Financials', cap: 4.5e12, move: 0.004 },
+    { sector: 'Health Care', cap: 3.9e12, move: -0.012 },
+    { sector: 'Consumer', cap: 3.7e12, move: 0.009 },
+    { sector: 'Media', cap: 3.6e12, move: 0.015 },
+    { sector: 'Industry', cap: 3.4e12, move: -0.003 },
+    { sector: 'Staples', cap: 2.9e12, move: -0.007 },
+    { sector: 'Energy', cap: 2.2e12, move: -0.024 },
+    { sector: 'Utilities', cap: 2.0e12, move: 0.002 },
+    { sector: 'Property', cap: 1.8e12, move: -0.011 },
+    { sector: 'Mining', cap: 1.3e12, move: 0.006 },
+  ];
+  const colorOf = (move: number) => {
+    if (move <= -0.01) return 'danger-50';
+    if (move < 0) return 'danger-75';
+    if (move === 0) return 'grey-light';
+    if (move < 0.01) return 'success-75';
+    return 'success-40';
+  };
+
+  return (
+    <Treemap
+      label="Sectors by market cap, with today's move"
+      description="Each tile is a sector, sized by its market cap. Green tiles rose today and red tiles fell, in a deeper shade for a move of 1% or more."
+      data={sectors.map(({ sector, cap, move }) => ({
+        name: `${sector} ${signed.format(move)}`,
+        value: cap,
+        color: colorOf(move),
+      }))}
+      valueFormatter={value => dollars.format(value)}
+      height={320}
+    />
+  );
+}
+```
 
 ### Price with Moving Averages
 
@@ -119,9 +179,13 @@ function example() {
 Three years of a made-up fund, each week drawn as how far it stood below its highest close so far,
 so the chart sits at zero on a new high and dips below it as the fund falls. An area under zero
 reads as how deep and how long each fall went, which a price chart hides in its ups and downs. A
-reference line marks the deepest fall.
+reference line marks the deepest point, and a shaded band spans the fall it belongs to, from the
+high before it to the week the fund got back there. The band is a Recharts `ReferenceArea`, passed
+as a child, since the chart's own `referenceLines` draw lines rather than spans.
 
 ```tsx live
+import { ReferenceArea } from 'recharts';
+
 function example() {
   // mulberry32, a public-domain seeded random number generator by Tommy
   // Ettinger: the same seed draws the same prices on every render.
@@ -156,6 +220,14 @@ function example() {
   });
   const worst = Math.min(...weeks.map(week => week.drawdown));
 
+  // The deepest fall runs from the last high up to its worst week to the
+  // next new high after it, or to the end while the fund is still below.
+  const bottom = weeks.findIndex(week => week.drawdown === worst);
+  const highs = weeks.map(week => week.drawdown === 0);
+  const start = highs.lastIndexOf(true, bottom);
+  const back = highs.indexOf(true, bottom);
+  const end = back === -1 ? weeks.length - 1 : back;
+
   return (
     <AreaChart
       label="Thistledown Growth Fund, below its last high"
@@ -167,67 +239,20 @@ function example() {
       valueFormatter={value => percent.format(value)}
       hasGradient={false}
       fillOpacity={0.3}
-    />
-  );
-}
-```
-
-### Sector Map
-
-A made-up stock market's sectors, each tile sized by the sector's market cap and colored by how
-it moved today: green for up, red for down, a deeper shade for a move of 1% or more, and grey for
-no move at all. The change is written in each sector's name too, so the tile, its tooltip and the
-data table say it in words as well as in color. A tile too small for its name, as on a narrow
-screen, leaves it to the tooltip and the table.
-
-```tsx live
-function example() {
-  const dollars = new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    notation: 'compact',
-    maximumFractionDigits: 1,
-  });
-  const signed = new Intl.NumberFormat('en-US', {
-    style: 'percent',
-    maximumFractionDigits: 1,
-    signDisplay: 'exceptZero',
-  });
-
-  // Each sector's market cap, in dollars, and its move today.
-  const sectors = [
-    { sector: 'Technology', cap: 5.3e12, move: 0.021 },
-    { sector: 'Financials', cap: 4.5e12, move: 0.004 },
-    { sector: 'Health Care', cap: 3.9e12, move: -0.012 },
-    { sector: 'Consumer', cap: 3.7e12, move: 0.009 },
-    { sector: 'Media', cap: 3.6e12, move: 0.015 },
-    { sector: 'Industry', cap: 3.4e12, move: -0.003 },
-    { sector: 'Staples', cap: 2.9e12, move: -0.007 },
-    { sector: 'Energy', cap: 2.2e12, move: -0.024 },
-    { sector: 'Utilities', cap: 2.0e12, move: 0.002 },
-    { sector: 'Property', cap: 1.8e12, move: -0.011 },
-    { sector: 'Mining', cap: 1.3e12, move: 0.006 },
-  ];
-  const colorOf = (move: number) => {
-    if (move <= -0.01) return 'danger-50';
-    if (move < 0) return 'danger-75';
-    if (move === 0) return 'grey-light';
-    if (move < 0.01) return 'success-75';
-    return 'success-40';
-  };
-
-  return (
-    <Treemap
-      label="Sectors by market cap, with today's move"
-      description="Each tile is a sector, sized by its market cap. Green tiles rose today and red tiles fell, in a deeper shade for a move of 1% or more."
-      data={sectors.map(({ sector, cap, move }) => ({
-        name: `${sector} ${signed.format(move)}`,
-        value: cap,
-        color: colorOf(move),
-      }))}
-      valueFormatter={value => dollars.format(value)}
-      height={320}
-    />
+    >
+      <ReferenceArea
+        x1={weeks[start].date}
+        x2={weeks[end].date}
+        fill="var(--bulma-text)"
+        fillOpacity={0.08}
+        label={{
+          value: 'Deepest fall',
+          position: 'insideTop',
+          fill: 'var(--bulma-text)',
+          fontSize: 12,
+        }}
+      />
+    </AreaChart>
   );
 }
 ```
