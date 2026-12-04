@@ -16,13 +16,24 @@ interface SwatchProps {
    * the swatch needs nothing the chart's own svg defines.
    */
   split?: [string, string] | undefined;
+  /**
+   * How opaque the swatch's fill is, its edge kept solid, for a value the
+   * chart draws faint, such as a band.
+   */
+  fillOpacity?: number | undefined;
 }
 
 /**
  * The small square, or the series' point shape, that shows a series' color in
  * the legend and tooltip.
  */
-export function Swatch({ color, hollow = false, shape, split }: SwatchProps) {
+export function Swatch({
+  color,
+  hollow = false,
+  shape,
+  split,
+  fillOpacity,
+}: SwatchProps) {
   return (
     <svg
       aria-hidden="true"
@@ -43,6 +54,7 @@ export function Swatch({ color, hollow = false, shape, split }: SwatchProps) {
           type={shape}
           size={40}
           fill={hollow ? 'none' : color}
+          fillOpacity={fillOpacity}
           stroke={color}
           strokeWidth={1.5}
         />
@@ -54,6 +66,7 @@ export function Swatch({ color, hollow = false, shape, split }: SwatchProps) {
           height="10"
           rx="2"
           fill={hollow ? 'none' : color}
+          fillOpacity={fillOpacity}
           stroke={color}
           strokeWidth="2"
         />

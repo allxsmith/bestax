@@ -1,3 +1,13 @@
+## [1.19.1](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.19.0...bestax-mcp@1.19.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **bestax-charts:** color a waterfall step's tooltip swatch as its bar ([856f43e](https://github.com/allxsmith/bestax/commit/856f43edc3cfcef404d40aa7dc7ef31f41708d9c)), closes [#2542](https://github.com/allxsmith/bestax/issues/2542)
+* **bestax-charts:** keep a pie's outside labels inside a narrow chart ([96e1a41](https://github.com/allxsmith/bestax/commit/96e1a41d27484e9dc2e0c7084abbee414f2ec5d9)), closes [#2545](https://github.com/allxsmith/bestax/issues/2545)
+* **bestax-charts:** leave a pie its radius when pieProps sets outerRadius ([a57c63a](https://github.com/allxsmith/bestax/commit/a57c63a9356184226e5969feae35d0c83f7f645e))
+* **bestax-charts:** show a split area chart's tooltip with no series ([0e34769](https://github.com/allxsmith/bestax/commit/0e3476988eada45752a01949664395d7b5e5f2a2)), closes [#2503](https://github.com/allxsmith/bestax/issues/2503)
+
 # [1.19.0](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.18.106...bestax-mcp@1.19.0) (2026-12-03)
 
 

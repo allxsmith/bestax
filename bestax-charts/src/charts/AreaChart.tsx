@@ -9,6 +9,7 @@ import {
   type AreaProps,
   type TooltipContentProps,
 } from 'recharts';
+import { bandAreas, useBandRanges } from '../internal/bands';
 import { ChartFrame, chartSize, useHiddenSeries } from '../internal/ChartFrame';
 import {
   cartesianParts,
@@ -33,6 +34,7 @@ import {
 import type {
   CartesianChartProps,
   CartesianChartSeries,
+  ChartBand,
   ChartRow,
 } from '../types';
 
@@ -95,27 +97,44 @@ export interface AreaChartProps extends CartesianChartProps {
    */
   connectNulls?: boolean;
   /**
-   * How thick each area's edge is, in pixels.
+   * How thick each series' edge is, in pixels. A band's edges take
+   * `bandProps`.
    * @defaultValue 2
    */
   strokeWidth?: number | undefined;
   /**
-   * How opaque each area's fill is, from 0 to 1. With `hasGradient`, it's
-   * the opacity the fade starts from.
+   * How opaque each series' fill is, from 0 to 1. With `hasGradient`, it's
+   * the opacity the fade starts from. A band's fill takes `bandProps`.
    * @defaultValue 0.2
    */
   fillOpacity?: number | undefined;
   /**
-   * Fades each area's fill from `fillOpacity` at its top to nothing at its
+   * Fades each series' fill from `fillOpacity` at its top to nothing at its
    * bottom, or from its right to its left when the chart runs vertically, so
    * an area of positive values is strongest along its edge and fades toward
    * the axis. Without it, the fill is one flat color. A `split` chart always
-   * fills flat, in its two colors.
+   * fills flat, in its two colors, and so does every band.
    * @defaultValue true
    */
   hasGradient?: boolean;
-  /** Props passed to every Recharts `Area`, after the chart's own, such as `baseValue`. */
+  /**
+   * Shaded ranges around series, such as a forecast's spread or a 50% and a
+   * 90% range around a median. Each names its series, its lower and upper
+   * keys, and a label. A band is drawn at the values its keys hold, so a
+   * stacked series, drawn on top of the ones below it, takes none, however
+   * it's stacked: by `type`, its own `stackId`, or one in `areaProps`.
+   */
+  bands?: ChartBand[] | undefined;
+  /**
+   * Props passed to every series' Recharts `Area`, after the chart's own, such
+   * as `baseValue`. A band's `Area` takes `bandProps`.
+   */
   areaProps?: Partial<Omit<AreaProps<ChartRow, unknown>, 'ref'>> | undefined;
+  /**
+   * Props passed to the Recharts `Area` each band is drawn with, after the
+   * chart's own, such as `fillOpacity`.
+   */
+  bandProps?: Partial<Omit<AreaProps<ChartRow, unknown>, 'ref'>> | undefined;
   /** Props passed to Recharts' `AreaChart`, after the chart's own, such as `margin`. */
   chartProps?:
     Partial<React.ComponentProps<typeof RechartsAreaChart>> | undefined;
@@ -267,7 +286,9 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
       unit,
       width,
       height,
+      bands,
       areaProps,
+      bandProps,
       chartProps,
       label,
       description,
@@ -279,6 +300,7 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
     const format = useChartFormat(valueFormatter, unit);
     const formatPercent = usePercentFormat();
     const defsId = useDefsId('area');
+    const bandRanges = useBandRanges();
     const [hidden, toggle] = useHiddenSeries({
       hiddenSeries,
       defaultHiddenSeries,
@@ -297,6 +319,15 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
       type === 'stacked' || type === 'percent'
         ? (item.stackId ?? 'stack')
         : item.stackId;
+    // A series is stacked by the chart's type, its own `stackId`, or one
+    // `areaProps` gives every series' Area, which it spreads last.
+    const isStacked = (item: AreaChartSeries) =>
+      stackId(item) !== undefined || areaProps?.stackId !== undefined;
+    // The bands around a series drawn at its own values: one the chart draws,
+    // and doesn't stack.
+    const shownBands = (bands ?? []).filter(band =>
+      drawn.some(item => item.name === band.series && !isStacked(item))
+    );
     // Each gradient spans its area's own box: down it, or from right to left
     // when the chart runs vertically, so the larger values come first.
     const direction = vertical
@@ -316,9 +347,9 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
           // Recharts asks for the tooltip with no row while nothing is hovered.
           const sign =
             row && Number(readKey(row, splitSeries.name)) < 0 ? below : above;
-          return rowsTooltip(drawn, [sign], hidden, format)(props);
+          return rowsTooltip(drawn, [sign], hidden, format, shownBands)(props);
         }
-      : rowsTooltip(drawn, colors, hidden, format);
+      : rowsTooltip(drawn, colors, hidden, format, shownBands);
 
     return (
       <ChartFrame
@@ -330,7 +361,8 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
           dataKey,
           drawn,
           categoryLabel(orientation, dataKey, xAxisLabel, yAxisLabel),
-          format
+          format,
+          shownBands
         )}
         legend={
           hasLegend
@@ -414,6 +446,17 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
                   : format(value),
               tooltipContent,
               cursor: 'line',
+            })}
+            {bandAreas({
+              series: drawn,
+              colors,
+              bands: shownBands,
+              rangeOf: bandRanges,
+              hidden,
+              curveOf: item => item.curveType ?? curveType,
+              axisOf: item => seriesAxisId(item, hasRightYAxis, orientation),
+              connectNulls,
+              bandProps,
             })}
             {drawn.map((item, index) => {
               const color = colors[index];

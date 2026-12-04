@@ -34,6 +34,49 @@ const revenue = [
   { month: 'Dec', actual: null, forecast: 6400 },
 ];
 
+// A forecast fanning out from the last actual month, with a likely (50%) and
+// a wide (90%) range around it.
+const forecastRanges = [
+  { month: 'Jul', actual: 4200, forecast: null },
+  { month: 'Aug', actual: 4600, forecast: null },
+  {
+    month: 'Sep',
+    actual: 5100,
+    forecast: 5100,
+    low50: 5100,
+    high50: 5100,
+    low90: 5100,
+    high90: 5100,
+  },
+  {
+    month: 'Oct',
+    actual: null,
+    forecast: 5500,
+    low50: 5250,
+    high50: 5750,
+    low90: 4900,
+    high90: 6100,
+  },
+  {
+    month: 'Nov',
+    actual: null,
+    forecast: 5800,
+    low50: 5400,
+    high50: 6250,
+    low90: 4800,
+    high90: 6800,
+  },
+  {
+    month: 'Dec',
+    actual: null,
+    forecast: 6400,
+    low50: 5800,
+    high50: 7000,
+    low90: 5300,
+    high90: 7600,
+  },
+];
+
 const readings = [
   { hour: '08:00', temperature: 14 },
   { hour: '09:00', temperature: 16 },
@@ -194,9 +237,18 @@ const meta: Meta<typeof LineChart> = {
       control: 'number',
       description: 'Height in pixels, or a percentage of the container',
     },
+    bands: {
+      control: false,
+      description:
+        'Shaded ranges around series, each with its series, lower and upper keys and a label',
+    },
     lineProps: {
       control: false,
       description: 'Props passed to every Recharts Line',
+    },
+    bandProps: {
+      control: false,
+      description: 'Props passed to the Recharts Area each band is drawn with',
     },
     chartProps: {
       control: false,
@@ -291,6 +343,65 @@ export const DashedForecast: Story = {
       },
     ],
     connectNulls: false,
+  },
+};
+
+export const RangeBands: Story = {
+  args: {
+    label: 'Revenue and forecast',
+    data: forecastRanges,
+    series: [
+      { name: 'actual', label: 'Actual', color: 'primary' },
+      {
+        name: 'forecast',
+        label: 'Forecast',
+        color: 'link',
+        strokeDasharray: '6 4',
+      },
+    ],
+    bands: [
+      {
+        series: 'forecast',
+        lower: 'low90',
+        upper: 'high90',
+        label: '90% range',
+        lowerLabel: '90% low',
+        upperLabel: '90% high',
+      },
+      {
+        series: 'forecast',
+        lower: 'low50',
+        upper: 'high50',
+        label: '50% range',
+        lowerLabel: '50% low',
+        upperLabel: '50% high',
+      },
+    ],
+    connectNulls: false,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const table = canvas.getByRole('table', { name: 'Revenue and forecast' });
+    await expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map(header => header.textContent)
+    ).toEqual([
+      'month',
+      'Actual',
+      'Forecast',
+      '90% low',
+      '90% high',
+      '50% low',
+      '50% high',
+    ]);
+    const bands = () => canvasElement.querySelectorAll('.recharts-area');
+    await expect(bands()).toHaveLength(2);
+    const forecast = canvas.getByRole('button', { name: 'Forecast' });
+    await userEvent.click(forecast);
+    await expect(bands()).toHaveLength(0);
+    await userEvent.click(forecast);
+    await expect(bands()).toHaveLength(2);
   },
 };
 

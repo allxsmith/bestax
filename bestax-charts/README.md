@@ -47,7 +47,8 @@ export function Sales() {
 ## Charts
 
 `AreaChart`, `BarChart`, `ComposedChart`, `FunnelChart`, `LineChart`, `PieChart`, `RadarChart`, `RadialBarChart`, `Sankey`, `ScatterChart`, `SunburstChart` and `Treemap`, each named after the
-Recharts chart it wraps, and `Heatmap`, which draws its own cells since Recharts has no heatmap.
+Recharts chart it wraps, plus `CandlestickChart`, which Recharts has no chart for, built on its
+`BarChart`, and `Heatmap`, which draws its own cells since Recharts has no heatmap.
 
 ## What it adds to Recharts
 

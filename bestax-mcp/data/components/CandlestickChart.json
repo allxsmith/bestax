@@ -1,0 +1,388 @@
+{
+  "name": "CandlestickChart",
+  "kind": "component",
+  "category": "charts",
+  "slug": "charts/candlestickchart",
+  "docsUrl": "https://bestax.io/docs/api/charts/candlestickchart",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "function example() {\n  const prices = [\n    { day: 'Jun 1', open: 47.76, high: 48.4, low: 47.57, close: 47.87 },\n    { day: 'Jun 2', open: 47.72, high: 49.28, low: 47.34, close: 48.9 },\n    { day: 'Jun 3', open: 48.71, high: 50.2, low: 48.38, close: 49.53 },\n    { day: 'Jun 4', open: 49.4, high: 49.64, low: 48.6, close: 48.68 },\n    { day: 'Jun 5', open: 48.7, high: 50.14, low: 48.64, close: 49.59 },\n    { day: 'Jun 8', open: 49.41, high: 50.71, low: 49.06, close: 50.36 },\n    { day: 'Jun 9', open: 50.23, high: 50.25, low: 48.33, close: 49.06 },\n    { day: 'Jun 10', open: 49.2, high: 49.99, low: 48.74, close: 49.42 },\n  ];\n\n  return (\n    <CandlestickChart\n      label=\"Daily prices of a made-up stock\"\n      data={prices}\n      dataKey={{\n        x: 'day',\n        open: 'open',\n        high: 'high',\n        low: 'low',\n        close: 'close',\n      }}\n    />\n  );\n}"
+    },
+    {
+      "title": "OHLC Bars",
+      "code": "function example() {\n  const prices = [\n    { day: 'Jun 1', open: 47.76, high: 48.4, low: 47.57, close: 47.87 },\n    { day: 'Jun 2', open: 47.72, high: 49.28, low: 47.34, close: 48.9 },\n    { day: 'Jun 3', open: 48.71, high: 50.2, low: 48.38, close: 49.53 },\n    { day: 'Jun 4', open: 49.4, high: 49.64, low: 48.6, close: 48.68 },\n    { day: 'Jun 5', open: 48.7, high: 50.14, low: 48.64, close: 49.59 },\n    { day: 'Jun 8', open: 49.41, high: 50.71, low: 49.06, close: 50.36 },\n    { day: 'Jun 9', open: 50.23, high: 50.25, low: 48.33, close: 49.06 },\n    { day: 'Jun 10', open: 49.2, high: 49.99, low: 48.74, close: 49.42 },\n  ];\n\n  return (\n    <CandlestickChart\n      label=\"Daily prices of a made-up stock\"\n      type=\"ohlc\"\n      data={prices}\n      dataKey={{\n        x: 'day',\n        open: 'open',\n        high: 'high',\n        low: 'low',\n        close: 'close',\n      }}\n    />\n  );\n}"
+    },
+    {
+      "title": "Volume",
+      "code": "function example() {\n  const prices = [\n    { day: 'Mon', open: 47.8, high: 48.4, low: 47.6, close: 47.9, vol: 91200 },\n    { day: 'Tue', open: 47.7, high: 49.3, low: 47.3, close: 48.9, vol: 118400 },\n    { day: 'Wed', open: 48.7, high: 50.2, low: 48.4, close: 49.5, vol: 104600 },\n    { day: 'Thu', open: 49.4, high: 49.6, low: 48.6, close: 48.7, vol: 63100 },\n    { day: 'Fri', open: 48.7, high: 50.1, low: 48.6, close: 49.6, vol: 87400 },\n  ];\n  const compact = new Intl.NumberFormat('en-US', {\n    notation: 'compact',\n    maximumFractionDigits: 1,\n  });\n\n  return (\n    <CandlestickChart\n      label=\"Daily prices and volume of a made-up stock\"\n      data={prices}\n      dataKey={{\n        x: 'day',\n        open: 'open',\n        high: 'high',\n        low: 'low',\n        close: 'close',\n        volume: 'vol',\n      }}\n      volumeHeight=\"30%\"\n      volumeValueFormatter={value => compact.format(value)}\n    />\n  );\n}"
+    },
+    {
+      "title": "Three Months of Daily Prices",
+      "code": "function example() {\n  // A seeded walk: the same made-up prices on every visit.\n  let seed = 42;\n  const random = () => {\n    seed = (seed * 16807) % 2147483647;\n    return seed / 2147483647;\n  };\n  const dayName = new Intl.DateTimeFormat('en-US', {\n    month: 'short',\n    day: 'numeric',\n    timeZone: 'UTC',\n  });\n  const days = [];\n  const date = new Date(Date.UTC(2026, 5, 1));\n  let close = 48;\n  while (days.length < 63) {\n    const weekday = date.getUTCDay();\n    if (weekday !== 0 && weekday !== 6) {\n      const open = close * (1 + (random() - 0.5) * 0.01);\n      close = open * (1 + (random() - 0.48) * 0.05);\n      days.push({\n        day: dayName.format(date),\n        open,\n        high: Math.max(open, close) * (1 + random() * 0.015),\n        low: Math.min(open, close) * (1 - random() * 0.015),\n        close,\n        volume: Math.round(400000 + random() * 900000),\n      });\n    }\n    date.setUTCDate(date.getUTCDate() + 1);\n  }\n  const dollars = new Intl.NumberFormat('en-US', {\n    style: 'currency',\n    currency: 'USD',\n  });\n  const compact = new Intl.NumberFormat('en-US', {\n    notation: 'compact',\n    maximumFractionDigits: 1,\n  });\n\n  return (\n    <CandlestickChart\n      label=\"Three months of a made-up stock\"\n      data={days}\n      dataKey={{\n        x: 'day',\n        open: 'open',\n        high: 'high',\n        low: 'low',\n        close: 'close',\n        volume: 'volume',\n      }}\n      valueFormatter={value => dollars.format(value)}\n      volumeValueFormatter={value => compact.format(value)}\n      xAxisProps={{ minTickGap: 24 }}\n      height={360}\n    />\n  );\n}"
+    },
+    {
+      "title": "Colors",
+      "code": "function example() {\n  const prices = [\n    { day: 'Mon', open: 20.1, high: 21.4, low: 19.8, close: 21.2 },\n    { day: 'Tue', open: 21.2, high: 21.5, low: 20.3, close: 20.6 },\n    { day: 'Wed', open: 20.6, high: 22.1, low: 20.5, close: 21.9 },\n    { day: 'Thu', open: 21.9, high: 22.0, low: 20.9, close: 21.1 },\n    { day: 'Fri', open: 21.1, high: 21.8, low: 20.7, close: 21.6 },\n  ];\n\n  return (\n    <CandlestickChart\n      label=\"A week of a made-up stock\"\n      data={prices}\n      dataKey={{\n        x: 'day',\n        open: 'open',\n        high: 'high',\n        low: 'low',\n        close: 'close',\n      }}\n      upColor=\"info\"\n      downColor=\"warning-dark\"\n      height={220}\n    />\n  );\n}"
+    },
+    {
+      "title": "Axes, Grid and Reference Lines",
+      "code": "function example() {\n  const prices = [\n    { day: 'Mon', open: 20.1, high: 21.4, low: 19.8, close: 21.2 },\n    { day: 'Tue', open: 21.2, high: 21.5, low: 20.3, close: 20.6 },\n    { day: 'Wed', open: 20.6, high: 22.1, low: 20.5, close: 21.9 },\n    { day: 'Thu', open: 21.9, high: 22.0, low: 20.9, close: 21.1 },\n    { day: 'Fri', open: 21.1, high: 21.8, low: 20.7, close: 21.6 },\n  ];\n\n  return (\n    <CandlestickChart\n      label=\"A week of a made-up stock\"\n      data={prices}\n      dataKey={{\n        x: 'day',\n        open: 'open',\n        high: 'high',\n        low: 'low',\n        close: 'close',\n      }}\n      xAxisLabel=\"Day\"\n      yAxisLabel=\"Price\"\n      grid=\"both\"\n      referenceLines={[\n        { y: 21.5, label: 'Target', color: 'info' },\n        { x: 'Wed', label: 'Results' },\n      ]}\n      height={260}\n    />\n  );\n}"
+    },
+    {
+      "title": "Formatting Values",
+      "code": "function example() {\n  const prices = [\n    { day: 'Mon', open: 20.1, high: 21.4, low: 19.8, close: 21.2, vol: 5200 },\n    { day: 'Tue', open: 21.2, high: 21.5, low: 20.3, close: 20.6, vol: 7400 },\n    { day: 'Wed', open: 20.6, high: 22.1, low: 20.5, close: 21.9, vol: 6100 },\n  ];\n\n  return (\n    <LocaleProvider locale=\"de-DE\">\n      <CandlestickChart\n        label=\"Tageskurse einer erfundenen Aktie\"\n        data={prices}\n        dataKey={{\n          x: 'day',\n          open: 'open',\n          high: 'high',\n          low: 'low',\n          close: 'close',\n          volume: 'vol',\n        }}\n        unit=\" €\"\n        volumeUnit=\" Stück\"\n        showTable\n        height={220}\n      />\n    </LocaleProvider>\n  );\n}"
+    },
+    {
+      "title": "Translating the Headings",
+      "code": "function example() {\n  const prices = [\n    { jour: 'Lun', ouverture: 20.1, haut: 21.4, bas: 19.8, cloture: 21.2 },\n    { jour: 'Mar', ouverture: 21.2, haut: 21.5, bas: 20.3, cloture: 20.6 },\n  ];\n\n  return (\n    <CandlestickChart\n      label=\"Cours d’une action imaginaire\"\n      data={prices}\n      dataKey={{\n        x: 'jour',\n        open: 'ouverture',\n        high: 'haut',\n        low: 'bas',\n        close: 'cloture',\n      }}\n      xAxisLabel=\"Jour\"\n      labels={{\n        open: 'Ouverture',\n        high: 'Plus haut',\n        low: 'Plus bas',\n        close: 'Clôture',\n      }}\n      showTable\n      height={200}\n    />\n  );\n}"
+    },
+    {
+      "title": "Showing the Data Table",
+      "code": "function example() {\n  const prices = [\n    { day: 'Mon', open: 20.1, high: 21.4, low: 19.8, close: 21.2, vol: 5200 },\n    { day: 'Tue', open: 21.2, high: 21.5, low: 20.3, close: 20.6, vol: 7400 },\n  ];\n\n  return (\n    <CandlestickChart\n      label=\"Two days of a made-up stock\"\n      showLabel\n      showTable\n      data={prices}\n      dataKey={{\n        x: 'day',\n        open: 'open',\n        high: 'high',\n        low: 'low',\n        close: 'close',\n        volume: 'vol',\n      }}\n      height={200}\n    />\n  );\n}"
+    },
+    {
+      "title": "Recharts Props and Children",
+      "code": "function example() {\n  const prices = [\n    { day: 'Mon', open: 20.1, high: 21.4, low: 19.8, close: 21.2, vol: 5200 },\n    { day: 'Tue', open: 21.2, high: 21.5, low: 20.3, close: 20.6, vol: 7400 },\n    { day: 'Wed', open: 20.6, high: 22.1, low: 20.5, close: 21.9, vol: 6100 },\n    { day: 'Thu', open: 21.9, high: 22.0, low: 20.9, close: 21.1, vol: 8800 },\n    { day: 'Fri', open: 21.1, high: 21.8, low: 20.7, close: 21.6, vol: 4900 },\n  ];\n\n  return (\n    <CandlestickChart\n      label=\"A week of a made-up stock\"\n      data={prices}\n      dataKey={{\n        x: 'day',\n        open: 'open',\n        high: 'high',\n        low: 'low',\n        close: 'close',\n        volume: 'vol',\n      }}\n      barProps={{ maxBarSize: 12 }}\n      volumeBarProps={{ fillOpacity: 0.3 }}\n      chartProps={{ margin: { top: 10, right: 10, bottom: 0, left: 10 } }}\n      yAxisProps={{ orientation: 'right' }}\n    />\n  );\n}"
+    },
+    {
+      "title": "Size",
+      "code": "<CandlestickChart\n  label=\"Two days of a made-up stock\"\n  data={[\n    { day: 'Mon', open: 20.1, high: 21.4, low: 19.8, close: 21.2 },\n    { day: 'Tue', open: 21.2, high: 21.5, low: 20.3, close: 20.6 },\n  ]}\n  dataKey={{ x: 'day', open: 'open', high: 'high', low: 'low', close: 'close' }}\n  width={320}\n  height={180}\n/>"
+    }
+  ],
+  "accessibility": "- The chart is a `<figure>` named by `label`, and its drawing is named by the same caption.\n  `description` is read with the name of both. The data table takes the label as its caption.\n- A data table of every period renders beside the drawing, visually hidden with Bulma's\n  `is-sr-only`, so a screen reader reads the prices the candles show\n  ([WAI: complex images](https://www.w3.org/WAI/tutorials/images/complex/)). Each row's header\n  names its period, and its cells give the open, high, low and close, and the volume when there's\n  a volume pane. `showTable` puts it on screen.\n- The drawing is a tab stop. Once it has focus, the left and right arrow keys step through the\n  periods, and the tooltip shows each one's prices and volume. A band behind the period marks it.\n- Which way a period went isn't told by color alone. A candle that went up is hollow and one that\n  went down is filled, and an OHLC bar's close tick sits above or below its open tick. The table\n  gives the open and the close as numbers.\n- The chart has no legend, since its one price series has nothing to hide or show. The tooltip and\n  the table name each value.",
+  "related": [
+    "AreaChart",
+    "BarChart",
+    "LocaleProvider",
+    "Table",
+    "useBulmaClasses"
+  ],
+  "storybook": "https://bestax.io/storybook/?path=/docs/charts-candlestickchart--docs",
+  "summary": "The `CandlestickChart` component draws each period's open, high, low and close prices as a candle or an OHLC bar, with an optional pane of volume bars under them. It's built on Recharts' `BarChart`, with Bulma colors for the periods that went up and down, a shape that tells them apart as well, a tooltip in a Bulma box, and a data table that screen readers read. The arrow keys move through the periods once the chart has focus.",
+  "package": "@allxsmith/bestax-charts",
+  "import": "import { CandlestickChart } from '@allxsmith/bestax-charts';",
+  "sourceFile": "bestax-charts/src/charts/CandlestickChart.tsx",
+  "rootClass": null,
+  "parts": [
+    {
+      "path": "CandlestickChart",
+      "summary": "The `CandlestickChart` component draws each period's open, high, low and close prices as a candle or an OHLC bar, with an optional pane of volume bars under them. It's built on Recharts' `BarChart`, with Bulma colors for the periods that went up and down, a shape that tells them apart as well, a tooltip in a Bulma box, and a data table that screen readers read. The arrow keys move through the periods once the chart has focus.",
+      "component": null,
+      "props": [
+        {
+          "name": "data",
+          "type": "readonly ChartRow[]",
+          "default": null,
+          "description": "The rows to draw: one per period, such as a day, in order.",
+          "required": true,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "dataKey",
+          "type": "CandlestickChartDataKey",
+          "default": null,
+          "description": "The keys of each row that hold its period (`x`), its prices (`open`, `high`, `low` and `close`) and, when set, its volume. A key with dots or brackets, such as `prices.open`, reads a nested value, as Recharts does, unless a row has that key itself. A price or volume may be a number or a string of one, such as `'101.25'`.",
+          "required": true,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "type",
+          "type": "'candle' | 'ohlc'",
+          "default": "'candle'",
+          "description": "How each period is drawn. A `candle` is a box from the open to the close, with a line from the low to the high through it: hollow when the period closes at or above its open, and filled when it closes below. An `ohlc` bar is a line from the low to the high, with a tick to its left at the open and one to its right at the close. Either way, the shape shows which way the period went, as well as its color.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "upColor",
+          "type": "ChartColor",
+          "default": "'success'",
+          "description": "The color of a period that closes at or above its open, and of its volume bar.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "downColor",
+          "type": "ChartColor",
+          "default": "'danger'",
+          "description": "The color of a period that closes below its open, and of its volume bar.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "volumeHeight",
+          "type": "CandlestickChartVolumeHeight",
+          "default": "'25%'",
+          "description": "How much of the plot's height the volume pane takes, as a percentage, from `5%` to `80%`. The prices are drawn above it. Ignored without `dataKey.volume`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "grid",
+          "type": "'horizontal' | 'vertical' | 'both' | 'none'",
+          "default": "'horizontal'",
+          "description": "Which grid lines to draw.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "gridProps",
+          "type": "Partial<CartesianGridProps>",
+          "default": null,
+          "description": "Props passed to Recharts' `CartesianGrid`, after the chart's own.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "hasXAxis",
+          "type": "boolean",
+          "default": "true",
+          "description": "Draws the x axis, which writes the periods.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "hasYAxis",
+          "type": "boolean",
+          "default": "true",
+          "description": "Draws the y axis, which writes the prices.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "xAxisLabel",
+          "type": "string",
+          "default": null,
+          "description": "A title for the x axis. It also heads the periods in the data table, which uses `dataKey.x` without one.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "yAxisLabel",
+          "type": "string",
+          "default": null,
+          "description": "A title for the y axis, such as \"Price\".",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "xAxisProps",
+          "type": "Partial<XAxisProps>",
+          "default": null,
+          "description": "Props passed to Recharts' `XAxis`, after the chart's own.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "yAxisProps",
+          "type": "Partial<YAxisProps>",
+          "default": null,
+          "description": "Props passed to Recharts' `YAxis` for the prices, after the chart's own. With a volume pane, the chart sets the axis' `domain` and `ticks` from the prices in every row of `data`, to keep them clear of the pane: about `tickCount` ticks, five unless set. So a `Brush` that shows some of the rows keeps that scale, and a series drawn as `children` that reaches past the prices needs a `domain` and `ticks` of its own here. A `domain`, `ticks` or `scale` other than `linear` here lays the axis out in place of the chart, and the prices can then reach into the pane. A `reversed` axis turns the volume pane over too, to hang from the top.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "referenceLines",
+          "type": "{ x?: string | number; y?: number; label?: string; color?: ChartColor }[]",
+          "default": null,
+          "description": "Lines drawn across the chart at given values, such as a price target. `x` is a period of `data`, and `y` a price. A line at a price outside the price axis isn't drawn, so with a volume pane, none crosses the pane.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "valueFormatter",
+          "type": "ChartValueFormatter",
+          "default": null,
+          "description": "Writes each price on the y axis, in the tooltip and in the data table. Without one, they're written as `useNumberFormat` writes a number, in the `LocaleProvider`'s locale. `volumeValueFormatter` writes the volumes.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "default": null,
+          "description": "Written after every price, such as ` €`. `volumeUnit` follows the volumes.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "volumeValueFormatter",
+          "type": "ChartValueFormatter",
+          "default": null,
+          "description": "Writes each volume in the tooltip and in the data table. Without one, they're written as `useNumberFormat` writes a number, in the `LocaleProvider`'s locale.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "volumeUnit",
+          "type": "string",
+          "default": null,
+          "description": "Written after every volume, such as ` shares`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "labels",
+          "type": "CandlestickChartLabels",
+          "default": null,
+          "description": "The headings the chart writes itself, in the data table and the tooltip, to translate them.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "tooltipProps",
+          "type": "Partial<TooltipProps>",
+          "default": null,
+          "description": "Props passed to Recharts' `Tooltip`, after the chart's own.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "barProps",
+          "type": "Partial<Omit<BarProps, 'ref'>>",
+          "default": null,
+          "description": "Props passed to the Recharts `Bar` that draws the candles or OHLC bars, after the chart's own, such as `maxBarSize` or `strokeWidth`. Its `barSize` and `maxBarSize` size the volume bars too, so they stay as wide as the candles.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "volumeBarProps",
+          "type": "Partial<Omit<BarProps, 'ref'>>",
+          "default": null,
+          "description": "Props passed to the Recharts `Bar` that draws the volume, after the chart's own, such as `fillOpacity` or `radius`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "chartProps",
+          "type": "Partial<React.ComponentProps<typeof RechartsBarChart>>",
+          "default": null,
+          "description": "Props passed to Recharts' `BarChart`, which draws the chart, after the chart's own, such as `margin` or `barCategoryGap`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes to apply.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "default": null,
+          "description": "What the chart shows, such as \"Monthly sales\". It names the chart for assistive tech, and captions its data table. Shown above the chart with `showLabel`.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "default": null,
+          "description": "A sentence or two on what the chart says, such as the trend it shows. A screen reader reads it with the chart's name. Not shown on screen.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "showLabel",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows `label` above the chart as its caption.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "showTable",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows the chart's data table below it. The table is always there for screen readers, which read the numbers from it; this puts it on screen as well.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "hasTooltip",
+          "type": "boolean",
+          "default": "true",
+          "description": "Shows a tooltip with the values under the pointer, or under the keyboard focus as the arrow keys move through the chart.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "width",
+          "type": "ChartSize",
+          "default": "'100%'",
+          "description": "The chart's width, in pixels or as a percentage of its container. A percentage makes the chart follow its container's size as the browser measures it. Recharts draws in the browser either way: a server render holds the figure, its caption, legend and data table, and the drawing appears once the page hydrates.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "height",
+          "type": "ChartSize",
+          "default": "300",
+          "description": "The chart's height, in pixels or as a percentage of its container, which then needs a height of its own.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "More Recharts elements to draw inside the chart, such as a `Brush`, a `ReferenceArea`, or `<defs>` for a pattern a color names with `url(#id)`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLElement>",
+          "default": null,
+          "description": "Ref forwarded to the root `<figure>`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "catchAll": "All standard HTML attributes and Bulma helper props",
+      "types": []
+    }
+  ],
+  "cssVars": [],
+  "theming": "The chart draws its grid, axes and text from the same `--bulma-chart-*` variables as every chart\nin the package; [BarChart's Theming section](https://bestax.io/docs/api/charts/barchart#theming) lists them. The band that marks\nthe focused period takes `--bulma-chart-cursor-color`. The periods take `upColor` and `downColor`,\nBulma's `success` and `danger` unless you set them, so they follow your theme's colors."
+}

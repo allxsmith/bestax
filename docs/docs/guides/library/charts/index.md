@@ -77,6 +77,8 @@ kind:
   nodes, and `Sankey` takes `nodes` and the `links` between them.
 - **Points**, for `ScatterChart`: each series carries its own points, and `dataKey` names their x
   and y (and z, for bubble sizes).
+- **Prices**, for `CandlestickChart`: each row of `data` is a period, and `dataKey` names the keys
+  that hold its period, its open, high, low and close, and its volume if you have one.
 - **Cells**, for `Heatmap`: a row of `data` per cell, and `dataKey` names the keys that hold its
   column, its row and its value.
 
@@ -234,7 +236,8 @@ function example() {
 ### LineChart
 
 Values as lines across the categories, one per series, to show how they change. Lines take a
-curve, dashes and dots per series. [View full documentation.](../../../api/charts/linechart.md)
+curve, dashes and dots per series, and shaded range bands around a series.
+[View full documentation.](../../../api/charts/linechart.md)
 
 ```tsx live
 function example() {
@@ -269,7 +272,8 @@ function example() {
 ### AreaChart
 
 Values as filled areas, one over another, stacked, as shares of a whole, or one series split in
-two colors at zero. [View full documentation.](../../../api/charts/areachart.md)
+two colors at zero, with shaded range bands around a series.
+[View full documentation.](../../../api/charts/areachart.md)
 
 ```tsx live
 function example() {
@@ -571,6 +575,41 @@ function example() {
         { name: 'grace', label: 'Grace', color: 'warning' },
       ]}
       hasLegend
+      height={280}
+    />
+  );
+}
+```
+
+### CandlestickChart
+
+Each period's open, high, low and close as a candle or an OHLC bar, with an optional pane of volume
+bars under them. A period that went up is hollow and one that went down is filled, so the shape
+tells them apart as well as the color. The prices here are made up.
+[View full documentation.](../../../api/charts/candlestickchart.md)
+
+```tsx live
+function example() {
+  const prices = [
+    { day: 'Mon', open: 20.1, high: 21.4, low: 19.8, close: 21.2, vol: 5200 },
+    { day: 'Tue', open: 21.2, high: 21.5, low: 20.3, close: 20.6, vol: 7400 },
+    { day: 'Wed', open: 20.6, high: 22.1, low: 20.5, close: 21.9, vol: 6100 },
+    { day: 'Thu', open: 21.9, high: 22.0, low: 20.9, close: 21.1, vol: 8800 },
+    { day: 'Fri', open: 21.1, high: 21.8, low: 20.7, close: 21.6, vol: 4900 },
+  ];
+
+  return (
+    <CandlestickChart
+      label="A week of a made-up stock"
+      data={prices}
+      dataKey={{
+        x: 'day',
+        open: 'open',
+        high: 'high',
+        low: 'low',
+        close: 'close',
+        volume: 'vol',
+      }}
       height={280}
     />
   );

@@ -135,6 +135,7 @@
       "components": [
         "AreaChart",
         "BarChart",
+        "CandlestickChart",
         "ComposedChart",
         "FunnelChart",
         "Heatmap",
@@ -262,8 +263,8 @@
       "package": "@allxsmith/bestax-charts",
       "import": "import { AreaChart } from '@allxsmith/bestax-charts';",
       "compound": false,
-      "propCount": 44,
-      "exampleCount": 15
+      "propCount": 46,
+      "exampleCount": 16
     },
     {
       "name": "Autocomplete",
@@ -396,6 +397,18 @@
       "compound": false,
       "propCount": 30,
       "exampleCount": 12
+    },
+    {
+      "name": "CandlestickChart",
+      "kind": "component",
+      "category": "charts",
+      "purpose": "The `CandlestickChart` component draws each period's open, high, low and close prices as a candle or an OHLC bar, with an optional pane of volume bars under…",
+      "slug": "charts/candlestickchart",
+      "package": "@allxsmith/bestax-charts",
+      "import": "import { CandlestickChart } from '@allxsmith/bestax-charts';",
+      "compound": false,
+      "propCount": 33,
+      "exampleCount": 11
     },
     {
       "name": "Card",
@@ -1138,8 +1151,8 @@
       "package": "@allxsmith/bestax-charts",
       "import": "import { LineChart } from '@allxsmith/bestax-charts';",
       "compound": false,
-      "propCount": 40,
-      "exampleCount": 14
+      "propCount": 42,
+      "exampleCount": 15
     },
     {
       "name": "Link",
