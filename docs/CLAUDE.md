@@ -268,8 +268,9 @@ install line), its README and `llms.txt` give. `charts/gallery/` is the gallery:
 introduces it, and each genre is a page beside it, as #2514 lists them. The index lists the pages
 with `<GalleryCards />` (`src/components/GalleryCards`), Docusaurus's own doc cards for the
 category the page is the index of, so a new page needs no edit to the index. A card shows the
-page's `title` and the first line's worth of its frontmatter `description`, cut short with an
-ellipsis, so start the description with the examples a reader would look for. The cards are
+page's sidebar label (its `sidebar_label`, or its `title` without one) and the first line's worth
+of its frontmatter `description`, cut short with an ellipsis, so start the description with the
+examples a reader would look for. The cards are
 drawn from the sidebar as the page renders, so the index's twin in the LLM docs has no list of
 them; `llms.txt` lists each genre page on a line of its own. The API pages stay in
 `docs/api/charts/`.
