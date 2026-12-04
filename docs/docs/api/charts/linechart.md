@@ -669,6 +669,8 @@ back to `--bulma-scheme-main`, the page's background.
 - In the gallery, Personal Finance (Budgeting and Debt): [Tax Brackets, Marginal and Effective](../../guides/library/charts/gallery/personal-finance-budgeting.md#tax-brackets-marginal-and-effective), [Debt Payoff, Avalanche Against Snowball](../../guides/library/charts/gallery/personal-finance-budgeting.md#debt-payoff-avalanche-against-snowball), [Rent Against Buy](../../guides/library/charts/gallery/personal-finance-budgeting.md#rent-against-buy)
 - In the gallery, Markets and Investing: [Price with Moving Averages](../../guides/library/charts/gallery/markets.md#price-with-moving-averages), [Portfolio Against Benchmark](../../guides/library/charts/gallery/markets.md#portfolio-against-benchmark)
 - In the gallery, Business Finance: [KPI Tiles with Sparklines](../../guides/library/charts/gallery/business-finance.md#kpi-tiles-with-sparklines)
+- In the gallery, Engineering and DevOps (Reliability): [Latency Percentiles with an SLO Line](../../guides/library/charts/gallery/devops-reliability.md#latency-percentiles-with-an-slo-line), [SLO Error Budget Burn-Down](../../guides/library/charts/gallery/devops-reliability.md#slo-error-budget-burn-down)
+- In the gallery, Engineering and DevOps (Delivery): [DORA Metrics](../../guides/library/charts/gallery/devops-delivery.md#dora-metrics), [Build Time Control Chart](../../guides/library/charts/gallery/devops-delivery.md#build-time-control-chart), [Sprint Burndown](../../guides/library/charts/gallery/devops-delivery.md#sprint-burndown)
 - [Recharts: LineChart](https://recharts.github.io/en-US/api/LineChart/)
 - [Storybook: LineChart Stories](https://bestax.io/storybook/?path=/docs/charts-linechart--docs)
 

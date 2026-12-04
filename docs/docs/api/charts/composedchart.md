@@ -567,6 +567,7 @@ which falls back to `--bulma-scheme-main`, the page's background.
 - [Charts guide](../../guides/library/charts/index.md)
 - In the gallery, Personal Finance (Saving and Investing): [Net Worth](../../guides/library/charts/gallery/personal-finance-saving.md#net-worth)
 - In the gallery, Business Finance: [Revenue Against Expenses](../../guides/library/charts/gallery/business-finance.md#revenue-against-expenses)
+- In the gallery, Engineering and DevOps (Reliability): [Traffic Against Error Rate](../../guides/library/charts/gallery/devops-reliability.md#traffic-against-error-rate), [Autoscaling](../../guides/library/charts/gallery/devops-reliability.md#autoscaling)
 - [Recharts: ComposedChart](https://recharts.github.io/en-US/api/ComposedChart/)
 - [Storybook: ComposedChart Stories](https://bestax.io/storybook/?path=/docs/charts-composedchart--docs)
 
