@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ConfigProvider, LocaleProvider } from '@allxsmith/bestax-bulma';
 import { PieChart, type ChartSlice, type PieChartProps } from '../PieChart';
+import { labelWidth } from '../../internal/slices';
 
 const data: ChartSlice[] = [
   { name: 'Online', value: 540, color: 'primary' },
@@ -399,6 +400,217 @@ describe('PieChart', () => {
         valueFormatter: value => `$${value}`,
       });
       expect(labelTexts(container)[0]).toHaveTextContent('$540');
+    });
+  });
+
+  describe('labels beside a narrow chart', () => {
+    // Shares of a made-up portfolio, whose largest slice's label is near
+    // three o'clock and whose others sit all round the pie.
+    const holdings: ChartSlice[] = [
+      { name: 'Stocks', value: 56.4 },
+      { name: 'Bonds', value: 21.3 },
+      { name: 'Cash', value: 4.1 },
+      { name: 'Property', value: 9.7 },
+      { name: 'Gold', value: 8.5 },
+    ];
+
+    /**
+     * Each label's box, from where Recharts anchors it: running right from
+     * its start, left from its end, or both ways from its middle, as wide as
+     * the chart reckons its text and a little over half its size each way
+     * up and down. jsdom draws no text, so this checks the layout against
+     * the chart's own estimate of each label's width; the
+     * NarrowWithLabelsOutside story measures the drawn text in a browser.
+     */
+    const labelBoxes = (container: HTMLElement) =>
+      labelTexts(container).map(text => {
+        const x = Number(text.getAttribute('x'));
+        const y = Number(text.getAttribute('y'));
+        const width = labelWidth(text.textContent!, 12);
+        const anchor = text.getAttribute('text-anchor');
+        const left =
+          anchor === 'start' ? x : anchor === 'end' ? x - width : x - width / 2;
+        return { left, right: left + width, top: y - 7, bottom: y + 7 };
+      });
+
+    const expectInside = (
+      container: HTMLElement,
+      width: number,
+      height: number
+    ) => {
+      const boxes = labelBoxes(container);
+      expect(boxes).toHaveLength(labelTexts(container).length);
+      for (const box of boxes) {
+        expect(box.left).toBeGreaterThanOrEqual(0);
+        expect(box.right).toBeLessThanOrEqual(width);
+        expect(box.top).toBeGreaterThanOrEqual(0);
+        expect(box.bottom).toBeLessThanOrEqual(height);
+      }
+    };
+
+    it('keeps each label inside the chart, the pie shrinking to make room', () => {
+      for (const width of [390, 320, 260]) {
+        const { container, unmount } = renderChart({
+          data: holdings,
+          showLabels: true,
+          labelsType: 'percent',
+          isDonut: true,
+          width,
+          height: 300,
+        });
+        expect(labelTexts(container)).toHaveLength(5);
+        expectInside(container, width, 300);
+        unmount();
+      }
+    });
+
+    it('keeps labels inside a short chart too, above and below the pie', () => {
+      // A half pie over the top puts its labels above it, the middle one
+      // straight up, and one under the bottom puts them below.
+      for (const [startAngle, endAngle] of [
+        [180, 0],
+        [0, -180],
+      ]) {
+        const { container, unmount } = renderChart({
+          data: [
+            { name: 'One', value: 1 },
+            { name: 'Two', value: 1 },
+            { name: 'Three', value: 1 },
+          ],
+          showLabels: true,
+          startAngle,
+          endAngle,
+          width: 600,
+          height: 160,
+        });
+        expect(labelTexts(container)).toHaveLength(3);
+        expectInside(container, 600, 160);
+        unmount();
+      }
+    });
+
+    it('follows the angles the slices take, gaps and empty slices included', () => {
+      for (const props of [
+        { paddingAngle: 8 },
+        { startAngle: 180, endAngle: 0 },
+        { startAngle: 0, endAngle: 360, paddingAngle: 4 },
+      ]) {
+        const { container, unmount } = renderChart({
+          data: [
+            { name: 'None', value: 0 },
+            ...holdings,
+            // Not a number, which Recharts counts as nothing.
+            { name: 'Unknown', value: Number.NaN },
+          ],
+          showLabels: true,
+          valueFormatter: value => `${value}k`,
+          width: 280,
+          height: 260,
+          ...props,
+        });
+        expectInside(container, 280, 260);
+        unmount();
+      }
+    });
+
+    it('keeps the radius of a chart whose labels already fit', () => {
+      const { container } = renderChart({
+        data: holdings,
+        showLabels: true,
+        labelsType: 'percent',
+      });
+      expect(path(sectors(container)[0])).toContain('A 116,116');
+    });
+
+    it('shrinks for a label it can bring inside, down to a quarter of its room', () => {
+      // At 180 pixels a side, the plot is 170 square and the room 85, so
+      // the pie fills 68 and draws no smaller than 21.25. This label, on
+      // the left at nine o'clock, fits once the pie is about 26.
+      const { container } = renderChart({
+        data: [{ name: 'Only', value: 1 }],
+        showLabels: true,
+        valueFormatter: () => '12,345',
+        startAngle: 0,
+        endAngle: 360,
+        width: 180,
+        height: 180,
+      });
+      const radius = Number(
+        path(sectors(container)[0]).match(/A ([\d.]+),/)![1]
+      );
+      expect(radius).toBeGreaterThanOrEqual(21.25);
+      expect(radius).toBeLessThan(68);
+      expectInside(container, 180, 180);
+    });
+
+    it('leaves the pie its size for a label too wide to fit at any size', () => {
+      const { container } = renderChart({
+        data: [{ name: 'Only', value: 1 }],
+        showLabels: true,
+        valueFormatter: () => 'A label far wider than the chart',
+        startAngle: 0,
+        endAngle: 360,
+        width: 200,
+        height: 200,
+      });
+      // The plot is 190 pixels square, so the room is 95, and the pie
+      // fills 80% of it, as it would with nothing to fit.
+      expect(path(sectors(container)[0])).toContain('A 76,76');
+    });
+
+    it('keeps a donut its ring’s share of the radius when it draws smaller', () => {
+      const { container } = renderChart({
+        data: holdings,
+        showLabels: true,
+        labelsType: 'percent',
+        isDonut: true,
+        centerLabel: 'Total',
+        width: 260,
+      });
+      const [outer, inner] = path(sectors(container)[0])
+        .match(/A ([\d.]+),/g)!
+        .map(arc => Number(arc.slice(2, -1)));
+      // The plot is 250 pixels wide, so the pie would fill 100 and its
+      // 40-pixel ring 40% of that. Drawn smaller, the ring keeps 40%.
+      expect(outer).toBeLessThan(100);
+      expect(inner / outer).toBeCloseTo(0.6);
+      // And the radius the width estimate gives today, so a change to it
+      // shows here: the story's play function measures the drawn text.
+      expect(outer).toBeCloseTo(71.65, 1);
+    });
+
+    it('leaves the radius to pieProps that move the pie or its labels, or draw other data', () => {
+      for (const pieProps of [
+        { cx: '50%' },
+        { cy: '50%' },
+        { minAngle: 5 },
+        { label: false },
+        { dataKey: 'value' },
+        { data: holdings },
+      ] as PieChartProps['pieProps'][]) {
+        const { container, unmount } = renderChart({
+          data: holdings,
+          showLabels: true,
+          labelsType: 'percent',
+          width: 260,
+          pieProps,
+        });
+        // 80% of the room of a plot 250 pixels wide.
+        expect(path(sectors(container)[0])).toContain('A 100,100');
+        unmount();
+      }
+    });
+
+    it('fits nothing when every value is zero', () => {
+      const { container } = renderChart({
+        data: [
+          { name: 'A', value: 0 },
+          { name: 'B', value: 0 },
+        ],
+        showLabels: true,
+        width: 260,
+      });
+      expect(labelTexts(container)).toHaveLength(0);
     });
   });
 

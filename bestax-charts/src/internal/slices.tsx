@@ -224,6 +224,35 @@ export const slicesTooltip =
     );
   };
 
+/** Characters narrower than a digit: spaces, stops, commas and the like. */
+const NARROW = /[\s.,:;'’|!()[\]{}ijlIf-]/;
+
+/** Characters as wide as an em or nearly: `%`, wide letters, dashes. */
+const WIDE = /[%@MWmw−–—]/;
+
+/**
+ * About how wide a label's text runs at `fontSize` pixels, for the room a
+ * chart keeps for labels beside its marks. A chart lays itself out before
+ * anything is drawn, so this can't measure: each character counts for a
+ * little more than it takes in the common sans-serif fonts, so the room is
+ * enough. A stop or a space counts for 0.4em, a digit or a lowercase letter
+ * for 0.65em, a capital for 0.8em, a letter past ASCII, such as `É` or `ж`,
+ * for 0.9em, and `%`, a wide letter or a dash, or a character from CJK on,
+ * for a full em.
+ */
+export function labelWidth(text: string, fontSize: number): number {
+  let ems = 0;
+  for (const char of text) {
+    const code = char.codePointAt(0) as number;
+    if (NARROW.test(char)) ems += 0.4;
+    else if (WIDE.test(char) || code >= 0x2e80) ems += 1;
+    else if (code > 0x7f) ems += 0.9;
+    else if (/[A-Z]/.test(char)) ems += 0.8;
+    else ems += 0.65;
+  }
+  return ems * fontSize;
+}
+
 /**
  * A Recharts label `content` that writes the text `texts` gives each slice,
  * where Recharts would put its label, in the fill `fills` gives it: the
