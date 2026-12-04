@@ -213,16 +213,16 @@ function example() {
   // About three months of weekdays.
   const dates: string[] = [];
   for (
-    const day = new Date('2026-06-01');
-    dates.length < 63;
+    const day = new Date('2026-03-01');
+    dates.length < 65;
     day.setUTCDate(day.getUTCDate() + 1)
   ) {
     if (day.getUTCDay() % 6 !== 0) dates.push(dayName.format(day));
   }
 
-  // Each day opens near the last close and moves up to 2.5% either way, and
-  // a bigger move trades more shares. Results day opens 6% higher on three
-  // times the volume.
+  // Each day opens near the last close and moves up to 2.5% either way,
+  // with a small upward drift, and a bigger move trades more shares. Results
+  // day opens 6% higher on three times the volume.
   const resultsDay = 40;
   let close = 64;
   const days = dates.map((date, i) => {
@@ -464,8 +464,9 @@ step, to -1, always opposite. A heatmap lays every pair out as one cell of a gri
 that move together stand out at a glance: the stock markets with each other, and the two kinds of
 bonds. A diverging scale keeps zero pale and colors the two directions apart, and each cell writes
 its value, since a correlation matrix is hard to read by color alone. The grid is symmetric, each
-pair appearing on both sides of the diagonal of ones. On a narrow screen the column names that
-don't fit are left off the axis, and the rows, the tooltip and the data table still name each cell.
+pair appearing on both sides of the diagonal of ones. On a narrow screen the cells are too small
+for their values and the axis leaves out the column names that don't fit, so the grid shows color
+alone there, and the tooltip and the data table give each cell's pair and value.
 
 ```tsx live
 function example() {
