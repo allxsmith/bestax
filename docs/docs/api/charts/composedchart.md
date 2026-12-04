@@ -565,6 +565,7 @@ which falls back to `--bulma-scheme-main`, the page's background.
 ## Additional Resources
 
 - [Charts guide](../../guides/library/charts/index.md)
+- In the gallery, Personal Finance (Saving and Investing): [Net Worth](../../guides/library/charts/gallery/personal-finance-saving.md#net-worth)
 - [Recharts: ComposedChart](https://recharts.github.io/en-US/api/ComposedChart/)
 - [Storybook: ComposedChart Stories](https://bestax.io/storybook/?path=/docs/charts-composedchart--docs)
 

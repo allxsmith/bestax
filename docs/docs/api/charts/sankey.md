@@ -370,6 +370,7 @@ variables the charts draw with.
 ## Additional Resources
 
 - [Charts guide](../../guides/library/charts/index.md)
+- In the gallery, Personal Finance (Budgeting and Debt): [Paycheck Flow](../../guides/library/charts/gallery/personal-finance-budgeting.md#paycheck-flow)
 - [Recharts: Sankey](https://recharts.github.io/en-US/api/Sankey/)
 - [Storybook: Sankey Stories](https://bestax.io/storybook/?path=/docs/charts-sankey--docs)
 

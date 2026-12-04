@@ -531,6 +531,7 @@ stylesheet of its own.
 ## Additional Resources
 
 - [Charts guide](../../guides/library/charts/index.md)
+- In the gallery, Personal Finance (Budgeting and Debt): [Mortgage Amortization](../../guides/library/charts/gallery/personal-finance-budgeting.md#mortgage-amortization)
 - [Recharts: BarChart](https://recharts.github.io/en-US/api/BarChart/)
 - [Storybook: BarChart Stories](https://bestax.io/storybook/?path=/docs/charts-barchart--docs)
 
