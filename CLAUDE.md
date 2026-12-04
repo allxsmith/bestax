@@ -179,6 +179,12 @@ as for a feature. CI catches some of these and not others, so a green run doesn'
   the reviewer: tile each before beside its after, label them, use as few images as show the
   change, and name in one line the variations you checked that didn't change. Attach the images
   to the PR rather than committing them, and if you can't, say so.
+- **Added something new to look at** (a component, a chart, a story, a docs example or a page):
+  show it in the PR with "after" screenshots, since there is no "before". Take them from the
+  PR's preview deployment, or a local build, in light and dark, at desktop and phone widths, and
+  in the states a reader reaches first (a tooltip on hover, keyboard focus, an open menu). The
+  rule above on keeping it short and attaching rather than committing holds here too: a labelled
+  sheet per page or component, not an image per example.
 - **Changed more than one package:** one commit per package, each with that package's scope (see
   "Commits" below).
 - **Keep the PR body true.** Tick only what you did, name follow-up work as an issue or as not
