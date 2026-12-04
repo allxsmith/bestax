@@ -805,6 +805,7 @@ describe('AreaChart', () => {
         'a series with a stackId',
         { series: [{ ...series[0], stackId: 'a' }, series[1]] },
       ],
+      ['a chart stacked through areaProps', { areaProps: { stackId: 'a' } }],
     ])('draws and lists no band around a stacked series, in %s', (_, props) => {
       const { container } = renderChart({
         data: forecast,

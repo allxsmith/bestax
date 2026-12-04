@@ -121,7 +121,8 @@ export interface AreaChartProps extends CartesianChartProps {
    * Shaded ranges around series, such as a forecast's spread or a 50% and a
    * 90% range around a median. Each names its series, its lower and upper
    * keys, and a label. A band is drawn at the values its keys hold, so a
-   * stacked series, drawn on top of the ones below it, takes none.
+   * stacked series, drawn on top of the ones below it, takes none, however
+   * it's stacked: by `type`, its own `stackId`, or one in `areaProps`.
    */
   bands?: ChartBand[] | undefined;
   /**
@@ -318,12 +319,14 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
       type === 'stacked' || type === 'percent'
         ? (item.stackId ?? 'stack')
         : item.stackId;
+    // A series is stacked by the chart's type, its own `stackId`, or one
+    // `areaProps` gives every series' Area, which it spreads last.
+    const isStacked = (item: AreaChartSeries) =>
+      stackId(item) !== undefined || areaProps?.stackId !== undefined;
     // The bands around a series drawn at its own values: one the chart draws,
     // and doesn't stack.
     const shownBands = (bands ?? []).filter(band =>
-      drawn.some(
-        item => item.name === band.series && stackId(item) === undefined
-      )
+      drawn.some(item => item.name === band.series && !isStacked(item))
     );
     // Each gradient spans its area's own box: down it, or from right to left
     // when the chart runs vertically, so the larger values come first.
