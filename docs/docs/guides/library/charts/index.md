@@ -580,7 +580,7 @@ function example() {
 Each period's open, high, low and close as a candle or an OHLC bar, with an optional pane of volume
 bars under them. A period that went up is hollow and one that went down is filled, so the shape
 tells them apart as well as the color. The prices here are made up.
-[View full documentation.](../../api/charts/candlestickchart.md)
+[View full documentation.](../../../api/charts/candlestickchart.md)
 
 ```tsx live
 function example() {

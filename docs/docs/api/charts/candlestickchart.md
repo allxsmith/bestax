@@ -16,7 +16,7 @@ The `CandlestickChart` component draws each period's open, high, low and close p
 
 It's built on [Recharts' `BarChart`](https://recharts.github.io/en-US/api/BarChart/), with a bar
 shape of its own, and comes from the `@allxsmith/bestax-charts` package, which the
-[Charts guide](../../guides/library/charts.md) shows how to install. You give it rows of `data`,
+[Charts guide](../../guides/library/charts/index.md) shows how to install. You give it rows of `data`,
 one per period, and a `dataKey` that names each row's period, prices and volume, and it draws
 them with Bulma's colors, a tooltip in a Bulma box, and a data table screen readers read.
 
@@ -518,7 +518,7 @@ Bulma's `success` and `danger` unless you set them, so they follow your theme's 
 
 ## Additional Resources
 
-- [Charts guide](../../guides/library/charts.md)
+- [Charts guide](../../guides/library/charts/index.md)
 - [Recharts: BarChart](https://recharts.github.io/en-US/api/BarChart/)
 - [Recharts: Bar](https://recharts.github.io/en-US/api/Bar/)
 - [Storybook: CandlestickChart Stories](https://bestax.io/storybook/?path=/docs/charts-candlestickchart--docs)
