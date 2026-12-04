@@ -1,4 +1,4 @@
-import { act, fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, renderHook } from '@testing-library/react';
 import {
   Line,
   LineChart as RechartsLineChart,
@@ -13,6 +13,7 @@ import {
 } from '../colors';
 import { ChartTooltip } from '../ChartTooltip';
 import { Swatch } from '../Swatch';
+import { useBandRanges } from '../bands';
 import {
   cartesianParts,
   referenceLineElements,
@@ -145,6 +146,18 @@ describe('Swatch', () => {
     expect(symbol()).toHaveAttribute('fill', 'none');
   });
 
+  it('draws its fill faint with fillOpacity, square or shaped, its edge solid', () => {
+    const { container, rerender } = render(
+      <Swatch color="red" fillOpacity={0.2} />
+    );
+    const mark = () => container.querySelector('rect, .recharts-symbols');
+    expect(mark()).toHaveAttribute('fill-opacity', '0.2');
+    expect(mark()).not.toHaveAttribute('stroke-opacity');
+    rerender(<Swatch color="red" shape="circle" fillOpacity={0.2} />);
+    expect(mark()).toHaveClass('recharts-symbols');
+    expect(mark()).toHaveAttribute('fill-opacity', '0.2');
+  });
+
   it('draws two colors in halves, and one outline when hidden', () => {
     const { container, rerender } = render(
       <Swatch color="red" split={['red', 'blue']} />
@@ -156,6 +169,28 @@ describe('Swatch', () => {
     expect(fills()).toEqual(['red', 'blue']);
     rerender(<Swatch color="red" split={['red', 'blue']} hollow />);
     expect(fills()).toEqual(['none']);
+  });
+});
+
+describe('useBandRanges', () => {
+  it('hands back one reader per pair of keys for as long as the chart lives', () => {
+    const { result, rerender } = renderHook(() => useBandRanges());
+    const first = result.current({ series: 'a', lower: 'low', upper: 'high' });
+    rerender();
+    // Another band on the same keys reads the same way.
+    expect(
+      result.current({ series: 'b', lower: 'low', upper: 'high', label: 'B' })
+    ).toBe(first);
+    expect(
+      result.current({ series: 'a', lower: 'low', upper: 'top' })
+    ).not.toBe(first);
+    expect(first({ low: 1, high: 3 })).toEqual([1, 3]);
+    expect(first({ low: 1, high: null })).toBeNull();
+    // Another chart keeps readers of its own.
+    const other = renderHook(() => useBandRanges());
+    expect(
+      other.result.current({ series: 'a', lower: 'low', upper: 'high' })
+    ).not.toBe(first);
   });
 });
 

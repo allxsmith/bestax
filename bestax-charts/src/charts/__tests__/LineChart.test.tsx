@@ -2,7 +2,7 @@ import { createRef, useState } from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ReferenceArea } from 'recharts';
+import { Area, ReferenceArea } from 'recharts';
 import { ConfigProvider, LocaleProvider } from '@allxsmith/bestax-bulma';
 import { LineChart, type LineChartProps } from '../LineChart';
 
@@ -514,6 +514,283 @@ describe('LineChart', () => {
       );
       await user.click(screen.getByRole('button', { name: 'Mobile' }));
       expect(screen.getByRole('status')).toHaveTextContent('desktop,mobile');
+    });
+  });
+
+  describe('bands', () => {
+    const forecast = [
+      {
+        month: 'Jan',
+        desktop: 120,
+        low: 100,
+        high: 140,
+        low50: 110,
+        high50: 130,
+        mobile: 90,
+        mlow: 80,
+        mhigh: 95,
+      },
+      {
+        month: 'Feb',
+        desktop: 150,
+        low: 120,
+        high: 190,
+        low50: 135,
+        high50: 170,
+        mobile: 60,
+        mlow: 50,
+        mhigh: 75,
+      },
+      {
+        month: 'Mar',
+        desktop: 90,
+        low: 60,
+        high: 130,
+        low50: 75,
+        high50: 110,
+        mobile: 110,
+        mlow: 95,
+        mhigh: 130,
+      },
+    ];
+
+    const range: NonNullable<LineChartProps['bands']>[number] = {
+      series: 'desktop',
+      lower: 'low',
+      upper: 'high',
+      label: 'Range',
+    };
+
+    const fills = (container: HTMLElement) =>
+      Array.from(
+        container.querySelectorAll<SVGPathElement>('path.recharts-area-area')
+      );
+
+    const edges = (container: HTMLElement) =>
+      Array.from(
+        container.querySelectorAll<SVGPathElement>('path.recharts-area-curve')
+      );
+
+    const tooltipRows = (container: HTMLElement) =>
+      Array.from(
+        tooltip(container)!.querySelectorAll('.chart-tooltip-row')
+      ).map(row => row.textContent);
+
+    it('draws a band around its series in its color, faint, with an edge along each bound', () => {
+      const { container } = renderChart({ data: forecast, bands: [range] });
+      expect(lines(container)).toHaveLength(2);
+      expect(fills(container)).toHaveLength(1);
+      expect(fills(container)[0]).toHaveAttribute(
+        'fill',
+        'var(--bulma-primary)'
+      );
+      expect(fills(container)[0]).toHaveAttribute('fill-opacity', '0.2');
+      expect(edges(container)).toHaveLength(2);
+      for (const edge of edges(container)) {
+        expect(edge).toHaveAttribute('stroke', 'var(--bulma-primary)');
+        expect(edge).toHaveAttribute('stroke-width', '1');
+      }
+    });
+
+    it.each<[string, Partial<LineChartProps>]>([
+      ['by default', {}],
+      ['when vertical', { orientation: 'vertical' }],
+      ['on its series’ curve', { curveType: 'step' }],
+      [
+        'against the right axis its series is drawn on',
+        {
+          hasRightYAxis: true,
+          series: [{ ...series[0], yAxisId: 'right' }, series[1]],
+          // A left axis scaled apart from the right, so a band drawn against
+          // the wrong one would lie elsewhere.
+          yAxisProps: { domain: [0, 1000] },
+        },
+      ],
+    ])('runs its edges along its bounds %s', (_, props) => {
+      // The same chart with lines drawn at the bounds has the same values, so
+      // the same axes, and the band's edges lie where those lines do.
+      const banded = renderChart({ data: forecast, ...props, bands: [range] });
+      const edgePaths = edges(banded.container)
+        .map(edge => edge.getAttribute('d'))
+        .sort();
+      banded.unmount();
+      const drawnSeries = props.series ?? series;
+      const { container } = renderChart({
+        data: forecast,
+        ...props,
+        series: [
+          ...drawnSeries,
+          { ...drawnSeries[0], name: 'low' },
+          { ...drawnSeries[0], name: 'high' },
+        ],
+      });
+      const boundPaths = lines(container)
+        .slice(2)
+        .map(line => line.getAttribute('d'))
+        .sort();
+      expect(edgePaths).toEqual(boundPaths);
+      expect(edgePaths[0]).not.toEqual(edgePaths[1]);
+    });
+
+    it('draws several bands around a series, and bands around each series, in their colors', () => {
+      const { container } = renderChart({
+        data: forecast,
+        bands: [
+          range,
+          { series: 'desktop', lower: 'low50', upper: 'high50' },
+          { series: 'mobile', lower: 'mlow', upper: 'mhigh' },
+        ],
+      });
+      expect(fills(container).map(fill => fill.getAttribute('fill'))).toEqual([
+        'var(--bulma-primary)',
+        'var(--bulma-primary)',
+        'var(--bulma-info)',
+      ]);
+      expect(lines(container)).toHaveLength(2);
+    });
+
+    it('draws no band, and lists none, for a series the chart doesn’t have', () => {
+      const { container } = renderChart({
+        data: forecast,
+        bands: [{ ...range, series: 'tablet' }],
+      });
+      expect(fills(container)).toHaveLength(0);
+      expect(lines(container)).toHaveLength(2);
+      expect(screen.getAllByRole('columnheader')).toHaveLength(3);
+    });
+
+    it('draws with Recharts’ own LineChart unless a band surrounds a drawn series', () => {
+      // Recharts' LineChart draws no Area and its ComposedChart does, so an
+      // Area among the children shows which of the two the chart draws with.
+      const child = <Area dataKey="mobile" className="child-area" />;
+      const { container, rerender } = renderChart({
+        data: forecast,
+        bands: [{ ...range, series: 'tablet' }],
+        children: child,
+      });
+      expect(container.querySelector('.child-area')).toBeNull();
+      rerender(
+        <LineChart
+          label="Monthly visitors"
+          data={forecast}
+          dataKey="month"
+          series={series}
+          width={600}
+          height={300}
+          bands={[range]}
+        >
+          {child}
+        </LineChart>
+      );
+      expect(container.querySelector('.child-area')).not.toBeNull();
+    });
+
+    it('lists each band’s bounds in the data table, after its series', () => {
+      renderChart({
+        data: forecast,
+        bands: [
+          { ...range, lowerLabel: 'Low', upperLabel: 'High' },
+          { series: 'mobile', lower: 'mlow', upper: 'mhigh' },
+        ],
+        valueFormatter: value => `$${value}`,
+      });
+      expect(
+        screen.getAllByRole('columnheader').map(header => header.textContent)
+      ).toEqual(['month', 'Desktop', 'Low', 'High', 'Mobile', 'mlow', 'mhigh']);
+      expect(
+        within(screen.getAllByRole('row')[1])
+          .getAllByRole('cell')
+          .map(cell => cell.textContent)
+      ).toEqual(['$120', '$100', '$140', '$90', '$80', '$95']);
+    });
+
+    it('writes each band’s range in the tooltip, after its series', async () => {
+      const { container } = renderChart({
+        data: forecast,
+        bands: [range, { series: 'mobile', lower: 'mlow', upper: 'mhigh' }],
+        unit: ' visits',
+      });
+      await focusCategory(container, 1);
+      expect(tooltipRows(container)).toEqual([
+        'Desktop150 visits',
+        'Range120 visits – 190 visits',
+        'Mobile60 visits',
+        'mlow–mhigh50 visits – 75 visits',
+      ]);
+      // A band's swatch is its series' color, faint, as the band is drawn.
+      const swatch = tooltip(container)!
+        .querySelectorAll('.chart-tooltip-row')[1]
+        .querySelector('rect');
+      expect(swatch).toHaveAttribute('fill', 'var(--bulma-primary)');
+      expect(swatch).toHaveAttribute('fill-opacity', '0.2');
+    });
+
+    it('leaves a band out of the tooltip, and breaks it, where a bound is missing', async () => {
+      const gappy = forecast.map((row, index) =>
+        index === 1 ? { ...row, low: null } : row
+      );
+      const { container, rerender } = renderChart({
+        data: gappy,
+        bands: [range],
+      });
+      expect(runs(fills(container)[0])).toBe(1);
+      await focusCategory(container, 1);
+      expect(tooltipRows(container)).toEqual(['Desktop150', 'Mobile60']);
+      rerender(
+        <LineChart
+          label="Monthly visitors"
+          data={gappy}
+          dataKey="month"
+          series={series}
+          width={600}
+          height={300}
+          bands={[range]}
+          connectNulls={false}
+        />
+      );
+      expect(runs(fills(container)[0])).toBe(2);
+      expect(screen.getAllByRole('row')[2]).toHaveTextContent('Feb150190');
+    });
+
+    it('hides and shows with its series, and stays in the data table', async () => {
+      const user = userEvent.setup();
+      const { container } = renderChart({
+        data: forecast,
+        bands: [range],
+        hasLegend: true,
+      });
+      const desktop = screen.getByRole('button', { name: 'Desktop' });
+      await user.click(desktop);
+      expect(fills(container)).toHaveLength(0);
+      expect(screen.getAllByRole('columnheader')).toHaveLength(5);
+      await focusCategory(container, 1);
+      expect(tooltipRows(container)).toEqual(['Mobile60']);
+      await user.click(desktop);
+      expect(fills(container)).toHaveLength(1);
+    });
+
+    it('reads a bound named with dots as a nested value', () => {
+      const { container } = renderChart({
+        data: forecast.map(({ low, high, ...row }) => ({
+          ...row,
+          spread: { low, high },
+        })),
+        bands: [{ ...range, lower: 'spread.low', upper: 'spread.high' }],
+      });
+      expect(fills(container)).toHaveLength(1);
+      expect(screen.getAllByRole('row')[1]).toHaveTextContent('Jan12010014090');
+    });
+
+    it('passes bandProps through, after the chart’s own', () => {
+      const { container } = renderChart({
+        data: forecast,
+        bands: [range],
+        bandProps: { fillOpacity: 0.5, className: 'my-band' },
+        lineProps: { className: 'my-line' },
+      });
+      expect(fills(container)[0]).toHaveAttribute('fill-opacity', '0.5');
+      expect(container.querySelectorAll('.my-band')).toHaveLength(1);
+      expect(container.querySelector('.my-band .recharts-line')).toBeNull();
     });
   });
 

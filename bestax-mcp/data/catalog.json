@@ -261,8 +261,8 @@
       "package": "@allxsmith/bestax-charts",
       "import": "import { AreaChart } from '@allxsmith/bestax-charts';",
       "compound": false,
-      "propCount": 44,
-      "exampleCount": 15
+      "propCount": 46,
+      "exampleCount": 16
     },
     {
       "name": "Autocomplete",
@@ -1125,8 +1125,8 @@
       "package": "@allxsmith/bestax-charts",
       "import": "import { LineChart } from '@allxsmith/bestax-charts';",
       "compound": false,
-      "propCount": 40,
-      "exampleCount": 14
+      "propCount": 42,
+      "exampleCount": 15
     },
     {
       "name": "Link",

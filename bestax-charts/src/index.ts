@@ -18,6 +18,7 @@ export * from './charts/Treemap';
 export type {
   CartesianChartProps,
   CartesianChartSeries,
+  ChartBand,
   ChartBaseProps,
   ChartColor,
   ChartLegendProps,

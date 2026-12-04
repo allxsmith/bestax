@@ -230,7 +230,8 @@ function example() {
 ### LineChart
 
 Values as lines across the categories, one per series, to show how they change. Lines take a
-curve, dashes and dots per series. [View full documentation.](../../../api/charts/linechart.md)
+curve, dashes and dots per series, and shaded range bands around a series.
+[View full documentation.](../../../api/charts/linechart.md)
 
 ```tsx live
 function example() {
@@ -265,7 +266,8 @@ function example() {
 ### AreaChart
 
 Values as filled areas, one over another, stacked, as shares of a whole, or one series split in
-two colors at zero. [View full documentation.](../../../api/charts/areachart.md)
+two colors at zero, with shaded range bands around a series.
+[View full documentation.](../../../api/charts/areachart.md)
 
 ```tsx live
 function example() {

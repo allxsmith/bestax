@@ -1,5 +1,12 @@
 import React, { forwardRef } from 'react';
-import { Line, LineChart as RechartsLineChart, type LineProps } from 'recharts';
+import {
+  ComposedChart as RechartsComposedChart,
+  Line,
+  LineChart as RechartsLineChart,
+  type AreaProps,
+  type LineProps,
+} from 'recharts';
+import { bandAreas, useBandRanges } from '../internal/bands';
 import { ChartFrame, chartSize, useHiddenSeries } from '../internal/ChartFrame';
 import {
   cartesianParts,
@@ -18,7 +25,12 @@ import {
   pointLabels,
   type ChartCurveType,
 } from '../internal/lines';
-import type { CartesianChartProps, CartesianChartSeries } from '../types';
+import type {
+  CartesianChartProps,
+  CartesianChartSeries,
+  ChartBand,
+  ChartRow,
+} from '../types';
 
 export type { ChartCurveType };
 
@@ -65,9 +77,25 @@ export interface LineChartProps extends CartesianChartProps {
    * @defaultValue 2
    */
   strokeWidth?: number | undefined;
+  /**
+   * Shaded ranges around series, such as a forecast's spread or a 50% and a
+   * 90% range around a median. Each names its series, its lower and upper
+   * keys, and a label.
+   */
+  bands?: ChartBand[] | undefined;
   /** Props passed to every Recharts `Line`, after the chart's own, such as `dot`. */
   lineProps?: Partial<Omit<LineProps, 'ref'>> | undefined;
-  /** Props passed to Recharts' `LineChart`, after the chart's own, such as `margin`. */
+  /**
+   * Props passed to the Recharts `Area` each band is drawn with, after the
+   * chart's own, such as `fillOpacity`.
+   */
+  bandProps?: Partial<Omit<AreaProps<ChartRow, unknown>, 'ref'>> | undefined;
+  /**
+   * Props passed to Recharts' `LineChart`, after the chart's own, such as
+   * `margin`. A chart with `bands` draws with Recharts' `ComposedChart`
+   * instead, which takes the same props, since only it draws areas and
+   * lines together.
+   */
   chartProps?:
     Partial<React.ComponentProps<typeof RechartsLineChart>> | undefined;
 }
@@ -132,7 +160,9 @@ export const LineChart = forwardRef<HTMLElement, LineChartProps>(
       unit,
       width,
       height,
+      bands,
       lineProps,
+      bandProps,
       chartProps,
       label,
       description,
@@ -148,6 +178,17 @@ export const LineChart = forwardRef<HTMLElement, LineChartProps>(
       onHiddenSeriesChange,
     });
     const colors = seriesColors(series);
+    const bandRanges = useBandRanges();
+    // The bands around a series the chart draws.
+    const shownBands = (bands ?? []).filter(band =>
+      series.some(item => item.name === band.series)
+    );
+    // Recharts draws an area only in its AreaChart and ComposedChart, so a
+    // chart with bands draws with the one that takes lines too. Without any
+    // it keeps the LineChart it has always drawn with.
+    const RechartsChart = shownBands.length
+      ? RechartsComposedChart
+      : RechartsLineChart;
 
     return (
       <ChartFrame
@@ -159,7 +200,8 @@ export const LineChart = forwardRef<HTMLElement, LineChartProps>(
           dataKey,
           series,
           categoryLabel(orientation, dataKey, xAxisLabel, yAxisLabel),
-          format
+          format,
+          shownBands
         )}
         legend={
           hasLegend
@@ -174,7 +216,7 @@ export const LineChart = forwardRef<HTMLElement, LineChartProps>(
         {...rest}
       >
         {surface => (
-          <RechartsLineChart
+          <RechartsChart
             data={data}
             layout={orientation}
             {...surface}
@@ -199,8 +241,25 @@ export const LineChart = forwardRef<HTMLElement, LineChartProps>(
               hasTooltip,
               tooltipProps,
               formatValueTick: format,
-              tooltipContent: rowsTooltip(series, colors, hidden, format),
+              tooltipContent: rowsTooltip(
+                series,
+                colors,
+                hidden,
+                format,
+                shownBands
+              ),
               cursor: 'line',
+            })}
+            {bandAreas({
+              series,
+              colors,
+              bands: shownBands,
+              rangeOf: bandRanges,
+              hidden,
+              curveOf: item => item.curveType ?? curveType,
+              axisOf: item => seriesAxisId(item, hasRightYAxis, orientation),
+              connectNulls,
+              bandProps,
             })}
             {series.map((item, index) => (
               <Line
@@ -224,7 +283,7 @@ export const LineChart = forwardRef<HTMLElement, LineChartProps>(
               </Line>
             ))}
             {children}
-          </RechartsLineChart>
+          </RechartsChart>
         )}
       </ChartFrame>
     );
