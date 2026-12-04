@@ -176,7 +176,7 @@
           "name": "bands",
           "type": "ChartBand[]",
           "default": null,
-          "description": "Shaded ranges around series, such as a forecast's spread or a 50% and a 90% range around a median. Each names its series, its lower and upper keys, and a label. A band is drawn at the values its keys hold, so a stacked series, drawn on top of the ones below it, takes none.",
+          "description": "Shaded ranges around series, such as a forecast's spread or a 50% and a 90% range around a median. Each names its series, its lower and upper keys, and a label. A band is drawn at the values its keys hold, so a stacked series, drawn on top of the ones below it, takes none, however it's stacked: by `type`, its own `stackId`, or one in `areaProps`.",
           "required": false,
           "inherited": false,
           "deprecated": false
