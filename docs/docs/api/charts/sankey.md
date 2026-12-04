@@ -15,7 +15,7 @@ The `Sankey` component draws flows between nodes, each link as wide as the amoun
 <!-- /bestax:generated overview -->
 
 It wraps [Recharts' `Sankey`](https://recharts.github.io/en-US/api/Sankey/) and comes from the
-`@allxsmith/bestax-charts` package, which the [Charts guide](../../guides/library/charts.md)
+`@allxsmith/bestax-charts` package, which the [Charts guide](../../guides/library/charts/index.md)
 shows how to install. You give it `data` of `nodes` and the `links` that flow between them, and
 it draws them with Bulma's colors, each link in the color of the node it leaves, with node names
 beside the nodes, a tooltip in a Bulma box, and a data table of every flow that screen readers
@@ -369,7 +369,8 @@ variables the charts draw with.
 
 ## Additional Resources
 
-- [Charts guide](../../guides/library/charts.md)
+- [Charts guide](../../guides/library/charts/index.md)
+- In the gallery, Personal Finance (Budgeting and Debt): [Paycheck Flow](../../guides/library/charts/gallery/personal-finance-budgeting.md#paycheck-flow)
 - [Recharts: Sankey](https://recharts.github.io/en-US/api/Sankey/)
 - [Storybook: Sankey Stories](https://bestax.io/storybook/?path=/docs/charts-sankey--docs)
 

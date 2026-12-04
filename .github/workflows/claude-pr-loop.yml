@@ -506,7 +506,7 @@ jobs:
           # turbo samples, which is precisely the intermittent that reddens a
           # block job weeks after a flip. Denied, not allow-listed (#578).
           TURBO_TELEMETRY_DISABLED: '1'
-        uses: anthropics/claude-code-action@d535f5172dec02b204866b393d6b20b9b2aaf98d # v1.0.266
+        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1.0.290
         with:
           # Fix/refute as the bestaxbot machine account (Stage 2): its
           # refutation replies come from a real *user*, so CodeRabbit engages
@@ -544,6 +544,7 @@ jobs:
           # on a public repo can reply into, and it holds the bestaxbot PAT —
           # thread ops go through the pinned gh-thread helper instead.
           claude_args: |
+            --permission-mode default
             --max-turns 120
             --model claude-opus-5-5[1m]
             --disallowedTools "Edit(.github/**),MultiEdit(.github/**),Write(.github/**),Edit(pnpm-workspace.yaml),MultiEdit(pnpm-workspace.yaml),Write(pnpm-workspace.yaml),Edit(.npmrc),MultiEdit(.npmrc),Write(.npmrc),Edit(.coderabbit.yaml),MultiEdit(.coderabbit.yaml),Write(.coderabbit.yaml),Edit(turbo.json),MultiEdit(turbo.json),Write(turbo.json),Edit(**/vitest.config.*),MultiEdit(**/vitest.config.*),Write(**/vitest.config.*),Edit(**/vitest.*.config.*),MultiEdit(**/vitest.*.config.*),Write(**/vitest.*.config.*),Edit(commitlint.config.js),MultiEdit(commitlint.config.js),Write(commitlint.config.js),Edit(**/release.config.*),MultiEdit(**/release.config.*),Write(**/release.config.*),Edit(scripts/check-conformance.mjs),MultiEdit(scripts/check-conformance.mjs),Write(scripts/check-conformance.mjs),Edit(scripts/conformance-baseline.json),MultiEdit(scripts/conformance-baseline.json),Write(scripts/conformance-baseline.json),Edit(scripts/coverage-floors.json),MultiEdit(scripts/coverage-floors.json),Write(scripts/coverage-floors.json),Edit(bulma-ui/.storybook/vitest.setup.ts),MultiEdit(bulma-ui/.storybook/vitest.setup.ts),Write(bulma-ui/.storybook/vitest.setup.ts),Edit(scripts/coverage-floors.mjs),MultiEdit(scripts/coverage-floors.mjs),Write(scripts/coverage-floors.mjs),Edit(bulma-ui/scripts/test-storybook-ci.mjs),MultiEdit(bulma-ui/scripts/test-storybook-ci.mjs),Write(bulma-ui/scripts/test-storybook-ci.mjs)"
@@ -926,7 +927,7 @@ jobs:
           # turbo samples, which is precisely the intermittent that reddens a
           # block job weeks after a flip. Denied, not allow-listed (#578).
           TURBO_TELEMETRY_DISABLED: '1'
-        uses: anthropics/claude-code-action@d535f5172dec02b204866b393d6b20b9b2aaf98d # v1.0.266
+        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1.0.290
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # Same list as fix; the rationale is on fix's entry.
@@ -936,6 +937,7 @@ jobs:
           # is where that stream survives the job.
           show_full_output: true
           claude_args: |
+            --permission-mode default
             --max-turns 25
             --model claude-opus-5-5
             --allowedTools "Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh-thread:*),Bash(pnpm run:*),Bash(pnpm test:*),Bash(pnpm exec:*),Bash(pnpm --filter:*),Bash(rg:*),Bash(grep:*),Bash(cat:*),Bash(sed:*),Bash(ls:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(find:*)"

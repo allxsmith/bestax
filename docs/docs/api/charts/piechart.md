@@ -15,7 +15,7 @@ The `PieChart` component draws parts of a whole as the slices of a pie or a donu
 <!-- /bestax:generated overview -->
 
 It wraps [Recharts' `PieChart`](https://recharts.github.io/en-US/api/PieChart/) and comes from
-the `@allxsmith/bestax-charts` package, which the [Charts guide](../../guides/library/charts.md)
+the `@allxsmith/bestax-charts` package, which the [Charts guide](../../guides/library/charts/index.md)
 shows how to install. You give it `data`, a list of slices each with a `name`, a `value` and an
 optional `color`, and it draws them with Bulma's colors, a legend whose entries hide and show
 slices, a tooltip in a Bulma box, and a data table screen readers read.
@@ -424,7 +424,8 @@ it follows `Theme` and dark mode with nothing set. A pie uses these, and the
 
 ## Additional Resources
 
-- [Charts guide](../../guides/library/charts.md)
+- [Charts guide](../../guides/library/charts/index.md)
+- In the gallery, Personal Finance (Budgeting and Debt): [Budget by Needs, Wants and Savings](../../guides/library/charts/gallery/personal-finance-budgeting.md#budget-by-needs-wants-and-savings)
 - [Recharts: PieChart](https://recharts.github.io/en-US/api/PieChart/)
 - [Recharts: Pie](https://recharts.github.io/en-US/api/Pie/)
 - [Storybook: PieChart Stories](https://bestax.io/storybook/?path=/docs/charts-piechart--docs)
