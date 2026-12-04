@@ -78,17 +78,39 @@ const CHARTS = '@allxsmith/bestax-charts';
 const typesOf = dir => join(REPO, dir, 'dist', 'types', 'index.d.ts');
 /**
  * The declarations of a peer that a package's `peerNames` take names from,
- * read from the copy that package installs.
+ * read from the copy the first package naming it installs. The peer's entry
+ * is resolved and its manifest found above it, since a package with an
+ * `exports` map need not export its `package.json`.
  */
 function peerTypesOf(peer) {
   const { dir } = EXTRA_PACKAGES.find(({ peerNames = {} }) =>
     Object.hasOwn(peerNames, peer)
   );
-  const manifest = createRequire(join(REPO, dir, 'package.json')).resolve(
-    `${peer}/package.json`
+  let at = dirname(
+    createRequire(join(REPO, dir, 'package.json')).resolve(peer)
   );
-  const { types, typings } = JSON.parse(readFileSync(manifest, 'utf8'));
-  return join(dirname(manifest), types ?? typings);
+  for (;;) {
+    const manifest = join(at, 'package.json');
+    if (existsSync(manifest)) {
+      const { name, types, typings } = JSON.parse(
+        readFileSync(manifest, 'utf8')
+      );
+      if (name === peer) {
+        assert.ok(
+          types ?? typings,
+          `${peer}'s package.json names no types, so the fences using its ` +
+            'names cannot be type-checked'
+        );
+        return join(at, types ?? typings);
+      }
+    }
+    assert.notEqual(
+      dirname(at),
+      at,
+      `no package.json for ${peer} above its entry`
+    );
+    at = dirname(at);
+  }
 }
 const ROOT = 'docs/docs';
 const OPT_OUT = 'notypecheck';
@@ -368,6 +390,58 @@ export function checkSandboxes(pages, tools) {
   return problems;
 }
 
+/** The names a fence imports from `source`, on single-line imports. */
+function importedFrom(body, source) {
+  const names = new Set();
+  for (const line of body) {
+    const match = line.match(
+      /^\s*import\s*\{([^}]*)\}\s*from\s*(['"])([^'"]+)\2\s*;?\s*$/
+    );
+    if (match && match[3] === source) {
+      for (const name of match[1].split(',')) {
+        const bare = name.trim().split(/\s+as\s+/)[0];
+        if (bare) names.add(bare);
+      }
+    }
+  }
+  return names;
+}
+
+/**
+ * The names a live fence takes from a peer's `peerNames` without importing
+ * them from that peer, one line per name. The site binds them bare, so the
+ * fence renders and type-checks either way, but a reader who copies it, or
+ * an agent reading the LLM docs or the MCP index, needs the import.
+ */
+export function unimportedPeerNames(pages, tools) {
+  const peers = Object.keys(peerScopeNames());
+  const problems = [];
+  for (const { file, src } of pages) {
+    for (const fence of liveFences(src)) {
+      if (fence.optOut) continue;
+      const example = toExampleModule(fence.body.join('\n'), {
+        libraryExports: tools.libraryNames,
+        packageExports: tools.packageNames,
+        reactNames: REACT_SCOPE_NAMES,
+        docsOnlyNames: DOCS_ONLY_NAMES,
+      });
+      if (!example) continue;
+      for (const peer of peers) {
+        const imported = importedFrom(fence.body, peer);
+        for (const name of example.packageImports[peer] ?? []) {
+          if (!imported.has(name)) {
+            problems.push(
+              `${file}:${fence.open + 1}: uses ${name} without ` +
+                `\`import { ${name} } from '${peer}';\` at its top`
+            );
+          }
+        }
+      }
+    }
+  }
+  return problems;
+}
+
 /** Every markdown page under the docs root, in a stable order. */
 function docsPages() {
   const out = [];
@@ -467,6 +541,8 @@ const FIXTURES = [
   page(
     'fixture/chart-children.md',
     [
+      "import { ReferenceLine } from 'recharts';",
+      '',
       '<LineChart',
       '  label="Sales"',
       "  data={[{ month: 'Jan', sales: 4 }]}",
@@ -648,6 +724,30 @@ describe('every live example converts into a sandbox App.tsx that type-checks', 
 
   it("imports a chart's Recharts children from recharts, which then resolve", () => {
     assert.deepEqual(about('fixture/chart-children.md'), []);
+  });
+});
+
+describe('a live example shows the import of each Recharts element it uses', () => {
+  const tools = loadTools();
+  const pages = docsPages();
+  const problems = unimportedPeerNames([...pages, ...FIXTURES], tools);
+  const about = file => problems.filter(p => p.startsWith(`${file}:`));
+
+  it('passes a fence that imports its Recharts children, and names one that does not', () => {
+    assert.deepEqual(about('fixture/chart-children.md'), []);
+    assert.deepEqual(about('fixture/chart-children-wrong-prop.md'), [
+      'fixture/chart-children-wrong-prop.md:3: uses ReferenceLine without ' +
+        "`import { ReferenceLine } from 'recharts';` at its top",
+    ]);
+  });
+
+  it('every live example under docs/docs imports the Recharts elements it uses', () => {
+    assert.deepEqual(
+      problems.filter(p => !p.startsWith('fixture/')),
+      [],
+      'A live example passes a Recharts element without showing its import ' +
+        '(docs/CLAUDE.md, "The charts gallery"). Add the import line to the fence.'
+    );
   });
 
   it('skips a docs-only example and a notypecheck one', () => {
