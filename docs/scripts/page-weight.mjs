@@ -19,7 +19,7 @@
  * Usage:
  *   pnpm exec turbo run build --filter=@allxsmith/bestax-docs
  *   pnpm --filter @allxsmith/bestax-docs run serve --port 3005 --no-open
- *   pnpm --filter @allxsmith/bestax-docs run page-weight /docs/guides/library/charts/gallery/personal-finance
+ *   pnpm --filter @allxsmith/bestax-docs run page-weight /docs/guides/library/charts/gallery/personal-finance-saving
  *
  * `--base=<origin>` names another server and `--runs=<n>` sets the loads per
  * page. If Chromium is missing, install it once:

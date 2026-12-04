@@ -50,16 +50,16 @@ function example() {
       { name: 'Savings', color: 'success' },
     ],
     links: [
-      { source: 0, target: 1, value: 1567 },
+      { source: 0, target: 1, value: 1570 },
       { source: 0, target: 2, value: 390 },
       { source: 0, target: 3, value: 240 },
-      { source: 0, target: 4, value: 4303 },
+      { source: 0, target: 4, value: 4300 },
       { source: 4, target: 5, value: 1800 },
       { source: 4, target: 6, value: 600 },
       { source: 4, target: 7, value: 350 },
       { source: 4, target: 8, value: 250 },
       { source: 4, target: 9, value: 500 },
-      { source: 4, target: 10, value: 803 },
+      { source: 4, target: 10, value: 800 },
     ],
   };
 
@@ -77,7 +77,8 @@ function example() {
 ### Budget by Needs, Wants and Savings
 
 A common rule of thumb splits take-home pay 50/30/20: half for needs, 30% for wants and 20% for
-savings. A donut suits a few parts of one whole, and its center holds the whole.
+savings. Here it is for the paycheck above. A donut suits a few parts of one whole, and its center
+holds the whole.
 
 ```tsx live
 function example() {
@@ -324,16 +325,17 @@ function example() {
   const total = (list: Debt[]) => list.reduce((sum, d) => sum + d.balance, 0);
 
   // Each month: add the interest, pay every minimum, then put what's left on
-  // the debts in `order`. Stops after 50 years in case the budget can't keep up.
+  // the debts in `order`. A budget below the minimums pays what it can, and
+  // the run stops after 50 years in case it never catches up.
   function payOff(order: (a: Debt, b: Debt) => number) {
     const left = debts.map(debt => ({ ...debt }));
     const totals = [total(left)];
     let interest = 0;
-    while (total(left) > 0 && totals.length < 600) {
+    while (total(left) > 0 && totals.length <= 600) {
       let cash = budget;
       for (const debt of left) {
         const owed = (debt.balance * debt.rate) / 12;
-        const paid = Math.min(debt.minimum, debt.balance + owed);
+        const paid = Math.min(debt.minimum, debt.balance + owed, cash);
         interest += owed;
         debt.balance += owed - paid;
         cash -= paid;
@@ -389,8 +391,9 @@ function example() {
 
 Renting at $2,400 a month, rising 3% a year, against buying a $450,000 home with 20% down at
 6.5%. The buying line is what owning has cost so far: the down payment, closing costs, mortgage
-payments and upkeep, less what selling would bring back after fees. The reference line marks the
-year it drops below rent.
+payments and upkeep, and what the cash paid up front would have earned invested at 5% a year,
+less what selling would bring back after fees. The reference line marks the year it drops below
+rent.
 
 ```tsx live
 function example() {
@@ -407,7 +410,8 @@ function example() {
   let balance = price - down;
   let rent = 2400;
   let rented = 0;
-  let owned = down + price * 0.03; // the down payment and closing costs
+  const upFront = down + price * 0.03; // the down payment and closing costs
+  let owned = upFront;
   const years = Array.from({ length: 11 }, (_, year) => {
     if (year > 0) {
       for (let month = 0; month < 12; month++) {
@@ -419,10 +423,12 @@ function example() {
     }
     // Selling at 4% a year of growth, less 6% in fees, pays off the loan.
     const equity = price * 1.04 ** year * 0.94 - balance;
+    // What the cash paid up front would have earned invested instead.
+    const forgone = upFront * (1.05 ** year - 1);
     return {
       year,
       rent: Math.round(rented),
-      buy: Math.round(owned - equity),
+      buy: Math.round(owned + forgone - equity),
     };
   });
   const breakEven = years.find(row => row.buy <= row.rent)?.year;

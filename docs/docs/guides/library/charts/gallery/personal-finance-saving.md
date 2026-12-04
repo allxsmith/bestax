@@ -67,8 +67,9 @@ function example() {
 ### Fee Drag
 
 The same $500 a month in two made-up funds that earn 7% before fees, one charging 0.1% a year and
-the other 1%. Two lines on one axis show the gap the fee opens, and that it grows with the balance
-rather than staying at 0.9% of anything.
+the other 1%. Two lines on one axis show the gap the fee opens, and that it compounds: what the
+higher fee takes each year stops earning too, so after 30 years the gap is about a sixth of the
+balance.
 
 ```tsx live
 function example() {
@@ -157,8 +158,9 @@ function example() {
 ### Social Security Claiming Age
 
 What a made-up retiree has collected by each age if they claim at 62, 67 or 70, when waiting pays
-more each month. Cumulative lines cross where waiting has caught up, and the reference lines mark
-those break-even ages, worked out from the same rows.
+more each month. Cumulative lines cross where waiting has caught up. The reference lines mark the
+first age at which each claiming age has collected at least as much as the one before it, worked
+out from the same rows, and are left out if that never happens by 90.
 
 ```tsx live
 function example() {
@@ -196,7 +198,7 @@ function example() {
       referenceLines={[
         { x: breakEven('at67', 'at62'), label: '67 passes 62' },
         { x: breakEven('at70', 'at67'), label: '70 passes 67' },
-      ]}
+      ].filter(line => line.x !== undefined)}
       valueFormatter={value => dollars.format(value)}
       xAxisLabel="Age"
       hasDots={false}
@@ -234,7 +236,7 @@ function example() {
     const investments = Math.round(12000 * 1.07 ** i + 7000 * i);
     const home = Math.round(340000 * 1.035 ** i);
     const mortgage = -Math.round(mortgageLeft(i));
-    const studentLoan = -Math.max(0, 24000 - 3500 * i);
+    const studentLoan = Math.min(0, 3500 * i - 24000);
     return {
       year: String(2016 + i),
       cash,
