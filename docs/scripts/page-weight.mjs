@@ -144,17 +144,28 @@ async function load(browser, url) {
   }
 }
 
-/** Loads a page `runs` times and takes the median of each number. */
-async function measure(browser, base, path, runs) {
-  const loads = [];
-  for (let i = 0; i < runs; i++) loads.push(await load(browser, base + path));
-  return {
-    path,
-    blockingMs: median(loads.map(l => l.blockingMs)),
-    scriptBytes: median(loads.map(l => l.scriptBytes)),
-    examples: loads[0].examples,
-    mounted: loads.map(l => l.mounted),
-  };
+/**
+ * Loads every page `runs` times, a round at a time with the reference first
+ * in each, so a machine that slows down partway slows the reference and the
+ * pages alike, and takes the median of each number.
+ */
+async function measure(browser, base, paths, runs) {
+  const loads = new Map(paths.map(path => [path, []]));
+  for (let round = 0; round < runs; round++) {
+    for (const path of paths) {
+      loads.get(path).push(await load(browser, base + path));
+    }
+  }
+  return paths.map(path => {
+    const runsOf = loads.get(path);
+    return {
+      path,
+      blockingMs: median(runsOf.map(l => l.blockingMs)),
+      scriptBytes: median(runsOf.map(l => l.scriptBytes)),
+      examples: runsOf[0].examples,
+      mounted: runsOf.map(l => l.mounted),
+    };
+  });
 }
 
 function describe({ path, blockingMs, scriptBytes, examples, mounted }) {
@@ -169,7 +180,12 @@ async function main() {
   const { base, runs, paths } = parseArgs(process.argv.slice(2));
   const browser = await chromium.launch();
   try {
-    const reference = await measure(browser, base, REFERENCE, runs);
+    const [reference, ...pages] = await measure(
+      browser,
+      base,
+      [REFERENCE, ...paths.filter(path => path !== REFERENCE)],
+      runs
+    );
     console.log(`Reference: ${describe(reference)}`);
     console.log(
       `  Budget: ${kb(reference.scriptBytes)} of JavaScript, ${Math.round(
@@ -177,8 +193,7 @@ async function main() {
       )} ms blocking\n`
     );
     let over = 0;
-    for (const path of paths.filter(p => p !== REFERENCE)) {
-      const page = await measure(browser, base, path, runs);
+    for (const page of pages) {
       const reasons = overBudget(page, reference);
       console.log(describe(page));
       for (const reason of reasons) console.log(`  Over budget: ${reason}`);
