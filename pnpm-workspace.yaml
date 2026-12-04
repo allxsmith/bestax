@@ -83,11 +83,6 @@ minimumReleaseAgeExclude:
   # rather than lag it behind the cooldown (which would cause recurring
   # reformat churn). Dev-only, never shipped to users.
   - prettier
-  # bestax:review 2026-12-04 — drop once 7.1.0 is past the cooldown (it was
-  # published 2026-11-28T18:48Z); the cross-spawn override below needs it today.
-  # Exact version on purpose: a bare name would waive the cooldown for every
-  # later cross-spawn release too.
-  - 'cross-spawn@7.1.0'
 
 # Pin a single prettier version workspace-wide so eslint-plugin-prettier and
 # `prettier --check` never disagree (patch versions format union types
