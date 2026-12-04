@@ -485,6 +485,7 @@ variables the charts draw with.
 ## Additional Resources
 
 - [Charts guide](../../guides/library/charts/index.md)
+- In the gallery, Markets and Investing: [Asset Correlations](../../guides/library/charts/gallery/markets.md#asset-correlations)
 - [Recharts: ScatterChart](https://recharts.github.io/en-US/api/ScatterChart/)
 - [Storybook: Heatmap Stories](https://bestax.io/storybook/?path=/docs/charts-heatmap--docs)
 
