@@ -749,6 +749,34 @@ describe('every live example converts into a sandbox App.tsx that type-checks', 
   it("imports a chart's Recharts children from recharts, which then resolve", () => {
     assert.deepEqual(about('fixture/chart-children.md'), []);
   });
+  it('skips a docs-only example and a notypecheck one', () => {
+    assert.deepEqual(about('fixture/scope-only.md'), []);
+    assert.deepEqual(about('fixture/marked-and-wrong.md'), []);
+  });
+
+  it('reports what the converter gets wrong, at the fence', () => {
+    const found = checkSandboxes(
+      [page('fixture/bogus.md', '<Box><Bogus /></Box>')],
+      { ...tools, libraryNames: [...tools.libraryNames, 'Bogus'] }
+    );
+    assert.equal(found.length, 1, found.join('\n'));
+    // The module opens with the line naming its page and a blank one, as a
+    // sandbox's does, so the import is its third line.
+    assert.match(
+      found[0],
+      /^fixture\/bogus\.md:3: App\.tsx line 3: TS2305 .*'Bogus'/
+    );
+  });
+
+  it('every live example under docs/docs opens in a sandbox without a type error', () => {
+    assert.deepEqual(
+      problems.filter(p => !p.startsWith('fixture/')),
+      [],
+      'The sandbox converter (docs/src/theme/CodeBlock/sandbox/example.mjs) ' +
+        'wrote a module that does not compile, for a fence that does. Fix ' +
+        'the converter, not the fence.'
+    );
+  });
 });
 
 describe('a live example shows the import of each Recharts element it uses', () => {
@@ -780,35 +808,6 @@ describe('a live example shows the import of each Recharts element it uses', () 
       [],
       'A live example passes a Recharts element without showing its import ' +
         '(docs/CLAUDE.md, "The charts gallery"). Add the import line to the fence.'
-    );
-  });
-
-  it('skips a docs-only example and a notypecheck one', () => {
-    assert.deepEqual(about('fixture/scope-only.md'), []);
-    assert.deepEqual(about('fixture/marked-and-wrong.md'), []);
-  });
-
-  it('reports what the converter gets wrong, at the fence', () => {
-    const found = checkSandboxes(
-      [page('fixture/bogus.md', '<Box><Bogus /></Box>')],
-      { ...tools, libraryNames: [...tools.libraryNames, 'Bogus'] }
-    );
-    assert.equal(found.length, 1, found.join('\n'));
-    // The module opens with the line naming its page and a blank one, as a
-    // sandbox's does, so the import is its third line.
-    assert.match(
-      found[0],
-      /^fixture\/bogus\.md:3: App\.tsx line 3: TS2305 .*'Bogus'/
-    );
-  });
-
-  it('every live example under docs/docs opens in a sandbox without a type error', () => {
-    assert.deepEqual(
-      problems.filter(p => !p.startsWith('fixture/')),
-      [],
-      'The sandbox converter (docs/src/theme/CodeBlock/sandbox/example.mjs) ' +
-        'wrote a module that does not compile, for a fence that does. Fix ' +
-        'the converter, not the fence.'
     );
   });
 });
