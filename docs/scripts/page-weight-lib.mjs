@@ -69,19 +69,18 @@ export function parseArgs(argv) {
 
 /**
  * Total blocking time as Lighthouse counts it: each long task's time past
- * 50 ms, for the tasks that start at or after first contentful paint.
+ * 50 ms, counting only its part after first contentful paint, so a task that
+ * starts before the paint and runs past it counts from the paint.
  *
  * @param {[start: number, duration: number][]} longTasks
  * @param {number} firstContentfulPaint
  * @returns {number} milliseconds
  */
 export function blockingTime(longTasks, firstContentfulPaint) {
-  return longTasks
-    .filter(([start]) => start >= firstContentfulPaint)
-    .reduce(
-      (total, [, duration]) => total + Math.max(0, duration - LONG_TASK_MS),
-      0
-    );
+  return longTasks.reduce((total, [start, duration]) => {
+    const counted = start + duration - Math.max(start, firstContentfulPaint);
+    return total + Math.max(0, counted - LONG_TASK_MS);
+  }, 0);
 }
 
 /**

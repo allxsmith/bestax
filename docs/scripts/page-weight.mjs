@@ -25,7 +25,8 @@
  * page. If Chromium is missing, install it once:
  * pnpm --filter @allxsmith/bestax-docs exec playwright install chromium
  */
-/* global document, window -- page callbacks execute in the browser */
+/* global document, window -- page callbacks execute in the browser, where they also read
+   performance and PerformanceObserver: Node has both too, so naming them here fails no-redeclare */
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -103,11 +104,19 @@ async function load(browser, url) {
         `${url} answered ${response?.status() ?? 'nothing'}: is the build served there?`
       );
     }
-    await page.waitForFunction(
-      quietMs => performance.now() - window.__lastLongTaskEnd > quietMs,
-      QUIET_MS,
-      { timeout: LOAD_TIMEOUT_MS, polling: 250 }
-    );
+    await page
+      .waitForFunction(
+        quietMs => performance.now() - window.__lastLongTaskEnd > quietMs,
+        QUIET_MS,
+        { timeout: LOAD_TIMEOUT_MS, polling: 250 }
+      )
+      .catch(() => {
+        throw new Failure(
+          `${url} never went ${QUIET_MS / 1000} s without a long task in ${
+            LOAD_TIMEOUT_MS / 1000
+          } s, so its blocking time has no end to measure to.`
+        );
+      });
 
     const measured = await page.evaluate(() => {
       const slots = [...document.querySelectorAll('.live-preview-slot')];
@@ -144,14 +153,16 @@ async function measure(browser, base, path, runs) {
     blockingMs: median(loads.map(l => l.blockingMs)),
     scriptBytes: median(loads.map(l => l.scriptBytes)),
     examples: loads[0].examples,
-    mounted: median(loads.map(l => l.mounted)),
+    mounted: loads.map(l => l.mounted),
   };
 }
 
 function describe({ path, blockingMs, scriptBytes, examples, mounted }) {
+  const fewest = Math.min(...mounted);
+  const most = Math.max(...mounted);
   return `${path}\n  JavaScript ${kb(scriptBytes)} (gzip), blocking ${Math.round(
     blockingMs
-  )} ms, ${mounted} of ${examples} live examples mounted on load`;
+  )} ms, ${fewest === most ? fewest : `${fewest} to ${most}`} of ${examples} live examples mounted on load`;
 }
 
 async function main() {

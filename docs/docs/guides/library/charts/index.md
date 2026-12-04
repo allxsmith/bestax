@@ -1,7 +1,6 @@
 ---
 title: Charts
 sidebar_label: Charts
-sidebar_position: 8
 description: Charts for bestax-bulma, from the @allxsmith/bestax-charts package, drawn with Bulma's colors and readable by screen readers.
 ---
 

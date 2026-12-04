@@ -54,13 +54,20 @@ describe('parseArgs', () => {
 describe('blockingTime', () => {
   it("counts each long task's time past 50 ms from first contentful paint", () => {
     const tasks = [
-      [100, 400], // before first paint: not counted
+      [100, 300], // ends before first paint: not counted
       [600, 120], // 70
       [900, 50], // 0
       [1200, 80], // 30
     ];
     expect(blockingTime(tasks, 500)).toBe(100);
     expect(blockingTime([], 500)).toBe(0);
+  });
+
+  it('counts a task that runs past first contentful paint from the paint', () => {
+    // 600 ms long, 10 ms of it before the paint: 590 - 50 blocks.
+    expect(blockingTime([[490, 600]], 500)).toBe(540);
+    // 80 ms long, but only 40 ms of it after the paint.
+    expect(blockingTime([[460, 80]], 500)).toBe(0);
   });
 });
 
