@@ -1,3 +1,10 @@
+## [1.19.3](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.19.2...bestax-mcp@1.19.3) (2026-12-04)
+
+
+### Features
+
+* **bestax-charts:** add Heatmap ([5f5c713](https://github.com/allxsmith/bestax/commit/5f5c7133de8b66d31e273b49aba3ed88a59655da)), closes [#2513](https://github.com/allxsmith/bestax/issues/2513)
+
 ## [1.19.2](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.19.1...bestax-mcp@1.19.2) (2026-12-04)
 
 
