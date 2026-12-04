@@ -16,7 +16,7 @@ The `ComposedChart` component draws several series against the same categories, 
 
 It wraps [Recharts' `ComposedChart`](https://recharts.github.io/en-US/api/ComposedChart/) and
 comes from the `@allxsmith/bestax-charts` package, which the
-[Charts guide](../../guides/library/charts.md) shows how to install. You give it rows of `data`,
+[Charts guide](../../guides/library/charts/index.md) shows how to install. You give it rows of `data`,
 the `dataKey` that holds each row's category, and the `series` to draw, each with the `type` it's
 drawn as, and it draws them with Bulma's colors, a legend whose entries hide and show series, a
 tooltip in a Bulma box, and a data table screen readers read.
@@ -564,7 +564,7 @@ which falls back to `--bulma-scheme-main`, the page's background.
 
 ## Additional Resources
 
-- [Charts guide](../../guides/library/charts.md)
+- [Charts guide](../../guides/library/charts/index.md)
 - [Recharts: ComposedChart](https://recharts.github.io/en-US/api/ComposedChart/)
 - [Storybook: ComposedChart Stories](https://bestax.io/storybook/?path=/docs/charts-composedchart--docs)
 

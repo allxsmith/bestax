@@ -1,7 +1,6 @@
 ---
 title: Charts
 sidebar_label: Charts
-sidebar_position: 8
 description: Charts for bestax-bulma, from the @allxsmith/bestax-charts package, drawn with Bulma's colors and readable by screen readers.
 ---
 
@@ -36,6 +35,8 @@ function example() {
   );
 }
 ```
+
+The [Charts Gallery](./gallery/index.md) shows the charts at work in real apps, a page per genre.
 
 ---
 
@@ -86,7 +87,7 @@ announces, and `showLabel` puts it on screen as a caption.
 
 A color is a Bulma color name (`primary`, `info`, `grey-dark`), a shade of one of Bulma's six
 palette colors (`primary-30`, `danger-dark`), or any CSS color. Bulma names draw with Bulma's own
-CSS variables, so a chart follows [`Theme`](../../api/helpers/theme.md) and dark mode with
+CSS variables, so a chart follows [`Theme`](../../../api/helpers/theme.md) and dark mode with
 nothing more. A series or slice with no color takes the next of Bulma's palette colors.
 
 Series that run in order, such as low to high, read best as shades of one color, from light to
@@ -119,13 +120,13 @@ function example() {
 ```
 
 The grid, axes and text read `--bulma-chart-*` CSS variables that fall back to Bulma's tokens.
-[BarChart's Theming section](../../api/charts/barchart.md#theming) lists them.
+[BarChart's Theming section](../../../api/charts/barchart.md#theming) lists them.
 
 ---
 
 ## Numbers
 
-Values are written as bestax-bulma's [`useNumberFormat`](../../api/helpers/localeprovider.md)
+Values are written as bestax-bulma's [`useNumberFormat`](../../../api/helpers/localeprovider.md)
 writes a number, in the `LocaleProvider`'s locale, on the axes, in the tooltip, on the labels and
 in the data table. `valueFormatter` writes them your way instead, and `unit` is written after each
 one.
@@ -201,7 +202,7 @@ a `ReferenceArea`, or SVG `<defs>` for a pattern a color names with `url(#id)`.
 ### BarChart
 
 Values as bars, one group per category: side by side, stacked, as shares of a whole or as a
-waterfall. [View full documentation.](../../api/charts/barchart.md)
+waterfall. [View full documentation.](../../../api/charts/barchart.md)
 
 ```tsx live
 function example() {
@@ -229,7 +230,7 @@ function example() {
 ### LineChart
 
 Values as lines across the categories, one per series, to show how they change. Lines take a
-curve, dashes and dots per series. [View full documentation.](../../api/charts/linechart.md)
+curve, dashes and dots per series. [View full documentation.](../../../api/charts/linechart.md)
 
 ```tsx live
 function example() {
@@ -264,7 +265,7 @@ function example() {
 ### AreaChart
 
 Values as filled areas, one over another, stacked, as shares of a whole, or one series split in
-two colors at zero. [View full documentation.](../../api/charts/areachart.md)
+two colors at zero. [View full documentation.](../../../api/charts/areachart.md)
 
 ```tsx live
 function example() {
@@ -292,7 +293,7 @@ function example() {
 ### ComposedChart
 
 Several series against the same categories, each drawn as bars, a line or an area, such as sales
-as bars with their trend as a line. [View full documentation.](../../api/charts/composedchart.md)
+as bars with their trend as a line. [View full documentation.](../../../api/charts/composedchart.md)
 
 ```tsx live
 function example() {
@@ -322,7 +323,7 @@ function example() {
 ### PieChart
 
 Parts of a whole as the slices of a pie or, with `isDonut`, a donut, with each slice's share in
-the tooltip and the data table. [View full documentation.](../../api/charts/piechart.md)
+the tooltip and the data table. [View full documentation.](../../../api/charts/piechart.md)
 
 ```tsx live
 function example() {
@@ -349,7 +350,7 @@ function example() {
 ### FunnelChart
 
 The stages of a process, each as wide as its value, with each stage read against the first.
-[View full documentation.](../../api/charts/funnelchart.md)
+[View full documentation.](../../../api/charts/funnelchart.md)
 
 ```tsx live
 function example() {
@@ -367,7 +368,7 @@ function example() {
 ### RadialBarChart
 
 Values as bars bent into rings, each filled as far as its value goes toward `max`.
-[View full documentation.](../../api/charts/radialbarchart.md)
+[View full documentation.](../../../api/charts/radialbarchart.md)
 
 ```tsx live
 function example() {
@@ -393,7 +394,7 @@ function example() {
 
 A tree of values as nested tiles, each sized by its share of the whole. With `type="nest"`, a
 group opens into its children, by keyboard as well as by pointer.
-[View full documentation.](../../api/charts/treemap.md)
+[View full documentation.](../../../api/charts/treemap.md)
 
 ```tsx live
 function example() {
@@ -426,7 +427,7 @@ function example() {
 ### SunburstChart
 
 The same tree of values as rings, each node a sector of its parent's.
-[View full documentation.](../../api/charts/sunburstchart.md)
+[View full documentation.](../../../api/charts/sunburstchart.md)
 
 ```tsx live
 function example() {
@@ -464,7 +465,7 @@ function example() {
 ### Sankey
 
 Flows between nodes, each link as wide as the amount that runs along it, such as energy from its
-sources to its uses. [View full documentation.](../../api/charts/sankey.md)
+sources to its uses. [View full documentation.](../../../api/charts/sankey.md)
 
 ```tsx live
 function example() {
@@ -501,7 +502,7 @@ function example() {
 
 Points by two values, in groups, with an optional third value as each point's size for a bubble
 chart. Groups can differ by shape as well as color.
-[View full documentation.](../../api/charts/scatterchart.md)
+[View full documentation.](../../../api/charts/scatterchart.md)
 
 ```tsx live
 function example() {
@@ -544,7 +545,7 @@ function example() {
 ### RadarChart
 
 Each series as a shape through its values on spokes, one spoke per category, to compare a few
-measures at a glance. [View full documentation.](../../api/charts/radarchart.md)
+measures at a glance. [View full documentation.](../../../api/charts/radarchart.md)
 
 ```tsx live
 function example() {

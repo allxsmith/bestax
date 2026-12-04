@@ -16,7 +16,7 @@ The `RadialBarChart` component draws values as bars bent into rings, one ring pe
 
 It wraps [Recharts' `RadialBarChart`](https://recharts.github.io/en-US/api/RadialBarChart/) and
 comes from the `@allxsmith/bestax-charts` package, which the
-[Charts guide](../../guides/library/charts.md) shows how to install. You give it `data`, the bars
+[Charts guide](../../guides/library/charts/index.md) shows how to install. You give it `data`, the bars
 from the innermost ring out, each with a `name`, a `value` and an optional `color`, and it draws
 them with Bulma's colors, a track behind each bar, a legend whose entries hide and show bars, a
 tooltip in a Bulma box, and a data table screen readers read.
@@ -412,7 +412,7 @@ it follows `Theme` and dark mode with nothing set. Radial bars use these, and th
 
 ## Additional Resources
 
-- [Charts guide](../../guides/library/charts.md)
+- [Charts guide](../../guides/library/charts/index.md)
 - [Recharts: RadialBarChart](https://recharts.github.io/en-US/api/RadialBarChart/)
 - [Recharts: RadialBar](https://recharts.github.io/en-US/api/RadialBar/)
 - [Storybook: RadialBarChart Stories](https://bestax.io/storybook/?path=/docs/charts-radialbarchart--docs)

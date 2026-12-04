@@ -15,7 +15,7 @@ The `ScatterChart` component draws points by two values, x across and y up, in g
 <!-- /bestax:generated overview -->
 
 It wraps [Recharts' `ScatterChart`](https://recharts.github.io/en-US/api/ScatterChart/) and comes
-from the `@allxsmith/bestax-charts` package, which the [Charts guide](../../guides/library/charts.md)
+from the `@allxsmith/bestax-charts` package, which the [Charts guide](../../guides/library/charts/index.md)
 shows how to install. You give it `series`, each a group of points with data of its own, and the
 `dataKey` that names each point's x and y keys, and it draws them with Bulma's colors, a legend
 whose entries hide and show groups, a tooltip in a Bulma box, and a data table screen readers read.
@@ -516,7 +516,7 @@ in the package; [BarChart's Theming section](./barchart.md#theming) lists them.
 
 ## Additional Resources
 
-- [Charts guide](../../guides/library/charts.md)
+- [Charts guide](../../guides/library/charts/index.md)
 - [Recharts: ScatterChart](https://recharts.github.io/en-US/api/ScatterChart/)
 - [Storybook: ScatterChart Stories](https://bestax.io/storybook/?path=/docs/charts-scatterchart--docs)
 
