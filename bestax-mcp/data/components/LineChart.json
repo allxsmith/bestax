@@ -18,6 +18,10 @@
       "code": "function example() {\n  const revenue = [\n    { month: 'Jul', actual: 4200, forecast: null },\n    { month: 'Aug', actual: 4600, forecast: null },\n    { month: 'Sep', actual: 5100, forecast: 5100 },\n    { month: 'Oct', actual: null, forecast: 5500 },\n    { month: 'Nov', actual: null, forecast: 5800 },\n  ];\n\n  return (\n    <LineChart\n      label=\"Revenue and forecast\"\n      data={revenue}\n      dataKey=\"month\"\n      series={[\n        { name: 'actual', label: 'Actual', color: 'primary' },\n        {\n          name: 'forecast',\n          label: 'Forecast',\n          color: 'primary',\n          strokeDasharray: '6 4',\n        },\n      ]}\n      connectNulls={false}\n      hasLegend\n    />\n  );\n}"
     },
     {
+      "title": "Range Bands",
+      "code": "function example() {\n  // The last actual week starts the forecast, so its ranges start there too.\n  const signups = [\n    { week: 'W1', actual: 420 },\n    { week: 'W2', actual: 460 },\n    {\n      week: 'W3',\n      actual: 510,\n      forecast: 510,\n      low50: 510,\n      high50: 510,\n      low90: 510,\n      high90: 510,\n    },\n    {\n      week: 'W4',\n      forecast: 550,\n      low50: 525,\n      high50: 575,\n      low90: 490,\n      high90: 610,\n    },\n    {\n      week: 'W5',\n      forecast: 580,\n      low50: 540,\n      high50: 625,\n      low90: 480,\n      high90: 680,\n    },\n    {\n      week: 'W6',\n      forecast: 640,\n      low50: 580,\n      high50: 700,\n      low90: 530,\n      high90: 760,\n    },\n  ];\n\n  return (\n    <LineChart\n      label=\"Weekly signups and forecast\"\n      data={signups}\n      dataKey=\"week\"\n      series={[\n        { name: 'actual', label: 'Actual', color: 'primary' },\n        {\n          name: 'forecast',\n          label: 'Forecast',\n          color: 'link',\n          strokeDasharray: '6 4',\n        },\n      ]}\n      bands={[\n        {\n          series: 'forecast',\n          lower: 'low90',\n          upper: 'high90',\n          label: '90% range',\n          lowerLabel: '90% low',\n          upperLabel: '90% high',\n        },\n        {\n          series: 'forecast',\n          lower: 'low50',\n          upper: 'high50',\n          label: '50% range',\n          lowerLabel: '50% low',\n          upperLabel: '50% high',\n        },\n      ]}\n      connectNulls={false}\n      hasLegend\n    />\n  );\n}"
+    },
+    {
       "title": "Dots, Gaps and Thickness",
       "code": "function example() {\n  const readings = [\n    { hour: '08:00', temperature: 14 },\n    { hour: '09:00', temperature: 16 },\n    { hour: '10:00', temperature: null },\n    { hour: '11:00', temperature: 21 },\n    { hour: '12:00', temperature: 23 },\n  ];\n\n  return (\n    <Columns>\n      <Column>\n        <LineChart\n          label=\"Temperature, gap connected\"\n          showLabel\n          data={readings}\n          dataKey=\"hour\"\n          series={[\n            { name: 'temperature', label: 'Temperature', color: 'danger' },\n          ]}\n          unit=\" °C\"\n          height={220}\n        />\n      </Column>\n      <Column>\n        <LineChart\n          label=\"Temperature, gap broken\"\n          showLabel\n          data={readings}\n          dataKey=\"hour\"\n          series={[\n            { name: 'temperature', label: 'Temperature', color: 'danger' },\n          ]}\n          unit=\" °C\"\n          connectNulls={false}\n          hasDots={false}\n          strokeWidth={4}\n          height={220}\n        />\n      </Column>\n    </Columns>\n  );\n}"
     },
@@ -62,7 +66,7 @@
       "code": "<LineChart\n  label=\"Two months\"\n  data={[\n    { month: 'Jan', visitors: 1200 },\n    { month: 'Feb', visitors: 1900 },\n  ]}\n  dataKey=\"month\"\n  series={[{ name: 'visitors', label: 'Visitors' }]}\n  width={320}\n  height={180}\n/>"
     }
   ],
-  "accessibility": "- The chart is a `<figure>` named by `label`, and the drawing is named by the same caption.\n  `description` describes both.\n- A data table of every category and series renders beside the drawing, visually hidden with\n  Bulma's `is-sr-only`, so a screen reader reads the numbers the lines show\n  ([WAI: complex images](https://www.w3.org/WAI/tutorials/images/complex/)). Its first column is\n  a row header, and a hidden series stays in it. `showTable` puts it on screen.\n- The drawing is a tab stop. Once it has focus, the left and right arrow keys move through the\n  categories; the tooltip shows each one's values and a larger dot marks each line's point there\n  (Recharts' keyboard layer).\n- Each legend entry is a `button` with `aria-pressed`. A hidden series' swatch is drawn hollow and\n  its label greyed, so its state isn't told by color alone.\n- The swatches in the legend and tooltip are `aria-hidden`; each entry's text says which series\n  it is.\n- Series colors are told apart by color alone in the drawing. When that matters, dash a series\n  with its `strokeDasharray`, write the values with `showLabels`, or keep the series few.",
+  "accessibility": "- The chart is a `<figure>` named by `label`, and the drawing is named by the same caption.\n  `description` describes both.\n- A data table of every category and series renders beside the drawing, visually hidden with\n  Bulma's `is-sr-only`, so a screen reader reads the numbers the lines show\n  ([WAI: complex images](https://www.w3.org/WAI/tutorials/images/complex/)). Its first column is\n  a row header, and a hidden series stays in it. `showTable` puts it on screen.\n- The drawing is a tab stop. Once it has focus, the left and right arrow keys move through the\n  categories; the tooltip shows each one's values and a larger dot marks each line's point there\n  (Recharts' keyboard layer).\n- Each legend entry is a `button` with `aria-pressed`. A hidden series' swatch is drawn hollow and\n  its label greyed, so its state isn't told by color alone.\n- The swatches in the legend and tooltip are `aria-hidden`; each entry's text says which series\n  it is.\n- Series colors are told apart by color alone in the drawing. When that matters, dash a series\n  with its `strokeDasharray`, write the values with `showLabels`, or keep the series few.\n- A band isn't only drawn: the data table gives each of its bounds a column, and the tooltip\n  writes its range. Its fill is faint, and a thin edge in its series' color runs along each\n  bound, so its extent stays plain where the fill hardly shows, as on the dark page forced colors\n  can bring, where the chart keeps its own colors.",
   "related": [
     "AreaChart",
     "BarChart",
@@ -129,6 +133,15 @@
           "deprecated": false
         },
         {
+          "name": "bands",
+          "type": "ChartBand[]",
+          "default": null,
+          "description": "Shaded ranges around series, such as a forecast's spread or a 50% and a 90% range around a median. Each names its series, its lower and upper keys, and a label.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
           "name": "lineProps",
           "type": "Partial<Omit<LineProps, 'ref'>>",
           "default": null,
@@ -138,10 +151,19 @@
           "deprecated": false
         },
         {
+          "name": "bandProps",
+          "type": "Partial<Omit<AreaProps<ChartRow, unknown>, 'ref'>>",
+          "default": null,
+          "description": "Props passed to the Recharts `Area` each band is drawn with, after the chart's own, such as `fillOpacity`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
           "name": "chartProps",
           "type": "Partial<React.ComponentProps<typeof RechartsLineChart>>",
           "default": null,
-          "description": "Props passed to Recharts' `LineChart`, after the chart's own, such as `margin`.",
+          "description": "Props passed to Recharts' `LineChart`, after the chart's own, such as `margin`. A chart with `bands` draws with Recharts' `ComposedChart` instead, which takes the same props, since only it draws areas and lines together.",
           "required": false,
           "inherited": false,
           "deprecated": false
