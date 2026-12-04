@@ -655,6 +655,7 @@ back to `--bulma-scheme-main`, the page's background.
 - [Charts guide](../../guides/library/charts/index.md)
 - In the gallery, Personal Finance (Saving and Investing): [Compound Growth](../../guides/library/charts/gallery/personal-finance-saving.md#compound-growth), [Target-Date Glide Path](../../guides/library/charts/gallery/personal-finance-saving.md#target-date-glide-path)
 - In the gallery, Markets and Investing: [Drawdown](../../guides/library/charts/gallery/markets.md#drawdown)
+- In the gallery, Statistics: [Normal Curve with a Shaded Tail](../../guides/library/charts/gallery/statistics.md#normal-curve-with-a-shaded-tail), [A/B Test Posteriors](../../guides/library/charts/gallery/statistics.md#ab-test-posteriors)
 - [Recharts: AreaChart](https://recharts.github.io/en-US/api/AreaChart/)
 - [Storybook: AreaChart Stories](https://bestax.io/storybook/?path=/docs/charts-areachart--docs)
 

@@ -518,6 +518,7 @@ in the package; [BarChart's Theming section](./barchart.md#theming) lists them.
 
 - [Charts guide](../../guides/library/charts/index.md)
 - In the gallery, Markets and Investing: [Risk Against Return](../../guides/library/charts/gallery/markets.md#risk-against-return)
+- In the gallery, Statistics: [Q-Q Plot](../../guides/library/charts/gallery/statistics.md#q-q-plot), [Regression with a Fitted Line](../../guides/library/charts/gallery/statistics.md#regression-with-a-fitted-line), [Residuals](../../guides/library/charts/gallery/statistics.md#residuals), [Bubble Scatter](../../guides/library/charts/gallery/statistics.md#bubble-scatter)
 - [Recharts: ScatterChart](https://recharts.github.io/en-US/api/ScatterChart/)
 - [Storybook: ScatterChart Stories](https://bestax.io/storybook/?path=/docs/charts-scatterchart--docs)
 
