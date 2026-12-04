@@ -1806,8 +1806,10 @@ const ROOT_CLASS_OVERRIDES = {
   Cascader: 'cascader',
   // Every chart's root is the `.chart` figure bestax-charts' internal
   // ChartFrame draws. Treemap names classes of its own in its module (its
-  // breadcrumb), so the matcher needs telling which is the root.
+  // breadcrumb), and Heatmap its (its cells and its legend), so the matcher
+  // needs telling which is the root.
   Treemap: 'chart',
+  Heatmap: 'chart',
 };
 
 /**

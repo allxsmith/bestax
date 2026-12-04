@@ -137,6 +137,7 @@
         "BarChart",
         "ComposedChart",
         "FunnelChart",
+        "Heatmap",
         "LineChart",
         "PieChart",
         "RadarChart",
@@ -995,6 +996,18 @@
       "compound": false,
       "propCount": 11,
       "exampleCount": 6
+    },
+    {
+      "name": "Heatmap",
+      "kind": "component",
+      "category": "charts",
+      "purpose": "The `Heatmap` component draws a grid of cells colored by value, a column per x category and a row per y category, such as a correlation matrix or activity by…",
+      "slug": "charts/heatmap",
+      "package": "@allxsmith/bestax-charts",
+      "import": "import { Heatmap } from '@allxsmith/bestax-charts';",
+      "compound": false,
+      "propCount": 32,
+      "exampleCount": 11
     },
     {
       "name": "Hero",

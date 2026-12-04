@@ -99,6 +99,7 @@ const RENDER_WITH = {
   Treemap: CHART,
   Sankey: () => ({ label: 'A', data: { nodes: [], links: [] } }),
   ScatterChart: () => ({ label: 'A', dataKey: { x: 'x', y: 'y' }, series: [] }),
+  Heatmap: () => ({ ...CHART(), dataKey: { x: 'x', y: 'y', value: 'v' } }),
 };
 
 /** Parts a server render cannot open, with why. */
