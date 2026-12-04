@@ -23,7 +23,8 @@
  * puts in scope (`docs/src/theme/CodeBlock/scope.js`): `React`, every export
  * of the library and of each package in `EXTRA_PACKAGES`
  * (`docs/src/theme/CodeBlock/sandbox/packages.mjs`, the charts and the AI
- * kit), and the names listed in
+ * kit), the names a package's `peerNames` take from a peer (Recharts'
+ * `ReferenceLine`, say, typed from `recharts`), and the names listed in
  * `docs/src/theme/CodeBlock/sandbox/scope-names.mjs`, which the header here
  * binds too. A fence that uses something else, such as a bare `useRef`, fails
  * here as it would on the page. Each of those packages is read from its build
@@ -62,6 +63,7 @@ import { toExampleModule } from '../docs/src/theme/CodeBlock/sandbox/example.mjs
 import {
   EXTRA_PACKAGES,
   exportClashes,
+  peerScopeNames,
 } from '../docs/src/theme/CodeBlock/sandbox/packages.mjs';
 import {
   DOCS_ONLY_NAMES,
@@ -74,6 +76,20 @@ const LIBRARY_DIR = join(REPO, 'bulma-ui');
 const CHARTS = '@allxsmith/bestax-charts';
 /** The declarations a package's `exports` give an app's import. */
 const typesOf = dir => join(REPO, dir, 'dist', 'types', 'index.d.ts');
+/**
+ * The declarations of a peer that a package's `peerNames` take names from,
+ * read from the copy that package installs.
+ */
+function peerTypesOf(peer) {
+  const { dir } = EXTRA_PACKAGES.find(({ peerNames = {} }) =>
+    Object.hasOwn(peerNames, peer)
+  );
+  const manifest = createRequire(join(REPO, dir, 'package.json')).resolve(
+    `${peer}/package.json`
+  );
+  const { types, typings } = JSON.parse(readFileSync(manifest, 'utf8'));
+  return join(dirname(manifest), types ?? typings);
+}
 const ROOT = 'docs/docs';
 const OPT_OUT = 'notypecheck';
 /**
@@ -108,9 +124,12 @@ function fenceCompilerOptions() {
     // EXTRA_PACKAGES, so each one's name is pointed at the declarations its
     // `exports` give an app. Their own imports then resolve from that
     // package, to the same library and React declarations as the module's.
-    paths: Object.fromEntries(
-      EXTRA_PACKAGES.map(({ name, dir }) => [name, [typesOf(dir)]])
-    ),
+    // A peer the scope takes names from is pointed at the copy its package
+    // installs, which the package's own declarations read too.
+    paths: Object.fromEntries([
+      ...EXTRA_PACKAGES.map(({ name, dir }) => [name, [typesOf(dir)]]),
+      ...Object.keys(peerScopeNames()).map(peer => [peer, [peerTypesOf(peer)]]),
+    ]),
   };
 }
 
@@ -200,12 +219,17 @@ function loadTools() {
   return {
     options: fenceCompilerOptions(),
     libraryNames: exportNames(LIBRARY_DIR),
-    packageNames: Object.fromEntries(
-      EXTRA_PACKAGES.map(({ name, dir }) => [
-        name,
-        exportNames(join(REPO, dir)),
-      ])
-    ),
+    // Each package's exports, then each peer's names, as scope.js orders
+    // its `packageExports`.
+    packageNames: {
+      ...Object.fromEntries(
+        EXTRA_PACKAGES.map(({ name, dir }) => [
+          name,
+          exportNames(join(REPO, dir)),
+        ])
+      ),
+      ...peerScopeNames(),
+    },
     docsOnlyModule: DOCS_ONLY_MODULE,
   };
 }
@@ -441,6 +465,27 @@ const FIXTURES = [
     '<BarChart data={[]} dataKey="month" series={[]} />'
   ),
   page(
+    'fixture/chart-children.md',
+    [
+      '<LineChart',
+      '  label="Sales"',
+      "  data={[{ month: 'Jan', sales: 4 }]}",
+      '  dataKey="month"',
+      "  series={[{ name: 'sales' }]}",
+      '>',
+      '  <ReferenceLine y={3} label="Target" />',
+      '</LineChart>',
+    ].join('\n')
+  ),
+  page(
+    'fixture/chart-children-wrong-prop.md',
+    [
+      '<LineChart label="Sales" data={[]} dataKey="month" series={[]}>',
+      '  <ReferenceLine wobble />',
+      '</LineChart>',
+    ].join('\n')
+  ),
+  page(
     'fixture/marked-and-wrong.md',
     '<Button outlined>Go</Button>',
     `tsx live ${OPT_OUT}`
@@ -467,10 +512,10 @@ describe('the docs live examples type-check', () => {
   });
 
   it("binds each other package's exports beside them, under names of their own", () => {
-    assert.deepEqual(
-      Object.keys(tools.packageNames),
-      EXTRA_PACKAGES.map(({ name }) => name)
-    );
+    assert.deepEqual(Object.keys(tools.packageNames), [
+      ...EXTRA_PACKAGES.map(({ name }) => name),
+      ...Object.keys(peerScopeNames()),
+    ]);
     assert.ok(
       tools.packageNames[CHARTS].includes('BarChart'),
       'the chart exports read from the build look wrong'
@@ -491,6 +536,16 @@ describe('the docs live examples type-check', () => {
     assert.match(
       about('fixture/chart-wrong-prop.md').join('\n'),
       /^fixture\/chart-wrong-prop\.md:4: TS2741 .*'label'/
+    );
+  });
+
+  it("types a Recharts element in a chart's children from recharts", () => {
+    assert.deepEqual(about('fixture/chart-children.md'), []);
+    // A prop ReferenceLine does not take fails, so its type is Recharts' own
+    // rather than `any`.
+    assert.match(
+      about('fixture/chart-children-wrong-prop.md').join('\n'),
+      /^fixture\/chart-children-wrong-prop\.md:5: TS\d+ .*'wobble'/
     );
   });
 
@@ -589,6 +644,10 @@ describe('every live example converts into a sandbox App.tsx that type-checks', 
 
   it('imports a chart from the charts package, which then resolves', () => {
     assert.deepEqual(about('fixture/chart.md'), []);
+  });
+
+  it("imports a chart's Recharts children from recharts, which then resolve", () => {
+    assert.deepEqual(about('fixture/chart-children.md'), []);
   });
 
   it('skips a docs-only example and a notypecheck one', () => {
