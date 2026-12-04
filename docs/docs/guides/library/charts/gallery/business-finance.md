@@ -8,8 +8,7 @@ description: Revenue bridge, recurring revenue movements, KPI tiles with sparkli
 # Business Finance
 
 The money side of running a company: how revenue grew and where it came from, what the business
-spends and keeps, and where its cash went. The examples follow one invented software company
-through its year.
+spends and keeps, and where its cash went.
 
 :::note
 
@@ -321,9 +320,9 @@ function example() {
 
 ### Budget against actual
 
-Each department's spending for the year, against its budget. The budgets differ in size, so each
-bar is the department's spending as a share of its own budget, which puts every budget at 100%:
-one reference line marks them all, and what a department spent past it is stacked on in red.
+Each department's spending for the year as a share of its budget. The budgets differ in size, so
+the amounts are turned into shares, which puts every budget at 100%: one reference line marks
+them all, and what a department spent past it is stacked on in red.
 `orientation="vertical"` runs the bars across, which leaves room for the departments' names, and
 `xAxisProps` runs the value axis to 125%, which leaves room past the line for the overspend and
 the line's label.
@@ -486,12 +485,12 @@ function example() {
     >
       <ReferenceLine
         y={minimum}
-        stroke="var(--bulma-text)"
+        stroke="var(--bulma-chart-reference-color, var(--bulma-text))"
         strokeDasharray="4 4"
         label={{
           value: 'Minimum cash',
           position: 'insideTop',
-          fill: 'var(--bulma-text)',
+          fill: 'var(--bulma-chart-reference-color, var(--bulma-text))',
           fontSize: 12,
         }}
       />
