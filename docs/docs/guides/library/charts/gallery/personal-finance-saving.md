@@ -2,7 +2,7 @@
 title: 'Personal Finance: Saving and Investing'
 sidebar_label: 'Personal Finance: Saving'
 sidebar_position: 1
-description: Compound growth, fee drag, a target-date glide path, Social Security claiming age, net worth and savings goals.
+description: Compound growth, fee drag, a target-date glide path, a retirement Monte Carlo fan, Social Security claiming age, net worth and savings goals.
 ---
 
 # Personal Finance: Saving and Investing
@@ -150,6 +150,110 @@ function example() {
       unit="%"
       xAxisLabel="Age"
       hasLegend
+    />
+  );
+}
+```
+
+### Retirement Monte Carlo Fan
+
+A made-up saver's balance from 35 to 90 across 1,000 simulated markets: $12,000 a year in until
+65, then $55,000 a year out, with each year's return drawn at random around 5%. A line chart's
+`bands` shade the spread around the median balance, the middle half of the paths and the middle
+90%, so the fan shows how wide the outcomes run, and where its lower edges reach zero, that some
+paths run out of money before 90. The paths are drawn once, in `useState`'s initializer, rather
+than again on every render.
+
+```tsx live
+function example() {
+  const dollars = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  });
+  const [ages] = useState(() => {
+    // mulberry32, by Tommy Ettinger (2017), dedicated to the public domain
+    // under CC0 1.0:
+    // https://gist.github.com/tommyettinger/46a874533244883189143505d203312c
+    // A seeded random number generator: the same seed gives the same paths
+    // every time.
+    function mulberry32(seed: number) {
+      return () => {
+        seed = (seed + 0x6d2b79f5) | 0;
+        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+    const random = mulberry32(2512);
+    // A year's return: 5% on average, give or take 10%, from a normal
+    // distribution (the Box-Muller transform of two uniform draws).
+    const yearlyReturn = () =>
+      0.05 +
+      0.1 *
+        Math.sqrt(-2 * Math.log(1 - random())) *
+        Math.cos(2 * Math.PI * random());
+    const paths = 1000;
+    const first = 35;
+    const last = 90;
+    // Every path's balance at each age.
+    const balances = Array.from({ length: last - first + 1 }, () =>
+      new Array<number>(paths).fill(0)
+    );
+    for (let path = 0; path < paths; path += 1) {
+      let balance = 50000;
+      for (let age = first; age <= last; age += 1) {
+        balances[age - first][path] = balance;
+        const flow = age < 65 ? 12000 : -55000;
+        balance = Math.max(0, balance * (1 + yearlyReturn()) + flow);
+      }
+    }
+    // The balance a given share of the paths fall below, at each age.
+    return balances.map((atAge, index) => {
+      const sorted = [...atAge].sort((a, b) => a - b);
+      const below = (share: number) =>
+        Math.round(sorted[Math.floor(share * (paths - 1))]);
+      return {
+        age: first + index,
+        p5: below(0.05),
+        p25: below(0.25),
+        median: below(0.5),
+        p75: below(0.75),
+        p95: below(0.95),
+      };
+    });
+  });
+
+  return (
+    <LineChart
+      label="Retirement balance by age across 1,000 simulated markets"
+      data={ages}
+      dataKey="age"
+      series={[{ name: 'median', label: 'Median balance', color: 'primary' }]}
+      bands={[
+        {
+          series: 'median',
+          lower: 'p25',
+          upper: 'p75',
+          label: 'Middle 50% of paths',
+          lowerLabel: '25th percentile',
+          upperLabel: '75th percentile',
+        },
+        {
+          series: 'median',
+          lower: 'p5',
+          upper: 'p95',
+          label: 'Middle 90% of paths',
+          lowerLabel: '5th percentile',
+          upperLabel: '95th percentile',
+        },
+      ]}
+      referenceLines={[{ x: 65, label: 'Retires' }]}
+      valueFormatter={value => dollars.format(value)}
+      xAxisLabel="Age"
+      hasDots={false}
+      height={320}
     />
   );
 }
