@@ -82,8 +82,8 @@ export interface PieChartProps extends SliceChartProps {
    * the pie draws smaller to keep them inside the chart, down to a quarter
    * of the radius that would fill the plot. A label too wide to fit even
    * then leaves the pie its size, and so does `pieProps` that moves the pie
-   * or its labels or draws other data: `cx`, `cy`, `minAngle`, `label`,
-   * `data` or `dataKey`.
+   * or its labels, draws other data or sets the radius itself: `cx`, `cy`,
+   * `minAngle`, `label`, `data`, `dataKey` or `outerRadius`.
    */
   labelsPosition?: 'inside' | 'outside' | undefined;
   /**
@@ -256,8 +256,8 @@ function SlicePie({
   const room = Math.min(area.width, area.height) / 2;
   const fullRadius = room * (outside ? 0.8 : 0.95);
   // Labels beside the slices keep inside the chart, the pie no smaller than
-  // a quarter of its room, unless pieProps moves the pie or its labels, or
-  // draws other data, where this can't follow them.
+  // a quarter of its room, unless pieProps moves the pie or its labels,
+  // draws other data or sets the radius itself, where this can't follow.
   const fitsLabels =
     outside &&
     pieProps?.cx === undefined &&
@@ -265,7 +265,8 @@ function SlicePie({
     pieProps?.minAngle === undefined &&
     pieProps?.label === undefined &&
     pieProps?.data === undefined &&
-    pieProps?.dataKey === undefined;
+    pieProps?.dataKey === undefined &&
+    pieProps?.outerRadius === undefined;
   const outerRadius = fitsLabels
     ? fitOutsideLabels(fullRadius, {
         floor: room * 0.25,

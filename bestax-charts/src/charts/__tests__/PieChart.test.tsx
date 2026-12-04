@@ -558,6 +558,24 @@ describe('PieChart', () => {
       expect(path(sectors(container)[0])).toContain('A 76,76');
     });
 
+    it('leaves a donut its ring when pieProps sets the outer radius', () => {
+      const { container } = renderChart({
+        data: holdings,
+        showLabels: true,
+        labelsType: 'percent',
+        isDonut: true,
+        width: 260,
+        pieProps: { outerRadius: 90 },
+      });
+      const [outer, inner] = path(sectors(container)[0])
+        .match(/A ([\d.]+),/g)!
+        .map(arc => Number(arc.slice(2, -1)));
+      // The caller's radius, and the hole the full radius of 100 less the
+      // 40-pixel ring gives, as before the fit.
+      expect(outer).toBeCloseTo(90);
+      expect(inner).toBeCloseTo(60);
+    });
+
     it('keeps a donut its ring’s share of the radius when it draws smaller', () => {
       const { container } = renderChart({
         data: holdings,
