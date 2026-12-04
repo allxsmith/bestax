@@ -297,7 +297,7 @@ A gallery page is written this way:
   currency style.
 - Each example is linked from its chart's API page, in a bullet under Additional Resources that
   names the gallery page and links its examples that use the chart:
-  `- In the gallery, Personal Finance: [Compound growth](../../guides/library/charts/gallery/personal-finance.md#compound-growth)`.
+  `- In the gallery, Personal Finance (Saving and Investing): [Compound Growth](../../guides/library/charts/gallery/personal-finance-saving.md#compound-growth)`.
   The PR that adds the example adds the link.
 
 Page weight. A live example mounts only once it comes near the viewport (`DeferredShadowPreview`
