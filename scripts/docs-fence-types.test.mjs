@@ -390,17 +390,21 @@ export function checkSandboxes(pages, tools) {
   return problems;
 }
 
-/** The names a fence imports from `source`, on single-line imports. */
+/**
+ * The names a fence's single-line imports from `source` bind, a comment
+ * after one allowed, as the live editor reads them. An aliased name binds
+ * its alias, so `ReferenceLine as Trend` does not import `ReferenceLine`.
+ */
 function importedFrom(body, source) {
   const names = new Set();
   for (const line of body) {
     const match = line.match(
-      /^\s*import\s*\{([^}]*)\}\s*from\s*(['"])([^'"]+)\2\s*;?\s*$/
+      /^\s*import\s*\{([^}]*)\}\s*from\s*(['"])([^'"]+)\2\s*;?\s*(?:\/\/.*)?$/
     );
     if (match && match[3] === source) {
       for (const name of match[1].split(',')) {
-        const bare = name.trim().split(/\s+as\s+/)[0];
-        if (bare) names.add(bare);
+        const [imported, local] = name.trim().split(/\s+as\s+/);
+        if (imported) names.add(local ?? imported);
       }
     }
   }
@@ -550,6 +554,26 @@ const FIXTURES = [
       "  series={[{ name: 'sales' }]}",
       '>',
       '  <ReferenceLine y={3} label="Target" />',
+      '</LineChart>',
+    ].join('\n')
+  ),
+  page(
+    'fixture/chart-children-commented.md',
+    [
+      "import { ReferenceLine } from 'recharts'; // the target",
+      '',
+      '<LineChart label="Sales" data={[]} dataKey="month" series={[]}>',
+      '  <ReferenceLine y={3} />',
+      '</LineChart>',
+    ].join('\n')
+  ),
+  page(
+    'fixture/chart-children-aliased.md',
+    [
+      "import { ReferenceLine as Target } from 'recharts';",
+      '',
+      '<LineChart label="Sales" data={[]} dataKey="month" series={[]}>',
+      '  <ReferenceLine y={3} />',
       '</LineChart>',
     ].join('\n')
   ),
@@ -737,6 +761,15 @@ describe('a live example shows the import of each Recharts element it uses', () 
     assert.deepEqual(about('fixture/chart-children.md'), []);
     assert.deepEqual(about('fixture/chart-children-wrong-prop.md'), [
       'fixture/chart-children-wrong-prop.md:3: uses ReferenceLine without ' +
+        "`import { ReferenceLine } from 'recharts';` at its top",
+    ]);
+  });
+
+  it('reads an import with a comment after it, and an alias as its own name', () => {
+    assert.deepEqual(about('fixture/chart-children-commented.md'), []);
+    // The alias binds `Target`, so a reader's copy has no `ReferenceLine`.
+    assert.deepEqual(about('fixture/chart-children-aliased.md'), [
+      'fixture/chart-children-aliased.md:3: uses ReferenceLine without ' +
         "`import { ReferenceLine } from 'recharts';` at its top",
     ]);
   });
