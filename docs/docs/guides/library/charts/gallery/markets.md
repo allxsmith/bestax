@@ -55,7 +55,7 @@ function example() {
     { sector: 'Industry', cap: 3.4e12, move: -0.003 },
     { sector: 'Staples', cap: 2.9e12, move: -0.007 },
     { sector: 'Energy', cap: 2.2e12, move: -0.024 },
-    { sector: 'Utilities', cap: 2.0e12, move: 0.002 },
+    { sector: 'Utilities', cap: 2.0e12, move: 0 },
     { sector: 'Property', cap: 1.8e12, move: -0.011 },
     { sector: 'Mining', cap: 1.3e12, move: 0.006 },
   ];
@@ -85,11 +85,12 @@ function example() {
 
 ### Price with Moving Averages
 
-A year of daily closes for a made-up company, with its 50-day and 200-day moving averages. Dashes
-tell the averages apart from the price and from each other, and a reference line marks the day
-the 50-day average crossed above the 200-day, worked out from the same rows. The example makes
-the closes of the year before as well, since a 200-day average needs 200 closes behind its first
-point.
+A year of daily closes for a made-up company, with its 50-day and 200-day moving averages. Lines
+suit a long daily series: the averages share the price's axis, so where one crosses another reads
+at a glance. Dashes tell the averages apart from the price and from each other, and a reference
+line marks the day the 50-day average crossed above the 200-day, worked out from the same rows.
+The example makes the months of closes before that year as well, since a 200-day average needs
+200 closes behind its first point.
 
 ```tsx live
 function example() {
@@ -152,13 +153,13 @@ function example() {
         {
           name: 'short',
           label: '50-day average',
-          color: 'warning',
+          color: 'grey',
           strokeDasharray: '6 3',
         },
         {
           name: 'long',
           label: '200-day average',
-          color: 'danger',
+          color: 'danger-50',
           strokeDasharray: '2 2',
         },
       ]}
@@ -263,11 +264,11 @@ function example() {
 
 ### Portfolio Against Benchmark
 
-Five years of a made-up portfolio beside the index it measures itself against. Both lines start at
-100, so each reads as what 100 put in at the start had grown to, and the reference line at 100
-shows when either was worth less than it began with. This portfolio holds bonds beside its
-stocks, so it fell less than the index in the first year's slump and trailed it in the rally
-after.
+Five years of a made-up portfolio beside the index it measures itself against, as two lines on one
+axis so the gap between them reads month by month. Both are indexed to 100 at the start, so 150
+means half as much again whatever either was worth, and the reference line at 100 shows when
+either was below where it began. This portfolio holds bonds beside its stocks, so it fell less
+than the index in the first year's slump and trailed it in the rally after.
 
 ```tsx live
 function example() {
@@ -369,9 +370,10 @@ function example() {
 ### Risk Against Return
 
 Made-up funds, each a point placed by how much its price swings in a year, its volatility, and
-what it returned. Funds that swing more tend to return more, and spread wider, and a point below
-its neighbors is a fund that took the risk without the reward. Each kind of fund has its own shape
-as well as its own color, and the tooltip names the fund.
+what it returned. A scatter puts every fund on both measures at once, so the trade between them
+shows as the slope of the cloud: funds that swing more tend to return more, and spread wider, and
+a point below its neighbors is a fund that took the risk without the reward. Each kind of fund
+has its own shape as well as its own color, and the tooltip names the fund.
 
 ```tsx live
 function example() {
@@ -396,7 +398,7 @@ function example() {
   const kinds = [
     { name: 'Bond', risk: 4, color: 'info', shape: 'circle' },
     { name: 'Balanced', risk: 9, color: 'success', shape: 'square' },
-    { name: 'Stock', risk: 15, color: 'warning', shape: 'triangle' },
+    { name: 'Stock', risk: 15, color: 'link', shape: 'triangle' },
     { name: 'Small-Cap', risk: 21, color: 'danger', shape: 'diamond' },
   ] as const;
   const round = (value: number) => Math.round(value * 10) / 10;
