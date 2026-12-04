@@ -21,7 +21,7 @@ advice.
 
 ## Revenue
 
-### Revenue bridge
+### Revenue Bridge
 
 A waterfall walks from last year's revenue to this year's, one step for each reason it changed,
 so the gains and the losses read in the order a finance team explains them. `type="waterfall"`
@@ -60,7 +60,7 @@ function example() {
 }
 ```
 
-### Recurring revenue movements
+### Recurring Revenue Movements
 
 Each month, new customers add to monthly recurring revenue, existing ones expand it, and churn takes
 some away. A stacked bar per month shows the gains above zero and the churn below it, so how much of
@@ -119,7 +119,7 @@ function example() {
 }
 ```
 
-### KPI tiles with sparklines
+### KPI Tiles with Sparklines
 
 A row of figures, each with the last twelve months drawn small beneath it, gives the number and
 its trend at a glance. Each tile is a [`Stat`](../../../../api/elements/stat.md) in a
@@ -254,7 +254,7 @@ function example() {
 
 ## Costs, Profit and Cash
 
-### Revenue against expenses
+### Revenue Against Expenses
 
 Grouped bars put each month's revenue beside its expenses, and a line over them traces the net
 profit between the two, the figure the bars only imply. The profit runs on its own axis on the
@@ -318,7 +318,7 @@ function example() {
 }
 ```
 
-### Budget against actual
+### Budget Against Actual
 
 Each department's spending for the year as a share of its budget. The budgets differ in size, so
 the amounts are turned into shares, which puts every budget at 100%: one reference line marks
@@ -370,7 +370,7 @@ function example() {
 }
 ```
 
-### Income statement flow
+### Income Statement Flow
 
 A Sankey diagram draws the year's income statement as flows: the revenue, the cost of sales and the
 gross profit it leaves, the operating costs that gross profit pays, then tax and the net profit at
@@ -429,7 +429,7 @@ function example() {
 }
 ```
 
-### Cash flow
+### Cash Flow
 
 The waterfall again, over one quarter's bank balance: the opening balance, the money that came in
 and went out, and the closing balance. Here each step's color comes from its amount's sign, and

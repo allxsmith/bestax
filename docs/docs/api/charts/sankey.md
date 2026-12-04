@@ -370,7 +370,7 @@ variables the charts draw with.
 ## Additional Resources
 
 - [Charts guide](../../guides/library/charts/index.md)
-- In the gallery, Business Finance: [Income statement flow](../../guides/library/charts/gallery/business-finance.md#income-statement-flow)
+- In the gallery, Business Finance: [Income Statement Flow](../../guides/library/charts/gallery/business-finance.md#income-statement-flow)
 - [Recharts: Sankey](https://recharts.github.io/en-US/api/Sankey/)
 - [Storybook: Sankey Stories](https://bestax.io/storybook/?path=/docs/charts-sankey--docs)
 
