@@ -129,10 +129,13 @@ the grid and the dots turned off, passed as the Stat's `description`. The hidden
 from the series' lowest value to its highest, so a small change still shows as a slope. A
 sparkline is there for its trend, so it has no tooltip and is no tab stop: `hasTooltip={false}`,
 and Recharts' own `accessibilityLayer: false` through `chartProps`. Its data table still reads
-each month's figure to a screen reader. Fewer customers lost is good news, so that tile's
-`changeColor` turns its fall green.
+each month's figure to a screen reader. A Recharts `ReferenceDot`, imported from `recharts` and
+passed as the chart's child, marks the last point, the month the figure above it gives. Fewer
+customers lost is good news, so that tile's `changeColor` turns its fall green.
 
 ```tsx live
+import { ReferenceDot } from 'recharts';
+
 function example() {
   const months = [
     'Jan',
@@ -229,7 +232,15 @@ function example() {
                   hasTooltip={false}
                   chartProps={{ accessibilityLayer: false }}
                   height={48}
-                />
+                >
+                  <ReferenceDot
+                    x={months[kpi.history.length - 1]}
+                    y={latest}
+                    r={3}
+                    fill="var(--bulma-link)"
+                    stroke="none"
+                  />
+                </LineChart>
               }
             />
           );
@@ -423,9 +434,16 @@ function example() {
 
 The waterfall again, over one quarter's bank balance: the opening balance, the money that came in
 and went out, and the closing balance. Here each step's color comes from its amount's sign, and
-the closing balance is summed from the steps, as an app drawing from its ledger would do it.
+the closing balance is summed from the steps, as an app drawing from its ledger would do it. A
+Recharts `ReferenceLine`, imported from `recharts` and passed as the chart's child, marks the
+least cash the company keeps on hand. The chart's own `referenceLines` draws such a line too, but
+writes its label at the line's end, over the closing balance's bar; the child's `label` sits in
+the middle, where the bars leave room. The `description` gives the figure to a screen reader,
+since the data table lists the bars alone.
 
 ```tsx live
+import { ReferenceLine } from 'recharts';
+
 function example() {
   const opening = 1_850_000;
   const movements = [
@@ -443,6 +461,7 @@ function example() {
     (balance, movement) => balance + movement.amount,
     opening
   );
+  const minimum = 1_500_000;
   const dollars = new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: 'USD',
@@ -453,6 +472,7 @@ function example() {
   return (
     <BarChart
       label="Cash flow, third quarter"
+      description={`The company keeps at least ${dollars.format(minimum)} in cash.`}
       type="waterfall"
       data={[
         { item: 'Opening', amount: opening, standalone: true },
@@ -463,7 +483,19 @@ function example() {
       series={[{ name: 'amount', label: 'Cash', color: 'link' }]}
       valueFormatter={value => dollars.format(value)}
       showLabels
-    />
+    >
+      <ReferenceLine
+        y={minimum}
+        stroke="var(--bulma-text)"
+        strokeDasharray="4 4"
+        label={{
+          value: 'Minimum cash',
+          position: 'insideTop',
+          fill: 'var(--bulma-text)',
+          fontSize: 12,
+        }}
+      />
+    </BarChart>
   );
 }
 ```
