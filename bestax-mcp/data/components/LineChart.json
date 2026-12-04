@@ -59,7 +59,7 @@
     },
     {
       "title": "Recharts Props and Children",
-      "code": "function example() {\n  const visitors = [\n    { month: 'Jan', visitors: 1860 },\n    { month: 'Feb', visitors: 3050 },\n    { month: 'Mar', visitors: 2370 },\n    { month: 'Apr', visitors: 2730 },\n  ];\n\n  return (\n    <LineChart\n      label=\"Monthly visitors\"\n      data={visitors}\n      dataKey=\"month\"\n      series={[{ name: 'visitors', label: 'Visitors', color: 'link' }]}\n      lineProps={{ strokeLinecap: 'round' }}\n      chartProps={{ margin: { top: 24, right: 24, bottom: 0, left: 0 } }}\n      strokeWidth={4}\n    />\n  );\n}"
+      "code": "import { ReferenceLine } from 'recharts';\n\nfunction example() {\n  const visitors = [\n    { month: 'Jan', visitors: 1860 },\n    { month: 'Feb', visitors: 3050 },\n    { month: 'Mar', visitors: 2370 },\n    { month: 'Apr', visitors: 2730 },\n  ];\n\n  return (\n    <LineChart\n      label=\"Monthly visitors\"\n      data={visitors}\n      dataKey=\"month\"\n      series={[{ name: 'visitors', label: 'Visitors', color: 'link' }]}\n      lineProps={{ strokeLinecap: 'round' }}\n      chartProps={{ margin: { top: 24, right: 24, bottom: 0, left: 0 } }}\n      strokeWidth={4}\n    >\n      <ReferenceLine\n        segment={[\n          { x: 'Jan', y: 2000 },\n          { x: 'Apr', y: 2900 },\n        ]}\n        stroke=\"var(--bulma-success)\"\n        strokeDasharray=\"6 4\"\n        label={{\n          value: 'Trend',\n          position: 'insideTopLeft',\n          fill: 'var(--bulma-text)',\n        }}\n      />\n    </LineChart>\n  );\n}"
     },
     {
       "title": "Size",

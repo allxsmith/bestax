@@ -2,7 +2,7 @@ import { createRef, useState } from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ReferenceArea } from 'recharts';
+import { Line, ReferenceArea } from 'recharts';
 import { ConfigProvider, LocaleProvider } from '@allxsmith/bestax-bulma';
 import { AreaChart, type AreaChartProps } from '../AreaChart';
 
@@ -641,6 +641,36 @@ describe('AreaChart', () => {
         const { container } = renderSplit({ series: [] });
         expect(fills(container)).toHaveLength(0);
         expect(screen.getAllByRole('columnheader')).toHaveLength(1);
+      });
+
+      it('heads its tooltip with the category alone with no series, as the other types do', async () => {
+        // The children draw a mark of their own, so there are categories to
+        // hover and reach with no series of the chart's to show in them.
+        const { container } = renderSplit({
+          data: [
+            { month: 'Jan', balance: 120 },
+            { month: 'Feb', balance: -40 },
+            { month: 'Mar', balance: 30 },
+          ],
+          series: [],
+          children: <Line dataKey="balance" />,
+        });
+        // The first category, by the keyboard alone.
+        await focusCategory(container, 0);
+        expect(tooltip(container)).toHaveTextContent(/^Jan$/);
+        expect(container.querySelector('.chart-tooltip-row')).toBeNull();
+        // The middle one, by the pointer. Recharts reads a move on the next
+        // animation frame.
+        const plot = plotArea(container);
+        fireEvent.mouseMove(container.querySelector('.recharts-wrapper')!, {
+          clientX: plot.x + plot.width / 2,
+          clientY: plot.y + plot.height / 2,
+        });
+        await act(async () => {
+          await new Promise(resolve => requestAnimationFrame(resolve));
+        });
+        expect(tooltip(container)).toHaveTextContent(/^Feb$/);
+        expect(container.querySelector('.chart-tooltip-row')).toBeNull();
       });
     });
   });

@@ -15,7 +15,7 @@ The `Treemap` component draws a tree of values as nested tiles, each sized by it
 <!-- /bestax:generated overview -->
 
 It wraps [Recharts' `Treemap`](https://recharts.github.io/en-US/api/Treemap/) and comes from the
-`@allxsmith/bestax-charts` package, which the [Charts guide](../../guides/library/charts.md)
+`@allxsmith/bestax-charts` package, which the [Charts guide](../../guides/library/charts/index.md)
 shows how to install. You give it a tree of `data`, each node a `name` with a `value` or
 `children`, and it draws the tree with Bulma's colors, writes each name in a color readable on
 its tile, shows a tooltip in a Bulma box, and renders a data table screen readers read.
@@ -363,7 +363,7 @@ variables the charts draw with.
 
 ## Additional Resources
 
-- [Charts guide](../../guides/library/charts.md)
+- [Charts guide](../../guides/library/charts/index.md)
 - [Recharts: Treemap](https://recharts.github.io/en-US/api/Treemap/)
 - [Storybook: Treemap Stories](https://bestax.io/storybook/?path=/docs/charts-treemap--docs)
 

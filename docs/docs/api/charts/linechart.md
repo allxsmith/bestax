@@ -15,7 +15,7 @@ The `LineChart` component draws values as lines across the categories, one line 
 <!-- /bestax:generated overview -->
 
 It wraps [Recharts' `LineChart`](https://recharts.github.io/en-US/api/LineChart/) and comes from
-the `@allxsmith/bestax-charts` package, which the [Charts guide](../../guides/library/charts.md)
+the `@allxsmith/bestax-charts` package, which the [Charts guide](../../guides/library/charts/index.md)
 shows how to install. You give it rows of `data`, the `dataKey` that holds each row's category,
 and the `series` to draw, and it draws them with Bulma's colors, a legend whose entries hide and
 show series, a tooltip in a Bulma box, and a data table screen readers read.
@@ -550,10 +550,14 @@ function example() {
 Each Recharts part the chart draws takes its own props after the chart's: `lineProps` for every
 `Line`, `bandProps` for the `Area` each band is drawn with, `chartProps` for Recharts'
 `LineChart` (its `ComposedChart` for a chart with `bands`, since only that draws areas with
-lines), and `xAxisProps`, `yAxisProps`, `rightYAxisProps` and `tooltipProps`. `children` adds more Recharts elements, such as a
-`ReferenceArea` or a `Brush`.
+lines), and `xAxisProps`, `yAxisProps`, `rightYAxisProps` and `tooltipProps`. `children` adds
+more Recharts elements, imported from `recharts`, such as a `ReferenceArea`, a `Brush`, or here a
+`ReferenceLine` drawn as a `segment` between two points, a sloped line that `referenceLines`,
+across at a value or up from a category, can't draw.
 
 ```tsx live
+import { ReferenceLine } from 'recharts';
+
 function example() {
   const visitors = [
     { month: 'Jan', visitors: 1860 },
@@ -571,7 +575,21 @@ function example() {
       lineProps={{ strokeLinecap: 'round' }}
       chartProps={{ margin: { top: 24, right: 24, bottom: 0, left: 0 } }}
       strokeWidth={4}
-    />
+    >
+      <ReferenceLine
+        segment={[
+          { x: 'Jan', y: 2000 },
+          { x: 'Apr', y: 2900 },
+        ]}
+        stroke="var(--bulma-success)"
+        strokeDasharray="6 4"
+        label={{
+          value: 'Trend',
+          position: 'insideTopLeft',
+          fill: 'var(--bulma-text)',
+        }}
+      />
+    </LineChart>
   );
 }
 ```
@@ -646,7 +664,9 @@ back to `--bulma-scheme-main`, the page's background.
 
 ## Additional Resources
 
-- [Charts guide](../../guides/library/charts.md)
+- [Charts guide](../../guides/library/charts/index.md)
+- In the gallery, Personal Finance (Saving and Investing): [Fee Drag](../../guides/library/charts/gallery/personal-finance-saving.md#fee-drag), [Social Security Claiming Age](../../guides/library/charts/gallery/personal-finance-saving.md#social-security-claiming-age)
+- In the gallery, Personal Finance (Budgeting and Debt): [Tax Brackets, Marginal and Effective](../../guides/library/charts/gallery/personal-finance-budgeting.md#tax-brackets-marginal-and-effective), [Debt Payoff, Avalanche Against Snowball](../../guides/library/charts/gallery/personal-finance-budgeting.md#debt-payoff-avalanche-against-snowball), [Rent Against Buy](../../guides/library/charts/gallery/personal-finance-budgeting.md#rent-against-buy)
 - [Recharts: LineChart](https://recharts.github.io/en-US/api/LineChart/)
 - [Storybook: LineChart Stories](https://bestax.io/storybook/?path=/docs/charts-linechart--docs)
 

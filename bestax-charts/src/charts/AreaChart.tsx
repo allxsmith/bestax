@@ -331,12 +331,19 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
       ? { x1: 1, y1: 0, x2: 0, y2: 0 }
       : { x1: 0, y1: 0, x2: 0, y2: 1 };
 
-    const tooltipContent = split
+    // The series a split chart draws, if it has one. Without one, its
+    // children can still draw marks to hover.
+    const splitSeries = split ? drawn[0] : undefined;
+
+    // A split tooltip colors its swatch by the sign of the series' value.
+    // Without a series there's no value to sign, so the chart takes the
+    // tooltip the other types draw, which with no series is the category alone.
+    const tooltipContent = splitSeries
       ? (props: TooltipContentProps) => {
           const row = props.payload?.[0]?.payload as ChartRow | undefined;
           // Recharts asks for the tooltip with no row while nothing is hovered.
           const sign =
-            row && Number(readKey(row, drawn[0].name)) < 0 ? below : above;
+            row && Number(readKey(row, splitSeries.name)) < 0 ? below : above;
           return rowsTooltip(drawn, [sign], hidden, format, shownBands)(props);
         }
       : rowsTooltip(drawn, colors, hidden, format, shownBands);
@@ -404,13 +411,13 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
                 ))}
               </defs>
             ) : null}
-            {split && drawn[0] ? (
+            {splitSeries ? (
               <SplitGradient
                 id={`${defsId}-split`}
                 vertical={vertical}
                 above={above}
                 below={below}
-                yAxisId={seriesAxisId(drawn[0], hasRightYAxis, orientation)}
+                yAxisId={seriesAxisId(splitSeries, hasRightYAxis, orientation)}
               />
             ) : null}
             {cartesianParts({

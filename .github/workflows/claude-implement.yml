@@ -278,7 +278,7 @@ jobs:
           # the intermittent that reddens a block job weeks after a flip. Denied,
           # not allow-listed (#578).
           TURBO_TELEMETRY_DISABLED: '1'
-        uses: anthropics/claude-code-action@d535f5172dec02b204866b393d6b20b9b2aaf98d # v1.0.266
+        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1.0.290
         with:
           # Run GitHub operations as the bestaxbot machine account (like Bun's
           # robobun) so PRs are authored by bestaxbot, not the shared
@@ -295,6 +295,9 @@ jobs:
           bot_id: '300268469'
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           track_progress: true
+          # track_progress puts the action in tag mode, where a prompt run starts
+          # only on label_trigger's label, and that defaults to `claude`.
+          label_trigger: claude-fix
           use_commit_signing: true
           # Stream tool calls + denials into the job log too, so a blocked
           # commit or a thrash can be read there without downloading the
@@ -334,6 +337,7 @@ jobs:
           # permit any git subcommand at any path and defeat the per-subcommand
           # structure of this list. The prompt tells the session to avoid both.
           claude_args: |
+            --permission-mode acceptEdits
             --max-turns 250
             --model claude-sonnet-5
             --disallowedTools "Edit(.github/**),MultiEdit(.github/**),Write(.github/**),Edit(pnpm-workspace.yaml),MultiEdit(pnpm-workspace.yaml),Write(pnpm-workspace.yaml),Edit(.npmrc),MultiEdit(.npmrc),Write(.npmrc),Edit(.coderabbit.yaml),MultiEdit(.coderabbit.yaml),Write(.coderabbit.yaml),Edit(turbo.json),MultiEdit(turbo.json),Write(turbo.json),Edit(**/vitest.config.*),MultiEdit(**/vitest.config.*),Write(**/vitest.config.*),Edit(**/vitest.*.config.*),MultiEdit(**/vitest.*.config.*),Write(**/vitest.*.config.*),Edit(commitlint.config.js),MultiEdit(commitlint.config.js),Write(commitlint.config.js),Edit(**/release.config.*),MultiEdit(**/release.config.*),Write(**/release.config.*),Edit(scripts/check-conformance.mjs),MultiEdit(scripts/check-conformance.mjs),Write(scripts/check-conformance.mjs),Edit(scripts/conformance-baseline.json),MultiEdit(scripts/conformance-baseline.json),Write(scripts/conformance-baseline.json),Edit(scripts/coverage-floors.json),MultiEdit(scripts/coverage-floors.json),Write(scripts/coverage-floors.json),Edit(bulma-ui/.storybook/vitest.setup.ts),MultiEdit(bulma-ui/.storybook/vitest.setup.ts),Write(bulma-ui/.storybook/vitest.setup.ts),Edit(scripts/coverage-floors.mjs),MultiEdit(scripts/coverage-floors.mjs),Write(scripts/coverage-floors.mjs),Edit(bulma-ui/scripts/test-storybook-ci.mjs),MultiEdit(bulma-ui/scripts/test-storybook-ci.mjs),Write(bulma-ui/scripts/test-storybook-ci.mjs)"

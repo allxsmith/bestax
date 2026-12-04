@@ -337,10 +337,11 @@ function importLine(defaultName, names, from) {
  *   reader has since edited it.
  * @param {object} options
  * @param {string[]} options.libraryExports Every runtime export of the library.
- * @param {Record<string, string[]>} [options.packageExports] Every runtime
- *   export of each package the live scope provides bare beside the library's
- *   (`EXTRA_PACKAGES`), by package name. Its imports follow the library's in
- *   this order.
+ * @param {Record<string, string[]>} [options.packageExports] The names the
+ *   live scope provides bare beside the library's, by the module they are
+ *   imported from: every runtime export of each package in `EXTRA_PACKAGES`,
+ *   then the names a package's `peerNames` take from a peer, such as
+ *   `recharts`. Its imports follow the library's in this order.
  * @param {string[]} [options.reactNames] React exports the live scope provides
  *   bare, such as `useState`.
  * @param {string[]} [options.docsOnlyNames] Scope names that exist only in the
