@@ -552,6 +552,7 @@ back to `--bulma-scheme-main`, the page's background.
 ## Additional Resources
 
 - [Charts guide](../../guides/library/charts/index.md)
+- In the gallery, Business Finance: [KPI tiles with sparklines](../../guides/library/charts/gallery/business-finance.md#kpi-tiles-with-sparklines)
 - [Recharts: LineChart](https://recharts.github.io/en-US/api/LineChart/)
 - [Storybook: LineChart Stories](https://bestax.io/storybook/?path=/docs/charts-linechart--docs)
 

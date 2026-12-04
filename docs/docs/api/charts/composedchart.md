@@ -565,6 +565,7 @@ which falls back to `--bulma-scheme-main`, the page's background.
 ## Additional Resources
 
 - [Charts guide](../../guides/library/charts/index.md)
+- In the gallery, Business Finance: [Revenue against expenses](../../guides/library/charts/gallery/business-finance.md#revenue-against-expenses)
 - [Recharts: ComposedChart](https://recharts.github.io/en-US/api/ComposedChart/)
 - [Storybook: ComposedChart Stories](https://bestax.io/storybook/?path=/docs/charts-composedchart--docs)
 

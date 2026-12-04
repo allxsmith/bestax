@@ -531,6 +531,7 @@ stylesheet of its own.
 ## Additional Resources
 
 - [Charts guide](../../guides/library/charts/index.md)
+- In the gallery, Business Finance: [Revenue bridge](../../guides/library/charts/gallery/business-finance.md#revenue-bridge), [Recurring revenue movements](../../guides/library/charts/gallery/business-finance.md#recurring-revenue-movements), [Budget against actual](../../guides/library/charts/gallery/business-finance.md#budget-against-actual), [Cash flow](../../guides/library/charts/gallery/business-finance.md#cash-flow)
 - [Recharts: BarChart](https://recharts.github.io/en-US/api/BarChart/)
 - [Storybook: BarChart Stories](https://bestax.io/storybook/?path=/docs/charts-barchart--docs)
 
