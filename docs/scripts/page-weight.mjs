@@ -9,7 +9,8 @@
  *   file it fetched from the build, since `docusaurus serve` sends them
  *   uncompressed and the live site does not;
  * - its total blocking time: each long task's time past 50 ms, from first
- *   contentful paint until the main thread has gone five seconds without one.
+ *   contentful paint until the live examples near the top have drawn and the
+ *   main thread has gone five seconds without one.
  *
  * A page over the reference's numbers fails the run. docs/CLAUDE.md ("The
  * charts gallery") has the budget and what to do about a page over it. It
@@ -47,6 +48,12 @@ const BUILD = join(dirname(dirname(fileURLToPath(import.meta.url))), 'build');
 const CPU_SLOWDOWN = 4;
 /** How long the main thread goes without a long task before a load is done. */
 const QUIET_MS = 5_000;
+/**
+ * How near the viewport a live example mounts, as `useInView` in
+ * `src/theme/CodeBlock/index.js` sets its `rootMargin`. A load is not done
+ * until every example this near has drawn.
+ */
+const MOUNT_MARGIN_PX = 600;
 /** The longest a load gets to go quiet. */
 const LOAD_TIMEOUT_MS = 60_000;
 
@@ -104,19 +111,36 @@ async function load(browser, url) {
         `${url} answered ${response?.status() ?? 'nothing'}: is the build served there?`
       );
     }
+    // Done once the examples near the viewport have drawn, which a quiet
+    // spell alone doesn't show: on a fast machine a preview's chunk can still
+    // be loading with no long task running. The ones further down mount only
+    // as the reader scrolls, which is not the load.
     await page
       .waitForFunction(
-        quietMs => performance.now() - window.__lastLongTaskEnd > quietMs,
-        QUIET_MS,
+        ({ quietMs, marginPx }) =>
+          performance.now() - window.__lastLongTaskEnd > quietMs &&
+          [...document.querySelectorAll('.live-preview-slot')]
+            .filter(slot => {
+              const { top, bottom } = slot.getBoundingClientRect();
+              return top < window.innerHeight + marginPx && bottom > -marginPx;
+            })
+            .every(
+              slot =>
+                slot.querySelector('.live-preview')?.shadowRoot
+                  ?.childElementCount > 0
+            ),
+        { quietMs: QUIET_MS, marginPx: MOUNT_MARGIN_PX },
         { timeout: LOAD_TIMEOUT_MS, polling: 250 }
       )
       .catch(error => {
         // Anything else, such as the page crashing, keeps its own message.
         if (error?.name !== 'TimeoutError') throw error;
         throw new Failure(
-          `${url} never went ${QUIET_MS / 1000} s without a long task in ${
+          `${url} never drew the live examples near its top and then went ${
+            QUIET_MS / 1000
+          } s without a long task, in ${
             LOAD_TIMEOUT_MS / 1000
-          } s, so its blocking time has no end to measure to.`
+          } s, so its load has no end to measure to.`
         );
       });
 
