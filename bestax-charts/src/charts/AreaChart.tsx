@@ -97,22 +97,23 @@ export interface AreaChartProps extends CartesianChartProps {
    */
   connectNulls?: boolean;
   /**
-   * How thick each area's edge is, in pixels.
+   * How thick each series' edge is, in pixels. A band's edges take
+   * `bandProps`.
    * @defaultValue 2
    */
   strokeWidth?: number | undefined;
   /**
-   * How opaque each area's fill is, from 0 to 1. With `hasGradient`, it's
-   * the opacity the fade starts from.
+   * How opaque each series' fill is, from 0 to 1. With `hasGradient`, it's
+   * the opacity the fade starts from. A band's fill takes `bandProps`.
    * @defaultValue 0.2
    */
   fillOpacity?: number | undefined;
   /**
-   * Fades each area's fill from `fillOpacity` at its top to nothing at its
+   * Fades each series' fill from `fillOpacity` at its top to nothing at its
    * bottom, or from its right to its left when the chart runs vertically, so
    * an area of positive values is strongest along its edge and fades toward
    * the axis. Without it, the fill is one flat color. A `split` chart always
-   * fills flat, in its two colors.
+   * fills flat, in its two colors, and so does every band.
    * @defaultValue true
    */
   hasGradient?: boolean;
@@ -123,7 +124,10 @@ export interface AreaChartProps extends CartesianChartProps {
    * stacked series, drawn on top of the ones below it, takes none.
    */
   bands?: ChartBand[] | undefined;
-  /** Props passed to every Recharts `Area`, after the chart's own, such as `baseValue`. */
+  /**
+   * Props passed to every series' Recharts `Area`, after the chart's own, such
+   * as `baseValue`. A band's `Area` takes `bandProps`.
+   */
   areaProps?: Partial<Omit<AreaProps<ChartRow, unknown>, 'ref'>> | undefined;
   /**
    * Props passed to the Recharts `Area` each band is drawn with, after the
