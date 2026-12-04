@@ -374,6 +374,7 @@ variables the charts draw with.
 ## Additional Resources
 
 - [Charts guide](../../guides/library/charts/index.md)
+- In the gallery, Personal Finance (Budgeting and Debt): [Spending Breakdown](../../guides/library/charts/gallery/personal-finance-budgeting.md#spending-breakdown)
 - [Recharts: SunburstChart](https://recharts.github.io/en-US/api/SunburstChart/)
 - [Storybook: SunburstChart Stories](https://bestax.io/storybook/?path=/docs/charts-sunburstchart--docs)
 

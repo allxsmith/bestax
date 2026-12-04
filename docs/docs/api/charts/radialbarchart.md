@@ -413,6 +413,7 @@ it follows `Theme` and dark mode with nothing set. Radial bars use these, and th
 ## Additional Resources
 
 - [Charts guide](../../guides/library/charts/index.md)
+- In the gallery, Personal Finance (Saving and Investing): [Savings Goal Progress](../../guides/library/charts/gallery/personal-finance-saving.md#savings-goal-progress)
 - [Recharts: RadialBarChart](https://recharts.github.io/en-US/api/RadialBarChart/)
 - [Recharts: RadialBar](https://recharts.github.io/en-US/api/RadialBar/)
 - [Storybook: RadialBarChart Stories](https://bestax.io/storybook/?path=/docs/charts-radialbarchart--docs)
