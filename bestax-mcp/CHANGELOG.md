@@ -1,3 +1,17 @@
+## [1.19.2](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.19.1...bestax-mcp@1.19.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* **bestax-charts:** draw no band around a series stacked through areaProps ([52e9166](https://github.com/allxsmith/bestax/commit/52e9166718ff4aeaf36166397d66ce514b6f68e6)), closes [#2512](https://github.com/allxsmith/bestax/issues/2512)
+* **bestax-charts:** say AreaChart's series props skip the bands ([e5787b1](https://github.com/allxsmith/bestax/commit/e5787b1704544be9123d970b950359a2196d03f7)), closes [#2512](https://github.com/allxsmith/bestax/issues/2512)
+
+
+### Features
+
+* **bestax-charts:** add CandlestickChart, with an optional volume pane ([90d6ee4](https://github.com/allxsmith/bestax/commit/90d6ee4a2ce05a89674731f4ea13c2b56761e581)), closes [#2511](https://github.com/allxsmith/bestax/issues/2511)
+* **bestax-charts:** add range bands to LineChart and AreaChart ([d52f02c](https://github.com/allxsmith/bestax/commit/d52f02c521794e0f352168a0dfaca6c9b48d9766)), closes [#2512](https://github.com/allxsmith/bestax/issues/2512)
+
 ## [1.19.1](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.19.0...bestax-mcp@1.19.1) (2026-12-04)
 
 
