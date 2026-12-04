@@ -149,7 +149,7 @@
           "name": "strokeWidth",
           "type": "number",
           "default": "2",
-          "description": "How thick each area's edge is, in pixels.",
+          "description": "How thick each series' edge is, in pixels. A band's edges take `bandProps`.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -158,7 +158,7 @@
           "name": "fillOpacity",
           "type": "number",
           "default": "0.2",
-          "description": "How opaque each area's fill is, from 0 to 1. With `hasGradient`, it's the opacity the fade starts from.",
+          "description": "How opaque each series' fill is, from 0 to 1. With `hasGradient`, it's the opacity the fade starts from. A band's fill takes `bandProps`.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -167,7 +167,7 @@
           "name": "hasGradient",
           "type": "boolean",
           "default": "true",
-          "description": "Fades each area's fill from `fillOpacity` at its top to nothing at its bottom, or from its right to its left when the chart runs vertically, so an area of positive values is strongest along its edge and fades toward the axis. Without it, the fill is one flat color. A `split` chart always fills flat, in its two colors.",
+          "description": "Fades each series' fill from `fillOpacity` at its top to nothing at its bottom, or from its right to its left when the chart runs vertically, so an area of positive values is strongest along its edge and fades toward the axis. Without it, the fill is one flat color. A `split` chart always fills flat, in its two colors, and so does every band.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -185,7 +185,7 @@
           "name": "areaProps",
           "type": "Partial<Omit<AreaProps<ChartRow, unknown>, 'ref'>>",
           "default": null,
-          "description": "Props passed to every Recharts `Area`, after the chart's own, such as `baseValue`.",
+          "description": "Props passed to every series' Recharts `Area`, after the chart's own, such as `baseValue`. A band's `Area` takes `bandProps`.",
           "required": false,
           "inherited": false,
           "deprecated": false
