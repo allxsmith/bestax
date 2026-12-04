@@ -15,7 +15,7 @@ The `BarChart` component draws values as bars, one group per category, side by s
 <!-- /bestax:generated overview -->
 
 It wraps [Recharts' `BarChart`](https://recharts.github.io/en-US/api/BarChart/) and comes from
-the `@allxsmith/bestax-charts` package, which the [Charts guide](../../guides/library/charts.md)
+the `@allxsmith/bestax-charts` package, which the [Charts guide](../../guides/library/charts/index.md)
 shows how to install. You give it rows of `data`, the `dataKey` that holds each row's category,
 and the `series` to draw, and it draws them with Bulma's colors, a legend whose entries hide and
 show series, a tooltip in a Bulma box, and a data table screen readers read.
@@ -530,7 +530,8 @@ stylesheet of its own.
 
 ## Additional Resources
 
-- [Charts guide](../../guides/library/charts.md)
+- [Charts guide](../../guides/library/charts/index.md)
+- In the gallery, Personal Finance (Budgeting and Debt): [Mortgage Amortization](../../guides/library/charts/gallery/personal-finance-budgeting.md#mortgage-amortization)
 - [Recharts: BarChart](https://recharts.github.io/en-US/api/BarChart/)
 - [Storybook: BarChart Stories](https://bestax.io/storybook/?path=/docs/charts-barchart--docs)
 

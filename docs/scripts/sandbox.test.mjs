@@ -8,7 +8,7 @@
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { describe, it } from 'vitest';
@@ -25,6 +25,8 @@ import {
 import {
   EXTRA_PACKAGES,
   exportClashes,
+  packagesFor,
+  peerScopeNames,
 } from '../src/theme/CodeBlock/sandbox/packages.mjs';
 import {
   ICON_LIBRARIES,
@@ -93,6 +95,7 @@ const OPTIONS = {
   packageExports: {
     [CHARTS]: ['BarChart', 'LineChart'],
     [AI]: ['Markdown'],
+    recharts: ['Brush', 'ReferenceLine'],
   },
   reactNames: ['useState', 'useEffect'],
   docsOnlyNames: ['ProfileCard'],
@@ -128,6 +131,67 @@ describe('EXTRA_PACKAGES', () => {
       [`Box (@allxsmith/bestax-bulma, ${CHARTS}, ${AI})`]
     );
     assert.deepEqual(exportClashes({ [CHARTS]: ['BarChart'], [AI]: [] }), []);
+  });
+
+  it('takes names only from a peer its package installs, one the site depends on', () => {
+    for (const { name, peers, peerNames = {} } of EXTRA_PACKAGES) {
+      for (const [peer, names] of Object.entries(peerNames)) {
+        // A sandbox installs the peer only as one of the package's `peers`.
+        assert.ok(peers.includes(peer), `${name} takes names from ${peer}`);
+        // scope.js imports them, so the site has to install the peer.
+        assert.ok(docsPackage.dependencies[peer], peer);
+        assert.ok(names.length > 0, peer);
+      }
+    }
+  });
+
+  it('gathers the names each peer gives the scope', () => {
+    assert.deepEqual(
+      peerScopeNames([
+        { name: 'a', peerNames: { x: ['One'] } },
+        { name: 'b' },
+        { name: 'c', peerNames: { y: ['Two', 'Three'] } },
+      ]),
+      { x: ['One'], y: ['Two', 'Three'] }
+    );
+    assert.ok(peerScopeNames().recharts.includes('ReferenceLine'));
+    assert.ok(!peerScopeNames().recharts.includes('LineChart'));
+  });
+
+  it('joins the names two packages take from one peer', () => {
+    assert.deepEqual(
+      peerScopeNames([
+        { name: 'a', peerNames: { x: ['One', 'Two'] } },
+        { name: 'b', peerNames: { x: ['Two', 'Three'] } },
+      ]),
+      { x: ['One', 'Two', 'Three'] }
+    );
+  });
+
+  it('imports the copy of each peer its package draws with', () => {
+    // scope.js imports a peer's names from the site's own install, and the
+    // package draws with its own. Recharts' children read the chart's store
+    // and context, so two copies would draw nothing, with every check green.
+    const copyOf = (dir, peer) =>
+      realpathSync(createRequire(join(dir, 'package.json')).resolve(peer));
+    for (const { dir, peerNames = {} } of EXTRA_PACKAGES) {
+      for (const peer of Object.keys(peerNames)) {
+        assert.equal(
+          copyOf(DOCS, peer),
+          copyOf(join(DOCS, '..', dir), peer),
+          `the docs site and ${dir} install different copies of ${peer}`
+        );
+      }
+    }
+  });
+
+  it('installs a package for an import from it or from a peer it names', () => {
+    assert.deepEqual(packagesFor([CHARTS]), [CHARTS_ENTRY]);
+    assert.deepEqual(packagesFor(['recharts']), [CHARTS_ENTRY]);
+    assert.deepEqual(packagesFor(['recharts', AI]), [CHARTS_ENTRY, AI_ENTRY]);
+    // react-is is a peer the charts install but give no names from.
+    assert.deepEqual(packagesFor(['react-is', 'some-other-library']), []);
+    assert.deepEqual(packagesFor([]), []);
   });
 });
 
@@ -428,6 +492,25 @@ describe('toExampleModule', () => {
       "import { Box } from '@allxsmith/bestax-bulma';",
       `import { BarChart } from '${CHARTS}';`,
       `import { Markdown } from '${AI}';`,
+    ]);
+  });
+
+  it("imports a chart's Recharts children from recharts, after the chart", () => {
+    const result = convert(
+      [
+        '<LineChart label="Sales" data={[]} dataKey="month" series={[]}>',
+        '  <ReferenceLine y={3} label="Target" />',
+        '</LineChart>',
+      ].join('\n')
+    );
+    assert.deepEqual(result.packageImports, {
+      [CHARTS]: ['LineChart'],
+      recharts: ['ReferenceLine'],
+    });
+    assert.deepEqual(result.packages, [CHARTS, 'recharts']);
+    assert.deepEqual(importsOf(result.source), [
+      `import { LineChart } from '${CHARTS}';`,
+      "import { ReferenceLine } from 'recharts';",
     ]);
   });
 

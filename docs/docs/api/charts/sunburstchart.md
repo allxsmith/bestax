@@ -16,7 +16,7 @@ The `SunburstChart` component draws a tree of values as rings, each node a secto
 
 It wraps [Recharts' `SunburstChart`](https://recharts.github.io/en-US/api/SunburstChart/) and
 comes from the `@allxsmith/bestax-charts` package, which the
-[Charts guide](../../guides/library/charts.md) shows how to install. It takes the same tree of
+[Charts guide](../../guides/library/charts/index.md) shows how to install. It takes the same tree of
 `data` as [`Treemap`](./treemap.md): the top-level nodes make the inner ring, and each node's
 children the ring outside it, across the same angle. It draws them with Bulma's colors, writes
 each name in a color readable on its sector, shows a tooltip in a Bulma box, and renders a data
@@ -373,7 +373,8 @@ variables the charts draw with.
 
 ## Additional Resources
 
-- [Charts guide](../../guides/library/charts.md)
+- [Charts guide](../../guides/library/charts/index.md)
+- In the gallery, Personal Finance (Budgeting and Debt): [Spending Breakdown](../../guides/library/charts/gallery/personal-finance-budgeting.md#spending-breakdown)
 - [Recharts: SunburstChart](https://recharts.github.io/en-US/api/SunburstChart/)
 - [Storybook: SunburstChart Stories](https://bestax.io/storybook/?path=/docs/charts-sunburstchart--docs)
 

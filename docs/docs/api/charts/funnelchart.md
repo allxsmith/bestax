@@ -16,7 +16,7 @@ The `FunnelChart` component draws the stages of a process as a funnel, each stag
 
 It wraps [Recharts' `FunnelChart`](https://recharts.github.io/en-US/api/FunnelChart/) and comes
 from the `@allxsmith/bestax-charts` package, which the
-[Charts guide](../../guides/library/charts.md) shows how to install. You give it `data`, the
+[Charts guide](../../guides/library/charts/index.md) shows how to install. You give it `data`, the
 stages from the top down, each with a `name`, a `value` and an optional `color`, and it draws
 them with Bulma's colors, a label on each stage, a legend whose entries hide and show stages, a
 tooltip in a Bulma box, and a data table screen readers read.
@@ -349,7 +349,7 @@ it follows `Theme` and dark mode with nothing set. A funnel uses these, and the
 
 ## Additional Resources
 
-- [Charts guide](../../guides/library/charts.md)
+- [Charts guide](../../guides/library/charts/index.md)
 - [Recharts: FunnelChart](https://recharts.github.io/en-US/api/FunnelChart/)
 - [Recharts: Funnel](https://recharts.github.io/en-US/api/Funnel/)
 - [Storybook: FunnelChart Stories](https://bestax.io/storybook/?path=/docs/charts-funnelchart--docs)

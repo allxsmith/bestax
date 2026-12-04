@@ -23,7 +23,8 @@
  * puts in scope (`docs/src/theme/CodeBlock/scope.js`): `React`, every export
  * of the library and of each package in `EXTRA_PACKAGES`
  * (`docs/src/theme/CodeBlock/sandbox/packages.mjs`, the charts and the AI
- * kit), and the names listed in
+ * kit), the names a package's `peerNames` take from a peer (Recharts'
+ * `ReferenceLine`, say, typed from `recharts`), and the names listed in
  * `docs/src/theme/CodeBlock/sandbox/scope-names.mjs`, which the header here
  * binds too. A fence that uses something else, such as a bare `useRef`, fails
  * here as it would on the page. Each of those packages is read from its build
@@ -62,6 +63,7 @@ import { toExampleModule } from '../docs/src/theme/CodeBlock/sandbox/example.mjs
 import {
   EXTRA_PACKAGES,
   exportClashes,
+  peerScopeNames,
 } from '../docs/src/theme/CodeBlock/sandbox/packages.mjs';
 import {
   DOCS_ONLY_NAMES,
@@ -74,6 +76,42 @@ const LIBRARY_DIR = join(REPO, 'bulma-ui');
 const CHARTS = '@allxsmith/bestax-charts';
 /** The declarations a package's `exports` give an app's import. */
 const typesOf = dir => join(REPO, dir, 'dist', 'types', 'index.d.ts');
+/**
+ * The declarations of a peer that a package's `peerNames` take names from,
+ * read from the copy the first package naming it installs. The peer's entry
+ * is resolved and its manifest found above it, since a package with an
+ * `exports` map need not export its `package.json`.
+ */
+function peerTypesOf(peer) {
+  const { dir } = EXTRA_PACKAGES.find(({ peerNames = {} }) =>
+    Object.hasOwn(peerNames, peer)
+  );
+  let at = dirname(
+    createRequire(join(REPO, dir, 'package.json')).resolve(peer)
+  );
+  for (;;) {
+    const manifest = join(at, 'package.json');
+    if (existsSync(manifest)) {
+      const { name, types, typings } = JSON.parse(
+        readFileSync(manifest, 'utf8')
+      );
+      if (name === peer) {
+        assert.ok(
+          types ?? typings,
+          `${peer}'s package.json names no types, so the fences using its ` +
+            'names cannot be type-checked'
+        );
+        return join(at, types ?? typings);
+      }
+    }
+    assert.notEqual(
+      dirname(at),
+      at,
+      `no package.json for ${peer} above its entry`
+    );
+    at = dirname(at);
+  }
+}
 const ROOT = 'docs/docs';
 const OPT_OUT = 'notypecheck';
 /**
@@ -108,9 +146,12 @@ function fenceCompilerOptions() {
     // EXTRA_PACKAGES, so each one's name is pointed at the declarations its
     // `exports` give an app. Their own imports then resolve from that
     // package, to the same library and React declarations as the module's.
-    paths: Object.fromEntries(
-      EXTRA_PACKAGES.map(({ name, dir }) => [name, [typesOf(dir)]])
-    ),
+    // A peer the scope takes names from is pointed at the copy its package
+    // installs, which the package's own declarations read too.
+    paths: Object.fromEntries([
+      ...EXTRA_PACKAGES.map(({ name, dir }) => [name, [typesOf(dir)]]),
+      ...Object.keys(peerScopeNames()).map(peer => [peer, [peerTypesOf(peer)]]),
+    ]),
   };
 }
 
@@ -200,12 +241,17 @@ function loadTools() {
   return {
     options: fenceCompilerOptions(),
     libraryNames: exportNames(LIBRARY_DIR),
-    packageNames: Object.fromEntries(
-      EXTRA_PACKAGES.map(({ name, dir }) => [
-        name,
-        exportNames(join(REPO, dir)),
-      ])
-    ),
+    // Each package's exports, then each peer's names, as scope.js orders
+    // its `packageExports`.
+    packageNames: {
+      ...Object.fromEntries(
+        EXTRA_PACKAGES.map(({ name, dir }) => [
+          name,
+          exportNames(join(REPO, dir)),
+        ])
+      ),
+      ...peerScopeNames(),
+    },
     docsOnlyModule: DOCS_ONLY_MODULE,
   };
 }
@@ -344,6 +390,62 @@ export function checkSandboxes(pages, tools) {
   return problems;
 }
 
+/**
+ * The names a fence's single-line imports from `source` bind, a comment
+ * after one allowed, as the live editor reads them. An aliased name binds
+ * its alias, so `ReferenceLine as Trend` does not import `ReferenceLine`.
+ */
+function importedFrom(body, source) {
+  const names = new Set();
+  for (const line of body) {
+    const match = line.match(
+      /^\s*import\s*\{([^}]*)\}\s*from\s*(['"])([^'"]+)\2\s*;?\s*(?:\/\/.*)?$/
+    );
+    if (match && match[3] === source) {
+      for (const name of match[1].split(',')) {
+        const [imported, local] = name.trim().split(/\s+as\s+/);
+        if (imported) names.add(local ?? imported);
+      }
+    }
+  }
+  return names;
+}
+
+/**
+ * The names a live fence takes from a peer's `peerNames` without importing
+ * them from that peer, one line per name. The site binds them bare, so the
+ * fence renders and type-checks either way, but a reader who copies it, or
+ * an agent reading the LLM docs or the MCP index, needs the import.
+ */
+export function unimportedPeerNames(pages, tools) {
+  const peers = Object.keys(peerScopeNames());
+  const problems = [];
+  for (const { file, src } of pages) {
+    for (const fence of liveFences(src)) {
+      if (fence.optOut) continue;
+      const example = toExampleModule(fence.body.join('\n'), {
+        libraryExports: tools.libraryNames,
+        packageExports: tools.packageNames,
+        reactNames: REACT_SCOPE_NAMES,
+        docsOnlyNames: DOCS_ONLY_NAMES,
+      });
+      if (!example) continue;
+      for (const peer of peers) {
+        const imported = importedFrom(fence.body, peer);
+        for (const name of example.packageImports[peer] ?? []) {
+          if (!imported.has(name)) {
+            problems.push(
+              `${file}:${fence.open + 1}: uses ${name} without ` +
+                `\`import { ${name} } from '${peer}';\` at its top`
+            );
+          }
+        }
+      }
+    }
+  }
+  return problems;
+}
+
 /** Every markdown page under the docs root, in a stable order. */
 function docsPages() {
   const out = [];
@@ -441,6 +543,49 @@ const FIXTURES = [
     '<BarChart data={[]} dataKey="month" series={[]} />'
   ),
   page(
+    'fixture/chart-children.md',
+    [
+      "import { ReferenceLine } from 'recharts';",
+      '',
+      '<LineChart',
+      '  label="Sales"',
+      "  data={[{ month: 'Jan', sales: 4 }]}",
+      '  dataKey="month"',
+      "  series={[{ name: 'sales' }]}",
+      '>',
+      '  <ReferenceLine y={3} label="Target" />',
+      '</LineChart>',
+    ].join('\n')
+  ),
+  page(
+    'fixture/chart-children-commented.md',
+    [
+      "import { ReferenceLine } from 'recharts'; // the target",
+      '',
+      '<LineChart label="Sales" data={[]} dataKey="month" series={[]}>',
+      '  <ReferenceLine y={3} />',
+      '</LineChart>',
+    ].join('\n')
+  ),
+  page(
+    'fixture/chart-children-aliased.md',
+    [
+      "import { ReferenceLine as Target } from 'recharts';",
+      '',
+      '<LineChart label="Sales" data={[]} dataKey="month" series={[]}>',
+      '  <ReferenceLine y={3} />',
+      '</LineChart>',
+    ].join('\n')
+  ),
+  page(
+    'fixture/chart-children-wrong-prop.md',
+    [
+      '<LineChart label="Sales" data={[]} dataKey="month" series={[]}>',
+      '  <ReferenceLine wobble />',
+      '</LineChart>',
+    ].join('\n')
+  ),
+  page(
     'fixture/marked-and-wrong.md',
     '<Button outlined>Go</Button>',
     `tsx live ${OPT_OUT}`
@@ -467,10 +612,10 @@ describe('the docs live examples type-check', () => {
   });
 
   it("binds each other package's exports beside them, under names of their own", () => {
-    assert.deepEqual(
-      Object.keys(tools.packageNames),
-      EXTRA_PACKAGES.map(({ name }) => name)
-    );
+    assert.deepEqual(Object.keys(tools.packageNames), [
+      ...EXTRA_PACKAGES.map(({ name }) => name),
+      ...Object.keys(peerScopeNames()),
+    ]);
     assert.ok(
       tools.packageNames[CHARTS].includes('BarChart'),
       'the chart exports read from the build look wrong'
@@ -491,6 +636,16 @@ describe('the docs live examples type-check', () => {
     assert.match(
       about('fixture/chart-wrong-prop.md').join('\n'),
       /^fixture\/chart-wrong-prop\.md:4: TS2741 .*'label'/
+    );
+  });
+
+  it("types a Recharts element in a chart's children from recharts", () => {
+    assert.deepEqual(about('fixture/chart-children.md'), []);
+    // A prop ReferenceLine does not take fails, so its type is Recharts' own
+    // rather than `any`.
+    assert.match(
+      about('fixture/chart-children-wrong-prop.md').join('\n'),
+      /^fixture\/chart-children-wrong-prop\.md:5: TS\d+ .*'wobble'/
     );
   });
 
@@ -591,6 +746,9 @@ describe('every live example converts into a sandbox App.tsx that type-checks', 
     assert.deepEqual(about('fixture/chart.md'), []);
   });
 
+  it("imports a chart's Recharts children from recharts, which then resolve", () => {
+    assert.deepEqual(about('fixture/chart-children.md'), []);
+  });
   it('skips a docs-only example and a notypecheck one', () => {
     assert.deepEqual(about('fixture/scope-only.md'), []);
     assert.deepEqual(about('fixture/marked-and-wrong.md'), []);
@@ -617,6 +775,39 @@ describe('every live example converts into a sandbox App.tsx that type-checks', 
       'The sandbox converter (docs/src/theme/CodeBlock/sandbox/example.mjs) ' +
         'wrote a module that does not compile, for a fence that does. Fix ' +
         'the converter, not the fence.'
+    );
+  });
+});
+
+describe('a live example shows the import of each Recharts element it uses', () => {
+  const tools = loadTools();
+  const pages = docsPages();
+  const problems = unimportedPeerNames([...pages, ...FIXTURES], tools);
+  const about = file => problems.filter(p => p.startsWith(`${file}:`));
+
+  it('passes a fence that imports its Recharts children, and names one that does not', () => {
+    assert.deepEqual(about('fixture/chart-children.md'), []);
+    assert.deepEqual(about('fixture/chart-children-wrong-prop.md'), [
+      'fixture/chart-children-wrong-prop.md:3: uses ReferenceLine without ' +
+        "`import { ReferenceLine } from 'recharts';` at its top",
+    ]);
+  });
+
+  it('reads an import with a comment after it, and an alias as its own name', () => {
+    assert.deepEqual(about('fixture/chart-children-commented.md'), []);
+    // The alias binds `Target`, so a reader's copy has no `ReferenceLine`.
+    assert.deepEqual(about('fixture/chart-children-aliased.md'), [
+      'fixture/chart-children-aliased.md:3: uses ReferenceLine without ' +
+        "`import { ReferenceLine } from 'recharts';` at its top",
+    ]);
+  });
+
+  it('every live example under docs/docs imports the Recharts elements it uses', () => {
+    assert.deepEqual(
+      problems.filter(p => !p.startsWith('fixture/')),
+      [],
+      'A live example passes a Recharts element without showing its import ' +
+        '(docs/CLAUDE.md, "The charts gallery"). Add the import line to the fence.'
     );
   });
 });

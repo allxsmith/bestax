@@ -15,7 +15,7 @@ The `Heatmap` component draws a grid of cells colored by value, a column per x c
 <!-- /bestax:generated overview -->
 
 It comes from the `@allxsmith/bestax-charts` package, which the
-[Charts guide](../../guides/library/charts.md) shows how to install. Recharts has no heatmap, so
+[Charts guide](../../guides/library/charts/index.md) shows how to install. Recharts has no heatmap, so
 the chart draws its cells itself, inside a Recharts chart that holds its axes and its tooltip.
 You give it a row of `data` per cell, and `dataKey` names the keys that hold each cell's column,
 row and value. It colors the cells on a sequential or diverging scale mixed from Bulma colors,
@@ -467,7 +467,7 @@ variables the charts draw with.
 
 ## Additional Resources
 
-- [Charts guide](../../guides/library/charts.md)
+- [Charts guide](../../guides/library/charts/index.md)
 - [Recharts: ScatterChart](https://recharts.github.io/en-US/api/ScatterChart/)
 - [Storybook: Heatmap Stories](https://bestax.io/storybook/?path=/docs/charts-heatmap--docs)
 
