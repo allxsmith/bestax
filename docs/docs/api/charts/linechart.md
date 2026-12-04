@@ -665,7 +665,7 @@ back to `--bulma-scheme-main`, the page's background.
 ## Additional Resources
 
 - [Charts guide](../../guides/library/charts/index.md)
-- In the gallery, Personal Finance (Saving and Investing): [Fee Drag](../../guides/library/charts/gallery/personal-finance-saving.md#fee-drag), [Social Security Claiming Age](../../guides/library/charts/gallery/personal-finance-saving.md#social-security-claiming-age)
+- In the gallery, Personal Finance (Saving and Investing): [Fee Drag](../../guides/library/charts/gallery/personal-finance-saving.md#fee-drag), [Retirement Monte Carlo Fan](../../guides/library/charts/gallery/personal-finance-saving.md#retirement-monte-carlo-fan), [Social Security Claiming Age](../../guides/library/charts/gallery/personal-finance-saving.md#social-security-claiming-age)
 - In the gallery, Personal Finance (Budgeting and Debt): [Tax Brackets, Marginal and Effective](../../guides/library/charts/gallery/personal-finance-budgeting.md#tax-brackets-marginal-and-effective), [Debt Payoff, Avalanche Against Snowball](../../guides/library/charts/gallery/personal-finance-budgeting.md#debt-payoff-avalanche-against-snowball), [Rent Against Buy](../../guides/library/charts/gallery/personal-finance-budgeting.md#rent-against-buy)
 - In the gallery, Markets and Investing: [Price with Moving Averages](../../guides/library/charts/gallery/markets.md#price-with-moving-averages), [Portfolio Against Benchmark](../../guides/library/charts/gallery/markets.md#portfolio-against-benchmark)
 - In the gallery, Business Finance: [KPI Tiles with Sparklines](../../guides/library/charts/gallery/business-finance.md#kpi-tiles-with-sparklines)
