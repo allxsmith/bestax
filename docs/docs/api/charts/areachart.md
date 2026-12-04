@@ -15,7 +15,7 @@ The `AreaChart` component draws values as filled areas across the categories, on
 <!-- /bestax:generated overview -->
 
 It wraps [Recharts' `AreaChart`](https://recharts.github.io/en-US/api/AreaChart/) and comes from
-the `@allxsmith/bestax-charts` package, which the [Charts guide](../../guides/library/charts.md)
+the `@allxsmith/bestax-charts` package, which the [Charts guide](../../guides/library/charts/index.md)
 shows how to install. You give it rows of `data`, the `dataKey` that holds each row's category,
 and the `series` to draw, and it draws them with Bulma's colors, a legend whose entries hide and
 show series, a tooltip in a Bulma box, and a data table screen readers read.
@@ -599,7 +599,7 @@ back to `--bulma-scheme-main`, the page's background.
 
 ## Additional Resources
 
-- [Charts guide](../../guides/library/charts.md)
+- [Charts guide](../../guides/library/charts/index.md)
 - [Recharts: AreaChart](https://recharts.github.io/en-US/api/AreaChart/)
 - [Storybook: AreaChart Stories](https://bestax.io/storybook/?path=/docs/charts-areachart--docs)
 
