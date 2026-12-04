@@ -135,6 +135,96 @@ function example() {
 }
 ```
 
+### Range Bands
+
+`bands` shades a range around a series, between a lower and an upper key of `data`, such as a
+forecast's spread or a confidence interval. A band names its `series`, its `lower` and `upper`
+keys, and a `label`, and a series can have several, such as a 50% range inside a 90% one. Each is
+drawn in its series' color, faint, with a thin edge along each bound, and hides and shows with its
+series. The tooltip writes each band's range for the category in focus, and the data table gives
+each bound a column after its series, headed by `lowerLabel` and `upperLabel`, or by the keys
+without them.
+
+```tsx live
+function example() {
+  // The last actual week starts the forecast, so its ranges start there too.
+  const signups = [
+    { week: 'W1', actual: 420 },
+    { week: 'W2', actual: 460 },
+    {
+      week: 'W3',
+      actual: 510,
+      forecast: 510,
+      low50: 510,
+      high50: 510,
+      low90: 510,
+      high90: 510,
+    },
+    {
+      week: 'W4',
+      forecast: 550,
+      low50: 525,
+      high50: 575,
+      low90: 490,
+      high90: 610,
+    },
+    {
+      week: 'W5',
+      forecast: 580,
+      low50: 540,
+      high50: 625,
+      low90: 480,
+      high90: 680,
+    },
+    {
+      week: 'W6',
+      forecast: 640,
+      low50: 580,
+      high50: 700,
+      low90: 530,
+      high90: 760,
+    },
+  ];
+
+  return (
+    <LineChart
+      label="Weekly signups and forecast"
+      data={signups}
+      dataKey="week"
+      series={[
+        { name: 'actual', label: 'Actual', color: 'primary' },
+        {
+          name: 'forecast',
+          label: 'Forecast',
+          color: 'link',
+          strokeDasharray: '6 4',
+        },
+      ]}
+      bands={[
+        {
+          series: 'forecast',
+          lower: 'low90',
+          upper: 'high90',
+          label: '90% range',
+          lowerLabel: '90% low',
+          upperLabel: '90% high',
+        },
+        {
+          series: 'forecast',
+          lower: 'low50',
+          upper: 'high50',
+          label: '50% range',
+          lowerLabel: '50% low',
+          upperLabel: '50% high',
+        },
+      ]}
+      connectNulls={false}
+      hasLegend
+    />
+  );
+}
+```
+
 ### Dots, Gaps and Thickness
 
 Each point gets a dot; `hasDots={false}` leaves them off, and the point under the pointer or the
@@ -458,8 +548,9 @@ function example() {
 ### Recharts Props and Children
 
 Each Recharts part the chart draws takes its own props after the chart's: `lineProps` for every
-`Line`, `chartProps` for Recharts' `LineChart`, and `xAxisProps`, `yAxisProps`,
-`rightYAxisProps` and `tooltipProps`. `children` adds more Recharts elements, such as a
+`Line`, `bandProps` for the `Area` each band is drawn with, `chartProps` for Recharts'
+`LineChart` (its `ComposedChart` for a chart with `bands`, since only that draws areas with
+lines), and `xAxisProps`, `yAxisProps`, `rightYAxisProps` and `tooltipProps`. `children` adds more Recharts elements, such as a
 `ReferenceArea` or a `Brush`.
 
 ```tsx live
@@ -535,6 +626,10 @@ back to `--bulma-scheme-main`, the page's background.
   it is.
 - Series colors are told apart by color alone in the drawing. When that matters, dash a series
   with its `strokeDasharray`, write the values with `showLabels`, or keep the series few.
+- A band isn't only drawn: the data table gives each of its bounds a column, and the tooltip
+  writes its range. Its fill is faint, and a thin edge in its series' color runs along each
+  bound, so its extent stays plain where the fill hardly shows, as on the dark page forced colors
+  can bring, where the chart keeps its own colors.
 
 ---
 
@@ -568,8 +663,10 @@ back to `--bulma-scheme-main`, the page's background.
 | `hasDots`              | `boolean`                                                                                            | `true`         | Draws a dot on each point. The point under the pointer or keyboard focus is marked with a larger dot either way.                                                                                                                                                                                                       |
 | `connectNulls`         | `boolean`                                                                                            | `true`         | Draws a line across a gap in the data, a row whose value is missing or `null`, rather than breaking it there.                                                                                                                                                                                                          |
 | `strokeWidth`          | `number`                                                                                             | `2`            | How thick each line is, in pixels.                                                                                                                                                                                                                                                                                     |
+| `bands`                | `ChartBand[]`                                                                                        | —              | Shaded ranges around series, such as a forecast's spread or a 50% and a 90% range around a median. Each names its series, its lower and upper keys, and a label.                                                                                                                                                       |
 | `lineProps`            | `Partial<Omit<LineProps, 'ref'>>`                                                                    | —              | Props passed to every Recharts `Line`, after the chart's own, such as `dot`.                                                                                                                                                                                                                                           |
-| `chartProps`           | `Partial<React.ComponentProps<typeof RechartsLineChart>>`                                            | —              | Props passed to Recharts' `LineChart`, after the chart's own, such as `margin`.                                                                                                                                                                                                                                        |
+| `bandProps`            | `Partial<Omit<AreaProps<ChartRow, unknown>, 'ref'>>`                                                 | —              | Props passed to the Recharts `Area` each band is drawn with, after the chart's own, such as `fillOpacity`.                                                                                                                                                                                                             |
+| `chartProps`           | `Partial<React.ComponentProps<typeof RechartsLineChart>>`                                            | —              | Props passed to Recharts' `LineChart`, after the chart's own, such as `margin`. A chart with `bands` draws with Recharts' `ComposedChart` instead, which takes the same props, since only it draws areas and lines together.                                                                                           |
 | `data`                 | `readonly ChartRow[]`                                                                                | —              | **Required.** The rows to draw: one per category, with a key per series.                                                                                                                                                                                                                                               |
 | `dataKey`              | `string`                                                                                             | —              | **Required.** The key of `data` that holds each row's category, such as `month`. A key with dots or brackets, such as `period.month`, reads a nested value, as Recharts does, unless a row has that key itself.                                                                                                        |
 | `orientation`          | `'horizontal'` \| `'vertical'`                                                                       | `'horizontal'` | Which way the chart runs. `vertical` puts the categories down the side and the values across.                                                                                                                                                                                                                          |
@@ -608,6 +705,13 @@ back to `--bulma-scheme-main`, the page's background.
 
 **Types:**
 
+- `ChartBand`: A shaded range around a series, between two keys of `data`, such as a forecast's spread or a confidence interval. It's drawn in its series' color, faint, with a thin edge along each bound, and it hides and shows with its series. The data table gives each bound a column after its series', and the tooltip writes the range for the category under the pointer or the keyboard focus. Its fields:
+  - `series`: `string` — **Required.** The `name` of the series it surrounds. A series can have several bands, such as a 50% and a 90% range. A band whose series isn't drawn isn't either.
+  - `lower`: `string` — **Required.** The key of `data` that holds the band's lower bound, read as a series' `name` is. Where a row has no value for either bound, the band has a gap, drawn across or broken as the chart's `connectNulls` says.
+  - `upper`: `string` — **Required.** The key of `data` that holds the band's upper bound.
+  - `label`: `string` — What the tooltip calls the band, such as `90% range`. Defaults to its two bounds' labels with a dash between them.
+  - `lowerLabel`: `string` — What the data table heads the column of lower bounds. Defaults to `lower`.
+  - `upperLabel`: `string` — What the data table heads the column of upper bounds. Defaults to `upper`.
 - `ChartColor`: [Bulma color](../helpers/valid-values.md) | `` `${(typeof paletteColors)[number]}-${(typeof validColorShades)[number]}` `` | `(string & {})` — A color for a series, a slice or a mark. A Bulma color name such as `primary` or `grey-light`, a shade of one of Bulma's six palette colors such as `primary-60` or `info-dark`, or any CSS color, such as `#3e8ed0`, `var(--brand)` or `url(#stripes)` for a pattern the chart's children define. A Bulma name draws with Bulma's own CSS variable, so it follows `Theme` and dark mode.
 - `ChartRow`: `Record<string, any>` — One row of a chart's `data`: an object whose keys the chart's `dataKey` and series name.
 - `ChartSize`: `number` | `` `${number}%` `` — A chart's width or height: pixels, or a percentage of its container.
