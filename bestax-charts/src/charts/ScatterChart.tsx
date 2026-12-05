@@ -56,7 +56,10 @@ export interface ScatterChartSeries extends ChartSeries {
   name: string;
   /**
    * The group's points: one object each, with the keys `dataKey` names for
-   * its x and y values, and its size when `dataKey.z` is set.
+   * its x and y values, and its size when `dataKey.z` is set. A point with a
+   * value its axis can't place, such as `null`, or `'n/a'` on a number axis,
+   * isn't drawn or counted in the axes' ranges, and the arrow keys pass it
+   * by. The data table still lists it.
    */
   data: readonly ChartRow[];
   /**
@@ -214,6 +217,29 @@ export interface ScatterChartProps extends ChartBaseProps, ChartLegendProps {
 const SERIES_KEY = '__bestaxSeries';
 /** The key each point's copy keeps its place in its series under. */
 const POSITION_KEY = '__bestaxPosition';
+
+/**
+ * Whether Recharts places a point on an axis, by the key that axis reads,
+ * which its pass-through props may change: any value on a category axis,
+ * and on a number axis a number or a string of one, as Recharts reads it. A
+ * missing value, `null` or none, is placed on neither.
+ */
+const placedOn =
+  (
+    axisProps: Partial<XAxisProps> | Partial<YAxisProps> | undefined,
+    key: string
+  ) =>
+  (point: ChartRow) => {
+    const axisKey = axisProps?.dataKey ?? key;
+    const value =
+      typeof axisKey === 'function'
+        ? axisKey(point)
+        : readKey(point, String(axisKey));
+    return (
+      value != null &&
+      (axisProps?.type === 'category' || Number.isFinite(Number(value)))
+    );
+  };
 
 /**
  * The `ScatterChart` component draws points by two values, x across and y up, in groups, with an optional third value as each point's size for a bubble chart.
@@ -379,9 +405,19 @@ export const ScatterChart = forwardRef<HTMLElement, ScatterChartProps>(
     // Scatter it left, so a Scatter per series would keep the keys from the
     // other series. And a Scatter with no points reads the chart's data
     // instead, so an empty series' would draw every other series' points.
+    //
+    // Only the points Recharts draws go to it: those it places on both axes.
+    // Its arrow keys step through the chart's data but stop at the count of x
+    // values it can place, so a point with no x ended them early, short of
+    // the points after it, and one with no y was a stop with nothing drawn.
+    // The data table still lists every point.
+    const onX = placedOn(xAxisProps, dataKey.x);
+    const onY = placedOn(yAxisProps, dataKey.y);
+    const drawn = (point: ChartRow) => onX(point) && onY(point);
     const shownPoints = points
       .filter((_, index) => !hidden.includes(series[index].name))
-      .flat();
+      .flat()
+      .filter(drawn);
     const drawPoint = (point: ScatterShapeProps) => {
       const seriesIndex: number = point.payload[SERIES_KEY];
       return (

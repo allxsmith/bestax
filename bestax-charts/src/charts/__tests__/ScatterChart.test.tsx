@@ -626,6 +626,107 @@ describe('ScatterChart', () => {
       expect(tooltip(container)).toHaveTextContent('Dee');
     });
 
+    it.each([
+      ['no x', { height: null, weight: 70 }],
+      ['no y', { height: 170, weight: null }],
+      ['an x that is no number', { height: 'n/a', weight: 70 }],
+    ])(
+      'steps past a point with %s to every drawn point after it',
+      async (_, gap) => {
+        const { container } = renderChart({
+          nameKey: 'person',
+          series: [
+            {
+              ...series[0],
+              data: [groupA[0], { ...gap, person: 'Gap' }, groupA[1]],
+            },
+            series[1],
+          ],
+        });
+        const surface = container.querySelector<SVGSVGElement>(
+          'svg.recharts-surface'
+        )!;
+        act(() => surface.focus());
+        await act(async () => {});
+        const titles = [];
+        for (let step = 0; step < 5; step += 1) {
+          titles.push(
+            tooltip(container)?.querySelector('.chart-tooltip-title')
+              ?.textContent
+          );
+          fireEvent.keyDown(surface, { key: 'ArrowRight' });
+          await act(async () => {});
+        }
+        // The undrawn point is no stop, and the keys reach the last group.
+        expect(titles).toEqual(['Ana', 'Ben', 'Dee', 'Eli', 'Eli']);
+        expect(points(container)).toHaveLength(4);
+        // The data table still lists it.
+        expect(screen.getAllByRole('row')).toHaveLength(6);
+        expect(screen.getByRole('rowheader', { name: 'Gap' })).toBeDefined();
+      }
+    );
+
+    /** The tooltip titles from focusing the chart, then each ArrowRight. */
+    const keyTitles = async (container: HTMLElement, presses: number) => {
+      const surface = container.querySelector<SVGSVGElement>(
+        'svg.recharts-surface'
+      )!;
+      act(() => surface.focus());
+      await act(async () => {});
+      const titles = [];
+      for (let step = 0; step <= presses; step += 1) {
+        if (step) {
+          fireEvent.keyDown(surface, { key: 'ArrowRight' });
+          await act(async () => {});
+        }
+        titles.push(
+          tooltip(container)?.querySelector('.chart-tooltip-title')?.textContent
+        );
+      }
+      return titles;
+    };
+
+    it('reads each axis as its props set it: a category axis, and another key', async () => {
+      const days = [
+        { day: 'Mon', weight: 60, person: 'Ana' },
+        { day: null, weight: 65, person: 'Gap' },
+        { day: 'Wed', weight: 70, person: 'Ben' },
+        { day: 'Thu', weight: 75, person: 'Cy' },
+      ];
+      const category = renderChart({
+        nameKey: 'person',
+        series: [{ ...series[0], data: days }],
+        dataKey: { x: 'day', y: 'weight' },
+        xAxisProps: { type: 'category' },
+      });
+      // Every point with a day is drawn and reached, and the one without is
+      // no stop.
+      expect(points(category.container)).toHaveLength(3);
+      expect(await keyTitles(category.container, 3)).toEqual([
+        'Ana',
+        'Ben',
+        'Cy',
+        'Cy',
+      ]);
+      category.unmount();
+      // An x axis that reads another key places the points by it.
+      const { container } = renderChart({
+        nameKey: 'person',
+        series: [
+          {
+            ...series[0],
+            data: [
+              { ...groupA[0], cm: 160 },
+              { ...groupA[1], height: null, cm: 172 },
+            ],
+          },
+        ],
+        xAxisProps: { dataKey: 'cm' },
+      });
+      expect(points(container)).toHaveLength(2);
+      expect(await keyTitles(container, 1)).toEqual(['Ana', 'Ben']);
+    });
+
     it('shows nothing for a point the chart did not draw', async () => {
       const { container } = renderChart({
         children: (
