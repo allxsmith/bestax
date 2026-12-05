@@ -95,6 +95,30 @@ describe('rowsTooltip', () => {
     // A row that has the dotted key itself is read by it.
     expect(container).toHaveTextContent('Ana3Ben9');
   });
+
+  it('leaves out a series the row holds no value for, but not one at 0', () => {
+    const gappy = rowsTooltip(
+      [
+        { name: 'a', label: 'A' },
+        { name: 'b', label: 'B' },
+        { name: 'c', label: 'C' },
+      ],
+      ['red', 'blue', 'green'],
+      [],
+      value => String(value),
+      [{ series: 'b', lower: 'low', upper: 'high', label: 'Range' }]
+    );
+    // `b` is null and `c` missing, while the band around `b` has both bounds.
+    const row = { a: 0, b: null, low: 1, high: 3 };
+    const { container } = render(
+      <>{gappy(props({ payload: [{ payload: row }] as never }))}</>
+    );
+    expect(
+      Array.from(container.querySelectorAll('.chart-tooltip-row')).map(
+        line => line.textContent
+      )
+    ).toEqual(['A0', 'Range1 – 3']);
+  });
 });
 
 describe('rowsTable', () => {
