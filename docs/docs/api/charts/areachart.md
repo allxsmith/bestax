@@ -655,6 +655,8 @@ back to `--bulma-scheme-main`, the page's background.
 - [Charts guide](../../guides/library/charts/index.md)
 - In the gallery, Personal Finance (Saving and Investing): [Compound Growth](../../guides/library/charts/gallery/personal-finance-saving.md#compound-growth), [Target-Date Glide Path](../../guides/library/charts/gallery/personal-finance-saving.md#target-date-glide-path)
 - In the gallery, Markets and Investing: [Drawdown](../../guides/library/charts/gallery/markets.md#drawdown)
+- In the gallery, Engineering and DevOps (Reliability): [Queue Depth and Consumer Lag](../../guides/library/charts/gallery/devops-reliability.md#queue-depth-and-consumer-lag)
+- In the gallery, Engineering and DevOps (Delivery): [Cumulative Flow](../../guides/library/charts/gallery/devops-delivery.md#cumulative-flow)
 - [Recharts: AreaChart](https://recharts.github.io/en-US/api/AreaChart/)
 - [Storybook: AreaChart Stories](https://bestax.io/storybook/?path=/docs/charts-areachart--docs)
 

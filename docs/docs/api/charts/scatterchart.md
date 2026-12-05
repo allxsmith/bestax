@@ -518,6 +518,8 @@ in the package; [BarChart's Theming section](./barchart.md#theming) lists them.
 
 - [Charts guide](../../guides/library/charts/index.md)
 - In the gallery, Markets and Investing: [Risk Against Return](../../guides/library/charts/gallery/markets.md#risk-against-return)
+- In the gallery, Engineering and DevOps (Reliability): [Load Test Saturation](../../guides/library/charts/gallery/devops-reliability.md#load-test-saturation)
+- In the gallery, Engineering and DevOps (Delivery): [Code Hotspots](../../guides/library/charts/gallery/devops-delivery.md#code-hotspots)
 - [Recharts: ScatterChart](https://recharts.github.io/en-US/api/ScatterChart/)
 - [Storybook: ScatterChart Stories](https://bestax.io/storybook/?path=/docs/charts-scatterchart--docs)
 
