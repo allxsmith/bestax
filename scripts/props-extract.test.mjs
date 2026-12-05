@@ -1048,6 +1048,7 @@ test('a chart table footnotes each package type it names by name alone', () => {
     [
       'BarChartSeries',
       'ChartColor',
+      'ChartReferenceLine',
       'ChartRow',
       'ChartSize',
       'ChartValueFormatter',
@@ -1084,12 +1085,12 @@ test('a chart table footnotes each package type it names by name alone', () => {
 });
 
 test('a type a cell spells out gets no footnote, though a name inside its shape does', () => {
-  // `referenceLines` inlines ChartReferenceLine as an object shape, which
-  // names ChartColor; the series interface is named by itself.
-  const notes = notesOf('BarChart');
-  assert.equal(notes.has('ChartReferenceLine'), false);
-  assert.ok(notes.has('ChartColor'));
-  assert.ok(notes.has('BarChartSeries'));
+  // `data` inlines SankeyChartData as an object shape, which names the node
+  // and link interfaces.
+  const notes = notesOf('Sankey');
+  assert.equal(notes.has('SankeyChartData'), false);
+  assert.ok(notes.has('SankeyChartNode'));
+  assert.ok(notes.has('SankeyChartLink'));
   // A long union the table's own `types` lists keeps its footnote there.
   const avatar = extractComponent('Avatar').tables[0];
   assert.ok(avatar.types.some(t => t.name === 'AvatarColor'));
