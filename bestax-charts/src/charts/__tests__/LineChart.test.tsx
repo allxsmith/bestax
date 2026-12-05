@@ -335,6 +335,36 @@ describe('LineChart', () => {
       expect(container).toHaveTextContent('Target');
     });
 
+    it('writes a reference line’s label at its labelPosition', () => {
+      const labelOf = (props: Partial<LineChartProps>) => {
+        const { container, unmount } = renderChart(props);
+        const line = container.querySelector('.recharts-reference-line-line')!;
+        // Recharts draws the label in a layer of its own, above the marks.
+        const text = Array.from(
+          container.querySelectorAll('.recharts-label')
+        ).find(label => label.textContent === 'Target')!;
+        const at = {
+          lineY: Number(line.getAttribute('y1')),
+          textY: Number(text.getAttribute('y')),
+          anchor: text.getAttribute('text-anchor'),
+        };
+        unmount();
+        return at;
+      };
+      // Without one, it hangs under the line at its right end.
+      const end = labelOf({ referenceLines: [{ y: 100, label: 'Target' }] });
+      expect(end.anchor).toBe('end');
+      expect(end.textY).toBeGreaterThan(end.lineY);
+      // insideBottomLeft stands it on the line at its left end.
+      const start = labelOf({
+        referenceLines: [
+          { y: 100, label: 'Target', labelPosition: 'insideBottomLeft' },
+        ],
+      });
+      expect(start.anchor).toBe('start');
+      expect(start.textY).toBeLessThan(start.lineY);
+    });
+
     it('writes each value above its point with showLabels', () => {
       const { container } = renderChart({ showLabels: true });
       const texts = labelTexts(container);

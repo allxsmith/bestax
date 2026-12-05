@@ -179,6 +179,28 @@ export interface ChartReferenceLine {
   y?: number | undefined;
   /** Text written beside the line. */
   label?: string | undefined;
+  /**
+   * Where `label` is written, as one of the positions Recharts names inside
+   * the line's own box, so it stays in the plot. On a line across the chart,
+   * `insideTopLeft`, `insideTop` and `insideTopRight` hang it under the line
+   * at its start, middle or end, and the `insideBottom` ones stand it on the
+   * line there. On a line up the chart, `insideTopLeft`, `insideLeft` and
+   * `insideBottomLeft` write it to the line's right at its top, middle or
+   * bottom, and the `Right` ones to its left. The rest, `insideLeft` and
+   * `insideRight` across and `insideTop` and `insideBottom` up, write it over
+   * the line. Without one, it's `insideTopRight` on a line across the chart
+   * and `insideTopLeft` on a line up it.
+   */
+  labelPosition?:
+    | 'insideTop'
+    | 'insideBottom'
+    | 'insideLeft'
+    | 'insideRight'
+    | 'insideTopLeft'
+    | 'insideTopRight'
+    | 'insideBottomLeft'
+    | 'insideBottomRight'
+    | undefined;
   /** Its color. */
   color?: ChartColor | undefined;
   /**
@@ -245,8 +267,9 @@ export interface CartesianChartProps extends ChartBaseProps, ChartLegendProps {
   rightYAxisProps?: Partial<YAxisProps> | undefined;
   /**
    * Lines drawn across the chart at given values, such as a target: each at
-   * a `y` value or an `x` category, with an optional `label`, `color` and the
-   * `yAxisId` its `y` is read on.
+   * a `y` value or an `x` category, with an optional `label`, the
+   * `labelPosition` it's written at, a `color` and the `yAxisId` its `y` is
+   * read on.
    */
   referenceLines?: ChartReferenceLine[] | undefined;
   /** Writes each value on the chart beside its mark. */

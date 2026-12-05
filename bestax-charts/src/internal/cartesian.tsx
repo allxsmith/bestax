@@ -214,9 +214,9 @@ export const yAxisTitle = (
 
 /**
  * Recharts' `ReferenceLine`s for a chart's `referenceLines`, dashed, each in
- * its own color or the reference token, its label written inside the top,
- * and each against the value axis its `yAxisId` names while that axis is
- * drawn.
+ * its own color or the reference token, its label written at its
+ * `labelPosition` or else inside the top at the line's far end, and each
+ * against the value axis its `yAxisId` names while that axis is drawn.
  */
 export const referenceLineElements = (
   referenceLines: ChartReferenceLine[] | undefined,
@@ -243,7 +243,9 @@ export const referenceLineElements = (
                 value: line.label,
                 fill: color,
                 fontSize: 12,
-                position: across ? 'insideTopRight' : 'insideTopLeft',
+                position:
+                  line.labelPosition ??
+                  (across ? 'insideTopRight' : 'insideTopLeft'),
               }
             : undefined
         }
