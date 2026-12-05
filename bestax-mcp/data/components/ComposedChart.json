@@ -301,9 +301,9 @@
         },
         {
           "name": "referenceLines",
-          "type": "{ x?: string | number; y?: number; label?: string; color?: ChartColor }[]",
+          "type": "ChartReferenceLine[]",
           "default": null,
-          "description": "Lines drawn across the chart at given values, such as a target.",
+          "description": "Lines drawn across the chart at given values, such as a target. Each crosses at a category `x` or a value `y`, with an optional `label`, `color` and `ifOverflow`, which draws a line outside its axis' range.",
           "required": false,
           "inherited": true,
           "deprecated": false
