@@ -263,10 +263,16 @@ function example() {
 
 What a made-up retiree has collected by each age if they claim at 62, 67 or 70, when waiting pays
 more each month. Cumulative lines cross where waiting has caught up. The reference lines mark the
-first age at which each claiming age has collected at least as much as the one before it, worked
-out from the same rows, and are left out if that never happens by 90.
+first age at which each claiming age has collected at least as much as the one before it, worked out
+from the same rows, and are left out if that never happens by 90. The two lines fall only a few
+years apart, so each label sits to the left of its line, one at the top and one at the bottom,
+rather than both to the right at the top, where they would run into each other. That takes Recharts
+`ReferenceLine`s passed as children, since the chart's own `referenceLines` take no label position.
+The chart's `description` gives a screen reader the two ages.
 
 ```tsx live
+import { ReferenceLine } from 'recharts';
+
 function example() {
   const dollars = new Intl.NumberFormat('en-US', {
     style: 'currency',
@@ -288,10 +294,31 @@ function example() {
   // The first age at which claiming later has paid at least as much.
   const breakEven = (later: 'at67' | 'at70', earlier: 'at62' | 'at67') =>
     ages.find(row => row[later] > 0 && row[later] >= row[earlier])?.age;
+  const passes = [
+    {
+      later: 67,
+      earlier: 62,
+      age: breakEven('at67', 'at62'),
+      position: 'insideTopRight',
+    },
+    {
+      later: 70,
+      earlier: 67,
+      age: breakEven('at70', 'at67'),
+      position: 'insideBottomRight',
+    },
+  ] as const;
+  // The ages in words, for a screen reader, since only the lines draw them.
+  const caughtUp = passes.map(({ later, earlier, age }) =>
+    age === undefined
+      ? `Claiming at ${later} hasn't caught up with claiming at ${earlier} by 90.`
+      : `Claiming at ${later} catches up with claiming at ${earlier} at age ${age}.`
+  );
 
   return (
     <LineChart
       label="Benefits collected by age, by claiming age"
+      description={caughtUp.join(' ')}
       data={ages}
       dataKey="age"
       series={[
@@ -299,16 +326,29 @@ function example() {
         { name: 'at67', label: 'Claim at 67', color: 'info' },
         { name: 'at70', label: 'Claim at 70', color: 'success' },
       ]}
-      referenceLines={[
-        { x: breakEven('at67', 'at62'), label: '67 passes 62' },
-        { x: breakEven('at70', 'at67'), label: '70 passes 67' },
-      ].filter(line => line.x !== undefined)}
       valueFormatter={value => dollars.format(value)}
       xAxisLabel="Age"
       hasDots={false}
       hasLegend
       height={320}
-    />
+    >
+      {passes.map(({ later, earlier, age, position }) =>
+        age === undefined ? null : (
+          <ReferenceLine
+            key={later}
+            x={age}
+            stroke="var(--bulma-chart-reference-color, var(--bulma-text))"
+            strokeDasharray="4 4"
+            label={{
+              value: `${later} passes ${earlier}`,
+              position,
+              fill: 'var(--bulma-chart-reference-color, var(--bulma-text))',
+              fontSize: 12,
+            }}
+          />
+        )
+      )}
+    </LineChart>
   );
 }
 ```
