@@ -23,7 +23,7 @@
     },
     {
       "title": "Two Value Axes",
-      "code": "function example() {\n  const shop = [\n    { month: 'Jan', orders: 320, conversion: 2.1 },\n    { month: 'Feb', orders: 410, conversion: 2.6 },\n    { month: 'Mar', orders: 380, conversion: 2.4 },\n    { month: 'Apr', orders: 290, conversion: 1.8 },\n    { month: 'May', orders: 460, conversion: 3.1 },\n  ];\n\n  return (\n    <ComposedChart\n      label=\"Orders and conversion\"\n      data={shop}\n      dataKey=\"month\"\n      series={[\n        { name: 'orders', label: 'Orders', color: 'primary', type: 'bar' },\n        {\n          name: 'conversion',\n          label: 'Conversion',\n          color: 'success',\n          yAxisId: 'right',\n        },\n      ]}\n      hasRightYAxis\n      yAxisLabel=\"Orders\"\n      rightYAxisLabel=\"Conversion (%)\"\n      hasLegend\n    />\n  );\n}"
+      "code": "function example() {\n  const shop = [\n    { month: 'Jan', orders: 320, conversion: 2.1 },\n    { month: 'Feb', orders: 410, conversion: 2.6 },\n    { month: 'Mar', orders: 380, conversion: 2.4 },\n    { month: 'Apr', orders: 290, conversion: 1.8 },\n    { month: 'May', orders: 460, conversion: 3.1 },\n  ];\n\n  return (\n    <ComposedChart\n      label=\"Orders and conversion\"\n      data={shop}\n      dataKey=\"month\"\n      series={[\n        { name: 'orders', label: 'Orders', color: 'primary', type: 'bar' },\n        {\n          name: 'conversion',\n          label: 'Conversion',\n          color: 'success',\n          yAxisId: 'right',\n        },\n      ]}\n      hasRightYAxis\n      yAxisLabel=\"Orders\"\n      rightYAxisLabel=\"Conversion (%)\"\n      hasLegend\n      referenceLines={[\n        { y: 2.5, label: 'Goal', color: 'success', yAxisId: 'right' },\n      ]}\n    />\n  );\n}"
     },
     {
       "title": "Vertical",
@@ -276,7 +276,7 @@
           "name": "hasRightYAxis",
           "type": "boolean",
           "default": "false",
-          "description": "Draws a second value axis on the right, for the series whose `yAxisId` is `right`. Ignored with `orientation=\"vertical\"`.",
+          "description": "Draws a second value axis on the right, for the series and the reference lines whose `yAxisId` is `right`. Ignored with `orientation=\"vertical\"`.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -301,9 +301,9 @@
         },
         {
           "name": "referenceLines",
-          "type": "{ x?: string | number; y?: number; label?: string; color?: ChartColor }[]",
+          "type": "ChartReferenceLine[]",
           "default": null,
-          "description": "Lines drawn across the chart at given values, such as a target.",
+          "description": "Lines drawn across the chart at given values, such as a target: each at a `y` value or an `x` category, with an optional `label`, `color` and the `yAxisId` its `y` is read on.",
           "required": false,
           "inherited": true,
           "deprecated": false
