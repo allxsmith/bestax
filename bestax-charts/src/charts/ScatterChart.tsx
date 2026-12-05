@@ -340,7 +340,8 @@ export const ScatterChart = forwardRef<HTMLElement, ScatterChartProps>(
       })),
     };
 
-    const tooltipContent = ({ active, payload }: TooltipContentProps) => {
+    const tooltipContent = (props: TooltipContentProps) => {
+      const { active, payload } = props;
       const point = payload?.[0]?.payload as ChartRow | undefined;
       const seriesIndex: number | undefined = point?.[SERIES_KEY];
       if (!active || !point || seriesIndex === undefined) return null;
@@ -370,7 +371,9 @@ export const ScatterChart = forwardRef<HTMLElement, ScatterChartProps>(
             ]
           : []),
       ];
-      return <ChartTooltip title={pointName(point)} rows={rows} />;
+      return (
+        <ChartTooltip placement={props} title={pointName(point)} rows={rows} />
+      );
     };
 
     // One Scatter draws every shown point, in series order, each in its

@@ -411,6 +411,67 @@ describe('LineChart', () => {
       expect(tooltip(container)).not.toHaveTextContent('Mobile');
     });
 
+    it('is no wider than the room from the plot’s left edge to the chart’s right one', async () => {
+      const { container } = renderChart({ width: 300 });
+      await focusCategory(container, 1);
+      // Recharts starts a box too wide for the plot at the plot's left edge.
+      const plotLeft = Number(
+        container.querySelector('clipPath rect')!.getAttribute('x')
+      );
+      expect(plotLeft).toBeGreaterThan(0);
+      const box = tooltip(container)!;
+      expect(box.style.maxWidth).toBe(`${300 - plotLeft}px`);
+      // A word too long for a line breaks rather than running out of the box.
+      expect(box.style.overflowWrap).toBe('anywhere');
+    });
+
+    it('keeps its own width where tooltipProps take its place across from Recharts', async () => {
+      const width = async (tooltipProps: LineChartProps['tooltipProps']) => {
+        const { container, unmount } = renderChart({
+          width: 300,
+          tooltipProps,
+        });
+        await focusCategory(container, 1);
+        const maxWidth = tooltip(container)!.style.maxWidth;
+        unmount();
+        return maxWidth;
+      };
+      expect(await width({ allowEscapeViewBox: { x: true } })).toBe('');
+      expect(await width({ position: { x: 10 } })).toBe('');
+      // Escaping down, or a place down alone, leaves it kept inside across.
+      expect(await width({ allowEscapeViewBox: { y: true } })).not.toBe('');
+      expect(await width({ position: { y: 10 } })).not.toBe('');
+    });
+
+    it('keeps its own width when tooltipProps draw it elsewhere', async () => {
+      const panel = document.createElement('div');
+      document.body.append(panel);
+      const { container, unmount } = renderChart({
+        width: 300,
+        tooltipProps: { portal: panel },
+      });
+      await focusCategory(container, 1);
+      const box = panel.querySelector<HTMLElement>('.chart-tooltip')!;
+      expect(box).toHaveTextContent('Feb');
+      expect(box.style.maxWidth).toBe('');
+      unmount();
+      panel.remove();
+    });
+
+    it('is no wider than the plot when it runs the other way from the pointer', async () => {
+      const { container } = renderChart({
+        width: 300,
+        tooltipProps: { reverseDirection: { x: true } },
+      });
+      await focusCategory(container, 1);
+      // Recharts starts it at the pointer, so only the plot's width keeps it
+      // inside.
+      const plot = container.querySelector('clipPath rect')!;
+      expect(tooltip(container)!.style.maxWidth).toBe(
+        `${plot.getAttribute('width')}px`
+      );
+    });
+
     it('is not drawn with hasTooltip false', async () => {
       const { container } = renderChart({ hasTooltip: false });
       await focusCategory(container, 1);

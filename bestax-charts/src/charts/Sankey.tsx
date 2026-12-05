@@ -180,7 +180,8 @@ const sankeyTooltip =
     labels: SankeyChartLabels | undefined,
     format: ChartFormat
   ) =>
-  ({ active, payload }: TooltipContentProps) => {
+  (props: TooltipContentProps) => {
+    const { active, payload } = props;
     if (!active) return null;
     // Recharts hands a Sankey's tooltip the hovered node or link wrapped in
     // an entry of its own, with the data it was given as that entry's
@@ -192,6 +193,7 @@ const sankeyTooltip =
     if (link) {
       return (
         <ChartTooltip
+          placement={props}
           rows={[
             {
               key: 'source',
@@ -218,6 +220,7 @@ const sankeyTooltip =
     if (nodeIndex === undefined) return null;
     return (
       <ChartTooltip
+        placement={props}
         title={data.nodes[nodeIndex].name}
         rows={[
           {

@@ -115,11 +115,13 @@ export const rowsTooltip =
     format: ChartFormat,
     bands: ChartBand[] = []
   ) =>
-  ({ active, payload, label }: TooltipContentProps) => {
+  (props: TooltipContentProps) => {
+    const { active, payload, label } = props;
     const row = payload?.[0]?.payload as ChartRow | undefined;
     if (!active || !row) return null;
     return (
       <ChartTooltip
+        placement={props}
         title={label === undefined ? undefined : String(label)}
         rows={series.flatMap((item, index): ChartTooltipRow[] =>
           hidden.includes(item.name)

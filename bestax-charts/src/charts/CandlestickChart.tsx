@@ -532,15 +532,13 @@ export const CandlestickChart = forwardRef<HTMLElement, CandlestickChartProps>(
       })),
     };
 
-    const tooltipContent = ({
-      active,
-      payload,
-      label: period,
-    }: TooltipContentProps) => {
+    const tooltipContent = (props: TooltipContentProps) => {
+      const { active, payload, label: period } = props;
       const row = payload?.[0]?.payload as ChartRow | undefined;
       if (!active || !row) return null;
       return (
         <ChartTooltip
+          placement={props}
           title={period === undefined ? undefined : String(period)}
           rows={fields.map((field, index) => ({
             key: String(index),
