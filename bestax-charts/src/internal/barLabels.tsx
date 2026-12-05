@@ -24,7 +24,46 @@ export interface BarLabelFit {
   vertical: boolean;
   /** Whether the label is written inside its bar, as a stacked bar's is. */
   inside: boolean;
+  /** The chart's `barGap`, as Recharts takes it. */
+  barGap?: number | string | undefined;
+  /** The chart's `barCategoryGap`, as Recharts takes it. */
+  barCategoryGap?: number | string | undefined;
+  /** The bars' `barSize`, when the chart or `barProps` sets one. */
+  barSize?: number | string | undefined;
 }
+
+/**
+ * A size Recharts reads as pixels, or as a percentage of `total`: never more
+ * than `total`, and `fallback` for anything it can't read.
+ */
+const sizeIn = (
+  value: number | string | undefined,
+  total: number,
+  fallback: number
+) => {
+  const read =
+    typeof value === 'string' && value.trim().endsWith('%')
+      ? (total * parseFloat(value)) / 100
+      : Number(value ?? fallback);
+  return Number.isNaN(read) ? fallback : Math.min(read, total);
+};
+
+/**
+ * The gap Recharts leaves between the side-by-side bars of a category `band`
+ * wide: `barGap` (4 pixels by default), or none where the bars' gaps would
+ * leave them no room. Bars of a set `barSize` share the whole band; others
+ * share what's left of it once `barCategoryGap` (10% by default) is kept at
+ * each edge.
+ */
+export const barGapIn = (fit: BarLabelFit, band: number) => {
+  const gap = sizeIn(fit.barGap, band, 4);
+  const gaps = (fit.slots - 1) * gap;
+  const room =
+    fit.barSize === undefined
+      ? band - 2 * sizeIn(fit.barCategoryGap ?? '10%', band, 0)
+      : band - fit.slots * sizeIn(fit.barSize, band, 0);
+  return gaps >= room ? 0 : gap;
+};
 
 /**
  * Whether a bar's value label, written as `text`, fits: inside its bar for a
@@ -42,12 +81,18 @@ export const barLabelFits = (
   const height = Math.abs(box.height);
   if (fit.inside) return fitsInRect(text, width, height);
   // One bar to a category: the next label is a whole band away. More than
-  // one: the next is at least a bar away, whatever gap Recharts leaves.
-  const room = fit.slots > 1 ? (fit.vertical ? height : width) : band;
+  // one: the next bar is a bar and a gap away in the same category, or the
+  // space the category leaves at its edges away in the next, if that's less.
+  const thickness = fit.vertical ? height : width;
+  const gap = barGapIn(fit, band);
+  const edges = band - fit.slots * thickness - (fit.slots - 1) * gap;
+  const room =
+    fit.slots > 1 ? thickness + Math.max(0, Math.min(gap, edges)) : band;
   // A label beside a vertical chart's bar sits between the bars above and
-  // below it, so its height must fit; above a bar, its width must.
+  // below it, so its height must fit; above a bar, its width must. Two
+  // neighbors that fit leave at least the padding between them.
   const size = fit.vertical ? LABEL_FONT_SIZE : textWidth(text);
-  return size + LABEL_PADDING * 2 <= room;
+  return size + LABEL_PADDING <= room;
 };
 
 /** A bar's box, as Recharts hands it to the bar's label. */

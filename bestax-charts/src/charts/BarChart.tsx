@@ -244,6 +244,9 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
       ).size,
       vertical,
       inside,
+      barGap: chartProps?.barGap,
+      barCategoryGap: chartProps?.barCategoryGap,
+      barSize: barProps?.barSize ?? chartProps?.barSize,
     };
 
     return (

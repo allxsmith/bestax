@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { Brush, ReferenceArea } from 'recharts';
 import { ConfigProvider, LocaleProvider } from '@allxsmith/bestax-bulma';
 import { BarChart, type BarChartProps } from '../BarChart';
+import { barGapIn } from '../../internal/barLabels';
 
 const data = [
   { month: 'Jan', online: 120, retail: 90 },
@@ -675,6 +676,70 @@ describe('BarChart', () => {
         />
       );
       expect(labelTexts(container)).toEqual([]);
+    });
+
+    it('keeps a label wider than its bar that fits before the next bar’s', () => {
+      // Two categories of two series at 300 px: 44 px bars with a 4 px gap.
+      const { container } = renderChart({
+        data: [
+          { month: 'Jan', online: 12345, retail: 12345 },
+          { month: 'Feb', online: 12345, retail: 123456 },
+        ],
+        showLabels: true,
+        width: 300,
+      });
+      expect(labelTexts(container)).toEqual(['12,345', '12,345', '12,345']);
+    });
+
+    it('counts the gap Recharts draws between side-by-side bars', () => {
+      // Each case's gap as Recharts draws it, measured from the bars.
+      const measured = (props: Partial<BarChartProps>) => {
+        const { container, unmount } = renderChart({
+          data: [
+            { month: 'Jan', online: 5, retail: 6 },
+            { month: 'Feb', online: 5, retail: 6 },
+          ],
+          width: 300,
+          ...props,
+        });
+        // Each series' bars in turn: online's two, then retail's.
+        const [online, nextOnline, retail] = bars(container).map(bar => ({
+          x: Number(bar.getAttribute('x')),
+          width: Number(bar.getAttribute('width')),
+        }));
+        unmount();
+        return {
+          band: nextOnline.x - online.x,
+          gap: retail.x - (online.x + online.width),
+        };
+      };
+      const cases: Partial<BarChartProps>[] = [
+        {},
+        { chartProps: { barGap: '20%' } },
+        { chartProps: { barGap: 120 } },
+        { chartProps: { barGap: 10, barCategoryGap: '40%' } },
+        { chartProps: { barGap: 30, barCategoryGap: 0 } },
+        { barProps: { barSize: 30 } },
+        { barProps: { barSize: 30 }, chartProps: { barGap: 60 } },
+      ];
+      for (const props of cases) {
+        const { band, gap } = measured(props);
+        expect(
+          barGapIn(
+            {
+              format: String,
+              axisId: 0,
+              slots: 2,
+              vertical: false,
+              inside: false,
+              barGap: props.chartProps?.barGap,
+              barCategoryGap: props.chartProps?.barCategoryGap,
+              barSize: props.barProps?.barSize,
+            },
+            band
+          )
+        ).toBeCloseTo(gap, 0);
+      }
     });
 
     it('leaves out a stacked value too big for its slice of the bar', () => {
