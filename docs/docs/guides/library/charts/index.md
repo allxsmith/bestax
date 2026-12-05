@@ -188,6 +188,12 @@ A chart fills its container's width and is 300 pixels tall unless you set `width
 which take pixels or a percentage of the container. A chart sized in percent follows its
 container as the browser measures it.
 
+On a narrow chart, such as one on a phone, a tooltip wraps its lines to stay inside the chart's
+width, unless `tooltipProps` gives it its own `content` or places it (`portal`,
+`allowEscapeViewBox`, `position`). Its height is yours to plan for: a tooltip taller than the plot
+runs past the plot's bottom, over the axis and what follows the chart. Give a narrow chart whose
+tooltip lists many long lines, such as several series with bands, a `height` whose plot holds it.
+
 Recharts draws in the browser. A server render, or a page a static site generator writes, holds
 each chart's figure, caption, legend and data table, so the numbers are in the HTML from the
 start, and the drawing appears once the page hydrates.
