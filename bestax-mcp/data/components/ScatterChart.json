@@ -348,7 +348,7 @@
           "name": "hasTooltip",
           "type": "boolean",
           "default": "true",
-          "description": "Shows a tooltip with the values under the pointer, or under the keyboard focus as the arrow keys move through the chart.",
+          "description": "Shows a tooltip with the values under the pointer, or under the keyboard focus as the arrow keys move through the chart. One too wide for a narrow chart wraps its lines to stay inside it, unless `tooltipProps` takes its place out of the chart's hands, with a `portal`, or an `allowEscapeViewBox` or `position` across.",
           "required": false,
           "inherited": true,
           "deprecated": false
