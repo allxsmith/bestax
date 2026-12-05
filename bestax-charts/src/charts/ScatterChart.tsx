@@ -219,26 +219,22 @@ const SERIES_KEY = '__bestaxSeries';
 const POSITION_KEY = '__bestaxPosition';
 
 /**
- * Whether Recharts places a point on an axis, by the key that axis reads,
- * which its pass-through props may change: any value on a category axis,
- * and on a number axis a number or a string of one, as Recharts reads it. A
- * missing value, `null` or none, is placed on neither.
+ * Whether Recharts places a point on an axis that reads `key`: on a number
+ * axis a number or a string of one, as Recharts reads it, and on any other,
+ * which a category or an `auto` type makes, a string, a date or a finite
+ * number. A missing value, `null` or none, is placed on neither.
  */
 const placedOn =
-  (
-    axisProps: Partial<XAxisProps> | Partial<YAxisProps> | undefined,
-    key: string
-  ) =>
+  (key: NonNullable<XAxisProps['dataKey']>, type: XAxisProps['type']) =>
   (point: ChartRow) => {
-    const axisKey = axisProps?.dataKey ?? key;
     const value =
-      typeof axisKey === 'function'
-        ? axisKey(point)
-        : readKey(point, String(axisKey));
-    return (
-      value != null &&
-      (axisProps?.type === 'category' || Number.isFinite(Number(value)))
-    );
+      typeof key === 'function' ? key(point) : readKey(point, String(key));
+    if (value == null) return false;
+    return type === 'number'
+      ? Number.isFinite(Number(value))
+      : typeof value === 'string' ||
+          value instanceof Date ||
+          Number.isFinite(value);
   };
 
 /**
@@ -411,8 +407,17 @@ export const ScatterChart = forwardRef<HTMLElement, ScatterChartProps>(
     // values it can place, so a point with no x ended them early, short of
     // the points after it, and one with no y was a stop with nothing drawn.
     // The data table still lists every point.
-    const onX = placedOn(xAxisProps, dataKey.x);
-    const onY = placedOn(yAxisProps, dataKey.y);
+    // Each axis reads the key its props give it, and the y axis, the one the
+    // values run along, reads a key scatterProps gives first, as Recharts
+    // does.
+    const onX = placedOn(
+      xAxisProps?.dataKey ?? dataKey.x,
+      xAxisProps?.type ?? 'number'
+    );
+    const onY = placedOn(
+      scatterProps?.dataKey ?? yAxisProps?.dataKey ?? dataKey.y,
+      yAxisProps?.type ?? 'number'
+    );
     const drawn = (point: ChartRow) => onX(point) && onY(point);
     const shownPoints = points
       .filter((_, index) => !hidden.includes(series[index].name))

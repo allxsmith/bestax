@@ -727,6 +727,47 @@ describe('ScatterChart', () => {
       expect(await keyTitles(container, 1)).toEqual(['Ana', 'Ben']);
     });
 
+    it('places a category only when Recharts can, and reads scatterProps’ key on the y axis', async () => {
+      // A category axis takes strings, dates and numbers, not a boolean.
+      const category = renderChart({
+        nameKey: 'person',
+        series: [
+          {
+            ...series[0],
+            data: [
+              { day: 'Mon', weight: 60, person: 'Ana' },
+              { day: true, weight: 65, person: 'Gap' },
+              { day: 'Wed', weight: 70, person: 'Ben' },
+            ],
+          },
+        ],
+        dataKey: { x: 'day', y: 'weight' },
+        xAxisProps: { type: 'category' },
+      });
+      expect(await keyTitles(category.container, 2)).toEqual([
+        'Ana',
+        'Ben',
+        'Ben',
+      ]);
+      category.unmount();
+      // The y axis reads the Scatter's own key before its own, as Recharts does.
+      const { container } = renderChart({
+        nameKey: 'person',
+        series: [
+          {
+            ...series[0],
+            data: [
+              { ...groupA[0], kg: 55 },
+              { ...groupA[1], weight: null, kg: 68 },
+            ],
+          },
+        ],
+        scatterProps: { dataKey: 'kg' },
+      });
+      expect(points(container)).toHaveLength(2);
+      expect(await keyTitles(container, 1)).toEqual(['Ana', 'Ben']);
+    });
+
     it('shows nothing for a point the chart did not draw', async () => {
       const { container } = renderChart({
         children: (
