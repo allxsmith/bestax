@@ -162,7 +162,8 @@ export interface ScatterChartProps extends ChartBaseProps, ChartLegendProps {
   zAxisProps?: Partial<ZAxisProps> | undefined;
   /**
    * Lines drawn across the chart at given values, such as an average. `x` is
-   * a number on the x axis here, and `y` a number on the y axis.
+   * a number on the x axis here, and `y` a number on the y axis, each line
+   * with an optional `label` and `color`.
    */
   referenceLines?: ChartReferenceLine[] | undefined;
   /**
