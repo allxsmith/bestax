@@ -691,6 +691,38 @@ describe('BarChart', () => {
       expect(labelTexts(container)).toEqual(['12,345', '12,345', '12,345']);
     });
 
+    it('reads barGap and barSize from the chart’s own props', () => {
+      // Each value is written as that many letters, 7.2 px apiece.
+      const letters = (value: number) => 'abcdefghij'.slice(0, value);
+      const labelled = (length: number, props: Partial<BarChartProps>) => {
+        const { container, unmount } = renderChart({
+          data: [
+            { month: 'Jan', online: length, retail: length },
+            { month: 'Feb', online: length, retail: length },
+          ],
+          valueFormatter: letters,
+          showLabels: true,
+          width: 340,
+          ...props,
+        });
+        const drawn = labelTexts(container).length;
+        unmount();
+        return drawn;
+      };
+      // 52 px bars 4 px apart hold 7 letters and not 8; 39 px bars 30 px
+      // apart, with 27 px to the next category, hold 8.
+      expect(labelled(8, {})).toBe(0);
+      expect(labelled(8, { chartProps: { barGap: 30 } })).toBe(4);
+      // 30 px bars whose 80 px gap Recharts drops hold 3 letters, not 4.
+      const dropped = { barProps: { barSize: 30 }, chartProps: { barGap: 80 } };
+      expect(labelled(3, dropped)).toBe(4);
+      expect(labelled(4, dropped)).toBe(0);
+      // 10 px bars keep a 110 px gap, which would leave bars of no set size
+      // no room: the 5 px to the next category holds 1 letter beside them.
+      const kept = { barProps: { barSize: 10 }, chartProps: { barGap: 110 } };
+      expect(labelled(1, kept)).toBe(4);
+    });
+
     it('counts the gap Recharts draws between side-by-side bars', () => {
       // Each case's gap as Recharts draws it, measured from the bars.
       const measured = (props: Partial<BarChartProps>) => {
