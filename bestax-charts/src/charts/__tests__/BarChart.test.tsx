@@ -2,7 +2,7 @@ import { createRef, useState } from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ReferenceArea } from 'recharts';
+import { Brush, ReferenceArea } from 'recharts';
 import { ConfigProvider, LocaleProvider } from '@allxsmith/bestax-bulma';
 import { BarChart, type BarChartProps } from '../BarChart';
 
@@ -539,6 +539,179 @@ describe('BarChart', () => {
       expect(container.querySelector('.my-bar')).not.toBeNull();
       expect(container.querySelector('.my-chart')).not.toBeNull();
       expect(container.querySelector('.my-area')).not.toBeNull();
+    });
+  });
+
+  describe('value labels with no room', () => {
+    const labelTexts = (container: HTMLElement) =>
+      Array.from(container.querySelectorAll('.recharts-label-list text')).map(
+        text => text.textContent
+      );
+    // Six categories of one series: a short value and a long one by turns.
+    const alternating = Array.from({ length: 6 }, (_, index) => ({
+      step: `Step ${index + 1}`,
+      value: index % 2 ? 123456 : 5,
+    }));
+    const oneSeries: BarChartProps['series'] = [
+      { name: 'value', label: 'Value' },
+    ];
+
+    it('leaves out a value wider than its share of a narrow chart, and keeps the rest', () => {
+      const { container, rerender } = renderChart({
+        data: alternating,
+        dataKey: 'step',
+        series: oneSeries,
+        showLabels: true,
+        width: 260,
+      });
+      expect(labelTexts(container)).toEqual(['5', '5', '5']);
+      rerender(
+        <BarChart
+          label="Steps"
+          data={alternating}
+          dataKey="step"
+          series={oneSeries}
+          showLabels
+          width={1000}
+          height={300}
+        />
+      );
+      expect(labelTexts(container)).toEqual([
+        '5',
+        '123,456',
+        '5',
+        '123,456',
+        '5',
+        '123,456',
+      ]);
+    });
+
+    it('leaves out a narrow waterfall’s long steps, while the table keeps them', () => {
+      const { container } = renderChart({
+        type: 'waterfall',
+        data: alternating,
+        dataKey: 'step',
+        series: oneSeries,
+        showLabels: true,
+        width: 260,
+      });
+      expect(labelTexts(container)).toEqual(['5', '5', '5']);
+      expect(screen.getAllByRole('row')[2]).toHaveTextContent('123,456');
+    });
+
+    it('measures side-by-side bars by the bar, not the whole category', () => {
+      const { container } = renderChart({
+        data: [
+          { month: 'Jan', online: 12000, retail: 90 },
+          { month: 'Feb', online: 15000, retail: 60 },
+          { month: 'Mar', online: 9000, retail: 110 },
+        ],
+        showLabels: true,
+        width: 320,
+      });
+      expect(labelTexts(container)).toEqual(['90', '60', '110']);
+    });
+
+    it('measures the bands a Brush shows, not every row', () => {
+      const many = Array.from({ length: 60 }, (_, index) => ({
+        step: `Step ${index + 1}`,
+        value: index % 2 ? 123456 : 5,
+      }));
+      const brushed = (startIndex: number, endIndex: number) => (
+        <BarChart
+          label="Steps"
+          data={many}
+          dataKey="step"
+          series={oneSeries}
+          showLabels
+          width={600}
+          height={300}
+        >
+          <Brush dataKey="step" startIndex={startIndex} endIndex={endIndex} />
+        </BarChart>
+      );
+      const { container, rerender } = render(brushed(0, 3));
+      expect(labelTexts(container)).toEqual(['5', '123,456', '5', '123,456']);
+      // Scrolled on, and narrower bands: the long values drop out.
+      rerender(brushed(20, 39));
+      expect(labelTexts(container)).toEqual(Array(10).fill('5'));
+    });
+
+    it('draws every label on a number axis, which has no bands to measure', () => {
+      const { container } = renderChart({
+        data: alternating.map((row, index) => ({ ...row, at: index })),
+        dataKey: 'at',
+        series: oneSeries,
+        showLabels: true,
+        width: 260,
+        xAxisProps: { type: 'number' },
+      });
+      expect(labelTexts(container)).toHaveLength(6);
+    });
+
+    it('counts a stack that barProps names as one bar to a category', () => {
+      const months = [
+        { month: 'Jan', online: 12000, retail: 9000 },
+        { month: 'Feb', online: 15000, retail: 6000 },
+        { month: 'Mar', online: 9000, retail: 11000 },
+      ];
+      const { container, rerender } = renderChart({
+        data: months,
+        showLabels: true,
+        width: 244,
+        barProps: { stackId: 'all' },
+      });
+      expect(labelTexts(container)).toHaveLength(6);
+      // The same series side by side make bars too narrow for any of them.
+      rerender(
+        <BarChart
+          label="Monthly sales"
+          data={months}
+          dataKey="month"
+          series={series}
+          showLabels
+          width={244}
+          height={300}
+        />
+      );
+      expect(labelTexts(container)).toEqual([]);
+    });
+
+    it('leaves out a stacked value too big for its slice of the bar', () => {
+      const { container } = renderChart({
+        data: [{ month: 'Jan', online: 1000, retail: 1 }],
+        showLabels: true,
+        type: 'stacked',
+      });
+      expect(labelTexts(container)).toEqual(['1,000']);
+    });
+
+    it('leaves out a vertical chart’s labels when its bars sit closer than a line of text', () => {
+      const many = Array.from({ length: 30 }, (_, index) => ({
+        step: `Step ${index + 1}`,
+        value: index + 1,
+      }));
+      const { container, rerender } = renderChart({
+        data: many,
+        dataKey: 'step',
+        series: oneSeries,
+        showLabels: true,
+        orientation: 'vertical',
+      });
+      expect(labelTexts(container)).toEqual([]);
+      rerender(
+        <BarChart
+          label="Steps"
+          data={many.slice(0, 3)}
+          dataKey="step"
+          series={oneSeries}
+          showLabels
+          orientation="vertical"
+          width={600}
+          height={300}
+        />
+      );
+      expect(labelTexts(container)).toEqual(['1', '2', '3']);
     });
   });
 

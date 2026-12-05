@@ -19,6 +19,7 @@ import {
   seriesLabel,
   tickStyle,
 } from '../internal/cartesian';
+import { BarValueLabel, type BarLabelFit } from '../internal/barLabels';
 import { ChartTooltip } from '../internal/ChartTooltip';
 import { resolveColor, type ChartColor } from '../internal/colors';
 import { useChartFormat, usePercentFormat } from '../internal/format';
@@ -70,6 +71,15 @@ export interface BarChartProps extends CartesianChartProps {
   type?: 'default' | 'stacked' | 'percent' | 'waterfall' | undefined;
   /** Props passed to every Recharts `Bar`, after the chart's own, such as `radius`. */
   barProps?: Partial<Omit<BarProps, 'ref'>> | undefined;
+  /**
+   * Writes each bar's value on the chart: beside the bar, or inside it when
+   * `type` stacks the bars. A value with no room is left out, so that neighboring
+   * labels don't run together on a narrow chart: one wider than its bar's
+   * share of the category axis, or than the bar it's written in. The data
+   * table still gives every value, and so does the tooltip where the chart
+   * has one.
+   */
+  showLabels?: boolean;
   /**
    * The data table's and tooltip's words for a waterfall's running total, for
    * a page in another language.
@@ -219,6 +229,22 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
       type === 'stacked' || type === 'percent'
         ? (item.stackId ?? 'stack')
         : item.stackId;
+    const inside = type === 'stacked' || type === 'percent';
+    // The shown series that stand side by side in a category: one per stack,
+    // the one barProps names included, and one for each series in no stack.
+    const shown = drawn.filter(item => !hidden.includes(item.name));
+    const labelFit: BarLabelFit = {
+      format,
+      axisId: (vertical ? yAxisProps?.yAxisId : xAxisProps?.xAxisId) ?? 0,
+      slots: new Set(
+        shown.map(
+          (item, index) =>
+            barProps?.stackId ?? stackId(item) ?? `\u0000${index}`
+        )
+      ).size,
+      vertical,
+      inside,
+    };
 
     return (
       <ChartFrame
@@ -300,12 +326,9 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
                 {showLabels ? (
                   <LabelList
                     dataKey={item.name}
-                    position={
-                      type === 'stacked' || type === 'percent'
-                        ? 'center'
-                        : labelPosition
-                    }
+                    position={inside ? 'center' : labelPosition}
                     formatter={format}
+                    content={<BarValueLabel fit={labelFit} />}
                     {...tickStyle}
                   />
                 ) : null}
