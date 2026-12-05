@@ -181,6 +181,14 @@ const meta: Meta<typeof AreaChart> = {
       control: 'text',
       description: 'A title for the right axis',
     },
+    rightValueFormatter: {
+      control: false,
+      description: 'Writes the right axis’ values, and its series’',
+    },
+    rightUnit: {
+      control: 'text',
+      description: 'Written after every value of the right axis',
+    },
     referenceLines: {
       control: false,
       description: 'Lines across the chart at given values',
@@ -471,6 +479,33 @@ export const RightYAxis: Story = {
     hasRightYAxis: true,
     yAxisLabel: 'Organic',
     rightYAxisLabel: 'Referral',
+  },
+};
+
+export const RightYAxisFormat: Story = {
+  args: {
+    label: 'Requests and response time',
+    data: [
+      { hour: '09:00', requests: 4200, latency: 180 },
+      { hour: '10:00', requests: 5300, latency: 210 },
+      { hour: '11:00', requests: 6100, latency: 260 },
+      { hour: '12:00', requests: 5800, latency: 240 },
+    ],
+    dataKey: 'hour',
+    series: [
+      { name: 'requests', label: 'Requests', color: 'primary' },
+      {
+        name: 'latency',
+        label: 'Response time',
+        color: 'danger',
+        yAxisId: 'right',
+      },
+    ],
+    hasRightYAxis: true,
+    yAxisLabel: 'Requests',
+    rightYAxisLabel: 'Response time',
+    rightUnit: ' ms',
+    showTable: true,
   },
 };
 

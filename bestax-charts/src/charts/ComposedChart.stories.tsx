@@ -154,6 +154,14 @@ const meta: Meta<typeof ComposedChart> = {
       control: 'text',
       description: 'A title for the right axis',
     },
+    rightValueFormatter: {
+      control: false,
+      description: 'Writes the right axis’ values, and its series’',
+    },
+    rightUnit: {
+      control: 'text',
+      description: 'Written after every value of the right axis',
+    },
     referenceLines: {
       control: false,
       description: 'Lines across the chart at given values',
@@ -350,6 +358,16 @@ export const RightYAxis: Story = {
     hasRightYAxis: true,
     yAxisLabel: 'Orders',
     rightYAxisLabel: 'Conversion (%)',
+  },
+};
+
+export const RightYAxisFormat: Story = {
+  args: {
+    ...RightYAxis.args,
+    rightYAxisLabel: 'Conversion',
+    rightValueFormatter: value => value.toFixed(1),
+    rightUnit: '%',
+    showTable: true,
   },
 };
 

@@ -583,6 +583,123 @@ describe('ComposedChart', () => {
     });
   });
 
+  describe('the right axis’ format', () => {
+    // The bars and the line are drawn against the right axis, written as a
+    // share; the area keeps the left.
+    const rightSeries: ComposedChartProps['series'] = [
+      { ...series[0], yAxisId: 'right' },
+      series[1],
+      { ...series[2], yAxisId: 'right' },
+    ];
+    const formats: Partial<ComposedChartProps> = {
+      hasRightYAxis: true,
+      series: rightSeries,
+      unit: ' units',
+      rightValueFormatter: value => value.toFixed(1),
+      rightUnit: '%',
+    };
+
+    /** One value axis' tick text: Recharts anchors the right's at its start. */
+    const ticks = (container: HTMLElement, side: 'left' | 'right') =>
+      Array.from(
+        container.querySelectorAll(
+          '.recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value'
+        )
+      )
+        .filter(
+          tick =>
+            (tick.getAttribute('text-anchor') === 'start') ===
+            (side === 'right')
+        )
+        .map(tick => tick.textContent);
+
+    const firstRow = () =>
+      within(screen.getAllByRole('row')[1])
+        .getAllByRole('cell')
+        .map(cell => cell.textContent);
+
+    it('writes the right-axis series with rightValueFormatter and rightUnit in the data table', () => {
+      renderChart(formats);
+      expect(firstRow()).toEqual(['120.0%', '30 units', '100.0%']);
+    });
+
+    it('writes them so in the tooltip', async () => {
+      const { container } = renderChart(formats);
+      await focusCategory(container, 1);
+      expect(tooltip(container)).toHaveTextContent('Sales150.0%');
+      expect(tooltip(container)).toHaveTextContent('Returns20 units');
+      expect(tooltip(container)).toHaveTextContent('Target110.0%');
+    });
+
+    it('writes them so on the labels of bars, areas and lines', () => {
+      const { container } = renderChart({ ...formats, showLabels: true });
+      expect(labelTexts(container).map(text => text.textContent)).toEqual([
+        '120.0%',
+        '150.0%',
+        '90.0%',
+        '30 units',
+        '20 units',
+        '40 units',
+        '100.0%',
+        '110.0%',
+        '120.0%',
+      ]);
+    });
+
+    it('writes the right axis’ ticks with them, and the left’s with the chart’s own', () => {
+      const { container } = renderChart(formats);
+      expect(ticks(container, 'right')).not.toHaveLength(0);
+      expect(ticks(container, 'left')).not.toHaveLength(0);
+      for (const tick of ticks(container, 'right')) {
+        expect(tick).toMatch(/^\d+\.\d%$/);
+      }
+      for (const tick of ticks(container, 'left')) {
+        expect(tick).toMatch(/^\d+ units$/);
+      }
+    });
+
+    it('lets a tickFormatter in rightYAxisProps write the right axis’ ticks', () => {
+      const { container } = renderChart({
+        ...formats,
+        rightYAxisProps: { tickFormatter: value => `r${value}` },
+      });
+      expect(ticks(container, 'right')).not.toHaveLength(0);
+      for (const tick of ticks(container, 'right')) {
+        expect(tick).toMatch(/^r\d+$/);
+      }
+    });
+
+    it('falls back to valueFormatter and unit', () => {
+      renderChart({
+        hasRightYAxis: true,
+        series: rightSeries,
+        valueFormatter: value => `$${value}`,
+        unit: 'k',
+      });
+      expect(firstRow()).toEqual(['$120k', '$30k', '$100k']);
+    });
+
+    it('writes no unit on the right with an empty rightUnit', () => {
+      renderChart({
+        ...formats,
+        rightValueFormatter: undefined,
+        rightUnit: '',
+      });
+      expect(firstRow()).toEqual(['120', '30 units', '100']);
+    });
+
+    it('is not used while no right axis is drawn', () => {
+      for (const props of [
+        { hasRightYAxis: false },
+        { orientation: 'vertical' as const },
+      ]) {
+        const { unmount } = renderChart({ ...formats, ...props });
+        expect(firstRow()).toEqual(['120 units', '30 units', '100 units']);
+        unmount();
+      }
+    });
+  });
+
   describe('keys with dots', () => {
     it('reads nested values in the table, the tooltip and the labels, as the marks do', async () => {
       const { container } = renderChart({

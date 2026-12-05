@@ -17,8 +17,8 @@ import {
   seriesAxisId,
   seriesColors,
   seriesLabel,
+  useCartesianFormat,
 } from '../internal/cartesian';
-import { useChartFormat } from '../internal/format';
 import {
   activePointDot,
   pointDot,
@@ -147,6 +147,8 @@ export const LineChart = forwardRef<HTMLElement, LineChartProps>(
       hasRightYAxis,
       rightYAxisLabel,
       rightYAxisProps,
+      rightValueFormatter,
+      rightUnit,
       referenceLines,
       showLabels = false,
       hasTooltip,
@@ -171,7 +173,14 @@ export const LineChart = forwardRef<HTMLElement, LineChartProps>(
     },
     ref
   ) => {
-    const format = useChartFormat(valueFormatter, unit);
+    const { format, rightFormat, formatOf } = useCartesianFormat({
+      valueFormatter,
+      unit,
+      rightValueFormatter,
+      rightUnit,
+      hasRightYAxis,
+      orientation,
+    });
     const [hidden, toggle] = useHiddenSeries({
       hiddenSeries,
       defaultHiddenSeries,
@@ -200,7 +209,7 @@ export const LineChart = forwardRef<HTMLElement, LineChartProps>(
           dataKey,
           series,
           categoryLabel(orientation, dataKey, xAxisLabel, yAxisLabel),
-          format,
+          formatOf,
           shownBands
         )}
         legend={
@@ -241,11 +250,12 @@ export const LineChart = forwardRef<HTMLElement, LineChartProps>(
               hasTooltip,
               tooltipProps,
               formatValueTick: format,
+              formatRightTick: rightFormat,
               tooltipContent: rowsTooltip(
                 series,
                 colors,
                 hidden,
-                format,
+                formatOf,
                 shownBands
               ),
               cursor: 'line',
@@ -278,7 +288,7 @@ export const LineChart = forwardRef<HTMLElement, LineChartProps>(
                 {...lineProps}
               >
                 {showLabels
-                  ? pointLabels(item.name, orientation, format)
+                  ? pointLabels(item.name, orientation, formatOf(item))
                   : null}
               </Line>
             ))}

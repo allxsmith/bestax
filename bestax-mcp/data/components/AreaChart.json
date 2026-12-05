@@ -39,7 +39,7 @@
     },
     {
       "title": "Two Value Axes",
-      "code": "function example() {\n  const server = [\n    { hour: '09:00', requests: 4200, errors: 12 },\n    { hour: '10:00', requests: 5300, errors: 18 },\n    { hour: '11:00', requests: 6100, errors: 9 },\n    { hour: '12:00', requests: 5800, errors: 25 },\n  ];\n\n  return (\n    <AreaChart\n      label=\"Requests and errors\"\n      data={server}\n      dataKey=\"hour\"\n      series={[\n        { name: 'requests', label: 'Requests', color: 'primary' },\n        { name: 'errors', label: 'Errors', color: 'danger', yAxisId: 'right' },\n      ]}\n      hasRightYAxis\n      yAxisLabel=\"Requests\"\n      rightYAxisLabel=\"Errors\"\n      hasLegend\n    />\n  );\n}"
+      "code": "function example() {\n  const server = [\n    { hour: '09:00', requests: 4200, latency: 180 },\n    { hour: '10:00', requests: 5300, latency: 210 },\n    { hour: '11:00', requests: 6100, latency: 260 },\n    { hour: '12:00', requests: 5800, latency: 240 },\n  ];\n\n  return (\n    <AreaChart\n      label=\"Requests and response time\"\n      data={server}\n      dataKey=\"hour\"\n      series={[\n        { name: 'requests', label: 'Requests', color: 'primary' },\n        {\n          name: 'latency',\n          label: 'Response time',\n          color: 'danger',\n          yAxisId: 'right',\n        },\n      ]}\n      hasRightYAxis\n      yAxisLabel=\"Requests\"\n      rightYAxisLabel=\"Response time\"\n      rightUnit=\" ms\"\n      hasLegend\n    />\n  );\n}"
     },
     {
       "title": "Reference Lines",
@@ -335,6 +335,42 @@
           "deprecated": false
         },
         {
+          "name": "valueFormatter",
+          "type": "ChartValueFormatter",
+          "default": null,
+          "description": "Writes each value on the axes, in the tooltip, on the labels and in the data table. Without one, values are written as `useNumberFormat` writes a number, in the `LocaleProvider`'s locale. `rightValueFormatter` takes its place for the right axis' values, when set.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "default": null,
+          "description": "Written after every value, such as `%` or ` kg`. `rightUnit` takes its place for the right axis' values, when set.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "rightValueFormatter",
+          "type": "ChartValueFormatter",
+          "default": null,
+          "description": "Writes the values of the right axis and of the series whose `yAxisId` is `right`, in the tooltip, on the labels and in the data table, such as a share beside counts on the left. Defaults to `valueFormatter`. It applies only while the right axis is drawn. A `tickFormatter` in `rightYAxisProps` still writes that axis' ticks, and a `percent` chart's ticks are shares either way.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "rightUnit",
+          "type": "string",
+          "default": null,
+          "description": "Written after every value of the right axis and of the series whose `yAxisId` is `right`, such as `%`. Defaults to `unit`, so an empty string writes none there while the left's values have one.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
           "name": "referenceLines",
           "type": "{ x?: string | number; y?: number; label?: string; color?: ChartColor }[]",
           "default": null,
@@ -411,24 +447,6 @@
           "type": "boolean",
           "default": "true",
           "description": "Shows a tooltip with the values under the pointer, or under the keyboard focus as the arrow keys move through the chart.",
-          "required": false,
-          "inherited": true,
-          "deprecated": false
-        },
-        {
-          "name": "valueFormatter",
-          "type": "ChartValueFormatter",
-          "default": null,
-          "description": "Writes each value on the axes, in the tooltip, on the labels and in the data table. Without one, values are written as `useNumberFormat` writes a number, in the `LocaleProvider`'s locale.",
-          "required": false,
-          "inherited": true,
-          "deprecated": false
-        },
-        {
-          "name": "unit",
-          "type": "string",
-          "default": null,
-          "description": "Written after every value, such as `%` or ` kg`.",
           "required": false,
           "inherited": true,
           "deprecated": false
