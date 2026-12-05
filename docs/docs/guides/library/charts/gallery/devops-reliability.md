@@ -666,6 +666,8 @@ function example() {
       dataKey={{ x: 'hour', y: 'day', value: 'pages' }}
       highColor="danger"
       valueLabel="Pages"
+      xAxisLabel="Hour"
+      yAxisLabel="Day"
       height={280}
     />
   );

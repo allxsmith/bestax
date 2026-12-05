@@ -621,6 +621,7 @@ function example() {
       valueFormatter={value => (value === 1 ? 'Fail' : 'Pass')}
       labels={{ empty: 'Skipped' }}
       xAxisLabel="Run"
+      yAxisLabel="Test"
       yAxisProps={{ width: 180 }}
       height={560}
     />
