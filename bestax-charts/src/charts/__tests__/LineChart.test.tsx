@@ -335,6 +335,48 @@ describe('LineChart', () => {
       expect(container).toHaveTextContent('Target');
     });
 
+    it('drops a reference line outside the axis unless its ifOverflow says otherwise', () => {
+      const referenceLines = (
+        ifOverflow?: NonNullable<
+          LineChartProps['referenceLines']
+        >[number]['ifOverflow']
+      ) => [{ y: 400, label: 'Goal', ifOverflow }];
+      const yTicks = (container: HTMLElement) =>
+        Array.from(
+          container.querySelectorAll(
+            '.recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value'
+          )
+        ).map(tick => Number(tick.textContent));
+      const drawn = (props: Partial<LineChartProps>) => {
+        const { container, unmount } = renderChart(props);
+        const result = {
+          lines: container.querySelectorAll('.recharts-reference-line-line')
+            .length,
+          top: Math.max(...yTicks(container)),
+        };
+        unmount();
+        return result;
+      };
+      // The values reach 150, so the axis stops short of 400.
+      const plain = drawn({ referenceLines: referenceLines() });
+      expect(plain.lines).toBe(0);
+      expect(plain.top).toBeLessThan(400);
+      expect(drawn({ referenceLines: referenceLines('discard') })).toEqual(
+        plain
+      );
+      // The axis grows to reach the line.
+      const extended = drawn({
+        referenceLines: referenceLines('extendDomain'),
+      });
+      expect(extended.lines).toBe(1);
+      expect(extended.top).toBeGreaterThanOrEqual(400);
+      // The line is drawn where it falls, and the axis stays as it was.
+      expect(drawn({ referenceLines: referenceLines('visible') })).toEqual({
+        lines: 1,
+        top: plain.top,
+      });
+    });
+
     it('writes each value above its point with showLabels', () => {
       const { container } = renderChart({ showLabels: true });
       const texts = labelTexts(container);

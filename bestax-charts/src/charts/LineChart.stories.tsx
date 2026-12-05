@@ -490,6 +490,26 @@ export const ReferenceLines: Story = {
   },
 };
 
+export const ReferenceLineAboveData: Story = {
+  args: {
+    referenceLines: [
+      // Above every value, so the axis would stop short of it and the line
+      // would be dropped. extendDomain grows the axis to reach it.
+      {
+        y: 4000,
+        label: 'Stretch goal',
+        color: 'success',
+        ifOverflow: 'extendDomain',
+      },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByText('Stretch goal')
+    ).toBeInTheDocument();
+  },
+};
+
 export const LegendTop: Story = { args: { legendPosition: 'top' } };
 
 export const DefaultHiddenSeries: Story = {
