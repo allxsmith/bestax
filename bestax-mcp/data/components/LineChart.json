@@ -39,7 +39,7 @@
     },
     {
       "title": "Reference Lines",
-      "code": "function example() {\n  const signups = [\n    { week: 'W1', signups: 120 },\n    { week: 'W2', signups: 180 },\n    { week: 'W3', signups: 240 },\n    { week: 'W4', signups: 210 },\n    { week: 'W5', signups: 290 },\n  ];\n\n  return (\n    <LineChart\n      label=\"Weekly sign-ups\"\n      data={signups}\n      dataKey=\"week\"\n      series={[{ name: 'signups', label: 'Sign-ups', color: 'primary' }]}\n      referenceLines={[\n        { y: 200, label: 'Goal', color: 'success' },\n        { x: 'W3', label: 'Launch' },\n      ]}\n    />\n  );\n}"
+      "code": "function example() {\n  const signups = [\n    { week: 'W1', signups: 120 },\n    { week: 'W2', signups: 180 },\n    { week: 'W3', signups: 240 },\n    { week: 'W4', signups: 210 },\n    { week: 'W5', signups: 290 },\n  ];\n\n  return (\n    <LineChart\n      label=\"Weekly sign-ups\"\n      data={signups}\n      dataKey=\"week\"\n      series={[{ name: 'signups', label: 'Sign-ups', color: 'primary' }]}\n      referenceLines={[\n        {\n          y: 200,\n          label: 'Goal',\n          color: 'success',\n          labelPosition: 'insideBottomLeft',\n        },\n        { x: 'W3', label: 'Launch' },\n      ]}\n    />\n  );\n}"
     },
     {
       "title": "Legend and Hidden Series",
@@ -298,7 +298,7 @@
           "name": "referenceLines",
           "type": "ChartReferenceLine[]",
           "default": null,
-          "description": "Lines drawn across the chart at given values, such as a target: each at a `y` value or an `x` category, with an optional `label`, `color` and the `yAxisId` its `y` is read on.",
+          "description": "Lines drawn across the chart at given values, such as a target: each at a `y` value or an `x` category, with an optional `label`, the `labelPosition` it's written at, a `color` and the `yAxisId` its `y` is read on.",
           "required": false,
           "inherited": true,
           "deprecated": false
