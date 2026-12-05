@@ -181,15 +181,16 @@ export interface ChartReferenceLine {
   label?: string | undefined;
   /**
    * Where `label` is written, as one of the positions Recharts names inside
-   * the line's own box, so it stays in the plot. On a line across the chart,
-   * `insideTopLeft`, `insideTop` and `insideTopRight` hang it under the line
-   * at its start, middle or end, and the `insideBottom` ones stand it on the
-   * line there. On a line up the chart, `insideTopLeft`, `insideLeft` and
-   * `insideBottomLeft` write it to the line's right at its top, middle or
-   * bottom, and the `Right` ones to its left. The rest, `insideLeft` and
-   * `insideRight` across and `insideTop` and `insideBottom` up, write it over
-   * the line. Without one, it's `insideTopRight` on a line across the chart
-   * and `insideTopLeft` on a line up it.
+   * the line's own box. On a line across the chart, `insideTopLeft`,
+   * `insideTop` and `insideTopRight` hang it under the line at its start,
+   * middle or end, and the `insideBottom` ones stand it on the line there. On
+   * a line up the chart, `insideTopLeft`, `insideLeft` and `insideBottomLeft`
+   * write it to the line's right at its top, middle or bottom, and the
+   * `Right` ones to its left. The rest, `insideLeft` and `insideRight` across
+   * and `insideTop` and `insideBottom` up, write it over the line. Near the
+   * plot's edge, a label can reach past it. Without one, it's
+   * `insideTopRight` on a line across the chart and `insideTopLeft` on a line
+   * up it.
    */
   labelPosition?:
     | 'insideTop'

@@ -169,8 +169,9 @@ export interface CandlestickChartProps extends ChartBaseProps {
    * is a period of `data`, and `y` a price, each line with an optional
    * `label`, the `labelPosition` it's written at and a `color`. A line at a
    * price outside the price axis isn't drawn, so with a volume pane, none
-   * crosses the pane. A line at a period runs through the pane, so a label at
-   * its bottom is written over the volume bars.
+   * crosses the pane, unless `yAxisProps` lays the price axis out instead of
+   * the chart. A line at a period runs through the pane, so a label at its
+   * bottom is written over the volume bars.
    */
   referenceLines?: ChartReferenceLine[] | undefined;
   /**
