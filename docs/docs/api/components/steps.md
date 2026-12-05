@@ -373,7 +373,7 @@ Use the `onStepClick` callback with `clickable: true` on items to allow users to
   - `label`: `React.ReactNode` — Step label/title. On a `clickable` step it's rendered inside the step's `<button>`, so it has to be phrasing content, like text, a `<span>` or an icon, with no link, button or other control in it.
   - `icon`: `React.ReactNode` — Icon for the step marker
   - `completedIcon`: `React.ReactNode` — Icon shown when the step is completed. Default `'✓'`.
-  - `clickable`: `boolean` — Whether this step is clickable. A clickable step puts its marker and label in a `<button type="button">` inside its list item, which calls `onStepClick`, and the current step's `aria-current` goes on that button. Default `false`.
+  - `clickable`: `boolean` — Whether this step is clickable. A clickable step puts its marker and label in a `<button type="button">` inside its list item, which calls `onStepClick`, and the current step's `aria-current` goes on that button.
   - `className`: `string` — Additional CSS classes.
 
 **Subcomponents:**
