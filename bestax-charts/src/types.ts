@@ -170,14 +170,29 @@ export interface ChartBand {
 
 /** A line drawn across a chart at one value, such as a target. */
 export interface ChartReferenceLine {
-  /** Where it crosses the category axis, as a category of `data`. */
+  /**
+   * Where it crosses the category axis, as a category of `data`. On a
+   * ScatterChart, whose axes both hold numbers, a value on the x axis.
+   */
   x?: string | number | undefined;
-  /** Where it crosses the value axis. */
+  /** Where it crosses the value axis, or a ScatterChart's y axis. */
   y?: number | undefined;
   /** Text written beside the line. */
   label?: string | undefined;
   /** Its color. */
   color?: ChartColor | undefined;
+  /**
+   * What happens to a line outside its axis' range, which by default spans
+   * the data, such as a target above every value. Such a line is dropped
+   * unless this is set: `extendDomain` stretches a value axis to reach it,
+   * and `visible` draws it where it falls, past the edge of the plot.
+   * `hidden` clips the line to the plot, so a line wholly outside it is
+   * dropped, as with `discard`. A category that isn't in `data` has no place
+   * on its axis, so a line there is dropped whatever this says. Passed to
+   * Recharts' `ReferenceLine`.
+   * @defaultValue 'discard'
+   */
+  ifOverflow?: 'discard' | 'extendDomain' | 'visible' | 'hidden' | undefined;
 }
 
 /** Props of the charts that draw `data` rows against two axes. */
@@ -232,7 +247,11 @@ export interface CartesianChartProps extends ChartBaseProps, ChartLegendProps {
   rightYAxisLabel?: string | undefined;
   /** Props passed to Recharts' `YAxis` for the right axis, after the chart's own. */
   rightYAxisProps?: Partial<YAxisProps> | undefined;
-  /** Lines drawn across the chart at given values, such as a target. */
+  /**
+   * Lines drawn across the chart at given values, such as a target. Each
+   * crosses at a category `x` or a value `y`, with an optional `label`,
+   * `color` and `ifOverflow`, which draws a line outside its axis' range.
+   */
   referenceLines?: ChartReferenceLine[] | undefined;
   /** Writes each value on the chart beside its mark. */
   showLabels?: boolean;

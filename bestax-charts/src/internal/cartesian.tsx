@@ -214,7 +214,9 @@ export const yAxisTitle = (
 
 /**
  * Recharts' `ReferenceLine`s for a chart's `referenceLines`, dashed, each in
- * its own color or the reference token, its label written inside the top.
+ * its own color or the reference token, its label written inside the top. A
+ * line's `ifOverflow` goes to Recharts as given, which drops a line outside
+ * its axis without one.
  */
 export const referenceLineElements = (
   referenceLines: ChartReferenceLine[] | undefined,
@@ -233,6 +235,7 @@ export const referenceLineElements = (
         y={vertical ? line.x : line.y}
         stroke={color}
         strokeDasharray="4 4"
+        ifOverflow={line.ifOverflow}
         label={
           line.label
             ? {
