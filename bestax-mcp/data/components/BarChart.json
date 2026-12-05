@@ -109,7 +109,7 @@
           "name": "showLabels",
           "type": "boolean",
           "default": "false",
-          "description": "Writes each bar's value on the chart: beside the bar, or inside it when `type` stacks the bars. A value with no room is left out, so that neighboring labels don't run together on a narrow chart: one wider than its bar's share of the category axis, or than the bar it's written in. The data table still gives every value, and so does the tooltip where the chart has one.",
+          "description": "Writes each bar's value on the chart: beside the bar, or inside it when the bar is stacked, by `type` or by a `stackId`. A value with no room is left out, so that neighboring labels don't run together on a narrow chart: one wider than its bar's share of the category axis, or than the bar it's written in. The data table still gives every value, and so does the tooltip where the chart has one.",
           "required": false,
           "inherited": false,
           "deprecated": false
