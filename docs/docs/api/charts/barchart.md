@@ -114,7 +114,8 @@ function example() {
 ```
 
 To stack some series and not others, leave `type` at its default and give the series that stack
-together the same `stackId`.
+together the same `stackId`. With `showLabels`, a stacked series writes each value inside its own
+slice, as `type="stacked"` does.
 
 ### Waterfall
 
@@ -179,10 +180,10 @@ function example() {
 
 `xAxisLabel` and `yAxisLabel` title the axes, and `hasXAxis` and `hasYAxis` turn them off.
 `grid` picks the grid lines: `horizontal` (the default), `vertical`, `both` or `none`.
-`showLabels` writes each value beside its bar, or inside it when `type` stacks the bars. A value
-with no room is left out, so that on a narrow chart the labels don't run together: one wider than
-its bar's share of the category axis, or than the bar it's written in. The data table still gives
-every value, and so does the tooltip where the chart has one.
+`showLabels` writes each value beside its bar, or inside it when the bar is stacked, by `type` or by
+a `stackId`. A value with no room is left out, so that on a narrow chart the labels don't run
+together: one wider than its bar's share of the category axis, or than the bar it's written in. The
+data table still gives every value, and so does the tooltip where the chart has one.
 
 ```tsx live
 function example() {
@@ -552,7 +553,7 @@ stylesheet of its own.
 | `series`               | `BarChartSeries[]`                                                           | —              | **Required.** The series to draw, in order.                                                                                                                                                                                                                                                                                                                                                                           |
 | `type`                 | `'default'` \| `'stacked'` \| `'percent'` \| `'waterfall'`                   | `'default'`    | How the series share a category. `default` draws them side by side, `stacked` one on another, and `percent` stacked to the same height, each bar a share of its category's total. `waterfall` draws the first series as steps, each bar starting where the last ended; a row with `standalone: true` starts from zero instead, for a total, and a row's own `color` key colors its bar and its swatch in the tooltip. |
 | `barProps`             | `Partial<Omit<BarProps, 'ref'>>`                                             | —              | Props passed to every Recharts `Bar`, after the chart's own, such as `radius`.                                                                                                                                                                                                                                                                                                                                        |
-| `showLabels`           | `boolean`                                                                    | `false`        | Writes each bar's value on the chart: beside the bar, or inside it when `type` stacks the bars. A value with no room is left out, so that neighboring labels don't run together on a narrow chart: one wider than its bar's share of the category axis, or than the bar it's written in. The data table still gives every value, and so does the tooltip where the chart has one.                                     |
+| `showLabels`           | `boolean`                                                                    | `false`        | Writes each bar's value on the chart: beside the bar, or inside it when the bar is stacked, by `type` or by a `stackId`. A value with no room is left out, so that neighboring labels don't run together on a narrow chart: one wider than its bar's share of the category axis, or than the bar it's written in. The data table still gives every value, and so does the tooltip where the chart has one.            |
 | `labels`               | `{ total?: string }`                                                         | —              | The data table's and tooltip's words for a waterfall's running total, for a page in another language.                                                                                                                                                                                                                                                                                                                 |
 | `chartProps`           | `Partial<React.ComponentProps<typeof RechartsBarChart>>`                     | —              | Props passed to Recharts' `BarChart`, after the chart's own, such as `barGap`.                                                                                                                                                                                                                                                                                                                                        |
 | `data`                 | `readonly ChartRow[]`                                                        | —              | **Required.** The rows to draw: one per category, with a key per series.                                                                                                                                                                                                                                                                                                                                              |
