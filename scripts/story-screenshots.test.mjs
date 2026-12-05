@@ -30,7 +30,9 @@ function storybookRoots() {
   return new Set(
     globs.map(glob => {
       const prefix = glob.slice(0, glob.indexOf('/src/') + '/src/'.length);
-      return path.relative(REPO, path.resolve(configDir, prefix)) + '/';
+      // A logical key, so forward slashes on every platform.
+      const dir = path.relative(REPO, path.resolve(configDir, prefix));
+      return dir.split(path.sep).join('/') + '/';
     })
   );
 }
