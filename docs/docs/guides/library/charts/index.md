@@ -168,7 +168,9 @@ A chart is a picture of numbers, so bestax-charts makes sure the numbers are the
 - Each chart is a `<figure>` named by its `label`, and `description` adds a sentence on what it
   shows, read with the name.
 - A data table of every value renders beside the drawing, visually hidden with Bulma's
-  `is-sr-only`, so a screen reader reads what the drawing shows. `showTable` puts it on screen.
+  `is-sr-only`, so a screen reader reads what the drawing shows. `showTable` puts it on screen, in
+  Bulma's `table-container`, which scrolls a wide table sideways inside itself. In a flex layout,
+  such as a Bulma `Column`, the flex item around the chart needs `min-width: 0` for that.
 - Recharts' keyboard layer stays on: the drawing is a tab stop, and the arrow keys move the
   tooltip through the data. `Heatmap` keeps a keyboard layer of its own, whose arrow keys move
   through its cells in two directions. Each chart's API page says what the keys reach for that
