@@ -127,7 +127,7 @@ describe('Heatmap', () => {
     it('lays the grid out as a table, a row per y and a column per x', () => {
       renderChart();
       const table = screen.getByRole('table', { name: 'Pages by hour' });
-      expect(table).toHaveClass('is-sr-only');
+      expect(table.parentElement).toHaveClass('is-sr-only');
       const rows = within(table).getAllByRole('row');
       expect(rows).toHaveLength(4);
       expect(
@@ -170,7 +170,10 @@ describe('Heatmap', () => {
 
     it('shows the table on screen with showTable', () => {
       renderChart({ showTable: true });
-      expect(screen.getByRole('table')).not.toHaveClass('is-sr-only');
+      expect(screen.getByRole('table').parentElement).toHaveClass(
+        'table-container'
+      );
+      expect(screen.getByRole('table').closest('.is-sr-only')).toBeNull();
     });
 
     it('writes values with valueFormatter and unit', () => {

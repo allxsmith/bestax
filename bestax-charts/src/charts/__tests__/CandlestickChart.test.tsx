@@ -142,7 +142,7 @@ describe('CandlestickChart', () => {
     it('lists each period’s open, high, low and close, hidden on screen', () => {
       renderChart();
       const table = screen.getByRole('table', { name: 'Daily prices' });
-      expect(table).toHaveClass('is-sr-only');
+      expect(table.parentElement).toHaveClass('is-sr-only');
       const rows = within(table).getAllByRole('row');
       expect(
         within(rows[0])
@@ -166,7 +166,8 @@ describe('CandlestickChart', () => {
     it('is shown with showTable, headed by the x axis title', () => {
       renderChart({ showTable: true, xAxisLabel: 'Day' });
       const table = screen.getByRole('table', { name: 'Daily prices' });
-      expect(table).not.toHaveClass('is-sr-only');
+      expect(table.parentElement).toHaveClass('table-container');
+      expect(table.closest('.is-sr-only')).toBeNull();
       expect(within(table).getAllByRole('columnheader')[0]).toHaveTextContent(
         'Day'
       );
@@ -943,8 +944,8 @@ describe('CandlestickChart', () => {
         'bestax-chart',
         'bestax-mb-2'
       );
-      expect(screen.getByRole('table')).toHaveClass(
-        'bestax-table',
+      expect(screen.getByRole('table')).toHaveClass('bestax-table');
+      expect(screen.getByRole('table').parentElement).toHaveClass(
         'bestax-is-sr-only'
       );
       await focusPeriod(container, 0);

@@ -108,7 +108,7 @@ describe('RadarChart', () => {
     it('lists every category and series, hidden on screen', () => {
       renderChart();
       const table = screen.getByRole('table', { name: 'Player skills' });
-      expect(table).toHaveClass('is-sr-only');
+      expect(table.parentElement).toHaveClass('is-sr-only');
       const rows = within(table).getAllByRole('row');
       expect(rows).toHaveLength(5);
       expect(rows[0]).toHaveTextContent('skillAnaBen');
@@ -119,7 +119,8 @@ describe('RadarChart', () => {
     it('is shown with showTable, headed by angleAxisLabel', () => {
       renderChart({ showTable: true, angleAxisLabel: 'Skill' });
       const table = screen.getByRole('table', { name: 'Player skills' });
-      expect(table).not.toHaveClass('is-sr-only');
+      expect(table.parentElement).toHaveClass('table-container');
+      expect(table.closest('.is-sr-only')).toBeNull();
       expect(within(table).getAllByRole('columnheader')[0]).toHaveTextContent(
         'Skill'
       );
@@ -569,8 +570,8 @@ describe('RadarChart', () => {
         'bestax-chart',
         'bestax-mb-2'
       );
-      expect(screen.getByRole('table')).toHaveClass(
-        'bestax-table',
+      expect(screen.getByRole('table')).toHaveClass('bestax-table');
+      expect(screen.getByRole('table').parentElement).toHaveClass(
         'bestax-is-sr-only'
       );
       expect(screen.getByRole('button', { name: 'Ana' })).toHaveClass(

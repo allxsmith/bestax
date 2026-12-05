@@ -103,7 +103,7 @@ describe('FunnelChart', () => {
     it('lists every stage with its value and share of the first, hidden on screen', () => {
       renderChart();
       const table = screen.getByRole('table', { name: 'Sign-up funnel' });
-      expect(table).toHaveClass('is-sr-only');
+      expect(table.parentElement).toHaveClass('is-sr-only');
       const rows = within(table).getAllByRole('row');
       expect(rows[0]).toHaveTextContent('NameValueOf first stage');
       expect(rows[1]).toHaveTextContent('Visited5,000100%');
@@ -118,7 +118,8 @@ describe('FunnelChart', () => {
         labels: { name: 'Stage', value: 'People', share: 'Part' },
       });
       const table = screen.getByRole('table', { name: 'Sign-up funnel' });
-      expect(table).not.toHaveClass('is-sr-only');
+      expect(table.parentElement).toHaveClass('table-container');
+      expect(table.closest('.is-sr-only')).toBeNull();
       expect(within(table).getAllByRole('row')[0]).toHaveTextContent(
         'StagePeoplePart'
       );
