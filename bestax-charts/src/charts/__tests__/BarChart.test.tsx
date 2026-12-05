@@ -649,32 +649,41 @@ describe('BarChart', () => {
       expect(labelTexts(container)).toHaveLength(6);
     });
 
-    it('counts a stack that barProps names as one bar to a category', () => {
+    it('writes a series stacked by its own stackId inside its slice, as type="stacked" does', () => {
+      const positions = (container: HTMLElement) =>
+        Array.from(container.querySelectorAll('.recharts-label-list text')).map(
+          text => [
+            text.textContent,
+            text.getAttribute('x'),
+            text.getAttribute('y'),
+          ]
+        );
       const months = [
-        { month: 'Jan', online: 12000, retail: 9000 },
-        { month: 'Feb', online: 15000, retail: 6000 },
-        { month: 'Mar', online: 9000, retail: 11000 },
+        { month: 'Jan', online: 1000, retail: 1 },
+        { month: 'Feb', online: 600, retail: 400 },
       ];
-      const { container, rerender } = renderChart({
-        data: months,
-        showLabels: true,
-        width: 244,
-        barProps: { stackId: 'all' },
-      });
-      expect(labelTexts(container)).toHaveLength(6);
-      // The same series side by side make bars too narrow for any of them.
-      rerender(
+      const chart = (props: Partial<BarChartProps>) => (
         <BarChart
           label="Monthly sales"
           data={months}
           dataKey="month"
           series={series}
           showLabels
-          width={244}
+          width={600}
           height={300}
+          {...props}
         />
       );
-      expect(labelTexts(container)).toEqual([]);
+      const { container, rerender } = render(chart({ type: 'stacked' }));
+      const stacked = positions(container);
+      // The tiny slice has no room for its label inside it.
+      expect(labelTexts(container)).toEqual(['1,000', '600', '400']);
+      rerender(
+        chart({ series: series.map(item => ({ ...item, stackId: 'shop' })) })
+      );
+      expect(positions(container)).toEqual(stacked);
+      rerender(chart({ barProps: { stackId: 'all' } }));
+      expect(positions(container)).toEqual(stacked);
     });
 
     it('leaves out a stacked value too big for its slice of the bar', () => {
