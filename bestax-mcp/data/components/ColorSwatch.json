@@ -135,7 +135,8 @@
         }
       ],
       "catchAll": "All standard <span> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": [

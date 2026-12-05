@@ -125,7 +125,8 @@
         }
       ],
       "catchAll": "All standard <ol> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "OrderedList.Item",
@@ -183,7 +184,8 @@
         }
       ],
       "catchAll": "All standard <li> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": []
