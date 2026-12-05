@@ -381,6 +381,9 @@ function example() {
 `referenceLines` draws lines across the chart at a value (`y`) or a category (`x`), each with an
 optional `label` and `color`. On a chart with `hasRightYAxis`, a line with `yAxisId: 'right'` is
 drawn at its `y` on the right axis.
+`labelPosition` moves a line's label from its default place, inside the top at the line's far
+end, to another of Recharts' label positions: here `insideBottomLeft`, which keeps the goal's
+label clear of the line as it climbs past the goal.
 
 ```tsx live
 function example() {
@@ -399,7 +402,12 @@ function example() {
       dataKey="week"
       series={[{ name: 'signups', label: 'Sign-ups', color: 'primary' }]}
       referenceLines={[
-        { y: 200, label: 'Goal', color: 'success' },
+        {
+          y: 200,
+          label: 'Goal',
+          color: 'success',
+          labelPosition: 'insideBottomLeft',
+        },
         { x: 'W3', label: 'Launch' },
       ]}
     />
@@ -704,7 +712,7 @@ back to `--bulma-scheme-main`, the page's background.
 | `hasRightYAxis`        | `boolean`                                                                                            | `false`        | Draws a second value axis on the right, for the series and the reference lines whose `yAxisId` is `right`. Ignored with `orientation="vertical"`.                                                                                                                                                                      |
 | `rightYAxisLabel`      | `string`                                                                                             | —              | A title for the right y axis.                                                                                                                                                                                                                                                                                          |
 | `rightYAxisProps`      | `Partial<YAxisProps>`                                                                                | —              | Props passed to Recharts' `YAxis` for the right axis, after the chart's own.                                                                                                                                                                                                                                           |
-| `referenceLines`       | `ChartReferenceLine[]`                                                                               | —              | Lines drawn across the chart at given values, such as a target: each at a `y` value or an `x` category, with an optional `label`, `color` and the `yAxisId` its `y` is read on.                                                                                                                                        |
+| `referenceLines`       | `ChartReferenceLine[]`                                                                               | —              | Lines drawn across the chart at given values, such as a target: each at a `y` value or an `x` category, with an optional `label`, the `labelPosition` it's written at, a `color` and the `yAxisId` its `y` is read on.                                                                                                 |
 | `showLabels`           | `boolean`                                                                                            | `false`        | Writes each value on the chart beside its mark.                                                                                                                                                                                                                                                                        |
 | `tooltipProps`         | `Partial<TooltipProps>`                                                                              | —              | Props passed to Recharts' `Tooltip`, after the chart's own.                                                                                                                                                                                                                                                            |
 | `className`            | `string`                                                                                             | —              | Additional CSS classes to apply.                                                                                                                                                                                                                                                                                       |
@@ -740,6 +748,7 @@ back to `--bulma-scheme-main`, the page's background.
   - `x`: `string` | `number` — Where it crosses the category axis, as a category of `data`. On a chart whose x axis holds numbers, such as a scatter chart, it's a number there.
   - `y`: `number` — Where it crosses the value axis.
   - `label`: `string` — Text written beside the line.
+  - `labelPosition`: `'insideTop'` | `'insideBottom'` | `'insideLeft'` | `'insideRight'` | `'insideTopLeft'` | `'insideTopRight'` | `'insideBottomLeft'` | `'insideBottomRight'` — Where `label` is written, as one of the positions Recharts names inside the line's own box, so it stays in the plot. On a line across the chart, `insideTopLeft`, `insideTop` and `insideTopRight` hang it under the line at its start, middle or end, and the `insideBottom` ones stand it on the line there. On a line up the chart, `insideTopLeft`, `insideLeft` and `insideBottomLeft` write it to the line's right at its top, middle or bottom, and the `Right` ones to its left. The rest, `insideLeft` and `insideRight` across and `insideTop` and `insideBottom` up, write it over the line. Without one, it's `insideTopRight` on a line across the chart and `insideTopLeft` on a line up it.
   - `color`: `ChartColor` — Its color.
   - `yAxisId`: `'left'` | `'right'` — Which value axis its `y` is read on. `right` reads it on the right axis, on a chart with `hasRightYAxis` that runs horizontally. Where the chart draws no right axis, `y` is read on its one value axis: the left one, or the bottom one in a vertical chart. Default `'left'`.
 - `ChartRow`: `Record<string, any>` — One row of a chart's `data`: an object whose keys the chart's `dataKey` and series name.
