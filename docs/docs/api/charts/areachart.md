@@ -387,6 +387,8 @@ function example() {
 `referenceLines` draws lines across the chart at a value (`y`) or a category (`x`), each with an
 optional `label` and `color`. On a chart with `hasRightYAxis`, a line with `yAxisId: 'right'` is
 drawn at its `y` on the right axis.
+A line outside the axis' range, such as a target above every value,
+isn't drawn unless its `ifOverflow` says otherwise: `extendDomain` stretches the axis to reach it.
 `labelPosition` moves a line's label from its default place, inside the top at the line's far
 end, to another of Recharts' label positions, such as `insideTop` in the middle of the line.
 
