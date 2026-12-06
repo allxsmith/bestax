@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Area, type AreaProps } from 'recharts';
-import { readKey } from './keys';
+import { isValue, readKey } from './keys';
 import type { ChartCurveType } from './lines';
 import type { CartesianChartSeries, ChartBand, ChartRow } from '../types';
 
@@ -29,9 +29,6 @@ export const bandLabel = (band: ChartBand) =>
 /** The bands around `item`, in the order the chart's `bands` give them. */
 export const bandsOf = (item: CartesianChartSeries, bands: ChartBand[]) =>
   bands.filter(band => band.series === item.name);
-
-/** Whether a bound is a value the band can be drawn to. */
-const isValue = (value: unknown) => value !== null && value !== undefined;
 
 /** The bounds of a band in a row, both present, or nothing. */
 export const bandBounds = (

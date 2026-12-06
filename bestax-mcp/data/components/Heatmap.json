@@ -245,7 +245,7 @@
           "name": "xAxisProps",
           "type": "Partial<XAxisProps>",
           "default": null,
-          "description": "Props passed to Recharts' `XAxis`, after the chart's own, such as `orientation`.",
+          "description": "Props passed to Recharts' `XAxis`, after the chart's own, such as `orientation`, or `interval: 0` to name every column where the axis would leave some names out to keep them apart.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -254,7 +254,7 @@
           "name": "yAxisProps",
           "type": "Partial<YAxisProps>",
           "default": null,
-          "description": "Props passed to Recharts' `YAxis`, after the chart's own.",
+          "description": "Props passed to Recharts' `YAxis`, after the chart's own, such as `interval: 0` to name every row.",
           "required": false,
           "inherited": false,
           "deprecated": false
