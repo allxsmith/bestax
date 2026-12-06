@@ -350,6 +350,29 @@ export const AxisTitles: Story = {
   args: { xAxisLabel: 'Hour', yAxisLabel: 'Day' },
 };
 
+export const EveryTick: Story = {
+  args: {
+    ...Correlations.args,
+    xAxisProps: { interval: 0 },
+    yAxisProps: { interval: 0 },
+  },
+  play: async ({ canvasElement }) => {
+    await drawnCells(canvasElement);
+    const names = (axis: 'xAxis' | 'yAxis') =>
+      Array.from(
+        canvasElement.querySelectorAll(
+          `.recharts-${axis}-tick-labels .recharts-cartesian-axis-tick-value`
+        )
+      ).map(tick => tick.textContent);
+    // Each name once, under its column and beside its row, once the axes
+    // have settled: an interval of 0 draws every tick.
+    await waitFor(() => {
+      expect(names('xAxis')).toEqual(ASSETS);
+      expect(names('yAxis')).toEqual(ASSETS);
+    });
+  },
+};
+
 export const XAxisOnTop: Story = {
   args: { xAxisProps: { orientation: 'top' } },
 };
