@@ -9,9 +9,9 @@ name: Auto-label Claude PRs
 # Why a sweep and not a PR event: AI-assisted PRs are often fork PRs, and a
 # fork PR's `pull_request` token is read-only, so it could not label anything.
 # This ran on `pull_request_target` until GitHub began blocking that trigger
-# in public repositories by default on 2026-12-02, and rule 7 in
-# .github/CLAUDE.md forbids it anyway. So it sweeps on a schedule instead,
-# from the default branch with the repo's own GITHUB_TOKEN, and a new PR now
+# in public repositories by default, and rule 7 in .github/CLAUDE.md forbids
+# it anyway. So it sweeps on a schedule instead, from the default branch with
+# the repo's own GITHUB_TOKEN, and a new PR now
 # takes up to about 15 minutes to get the label, longer when GitHub delays a
 # scheduled run. A dispatch runs it at once, and GitHub only lets users with
 # write access dispatch a workflow.

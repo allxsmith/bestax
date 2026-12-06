@@ -621,9 +621,9 @@ The authoritative check is that no `block` job lacks the assertion; parse the YA
 eyeballing it, because the two are in different jobs and sometimes several steps apart.
 
 `on-slop` and `auto-label-claude-prs` ran on `pull_request_target` until GitHub began blocking
-it in public repositories by default (their headers say when). They now sweep the open PRs on a
-schedule from the default branch, as `close-stale-bestaxbot-prs` does, so no PR event starts
-them. They still write to PRs with the job's `GITHUB_TOKEN`, and they hold no model token.
+it in public repositories by default. They now sweep the open PRs on a schedule from the default
+branch, as `close-stale-bestaxbot-prs` does, so no PR event starts them. They still write to PRs
+with the job's `GITHUB_TOKEN`, and they hold no model token.
 
 `claude-repro` deserves the emphasis: only its `author` job is hardened. **`publish` — the job
 that runs the sanitizer over attacker-influenced text and holds `issues: write` — has no egress
@@ -831,8 +831,8 @@ they were untrusted. Each check now calls `lookup_role`. Its waits add up to 95 
 call is capped at 10 seconds, so at worst it takes 155 seconds before it fails the step with an
 `::error::` that says the API call failed. `scripts/role-lookup.test.mjs` computes that worst case
 from the function, and a step that calls it needs a timeout longer than that. `on-slop`'s sweep
-calls it once per PR, so it caps the PRs it reads with `MAX_PRS` in the step's env, and its
-timeout covers that many worst cases.
+calls it once per PR, so it caps its lookups with `MAX_PRS` in the step's env, and its timeout
+covers that many worst cases.
 
 - An answer from the API, `read` and `none` included, is handled as before.
 - A 404, which the endpoint returns for a renamed or deleted account, reads as `none`.

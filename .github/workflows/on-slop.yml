@@ -8,15 +8,16 @@ name: On Slop
 # Why a sweep and not a label event: flagged PRs are often fork PRs, and a
 # fork PR's `pull_request` token is read-only, so it could not comment on or
 # close anything. This ran on `pull_request_target` until GitHub began blocking
-# that trigger in public repositories by default on 2026-12-02, and rule 7 in
-# .github/CLAUDE.md forbids it anyway. So it sweeps on a schedule instead,
-# from the default branch with the repo's own GITHUB_TOKEN, and a flag now
+# that trigger in public repositories by default, and rule 7 in
+# .github/CLAUDE.md forbids it anyway. So it sweeps on a schedule instead, from
+# the default branch with the repo's own GITHUB_TOKEN, and a flag now
 # takes up to about 15 minutes to act, longer when GitHub delays a scheduled
 # run. A dispatch runs it at once, and GitHub only lets users with write
 # access dispatch a workflow. It never checks out or runs PR code.
 #
-# The sweep acts once per flag, as the label event did: a PR that was closed
-# after its newest `slop` label and has been reopened since is left alone.
+# The sweep acts once per flag, as the label event did: a PR this workflow
+# closed after its newest `slop` label, and that has been reopened since, is
+# left alone.
 
 on:
   schedule:
@@ -51,8 +52,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
-          # PRs one sweep reads, which bounds its role lookups. The rest wait
-          # for the next sweep.
+          # Role lookups one sweep makes, one for each PR it closes or turns
+          # away. Flagged PRs past that wait for the next sweep.
           MAX_PRS: 5
         run: |
           set -euo pipefail
@@ -108,25 +109,30 @@ jobs:
           # Open PRs carrying `slop`, most recently updated first. Labeling
           # updates a PR, so a new flag comes ahead of a PR an earlier sweep
           # left alone. The issues API lists issues too, so those are dropped.
-          PRS=$(gh api "repos/$REPO/issues?labels=slop&state=open&sort=updated&direction=desc&per_page=$MAX_PRS" \
+          PRS=$(gh api "repos/$REPO/issues?labels=slop&state=open&sort=updated&direction=desc&per_page=100" \
             --jq '.[] | select(.pull_request) | .number')
           if [ -z "$PRS" ]; then
             echo "No open PR carries slop"
             exit 0
           fi
 
+          LOOKUPS=0
           for PR in $PRS; do
-            # The newest `slop` label and who applied it, whether the PR was
-            # closed after it, and whether this workflow's comment already
+            # The newest `slop` label and who applied it, whether this
+            # workflow closed the PR after it, and whether its comment already
             # answers it, from the PR's timeline. A comment counts only from a
-            # Bot-type author (rule 6 in .github/CLAUDE.md).
+            # Bot-type author (rule 6 in .github/CLAUDE.md). A close counts
+            # only from github-actions[bot], the identity GITHUB_TOKEN acts as,
+            # because a counted close keeps the PR open from then on, and its
+            # author can close and reopen it too. If that identity changed, a
+            # reopened PR would be closed again rather than left open.
             EVENTS=$(gh api --paginate "repos/$REPO/issues/$PR/timeline?per_page=100" \
               --jq '.[] | select((.event == "labeled" and .label.name == "slop") or .event == "closed" or (.event == "commented" and .user.type == "Bot" and ((.body // "") | startswith("<!-- on-slop -->")))) | {event, at: .created_at, login: (.actor.login // ""), type: (.actor.type // "")}')
             FLAG=$(printf '%s\n' "$EVENTS" | jq -rs '
               (map(select(.event == "labeled")) | last) as $flag
               | if $flag == null then empty else
                   [$flag.login, $flag.type,
-                   any(.[]; .event == "closed" and .at > $flag.at),
+                   any(.[]; .event == "closed" and .login == "github-actions[bot]" and .at > $flag.at),
                    any(.[]; .event == "commented" and .at > $flag.at)]
                   | map(tostring) | join("|")
                 end')
@@ -148,6 +154,11 @@ jobs:
               echo "PR #$PR: slop was applied by ${LABELER:-an unknown actor} (${KIND:-no type}), not a user — ignoring"
               continue
             fi
+            if [ "$LOOKUPS" -ge "$MAX_PRS" ]; then
+              echo "PR #$PR and any after it wait for the next sweep: this one has made its $MAX_PRS role lookups"
+              break
+            fi
+            LOOKUPS=$((LOOKUPS + 1))
             lookup_role "$LABELER"
             case "$ROLE" in
               admin|maintain|write|triage)
