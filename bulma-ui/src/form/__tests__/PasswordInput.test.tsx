@@ -330,6 +330,31 @@ describe('PasswordInput', () => {
       expect(input()).toHaveAttribute('type', 'text');
     });
 
+    it('follows visible while it is given, and its own state, as it last held it, once it goes', () => {
+      const { onVisibleChange, rerender } = setup();
+      fireEvent.click(toggle());
+      expect(input()).toHaveAttribute('type', 'text');
+
+      rerender(
+        <PasswordInput
+          label="Password"
+          visible={false}
+          onVisibleChange={onVisibleChange}
+        />
+      );
+      expect(input()).toHaveAttribute('type', 'password');
+      // Held by the caller, so a press only reports.
+      fireEvent.click(toggle());
+      expect(onVisibleChange).toHaveBeenLastCalledWith(true);
+      expect(input()).toHaveAttribute('type', 'password');
+
+      rerender(
+        <PasswordInput label="Password" onVisibleChange={onVisibleChange} />
+      );
+      expect(input()).toHaveAttribute('type', 'text');
+      expect(toggle()).toHaveAttribute('aria-pressed', 'true');
+    });
+
     it('shows two fields together from one state', () => {
       function Pair() {
         const [visible, setVisible] = useState(false);

@@ -1,10 +1,11 @@
-import { forwardRef, useCallback, useEffect, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { warnOnce } from '../helpers/devWarnings';
 import { useFieldHelperClasses } from '../helpers/useFieldHelperClasses';
 import { useClientLayoutEffect } from '../helpers/useClientLayoutEffect';
 import { useLatestRef } from '../helpers/useLatestRef';
+import { useControlled } from '../helpers/useControlled';
 import { useMergedRef } from '../helpers/mergeRefs';
 import { InputBase, InputBaseProps } from './InputBase';
 import { useControlLoading } from './controlLoading';
@@ -194,9 +195,7 @@ export const PasswordInputBase = forwardRef<
     checkLabelInName(hidePassword, hide);
   }
 
-  const isControlled = visibleProp !== undefined;
-  const [internalVisible, setInternalVisible] = useState(defaultVisible);
-  const visible = isControlled ? visibleProp : internalVisible;
+  const [visible, setOwnVisible] = useControlled(visibleProp, defaultVisible);
   // Whether the field shows now: as last reported, until `visible` changes.
   // Two hide events before React renders, as from an effect, or a caller
   // holding `visible` that keeps it `true`, report `false` once.
@@ -206,7 +205,7 @@ export const PasswordInputBase = forwardRef<
   }, [visible]);
   const setVisible = (next: boolean) => {
     shownRef.current = next;
-    if (!isControlled) setInternalVisible(next);
+    setOwnVisible(next);
     onVisibleChange?.(next);
   };
 

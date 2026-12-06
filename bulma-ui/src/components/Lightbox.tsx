@@ -14,6 +14,7 @@ import { buttonType } from '../helpers/buttonType';
 import { type PolymorphicRef } from '../helpers/polymorphic';
 import { isDev, warnOnce } from '../helpers/devWarnings';
 import { useLatestRef } from '../helpers/useLatestRef';
+import { useControlled } from '../helpers/useControlled';
 import { useMergedRef } from '../helpers/mergeRefs';
 import { useIsHydrated } from '../helpers/useIsHydrated';
 import { useClientLayoutEffect } from '../helpers/useClientLayoutEffect';
@@ -1637,9 +1638,8 @@ const LightboxRoot = forwardRef<HTMLDivElement, LightboxProps>(
     },
     ref
   ) => {
-    const [ownOpen, setOwnOpen] = useState(defaultOpen);
-    const open = controlledOpen ?? ownOpen;
-    const [ownValue, setOwnValue] = useState(defaultValue);
+    const [open, setOwnOpen] = useControlled(controlledOpen, defaultOpen);
+    const [value, setOwnValue] = useControlled(controlledValue, defaultValue);
     const count = items.length;
 
     if (items.some(item => typeof item.alt !== 'string')) {
@@ -1651,20 +1651,20 @@ const LightboxRoot = forwardRef<HTMLDivElement, LightboxProps>(
     }
 
     /** An index as one of the images: rounded, then held to the ends or wrapped. */
-    const fit = (value: number) => {
-      const whole = Number.isFinite(value) ? Math.trunc(value) : 0;
+    const fit = (at: number) => {
+      const whole = Number.isFinite(at) ? Math.trunc(at) : 0;
       return repeat
         ? ((whole % count) + count) % count
         : clamp(whole, 0, count - 1);
     };
-    const index = fit(controlledValue ?? ownValue);
+    const index = fit(value);
 
     const setOpen = (next: boolean) => {
-      if (controlledOpen === undefined) setOwnOpen(next);
+      setOwnOpen(next);
       onOpenChange?.(next);
     };
     const setValue = (next: number) => {
-      if (controlledValue === undefined) setOwnValue(next);
+      setOwnValue(next);
       onChange?.(next);
     };
 
