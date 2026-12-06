@@ -363,8 +363,10 @@ const passedOn = new WeakSet<Event>();
  * ArrowLeft to the one above, or the other way round when `reversed` turns
  * the categories over. Recharts' own keys read only ArrowLeft and ArrowRight,
  * and in a vertical layout step to the next category on ArrowLeft, so each
- * key is passed on to them as the one that steps the same way. A horizontal
- * chart keeps Recharts' keys as they are.
+ * key is passed on to them as the one that steps the same way. The key
+ * pressed and the one passed on both stop at the plot, so neither the figure
+ * nor the page hears a key that wasn't pressed. A horizontal chart keeps
+ * Recharts' keys as they are.
  */
 export const verticalKeys = (
   reversed: boolean
@@ -393,6 +395,10 @@ export const verticalKeys = (
     });
     passedOn.add(passed);
     target.dispatchEvent(passed);
+  },
+  // Recharts, inside the plot, has read the key passed on by now.
+  onKeyDown: event => {
+    if (passedOn.has(event.nativeEvent)) event.stopPropagation();
   },
 });
 

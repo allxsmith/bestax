@@ -893,6 +893,32 @@ describe('LineChart', () => {
       ).toEqual(['Jan', 'Feb', 'Mar', 'Feb', 'Jan']);
     });
 
+    it('keep the key passed on to Recharts from the figure and the page', async () => {
+      const heard: string[] = [];
+      const onDocument = (event: KeyboardEvent) =>
+        heard.push(`page ${event.key}`);
+      document.addEventListener('keydown', onDocument);
+      try {
+        const { container } = renderChart({
+          orientation: 'vertical',
+          onKeyDown: event => heard.push(`figure ${event.key}`),
+        });
+        const surface = container.querySelector<SVGSVGElement>(
+          'svg.recharts-surface'
+        )!;
+        act(() => surface.focus());
+        await act(async () => {});
+        for (const key of ['ArrowDown', 'ArrowRight', 'ArrowUp']) {
+          fireEvent.keyDown(surface, { key });
+          await act(async () => {});
+        }
+        expect(tooltip(container)).toHaveTextContent('Feb');
+        expect(heard).toEqual([]);
+      } finally {
+        document.removeEventListener('keydown', onDocument);
+      }
+    });
+
     it('keep the page from scrolling, and leave other keys to Recharts', async () => {
       const { container } = renderChart({ orientation: 'vertical' });
       const surface = container.querySelector<SVGSVGElement>(
