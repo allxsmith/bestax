@@ -292,7 +292,56 @@
         }
       ],
       "catchAll": "All standard HTML attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "ChartColor",
+          "kind": "alias",
+          "definition": "Bulma color | `${(typeof paletteColors)[number]}-${(typeof validColorShades)[number]}` | (string & {})",
+          "summary": "A color for a series, a slice or a mark. A Bulma color name such as `primary` or `grey-light`, a shade of one of Bulma's six palette colors such as `primary-60` or `info-dark`, or any CSS color, such as `#3e8ed0`, `var(--brand)` or `url(#stripes)` for a pattern the chart's children define. A Bulma name draws with Bulma's own CSS variable, so it follows `Theme` and dark mode.",
+          "valuesRef": "helpers/valid-values"
+        },
+        {
+          "name": "ChartSize",
+          "kind": "alias",
+          "definition": "number | `${number}%`",
+          "summary": "A chart's width or height: pixels, or a percentage of its container."
+        },
+        {
+          "name": "ChartSlice",
+          "kind": "interface",
+          "summary": "One slice of a chart that draws parts of a whole: a name and a value.",
+          "fields": [
+            {
+              "name": "name",
+              "type": "string",
+              "default": null,
+              "description": "What the legend, the tooltip and the data table call it, and the name `hiddenSeries` holds. Give each slice a name no other has: the chart tells its slices apart by name, so two of one name share a legend entry and a tooltip.",
+              "required": true
+            },
+            {
+              "name": "value",
+              "type": "number",
+              "default": null,
+              "description": "Its value.",
+              "required": true
+            },
+            {
+              "name": "color",
+              "type": "ChartColor",
+              "default": null,
+              "description": "Its color. Without one, it takes the next of Bulma's palette colors.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "ChartValueFormatter",
+          "kind": "alias",
+          "definition": "(value: number) => string",
+          "summary": "Writes a value for the axes, the tooltip, the labels and the data table."
+        }
+      ]
     }
   ],
   "cssVars": [],

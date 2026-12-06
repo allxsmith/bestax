@@ -919,7 +919,7 @@ and a click in the field opens the list. A press in the list never takes focus f
 - `ComboboxItemData`: One item in a Combobox's `data`. A string there is an item whose label is its value. Its fields:
   - `value`: `string` — **Required.** What `onSelect` and `onChange` hand back, and what `name` posts. Unique within the Combobox.
   - `label`: `string` — What the item shows, and what typing matches. The `value` when it's left out.
-  - `disabled`: `boolean` — Can't be picked. The arrows still reach it, so a screen reader user finds it. Default `false`.
+  - `disabled`: `boolean` — Can't be picked. The arrows still reach it, so a screen reader user finds it.
   - `group`: `string` — The heading the item goes under. Groups show in the order `data` first names them, and the items with no group show together where the first of them is.
 
 **Subcomponents:**

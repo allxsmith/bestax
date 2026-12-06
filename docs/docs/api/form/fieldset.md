@@ -275,7 +275,7 @@ function SavingForm() {
   - `label`: `React.ReactNode` — Field label, rendered above the widget.
   - `labelSize`: `'small'` | `'normal'` | `'medium'` | `'large'` — Size for the label (used in horizontal layouts).
   - `labelProps`: `React.LabelHTMLAttributes<HTMLLabelElement> & { [key: string]: unknown; }` — Props for the label element.
-  - `horizontal`: `boolean` — Horizontal field layout. Default `false`.
+  - `horizontal`: `boolean` — Horizontal field layout.
   - `message`: `React.ReactNode` — Help or validation text under the widget. It describes the control its label names through `aria-describedby`, so a screen reader reads it there.
   - `messageColor`: `'primary'` | `'link'` | `'info'` | `'success'` | `'warning'` | `'danger'` — Bulma color for the message.
   - `fieldClassName`: `string` — Additional CSS classes for the Field wrapper.

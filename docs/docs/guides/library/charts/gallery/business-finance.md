@@ -433,16 +433,13 @@ function example() {
 
 The waterfall again, over one quarter's bank balance: the opening balance, the money that came in
 and went out, and the closing balance. Here each step's color comes from its amount's sign, and
-the closing balance is summed from the steps, as an app drawing from its ledger would do it. A
-Recharts `ReferenceLine`, imported from `recharts` and passed as the chart's child, marks the
-least cash the company keeps on hand. The chart's own `referenceLines` draws such a line too, but
-writes its label at the line's end, over the closing balance's bar; the child's `label` sits in
-the middle, where the bars leave room. The `description` gives the figure to a screen reader,
-since the data table lists the bars alone.
+the closing balance is summed from the steps, as an app drawing from its ledger would do it.
+`referenceLines` marks the least cash the company keeps on hand. Its label would sit at the line's
+end, over the closing balance's bar, so `labelPosition: 'insideTop'` writes it in the middle,
+where the bars leave room. The `description` gives the figure to a screen reader, since the data
+table lists the bars alone.
 
 ```tsx live
-import { ReferenceLine } from 'recharts';
-
 function example() {
   const opening = 1_850_000;
   const movements = [
@@ -482,19 +479,10 @@ function example() {
       series={[{ name: 'amount', label: 'Cash', color: 'link' }]}
       valueFormatter={value => dollars.format(value)}
       showLabels
-    >
-      <ReferenceLine
-        y={minimum}
-        stroke="var(--bulma-chart-reference-color, var(--bulma-text))"
-        strokeDasharray="4 4"
-        label={{
-          value: 'Minimum cash',
-          position: 'insideTop',
-          fill: 'var(--bulma-chart-reference-color, var(--bulma-text))',
-          fontSize: 12,
-        }}
-      />
-    </BarChart>
+      referenceLines={[
+        { y: minimum, label: 'Minimum cash', labelPosition: 'insideTop' },
+      ]}
+    />
   );
 }
 ```
