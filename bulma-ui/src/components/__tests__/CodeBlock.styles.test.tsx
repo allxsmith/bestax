@@ -323,6 +323,122 @@ describe.each([
     }
   );
 
+  it.each([
+    ['Bulma first', () => bulma + partial],
+    ['the partial first', () => partial + bulma],
+  ])(
+    'cuts collapsed code off rather than scrolling down, with %s',
+    (_order, sheet) => {
+      const css = sheet();
+      const block = (open: boolean) => {
+        const { container } = render(
+          <ConfigProvider classPrefix={prefix}>
+            <Content>
+              <CodeBlock
+                code={'const a = 1;\nconst b = 2;'}
+                maxHeight={200}
+                isCollapsible
+                defaultOpen={open}
+              />
+            </Content>
+          </ConfigProvider>
+        );
+        return {
+          pre: container.querySelector('pre')!,
+          code: container.querySelector('code')!,
+        };
+      };
+      const collapsed = block(false);
+      expect(value(collapsed.pre, css, 'overflow-y')).toBe('hidden');
+      // The block draws the background, collapsed or not.
+      expect(value(collapsed.pre, css, 'background-color')).toBe('transparent');
+      // Shown in full, it's the block it always was.
+      const shown = block(true);
+      expect(value(shown.pre, css, 'overflow')).toBe('auto');
+      expect(value(shown.pre, css, 'overflow-y')).toBeUndefined();
+    }
+  );
+
+  it('fades collapsed code under a band in the code’s bottom padding, stuck to the bottom of the view', () => {
+    const fade = find(
+      `${c('code-block')}${c('is-collapsed')} ${c('code-block-code')}::after`
+    );
+    expect(fade).toEqual({
+      content: ['""'],
+      display: ['block'],
+      position: ['sticky'],
+      bottom: ['0'],
+      height: ['var(--bulma-code-block-padding-block)'],
+      'margin-inline': ['calc(-1 * var(--bulma-code-block-padding-inline))'],
+      'margin-bottom': ['calc(-1 * var(--bulma-code-block-padding-block))'],
+      'background-image': [
+        'linear-gradient(transparent, var(--bulma-code-block-fade-color))',
+      ],
+      'pointer-events': ['none'],
+      'user-select': ['none'],
+    });
+    // Forced colors draws the code at full strength, with no fade.
+    expect(
+      find(
+        `${c('code-block')}${c('is-collapsed')} ${c('code-block-code')}::after`,
+        '@media (forced-colors: active)'
+      )
+    ).toEqual({ display: ['none'] });
+  });
+
+  it('rules the footer off from the code the way the header is, and fades into the block’s background, unless their variables say otherwise', () => {
+    expect(find(c('code-block-footer'))).toEqual({
+      display: ['flex'],
+      'justify-content': ['center'],
+      padding: ['var(--bulma-code-block-footer-padding)'],
+      'border-top': [
+        'var(--bulma-code-block-footer-border-width) solid var(--bulma-code-block-footer-border-color)',
+      ],
+    });
+    const root = Object.fromEntries(
+      blocks
+        .filter(b => b.selector === c('code-block') && b.context === '')
+        .flatMap(b => Object.entries(b.declarations))
+        .map(([name, values]) => [name, values[0]])
+    );
+    expect(root).toMatchObject({
+      '--bulma-code-block-footer-padding':
+        'var(--bulma-code-block-header-padding)',
+      '--bulma-code-block-footer-border-width':
+        'var(--bulma-code-block-header-border-width)',
+      '--bulma-code-block-footer-border-color':
+        'var(--bulma-code-block-header-border-color)',
+      '--bulma-code-block-fade-color': 'var(--bulma-code-block-background)',
+    });
+  });
+
+  it('squares the code’s last corners over the footer', () => {
+    expect(
+      find(
+        `${c('code-block')} > ${c('code-block-body')}:has(+ ${c('code-block-footer')})`
+      )
+    ).toEqual({
+      'border-end-start-radius': ['0'],
+      'border-end-end-radius': ['0'],
+    });
+  });
+
+  it('prints collapsed code in full, with no fade and no button', () => {
+    const print = '@media print';
+    expect(
+      find(
+        `${c('code-block')}${c('is-collapsed')} > ${c('code-block-body')}`,
+        print
+      )
+    ).toEqual({ 'max-height': ['none !important'] });
+    expect(
+      find(
+        `${c('code-block')}${c('is-collapsed')} ${c('code-block-code')}::after, ${c('code-block-footer')}`,
+        print
+      )
+    ).toEqual({ display: ['none'] });
+  });
+
   it('uses only prefixed classes', () => {
     if (!prefix) return;
     for (const { selector } of blocks) {

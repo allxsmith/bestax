@@ -87,7 +87,7 @@ const meta: Meta<typeof CodeBlock> = {
     docs: {
       description: {
         component:
-          'A block of code under a header with its language and a copy button, for docs and chat replies. It renders through Pre, so while a line runs past the edge it is a tab stop the keyboard can scroll, named by the title or the language. Highlighting is a tokenizer you pass, here or on ConfigProvider: CodeBlock renders its tokens as text in its own classes, colored from Bulma’s on-scheme colors, never as HTML. It adds line numbers, highlighted lines, added and removed lines, a wrap toggle and a maximum height, and while isStreaming it tokenizes only the lines that arrive when the highlighter hands back a state, and the whole block when it does not.',
+          'A block of code under a header with its language and a copy button, for docs and chat replies. It renders through Pre, so while a line runs past the edge it is a tab stop the keyboard can scroll, named by the title or the language. Highlighting is a tokenizer you pass, here or on ConfigProvider: CodeBlock renders its tokens as text in its own classes, colored from Bulma’s on-scheme colors, never as HTML. It adds line numbers, highlighted lines, added and removed lines, a wrap toggle, a maximum height and, with isCollapsible, a Show more button for long code, and while isStreaming it tokenizes only the lines that arrive when the highlighter hands back a state, and the whole block when it does not.',
       },
     },
   },
@@ -153,7 +153,27 @@ const meta: Meta<typeof CodeBlock> = {
     },
     maxHeight: {
       control: 'text',
-      description: 'The height the code grows to, then scrolls past',
+      description:
+        'The height the code grows to, then scrolls past; with isCollapsible, the height it collapses to',
+    },
+    isCollapsible: {
+      control: 'boolean',
+      description:
+        'Cuts code taller than maxHeight off there, with a Show more button under it',
+    },
+    open: {
+      control: 'boolean',
+      description:
+        'Whether collapsible code shows in full, when you hold the state',
+    },
+    defaultOpen: {
+      control: 'boolean',
+      description: 'Whether collapsible code shows in full to begin with',
+    },
+    onOpenChange: {
+      control: false,
+      description:
+        'Called with the new state when Show more or Show less is pressed',
     },
     highlighter: {
       control: false,
@@ -177,7 +197,7 @@ const meta: Meta<typeof CodeBlock> = {
     labels: {
       control: 'object',
       description:
-        'Translations: copy and wrap name the buttons, copiedStatus and failedStatus are announced',
+        'Translations: copy and wrap name the buttons, copiedStatus and failedStatus are announced, and showMore and showLess are the collapse button’s text',
     },
   },
   args: {
@@ -263,6 +283,80 @@ export const MaxHeight: Story = {
     title: 'build.sh',
     maxHeight: '12rem',
     highlighter: tokenize,
+  },
+};
+
+const TODOS = `import { useState } from 'react';
+import { Button, Checkbox, Input } from '@allxsmith/bestax-bulma';
+
+// A list of things to do, each one ticked off when it's done
+export function Todos() {
+  const [todos, setTodos] = useState([]);
+  const [text, setText] = useState('');
+
+  function add() {
+    if (text === '') return;
+    setTodos([...todos, { text, done: false }]);
+    setText('');
+  }
+
+  function toggle(index) {
+    setTodos(
+      todos.map((todo, i) =>
+        i === index ? { ...todo, done: !todo.done } : todo
+      )
+    );
+  }
+
+  return (
+    <>
+      <Input value={text} onChange={e => setText(e.target.value)} />
+      <Button color="primary" onClick={add}>
+        Add
+      </Button>
+      {todos.map((todo, i) => (
+        <Checkbox key={i} checked={todo.done} onChange={() => toggle(i)}>
+          {todo.text}
+        </Checkbox>
+      ))}
+    </>
+  );
+}`;
+
+/**
+ * Collapsed to 13rem under a "Show more" button, which shows the rest and
+ * keeps its focus. The last line in view fades out, and a copy, or a
+ * selection, still takes all of the code.
+ */
+export const ShowMore: Story = {
+  args: {
+    code: TODOS,
+    language: 'tsx',
+    title: 'Todos.tsx',
+    highlighter: tokenize,
+    showLineNumbers: true,
+    maxHeight: '13rem',
+    isCollapsible: true,
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const toggle = await canvas.findByRole('button', { name: 'Show more' });
+    const code = canvasElement.querySelector('pre')!;
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toHaveAttribute('aria-controls', code.id);
+    const collapsed = code.getBoundingClientRect().height;
+    await userEvent.click(toggle);
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(toggle).toHaveTextContent('Show less');
+    await expect(toggle).toHaveFocus();
+    await expect(code.getBoundingClientRect().height).toBeGreaterThan(
+      collapsed
+    );
+    await userEvent.click(toggle);
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toHaveFocus();
+    await expect(code.getBoundingClientRect().height).toBe(collapsed);
+    await expect(selectedCode(canvasElement)).toBe(args.code);
   },
 };
 

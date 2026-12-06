@@ -7,6 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { flushSync } from 'react-dom';
 import {
   classNames,
   prefixedClassNames,
@@ -21,9 +22,17 @@ import { useConfig } from '../helpers/Config';
 import { useControlled } from '../helpers/useControlled';
 import { useLatestRef } from '../helpers/useLatestRef';
 import { useIsHydrated } from '../helpers/useIsHydrated';
+import { useClientLayoutEffect } from '../helpers/useClientLayoutEffect';
+import { moveFocusOut } from '../helpers/moveFocusOut';
+import {
+  clippingAncestors,
+  scrollsOverflow,
+} from '../helpers/clippingAncestors';
+import { whenFontsLoad } from '../helpers/whenFontsLoad';
 import { warnOnce } from '../helpers/devWarnings';
 import { isGiven } from '../helpers/isGiven';
 import { Pre } from '../elements/Pre';
+import { Button } from '../elements/Button';
 import { CopyButton } from '../elements/CopyButton';
 import { ToggleButton } from '../elements/ToggleButton';
 import { Icon } from '../elements/Icon';
@@ -160,6 +169,16 @@ export interface CodeBlockLabels {
    * @defaultValue 'Wrap lines'
    */
   wrap?: string;
+  /**
+   * The text of the button under collapsed code, which shows the rest.
+   * @defaultValue 'Show more'
+   */
+  showMore?: string;
+  /**
+   * The text of the button under code shown in full, which collapses it.
+   * @defaultValue 'Show less'
+   */
+  showLess?: string;
 }
 
 const validCodeBlockSizes = ['small', 'medium', 'large'] as const;
@@ -243,9 +262,40 @@ export interface CodeBlockProps
   removedLines?: number[] | undefined;
   /**
    * The height the code grows to, then scrolls past. A number is pixels, and
-   * a string is any CSS length. The header stays above it.
+   * a string is any CSS length. The header stays above it. With
+   * `isCollapsible`, it's the height the code collapses to instead.
    */
   maxHeight?: number | string | undefined;
+  /**
+   * Collapses code taller than `maxHeight` to that height, with a "Show
+   * more" button under it that shows the rest, and then "Show less". It needs
+   * `maxHeight`, and without one the code shows in full, with no button.
+   * Collapsed, the code is cut off at that height rather than scrolling down
+   * past it, though a long line still scrolls sideways, and code that fits
+   * gets no button. Something that scrolls it down anyway, such as the
+   * browser's find showing a match past the cut, shows it in full, the way a
+   * `<details>` opens. The button is a real button, with `aria-expanded` and
+   * `aria-controls`, and its text comes from `labels`. Pressing it leaves
+   * focus where it is, and collapsing the code while focus is in it moves
+   * focus to the button. Until the page measures the code, such as in the
+   * server's render, the button shows.
+   */
+  isCollapsible?: boolean;
+  /**
+   * Whether the code shows in full, past `maxHeight`, when you hold the
+   * state, with `isCollapsible`. Setting it makes the state controlled: the
+   * button only calls `onOpenChange`, and nothing changes until you pass the
+   * new value.
+   */
+  open?: boolean | undefined;
+  /** Whether the code shows in full to begin with, when the block holds the state, with `isCollapsible`. */
+  defaultOpen?: boolean;
+  /**
+   * Called with the new state each time the "Show more" or "Show less"
+   * button is pressed, and with `true` when something scrolls collapsed code
+   * down, such as the browser's find.
+   */
+  onOpenChange?: (open: boolean) => void;
   /**
    * Tokenizes the code: a highlighter object, or its `tokenize` function on
    * its own. `null` renders plain text. Left out, it's the `ConfigProvider`'s
@@ -273,7 +323,7 @@ export interface CodeBlockProps
   size?: 'small' | 'medium' | 'large' | undefined;
   /** More buttons for the header, placed before the wrap toggle and the copy button. */
   actions?: React.ReactNode;
-  /** Translations for the buttons' names and the copy's announcements. */
+  /** Translations for the buttons' names and text, and the copy's announcements. */
   labels?: CodeBlockLabels;
   /** Text color helper. */
   textColor?: (typeof validColors)[number] | 'inherit' | 'current';
@@ -510,6 +560,79 @@ const WrapGlyph = () => (
   </svg>
 );
 
+/** A chevron, pointing down to show more and up to show less. */
+const ChevronGlyph = ({ up }: { up: boolean }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    width="1em"
+    height="1em"
+    focusable="false"
+  >
+    <path d={up ? 'M4 10l4-4 4 4' : 'M4 6l4 4 4-4'} />
+  </svg>
+);
+
+/** What a collapsible block found when it measured its code. */
+interface CodeFit {
+  /** The code runs past the collapsed height. */
+  clips: boolean;
+  /** A line runs past the edge, so the collapsed code scrolls sideways. */
+  sideways: boolean;
+}
+
+// Layout can land a fraction of a pixel short of an edge, so anything closer
+// than this fits.
+const FIT_SLACK = 1;
+
+/**
+ * Measures the code in its `<pre>` against the collapsed height. Collapsed,
+ * it's measured as it is. Shown in full, it's collapsed for the moment it
+ * takes to measure and put back at once, before the browser paints, so no
+ * one sees it.
+ */
+function measureFit(
+  pre: HTMLElement,
+  collapsed: boolean,
+  height: string
+): CodeFit {
+  const style = pre.style;
+  const saved = { maxHeight: style.maxHeight, overflowY: style.overflowY };
+  if (!collapsed) {
+    style.maxHeight = height;
+    style.overflowY = 'hidden';
+  }
+  const fit = {
+    clips: pre.scrollHeight - pre.clientHeight > FIT_SLACK,
+    sideways: pre.scrollWidth - pre.clientWidth > FIT_SLACK,
+  };
+  style.maxHeight = saved.maxHeight;
+  style.overflowY = saved.overflowY;
+  return fit;
+}
+
+/**
+ * Scrolls what holds `element` down by `by`: its nearest ancestor that
+ * scrolls up and down and has more to scroll, or else the page.
+ */
+function scrollHolderBy(element: Element, by: number): void {
+  for (const { element: holder, style } of clippingAncestors(element)) {
+    if (
+      scrollsOverflow(style.overflowY) &&
+      holder.scrollHeight > holder.clientHeight
+    ) {
+      holder.scrollTop += by;
+      return;
+    }
+  }
+  element.ownerDocument.defaultView?.scrollBy(0, by);
+}
+
 /** The buttons' size for each of the block's. */
 const buttonSizes = {
   small: 'small',
@@ -530,6 +653,8 @@ const buttonSizes = {
  * the docs show one built on Prism and one on Shiki. Line numbers and diff
  * markers are drawn by CSS, so they're never copied or read out, and
  * highlighted, added and removed lines are `<mark>`, `<ins>` and `<del>`.
+ * With `isCollapsible`, long code collapses to `maxHeight` under a "Show
+ * more" button.
  *
  * @function
  * @param {CodeBlockProps} props - Props for the CodeBlock component.
@@ -570,6 +695,10 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(
       addedLines,
       removedLines,
       maxHeight,
+      isCollapsible = false,
+      open: controlledOpen,
+      defaultOpen = false,
+      onOpenChange,
       highlighter: highlighterProp,
       isStreaming = false,
       size,
@@ -598,6 +727,121 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(
     const copied = code.replace(/(\r\n?|\n)$/, '');
     const shown = useMemo(() => copied.replace(/\r\n?/g, '\n'), [copied]);
     const lines = useMemo(() => shown.split('\n'), [shown]);
+
+    // Collapsing needs a height to collapse to, and without one the block
+    // is what it would be without `isCollapsible`.
+    if (isCollapsible && maxHeight === undefined) {
+      warnOnce(
+        'CodeBlock:collapsible-without-maxHeight',
+        '[bestax-bulma] <CodeBlock isCollapsible> needs a maxHeight, the ' +
+          'height it collapses to, so it shows the whole code with no button.'
+      );
+    }
+    const collapsible = isCollapsible && maxHeight !== undefined;
+    const [open, setOpen] = useControlled(controlledOpen, defaultOpen);
+    const collapsed = collapsible && !open;
+    const collapsedHeight =
+      typeof maxHeight === 'number' ? `${maxHeight}px` : maxHeight;
+
+    // The `<code>`, whose parent is the `<pre>`, which `Pre` takes no ref to.
+    const codeRef = useRef<HTMLElement>(null);
+    const toggleRef = useRef<HTMLButtonElement>(null);
+    const preOf = () => codeRef.current!.parentElement!;
+
+    // Asks for the other state, and renders what the caller makes of it at
+    // once, so a handler can tell whether the code is cut off now: a caller
+    // holding `open` may keep it as it was. Collapsed code is the only kind
+    // with a `max-height` of its own.
+    const requestOpen = (next: boolean) => {
+      // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- the handler reads the state the caller settled on, and scrolls by it, before the browser paints
+      flushSync(() => {
+        setOpen(next);
+        onOpenChange?.(next);
+      });
+      return preOf().style.maxHeight !== '';
+    };
+    // The button that collapses the code keeps itself in view, which the code
+    // shrinking above it could carry it out of. A click focuses no button in
+    // Safari, so this doesn't wait on focus.
+    const handleToggleClick = () => {
+      if (requestOpen(!open) && open) {
+        toggleRef.current?.scrollIntoView?.({ block: 'nearest' });
+      }
+    };
+    // Something other than the reader scrolled collapsed code down, such as
+    // the browser's find showing a match past the cut, which no wheel or key
+    // could scroll back. The code goes back to its top, where a caller that
+    // keeps it collapsed leaves it, and shows in full, as a `<details>` opens.
+    // What the scroll brought into view is then that much further down the
+    // page, so what holds the block scrolls down with it.
+    const handleCollapsedScroll = (event: React.UIEvent<HTMLPreElement>) => {
+      const pre = event.currentTarget;
+      const by = pre.scrollTop;
+      if (by <= 0) return;
+      pre.scrollTop = 0;
+      if (!requestOpen(true)) scrollHolderBy(pre, by);
+    };
+
+    // Whether the code runs past the collapsed height, measured on the
+    // client, and again whenever it or the room it has changes size, or the
+    // page's fonts load. Until then, as on the server, it's taken to, since a
+    // block is made collapsible for code that's long, and a block that stops
+    // being collapsible forgets what it measured.
+    const [fit, setFit] = useState<CodeFit | null>(null);
+    if (fit && !collapsible) setFit(null);
+    // Where there's no ResizeObserver, what measures it again as it changes.
+    const remeasureRef = useRef<(() => void) | null>(null);
+    useClientLayoutEffect(() => {
+      if (!collapsible) return;
+      const code = codeRef.current!;
+      const pre = code.parentElement!;
+      const remeasure = () => {
+        const next = measureFit(pre, collapsed, collapsedHeight!);
+        setFit(prev =>
+          prev?.clips === next.clips && prev.sideways === next.sideways
+            ? prev
+            : next
+        );
+      };
+      remeasure();
+      const unfont = whenFontsLoad(pre.ownerDocument, remeasure);
+      if (typeof ResizeObserver === 'undefined') {
+        remeasureRef.current = remeasure;
+        return () => {
+          unfont();
+          remeasureRef.current = null;
+        };
+      }
+      const resizes = new ResizeObserver(remeasure);
+      resizes.observe(pre);
+      resizes.observe(code);
+      return () => {
+        unfont();
+        resizes.disconnect();
+      };
+    }, [collapsible, collapsed, collapsedHeight]);
+    // The code and its wrapping are all that change its size here.
+    useClientLayoutEffect(() => {
+      remeasureRef.current?.();
+    }, [shown, wrap]);
+
+    // The button shows while there's more to show, and while it has focus,
+    // so code that stops running past the height doesn't drop that focus.
+    const [toggleFocused, setToggleFocused] = useState(false);
+    // Only a block that stops being collapsible takes the button away while
+    // it has focus, and a removed button may fire no blur.
+    if (toggleFocused && !collapsible) setToggleFocused(false);
+    const hasToggle = collapsible && (fit?.clips !== false || toggleFocused);
+    // Collapsed code that's cut off and doesn't run past the edge has nothing
+    // for the keyboard to scroll, so it's no tab stop, and no region either,
+    // which a page of collapsed blocks would fill with landmarks.
+    const stillCode = collapsed && !!fit && !fit.sideways;
+
+    // Collapsing while focus is in the code, which is what's cut off, moves
+    // it to the button, which focusing brings into view.
+    useClientLayoutEffect(() => {
+      if (collapsed) moveFocusOut([preOf()], toggleRef.current, null);
+    }, [collapsed]);
 
     const highlighter =
       highlighterProp === undefined ? codeHighlighter : highlighterProp;
@@ -692,8 +936,11 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(
       'is-streaming': isStreaming,
       'has-line-numbers': showLineNumbers,
       'has-diff': hasDiff,
+      'is-collapsible': collapsible,
+      'is-collapsed': collapsed,
     });
     const headerClass = usePrefixedClassNames('code-block-header');
+    const footerClass = usePrefixedClassNames('code-block-footer');
     const titleClass = usePrefixedClassNames('code-block-title');
     const languageClass = usePrefixedClassNames('code-block-language');
     const actionsClass = usePrefixedClassNames('code-block-actions');
@@ -733,6 +980,7 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(
     const hasLanguage = showLanguage && !!language;
     const titleId = `${id}-title`;
     const languageId = `${id}-language`;
+    const codeId = `${id}-code`;
     const buttonSize =
       size && validCodeBlockSizes.includes(size) ? buttonSizes[size] : 'small';
     const hasActions = isGiven(actions);
@@ -807,13 +1055,29 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(
           className={bodyClass}
           dir="ltr"
           aria-labelledby={
-            hasTitle ? titleId : hasLanguage ? languageId : undefined
+            stillCode
+              ? undefined
+              : hasTitle
+                ? titleId
+                : hasLanguage
+                  ? languageId
+                  : undefined
           }
           // With neither shown, the language still names it.
-          aria-label={(!hasTitle && !hasLanguage && language) || undefined}
-          style={maxHeight !== undefined ? { maxHeight } : undefined}
+          aria-label={
+            (!stillCode && !hasTitle && !hasLanguage && language) || undefined
+          }
+          id={collapsible ? codeId : undefined}
+          style={
+            maxHeight !== undefined && (collapsed || !collapsible)
+              ? { maxHeight }
+              : undefined
+          }
+          tabIndex={stillCode ? -1 : undefined}
+          onScroll={collapsed ? handleCollapsedScroll : undefined}
         >
           <code
+            ref={codeRef}
             className={codeClass}
             style={
               gutterWidth > 0
@@ -846,6 +1110,30 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(
                 : shown}
           </code>
         </Pre>
+        {hasToggle && (
+          <div className={footerClass}>
+            <Button
+              ref={toggleRef}
+              // A block inside a form must not submit it.
+              type="button"
+              size={buttonSize}
+              aria-expanded={open}
+              aria-controls={codeId}
+              onClick={handleToggleClick}
+              onFocus={() => setToggleFocused(true)}
+              onBlur={() => setToggleFocused(false)}
+            >
+              <span>
+                {open
+                  ? labels?.showLess || 'Show less'
+                  : labels?.showMore || 'Show more'}
+              </span>
+              <Icon>
+                <ChevronGlyph up={open} />
+              </Icon>
+            </Button>
+          </div>
+        )}
       </div>
     );
   }

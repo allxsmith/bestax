@@ -53,6 +53,18 @@ $code-block-removed-background: hsl(
   cv.getVar('danger-s'),
   calc(#{cv.getVar('background-l')} - 3%)
 ) !default;
+// The footer that holds the "Show more" button of a collapsible block, ruled
+// off from the code the way the header is, unless these say otherwise.
+$code-block-footer-padding: cv.getVar('code-block-header-padding') !default;
+$code-block-footer-border-width: cv.getVar(
+  'code-block-header-border-width'
+) !default;
+$code-block-footer-border-color: cv.getVar(
+  'code-block-header-border-color'
+) !default;
+// What collapsed code fades into at the cut: the block's background. A block
+// colored another way, such as with a background helper, sets it to match.
+$code-block-fade-color: cv.getVar('code-block-background') !default;
 
 // Token colors, from the `*-on-scheme` colors Bulma makes to read on the
 // page, never `primary`. The types without a color of their own take the
@@ -99,6 +111,10 @@ $-token-types:
       'code-block-highlight-border-color': #{$code-block-highlight-border-color},
       'code-block-added-background': #{$code-block-added-background},
       'code-block-removed-background': #{$code-block-removed-background},
+      'code-block-footer-padding': #{$code-block-footer-padding},
+      'code-block-footer-border-width': #{$code-block-footer-border-width},
+      'code-block-footer-border-color': #{$code-block-footer-border-color},
+      'code-block-fade-color': #{$code-block-fade-color},
       'code-block-token-keyword-color': #{$code-block-token-keyword-color},
       'code-block-token-string-color': #{$code-block-token-string-color},
       'code-block-token-number-color': #{$code-block-token-number-color},
@@ -239,6 +255,69 @@ $-token-types:
   }
 }
 
+// ---- Collapsed code and its footer ---------------------------------------------
+
+// A collapsible block's code, collapsed: the component sets its `max-height`,
+// and it's cut off there rather than scrolling down, though a long line
+// still scrolls sideways. The last lines in view fade into the background,
+// under a band as tall as the code's bottom padding that sticks to the
+// bottom of the view. Code that fits leaves the band in that padding, where
+// it fades the background into itself.
+.#{iv.$class-prefix}code-block.#{iv.$class-prefix}is-collapsed {
+  > .#{iv.$class-prefix}code-block-body {
+    overflow-y: hidden;
+  }
+
+  .#{iv.$class-prefix}code-block-code::after {
+    content: '';
+    display: block;
+    position: sticky;
+    bottom: 0;
+    height: cv.getVar('code-block-padding-block');
+    margin-inline: calc(-1 * #{cv.getVar('code-block-padding-inline')});
+    margin-bottom: calc(-1 * #{cv.getVar('code-block-padding-block')});
+    background-image: linear-gradient(
+      transparent,
+      #{cv.getVar('code-block-fade-color')}
+    );
+    pointer-events: none;
+    user-select: none;
+  }
+}
+
+// The "Show more" button, under the code in the middle, the way the header
+// sits over it, with the code's corners square above it.
+.#{iv.$class-prefix}code-block-footer {
+  display: flex;
+  justify-content: center;
+  padding: cv.getVar('code-block-footer-padding');
+  border-top: cv.getVar('code-block-footer-border-width') solid
+    cv.getVar('code-block-footer-border-color');
+}
+
+.#{iv.$class-prefix}code-block
+  > .#{iv.$class-prefix}code-block-body:has(
+    + .#{iv.$class-prefix}code-block-footer
+  ) {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+
+// Printed, collapsed code shows in full, with no fade, and no button to
+// press. The component sets the collapsed height on the element itself.
+@media print {
+  .#{iv.$class-prefix}code-block.#{iv.$class-prefix}is-collapsed
+    > .#{iv.$class-prefix}code-block-body {
+    max-height: none !important;
+  }
+
+  .#{iv.$class-prefix}code-block.#{iv.$class-prefix}is-collapsed
+    .#{iv.$class-prefix}code-block-code::after,
+  .#{iv.$class-prefix}code-block-footer {
+    display: none;
+  }
+}
+
 // ---- Line numbers and diff markers ---------------------------------------------
 
 // The component sets `--code-block-gutter-width` to the gutter's width in
@@ -350,6 +429,12 @@ $-gutter-start: calc(
 // its tokens, and its gutter's number and rule, which the gutter's own rules
 // above would otherwise color, since they name a class more.
 @media (forced-colors: active) {
+  // Collapsed code is cut off at full strength, with no fade over its text.
+  .#{iv.$class-prefix}code-block.#{iv.$class-prefix}is-collapsed
+    .#{iv.$class-prefix}code-block-code::after {
+    display: none;
+  }
+
   .#{iv.$class-prefix}code-block-line.#{iv.$class-prefix}is-highlighted {
     forced-color-adjust: none;
     background-color: Mark;
