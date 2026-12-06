@@ -371,6 +371,16 @@ export const RightYAxisFormat: Story = {
   },
 };
 
+export const RightYAxisReferenceLine: Story = {
+  args: {
+    ...RightYAxis.args,
+    referenceLines: [
+      { y: 300, label: 'Order target', color: 'danger' },
+      { y: 3, label: 'Conversion goal', color: 'success', yAxisId: 'right' },
+    ],
+  },
+};
+
 export const Vertical: Story = {
   args: { orientation: 'vertical', grid: 'vertical' },
 };

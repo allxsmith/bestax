@@ -311,7 +311,7 @@
           "name": "hasRightYAxis",
           "type": "boolean",
           "default": "false",
-          "description": "Draws a second value axis on the right, for the series whose `yAxisId` is `right`. Ignored with `orientation=\"vertical\"`.",
+          "description": "Draws a second value axis on the right, for the series and the reference lines whose `yAxisId` is `right`. Ignored with `orientation=\"vertical\"`.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -372,9 +372,9 @@
         },
         {
           "name": "referenceLines",
-          "type": "{ x?: string | number; y?: number; label?: string; color?: ChartColor }[]",
+          "type": "ChartReferenceLine[]",
           "default": null,
-          "description": "Lines drawn across the chart at given values, such as a target.",
+          "description": "Lines drawn across the chart at given values, such as a target: each at a `y` value or an `x` category, with an optional `label`, the `labelPosition` it's written at, a `color` and the `yAxisId` its `y` is read on.",
           "required": false,
           "inherited": true,
           "deprecated": false

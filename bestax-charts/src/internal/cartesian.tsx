@@ -20,7 +20,7 @@ import { ChartTooltip, type ChartTooltipRow } from './ChartTooltip';
 import { useChartFormat, type ChartFormat } from './format';
 import type { ChartTableData } from './ChartTable';
 import type { ChartLegendItem } from './ChartLegend';
-import { readKey } from './keys';
+import { isValue, readKey } from './keys';
 import type {
   CartesianChartProps,
   CartesianChartSeries,
@@ -37,12 +37,12 @@ export const seriesColors = (series: CartesianChartSeries[]) =>
   series.map((item, index) => colorAt(item.color, index));
 
 /**
- * The value axis a series is drawn against: `right` only while the right
- * axis is drawn, so a series never points at an axis that isn't there and
- * vanishes from the drawing.
+ * The value axis a series or a reference line is drawn against: `right` only
+ * while the right axis is drawn, so neither points at an axis that isn't
+ * there and vanishes from the drawing.
  */
 export const seriesAxisId = (
-  item: CartesianChartSeries,
+  item: Pick<CartesianChartSeries, 'yAxisId'>,
   hasRightYAxis: boolean | undefined,
   orientation: 'horizontal' | 'vertical'
 ) =>
@@ -143,6 +143,7 @@ export const rowsTable = (
  * The tooltip's content for a chart drawn from rows: the category, then each
  * shown series' value in the hovered row, read from the row itself, so a
  * stacked, percent or waterfall chart still shows the value the data holds.
+ * A series the row holds no value for, `null` or missing, has no line there.
  * A series' bands follow it, each written as its range where the row holds
  * both bounds, and both are written in the format `formatOf` gives the series.
  */
@@ -163,13 +164,18 @@ export const rowsTooltip =
         rows={series.flatMap((item, index): ChartTooltipRow[] => {
           if (hidden.includes(item.name)) return [];
           const format = formatOf(item);
+          const value = readKey(row, item.name);
           return [
-            {
-              key: item.name,
-              name: seriesLabel(item),
-              value: format(readKey(row, item.name)),
-              color: colors[index],
-            },
+            ...(isValue(value)
+              ? [
+                  {
+                    key: item.name,
+                    name: seriesLabel(item),
+                    value: format(value),
+                    color: colors[index],
+                  },
+                ]
+              : []),
             ...bandsOf(item, bands).flatMap((band, place) => {
               const bounds = bandBounds(row, band);
               return bounds
@@ -255,11 +261,14 @@ export const yAxisTitle = (
 
 /**
  * Recharts' `ReferenceLine`s for a chart's `referenceLines`, dashed, each in
- * its own color or the reference token, its label written inside the top.
+ * its own color or the reference token, its label written at its
+ * `labelPosition` or else inside the top at the line's far end, and each
+ * against the value axis its `yAxisId` names while that axis is drawn.
  */
 export const referenceLineElements = (
   referenceLines: ChartReferenceLine[] | undefined,
-  orientation: 'horizontal' | 'vertical' = 'horizontal'
+  orientation: 'horizontal' | 'vertical' = 'horizontal',
+  hasRightYAxis = false
 ) =>
   (referenceLines ?? []).map((line, index) => {
     const color = line.color ? resolveColor(line.color) : chartTokens.reference;
@@ -272,6 +281,7 @@ export const referenceLineElements = (
         key={index}
         x={vertical ? line.y : line.x}
         y={vertical ? line.x : line.y}
+        yAxisId={seriesAxisId(line, hasRightYAxis, orientation)}
         stroke={color}
         strokeDasharray="4 4"
         label={
@@ -280,7 +290,9 @@ export const referenceLineElements = (
                 value: line.label,
                 fill: color,
                 fontSize: 12,
-                position: across ? 'insideTopRight' : 'insideTopLeft',
+                position:
+                  line.labelPosition ??
+                  (across ? 'insideTopRight' : 'insideTopLeft'),
               }
             : undefined
         }
@@ -368,7 +380,7 @@ export function cartesianParts({
           {...rightYAxisProps}
         />
       ) : null}
-      {referenceLineElements(referenceLines, orientation)}
+      {referenceLineElements(referenceLines, orientation, hasRightYAxis)}
       {hasTooltip ? (
         <Tooltip
           cursor={
