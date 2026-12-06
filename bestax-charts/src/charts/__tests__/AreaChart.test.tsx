@@ -1086,6 +1086,23 @@ describe('AreaChart', () => {
       ]);
     });
 
+    it('measures a right-axis label as it’s written, to tell whether it fits', () => {
+      const { container } = renderChart({
+        ...formats,
+        rightUnit: ' per cent of all visits',
+        showLabels: true,
+        width: 400,
+      });
+      // The right's labels, much wider than the left's, have no room between
+      // their points, while the table keeps them.
+      expect(labelTexts(container).map(text => text.textContent)).toEqual([
+        '120 visits',
+        '150 visits',
+        '90 visits',
+      ]);
+      expect(firstRow()).toEqual(['120 visits', '90.0 per cent of all visits']);
+    });
+
     it('writes the right axis’ ticks with them, and the left’s with the chart’s own', () => {
       const { container } = renderChart(formats);
       expect(ticks(container, 'right')).not.toHaveLength(0);

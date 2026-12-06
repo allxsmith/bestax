@@ -1089,6 +1089,22 @@ describe('BarChart', () => {
       ]);
     });
 
+    it('measures a right-axis label as it’s written, to tell whether it fits', () => {
+      const { container } = renderChart({
+        ...formats,
+        rightUnit: ' per cent of sales',
+        showLabels: true,
+      });
+      // The right's labels, much wider than the left's, have no room above
+      // their bars, while the table keeps them.
+      expect(
+        Array.from(container.querySelectorAll('.recharts-label-list text')).map(
+          text => text.textContent
+        )
+      ).toEqual(['120 sold', '150 sold', '90 sold']);
+      expect(firstRow()).toEqual(['120 sold', '90.0 per cent of sales']);
+    });
+
     it('writes the right axis’ ticks with them, and the left’s with the chart’s own', () => {
       const { container } = renderChart(formats);
       expect(ticks(container, 'right')).not.toHaveLength(0);

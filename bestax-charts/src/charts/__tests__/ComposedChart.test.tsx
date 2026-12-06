@@ -646,6 +646,26 @@ describe('ComposedChart', () => {
       ]);
     });
 
+    it('measures a right-axis label as it’s written, to tell whether it fits', () => {
+      const { container } = renderChart({
+        ...formats,
+        rightUnit: ' per cent of all sales',
+        showLabels: true,
+      });
+      // The bars' and the line's labels, on the right and much wider than the
+      // area's, have no room in their categories, while the table keeps them.
+      expect(labelTexts(container).map(text => text.textContent)).toEqual([
+        '30 units',
+        '20 units',
+        '40 units',
+      ]);
+      expect(firstRow()).toEqual([
+        '120.0 per cent of all sales',
+        '30 units',
+        '100.0 per cent of all sales',
+      ]);
+    });
+
     it('writes the right axis’ ticks with them, and the left’s with the chart’s own', () => {
       const { container } = renderChart(formats);
       expect(ticks(container, 'right')).not.toHaveLength(0);
