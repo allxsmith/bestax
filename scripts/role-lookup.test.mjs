@@ -15,7 +15,8 @@
  *   permission call there falls back to a role on error;
  * - every copy of each function matches the first;
  * - the step's timeout, or its job's, outlasts the worst case of the
- *   functions it calls;
+ *   functions it calls, once for each PR when the step sweeps several
+ *   (`MAX_PRS` in its env, as on-slop's sweep sets);
  * - each step that checks the triggering user, run under bash with a stub
  *   `gh`, `timeout` and `sleep` on PATH, handles a role from the API as it
  *   did before, reads a 404 as no access, retries a call that fails or is
@@ -79,10 +80,12 @@ function workflowSteps() {
       );
       for (const step of jobSteps) {
         const script = scalar(step, 'run');
+        const env = yamlMap(step.get('env')?.lines ?? []);
         steps.push({
           name: `${file}:${id}:${scalar(step, 'name')}`,
           script,
           code: shellCode(script),
+          maxPrs: Number(scalar(env, 'MAX_PRS')) || null,
           stepTimeout: Number(scalar(step, 'timeout-minutes')) || null,
           jobTimeout: Number(yamlScalar(yamlGet(job.lines, 'timeout-minutes'))),
         });
@@ -111,6 +114,7 @@ const step = name => {
 };
 const DEDUPE = 'claude-review.yml:review:Skip if already reviewed';
 const FOCUS = 'claude-review.yml:review:Extract focus steer';
+const SLOP = 'on-slop.yml:close:Verify each labeler has triage+ and close';
 
 test('the workflows have role lookups to check', () => {
   assert.ok(senderSteps.length > 0, 'no step calls lookup_role "$SENDER"');
@@ -173,6 +177,17 @@ function assertCopiesEqual(list, fn) {
   }
 }
 
+test('the on-slop sweep caps the PRs whose labelers it looks up', () => {
+  // It calls lookup_role once per PR, so the timeout check above multiplies
+  // by the cap, and pr-sweeps.test.mjs holds the sweep to it.
+  const { maxPrs } = step(SLOP);
+  assert.ok(
+    roleSteps.some(s => s.name === SLOP),
+    'on-slop looks up no role'
+  );
+  assert.ok(Number.isInteger(maxPrs) && maxPrs > 0, 'on-slop sets no MAX_PRS');
+});
+
 test('every copy of lookup_role is the same', () => {
   assertCopiesEqual(roleSteps, lookupRole);
 });
@@ -196,15 +211,16 @@ function worstCase(fn) {
 
 test("a step's timeout outlasts its functions' worst case", () => {
   assert.equal(worstCase(lookupRole(roleSteps[0].code)), 155);
-  for (const { name, code, stepTimeout, jobTimeout } of new Set([
+  for (const { name, code, stepTimeout, jobTimeout, maxPrs } of new Set([
     ...roleSteps,
     ...pageSteps,
   ])) {
-    // One call of each: a step whose every lookup needs most of its
-    // retries can outlast this, which fails it the same way.
+    // One call of each, or one per PR in a sweep that caps its PRs: a step
+    // whose every lookup needs most of its retries can outlast this, which
+    // fails it the same way.
     const worst = [lookupRole(code), apiPages(code)]
       .filter(Boolean)
-      .reduce((sum, fn) => sum + worstCase(fn), 0);
+      .reduce((sum, fn) => sum + worstCase(fn) * (maxPrs ?? 1), 0);
     const limit = (stepTimeout ?? jobTimeout) * 60;
     assert.ok(
       limit > worst,
