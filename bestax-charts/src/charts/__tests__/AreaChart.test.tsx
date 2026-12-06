@@ -843,6 +843,23 @@ describe('AreaChart', () => {
       }
     });
 
+    it('leaves a split series out of the tooltip where it has no value, and keeps its band', async () => {
+      const { container } = renderChart({
+        type: 'split',
+        data: [
+          { month: 'Jan', balance: 120, low: 80, high: 150 },
+          { month: 'Feb', balance: null, low: -20, high: 30 },
+          { month: 'Mar', balance: 30, low: -10, high: 70 },
+        ],
+        series: [{ name: 'balance', label: 'Balance' }],
+        bands: [{ series: 'balance', lower: 'low', upper: 'high' }],
+      });
+      await focusCategory(container, 1);
+      expect(tooltip(container)).toHaveTextContent('Feb');
+      expect(tooltipRows(container)).toEqual(['low–high-20 – 30']);
+      expect(screen.getAllByRole('row')[2]).toHaveTextContent('Feb-2030');
+    });
+
     it('draws no band around a series a split chart leaves out', () => {
       const { container } = renderChart({
         type: 'split',
@@ -1009,6 +1026,99 @@ describe('AreaChart', () => {
       render(<Controlled />);
       await user.click(screen.getByRole('button', { name: 'Mobile' }));
       expect(screen.getByRole('status')).toHaveTextContent('desktop,mobile');
+    });
+  });
+
+  describe('a reference line on the right axis', () => {
+    // The two axes scaled apart, so a line drawn against the wrong one lies
+    // elsewhere: 100 is a quarter of the way up the left and halfway up the
+    // right.
+    const axes: Partial<AreaChartProps> = {
+      hasRightYAxis: true,
+      series: [series[0], { ...series[1], yAxisId: 'right' }],
+      yAxisProps: { domain: [0, 400] },
+      rightYAxisProps: { domain: [0, 200] },
+    };
+
+    /** Where one value axis' tick for `text` sits: the right's anchor at their start. */
+    const tickY = (
+      container: HTMLElement,
+      side: 'left' | 'right',
+      text: string
+    ) =>
+      Number(
+        Array.from(
+          container.querySelectorAll(
+            '.recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value'
+          )
+        )
+          .find(
+            tick =>
+              tick.textContent === text &&
+              (tick.getAttribute('text-anchor') === 'start') ===
+                (side === 'right')
+          )!
+          .getAttribute('y')
+      );
+
+    const lineY = (container: HTMLElement) =>
+      Number(
+        container
+          .querySelector('.recharts-reference-line-line')!
+          .getAttribute('y1')
+      );
+
+    it('draws a line with yAxisId right against the right axis', () => {
+      const { container } = renderChart({
+        ...axes,
+        referenceLines: [{ y: 100, label: 'Goal', yAxisId: 'right' }],
+      });
+      expect(lineY(container)).toBeCloseTo(tickY(container, 'right', '100'));
+      expect(lineY(container)).not.toBeCloseTo(tickY(container, 'left', '100'));
+      expect(container).toHaveTextContent('Goal');
+    });
+
+    it.each([undefined, 'left' as const])(
+      'draws a line with yAxisId %s against the left axis',
+      yAxisId => {
+        const { container } = renderChart({
+          ...axes,
+          referenceLines: [{ y: 100, yAxisId }],
+        });
+        expect(lineY(container)).toBeCloseTo(tickY(container, 'left', '100'));
+      }
+    );
+
+    it('draws it against the left axis while no right axis is drawn', () => {
+      const { container } = renderChart({
+        ...axes,
+        hasRightYAxis: false,
+        referenceLines: [{ y: 100, yAxisId: 'right' }],
+      });
+      expect(lineY(container)).toBeCloseTo(tickY(container, 'left', '100'));
+    });
+
+    it('draws it at its y on the bottom value axis of a vertical chart', () => {
+      const { container } = renderChart({
+        ...axes,
+        orientation: 'vertical',
+        yAxisProps: undefined,
+        rightYAxisProps: undefined,
+        xAxisProps: { domain: [0, 400] },
+        referenceLines: [{ y: 100, yAxisId: 'right' }],
+      });
+      const tick = Array.from(
+        container.querySelectorAll(
+          '.recharts-xAxis-tick-labels .recharts-cartesian-axis-tick-value'
+        )
+      ).find(text => text.textContent === '100')!;
+      expect(
+        Number(
+          container
+            .querySelector('.recharts-reference-line-line')!
+            .getAttribute('x1')
+        )
+      ).toBeCloseTo(Number(tick.getAttribute('x')));
     });
   });
 

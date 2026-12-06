@@ -490,6 +490,21 @@ export const ReferenceLines: Story = {
   },
 };
 
+export const ReferenceLineLabelPositions: Story = {
+  args: {
+    referenceLines: [
+      {
+        y: 2500,
+        label: 'Goal',
+        color: 'success',
+        labelPosition: 'insideBottomLeft',
+      },
+      { y: 1000, label: 'Floor', color: 'danger', labelPosition: 'insideTop' },
+      { x: 'Apr', label: 'Redesign', labelPosition: 'insideBottomRight' },
+    ],
+  },
+};
+
 export const LegendTop: Story = { args: { legendPosition: 'top' } };
 
 export const DefaultHiddenSeries: Story = {
