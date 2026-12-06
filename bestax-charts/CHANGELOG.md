@@ -1,3 +1,11 @@
+## [1.5.1](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-charts@1.5.0...@allxsmith/bestax-charts@1.5.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **bestax-charts:** draw each Heatmap category once with interval 0 ([0053b3c](https://github.com/allxsmith/bestax/commit/0053b3cb4636d3e42305436e9b4913b9407ace0f)), closes [#2551](https://github.com/allxsmith/bestax/issues/2551)
+* **bestax-charts:** leave a series with no value out of the tooltip ([c071c8f](https://github.com/allxsmith/bestax/commit/c071c8f0b89a0c9fed7391b4a05d6731adfca6d1)), closes [#2555](https://github.com/allxsmith/bestax/issues/2555)
+
 # [1.5.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-charts@1.4.0...@allxsmith/bestax-charts@1.5.0) (2026-12-04)
 
 
