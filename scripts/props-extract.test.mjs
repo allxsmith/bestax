@@ -1085,8 +1085,8 @@ test('a chart table footnotes each package type it names by name alone', () => {
 });
 
 test('a type a cell spells out gets no footnote, though a name inside its shape does', () => {
-  // `data` inlines SankeyChartData as an object shape, which names the node
-  // and link interfaces.
+  // Sankey's `data` inlines SankeyChartData as an object shape, which names
+  // its node and link interfaces.
   const notes = notesOf('Sankey');
   assert.equal(notes.has('SankeyChartData'), false);
   assert.ok(notes.has('SankeyChartNode'));

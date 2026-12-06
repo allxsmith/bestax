@@ -226,7 +226,7 @@
           "name": "hasRightYAxis",
           "type": "boolean",
           "default": "false",
-          "description": "Draws a second value axis on the right, for the series whose `yAxisId` is `right`. Ignored with `orientation=\"vertical\"`.",
+          "description": "Draws a second value axis on the right, for the series and the reference lines whose `yAxisId` is `right`. Ignored with `orientation=\"vertical\"`.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -253,7 +253,7 @@
           "name": "referenceLines",
           "type": "ChartReferenceLine[]",
           "default": null,
-          "description": "Lines drawn across the chart at given values, such as a target. Each crosses at a category `x` or a value `y`, with an optional `label`, `color` and `ifOverflow`, which draws a line outside its axis' range.",
+          "description": "Lines drawn across the chart at given values, such as a target: each at a `y` value or an `x` category, with an optional `label`, the `labelPosition` it's written at, a `color` and the `yAxisId` its `y` is read on.",
           "required": false,
           "inherited": true,
           "deprecated": false

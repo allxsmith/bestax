@@ -1,3 +1,19 @@
+# [1.6.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-charts@1.5.1...@allxsmith/bestax-charts@1.6.0) (2026-12-06)
+
+
+### Features
+
+* **bestax-charts:** draw a referenceLines entry against the right axis ([e2cb55e](https://github.com/allxsmith/bestax/commit/e2cb55e997b0dcb583c59a46c0ca686d5138f380)), closes [#2558](https://github.com/allxsmith/bestax/issues/2558)
+* **bestax-charts:** place a referenceLines entry's label with labelPosition ([35f0b39](https://github.com/allxsmith/bestax/commit/35f0b399a4af25ebc48e2ab4161777c879b0a415)), closes [#2567](https://github.com/allxsmith/bestax/issues/2567)
+
+## [1.5.1](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-charts@1.5.0...@allxsmith/bestax-charts@1.5.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **bestax-charts:** draw each Heatmap category once with interval 0 ([0053b3c](https://github.com/allxsmith/bestax/commit/0053b3cb4636d3e42305436e9b4913b9407ace0f)), closes [#2551](https://github.com/allxsmith/bestax/issues/2551)
+* **bestax-charts:** leave a series with no value out of the tooltip ([c071c8f](https://github.com/allxsmith/bestax/commit/c071c8f0b89a0c9fed7391b4a05d6731adfca6d1)), closes [#2555](https://github.com/allxsmith/bestax/issues/2555)
+
 # [1.5.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-charts@1.4.0...@allxsmith/bestax-charts@1.5.0) (2026-12-04)
 
 

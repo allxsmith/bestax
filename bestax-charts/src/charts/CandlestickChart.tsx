@@ -167,13 +167,15 @@ export interface CandlestickChartProps extends ChartBaseProps {
   yAxisProps?: Partial<YAxisProps> | undefined;
   /**
    * Lines drawn across the chart at given values, such as a price target. `x`
-   * is a period of `data`, and `y` a price, each with an optional `label`,
-   * `color` and `ifOverflow`. A line at a price outside the price axis isn't
-   * drawn unless its `ifOverflow` says otherwise. Where the chart lays the
-   * axis out above a volume pane, only `extendDomain` draws one, by reaching
-   * the axis' ticks to it, so no line crosses the pane. A `domain`, `ticks`
-   * or `scale` in `yAxisProps` lays the axis out in place of the chart, and
-   * the line is then drawn as its `ifOverflow` says.
+   * is a period of `data`, and `y` a price, each line with an optional
+   * `label`, the `labelPosition` it's written at, a `color` and an
+   * `ifOverflow`. A line at a price outside the price axis isn't drawn unless
+   * its `ifOverflow` says otherwise. Where the chart lays the axis out above
+   * a volume pane, only `extendDomain` draws one, by reaching the axis' ticks
+   * to it, so no line crosses the pane. A `domain`, `ticks` or `scale` in
+   * `yAxisProps` lays the axis out in place of the chart, and the line is
+   * then drawn as its `ifOverflow` says. A line at a period runs through the
+   * pane, so a label at its bottom is written over the volume bars.
    */
   referenceLines?: ChartReferenceLine[] | undefined;
   /**
