@@ -17,6 +17,7 @@ import {
   seriesAxisId,
   seriesColors,
   seriesLabel,
+  verticalKeys,
 } from '../internal/cartesian';
 import { useChartFormat } from '../internal/format';
 import {
@@ -193,6 +194,11 @@ export const LineChart = forwardRef<HTMLElement, LineChartProps>(
     return (
       <ChartFrame
         ref={ref}
+        plotProps={
+          orientation === 'vertical'
+            ? verticalKeys(yAxisProps?.reversed ?? false)
+            : undefined
+        }
         label={label}
         description={description}
         table={rowsTable(

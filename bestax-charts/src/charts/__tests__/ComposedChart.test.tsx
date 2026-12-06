@@ -583,6 +583,38 @@ describe('ComposedChart', () => {
     });
   });
 
+  describe('the arrow keys in a vertical chart', () => {
+    /** The category the tooltip shows on focus, then after each key. */
+    const titlesFor = async (container: HTMLElement, keys: string[]) => {
+      const surface = container.querySelector<SVGSVGElement>(
+        'svg.recharts-surface'
+      )!;
+      act(() => surface.focus());
+      await act(async () => {});
+      const title = () =>
+        tooltip(container)?.querySelector('.chart-tooltip-title')?.textContent;
+      const titles = [title()];
+      for (const key of keys) {
+        fireEvent.keyDown(surface, { key });
+        await act(async () => {});
+        titles.push(title());
+      }
+      return titles;
+    };
+
+    it('step down the categories on ArrowDown and ArrowRight, and up on ArrowUp and ArrowLeft', async () => {
+      const { container } = renderChart({ orientation: 'vertical' });
+      expect(
+        await titlesFor(container, [
+          'ArrowDown',
+          'ArrowRight',
+          'ArrowUp',
+          'ArrowLeft',
+        ])
+      ).toEqual(['Jan', 'Feb', 'Mar', 'Feb', 'Jan']);
+    });
+  });
+
   describe('keys with dots', () => {
     it('reads nested values in the table, the tooltip and the labels, as the marks do', async () => {
       const { container } = renderChart({

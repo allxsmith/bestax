@@ -1012,6 +1012,38 @@ describe('AreaChart', () => {
     });
   });
 
+  describe('the arrow keys in a vertical chart', () => {
+    /** The category the tooltip shows on focus, then after each key. */
+    const titlesFor = async (container: HTMLElement, keys: string[]) => {
+      const surface = container.querySelector<SVGSVGElement>(
+        'svg.recharts-surface'
+      )!;
+      act(() => surface.focus());
+      await act(async () => {});
+      const title = () =>
+        tooltip(container)?.querySelector('.chart-tooltip-title')?.textContent;
+      const titles = [title()];
+      for (const key of keys) {
+        fireEvent.keyDown(surface, { key });
+        await act(async () => {});
+        titles.push(title());
+      }
+      return titles;
+    };
+
+    it('step down the categories on ArrowDown and ArrowRight, and up on ArrowUp and ArrowLeft', async () => {
+      const { container } = renderChart({ orientation: 'vertical' });
+      expect(
+        await titlesFor(container, [
+          'ArrowDown',
+          'ArrowRight',
+          'ArrowUp',
+          'ArrowLeft',
+        ])
+      ).toEqual(['Jan', 'Feb', 'Mar', 'Feb', 'Jan']);
+    });
+  });
+
   describe('sizing and rendering', () => {
     it('follows its container with a percentage width', () => {
       const { container } = render(

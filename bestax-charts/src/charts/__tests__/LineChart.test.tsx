@@ -794,6 +794,60 @@ describe('LineChart', () => {
     });
   });
 
+  describe('the arrow keys in a vertical chart', () => {
+    /** The category the tooltip shows on focus, then after each key. */
+    const titlesFor = async (container: HTMLElement, keys: string[]) => {
+      const surface = container.querySelector<SVGSVGElement>(
+        'svg.recharts-surface'
+      )!;
+      act(() => surface.focus());
+      await act(async () => {});
+      const title = () =>
+        tooltip(container)?.querySelector('.chart-tooltip-title')?.textContent;
+      const titles = [title()];
+      for (const key of keys) {
+        fireEvent.keyDown(surface, { key });
+        await act(async () => {});
+        titles.push(title());
+      }
+      return titles;
+    };
+
+    it('step down the categories on ArrowDown and ArrowRight, and up on ArrowUp and ArrowLeft', async () => {
+      const { container } = renderChart({ orientation: 'vertical' });
+      expect(
+        await titlesFor(container, [
+          'ArrowDown',
+          'ArrowRight',
+          'ArrowUp',
+          'ArrowLeft',
+        ])
+      ).toEqual(['Jan', 'Feb', 'Mar', 'Feb', 'Jan']);
+    });
+
+    it('keep the page from scrolling, and leave other keys to Recharts', async () => {
+      const { container } = renderChart({ orientation: 'vertical' });
+      const surface = container.querySelector<SVGSVGElement>(
+        'svg.recharts-surface'
+      )!;
+      act(() => surface.focus());
+      await act(async () => {});
+      // A step's key is consumed, so it doesn't scroll the page as well.
+      expect(fireEvent.keyDown(surface, { key: 'ArrowDown' })).toBe(false);
+      await act(async () => {});
+      expect(tooltip(container)).toHaveTextContent('Feb');
+      // A modified arrow is a browser shortcut, another key isn't a step,
+      // and a key aimed past the drawing isn't the chart's.
+      fireEvent.keyDown(surface, { key: 'ArrowDown', altKey: true });
+      fireEvent.keyDown(surface, { key: 'Home' });
+      fireEvent.keyDown(container.querySelector('.recharts-wrapper')!, {
+        key: 'ArrowDown',
+      });
+      await act(async () => {});
+      expect(tooltip(container)).toHaveTextContent('Feb');
+    });
+  });
+
   describe('keys with dots', () => {
     it('reads nested values in the table, the tooltip and the labels, as the lines do', async () => {
       const { container } = renderChart({

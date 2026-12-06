@@ -20,6 +20,7 @@ import {
   seriesColors,
   seriesLabel,
   tickStyle,
+  verticalKeys,
 } from '../internal/cartesian';
 import { useChartFormat } from '../internal/format';
 import {
@@ -189,6 +190,11 @@ export const ComposedChart = forwardRef<HTMLElement, ComposedChartProps>(
     return (
       <ChartFrame
         ref={ref}
+        plotProps={
+          orientation === 'vertical'
+            ? verticalKeys(yAxisProps?.reversed ?? false)
+            : undefined
+        }
         label={label}
         description={description}
         table={rowsTable(
