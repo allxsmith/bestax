@@ -1,3 +1,10 @@
+# [1.7.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-charts@1.6.2...@allxsmith/bestax-charts@1.7.0) (2026-12-06)
+
+
+### Features
+
+* **bestax-charts:** format the right axis' values apart from the left's ([36d1720](https://github.com/allxsmith/bestax/commit/36d1720b35685666414c14e46795c1cdb2339eb9)), closes [#2557](https://github.com/allxsmith/bestax/issues/2557)
+
 ## [1.6.2](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-charts@1.6.1...@allxsmith/bestax-charts@1.6.2) (2026-12-06)
 
 
