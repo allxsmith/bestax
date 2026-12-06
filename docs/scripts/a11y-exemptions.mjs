@@ -7,10 +7,14 @@
  * keeps the gap by design. A page
  * pattern is a path, or a path prefix ending in `*`. With `targets`, an
  * entry covers only those elements, written exactly as the scan prints
- * them. A run reports a page pattern that covered nothing, and the fix for a
- * page removes that page from its entry.
+ * them. With `colors`, a `color-contrast` entry covers only an element whose
+ * text color (`fg`), background (`bg`) or both, as axe measured them, match
+ * one of its pairs, each written as a lowercase `#rrggbb`: the way to keep
+ * colors by design wherever they show, when no one selector names every
+ * element that shows them. A run reports a page pattern that covered nothing,
+ * and the fix for a page removes that page from its entry.
  *
- * @type {{ rule: string, pages: string[], targets?: string[], themes?: ('light' | 'dark')[], issue?: number, reason?: string }[]}
+ * @type {{ rule: string, pages: string[], targets?: string[], colors?: { fg?: string, bg?: string }[], themes?: ('light' | 'dark')[], issue?: number, reason?: string }[]}
  */
 export default [
   // Contrast is unchecked on every page until #2215 settles the site's colors

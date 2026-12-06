@@ -33,6 +33,7 @@ import {
   formatTarget,
   invalidExemptions,
   judge,
+  measuredColors,
   pagesFromSitemap,
   parseArgs,
   settleAnimations,
@@ -199,6 +200,9 @@ async function check(context, base, path) {
         rule: v.id,
         help: v.help,
         targets: v.nodes.map(n => formatTarget(n.target)),
+        ...(v.id === 'color-contrast' && {
+          colors: v.nodes.map(measuredColors),
+        }),
       })),
       unsettled: timedOut,
     };

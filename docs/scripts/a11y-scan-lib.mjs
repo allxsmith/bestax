@@ -75,17 +75,43 @@ export function appliesIn(exemption, theme) {
 }
 
 /**
+ * The text and background colors axe measured for one element that broke
+ * `color-contrast`, as lowercase `{ fg, bg }`, or null when it reported none.
+ */
+export function measuredColors(node) {
+  const data = node.any?.find(check => check.id === 'color-contrast')?.data;
+  if (!data?.fgColor || !data?.bgColor) return null;
+  return { fg: data.fgColor.toLowerCase(), bg: data.bgColor.toLowerCase() };
+}
+
+/** Whether measured colors match a `colors` pair, on each side it gives. */
+export function colorsMatch(pair, colors) {
+  return Boolean(
+    colors &&
+    (pair.fg === undefined || pair.fg === colors.fg) &&
+    (pair.bg === undefined || pair.bg === colors.bg)
+  );
+}
+
+/**
  * Each page pattern of each exemption that covers one element breaking one
  * rule on one page in this color mode, as `{ exemption, pattern }`. An
  * exemption that lists `targets` covers only those elements, written exactly
  * as the scan prints them, so the same rule failing anywhere else on the
- * page still fails.
+ * page still fails. One that lists `colors` covers only an element whose
+ * measured colors match one of its pairs.
  */
-export function coverFor(exemptions, { rule, page, target }, theme) {
+export function coverFor(exemptions, { rule, page, target, colors }, theme) {
   const covers = [];
   for (const exemption of exemptions) {
     if (exemption.rule !== rule || !appliesIn(exemption, theme)) continue;
     if (exemption.targets && !exemption.targets.includes(target)) continue;
+    if (
+      exemption.colors &&
+      !exemption.colors.some(pair => colorsMatch(pair, colors))
+    ) {
+      continue;
+    }
     for (const pattern of exemption.pages) {
       if (pageMatches(pattern, page)) covers.push({ exemption, pattern });
     }
@@ -95,7 +121,8 @@ export function coverFor(exemptions, { rule, page, target }, theme) {
 
 /**
  * What's wrong with the exemptions themselves: each needs a rule, at least
- * one page pattern, known color modes, and an issue number or a reason.
+ * one page pattern, known color modes, and an issue number or a reason, and
+ * only a `color-contrast` exemption may list `colors`.
  */
 export function invalidExemptions(exemptions) {
   const problems = [];
@@ -116,6 +143,25 @@ export function invalidExemptions(exemptions) {
     if (e.themes && !e.themes.every(t => THEMES.includes(t))) {
       problems.push(`${label} names a color mode other than light or dark.`);
     }
+    if (e.colors !== undefined) {
+      const hex = value => value === undefined || /^#[\da-f]{6}$/.test(value);
+      if (e.rule !== 'color-contrast') {
+        problems.push(`${label} lists colors, which only color-contrast has.`);
+      } else if (
+        !Array.isArray(e.colors) ||
+        e.colors.length === 0 ||
+        !e.colors.every(
+          pair =>
+            (pair?.fg !== undefined || pair?.bg !== undefined) &&
+            hex(pair.fg) &&
+            hex(pair.bg)
+        )
+      ) {
+        problems.push(
+          `${label} needs each of its colors to give an fg, a bg or both, as lowercase #rrggbb.`
+        );
+      }
+    }
     const hasIssue = Number.isInteger(e.issue) && e.issue > 0;
     const hasReason = typeof e.reason === 'string' && e.reason.trim() !== '';
     if (!hasIssue && !hasReason) {
@@ -132,7 +178,8 @@ export function invalidExemptions(exemptions) {
  * there. A run where pages failed to load can't tell a fixed page from an
  * unread one, so it calls no exemption stale.
  *
- * @param violations `{ page, rule, help, targets }` for each rule a page broke
+ * @param violations `{ page, rule, help, targets, colors? }` for each rule a
+ *   page broke, `colors` holding each target's measured colors in order
  * @param pagesFailed whether any page failed to load in this run
  * @returns the violations left with only their uncovered elements, and the
  *   stale `{ exemption, pattern }` pairs
@@ -141,14 +188,22 @@ export function judge(violations, exemptions, theme, pagesFailed = false) {
   const used = new Map(exemptions.map(e => [e, new Set()]));
   const failing = [];
   for (const v of violations) {
-    const uncovered = v.targets.filter(target => {
-      const covers = coverFor(exemptions, { ...v, target }, theme);
-      for (const { exemption, pattern } of covers) {
-        used.get(exemption).add(pattern);
-      }
-      return covers.length === 0;
-    });
-    if (uncovered.length) failing.push({ ...v, targets: uncovered });
+    const uncovered = v.targets
+      .map((target, i) => ({ target, colors: v.colors?.[i] }))
+      .filter(({ target, colors }) => {
+        const covers = coverFor(exemptions, { ...v, target, colors }, theme);
+        for (const { exemption, pattern } of covers) {
+          used.get(exemption).add(pattern);
+        }
+        return covers.length === 0;
+      });
+    if (uncovered.length) {
+      failing.push({
+        ...v,
+        targets: uncovered.map(({ target }) => target),
+        ...(v.colors && { colors: uncovered.map(({ colors }) => colors) }),
+      });
+    }
   }
   const stale = pagesFailed
     ? []
