@@ -55,8 +55,8 @@ export interface ChartBaseProps
    * Shows a tooltip with the values under the pointer, or under the keyboard
    * focus as the arrow keys move through the chart. One too wide for a narrow
    * chart wraps its lines to stay inside it, unless `tooltipProps` takes its
-   * place out of the chart's hands, with a `portal`, or an
-   * `allowEscapeViewBox` or `position` across.
+   * place out of the chart's hands with a `portal`, an `allowEscapeViewBox`
+   * whose `x` is `true`, or a `position` with a number for `x`.
    * @defaultValue true
    */
   hasTooltip?: boolean;
