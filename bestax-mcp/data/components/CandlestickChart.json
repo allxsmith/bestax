@@ -198,9 +198,9 @@
         },
         {
           "name": "referenceLines",
-          "type": "{ x?: string | number; y?: number; label?: string; color?: ChartColor }[]",
+          "type": "ChartReferenceLine[]",
           "default": null,
-          "description": "Lines drawn across the chart at given values, such as a price target. `x` is a period of `data`, and `y` a price. A line at a price outside the price axis isn't drawn, so with a volume pane, none crosses the pane.",
+          "description": "Lines drawn across the chart at given values, such as a price target. `x` is a period of `data`, and `y` a price, each line with an optional `label`, the `labelPosition` it's written at and a `color`. A line at a price outside the price axis isn't drawn, so with a volume pane, none crosses the pane, unless `yAxisProps` lays the price axis out instead of the chart. A line at a period runs through the pane, so a label at its bottom is written over the volume bars.",
           "required": false,
           "inherited": false,
           "deprecated": false

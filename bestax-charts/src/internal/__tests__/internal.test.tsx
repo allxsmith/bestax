@@ -20,6 +20,7 @@ import {
   rowsTable,
   rowsTooltip,
 } from '../cartesian';
+import type { ChartReferenceLine } from '../../types';
 
 describe('colors', () => {
   it('draws Bulma names with their variables and anything else as written', () => {
@@ -222,6 +223,28 @@ describe('cartesian parts', () => {
   it('draws reference lines as given, on a chart left horizontal', () => {
     const [line] = referenceLineElements([{ y: 3 }]);
     expect(line.props).toMatchObject({ y: 3, x: undefined });
+  });
+
+  it('writes a reference line’s label at its labelPosition, or else at the line’s far end', () => {
+    const position = (
+      line: ChartReferenceLine,
+      orientation: 'horizontal' | 'vertical' = 'horizontal'
+    ) =>
+      referenceLineElements([{ label: 'Mark', ...line }], orientation)[0].props
+        .label.position;
+    // A line across the chart, and one up it, either way the chart runs.
+    expect(position({ y: 3 })).toBe('insideTopRight');
+    expect(position({ x: 'b' })).toBe('insideTopLeft');
+    expect(position({ x: 'b' }, 'vertical')).toBe('insideTopRight');
+    expect(position({ y: 3 }, 'vertical')).toBe('insideTopLeft');
+    for (const line of [{ y: 3 }, { x: 'b' }]) {
+      expect(position({ ...line, labelPosition: 'insideBottomLeft' })).toBe(
+        'insideBottomLeft'
+      );
+      expect(
+        position({ ...line, labelPosition: 'insideLeft' }, 'vertical')
+      ).toBe('insideLeft');
+    }
   });
 
   it('marks the hovered category with a line in the axis color for lines', async () => {
