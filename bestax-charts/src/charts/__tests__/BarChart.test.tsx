@@ -675,32 +675,41 @@ describe('BarChart', () => {
       expect(labelTexts(container)).toHaveLength(6);
     });
 
-    it('counts a stack that barProps names as one bar to a category', () => {
+    it('writes a series stacked by its own stackId inside its slice, as type="stacked" does', () => {
+      const positions = (container: HTMLElement) =>
+        Array.from(container.querySelectorAll('.recharts-label-list text')).map(
+          text => [
+            text.textContent,
+            text.getAttribute('x'),
+            text.getAttribute('y'),
+          ]
+        );
       const months = [
-        { month: 'Jan', online: 12000, retail: 9000 },
-        { month: 'Feb', online: 15000, retail: 6000 },
-        { month: 'Mar', online: 9000, retail: 11000 },
+        { month: 'Jan', online: 1000, retail: 1 },
+        { month: 'Feb', online: 600, retail: 400 },
       ];
-      const { container, rerender } = renderChart({
-        data: months,
-        showLabels: true,
-        width: 244,
-        barProps: { stackId: 'all' },
-      });
-      expect(labelTexts(container)).toHaveLength(6);
-      // The same series side by side make bars too narrow for any of them.
-      rerender(
+      const chart = (props: Partial<BarChartProps>) => (
         <BarChart
           label="Monthly sales"
           data={months}
           dataKey="month"
           series={series}
           showLabels
-          width={244}
+          width={600}
           height={300}
+          {...props}
         />
       );
-      expect(labelTexts(container)).toEqual([]);
+      const { container, rerender } = render(chart({ type: 'stacked' }));
+      const stacked = positions(container);
+      // The tiny slice has no room for its label inside it.
+      expect(labelTexts(container)).toEqual(['1,000', '600', '400']);
+      rerender(
+        chart({ series: series.map(item => ({ ...item, stackId: 'shop' })) })
+      );
+      expect(positions(container)).toEqual(stacked);
+      rerender(chart({ barProps: { stackId: 'all' } }));
+      expect(positions(container)).toEqual(stacked);
     });
 
     it('keeps a label wider than its bar that fits before the next bar’s', () => {
@@ -797,6 +806,56 @@ describe('BarChart', () => {
           )
         ).toBeCloseTo(gap, 0);
       }
+    });
+
+    it('stacks any stackId, 0 included, and follows barProps where it names one', () => {
+      const centers = (props: Partial<BarChartProps>) => {
+        const { container, unmount } = renderChart({
+          data: [{ month: 'Jan', online: 600, retail: 400 }],
+          showLabels: true,
+          ...props,
+        });
+        const ys = Array.from(
+          container.querySelectorAll('.recharts-label-list text')
+        ).map(text => text.getAttribute('y'));
+        unmount();
+        return ys;
+      };
+      const stacked = centers({ type: 'stacked' });
+      expect(centers({ barProps: { stackId: 0 } })).toEqual(stacked);
+      expect(
+        centers({ series: series.map(item => ({ ...item, stackId: '' })) })
+      ).toEqual(stacked);
+      // barProps naming no stack draws the series side by side, labels above.
+      expect(
+        centers({
+          series: series.map(item => ({ ...item, stackId: 'shop' })),
+          barProps: { stackId: undefined },
+        })
+      ).toEqual(centers({}));
+    });
+
+    it('measures a series beside a stack by its own bar, the stack one bar', () => {
+      // Two series stacked and one beside them, at 300 px: two 44 px bars to
+      // a category, 4 px apart. Seven letters (50.4 px) don't fit beside the
+      // stack; six (43.2 px) do, as they wouldn't beside three bars.
+      const letters = (value: number) => 'abcdefghij'.slice(0, value);
+      const { container } = renderChart({
+        data: [
+          { month: 'Jan', online: 2, retail: 2, wholesale: 6 },
+          { month: 'Feb', online: 2, retail: 2, wholesale: 7 },
+        ],
+        series: [
+          { name: 'online', stackId: 'shop' },
+          { name: 'retail', stackId: 'shop' },
+          { name: 'wholesale' },
+        ],
+        valueFormatter: letters,
+        showLabels: true,
+        width: 300,
+      });
+      expect(labelTexts(container)).toContain('abcdef');
+      expect(labelTexts(container)).not.toContain('abcdefg');
     });
 
     it('leaves out a stacked value too big for its slice of the bar', () => {
