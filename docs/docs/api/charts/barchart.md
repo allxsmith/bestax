@@ -539,6 +539,7 @@ stylesheet of its own.
 - [Charts guide](../../guides/library/charts/index.md)
 - In the gallery, Personal Finance (Budgeting and Debt): [Mortgage Amortization](../../guides/library/charts/gallery/personal-finance-budgeting.md#mortgage-amortization)
 - In the gallery, Business Finance: [Revenue Bridge](../../guides/library/charts/gallery/business-finance.md#revenue-bridge), [Recurring Revenue Movements](../../guides/library/charts/gallery/business-finance.md#recurring-revenue-movements), [Budget Against Actual](../../guides/library/charts/gallery/business-finance.md#budget-against-actual), [Cash Flow](../../guides/library/charts/gallery/business-finance.md#cash-flow)
+- In the gallery, Statistics (Distributions and Relationships): [Histogram](../../guides/library/charts/gallery/statistics-distributions.md#histogram)
 - [Recharts: BarChart](https://recharts.github.io/en-US/api/BarChart/)
 - [Storybook: BarChart Stories](https://bestax.io/storybook/?path=/docs/charts-barchart--docs)
 

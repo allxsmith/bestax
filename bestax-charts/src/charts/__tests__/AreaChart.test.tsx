@@ -843,6 +843,23 @@ describe('AreaChart', () => {
       }
     });
 
+    it('leaves a split series out of the tooltip where it has no value, and keeps its band', async () => {
+      const { container } = renderChart({
+        type: 'split',
+        data: [
+          { month: 'Jan', balance: 120, low: 80, high: 150 },
+          { month: 'Feb', balance: null, low: -20, high: 30 },
+          { month: 'Mar', balance: 30, low: -10, high: 70 },
+        ],
+        series: [{ name: 'balance', label: 'Balance' }],
+        bands: [{ series: 'balance', lower: 'low', upper: 'high' }],
+      });
+      await focusCategory(container, 1);
+      expect(tooltip(container)).toHaveTextContent('Feb');
+      expect(tooltipRows(container)).toEqual(['low–high-20 – 30']);
+      expect(screen.getAllByRole('row')[2]).toHaveTextContent('Feb-2030');
+    });
+
     it('draws no band around a series a split chart leaves out', () => {
       const { container } = renderChart({
         type: 'split',
