@@ -108,7 +108,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": [

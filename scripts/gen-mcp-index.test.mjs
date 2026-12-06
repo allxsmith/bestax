@@ -185,6 +185,113 @@ test('no markdown escaping leaks into props', () => {
   }
 });
 
+test('a record lists the fields of a package type its props name alone (#2573)', () => {
+  // The API pages footnote these under **Types:**, and the index used to keep
+  // only their names, so an agent reading `bands: ChartBand[]` met a type it
+  // could not look up.
+  const typeDef = (component, name) =>
+    components.get(component).parts[0].typeDefs.find(d => d.name === name);
+  const band = typeDef('LineChart', 'ChartBand');
+  assert.equal(band?.kind, 'interface');
+  assert.deepEqual(
+    band.fields.map(f => f.name),
+    ['series', 'lower', 'upper', 'label', 'lowerLabel', 'upperLabel']
+  );
+  assert.equal(band.fields[0].required, true);
+  assert.equal(band.fields[3].required, false);
+  assert.match(band.fields[0].description, /series it surrounds/);
+  assert.match(band.summary, /^A shaded range around a series/);
+  assert.ok(typeDef('AreaChart', 'ChartBand'), 'AreaChart takes bands too');
+  // An alias keeps its definition, with no markdown in it.
+  assert.equal(
+    typeDef('LineChart', 'ChartSize')?.definition,
+    'number | `${number}%`'
+  );
+  // Beyond the charts: the table library's columns and a Sankey's nodes.
+  assert.ok(typeDef('DataTable', 'DataTableColumn')?.fields.length > 5);
+  assert.ok(
+    typeDef('Sankey', 'SankeyChartNode')?.fields.some(f => f.name === 'name')
+  );
+  // What a page writes into a field's description comes as keys of its own,
+  // as a props row's does: a deprecation, and the page that lists a label's
+  // values.
+  const increaseHours = typeDef('Calendar', 'PickerLabels').fields.find(
+    f => f.name === 'increaseHours'
+  );
+  assert.equal(increaseHours.deprecated, true);
+  assert.match(increaseHours.deprecationNote, /^Rendered nowhere/);
+  assert.equal(
+    typeDef('LineChart', 'ChartColor').valuesRef,
+    'helpers/valid-values'
+  );
+  // A member read off another interface (`SliceChartProps['data']`), and the
+  // branch of a union props type a row's first branch doesn't name
+  // (Calendar's range mode), name their types too.
+  assert.ok(
+    typeDef('FunnelChart', 'ChartSlice')?.fields.some(f => f.name === 'value')
+  );
+  assert.equal(typeDef('Calendar', 'DateRangeValue')?.kind, 'alias');
+  // A data interface's optional boolean has no implied default: a column is
+  // filterable when `filterable` is left out.
+  const filterable = typeDef('DataTable', 'DataTableColumn').fields.find(
+    f => f.name === 'filterable'
+  );
+  assert.equal(filterable.default, null);
+  // A definition written across lines keeps no space inside its brackets.
+  assert.doesNotMatch(typeDef('Theme', 'BulmaVars').definition, /[<(] | [>)]/);
+});
+
+test('wherever a prop names a package type alone, its part lists the type (#2573)', () => {
+  // So a type a later change names alone, such as `ChartReferenceLine` once
+  // `referenceLines` is too long to write out in its cell, comes with its
+  // fields wherever a prop names it.
+  const named = new Set(
+    [...components.values()].flatMap(r =>
+      r.parts.flatMap(p => p.typeDefs.map(d => d.name))
+    )
+  );
+  let checked = 0;
+  const unlisted = [];
+  for (const [name, record] of components) {
+    for (const part of record.parts) {
+      const listed = new Set([
+        ...part.typeDefs.map(d => d.name),
+        ...part.types.map(t => t.name),
+      ]);
+      for (const prop of part.props) {
+        for (const id of prop.type.match(/\b[A-Z]\w*\b/g) ?? []) {
+          if (!named.has(id)) continue;
+          checked++;
+          if (!listed.has(id))
+            unlisted.push(`${name} ${part.path} ${prop.name}: ${id}`);
+        }
+      }
+    }
+  }
+  assert.ok(checked > 100, `only ${checked} named types checked`);
+  assert.deepEqual(unlisted, []);
+});
+
+test('no markdown escaping leaks into the named types (#2573)', () => {
+  for (const [name, record] of components) {
+    for (const part of record.parts) {
+      for (const def of part.typeDefs) {
+        const texts = [
+          def.definition ?? '',
+          ...(def.fields ?? []).map(f => f.type),
+          ...(def.extends ?? []),
+        ];
+        for (const text of texts) {
+          assert.ok(
+            !text.includes('](') && !text.includes('\\'),
+            `${name} ${part.path} ${def.name} is escaped: ${text}`
+          );
+        }
+      }
+    }
+  }
+});
+
 test('a prop says whether a caller must pass it (#1754)', () => {
   const props = (name, path) =>
     Object.fromEntries(
