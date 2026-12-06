@@ -30,6 +30,10 @@
       "code": "<CodeBlock\n  title=\"build.log\"\n  maxHeight=\"12rem\"\n  code={Array.from(\n    { length: 40 },\n    (_, i) => `[${String(i + 1).padStart(2, '0')}] compiled module ${i + 1}`\n  ).join('\\n')}\n/>"
     },
     {
+      "title": "Show More",
+      "code": "<CodeBlock\n  title=\"build.log\"\n  maxHeight=\"12rem\"\n  isCollapsible\n  code={Array.from(\n    { length: 40 },\n    (_, i) => `[${String(i + 1).padStart(2, '0')}] compiled module ${i + 1}`\n  ).join('\\n')}\n/>"
+    },
+    {
       "title": "Sizes",
       "code": "<>\n  <CodeBlock size=\"small\" language=\"bash\" code=\"pnpm test\" />\n  <CodeBlock language=\"bash\" code=\"pnpm test\" />\n  <CodeBlock size=\"medium\" language=\"bash\" code=\"pnpm test\" />\n  <CodeBlock size=\"large\" language=\"bash\" code=\"pnpm test\" />\n</>"
     },
@@ -42,7 +46,7 @@
       "code": "<CodeBlock\n  language=\"bash\"\n  code=\"npm install\"\n  showWrapToggle\n  labels={{\n    copy: 'Copier le code',\n    copiedStatus: 'Code copié',\n    failedStatus: 'Impossible de copier le code',\n    wrap: 'Retour à la ligne',\n  }}\n/>"
     }
   ],
-  "accessibility": "- **A tab stop while it overflows:** the code is a [`Pre`](https://bestax.io/docs/api/elements/pre), so while a line\n  runs past the edge, or the code past `maxHeight`, it's a tab stop the arrow keys scroll, Safari\n  included, and a `region` named by the `title`, or by the language label without one, or by the\n  language itself with the label hidden too. While it\n  fits, it's a plain `<pre>` with no tab stop, so a page of short blocks adds no landmarks. The root\n  is a plain `<div>`.\n- **The code is text:** tokens render as text in CodeBlock's own classes, never as HTML, so code\n  holding markup shows that markup rather than running it.\n- **Copy:** an icon-only [`CopyButton`](https://bestax.io/docs/api/elements/copybutton) named \"Copy code\", which\n  announces the copy, or its failure, through its own polite status region. While there's nothing\n  to copy or the code is streaming it's held: `aria-disabled` and drawn disabled, and a press does nothing, but\n  it stays focusable, so a block that starts streaming doesn't drop the focus of someone on it.\n- **Wrap:** a [`ToggleButton`](https://bestax.io/docs/api/elements/togglebutton) named \"Wrap lines\", which says whether\n  it's on through `aria-pressed`.\n- **Line numbers and diff markers stay out of the text:** they're CSS generated content with empty\n  alternative text and `user-select: none`, so they're neither copied nor read out.\n- **Highlighted and diff lines aren't color alone:** they're `<mark>`, `<ins>` and `<del>`, which\n  some screen readers announce, and added and removed lines carry a `+` or a `-`, and a highlighted\n  line a bar at its start.\n- **Contrast:** token colors come from Bulma's `*-on-scheme` colors, never `primary`, and line\n  numbers are in the text color, since Bulma's weak text color reads under 4.5:1 on the code\n  background. A test holds every token color, the code's color and the line numbers to 4.5:1 on the\n  code background and on each line background, in light and dark.\n- **Left to right:** the code is always `dir=\"ltr\"`, while the header follows the page.\n- **Streaming:** the block carries `aria-busy` while `isStreaming` is set, so a screen reader isn't\n  told about each token as it arrives.\n- **Forced colors:** tokens take the system's text color, a highlighted line is drawn in `Mark` and\n  `MarkText`, and the diff markers tell added and removed lines apart.",
+  "accessibility": "- **A tab stop while it overflows:** the code is a [`Pre`](https://bestax.io/docs/api/elements/pre), so while a line\n  runs past the edge, or the code past `maxHeight`, it's a tab stop the arrow keys scroll, Safari\n  included, and a `region` named by the `title`, or by the language label without one, or by the\n  language itself with the label hidden too. While it\n  fits, it's a plain `<pre>` with no tab stop, so a page of short blocks adds no landmarks. The root\n  is a plain `<div>`.\n- **The code is text:** tokens render as text in CodeBlock's own classes, never as HTML, so code\n  holding markup shows that markup rather than running it.\n- **Copy:** an icon-only [`CopyButton`](https://bestax.io/docs/api/elements/copybutton) named \"Copy code\", which\n  announces the copy, or its failure, through its own polite status region. While there's nothing\n  to copy or the code is streaming it's held: `aria-disabled` and drawn disabled, and a press does nothing, but\n  it stays focusable, so a block that starts streaming doesn't drop the focus of someone on it.\n- **Wrap:** a [`ToggleButton`](https://bestax.io/docs/api/elements/togglebutton) named \"Wrap lines\", which says whether\n  it's on through `aria-pressed`.\n- **Show more:** with `isCollapsible`, a real `<button>` under the code, with `aria-expanded` and\n  `aria-controls` pointing at the code, whose text comes from `labels`. Pressing it leaves focus on\n  it, and when the code collapses while focus is in it, focus moves to the button rather than\n  dropping to the page. Collapsed code is cut off rather than scrolling down, so it's a tab stop,\n  and a named region, only while a line runs past the edge. Only its height changes, so a screen\n  reader reads all of the code either way. In forced colors the fade is dropped, so the last line\n  in view stays at full strength.\n- **Line numbers and diff markers stay out of the text:** they're CSS generated content with empty\n  alternative text and `user-select: none`, so they're neither copied nor read out.\n- **Highlighted and diff lines aren't color alone:** they're `<mark>`, `<ins>` and `<del>`, which\n  some screen readers announce, and added and removed lines carry a `+` or a `-`, and a highlighted\n  line a bar at its start.\n- **Contrast:** token colors come from Bulma's `*-on-scheme` colors, never `primary`, and line\n  numbers are in the text color, since Bulma's weak text color reads under 4.5:1 on the code\n  background. A test holds every token color, the code's color and the line numbers to 4.5:1 on the\n  code background and on each line background, in light and dark.\n- **Left to right:** the code is always `dir=\"ltr\"`, while the header follows the page.\n- **Streaming:** the block carries `aria-busy` while `isStreaming` is set, so a screen reader isn't\n  told about each token as it arrives.\n- **Forced colors:** tokens take the system's text color, a highlighted line is drawn in `Mark` and\n  `MarkText`, and the diff markers tell added and removed lines apart.",
   "related": [
     "Code",
     "ConfigProvider",
@@ -53,7 +57,7 @@
     "useBulmaClasses"
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/components-codeblock--default",
-  "summary": "The `CodeBlock` component renders a block of code with a header that labels its language and copies it, and lines a highlighter can color. The code renders through `Pre`, so while its lines run past the edge it's a tab stop a keyboard can scroll, named by the `title` or the language. It's always left to right, while the header follows the page. Highlighting is a highlighter you pass, here or on `ConfigProvider` as `codeHighlighter`, that splits the code into lines of typed tokens: CodeBlock renders them as text in its own classes, colored from Bulma's `*-on-scheme` colors, and never as HTML. bestax ships no highlighter, and the docs show one built on Prism and one on Shiki. Line numbers and diff markers are drawn by CSS, so they're never copied or read out, and highlighted, added and removed lines are `<mark>`, `<ins>` and `<del>`.",
+  "summary": "The `CodeBlock` component renders a block of code with a header that labels its language and copies it, and lines a highlighter can color. The code renders through `Pre`, so while its lines run past the edge it's a tab stop a keyboard can scroll, named by the `title` or the language. It's always left to right, while the header follows the page. Highlighting is a highlighter you pass, here or on `ConfigProvider` as `codeHighlighter`, that splits the code into lines of typed tokens: CodeBlock renders them as text in its own classes, colored from Bulma's `*-on-scheme` colors, and never as HTML. bestax ships no highlighter, and the docs show one built on Prism and one on Shiki. Line numbers and diff markers are drawn by CSS, so they're never copied or read out, and highlighted, added and removed lines are `<mark>`, `<ins>` and `<del>`. With `isCollapsible`, long code collapses to `maxHeight` under a \"Show more\" button.",
   "package": "@allxsmith/bestax-bulma",
   "import": "import { CodeBlock } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/CodeBlock.tsx",
@@ -61,7 +65,7 @@
   "parts": [
     {
       "path": "CodeBlock",
-      "summary": "The `CodeBlock` component renders a block of code with a header that labels its language and copies it, and lines a highlighter can color. The code renders through `Pre`, so while its lines run past the edge it's a tab stop a keyboard can scroll, named by the `title` or the language. It's always left to right, while the header follows the page. Highlighting is a highlighter you pass, here or on `ConfigProvider` as `codeHighlighter`, that splits the code into lines of typed tokens: CodeBlock renders them as text in its own classes, colored from Bulma's `*-on-scheme` colors, and never as HTML. bestax ships no highlighter, and the docs show one built on Prism and one on Shiki. Line numbers and diff markers are drawn by CSS, so they're never copied or read out, and highlighted, added and removed lines are `<mark>`, `<ins>` and `<del>`.",
+      "summary": "The `CodeBlock` component renders a block of code with a header that labels its language and copies it, and lines a highlighter can color. The code renders through `Pre`, so while its lines run past the edge it's a tab stop a keyboard can scroll, named by the `title` or the language. It's always left to right, while the header follows the page. Highlighting is a highlighter you pass, here or on `ConfigProvider` as `codeHighlighter`, that splits the code into lines of typed tokens: CodeBlock renders them as text in its own classes, colored from Bulma's `*-on-scheme` colors, and never as HTML. bestax ships no highlighter, and the docs show one built on Prism and one on Shiki. Line numbers and diff markers are drawn by CSS, so they're never copied or read out, and highlighted, added and removed lines are `<mark>`, `<ins>` and `<del>`. With `isCollapsible`, long code collapses to `maxHeight` under a \"Show more\" button.",
       "component": null,
       "props": [
         {
@@ -203,7 +207,43 @@
           "name": "maxHeight",
           "type": "number | string",
           "default": null,
-          "description": "The height the code grows to, then scrolls past. A number is pixels, and a string is any CSS length. The header stays above it.",
+          "description": "The height the code grows to, then scrolls past. A number is pixels, and a string is any CSS length. The header stays above it. With `isCollapsible`, it's the height the code collapses to instead.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "isCollapsible",
+          "type": "boolean",
+          "default": "false",
+          "description": "Collapses code taller than `maxHeight` to that height, with a \"Show more\" button under it that shows the rest, and then \"Show less\". It needs `maxHeight`, and without one the code shows in full, with no button. Collapsed, the code is cut off at that height rather than scrolling down past it, though a long line still scrolls sideways, and code that fits gets no button. Something that scrolls it down anyway, such as the browser's find showing a match past the cut, shows it in full, the way a `<details>` opens. The button is a real button, with `aria-expanded` and `aria-controls`, and its text comes from `labels`. Pressing it leaves focus where it is, and collapsing the code while focus is in it moves focus to the button. Until the page measures the code, such as in the server's render, the button shows.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "open",
+          "type": "boolean",
+          "default": null,
+          "description": "Whether the code shows in full, past `maxHeight`, when you hold the state, with `isCollapsible`. Setting it makes the state controlled: the button only calls `onOpenChange`, and nothing changes until you pass the new value.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "defaultOpen",
+          "type": "boolean",
+          "default": "false",
+          "description": "Whether the code shows in full to begin with, when the block holds the state, with `isCollapsible`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onOpenChange",
+          "type": "(open: boolean) => void",
+          "default": null,
+          "description": "Called with the new state each time the \"Show more\" or \"Show less\" button is pressed, and with `true` when something scrolls collapsed code down, such as the browser's find.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -246,9 +286,9 @@
         },
         {
           "name": "labels",
-          "type": "{ copy?: string; copiedStatus?: string; failedStatus?: string; wrap?: string }",
+          "type": "CodeBlockLabels",
           "default": null,
-          "description": "Translations for the buttons' names and the copy's announcements.",
+          "description": "Translations for the buttons' names and text, and the copy's announcements.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -288,6 +328,55 @@
       "catchAll": "All standard <div> attributes and Bulma helper props",
       "types": [],
       "typeDefs": [
+        {
+          "name": "CodeBlockLabels",
+          "kind": "interface",
+          "summary": "The strings CodeBlock's buttons show and announce, each with an English default. A key left out, or set to an empty string, keeps its default.",
+          "fields": [
+            {
+              "name": "copy",
+              "type": "string",
+              "default": "'Copy code'",
+              "description": "The copy button's name.",
+              "required": false
+            },
+            {
+              "name": "copiedStatus",
+              "type": "string",
+              "default": "'Copied to the clipboard'",
+              "description": "Announced after a copy.",
+              "required": false
+            },
+            {
+              "name": "failedStatus",
+              "type": "string",
+              "default": "\"Couldn't copy to the clipboard\"",
+              "description": "Announced when the copy fails.",
+              "required": false
+            },
+            {
+              "name": "wrap",
+              "type": "string",
+              "default": "'Wrap lines'",
+              "description": "The wrap toggle's name, which stays the same pressed or not.",
+              "required": false
+            },
+            {
+              "name": "showMore",
+              "type": "string",
+              "default": "'Show more'",
+              "description": "The text of the button under collapsed code, which shows the rest.",
+              "required": false
+            },
+            {
+              "name": "showLess",
+              "type": "string",
+              "default": "'Show less'",
+              "description": "The text of the button under code shown in full, which collapses it.",
+              "required": false
+            }
+          ]
+        },
         {
           "name": "CodeBlockToken",
           "kind": "interface",
@@ -470,6 +559,30 @@
       "css": "--bulma-code-block-removed-background",
       "sass": "$code-block-removed-background",
       "default": "hsl(var(--bulma-danger-h), var(--bulma-danger-s), calc(var(--bulma-background-l) - 3%))",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-footer-padding",
+      "sass": "$code-block-footer-padding",
+      "default": "var(--bulma-code-block-header-padding)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-footer-border-width",
+      "sass": "$code-block-footer-border-width",
+      "default": "var(--bulma-code-block-header-border-width)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-footer-border-color",
+      "sass": "$code-block-footer-border-color",
+      "default": "var(--bulma-code-block-header-border-color)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-code-block-fade-color",
+      "sass": "$code-block-fade-color",
+      "default": "var(--bulma-code-block-background)",
       "scope": "root"
     },
     {
