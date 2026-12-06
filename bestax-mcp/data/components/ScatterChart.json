@@ -530,7 +530,7 @@
               "name": "data",
               "type": "readonly ChartRow[]",
               "default": null,
-              "description": "The group's points: one object each, with the keys `dataKey` names for its x and y values, and its size when `dataKey.z` is set.",
+              "description": "The group's points: one object each, with the keys `dataKey` names for its x and y values, and its size when `dataKey.z` is set. A point with a value its axis can't place, such as `null`, or `'n/a'` on a number axis, isn't drawn or counted in the axes' ranges, and the arrow keys pass it by. The data table still lists it.",
               "required": true
             },
             {
