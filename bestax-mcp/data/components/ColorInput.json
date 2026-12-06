@@ -411,7 +411,99 @@
       ],
       "catchAll": "All standard <input> attributes and Bulma helper props",
       "helperPropsNote": "Helper props go on the `.colorinput` `<div>`, with `className`, except that the background helpers go on the text `<input>`, and the text helpers on both, since Bulma's `.input` sets its own background and font, and the popover inside the `<div>` takes the text ones. The other attributes go on the `<input>`.",
-      "types": []
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "ColorPickerLabels",
+          "kind": "interface",
+          "summary": "The strings a color picker says, each with an English default. A key left out, or set to an empty string, keeps its default.",
+          "fields": [
+            {
+              "name": "area",
+              "type": "string",
+              "default": "'Saturation and brightness'",
+              "description": "Names the saturation and brightness square.",
+              "required": false
+            },
+            {
+              "name": "areaRoleDescription",
+              "type": "string",
+              "default": "'2D slider'",
+              "description": "What a screen reader calls the square in place of \"slider\".",
+              "required": false
+            },
+            {
+              "name": "saturation",
+              "type": "string",
+              "default": "'Saturation'",
+              "description": "The square's horizontal channel, in its value text.",
+              "required": false
+            },
+            {
+              "name": "brightness",
+              "type": "string",
+              "default": "'Brightness'",
+              "description": "The square's vertical channel, in its value text.",
+              "required": false
+            },
+            {
+              "name": "hue",
+              "type": "string",
+              "default": "'Hue'",
+              "description": "Names the hue slider.",
+              "required": false
+            },
+            {
+              "name": "alpha",
+              "type": "string",
+              "default": "'Alpha'",
+              "description": "Names the alpha slider.",
+              "required": false
+            },
+            {
+              "name": "degrees",
+              "type": "string",
+              "default": "'degrees'",
+              "description": "The unit after the hue's number in its value text, \"171 degrees\". Inside a `LocaleProvider` with a `locale`, that locale writes the number and its unit, and this isn't used.",
+              "required": false
+            },
+            {
+              "name": "value",
+              "type": "string",
+              "default": "'Color value'",
+              "description": "Names the field that shows the value as text.",
+              "required": false
+            },
+            {
+              "name": "swatches",
+              "type": "string",
+              "default": "'Swatches'",
+              "description": "Names the group of swatches.",
+              "required": false
+            },
+            {
+              "name": "eyeDropper",
+              "type": "string",
+              "default": "'Pick a color from the screen'",
+              "description": "Names the eye dropper button.",
+              "required": false
+            },
+            {
+              "name": "chooseColor",
+              "type": "string",
+              "default": "'Choose color'",
+              "description": "Names `ColorInput`'s launcher and the panel it opens.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "ColorPickerSwatch",
+          "kind": "alias",
+          "definition": "string | { color: string; label?: string }",
+          "summary": "A preset color for a picker's swatches: a CSS color, or a CSS color with a name. The name labels the swatch for a screen reader and shows as its tooltip; without one, the color as written does."
+        }
+      ]
     },
     {
       "path": "ColorInputBase",
@@ -667,6 +759,98 @@
       "catchAll": "All standard <input> attributes and Bulma helper props",
       "helperPropsNote": "Helper props go on the `.colorinput` `<div>`, with `className`, except that the background helpers go on the text `<input>`, and the text helpers on both, since Bulma's `.input` sets its own background and font, and the popover inside the `<div>` takes the text ones. The other attributes go on the `<input>`.",
       "types": [],
+      "typeDefs": [
+        {
+          "name": "ColorPickerLabels",
+          "kind": "interface",
+          "summary": "The strings a color picker says, each with an English default. A key left out, or set to an empty string, keeps its default.",
+          "fields": [
+            {
+              "name": "area",
+              "type": "string",
+              "default": "'Saturation and brightness'",
+              "description": "Names the saturation and brightness square.",
+              "required": false
+            },
+            {
+              "name": "areaRoleDescription",
+              "type": "string",
+              "default": "'2D slider'",
+              "description": "What a screen reader calls the square in place of \"slider\".",
+              "required": false
+            },
+            {
+              "name": "saturation",
+              "type": "string",
+              "default": "'Saturation'",
+              "description": "The square's horizontal channel, in its value text.",
+              "required": false
+            },
+            {
+              "name": "brightness",
+              "type": "string",
+              "default": "'Brightness'",
+              "description": "The square's vertical channel, in its value text.",
+              "required": false
+            },
+            {
+              "name": "hue",
+              "type": "string",
+              "default": "'Hue'",
+              "description": "Names the hue slider.",
+              "required": false
+            },
+            {
+              "name": "alpha",
+              "type": "string",
+              "default": "'Alpha'",
+              "description": "Names the alpha slider.",
+              "required": false
+            },
+            {
+              "name": "degrees",
+              "type": "string",
+              "default": "'degrees'",
+              "description": "The unit after the hue's number in its value text, \"171 degrees\". Inside a `LocaleProvider` with a `locale`, that locale writes the number and its unit, and this isn't used.",
+              "required": false
+            },
+            {
+              "name": "value",
+              "type": "string",
+              "default": "'Color value'",
+              "description": "Names the field that shows the value as text.",
+              "required": false
+            },
+            {
+              "name": "swatches",
+              "type": "string",
+              "default": "'Swatches'",
+              "description": "Names the group of swatches.",
+              "required": false
+            },
+            {
+              "name": "eyeDropper",
+              "type": "string",
+              "default": "'Pick a color from the screen'",
+              "description": "Names the eye dropper button.",
+              "required": false
+            },
+            {
+              "name": "chooseColor",
+              "type": "string",
+              "default": "'Choose color'",
+              "description": "Names `ColorInput`'s launcher and the panel it opens.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "ColorPickerSwatch",
+          "kind": "alias",
+          "definition": "string | { color: string; label?: string }",
+          "summary": "A preset color for a picker's swatches: a CSS color, or a CSS color with a name. The name labels the swatch for a screen reader and shows as its tooltip; without one, the color as written does."
+        }
+      ],
       "standalone": "base"
     }
   ],
