@@ -710,7 +710,8 @@ export const Heatmap = forwardRef<HTMLElement, HeatmapProps>(
       })),
     };
 
-    const tooltipContent = ({ active, payload }: TooltipContentProps) => {
+    const tooltipContent = (props: TooltipContentProps) => {
+      const { active, payload } = props;
       const cell = (payload?.[0]?.payload as ChartRow | undefined)?.[
         CELL_KEY
       ] as GridCell | undefined;
@@ -725,7 +726,7 @@ export const Heatmap = forwardRef<HTMLElement, HeatmapProps>(
           color: cell.value === undefined ? undefined : fills[cell.index],
         },
       ];
-      return <ChartTooltip rows={rows} />;
+      return <ChartTooltip placement={props} rows={rows} />;
     };
 
     // What Recharts is handed: an entry per cell, row by row, which sets the
