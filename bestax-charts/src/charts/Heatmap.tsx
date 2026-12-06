@@ -191,9 +191,16 @@ export interface HeatmapProps extends ChartBaseProps {
    * `ReferenceArea` over a block of cells, named by their categories.
    */
   children?: React.ReactNode;
-  /** Props passed to Recharts' `XAxis`, after the chart's own, such as `orientation`. */
+  /**
+   * Props passed to Recharts' `XAxis`, after the chart's own, such as
+   * `orientation`, or `interval: 0` to name every column where the axis
+   * would leave some names out to keep them apart.
+   */
   xAxisProps?: Partial<XAxisProps> | undefined;
-  /** Props passed to Recharts' `YAxis`, after the chart's own. */
+  /**
+   * Props passed to Recharts' `YAxis`, after the chart's own, such as
+   * `interval: 0` to name every row.
+   */
   yAxisProps?: Partial<YAxisProps> | undefined;
   /** Props passed to Recharts' `Tooltip`, after the chart's own. */
   tooltipProps?: Partial<TooltipProps> | undefined;
@@ -773,6 +780,13 @@ export const Heatmap = forwardRef<HTMLElement, HeatmapProps>(
               height={xAxisLabel ? 50 : 30}
               label={xAxisTitle(xAxisLabel)}
               {...xAxisProps}
+              // A tick per category, unless the caller lists some. Recharts
+              // takes a band-scaled category axis' ticks from every entry, a
+              // cell's x once per row, and an interval of 0, which draws them
+              // all, would draw each name once per row, under keys that
+              // collide. After the spread, so a `ticks` the caller leaves
+              // undefined doesn't bring that back.
+              ticks={xAxisProps?.ticks ?? grid.xs}
               // What the keyboard reads to move the way the arrows point.
               reversed={xReversed}
             />
@@ -788,6 +802,8 @@ export const Heatmap = forwardRef<HTMLElement, HeatmapProps>(
               width="auto"
               label={yAxisTitle(yAxisLabel, 'left')}
               {...yAxisProps}
+              // A tick per category, as on the x axis.
+              ticks={yAxisProps?.ticks ?? grid.ys}
               // The first row at the top, as a table reads, unless the
               // caller turns it; the keyboard reads the same value.
               reversed={yReversed}

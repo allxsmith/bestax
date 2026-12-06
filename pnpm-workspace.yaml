@@ -144,26 +144,30 @@ overrides:
   # so the require keeps working. Capped at 11.x: 12 and later are the lines to
   # vet separately.
   'uuid@<11.1.1': '>=11.1.1 <12'
-  # bestax:review 2026-12-15 — drop once sockjs asks for websocket-driver >=0.8.1
+  # bestax:review 2026-12-15 — drop once sockjs asks for websocket-driver >=0.8.3
   # itself, or the uuid entry above goes with webpack-dev-server 6.
   # Force patched websocket-driver under the same sockjs (the Docusaurus dev
   # server, dev-only) for GHSA-v36f-rjg3-3v46 (critical), GHSA-c4gv-fww2-jp3r,
   # GHSA-9g4r-f5gq-qjrr, GHSA-7487-9gcw-9w8w and GHSA-v674-7268-hvqh, all fixed
-  # by 0.8.1. sockjs asks for ^0.7.4, which never reaches 0.8. 0.8 keeps the
-  # driver's API and turns off the pre-RFC 6455 draft protocols by default,
-  # which no browser the dev server serves still speaks. Capped below 0.9, the
-  # next line to vet. 0.8.1 and 0.8.2 are past the cooldown.
-  'websocket-driver@<0.8.1': '>=0.8.1 <0.9'
-  # bestax:review 2026-12-15 — drop once eslint's chain resolves to >=7.1.0 itself;
+  # by 0.8.1, and GHSA-mxfr-rg9v-vp3c and GHSA-pgmr-8h6h-x8vv (a crash and memory
+  # exhaustion from a client's message), fixed by 0.8.3. sockjs asks for ^0.7.4,
+  # which never reaches 0.8. 0.8 keeps the driver's API and turns off the
+  # pre-RFC 6455 draft protocols by default, which no browser the dev server
+  # serves still speaks. Capped below 0.9, the next line to vet. 0.8.3 is past
+  # the cooldown.
+  'websocket-driver@<0.8.3': '>=0.8.3 <0.9'
+  # bestax:review 2026-12-15 — drop once eslint's chain resolves to >=7.1.1 itself;
   # re-resolve and leave it out if the version is unchanged.
   # Force patched cross-spawn for the critical GHSA-ghv9-86vm-4v8m: command
-  # injection on Windows when spawning batch files, fixed in 7.1.0. It reaches
+  # injection on Windows when spawning batch files, fixed in 7.1.0, and
+  # GHSA-w3gc-668g-rf8f, command injection on Windows when the command is not
+  # a plain file, fixed in 7.1.1. It reaches
   # this tree through eslint and other dev tooling, and through
   # @modelcontextprotocol/sdk, a runtime dependency of bestax-mcp. A consumer
   # resolves the SDK's own ^7.0.5 range, so this override fixes our lockfile, not
   # theirs. 6.x has its own backport (6.0.7) and no copy here, so this is scoped
   # to the 7 line.
-  'cross-spawn@7': '>=7.1.0 <8'
+  'cross-spawn@7': '>=7.1.1 <8'
   # bestax:review 2026-12-15 — drop once miniflare asks for ws >=8.23.0 itself;
   # re-resolve and leave it out if the version is unchanged.
   # Force patched ws for GHSA-37g9-w4hg-h9qr (memory exhaustion from unbounded

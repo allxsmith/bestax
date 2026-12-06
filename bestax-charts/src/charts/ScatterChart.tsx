@@ -29,8 +29,8 @@ import {
   yAxisTitle,
 } from '../internal/cartesian';
 import { chartTokens } from '../internal/colors';
-import { useChartFormat } from '../internal/format';
-import { readKey } from '../internal/keys';
+import { useChartFormat, type ChartFormat } from '../internal/format';
+import { isValue, readKey } from '../internal/keys';
 import { ChartTooltip, type ChartTooltipRow } from '../internal/ChartTooltip';
 import type { ChartTableData } from '../internal/ChartTable';
 import type {
@@ -368,6 +368,15 @@ export const ScatterChart = forwardRef<HTMLElement, ScatterChartProps>(
       if (!active || !point || seriesIndex === undefined) return null;
       const item = series[seriesIndex];
       const name = ownName(point);
+      // A value the point has none for, such as the size of a bubble drawn
+      // at the smallest, has no line.
+      const valueRow = (
+        key: string,
+        heading: string,
+        value: unknown,
+        write: ChartFormat
+      ): ChartTooltipRow[] =>
+        isValue(value) ? [{ key, name: heading, value: write(value) }] : [];
       const rows: ChartTooltipRow[] = [
         ...(name !== undefined && hasSeriesColumn
           ? [
@@ -380,17 +389,9 @@ export const ScatterChart = forwardRef<HTMLElement, ScatterChartProps>(
               },
             ]
           : []),
-        { key: 'x', name: xHeader, value: formatX(readKey(point, dataKey.x)) },
-        { key: 'y', name: yHeader, value: format(readKey(point, dataKey.y)) },
-        ...(z
-          ? [
-              {
-                key: 'z',
-                name: z.header,
-                value: formatZ(readKey(point, z.key)),
-              },
-            ]
-          : []),
+        ...valueRow('x', xHeader, readKey(point, dataKey.x), formatX),
+        ...valueRow('y', yHeader, readKey(point, dataKey.y), format),
+        ...(z ? valueRow('z', z.header, readKey(point, z.key), formatZ) : []),
       ];
       return <ChartTooltip title={pointName(point)} rows={rows} />;
     };

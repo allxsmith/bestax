@@ -118,3 +118,11 @@ export function readKey(row: unknown, key: string): unknown {
   }
   return value;
 }
+
+/**
+ * Whether a value read from the data is one to show: anything but `null` and
+ * `undefined`, so `0` is a value. A tooltip leaves out a line with none,
+ * where the data table keeps its empty cell.
+ */
+export const isValue = (value: unknown) =>
+  value !== null && value !== undefined;

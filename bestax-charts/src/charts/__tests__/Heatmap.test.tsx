@@ -513,6 +513,46 @@ describe('Heatmap', () => {
   });
 
   describe('the axes', () => {
+    /** The text of each tick an axis draws, in order. */
+    const tickTexts = (container: HTMLElement, axis: 'xAxis' | 'yAxis') =>
+      Array.from(
+        container.querySelectorAll(
+          `.recharts-${axis}-tick-labels .recharts-cartesian-axis-tick-value`
+        )
+      ).map(tick => tick.textContent);
+
+    it('draws each category once on an axis that shows every tick', async () => {
+      const { container } = renderChart({
+        xAxisProps: { interval: 0 },
+        yAxisProps: { interval: 0 },
+      });
+      // The axes lay out over a few renders, as the y axis measures its
+      // ticks, and a tick left from an earlier one would show here.
+      await act(async () => {});
+      expect(tickTexts(container, 'xAxis')).toEqual(['9:00', '12:00', '15:00']);
+      expect(tickTexts(container, 'yAxis')).toEqual(['Mon', 'Tue', 'Wed']);
+    });
+
+    it('takes the ticks xAxisProps and yAxisProps give', async () => {
+      const { container } = renderChart({
+        xAxisProps: { ticks: ['12:00'] },
+        yAxisProps: { ticks: ['Tue', 'Wed'] },
+      });
+      await act(async () => {});
+      expect(tickTexts(container, 'xAxis')).toEqual(['12:00']);
+      expect(tickTexts(container, 'yAxis')).toEqual(['Tue', 'Wed']);
+    });
+
+    it('keeps a tick per category when the axis props leave ticks undefined', async () => {
+      const { container } = renderChart({
+        xAxisProps: { ticks: undefined, interval: 0 },
+        yAxisProps: { ticks: undefined, interval: 0 },
+      });
+      await act(async () => {});
+      expect(tickTexts(container, 'xAxis')).toEqual(['9:00', '12:00', '15:00']);
+      expect(tickTexts(container, 'yAxis')).toEqual(['Mon', 'Tue', 'Wed']);
+    });
+
     it('titles the axes and hides them on request', () => {
       const { container, rerender } = renderChart({
         xAxisLabel: 'Hour',
