@@ -1,3 +1,11 @@
+## [1.19.6](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.19.5...bestax-mcp@1.19.6) (2026-12-06)
+
+
+### Bug Fixes
+
+* **bestax-mcp:** carry the fields of a prop's named types into the index ([3be792f](https://github.com/allxsmith/bestax/commit/3be792f9665482d3e6dcb9bf957924ee114f4624)), closes [#2573](https://github.com/allxsmith/bestax/issues/2573)
+* **bestax-mcp:** list a prop's named types with their fields in get_props ([95669e3](https://github.com/allxsmith/bestax/commit/95669e30576ac4b2660ce8bdba436c104d43a2a4)), closes [#2573](https://github.com/allxsmith/bestax/issues/2573)
+
 ## [1.19.5](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.19.4...bestax-mcp@1.19.5) (2026-12-06)
 
 
