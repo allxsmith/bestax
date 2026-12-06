@@ -36,7 +36,7 @@ apply to every package through its own scope:
 | `fix(bestax-charts): …`                          | —            | —             | —              | patch      | —             | patch         | —         |
 | `feat(bestax-ai): …`                             | —            | —             | —              | —          | —             | —             | minor     |
 | `feat(bulma-ui): …` + `BREAKING CHANGE:` footer  | major        | —             | —              | patch      | —             | —             | —         |
-| `feat(bulma-ui)!: …`, with or without the footer | —            | —             | —              | —          | —             | —             | —         |
+| `feat(bulma-ui)!: …`, with or without the footer | major        | —             | —              | patch      | —             | —             | —         |
 | `feat: …`, with no scope                         | —            | —             | —              | —          | —             | —             | —         |
 | git's `Revert "…"`                               | —            | —             | —              | —          | —             | —             | —         |
 
@@ -45,33 +45,33 @@ ships, with the package's next release.
 
 Notes:
 
-- **Breaking changes require a `BREAKING CHANGE:` footer** under a `type(scope):` header. The
-  angular commit-analyzer preset does **not** parse `feat(bulma-ui)!:` bang headers: it reads no
-  type or scope from one, so a bang-headed commit cuts **no release**, not even of the package it
-  names, footer or not. Its change still ships, in that package's next release at whatever bump
-  the other commits give, so a breaking change written that way reaches users as a minor or a
-  patch. Rewrite it with the footer before it merges.
+- **A breaking change is a `BREAKING CHANGE:` footer or a `!` before the colon**
+  (`feat(bulma-ui)!: …`), and either cuts a major of the package the scope names, on any type.
+  With a `!` and no footer, the subject is the breaking note. The angular preset reads only the
+  plain header, so every config hands its analyzer and its notes generator the `parserOpts` in
+  [`scripts/lib/release-parser.mjs`](./scripts/lib/release-parser.mjs), which read the `!` form
+  too.
 - Commits of a scope-gated type (`feat`, `fix`, `perf`, `refactor`, `style`, `revert`) **must**
   carry a scope of `bulma-ui`, `docs`, `create-bestax`, `bestax-migrate`, `bestax-mcp`,
   `eslint-plugin`, `bestax-charts`, or `bestax-ai`, enforced by commitlint
   ([`commitlint.config.js`](./commitlint.config.js)) via the husky `commit-msg` hook. An unscoped
   one releases nothing, so the hook is what stops a change landing without the release it was
   meant to cut.
-- Each config holds the commits the preset reads no scope from, which commit-analyzer would
-  otherwise hand to its default rules, releasing **every** package at once: a bang-headed
-  breaking change as a major, a git `Revert "…"` as a patch, an unscoped `feat:` as a minor
-  (#2484). Catch-alls at the top of its `releaseRules` release nothing for any breaking change,
-  any revert and any releasing type, and the package's own rules below them still win, because
-  the analyzer lets a later matching release replace an earlier `false`. They only work in that
-  order. `scripts/release-rules.test.mjs` runs every package's rules through the analyzer, and
-  fails on a commit that releases a package it doesn't name or loses a package its own bump.
-- `revert` is scope-gated too, but **a revert cuts no release**, scoped or not, so plan
-  rollbacks accordingly: what it undoes stays published until the package's next release. (A
-  breaking footer on a scoped one still cuts its package's major, as it
-  does on any type.) To actually publish a rollback, follow the revert with `fix(<scope>): …`
-  (or commit the rollback as a `fix` directly). git's own `Revert "…"` form is the one
-  commitlint's default ignore rules let through unexamined, and the catch-alls are what keep it
-  from patch-releasing every package, so keep reverts in conventional, scoped form all the same.
+- Each config holds the commits that name no package, which commit-analyzer would otherwise hand
+  to its default rules, releasing **every** package at once: a git `Revert "…"` as a patch, an
+  unscoped `feat:` (or `FEAT:`) as a minor, an unscoped breaking change as a major (#2484).
+  Catch-alls at the top of its `releaseRules` release nothing for any breaking change, any revert
+  and any releasing type, and the package's own rules below them still win, because the analyzer
+  lets a later matching release replace an earlier `false`. They only work in that order.
+  `scripts/release-rules.test.mjs` runs every package's rules through the analyzer, and fails on a
+  commit that releases a package it doesn't name or loses a package its own bump.
+- `revert` is scope-gated too, but **a revert cuts no release**, scoped or not, so plan rollbacks
+  accordingly: what it undoes stays published until the package's next release. (A breaking footer
+  on a scoped one still cuts its package's major, as it does on any type.) To actually publish a
+  rollback, follow the revert with `fix(<scope>): …` (or commit the rollback as a `fix` directly).
+  git's own `Revert "…"` form is the one commitlint's default ignore rules let through unexamined,
+  and the catch-alls are what keep it from patch-releasing every package, so keep reverts in
+  conventional, scoped form all the same.
 - A commit scoped to `docs` never releases any package.
 
 ### bestax-mcp releases with the packages it documents
@@ -189,7 +189,7 @@ git commit -m "feat(bulma-ui): rename Theme props" -m "BREAKING CHANGE: bulmaVar
 # → bestax-bulma major bump, bestax-mcp patch
 
 git commit -m "feat(create-bestax)!: require Node 22" -m "BREAKING CHANGE: Node 20 is not supported"
-# → no release, and the change ships in create-bestax's next one: write it as feat(create-bestax)
+# → create-bestax major bump, as the `!` alone would give
 ```
 
 ## History

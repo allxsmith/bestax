@@ -177,9 +177,8 @@ Releasing types (`feat`, `fix`, `perf`, `refactor`, `style`, `revert`) must carr
 scopes in `RELEASE_SCOPES` (`bulma-ui`, `docs`, `create-bestax`, `bestax-migrate`, `bestax-mcp`,
 `eslint-plugin`, `bestax-charts`, `bestax-ai`). A revert cuts **no release**, scoped or not (a breaking
 footer on a scoped `revert(scope):` still cuts that package's major), so ship a rollback with a
-follow-up `fix(scope):` commit. A breaking change needs a `BREAKING CHANGE:` footer under a
-`type(scope):` header: one written as `feat(scope)!:` cuts no release, and its change ships in
-the package's next release at whatever bump that gives. Publishing uses npm **OIDC trusted publishing** with **provenance**
+follow-up `fix(scope):` commit. A breaking change takes a `BREAKING CHANGE:` footer or a `!`
+before the colon (`feat(scope)!:`), and either cuts a major of the package the scope names. Publishing uses npm **OIDC trusted publishing** with **provenance**
 (no long-lived token). See [`CONTRIBUTING.md`](https://github.com/allxsmith/bestax/blob/main/CONTRIBUTING.md)
 for the full details.
 

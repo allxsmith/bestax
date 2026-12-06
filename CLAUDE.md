@@ -237,9 +237,9 @@ semantic-release. Two repo-specific rules:
   knowing: commitlint's default ignores skip git's own `Revert "…"` messages, so the hook cannot
   reject an unscoped revert in that form — keep reverts conventional and scoped by hand, and
   know that a scoped revert releases nothing: ship a rollback as `fix(<scope>)` (see
-  VERSIONING.md for why). A breaking change needs its `BREAKING CHANGE:` footer under a plain
-  `type(scope):` header: a `type(scope)!:` header cuts no release, and the change then ships in
-  the package's next release at whatever bump that gives.
+  VERSIONING.md for why). A `!` before the colon (`feat(scope)!:`) marks a commit
+  breaking just as a `BREAKING CHANGE:` footer does, and cuts a major of the package its scope
+  names.
 - **Packages release independently, keyed off the scope**: `fix(create-bestax)` bumps only
   `create-bestax`. The exception is bestax-mcp, which also cuts a patch with every
   `@allxsmith/bestax-bulma` and `@allxsmith/bestax-charts` release because its index documents
@@ -258,7 +258,8 @@ docs: fix typo in contributing guide     → no release; scope optional
 Full versioning details (breaking-change footers, tag formats): `VERSIONING.md`.
 
 **No breaking changes to `@allxsmith/bestax-bulma` until its next major.** A library change
-that would need a `BREAKING CHANGE:` footer doesn't ship: a removed or renamed export, prop or
+that would need a `BREAKING CHANGE:` footer (or a `!` before the colon) doesn't ship: a removed
+or renamed export, prop or
 type, a narrowed type or peer range, a raised Node floor, or a default or behavior existing code
 relies on. That includes what a value a caller passes means, and which CSS variable a selector
 reads, since a theme that set the old one has to keep working. A fix may change what happens by

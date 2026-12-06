@@ -650,10 +650,8 @@ commitlint via the husky `commit-msg` hook ([`commitlint.config.js`](./commitlin
   commit-analyzer's default patch rule for every package. So keep reverts conventional and
   scoped, and ship an actual rollback release as a follow-up `fix(<scope>): …`.
   `RELEASE_TYPES` and `RELEASE_SCOPES` in `commitlint.config.js` are the source of truth.
-- **Breaking changes** need a `BREAKING CHANGE:` footer in the body. A `!` after the type or
-  scope is **not** picked up by our release tooling: a commit written that way cuts no release,
-  not even of the package it names, and its change ships in that package's next release at
-  whatever bump that gives. Rewrite it with the footer before it merges.
+- **Breaking changes** take a `BREAKING CHANGE:` footer in the body, or a `!` before the colon
+  (`feat(create-bestax)!: …`). Either cuts a major of the package the scope names.
 - Non-releasing types (`docs`, `chore`, `ci`, `test`, `build`) may omit the scope.
 
 **Example:**

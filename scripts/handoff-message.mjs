@@ -90,16 +90,16 @@ export const RELEASE_SCOPES = [
  *   semantic-release runs (`/^(\w*)(?:\((.*)\))?: (.*)$/`) and the
  *   conventionalcommits preset commitlint runs capture it that way, so
  *   `feat(foo)): x` parses as type `feat` with the invalid scope `foo)`,
- *   which commitlint rejects. A non-greedy class silently misses it.
+ *   which commitlint rejects. A non-greedy class silently misses it. (The
+ *   release configs' bang pattern stops its scope at the first `)`, which
+ *   only narrows what releases, so a warning here still errs safe.)
  * - The trailing space is required. Both presets demand `: `, so `feat:x`
  *   yields type=undefined and releases nothing; calling that a scope problem
  *   would name the wrong defect.
  *
- * `!?` is tolerated even though the angular preset does not parse it, so a
- * bang-headed commit releases nothing (see the catch-alls in each
- * release.config.js). That over-approximates deliberately: commitlint's preset
- * does parse `feat!: x` and would reject an unscoped one, so the title is
- * worth the same warning as `feat: x`.
+ * `!?` is accepted because commitlint's preset and every release config read
+ * it (scripts/lib/release-parser.mjs), so `feat!: x` is an unscoped releasing
+ * title just as `feat: x` is.
  */
 const CONVENTIONAL_HEADER = /^([a-z]+)(?:\((.*)\))?!?: /;
 
