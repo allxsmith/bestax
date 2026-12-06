@@ -39,7 +39,8 @@ load-bearing**, not the file the change lives in:
   to read. That workflow reads it back only to decide whether to add or remove it, and no
   automation gates on it.
 - **Schedules are not uniformly inert.** A `schedule:` on `ai-scan` or the stale sweep decides
-  when a security control runs. A docs-build cadence does not.
+  when a security control runs, and the one on `on-slop` decides how long a flagged PR stays
+  open. A docs-build cadence does not.
 - **`dependabot.yml` ignores are not uniformly inert.** A `semver-major` ignore only declines a
   breaking upgrade, but one covering **patch or minor suppresses CVE fixes** for that dependency.
   Scope every ignore you add, and never widen an existing one's `update-types` as a drive-by.
@@ -338,6 +339,9 @@ identity instead, and `isDeepReviewAuthor` in `scripts/review-converged.mjs` say
 ### 7. Fork PRs never run with secrets
 
 Use plain `pull_request`, never `pull_request_target`, plus an explicit head-repo guard (#312).
+GitHub also blocks `pull_request_target` in public repositories by default now. A job that must
+write to fork PRs, which a fork PR's `pull_request` token cannot, sweeps the open PRs on a
+schedule from the default branch instead, as `on-slop` and `auto-label-claude-prs` do.
 
 ### 8. Sender exclusions belong on every comment-triggered workflow
 
@@ -616,10 +620,10 @@ code at all).
 The authoritative check is that no `block` job lacks the assertion; parse the YAML rather than
 eyeballing it, because the two are in different jobs and sometimes several steps apart.
 
-`on-slop` and `auto-label-claude-prs` are the two to look at first if this group is ever
-worked: both run on `pull_request_target` — the highest-privilege trigger class here — with
-write scopes. They hold no model token, which is why they are not in the group above, but they
-are not "API-only" in the harmless sense either.
+`on-slop` and `auto-label-claude-prs` ran on `pull_request_target` until GitHub began blocking
+it in public repositories by default (their headers say when). They now sweep the open PRs on a
+schedule from the default branch, as `close-stale-bestaxbot-prs` does, so no PR event starts
+them. They still write to PRs with the job's `GITHUB_TOKEN`, and they hold no model token.
 
 `claude-repro` deserves the emphasis: only its `author` job is hardened. **`publish` — the job
 that runs the sanitizer over attacker-influenced text and holds `issues: write` — has no egress
@@ -826,7 +830,9 @@ call as role `none`, so a dropped run logged that the user lacked access and ski
 they were untrusted. Each check now calls `lookup_role`. Its waits add up to 95 seconds and each
 call is capped at 10 seconds, so at worst it takes 155 seconds before it fails the step with an
 `::error::` that says the API call failed. `scripts/role-lookup.test.mjs` computes that worst case
-from the function, and a step that calls it needs a timeout longer than that.
+from the function, and a step that calls it needs a timeout longer than that. `on-slop`'s sweep
+calls it once per PR, so it caps the PRs it reads with `MAX_PRS` in the step's env, and its
+timeout covers that many worst cases.
 
 - An answer from the API, `read` and `none` included, is handled as before.
 - A 404, which the endpoint returns for a renamed or deleted account, reads as `none`.
@@ -834,7 +840,8 @@ from the function, and a step that calls it needs a timeout longer than that.
 - Any other 4xx fails the step at once, since a retry won't change it.
 
 `scripts/role-lookup.test.mjs` runs each check against a stub `gh`, holds the copies of
-`lookup_role` equal, and checks each step's timeout against the worst case. The copies stay inline:
+`lookup_role` equal, and checks each step's timeout against the worst case, times `MAX_PRS` where
+a step sets it. `scripts/pr-sweeps.test.mjs` runs the `on-slop` sweep. The copies stay inline:
 each one runs before any checkout, and rule 1 keeps security steps in the workflow.
 
 In the deep review the steps after the role check read the API the same way. The dedupe step's read

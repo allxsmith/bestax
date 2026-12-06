@@ -2,29 +2,44 @@ name: On Slop
 
 # A maintainer flags a low-quality AI-generated PR by applying the `slop`
 # label; this workflow posts a standardized explanation and closes the PR.
-# Mirrors oven-sh/bun's on-slop.yml. GitHub only lets triage+ users apply
-# labels; the permission step re-verifies the labeler as belt-and-braces.
-# This never checks out PR code, so `pull_request_target` is safe here.
+# Started from oven-sh/bun's on-slop.yml. GitHub only lets triage+ users apply
+# labels; the role check re-verifies the labeler as belt-and-braces.
+#
+# Why a sweep and not a label event: flagged PRs are often fork PRs, and a
+# fork PR's `pull_request` token is read-only, so it could not comment on or
+# close anything. This ran on `pull_request_target` until GitHub began blocking
+# that trigger in public repositories by default on 2026-12-02, and rule 7 in
+# .github/CLAUDE.md forbids it anyway. So it sweeps on a schedule instead,
+# from the default branch with the repo's own GITHUB_TOKEN, and a flag now
+# takes up to about 15 minutes to act, longer when GitHub delays a scheduled
+# run. A dispatch runs it at once, and GitHub only lets users with write
+# access dispatch a workflow. It never checks out or runs PR code.
+#
+# The sweep acts once per flag, as the label event did: a PR that was closed
+# after its newest `slop` label and has been reopened since is left alone.
 
 on:
-  pull_request_target:
-    types: [labeled]
+  schedule:
+    # Every 15 minutes, clear of the top of the hour, when GitHub delays
+    # scheduled runs most.
+    - cron: '4,19,34,49 * * * *'
+  workflow_dispatch:
 
 # No workflow-level grants; the single job takes exactly what it needs.
 permissions: {}
 
+# One sweep at a time: a dispatch overlapping the cron must not race a second
+# sweep over the same PRs (a double comment, or a second close).
 concurrency:
-  group: on-slop-${{ github.event.pull_request.number }}
+  group: on-slop
   cancel-in-progress: false
 
 jobs:
   close:
-    if: |
-      github.event.label.name == 'slop' &&
-      github.event.sender.type == 'User' &&
-      github.event.pull_request.state == 'open'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # Outlasts MAX_PRS role lookups at their worst case, which
+    # scripts/role-lookup.test.mjs checks.
+    timeout-minutes: 15
     permissions:
       pull-requests: write # comment, label, close
       issues: write # issue-comment API for the PR conversation
@@ -32,12 +47,13 @@ jobs:
       # The role lookup retries, and an API error fails this step rather than
       # reading as no access. "When the agent drops a job's first connections"
       # under rule 10 in .github/CLAUDE.md says why (#1258).
-      - name: Verify labeler has triage+ and close
+      - name: Verify each labeler has triage+ and close
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-          SENDER: ${{ github.event.sender.login }}
+          # PRs one sweep reads, which bounds its role lookups. The rest wait
+          # for the next sweep.
+          MAX_PRS: 5
         run: |
           set -euo pipefail
           # lookup_role is hand-copied into every live-role check. It runs before
@@ -73,32 +89,88 @@ jobs:
               sleep "$delay"
             done
           }
-          # GitHub already restricts labeling to triage+; re-verify defensively
-          # so an automated/template label can never trigger an auto-close.
-          lookup_role "$SENDER"
-          case "$ROLE" in
-            admin|maintain|write|triage)
-              echo "$SENDER has $ROLE access — closing PR #$PR as slop" ;;
-            *)
-              echo "$SENDER lacks triage access ($ROLE) — ignoring"; exit 0 ;;
-          esac
+          # The comment, under a marker the sweep finds it by again.
+          slop_comment() {
+            printf '%s\n' \
+              '<!-- on-slop -->' \
+              "**Flagged as AI slop** by @$1 and closed." \
+              '' \
+              'This PR was flagged as a low-quality AI-generated change. Common reasons:' \
+              '- Fails to verify the reported problem actually exists.' \
+              '- Fails to test that the fix works (no failing→passing regression test).' \
+              "- Makes incorrect assumptions about the codebase or the fix's scope." \
+              '' \
+              'If the underlying issue is real, please open (or re-open) an issue with a' \
+              'reproduction and it will get a proper fix. The AI loop never merges — a' \
+              'human always rules.'
+          }
 
-          gh pr comment "$PR" --repo "$REPO" --body "**Flagged as AI slop** by @$SENDER and closed.
+          # Open PRs carrying `slop`, most recently updated first. Labeling
+          # updates a PR, so a new flag comes ahead of a PR an earlier sweep
+          # left alone. The issues API lists issues too, so those are dropped.
+          PRS=$(gh api "repos/$REPO/issues?labels=slop&state=open&sort=updated&direction=desc&per_page=$MAX_PRS" \
+            --jq '.[] | select(.pull_request) | .number')
+          if [ -z "$PRS" ]; then
+            echo "No open PR carries slop"
+            exit 0
+          fi
 
-          This PR was flagged as a low-quality AI-generated change. Common reasons:
-          - Fails to verify the reported problem actually exists.
-          - Fails to test that the fix works (no failing→passing regression test).
-          - Makes incorrect assumptions about the codebase or the fix's scope.
+          for PR in $PRS; do
+            # The newest `slop` label and who applied it, whether the PR was
+            # closed after it, and whether this workflow's comment already
+            # answers it, from the PR's timeline. A comment counts only from a
+            # Bot-type author (rule 6 in .github/CLAUDE.md).
+            EVENTS=$(gh api --paginate "repos/$REPO/issues/$PR/timeline?per_page=100" \
+              --jq '.[] | select((.event == "labeled" and .label.name == "slop") or .event == "closed" or (.event == "commented" and .user.type == "Bot" and ((.body // "") | startswith("<!-- on-slop -->")))) | {event, at: .created_at, login: (.actor.login // ""), type: (.actor.type // "")}')
+            FLAG=$(printf '%s\n' "$EVENTS" | jq -rs '
+              (map(select(.event == "labeled")) | last) as $flag
+              | if $flag == null then empty else
+                  [$flag.login, $flag.type,
+                   any(.[]; .event == "closed" and .at > $flag.at),
+                   any(.[]; .event == "commented" and .at > $flag.at)]
+                  | map(tostring) | join("|")
+                end')
+            if [ -z "$FLAG" ]; then
+              echo "PR #$PR: no slop label in its timeline — ignoring"
+              continue
+            fi
+            # `|` rather than a tab, which read would collapse around an empty
+            # login. No login or type contains one.
+            IFS='|' read -r LABELER KIND REOPENED ANSWERED <<<"$FLAG"
 
-          If the underlying issue is real, please open (or re-open) an issue with a
-          reproduction and it will get a proper fix. The AI loop never merges — a
-          human always rules."
+            if [ "$REOPENED" = true ]; then
+              echo "PR #$PR was reopened after it was closed for slop — ignoring. To close it again, remove slop and apply it again."
+              continue
+            fi
+            # GitHub already restricts labeling to triage+; re-verify defensively
+            # so an automated/template label can never trigger an auto-close.
+            if [ "$KIND" != User ]; then
+              echo "PR #$PR: slop was applied by ${LABELER:-an unknown actor} (${KIND:-no type}), not a user — ignoring"
+              continue
+            fi
+            lookup_role "$LABELER"
+            case "$ROLE" in
+              admin|maintain|write|triage)
+                echo "$LABELER has $ROLE access — closing PR #$PR as slop" ;;
+              *)
+                echo "$LABELER lacks triage access ($ROLE) — ignoring PR #$PR"
+                continue ;;
+            esac
 
-          # Strip loop labels so the PR leaves the loop cleanly; ignore any that
-          # are not present.
-          gh pr edit "$PR" --repo "$REPO" \
-            --remove-label ai-loop \
-            --remove-label ai-loop-paused \
-            --remove-label needs-human-review || true
+            # A sweep that commented and then failed to close leaves the
+            # comment; the next sweep closes without a second one.
+            if [ "$ANSWERED" = true ]; then
+              echo "PR #$PR already has the slop comment for this flag"
+            else
+              slop_comment "$LABELER" | gh pr comment "$PR" --repo "$REPO" --body-file -
+            fi
 
-          gh pr close "$PR" --repo "$REPO"
+            # Strip loop labels so the PR leaves the loop cleanly; ignore any that
+            # are not present.
+            gh pr edit "$PR" --repo "$REPO" \
+              --remove-label ai-loop \
+              --remove-label ai-loop-paused \
+              --remove-label needs-human-review || true
+
+            gh pr close "$PR" --repo "$REPO"
+          done

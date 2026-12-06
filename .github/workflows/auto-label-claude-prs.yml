@@ -2,9 +2,23 @@ name: Auto-label Claude PRs
 
 # Applies the `claude-assisted` provenance label to PRs that are AI-assisted:
 # authored by the bot account, or carrying the Claude Code attribution footer
-# in the PR body. Mirrors oven-sh/bun's auto-label-claude-prs.yml. This never
-# checks out or executes PR code — it is a single labeling API call — so
-# `pull_request_target` is safe here (same rationale as on-slop.yml).
+# in the PR body. Started from oven-sh/bun's auto-label-claude-prs.yml. This
+# never checks out or executes PR code: it reads PRs and makes labeling API
+# calls.
+#
+# Why a sweep and not a PR event: AI-assisted PRs are often fork PRs, and a
+# fork PR's `pull_request` token is read-only, so it could not label anything.
+# This ran on `pull_request_target` until GitHub began blocking that trigger
+# in public repositories by default on 2026-12-02, and rule 7 in
+# .github/CLAUDE.md forbids it anyway. So it sweeps on a schedule instead,
+# from the default branch with the repo's own GITHUB_TOKEN, and a new PR now
+# takes up to about 15 minutes to get the label, longer when GitHub delays a
+# scheduled run. A dispatch runs it at once, and GitHub only lets users with
+# write access dispatch a workflow.
+#
+# The label event fired once, when a PR opened, so a label someone took off
+# stayed off. The sweep keeps that: it never labels a PR the label was
+# removed from.
 #
 # The addLabels API auto-creates the label on first application; suggested
 # cosmetics once it exists: color #7057ff, description "PR authored or
@@ -15,21 +29,22 @@ name: Auto-label Claude PRs
 # switch.
 
 on:
-  pull_request_target:
-    types: [opened]
+  schedule:
+    # Every 15 minutes, clear of the top of the hour, when GitHub delays
+    # scheduled runs most.
+    - cron: '11,26,41,56 * * * *'
+  workflow_dispatch:
 
 # No workflow-level grants; the single job takes exactly what it needs.
 permissions: {}
 
+# One sweep at a time, so two never label the same PR at once.
 concurrency:
-  group: auto-label-${{ github.event.pull_request.number }}
+  group: auto-label-claude-prs
   cancel-in-progress: false
 
 jobs:
   label:
-    if: |
-      github.event.pull_request.user.login == 'bestaxbot' ||
-      contains(github.event.pull_request.body, '🤖 Generated with')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -42,10 +57,32 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
+          # The newest open PRs one sweep reads. An older PR has had many
+          # sweeps to get the label already.
+          MAX_PRS: 50
         run: |
           set -euo pipefail
-          # addLabels endpoint: creates the label if it does not exist yet
-          # (unlike `gh pr edit --add-label`, which rejects unknown labels).
-          gh api "repos/$REPO/issues/$PR/labels" -f "labels[]=claude-assisted"
-          echo "Labeled PR #$PR as claude-assisted"
+          # The newest open PRs without the label, authored by bestaxbot or
+          # carrying the footer. ascii_downcase matches the footer without
+          # regard to case, as the contains() in the old `if:` did.
+          PRS=$(gh pr list --repo "$REPO" --state open --limit "$MAX_PRS" \
+            --json number,author,body,labels \
+            --jq '.[] | select([.labels[].name] | index("claude-assisted") | not) | select(.author.login == "bestaxbot" or ((.body // "") | ascii_downcase | contains("🤖 generated with"))) | .number')
+          if [ -z "$PRS" ]; then
+            echo "No open PR needs the claude-assisted label"
+            exit 0
+          fi
+
+          for PR in $PRS; do
+            # A PR the label was taken off keeps it off.
+            REMOVED=$(gh api --paginate "repos/$REPO/issues/$PR/events?per_page=100" \
+              --jq '.[] | select(.event == "unlabeled" and .label.name == "claude-assisted") | .created_at')
+            if [ -n "$REMOVED" ]; then
+              echo "claude-assisted was removed from PR #$PR before — leaving it off"
+              continue
+            fi
+            # addLabels endpoint: creates the label if it does not exist yet
+            # (unlike `gh pr edit --add-label`, which rejects unknown labels).
+            gh api "repos/$REPO/issues/$PR/labels" -f "labels[]=claude-assisted"
+            echo "Labeled PR #$PR as claude-assisted"
+          done
