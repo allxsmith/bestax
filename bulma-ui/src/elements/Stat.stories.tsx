@@ -6,8 +6,8 @@ import { Box } from './Box';
 import { Paragraph } from './Paragraph';
 import { Title } from './Title';
 import { Grid } from '../grid/Grid';
-import { Button } from './Button';
-import { Icon } from './Icon';
+import { Group } from '../layout/Group';
+import { IconButton } from './IconButton';
 import { NumberFormatter } from './NumberFormatter';
 import { RingProgress } from './RingProgress';
 import { Popover } from '../components/Popover';
@@ -303,27 +303,28 @@ export const WithParts: Story = {
             <Popover
               ariaLabel="About storage used"
               trigger={
-                <Button
+                <IconButton
+                  icon="circle-info"
                   size="small"
                   color="ghost"
                   aria-label="About storage used"
-                >
-                  <Icon name="circle-info" />
-                </Button>
+                />
               }
             >
               <Popover.Body>Photos, files and backups.</Popover.Body>
             </Popover>
           </Stat.Label>
-          <Stat.Value display="flex" alignItems="center" gap="3">
-            <RingProgress value={62} size="small" label="Storage used">
-              62%
-            </RingProgress>
-            <NumberFormatter
-              value={31}
-              format={{ style: 'unit', unit: 'gigabyte' }}
-              locale="en-US"
-            />
+          <Stat.Value>
+            <Group gap="3">
+              <RingProgress value={62} size="small" label="Storage used">
+                62%
+              </RingProgress>
+              <NumberFormatter
+                value={31}
+                format={{ style: 'unit', unit: 'gigabyte' }}
+                locale="en-US"
+              />
+            </Group>
           </Stat.Value>
           <Stat.Description>of 50 GB</Stat.Description>
         </Stat>
