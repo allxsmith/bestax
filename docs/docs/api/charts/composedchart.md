@@ -265,7 +265,10 @@ function example() {
 
 `xAxisLabel` and `yAxisLabel` title the axes, and `hasXAxis` and `hasYAxis` turn them off.
 `grid` picks the grid lines: `horizontal` (the default), `vertical`, `both` or `none`.
-`showLabels` writes each value beside its bar or point, inside a stacked bar.
+`showLabels` writes each value beside its bar or point, inside a stacked bar. A stack that a series'
+own `stackId` or one in `barProps` makes counts. A value with no room is left out, so the labels
+don't run together on a narrow chart: one wider than the step to the next point, than its bar's
+share of the band, or than the stacked bar it's written in. The data table still gives every value.
 
 ```tsx live
 function example() {
@@ -557,7 +560,8 @@ which falls back to `--bulma-scheme-main`, the page's background.
   it is.
 - Series of different types are told apart by their shape as well as their color, but two series
   of the same type only by color. When that matters, dash a line with its `strokeDasharray`,
-  write the values with `showLabels`, or keep the series few.
+  write the values with `showLabels`, or keep the series few. A value with no room for its label is
+  left out of the drawing, and the data table gives it.
 
 ---
 
@@ -577,6 +581,7 @@ which falls back to `--bulma-scheme-main`, the page's background.
 - [Charts guide](../../guides/library/charts/index.md)
 - In the gallery, Personal Finance (Saving and Investing): [Net Worth](../../guides/library/charts/gallery/personal-finance-saving.md#net-worth)
 - In the gallery, Business Finance: [Revenue Against Expenses](../../guides/library/charts/gallery/business-finance.md#revenue-against-expenses)
+- In the gallery, Engineering and DevOps (Reliability): [Traffic Against Error Rate](../../guides/library/charts/gallery/devops-reliability.md#traffic-against-error-rate), [Autoscaling](../../guides/library/charts/gallery/devops-reliability.md#autoscaling)
 - In the gallery, Statistics (Estimates and Quality): [Pareto Chart](../../guides/library/charts/gallery/statistics-estimates.md#pareto-chart)
 - [Recharts: ComposedChart](https://recharts.github.io/en-US/api/ComposedChart/)
 - [Storybook: ComposedChart Stories](https://bestax.io/storybook/?path=/docs/charts-composedchart--docs)

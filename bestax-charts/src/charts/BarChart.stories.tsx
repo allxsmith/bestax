@@ -132,7 +132,7 @@ const meta: Meta<typeof BarChart> = {
     },
     showLabels: {
       control: 'boolean',
-      description: 'Writes each value beside its bar',
+      description: 'Writes each value beside its bar, where it has room',
     },
     hasTooltip: {
       control: 'boolean',

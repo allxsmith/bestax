@@ -114,7 +114,8 @@ function example() {
 ```
 
 To stack some series and not others, leave `type` at its default and give the series that stack
-together the same `stackId`.
+together the same `stackId`. With `showLabels`, a stacked series writes each value inside its own
+slice, as `type="stacked"` does.
 
 ### Waterfall
 
@@ -179,7 +180,10 @@ function example() {
 
 `xAxisLabel` and `yAxisLabel` title the axes, and `hasXAxis` and `hasYAxis` turn them off.
 `grid` picks the grid lines: `horizontal` (the default), `vertical`, `both` or `none`.
-`showLabels` writes each value beside its bar.
+`showLabels` writes each value beside its bar, or inside it when the bar is stacked, by `type` or by
+a `stackId`. A value with no room is left out, so that on a narrow chart the labels don't run
+together: one wider than its bar's share of the category axis, or than the bar it's written in. The
+data table still gives every value, and so does the tooltip where the chart has one.
 
 ```tsx live
 function example() {
@@ -526,7 +530,8 @@ stylesheet of its own.
   it is.
 - Series colors are told apart by color alone in the drawing. When that matters, write the values
   on the bars with `showLabels`, or tell series apart with a pattern fill (see Recharts Props and
-  Children).
+  Children). A value with no room for its label is left out of the drawing, and the data table
+  gives it, as the tooltip does when the chart has one.
 
 ---
 
@@ -545,6 +550,7 @@ stylesheet of its own.
 - [Charts guide](../../guides/library/charts/index.md)
 - In the gallery, Personal Finance (Budgeting and Debt): [Mortgage Amortization](../../guides/library/charts/gallery/personal-finance-budgeting.md#mortgage-amortization)
 - In the gallery, Business Finance: [Revenue Bridge](../../guides/library/charts/gallery/business-finance.md#revenue-bridge), [Recurring Revenue Movements](../../guides/library/charts/gallery/business-finance.md#recurring-revenue-movements), [Budget Against Actual](../../guides/library/charts/gallery/business-finance.md#budget-against-actual), [Cash Flow](../../guides/library/charts/gallery/business-finance.md#cash-flow)
+- In the gallery, Engineering and DevOps (Delivery): [DORA Metrics](../../guides/library/charts/gallery/devops-delivery.md#dora-metrics), [CI Pipeline Time by Stage](../../guides/library/charts/gallery/devops-delivery.md#ci-pipeline-time-by-stage), [Pull Request Cycle Time](../../guides/library/charts/gallery/devops-delivery.md#pull-request-cycle-time)
 - In the gallery, Statistics (Distributions and Relationships): [Histogram](../../guides/library/charts/gallery/statistics-distributions.md#histogram)
 - [Recharts: BarChart](https://recharts.github.io/en-US/api/BarChart/)
 - [Storybook: BarChart Stories](https://bestax.io/storybook/?path=/docs/charts-barchart--docs)

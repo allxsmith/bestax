@@ -826,6 +826,83 @@ describe('ComposedChart', () => {
     });
   });
 
+  describe('value labels with no room', () => {
+    const labelTexts = (container: HTMLElement) =>
+      Array.from(container.querySelectorAll('.recharts-label-list text')).map(
+        text => text.textContent
+      );
+    // Six categories: a short value and a long one by turns, in each series.
+    const alternating = Array.from({ length: 6 }, (_, index) => ({
+      step: `Step ${index + 1}`,
+      sales: index % 2 ? 123456 : 5,
+      target: index % 2 ? 654321 : 7,
+    }));
+    const barAndLine: ComposedChartProps['series'] = [
+      { name: 'sales', label: 'Sales', type: 'bar' },
+      { name: 'target', label: 'Target', type: 'line' },
+    ];
+
+    it('leaves out a bar’s or a point’s value wider than its category, and keeps the rest', () => {
+      const chart = (width: number) => (
+        <ComposedChart
+          label="Steps"
+          data={alternating}
+          dataKey="step"
+          series={barAndLine}
+          showLabels
+          width={width}
+          height={300}
+        />
+      );
+      const { container, rerender } = render(chart(260));
+      expect(labelTexts(container)).toEqual(['5', '5', '5', '7', '7', '7']);
+      rerender(chart(1000));
+      expect(labelTexts(container)).toHaveLength(12);
+    });
+
+    it('writes a stacked bar’s label inside its slice, where it fits, whatever stacks it', () => {
+      const positions = (container: HTMLElement) =>
+        Array.from(container.querySelectorAll('.recharts-label-list text')).map(
+          text => [
+            text.textContent,
+            text.getAttribute('x'),
+            text.getAttribute('y'),
+          ]
+        );
+      const twoBars: ComposedChartProps['series'] = [
+        { name: 'sales', label: 'Sales', type: 'bar', stackId: 'all' },
+        { name: 'returns', label: 'Returns', type: 'bar', stackId: 'all' },
+      ];
+      const months = [
+        { month: 'Jan', sales: 1000, returns: 1 },
+        { month: 'Feb', sales: 600, returns: 400 },
+      ];
+      const chart = (props: Partial<ComposedChartProps>) => (
+        <ComposedChart
+          label="Sales and returns"
+          data={months}
+          dataKey="month"
+          series={twoBars}
+          showLabels
+          width={600}
+          height={300}
+          {...props}
+        />
+      );
+      const { container, rerender } = render(chart({}));
+      const byOwnId = positions(container);
+      // The slice too thin for its "1" leaves it out.
+      expect(labelTexts(container)).toEqual(['1,000', '600', '400']);
+      rerender(
+        chart({
+          series: twoBars.map(({ stackId: _stackId, ...item }) => item),
+          barProps: { stackId: 0 },
+        })
+      );
+      expect(positions(container)).toEqual(byOwnId);
+    });
+  });
+
   describe('sizing and rendering', () => {
     it('follows its container with a percentage width', () => {
       const { container } = render(

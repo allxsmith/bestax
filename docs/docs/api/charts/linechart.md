@@ -312,7 +312,8 @@ function example() {
 
 `xAxisLabel` and `yAxisLabel` title the axes, and `hasXAxis` and `hasYAxis` turn them off.
 `grid` picks the grid lines: `horizontal` (the default), `vertical`, `both` or `none`.
-`showLabels` writes each value above its point.
+`showLabels` writes each value above its point. A value with no room before the next point's is left
+out, so the labels don't run together on a narrow chart, and the data table still gives every value.
 
 ```tsx live
 function example() {
@@ -655,7 +656,8 @@ back to `--bulma-scheme-main`, the page's background.
 - The swatches in the legend and tooltip are `aria-hidden`; each entry's text says which series
   it is.
 - Series colors are told apart by color alone in the drawing. When that matters, dash a series
-  with its `strokeDasharray`, write the values with `showLabels`, or keep the series few.
+  with its `strokeDasharray`, write the values with `showLabels`, or keep the series few. A value
+  with no room for its label is left out of the drawing, and the data table gives it.
 - A band isn't only drawn: the data table gives each of its bounds a column, and the tooltip
   writes its range. Its fill is faint, and a thin edge in its series' color runs along each
   bound, so its extent stays plain where the fill hardly shows, as on the dark page forced colors
@@ -681,6 +683,8 @@ back to `--bulma-scheme-main`, the page's background.
 - In the gallery, Personal Finance (Budgeting and Debt): [Tax Brackets, Marginal and Effective](../../guides/library/charts/gallery/personal-finance-budgeting.md#tax-brackets-marginal-and-effective), [Debt Payoff, Avalanche Against Snowball](../../guides/library/charts/gallery/personal-finance-budgeting.md#debt-payoff-avalanche-against-snowball), [Rent Against Buy](../../guides/library/charts/gallery/personal-finance-budgeting.md#rent-against-buy)
 - In the gallery, Markets and Investing: [Price with Moving Averages](../../guides/library/charts/gallery/markets.md#price-with-moving-averages), [Portfolio Against Benchmark](../../guides/library/charts/gallery/markets.md#portfolio-against-benchmark)
 - In the gallery, Business Finance: [KPI Tiles with Sparklines](../../guides/library/charts/gallery/business-finance.md#kpi-tiles-with-sparklines)
+- In the gallery, Engineering and DevOps (Reliability): [Latency Percentiles with an SLO Line](../../guides/library/charts/gallery/devops-reliability.md#latency-percentiles-with-an-slo-line), [SLO Error Budget Burn-Down](../../guides/library/charts/gallery/devops-reliability.md#slo-error-budget-burn-down)
+- In the gallery, Engineering and DevOps (Delivery): [DORA Metrics](../../guides/library/charts/gallery/devops-delivery.md#dora-metrics), [Build Time Control Chart](../../guides/library/charts/gallery/devops-delivery.md#build-time-control-chart), [Sprint Burndown](../../guides/library/charts/gallery/devops-delivery.md#sprint-burndown)
 - In the gallery, Statistics (Estimates and Quality): [Confidence Intervals](../../guides/library/charts/gallery/statistics-estimates.md#confidence-intervals), [Survival Curves](../../guides/library/charts/gallery/statistics-estimates.md#survival-curves), [Control Chart](../../guides/library/charts/gallery/statistics-estimates.md#control-chart)
 - [Recharts: LineChart](https://recharts.github.io/en-US/api/LineChart/)
 - [Storybook: LineChart Stories](https://bestax.io/storybook/?path=/docs/charts-linechart--docs)

@@ -10,6 +10,7 @@ import { bandAreas, useBandRanges } from '../internal/bands';
 import { ChartFrame, chartSize, useHiddenSeries } from '../internal/ChartFrame';
 import {
   cartesianParts,
+  categoryAxisId,
   categoryLabel,
   legendItems,
   rowsTable,
@@ -288,7 +289,12 @@ export const LineChart = forwardRef<HTMLElement, LineChartProps>(
                 {...lineProps}
               >
                 {showLabels
-                  ? pointLabels(item.name, orientation, formatOf(item))
+                  ? pointLabels(
+                      item.name,
+                      orientation,
+                      formatOf(item),
+                      categoryAxisId(orientation, xAxisProps, yAxisProps)
+                    )
                   : null}
               </Line>
             ))}
