@@ -1730,12 +1730,18 @@ describe('AppFrame.Nav rail', () => {
     );
     const { rerender } = render(<NoHref collapsed={false} />);
     link('Monthly').focus();
+    const focus = vi.spyOn(nav(), 'focus');
     rerender(<NoHref collapsed />);
-    // A link with no href can't take focus, so the nav does, for now.
+    // A link with no href can't take focus, so the nav does, for now, with
+    // its focus ring, scrolled to as focus moves there.
     expect(nav()).toHaveFocus();
     expect(nav()).toHaveAttribute('tabindex', '-1');
+    expect(nav().style.outline).toBe('');
+    expect(focus).toHaveBeenCalledTimes(1);
+    expect(focus.mock.calls[0][0]?.preventScroll).toBeFalsy();
     link('Page link').focus();
     expect(nav()).not.toHaveAttribute('tabindex');
+    focus.mockRestore();
   });
 
   it('leaves focus on a top-level link as the column collapses', () => {

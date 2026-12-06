@@ -2,8 +2,8 @@
 import { getActiveElementInTree } from './shadowDom';
 
 /** Focuses `el`, and says whether it took focus. */
-const takesFocus = (el: HTMLElement) => {
-  el.focus();
+const takesFocus = (el: HTMLElement, options?: FocusOptions) => {
+  el.focus(options);
   return getActiveElementInTree(el) === el;
 };
 
@@ -37,25 +37,60 @@ export function moveFocusOut(
   if (fallback) focusWithoutTabStop(fallback);
 }
 
+/** How `focusWithoutTabStop` moves focus. */
+export interface FocusWithoutTabStopOptions {
+  /** Focuses without scrolling to the element. */
+  preventScroll?: boolean;
+  /**
+   * Draws no focus ring on an element given `tabindex="-1"` here, for as
+   * long as it keeps focus, as skip-link scripts do, and puts its own
+   * `outline` back after. One with a tabindex of its own keeps its ring.
+   */
+  noRing?: boolean;
+}
+
 /**
  * Focuses `el`, which need not take focus on its own, by giving it
  * `tabindex="-1"` for as long as it keeps focus, unless it has a `tabindex`
  * of its own.
  *
  * @param el - The element to focus.
+ * @param options - Whether to scroll to it, and whether it draws a ring.
  * @returns Whether it took focus.
  */
-export function focusWithoutTabStop(el: HTMLElement): boolean {
-  if (el.hasAttribute('tabindex')) return takesFocus(el);
+export function focusWithoutTabStop(
+  el: HTMLElement,
+  { preventScroll, noRing }: FocusWithoutTabStopOptions = {}
+): boolean {
+  const focusOptions = preventScroll ? { preventScroll } : undefined;
+  if (el.hasAttribute('tabindex')) return takesFocus(el, focusOptions);
   el.setAttribute('tabindex', '-1');
+  const showRing = noRing ? hideRing(el) : undefined;
+  const restore = () => {
+    el.removeAttribute('tabindex');
+    showRing?.();
+  };
   // One that can't take focus either, such as a hidden one, gets no blur to
   // take the tabindex off again, so it goes now.
-  if (!takesFocus(el)) {
-    el.removeAttribute('tabindex');
+  if (!takesFocus(el, focusOptions)) {
+    restore();
     return false;
   }
-  el.addEventListener('blur', () => el.removeAttribute('tabindex'), {
-    once: true,
-  });
+  el.addEventListener('blur', restore, { once: true });
   return true;
+}
+
+/**
+ * Takes `el`'s focus ring away with an inline `outline: none`, and returns
+ * what puts its own `outline` back, and takes off a `style` attribute it
+ * didn't have.
+ */
+function hideRing(el: HTMLElement): () => void {
+  const { outline } = el.style;
+  const hadStyle = el.hasAttribute('style');
+  el.style.outline = 'none';
+  return () => {
+    el.style.outline = outline;
+    if (!hadStyle && !el.getAttribute('style')) el.removeAttribute('style');
+  };
 }
