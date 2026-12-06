@@ -335,6 +335,48 @@ describe('LineChart', () => {
       expect(container).toHaveTextContent('Target');
     });
 
+    it('drops a reference line outside the axis unless its ifOverflow says otherwise', () => {
+      const referenceLines = (
+        ifOverflow?: NonNullable<
+          LineChartProps['referenceLines']
+        >[number]['ifOverflow']
+      ) => [{ y: 400, label: 'Goal', ifOverflow }];
+      const yTicks = (container: HTMLElement) =>
+        Array.from(
+          container.querySelectorAll(
+            '.recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value'
+          )
+        ).map(tick => Number(tick.textContent));
+      const drawn = (props: Partial<LineChartProps>) => {
+        const { container, unmount } = renderChart(props);
+        const result = {
+          lines: container.querySelectorAll('.recharts-reference-line-line')
+            .length,
+          top: Math.max(...yTicks(container)),
+        };
+        unmount();
+        return result;
+      };
+      // The values reach 150, so the axis stops short of 400.
+      const plain = drawn({ referenceLines: referenceLines() });
+      expect(plain.lines).toBe(0);
+      expect(plain.top).toBeLessThan(400);
+      expect(drawn({ referenceLines: referenceLines('discard') })).toEqual(
+        plain
+      );
+      // The axis grows to reach the line.
+      const extended = drawn({
+        referenceLines: referenceLines('extendDomain'),
+      });
+      expect(extended.lines).toBe(1);
+      expect(extended.top).toBeGreaterThanOrEqual(400);
+      // The line is drawn where it falls, and the axis stays as it was.
+      expect(drawn({ referenceLines: referenceLines('visible') })).toEqual({
+        lines: 1,
+        top: plain.top,
+      });
+    });
+
     it('writes a reference line’s label at its labelPosition', () => {
       const labelOf = (props: Partial<LineChartProps>) => {
         const { container, unmount } = renderChart(props);
@@ -900,6 +942,33 @@ describe('LineChart', () => {
           .querySelector('.recharts-reference-line-line')!
           .getAttribute('y1')
       );
+
+    it('stretches the right axis, not the left, to reach a right-axis line that asks for it', () => {
+      // The right axis' automatic range stops short of 400; the left's
+      // reaches it already.
+      const { container } = renderChart({
+        hasRightYAxis: true,
+        series: [series[0], { ...series[1], yAxisId: 'right' }],
+        yAxisProps: { domain: [0, 400] },
+        referenceLines: [
+          {
+            y: 400,
+            label: 'Goal',
+            yAxisId: 'right',
+            ifOverflow: 'extendDomain',
+          },
+        ],
+      });
+      const right = Array.from(
+        container.querySelectorAll(
+          '.recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value'
+        )
+      )
+        .filter(tick => tick.getAttribute('text-anchor') === 'start')
+        .map(tick => Number(tick.textContent));
+      expect(Math.max(...right)).toBeGreaterThanOrEqual(400);
+      expect(lineY(container)).toBeCloseTo(tickY(container, 'right', '400'));
+    });
 
     it('draws a line with yAxisId right against the right axis', () => {
       const { container } = renderChart({

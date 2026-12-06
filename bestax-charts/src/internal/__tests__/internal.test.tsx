@@ -223,6 +223,12 @@ describe('cartesian parts', () => {
   it('draws reference lines as given, on a chart left horizontal', () => {
     const [line] = referenceLineElements([{ y: 3 }]);
     expect(line.props).toMatchObject({ y: 3, x: undefined });
+    // Without an ifOverflow of its own, the line takes Recharts' default.
+    expect(line.props.ifOverflow).toBeUndefined();
+    const [reaching] = referenceLineElements([
+      { y: 3, ifOverflow: 'extendDomain' },
+    ]);
+    expect(reaching.props.ifOverflow).toBe('extendDomain');
   });
 
   it('writes a reference line’s label at its labelPosition, or else at the line’s far end', () => {
