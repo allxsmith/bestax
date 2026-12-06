@@ -751,6 +751,56 @@ describe('BarChart', () => {
       }
     });
 
+    it('stacks any stackId, 0 included, and follows barProps where it names one', () => {
+      const centers = (props: Partial<BarChartProps>) => {
+        const { container, unmount } = renderChart({
+          data: [{ month: 'Jan', online: 600, retail: 400 }],
+          showLabels: true,
+          ...props,
+        });
+        const ys = Array.from(
+          container.querySelectorAll('.recharts-label-list text')
+        ).map(text => text.getAttribute('y'));
+        unmount();
+        return ys;
+      };
+      const stacked = centers({ type: 'stacked' });
+      expect(centers({ barProps: { stackId: 0 } })).toEqual(stacked);
+      expect(
+        centers({ series: series.map(item => ({ ...item, stackId: '' })) })
+      ).toEqual(stacked);
+      // barProps naming no stack draws the series side by side, labels above.
+      expect(
+        centers({
+          series: series.map(item => ({ ...item, stackId: 'shop' })),
+          barProps: { stackId: undefined },
+        })
+      ).toEqual(centers({}));
+    });
+
+    it('measures a series beside a stack by its own bar, the stack one bar', () => {
+      // Two series stacked and one beside them, at 300 px: two 44 px bars to
+      // a category, 4 px apart. Seven letters (50.4 px) don't fit beside the
+      // stack; six (43.2 px) do, as they wouldn't beside three bars.
+      const letters = (value: number) => 'abcdefghij'.slice(0, value);
+      const { container } = renderChart({
+        data: [
+          { month: 'Jan', online: 2, retail: 2, wholesale: 6 },
+          { month: 'Feb', online: 2, retail: 2, wholesale: 7 },
+        ],
+        series: [
+          { name: 'online', stackId: 'shop' },
+          { name: 'retail', stackId: 'shop' },
+          { name: 'wholesale' },
+        ],
+        valueFormatter: letters,
+        showLabels: true,
+        width: 300,
+      });
+      expect(labelTexts(container)).toContain('abcdef');
+      expect(labelTexts(container)).not.toContain('abcdefg');
+    });
+
     it('leaves out a stacked value too big for its slice of the bar', () => {
       const { container } = renderChart({
         data: [{ month: 'Jan', online: 1000, retail: 1 }],

@@ -73,11 +73,11 @@ export interface BarChartProps extends CartesianChartProps {
   barProps?: Partial<Omit<BarProps, 'ref'>> | undefined;
   /**
    * Writes each bar's value on the chart: beside the bar, or inside it when
-   * the bar is stacked, by `type` or by a `stackId`. A value with no room is
-   * left out, so that neighboring labels don't run together on a narrow
-   * chart: one wider than its bar's share of the category axis, or than the
-   * bar it's written in. The data table still gives every value, and so does
-   * the tooltip where the chart has one.
+   * the bar is stacked, by `type` or by a `stackId`, a stack of one included.
+   * A value with no room is left out, so that neighboring labels don't run
+   * together on a narrow chart: one wider than its bar's share of the
+   * category axis, or than the bar it's written in. The data table still
+   * gives every value, and so does the tooltip where the chart has one.
    */
   showLabels?: boolean;
   /**
@@ -229,11 +229,17 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
       type === 'stacked' || type === 'percent'
         ? (item.stackId ?? 'stack')
         : item.stackId;
-    // The stack a series' bars join, by `type`, by its own `stackId` or by
-    // the one barProps gives every series. A waterfall's steps stack on
-    // nothing.
-    const stackOf = (item: BarChartSeries) =>
-      waterfall ? undefined : (barProps?.stackId ?? stackId(item));
+    // The stack a series' bars join, as the Bar below is given it: the one
+    // barProps names for every series, where it names one, or else by `type`
+    // or the series' own `stackId`. A waterfall's steps stack on nothing.
+    const stackOf = (item: BarChartSeries) => {
+      if (waterfall) return undefined;
+      return barProps && 'stackId' in barProps
+        ? barProps.stackId
+        : stackId(item);
+    };
+    // Any id stacks, `0` and `''` included.
+    const stacked = (item: BarChartSeries) => stackOf(item) !== undefined;
     // The shown series that stand side by side in a category: one per stack,
     // and one for each series in no stack.
     const shown = drawn.filter(item => !hidden.includes(item.name));
@@ -332,11 +338,11 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
                   // above it would sit on the slice stacked on top.
                   <LabelList
                     dataKey={item.name}
-                    position={stackOf(item) ? 'center' : labelPosition}
+                    position={stacked(item) ? 'center' : labelPosition}
                     formatter={format}
                     content={
                       <BarValueLabel
-                        fit={{ ...labelFit, inside: Boolean(stackOf(item)) }}
+                        fit={{ ...labelFit, inside: stacked(item) }}
                       />
                     }
                     {...tickStyle}
