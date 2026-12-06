@@ -126,7 +126,8 @@
         }
       ],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "ContextMenu.Item",
@@ -181,7 +182,8 @@
       ],
       "extraProps": [],
       "catchAll": "Remaining props of the element selected by as and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "ContextMenu.Divider",
@@ -191,6 +193,7 @@
       "extraProps": [],
       "catchAll": null,
       "types": [],
+      "typeDefs": [],
       "noProps": true
     }
   ],

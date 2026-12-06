@@ -738,7 +738,7 @@ A press in the list never takes focus from the field.
   - `group`: `string` — The heading the action goes under. Groups show in the order the matches first name them, so the best match is always on top, and the actions with no group show together where the first of them is.
   - `icon`: `React.ReactNode` — Shown before the label, and hidden from assistive tech.
   - `hint`: `React.ReactNode` — Shown at the end of the row, such as the action's own keyboard shortcut in a `Kbd.Group`, or a `Tag`. It only shows: nothing listens for a shortcut written here. A screen reader hears it after the label, with the description.
-  - `disabled`: `boolean` — Shown, and reached with the arrows so a screen reader user finds it, but never run. Default `false`.
+  - `disabled`: `boolean` — Shown, and reached with the arrows so a screen reader user finds it, but never run.
   - `onSelect`: `() => void` — Runs the action, when it's picked with Enter or a click, before the Command's `onSelect`.
 
 **Subcomponents:**
@@ -852,7 +852,7 @@ A press in the list never takes focus from the field.
   - `group`: `string` — The heading the action goes under. Groups show in the order the matches first name them, so the best match is always on top, and the actions with no group show together where the first of them is.
   - `icon`: `React.ReactNode` — Shown before the label, and hidden from assistive tech.
   - `hint`: `React.ReactNode` — Shown at the end of the row, such as the action's own keyboard shortcut in a `Kbd.Group`, or a `Tag`. It only shows: nothing listens for a shortcut written here. A screen reader hears it after the label, with the description.
-  - `disabled`: `boolean` — Shown, and reached with the arrows so a screen reader user finds it, but never run. Default `false`.
+  - `disabled`: `boolean` — Shown, and reached with the arrows so a screen reader user finds it, but never run.
   - `onSelect`: `() => void` — Runs the action, when it's picked with Enter or a click, before the Command's `onSelect`.
 
 <!-- /bestax:generated props -->

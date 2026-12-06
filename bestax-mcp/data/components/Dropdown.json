@@ -177,7 +177,8 @@
         }
       ],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Dropdown.Item",
@@ -232,7 +233,8 @@
       ],
       "extraProps": [],
       "catchAll": "Remaining props of the element selected by as and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Dropdown.Divider",
@@ -242,6 +244,7 @@
       "extraProps": [],
       "catchAll": null,
       "types": [],
+      "typeDefs": [],
       "noProps": true
     }
   ],

@@ -405,7 +405,44 @@
         }
       ],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "ComboboxItemData",
+          "kind": "interface",
+          "summary": "One item in a Combobox's `data`. A string there is an item whose label is its value.",
+          "fields": [
+            {
+              "name": "value",
+              "type": "string",
+              "default": null,
+              "description": "What `onSelect` and `onChange` hand back, and what `name` posts. Unique within the Combobox.",
+              "required": true
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "default": null,
+              "description": "What the item shows, and what typing matches. The `value` when it's left out.",
+              "required": false
+            },
+            {
+              "name": "disabled",
+              "type": "boolean",
+              "default": null,
+              "description": "Can't be picked. The arrows still reach it, so a screen reader user finds it.",
+              "required": false
+            },
+            {
+              "name": "group",
+              "type": "string",
+              "default": null,
+              "description": "The heading the item goes under. Groups show in the order `data` first names them, and the items with no group show together where the first of them is.",
+              "required": false
+            }
+          ]
+        }
+      ]
     },
     {
       "path": "Combobox.Input",
@@ -604,7 +641,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <input> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Combobox.Menu",
@@ -632,7 +670,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Combobox.List",
@@ -660,7 +699,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Combobox.Item",
@@ -715,7 +755,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Combobox.Group",
@@ -752,7 +793,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Combobox.Empty",
@@ -780,7 +822,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": [

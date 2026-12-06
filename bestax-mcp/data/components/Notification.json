@@ -125,7 +125,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "NotificationContainer",
@@ -145,6 +146,7 @@
       "extraProps": [],
       "catchAll": null,
       "types": [],
+      "typeDefs": [],
       "standalone": "companion"
     }
   ],

@@ -134,7 +134,8 @@
         }
       ],
       "catchAll": "All standard <data> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": []
