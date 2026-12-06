@@ -499,7 +499,135 @@
         }
       ],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "TreeItemData",
+          "kind": "interface",
+          "summary": "One node in a TreeSelect's `data`: Combobox's item fields plus TreeView.Item's, with `children` for the nodes under it.",
+          "fields": [
+            {
+              "name": "value",
+              "type": "string",
+              "default": null,
+              "description": "**Required.** What the value holds and `name` posts. Unique in the whole tree.",
+              "required": true
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "default": null,
+              "description": "What the row, the field and the tags show, and what search matches. The `value` when it's left out.",
+              "required": false
+            },
+            {
+              "name": "disabled",
+              "type": "boolean",
+              "default": null,
+              "description": "Reachable, but never picked, checked, opened or closed.",
+              "required": false
+            },
+            {
+              "name": "icon",
+              "type": "React.ReactNode",
+              "default": null,
+              "description": "A picture before the label: an `Icon` name, or a node. Hidden from assistive tech.",
+              "required": false
+            },
+            {
+              "name": "children",
+              "type": "TreeItemData[]",
+              "default": null,
+              "description": "The nodes under this one.",
+              "required": false
+            },
+            {
+              "name": "hasChildren",
+              "type": "boolean",
+              "default": null,
+              "description": "Shows the node as a parent before its children are known, for a branch that loads when it opens.",
+              "required": false
+            },
+            {
+              "name": "isLoading",
+              "type": "boolean",
+              "default": null,
+              "description": "Its children are on their way: an open branch ends in a row that says so, and the live region says it too.",
+              "required": false
+            },
+            {
+              "name": "loadError",
+              "type": "React.ReactNode",
+              "default": null,
+              "description": "Its children didn't load: an open branch ends in this message, with a Retry button when there's an `onRetry`.",
+              "required": false
+            },
+            {
+              "name": "onRetry",
+              "type": "() => void",
+              "default": null,
+              "description": "Called by the Retry button on a failed load's row. Set `isLoading` while the retry runs.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "TreeSelectLabels",
+          "kind": "interface",
+          "summary": "The visible and accessible strings, in your app's language.",
+          "fields": [
+            {
+              "name": "choose",
+              "type": "string",
+              "default": "the field's label",
+              "description": "Names the panel and the tree in it.",
+              "required": false
+            },
+            {
+              "name": "search",
+              "type": "string",
+              "default": "'Search'",
+              "description": "Names the search box.",
+              "required": false
+            },
+            {
+              "name": "clear",
+              "type": "string",
+              "default": "'Clear'",
+              "description": "Names the clear button.",
+              "required": false
+            },
+            {
+              "name": "loading",
+              "type": "string",
+              "default": "'Loading…'",
+              "description": "What a loading branch's row says, as on TreeView.",
+              "required": false
+            },
+            {
+              "name": "retry",
+              "type": "string",
+              "default": "'Retry'",
+              "description": "The Retry button's text on a failed load's row, as on TreeView.",
+              "required": false
+            },
+            {
+              "name": "loadingAnnouncement",
+              "type": "(name: string) => string",
+              "default": "name => `Loading ${name}`",
+              "description": "What the live region says when an open branch starts loading, built from its name, as on TreeView.",
+              "required": false
+            },
+            {
+              "name": "loadedAnnouncement",
+              "type": "(name: string) => string",
+              "default": "name => `${name} loaded`",
+              "description": "What the live region says when that load finishes, as on TreeView.",
+              "required": false
+            }
+          ]
+        }
+      ]
     }
   ],
   "cssVars": [

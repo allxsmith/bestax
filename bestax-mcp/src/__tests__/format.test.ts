@@ -26,6 +26,8 @@ import {
   renderExamples,
   renderHelperApi,
   renderPart,
+  codeSpan,
+  typeDefNote,
   standaloneLine,
 } from '../format.js';
 
@@ -692,5 +694,93 @@ describe('a component from a package beside the library', () => {
     const included = renderComponent(record, ['props', 'cssVars']);
     expect(included).toContain('## Theming');
     expect(included).toContain('--bulma-chart-axis-color');
+  });
+});
+
+describe('the package types a props table names alone (#2573)', () => {
+  it('fences a code span past any backtick in it', () => {
+    expect(codeSpan('string')).toBe('`string`');
+    expect(codeSpan('number | `${number}%`')).toBe(
+      '`` number | `${number}%` ``'
+    );
+    expect(codeSpan('a ``b`` c')).toBe('```a ``b`` c```');
+  });
+
+  it("writes an interface's fields, and what it's built on beside them", () => {
+    const note = typeDefNote({
+      name: 'Labels',
+      kind: 'interface',
+      summary: '',
+      fields: [
+        {
+          name: 'total',
+          type: 'string',
+          default: "'Total'",
+          description: 'Heads the total.',
+          required: false,
+        },
+        {
+          name: 'empty',
+          type: 'string',
+          default: null,
+          description: '',
+          required: true,
+        },
+      ],
+      extends: ["Required<Omit<Base, 'x'>>"],
+    });
+    expect(note).toBe(
+      [
+        "- `Labels`: An object with these fields, beside those of `Required<Omit<Base, 'x'>>`:",
+        "  - `total`: `string` — Heads the total. Default `'Total'`.",
+        '  - `empty`: `string` — **Required.**',
+      ].join('\n')
+    );
+  });
+
+  it('marks a required field first, once, whatever its TSDoc says', () => {
+    const note = typeDefNote({
+      name: 'Old',
+      kind: 'interface',
+      summary: '',
+      fields: [
+        {
+          name: 'x',
+          type: 'string',
+          default: null,
+          description: '**Required.** The x.',
+          required: true,
+          deprecated: true,
+          deprecationNote: 'Use y.',
+          valuesRef: 'helpers/valid-values',
+        },
+      ],
+    });
+    expect(note).toContain(
+      '  - `x`: `string` — **Required.** **Deprecated.** Use y. The x. (values: helpers/valid-values)'
+    );
+  });
+
+  it('lists the unions and the named types in one list by name', () => {
+    const out = renderPart({
+      path: 'Chart',
+      summary: '',
+      component: null,
+      props: [],
+      extraProps: [],
+      catchAll: null,
+      types: [{ name: 'Size', expansion: "'small' | 'large'", summary: '' }],
+      typeDefs: [
+        {
+          name: 'Band',
+          kind: 'alias',
+          definition: 'string',
+          summary: 'A key.',
+        },
+      ],
+    });
+    expect(out).toContain(
+      "**Types:**\n\n- `Band`: `string` — A key.\n- `Size`: `'small' | 'large'`"
+    );
   });
 });

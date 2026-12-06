@@ -539,7 +539,36 @@
         }
       ],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "TaginputItem",
+          "kind": "interface",
+          "summary": "Represents a tag item object with a value and optional label.",
+          "fields": [
+            {
+              "name": "value",
+              "type": "string",
+              "default": null,
+              "description": "The tag value.",
+              "required": true
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "default": null,
+              "description": "Display label (optional).",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "TaginputTag",
+          "kind": "alias",
+          "definition": "TaginputItem | string",
+          "summary": "A tag can be either a TaginputItem object or a plain string."
+        }
+      ]
     }
   ],
   "cssVars": [

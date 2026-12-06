@@ -468,6 +468,47 @@
           "expansion": "'0' | '0.5' | '1' | '1.5' | '2' | '2.5' | '3' | '3.5' | '4' | '4.5' | '5' | '5.5' | '6' | '6.5' | '7' | '7.5' | '8' | 0 | 0.5 | 1 | 1.5 | 2 | 2.5 | 3 | 3.5 | 4 | 4.5 | 5 | 5.5 | 6 | 6.5 | 7 | 7.5 | 8",
           "summary": "A gap step as `gap`, `columnGap` and `rowGap` take it: a value from `validGaps`, or the same step written as a number (`gap={2}`, `gap={1.5}`). `Grid` took its gaps as numbers before the gap helpers were shared, so every gap prop still does."
         }
+      ],
+      "typeDefs": [
+        {
+          "name": "BulmaOnSchemeKey",
+          "kind": "alias",
+          "definition": "Extract<BulmaVarKey, `--bulma-${string}-on-scheme-l`>",
+          "summary": "The keys Bulma gives a value of its own in each scheme: the lightness of a color's text on the page, which has to read on a light page and on a dark one."
+        },
+        {
+          "name": "BulmaSchemeValues",
+          "kind": "interface",
+          "summary": "One value for Bulma's light scheme and one for its dark scheme. A scheme left out keeps the stylesheet's own value.",
+          "fields": [
+            {
+              "name": "light",
+              "type": "string",
+              "default": null,
+              "description": "The value in the light scheme.",
+              "required": false
+            },
+            {
+              "name": "dark",
+              "type": "string",
+              "default": null,
+              "description": "The value in the dark scheme.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "BulmaVarKey",
+          "kind": "alias",
+          "definition": "(typeof bulmaCssVars)[number]",
+          "summary": "A single Bulma CSS variable key from the `bulmaCssVars` tuple."
+        },
+        {
+          "name": "BulmaVars",
+          "kind": "alias",
+          "definition": "Partial<Record<Exclude<BulmaVarKey, BulmaOnSchemeKey>, string>> & Partial<Record<BulmaOnSchemeKey, string | BulmaSchemeValues>>",
+          "summary": "A partial record mapping Bulma CSS variable keys to string values. The on-scheme keys also take one value per scheme."
+        }
       ]
     }
   ],

@@ -127,7 +127,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": [

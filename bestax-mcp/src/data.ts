@@ -36,6 +36,42 @@ export interface TypeDef {
   summary: string;
 }
 
+/** A field of an interface a props table names, as a props table row gives it. */
+export interface TypeField {
+  name: string;
+  type: string;
+  default: string | null;
+  description: string;
+  required: boolean;
+  deprecated?: boolean;
+  deprecationNote?: string;
+  /** Docs slug defining a value union too large to inline, e.g. Bulma colors. */
+  valuesRef?: string;
+}
+
+/**
+ * A package type a props table names by name alone, such as `ChartBand` in
+ * `bands: ChartBand[]`, as the API page footnotes it under **Types:**: an
+ * alias with its definition, or an interface with its fields and the types
+ * outside the packages it is built on (#2573).
+ */
+export type NamedTypeDef =
+  | {
+      name: string;
+      kind: 'alias';
+      definition: string;
+      summary: string;
+      /** Docs slug listing the values a label in the definition stands for. */
+      valuesRef?: string;
+    }
+  | {
+      name: string;
+      kind: 'interface';
+      summary: string;
+      fields: TypeField[];
+      extends?: string[];
+    };
+
 /**
  * What an export documented with another component is to it: the bare control
  * it renders (`InputBase`, for `Input`), or one its page imports beside it
@@ -56,6 +92,8 @@ export interface Part {
   extraProps: PropRow[];
   catchAll: string | null;
   types: TypeDef[];
+  /** The package types its props name by name alone, with their fields. */
+  typeDefs?: NamedTypeDef[];
   /** It takes no props at all, not even its element's attributes. */
   noProps?: boolean;
   /** Set on an export of its own that the record documents; see `Standalone`. */

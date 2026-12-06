@@ -420,7 +420,58 @@
         }
       ],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "CarouselLabels",
+          "kind": "interface",
+          "summary": "The words a Carousel writes for its arrows, indicators, items and the button that stops and starts autoplay. Each is English unless you give your own, and a word that's empty, or a function that returns one, keeps the English. The role descriptions, \"carousel\" on the region and \"slide\" on each item, take `aria-roledescription` on the Carousel and on each CarouselItem.",
+          "fields": [
+            {
+              "name": "stopRotation",
+              "type": "string",
+              "default": "'Stop slide rotation'",
+              "description": "The name of the button that stops autoplay, while it's on.",
+              "required": false
+            },
+            {
+              "name": "startRotation",
+              "type": "string",
+              "default": "'Start slide rotation'",
+              "description": "The name of the button that starts autoplay again, once it's stopped.",
+              "required": false
+            },
+            {
+              "name": "previous",
+              "type": "string",
+              "default": "'Previous slide'",
+              "description": "The previous arrow's name.",
+              "required": false
+            },
+            {
+              "name": "next",
+              "type": "string",
+              "default": "'Next slide'",
+              "description": "The next arrow's name.",
+              "required": false
+            },
+            {
+              "name": "indicator",
+              "type": "(slide: number) => string",
+              "default": "(slide) => 'Go to slide ' + slide",
+              "description": "An indicator's name. It gets the place of the first item the indicator brings into view, counting from 1.",
+              "required": false
+            },
+            {
+              "name": "item",
+              "type": "(current: number, total: number) => string",
+              "default": "(current, total) => current + ' of ' + total",
+              "description": "The name of an item that has no `aria-label` or `aria-labelledby` of its own. It gets the item's place, counting from 1, and the number of items.",
+              "required": false
+            }
+          ]
+        }
+      ]
     },
     {
       "path": "CarouselItem",
@@ -467,6 +518,7 @@
       "extraProps": [],
       "catchAll": "All standard <div> attributes",
       "types": [],
+      "typeDefs": [],
       "standalone": "companion"
     }
   ],

@@ -15,6 +15,7 @@ import type {
   ComponentRecord,
   CssVar,
   Example,
+  NamedTypeDef,
   PackageInfo,
   Part,
   PropRow,
@@ -313,8 +314,10 @@ function propRows(props: PropRow[]): string[][] {
     ].filter(Boolean);
     return [
       `\`${p.name}\``,
-      `\`${p.type}\``,
-      p.default ? `\`${p.default}\`` : '—',
+      codeSpan(p.type),
+      // A default written as prose can hold backticks of its own
+      // (RadialBarChart's `max`), which a single-backtick span closes on.
+      p.default ? codeSpan(p.default) : '—',
       notes.join(' '),
     ];
   });
@@ -380,21 +383,83 @@ export function renderPart(
     out.push('No props of its own beyond the standard HTML attributes.');
   }
 
-  if (part.types.length) {
-    out.push(
-      [
-        '**Types:**',
-        '',
-        ...part.types.map(
-          t =>
-            `- \`${t.name}\`: \`${t.expansion}\`${
-              t.summary ? ` — ${attributedLinks(t.summary)}` : ''
-            }`
-        ),
-      ].join('\n')
-    );
+  // The long unions, and the package types the table names by name alone
+  // with their fields, in one list by name, as the API page footnotes them.
+  const notes = [
+    ...part.types.map(t => ({
+      name: t.name,
+      text: `- \`${t.name}\`: ${codeSpan(t.expansion)}${
+        t.summary ? ` — ${attributedLinks(t.summary)}` : ''
+      }`,
+    })),
+    ...(part.typeDefs ?? []).map(d => ({ name: d.name, text: typeDefNote(d) })),
+  ].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  if (notes.length) {
+    out.push(['**Types:**', '', ...notes.map(n => n.text)].join('\n'));
   }
   return out.join('\n\n');
+}
+
+/**
+ * Text as a code span, fenced with more backticks than any run inside it, so
+ * a template literal type such as `${number}%` stays one span.
+ */
+export function codeSpan(text: string): string {
+  const runs = text.match(/`+/g) ?? [];
+  const fence = '`'.repeat(Math.max(0, ...runs.map(r => r.length)) + 1);
+  const pad = text.startsWith('`') || text.endsWith('`') ? ' ' : '';
+  return `${fence}${pad}${text}${pad}${fence}`;
+}
+
+/**
+ * The **Types:** entry for a package type a props table names by name alone:
+ * an alias as its definition, an interface as its fields, one nested item
+ * each, with the type, the description and the default a props row gives it,
+ * as the API page writes it (#2573).
+ */
+export function typeDefNote(def: NamedTypeDef): string {
+  if (def.kind === 'alias') {
+    const about = [
+      attributedLinks(def.summary),
+      def.valuesRef ? `(values: ${def.valuesRef})` : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    return `- \`${def.name}\`: ${codeSpan(def.definition)}${
+      about ? ` — ${about}` : ''
+    }`;
+  }
+  // A base outside the packages brings fields this list can't show, so the
+  // list says where the rest come from.
+  const beside = def.extends?.length
+    ? `, beside those of ${def.extends.map(codeSpan).join(' and ')}`
+    : '';
+  const lead = def.summary
+    ? `${attributedLinks(def.summary)} Its fields${beside}:`
+    : `An object with these fields${beside}:`;
+  const fields = def.fields.map(f => {
+    // Some TSDoc says so itself, as the API page's list allows for: the mark
+    // goes first either way, once.
+    const description = attributedLinks(f.description).replace(
+      /^\*\*Required\.\*\*\s*/,
+      ''
+    );
+    const about = [
+      f.required ? '**Required.**' : '',
+      f.deprecated
+        ? `**Deprecated.**${
+            f.deprecationNote ? ` ${attributedLinks(f.deprecationNote)}` : ''
+          }`
+        : '',
+      description,
+      f.default ? `Default ${codeSpan(f.default)}.` : '',
+      f.valuesRef ? `(values: ${f.valuesRef})` : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    return `  - \`${f.name}\`: ${codeSpan(f.type)}${about ? ` — ${about}` : ''}`;
+  });
+  return [`- \`${def.name}\`: ${lead}`, ...fields].join('\n');
 }
 
 /**
