@@ -648,6 +648,9 @@ back to `--bulma-scheme-main`, the page's background.
 - The drawing is a tab stop. Once it has focus, the left and right arrow keys move through the
   categories; the tooltip shows each one's values and a larger dot marks each line's point there
   (Recharts' keyboard layer).
+  With `orientation="vertical"`, where the categories run down the side, the down and right
+  arrow keys step to the category below and the up and left keys to the one above, the other way
+  round on a `reversed` category axis.
 - Each legend entry is a `button` with `aria-pressed`. A hidden series' swatch is drawn hollow and
   its label greyed, so its state isn't told by color alone.
 - The swatches in the legend and tooltip are `aria-hidden`; each entry's text says which series
