@@ -516,6 +516,20 @@ describe('ScatterChart', () => {
       expect(container).toHaveTextContent('Tall');
     });
 
+    it('draws a reference line with yAxisId right against its one y axis', () => {
+      const lineAt = (yAxisId?: 'right') => {
+        const { container, unmount } = renderChart({
+          referenceLines: [{ y: 70, yAxisId }],
+        });
+        const line = container.querySelector('.recharts-reference-line-line');
+        const y = line?.getAttribute('y1');
+        unmount();
+        return y;
+      };
+      expect(Number(lineAt('right'))).toBeGreaterThan(0);
+      expect(lineAt('right')).toBe(lineAt());
+    });
+
     it('draws no points for an empty series, and every other series its own', () => {
       // Recharts reads the chart's data for a Scatter given none, so a
       // Scatter per series would draw Group B's points for an empty Group A.
