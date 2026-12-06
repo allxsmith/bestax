@@ -1,9 +1,11 @@
 import {
   Label,
+  LabelList,
   useXAxisDomain,
   useXAxisScale,
   useYAxisDomain,
   useYAxisScale,
+  type LabelListProps,
   type LabelProps,
 } from 'recharts';
 import type { ChartFormat } from './format';
@@ -15,11 +17,6 @@ export interface BarLabelFit {
   format: ChartFormat;
   /** The id of the axis the categories run along. */
   axisId: string | number;
-  /**
-   * Whether that axis is a number axis, through its props' `type`, which has
-   * no categories to measure a label against.
-   */
-  numberAxis?: boolean;
   /**
    * How many bars stand side by side in a category, each with a label of its
    * own: one for a waterfall, and one per stack or unstacked series otherwise.
@@ -109,21 +106,18 @@ const barBox = (viewBox: LabelProps['viewBox']) =>
 /**
  * The size of a category along the category axis `axisId`, from the axis'
  * own scale and the categories it draws, which a Brush can make fewer than
- * the rows: a bar chart's band, or the step between a line's points.
- * Nothing for a number axis, or a single point, which have no category size.
+ * the rows: a bar chart's band, or the step between a line's points. On a
+ * number axis, that's the whole axis. Nothing for a single point, which has
+ * no neighbor.
  */
-function useBand(
-  vertical: boolean,
-  axisId: string | number,
-  numberAxis: boolean
-) {
+function useBand(vertical: boolean, axisId: string | number) {
   const xDomain = useXAxisDomain(axisId);
   const yDomain = useYAxisDomain(axisId);
   const xScale = useXAxisScale(axisId);
   const yScale = useYAxisScale(axisId);
   const domain = vertical ? yDomain : xDomain;
   const scale = vertical ? yScale : xScale;
-  if (numberAxis || !scale || !domain?.length) return undefined;
+  if (!scale || !domain?.length) return undefined;
   // A category the scale can't place comes back as NaN, which is no size.
   const at = (category: unknown, position: 'start' | 'middle' | 'end') =>
     Number(scale(category, { position }));
@@ -138,24 +132,25 @@ function useBand(
 }
 
 /**
- * A bar's value label, given to a `LabelList` as its `content`: Recharts'
- * own label, drawn only where it fits, so that at a narrow width labels drop
- * out rather than run into each other. The data table still gives every
- * value, and so does the tooltip where the chart has one. Where there are no
- * bands to measure, as on a number axis or outside a chart, the label is
- * drawn as Recharts would draw it.
+ * A value label, given to a `LabelList` as its `content` by
+ * `FittedLabelList`: Recharts' own label, drawn only where it fits its
+ * `band`, so that at a narrow width labels drop out rather than run into
+ * each other. The data table still gives every value, and so does the
+ * tooltip where the chart has one. Without a band to measure, as outside a
+ * chart, the label is drawn as Recharts would draw it.
  */
 export function BarValueLabel({
   fit,
+  band,
   // Recharts hands the label its own `content`, this element, which must not
   // be passed on to the label drawn here.
   content: _content,
   ...label
 }: Omit<LabelProps, 'content'> & {
   fit: BarLabelFit;
+  band?: number | undefined;
   content?: unknown;
 }) {
-  const band = useBand(fit.vertical, fit.axisId, Boolean(fit.numberAxis));
   const box = barBox(label.viewBox);
   if (
     band !== undefined &&
@@ -165,4 +160,21 @@ export function BarValueLabel({
     return null;
   }
   return <Label {...label} />;
+}
+
+/**
+ * A `LabelList` whose labels are drawn only where they fit, by `fit`. It
+ * reads the category's size from the chart once, for every label in the
+ * list, so a long series doesn't measure it once a label. Recharts gives a
+ * Bar's, a Line's or an Area's labels through context, so this goes where
+ * the `LabelList` would.
+ */
+export function FittedLabelList({
+  fit,
+  ...props
+}: Omit<LabelListProps, 'content'> & { fit: BarLabelFit }) {
+  const band = useBand(fit.vertical, fit.axisId);
+  return (
+    <LabelList {...props} content={<BarValueLabel fit={fit} band={band} />} />
+  );
 }

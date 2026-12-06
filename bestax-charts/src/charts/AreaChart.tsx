@@ -13,6 +13,7 @@ import { bandAreas, useBandRanges } from '../internal/bands';
 import { ChartFrame, chartSize, useHiddenSeries } from '../internal/ChartFrame';
 import {
   cartesianParts,
+  categoryAxisId,
   categoryLabel,
   legendItems,
   rowsTable,
@@ -351,17 +352,6 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
         }
       : rowsTooltip(drawn, colors, hidden, format, shownBands);
 
-    // The axis the categories run along, which point labels measure against.
-    const categoryAxis = {
-      axisId:
-        (orientation === 'vertical'
-          ? yAxisProps?.yAxisId
-          : xAxisProps?.xAxisId) ?? 0,
-      numberAxis:
-        (orientation === 'vertical' ? yAxisProps?.type : xAxisProps?.type) ===
-        'number',
-    };
-
     return (
       <ChartFrame
         ref={ref}
@@ -512,7 +502,12 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
                   {...areaProps}
                 >
                   {showLabels
-                    ? pointLabels(item.name, orientation, format, categoryAxis)
+                    ? pointLabels(
+                        item.name,
+                        orientation,
+                        format,
+                        categoryAxisId(orientation, xAxisProps, yAxisProps)
+                      )
                     : null}
                 </Area>
               );

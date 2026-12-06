@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react';
 import {
   BarValueLabel,
+  FittedLabelList,
   barGapIn,
   barLabelFits,
   type BarLabelFit,
@@ -106,6 +107,15 @@ describe('BarValueLabel', () => {
     expect(container.querySelector('text')).toHaveTextContent(
       'far too long to fit'
     );
+  });
+
+  it('draws nothing outside a chart, which gives a label list no labels', () => {
+    const { container } = render(
+      <svg>
+        <FittedLabelList fit={fit} dataKey="value" />
+      </svg>
+    );
+    expect(container.querySelector('text')).toBeNull();
   });
 
   it('draws nothing without a box to write in', () => {

@@ -1037,7 +1037,18 @@ describe('LineChart', () => {
       expect(labelTexts(container)).toEqual([]);
     });
 
-    it('draws every point label on a number axis, which has no bands to measure', () => {
+    it('draws a lone point’s label, which has no neighbor to run into', () => {
+      const { container } = renderChart({
+        data: [{ step: 'Only', value: 123456 }],
+        dataKey: 'step',
+        series: oneSeries,
+        showLabels: true,
+        width: 120,
+      });
+      expect(labelTexts(container)).toEqual(['123,456']);
+    });
+
+    it('measures a number axis’ point labels against the whole axis', () => {
       const { container } = renderChart({
         data: alternating.map((row, index) => ({ ...row, at: index })),
         dataKey: 'at',

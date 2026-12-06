@@ -3,7 +3,6 @@ import {
   Area,
   Bar,
   ComposedChart as RechartsComposedChart,
-  LabelList,
   Line,
   type AreaProps,
   type BarProps,
@@ -12,6 +11,7 @@ import {
 import { ChartFrame, chartSize, useHiddenSeries } from '../internal/ChartFrame';
 import {
   cartesianParts,
+  categoryAxisId,
   categoryLabel,
   legendItems,
   rowsTable,
@@ -21,7 +21,7 @@ import {
   seriesLabel,
   tickStyle,
 } from '../internal/cartesian';
-import { BarValueLabel, type BarLabelFit } from '../internal/barLabels';
+import { FittedLabelList, type BarLabelFit } from '../internal/barLabels';
 import { useChartFormat } from '../internal/format';
 import {
   activePointDot,
@@ -96,6 +96,16 @@ export interface ComposedChartProps extends CartesianChartProps {
    * @defaultValue 0.2
    */
   fillOpacity?: number | undefined;
+  /**
+   * Writes each value on the chart: beside its bar or point, or inside a
+   * stacked bar, whether a series' own `stackId` or one in `barProps` stacks
+   * it. A value with no room is left out, so that neighboring labels don't
+   * run together on a narrow chart: one wider than the step from its point
+   * to the next along the category axis, than its bar's share of the band,
+   * or than the stacked bar it's written in. The data table still gives
+   * every value, and so does the tooltip where the chart has one.
+   */
+  showLabels?: boolean;
   /** Props passed to every Recharts `Bar`, after the chart's own, such as `radius`. */
   barProps?: Partial<Omit<BarProps, 'ref'>> | undefined;
   /** Props passed to every Recharts `Line`, after the chart's own, such as `dot`. */
@@ -188,10 +198,7 @@ export const ComposedChart = forwardRef<HTMLElement, ComposedChartProps>(
     const colors = seriesColors(series);
     const vertical = orientation === 'vertical';
     // The axis the categories run along, which the labels measure against.
-    const categoryAxis = {
-      axisId: (vertical ? yAxisProps?.yAxisId : xAxisProps?.xAxisId) ?? 0,
-      numberAxis: (vertical ? yAxisProps?.type : xAxisProps?.type) === 'number',
-    };
+    const axisId = categoryAxisId(orientation, xAxisProps, yAxisProps);
     // The stack a bar series joins, as its Bar is given it: the one barProps
     // names for every bar series, where it names one, or else its own. Any
     // id but `undefined` stacks.
@@ -207,7 +214,7 @@ export const ComposedChart = forwardRef<HTMLElement, ComposedChartProps>(
     );
     const barFit: BarLabelFit = {
       format,
-      ...categoryAxis,
+      axisId,
       slots: new Set(
         shownBars.map((item, index) => barStack(item) ?? `\u0000${index}`)
       ).size,
@@ -293,7 +300,7 @@ export const ComposedChart = forwardRef<HTMLElement, ComposedChartProps>(
                     {showLabels ? (
                       // A stacked bar's label goes inside its own slice,
                       // since above it would sit on the slice stacked on top.
-                      <LabelList
+                      <FittedLabelList
                         dataKey={item.name}
                         position={
                           stackedBar(item)
@@ -303,11 +310,7 @@ export const ComposedChart = forwardRef<HTMLElement, ComposedChartProps>(
                               : 'top'
                         }
                         formatter={format}
-                        content={
-                          <BarValueLabel
-                            fit={{ ...barFit, inside: stackedBar(item) }}
-                          />
-                        }
+                        fit={{ ...barFit, inside: stackedBar(item) }}
                         {...tickStyle}
                       />
                     ) : null}
@@ -315,7 +318,7 @@ export const ComposedChart = forwardRef<HTMLElement, ComposedChartProps>(
                 );
               }
               const labels = showLabels
-                ? pointLabels(item.name, orientation, format, categoryAxis)
+                ? pointLabels(item.name, orientation, format, axisId)
                 : null;
               const stroke = {
                 type: item.curveType ?? curveType,

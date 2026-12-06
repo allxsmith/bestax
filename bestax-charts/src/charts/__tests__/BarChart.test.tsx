@@ -663,7 +663,7 @@ describe('BarChart', () => {
       expect(labelTexts(container)).toEqual(Array(10).fill('5'));
     });
 
-    it('draws every label on a number axis, which has no bands to measure', () => {
+    it('measures a number axis’ labels against the whole axis', () => {
       const { container } = renderChart({
         data: alternating.map((row, index) => ({ ...row, at: index })),
         dataKey: 'at',

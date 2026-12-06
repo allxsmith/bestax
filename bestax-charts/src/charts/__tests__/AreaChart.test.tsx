@@ -1083,7 +1083,7 @@ describe('AreaChart', () => {
       expect(labelTexts(container)).toEqual([]);
     });
 
-    it('draws every point label on a number axis, which has no bands to measure', () => {
+    it('measures a number axis’ point labels against the whole axis', () => {
       const { container } = renderChart({
         data: alternating.map((row, index) => ({ ...row, at: index })),
         dataKey: 'at',
