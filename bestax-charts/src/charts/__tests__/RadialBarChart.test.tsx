@@ -132,7 +132,7 @@ describe('RadialBarChart', () => {
     it('lists every bar with its value and share of max, hidden on screen', () => {
       renderChart();
       const table = screen.getByRole('table', { name: 'Daily goals' });
-      expect(table).toHaveClass('is-sr-only');
+      expect(table.parentElement).toHaveClass('is-sr-only');
       const rows = within(table).getAllByRole('row');
       expect(rows[0]).toHaveTextContent('NameValueOf maximum');
       // With no max, the largest value is the full ring.
@@ -149,7 +149,8 @@ describe('RadialBarChart', () => {
         labels: { name: 'Goal', value: 'Done', share: 'Part' },
       });
       const table = screen.getByRole('table', { name: 'Daily goals' });
-      expect(table).not.toHaveClass('is-sr-only');
+      expect(table.parentElement).toHaveClass('table-container');
+      expect(table.closest('.is-sr-only')).toBeNull();
       expect(within(table).getAllByRole('row')[0]).toHaveTextContent(
         'GoalDonePart'
       );

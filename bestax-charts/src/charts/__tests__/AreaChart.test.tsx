@@ -163,7 +163,7 @@ describe('AreaChart', () => {
     it('lists every category and series, hidden on screen', () => {
       renderChart();
       const table = screen.getByRole('table', { name: 'Monthly visitors' });
-      expect(table).toHaveClass('is-sr-only');
+      expect(table.parentElement).toHaveClass('is-sr-only');
       const rows = within(table).getAllByRole('row');
       expect(rows).toHaveLength(4);
       expect(rows[0]).toHaveTextContent('monthDesktopMobile');
@@ -174,7 +174,8 @@ describe('AreaChart', () => {
     it('is shown with showTable, headed by the category axis title', () => {
       renderChart({ showTable: true, xAxisLabel: 'Month' });
       const table = screen.getByRole('table', { name: 'Monthly visitors' });
-      expect(table).not.toHaveClass('is-sr-only');
+      expect(table.parentElement).toHaveClass('table-container');
+      expect(table.closest('.is-sr-only')).toBeNull();
       expect(within(table).getAllByRole('columnheader')[0]).toHaveTextContent(
         'Month'
       );
@@ -1437,8 +1438,8 @@ describe('AreaChart', () => {
         'bestax-chart',
         'bestax-mb-2'
       );
-      expect(screen.getByRole('table')).toHaveClass(
-        'bestax-table',
+      expect(screen.getByRole('table')).toHaveClass('bestax-table');
+      expect(screen.getByRole('table').parentElement).toHaveClass(
         'bestax-is-sr-only'
       );
       expect(screen.getByRole('button', { name: 'Desktop' })).toHaveClass(

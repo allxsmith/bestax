@@ -114,7 +114,7 @@ describe('PieChart', () => {
     it('lists every slice with its value and share, hidden on screen', () => {
       renderChart();
       const table = screen.getByRole('table', { name: 'Sales by channel' });
-      expect(table).toHaveClass('is-sr-only');
+      expect(table.parentElement).toHaveClass('is-sr-only');
       const rows = within(table).getAllByRole('row');
       expect(rows[0]).toHaveTextContent('NameValueShare');
       expect(rows[1]).toHaveTextContent('Online54054%');
@@ -130,7 +130,8 @@ describe('PieChart', () => {
         labels: { name: 'Channel', value: 'Sales', share: 'Part' },
       });
       const table = screen.getByRole('table', { name: 'Sales by channel' });
-      expect(table).not.toHaveClass('is-sr-only');
+      expect(table.parentElement).toHaveClass('table-container');
+      expect(table.closest('.is-sr-only')).toBeNull();
       expect(within(table).getAllByRole('row')[0]).toHaveTextContent(
         'ChannelSalesPart'
       );
@@ -853,8 +854,8 @@ describe('PieChart', () => {
         'bestax-chart',
         'bestax-mb-2'
       );
-      expect(screen.getByRole('table')).toHaveClass(
-        'bestax-table',
+      expect(screen.getByRole('table')).toHaveClass('bestax-table');
+      expect(screen.getByRole('table').parentElement).toHaveClass(
         'bestax-is-sr-only'
       );
       expect(screen.getByRole('button', { name: 'Online' })).toHaveClass(

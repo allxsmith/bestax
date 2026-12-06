@@ -116,7 +116,7 @@ describe('ScatterChart', () => {
     it('lists every point of every series, hidden on screen', () => {
       renderChart();
       const table = screen.getByRole('table', { name: 'Height and weight' });
-      expect(table).toHaveClass('is-sr-only');
+      expect(table.parentElement).toHaveClass('is-sr-only');
       const rows = within(table).getAllByRole('row');
       expect(rows).toHaveLength(6);
       expect(
@@ -231,8 +231,13 @@ describe('ScatterChart', () => {
     it('is shown with showTable', () => {
       renderChart({ showTable: true });
       expect(
-        screen.getByRole('table', { name: 'Height and weight' })
-      ).not.toHaveClass('is-sr-only');
+        screen.getByRole('table', { name: 'Height and weight' }).parentElement
+      ).toHaveClass('table-container');
+      expect(
+        screen
+          .getByRole('table', { name: 'Height and weight' })
+          .closest('.is-sr-only')
+      ).toBeNull();
     });
 
     it('writes y with valueFormatter and unit, and x and z each with their own', () => {
@@ -1027,8 +1032,8 @@ describe('ScatterChart', () => {
         'bestax-chart',
         'bestax-mb-2'
       );
-      expect(screen.getByRole('table')).toHaveClass(
-        'bestax-table',
+      expect(screen.getByRole('table')).toHaveClass('bestax-table');
+      expect(screen.getByRole('table').parentElement).toHaveClass(
         'bestax-is-sr-only'
       );
       expect(screen.getByRole('button', { name: 'Group A' })).toHaveClass(

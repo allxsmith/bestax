@@ -293,6 +293,64 @@ export const SparseGrid: Story = {
   },
 };
 
+// Pages by the quarter hour: a column for each, so the data table is far
+// wider than the page, even on a wide screen.
+const QUARTER_HOURS = Array.from(
+  { length: 96 },
+  (_, index) =>
+    `${Math.floor(index / 4)}:${String((index % 4) * 15).padStart(2, '0')}`
+);
+const quarterHourly = DAYS.flatMap((day, dayIndex) =>
+  QUARTER_HOURS.map((hour, hourIndex) => ({
+    day,
+    hour,
+    pages: (dayIndex * 7 + hourIndex * 3) % 5,
+  }))
+);
+
+/** Whether the page the story renders in scrolls sideways. */
+const pageScrollsSideways = (canvasElement: HTMLElement) => {
+  const page = canvasElement.ownerDocument.documentElement;
+  return page.scrollWidth > page.clientWidth;
+};
+
+export const WideGrid: Story = {
+  args: {
+    label: 'On-call pages by quarter hour',
+    data: quarterHourly,
+    dataKey: { x: 'hour', y: 'day', value: 'pages' },
+    valueLabel: 'Pages',
+  },
+  play: async ({ canvasElement }) => {
+    await drawnCells(canvasElement);
+    // The hidden data table has a column per quarter hour, far wider than the
+    // page, and must not widen it.
+    const table = within(canvasElement).getByRole('table', {
+      name: 'On-call pages by quarter hour',
+    });
+    await expect(table.getBoundingClientRect().width).toBeGreaterThan(
+      canvasElement.ownerDocument.documentElement.clientWidth
+    );
+    await expect(pageScrollsSideways(canvasElement)).toBe(false);
+  },
+};
+
+export const WideGridWithTable: Story = {
+  args: { ...WideGrid.args, showTable: true },
+  play: async ({ canvasElement }) => {
+    await drawnCells(canvasElement);
+    // Shown, the wide table scrolls sideways inside its container, not the
+    // page.
+    const table = within(canvasElement).getByRole('table', {
+      name: 'On-call pages by quarter hour',
+    });
+    const container = table.parentElement!;
+    await expect(container).toHaveClass('table-container');
+    await expect(container.scrollWidth).toBeGreaterThan(container.clientWidth);
+    await expect(pageScrollsSideways(canvasElement)).toBe(false);
+  },
+};
+
 export const CategoryOrder: Story = {
   args: {
     xCategories: ['21:00', '18:00', '15:00', '12:00', '9:00'],
