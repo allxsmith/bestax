@@ -4,12 +4,11 @@
  *
  * The package's first release has no earlier tag, so semantic-release reads
  * the whole history of main, and that history holds commits from before
- * commitlint gated scopes: unscoped `feat:` and `fix:` commits, a git
- * `Revert "…"`, and breaking changes written as `feat(x)!:`, which the
- * angular preset does not parse. A commit no rule claims falls back to the
- * analyzer's defaults, and each of those would cut a 1.0.0 with nothing in
- * it. The config's catch-alls hold them, and they only work ahead of the
- * package's own rules, since a later `false` replaces an earlier minor.
+ * commitlint gated scopes: unscoped `feat:` and `fix:` commits and a git
+ * `Revert "…"`. A commit no rule claims falls back to the analyzer's
+ * defaults, and each of those would cut a 1.0.0 with nothing in it. The
+ * config's catch-alls hold them, and they only work ahead of the package's
+ * own rules, since a later `false` replaces an earlier minor.
  *
  * As in release-rules.test.mjs, commits go through commit-analyzer itself,
  * resolved through semantic-release the way its plugin loader resolves it,

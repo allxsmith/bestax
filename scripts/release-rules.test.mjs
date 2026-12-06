@@ -2,14 +2,14 @@
  * Holds every package's release rules to its own commits (#2484), and
  * bestax-mcp's to bulma-ui's (#932) and bestax-charts' (#2454).
  *
- * A package releases on the commits scoped to it. The angular preset reads no
- * type or scope from a breaking change written as `feat(x)!:` or from a git
- * `Revert "…"`, so no scoped rule can match either, and a commit no rule
- * claims falls back to the analyzer's defaults, which release every package
- * at once: a major for the first, given a `BREAKING CHANGE:` footer, and a
- * patch for the second. An unscoped commit of a releasing type falls back the
- * same way. Each config holds them with catch-alls that release nothing, and
- * those only work ahead of the package's own rules.
+ * A package releases on the commits scoped to it, a breaking change written
+ * `feat(x)!:` among them, since every config reads that header
+ * (scripts/lib/release-parser.mjs) and its notes write it. A commit no rule
+ * claims falls back to the analyzer's defaults, which release every package at
+ * once: a git `Revert "…"` as a patch, an unscoped commit of a releasing type
+ * by its type, an unscoped breaking change as a major. Each config holds those
+ * with catch-alls that release nothing, and they only work ahead of the
+ * package's own rules.
  *
  * bestax-mcp ships an index of the library and the charts, which the release
  * job regenerates after bulma-ui's release and before bestax-mcp's. That only
@@ -26,6 +26,7 @@
  * loader resolves it, so an upgrade that changes the walk shows up here.
  */
 import { createRequire } from 'node:module';
+import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
@@ -36,6 +37,7 @@ import { publishablePackages } from './check-conformance.mjs';
 import { pluginOptions } from './lib/release-config.mjs';
 
 const ANALYZER = '@semantic-release/commit-analyzer';
+const NOTES = '@semantic-release/release-notes-generator';
 const REPO = fileURLToPath(new URL('..', import.meta.url));
 
 const semanticRelease = createRequire(import.meta.url).resolve(
@@ -45,6 +47,9 @@ const analyzer = pathToFileURL(
   createRequire(semanticRelease).resolve(ANALYZER)
 );
 const { analyzeCommits } = await import(analyzer.href);
+const { generateNotes } = await import(
+  pathToFileURL(createRequire(semanticRelease).resolve(NOTES)).href
+);
 
 /**
  * The rules the analyzer falls back to for a commit no rule of a package's
@@ -220,25 +225,31 @@ test('neither indexed package releases the other', async () => {
 const REVERTS =
   '\n\nThis reverts commit 0123456789abcdef0123456789abcdef01234567.';
 
-/** Why a commit the preset cannot read a scope from must release nothing. */
+/** Why a commit that names no package must release nothing. */
 const HELD = dir =>
   `${dir}/release.config.js should hold it with the catch-alls ahead of its ` +
   'own rules. With no rule claiming it, the analyzer falls back to its ' +
   'defaults, which release every package at once.';
 
 test.each(PACKAGES)(
-  'a breaking change written as type(scope)!: releases no %s',
+  'a type(scope)!: header is a major of %s when it names it, and nothing else',
   async (dir, rules) => {
     for (const type of TYPES) {
       for (const scope of [...SCOPES, '']) {
         for (const footer of ['', BREAKING]) {
           const head = scope ? `${type}(${scope})!` : `${type}!`;
           const message = `${head}: change something${footer}`;
+          // bestax-mcp patches on every release of a package it indexes.
+          const indexed =
+            dir === 'bestax-mcp' && INDEXED.some(([s]) => s === scope);
+          const expected = scope === dir ? 'major' : indexed ? 'patch' : null;
           assert.equal(
             await release(rules, message),
-            null,
-            `${JSON.stringify(message)} has no type or scope the angular ` +
-              `preset reads, so it should release no ${dir}. ${HELD(dir)}`
+            expected,
+            `${JSON.stringify(message)} should give ${dir} ${expected}. The ` +
+              '`!` marks it breaking, footer or not, and its scope names the ' +
+              'package, once the parserOpts from ' +
+              `scripts/lib/release-parser.mjs reach ${dir}'s analyzer.`
           );
         }
       }
@@ -289,6 +300,10 @@ test.each(PACKAGES)("%s's own commits keep their bumps", async (dir, rules) => {
     [`feat(${dir}): rename a prop${BREAKING}`]: 'major',
     [`fix(${dir}): change a default${BREAKING}`]: 'major',
     [`build(${dir}): raise the Node floor${BREAKING}`]: 'major',
+    [`feat(${dir})!: rename a prop`]: 'major',
+    [`fix(${dir})!: change a default${BREAKING}`]: 'major',
+    // A plain header whose subject holds a bang header stays plain.
+    [`fix(${dir}): handle feat(x)!: y`]: 'patch',
     [`revert(${dir}): undo a part`]: null,
     // A breaking footer still majors the package it names, on any type.
     [`revert(${dir}): undo a part${BREAKING}`]: 'major',
@@ -331,9 +346,11 @@ test.each(PACKAGES)(
   async (dir, rules) => {
     // Read together, as a release reads the commits since its last tag.
     const held = [
-      `feat(${dir})!: rename a prop${BREAKING}`,
-      `fix(bulma-ui)!: change a default${BREAKING}`,
+      `feat!: rename a prop${BREAKING}`,
+      `fix(docs)!: move a page${BREAKING}`,
       'feat: add a theme',
+      'FIX: mend a theme',
+      `(${dir})!: drop a prop`,
       `Revert "fix(docs): word a page"${REVERTS}`,
       'Merge pull request #2467 from allxsmith/feat/1324-charts-core',
       'chore(release): 5.83.0 [skip ci]',
@@ -342,3 +359,48 @@ test.each(PACKAGES)(
     assert.equal(await release(rules, ...held, `fix(${dir}): mend`), 'patch');
   }
 );
+
+test.each(PACKAGES)(
+  "%s's notes write its own type(scope)!: commit as a breaking change",
+  async dir => {
+    const options = await pluginOptions(dir, NOTES);
+    const notes = await generateNotes(options, {
+      cwd: join(REPO, dir),
+      commits: [
+        { message: `feat(${dir})!: require Node 22`, hash: 'a'.repeat(40) },
+        {
+          message: `fix(${dir})!: drop a prop${BREAKING}`,
+          hash: 'b'.repeat(40),
+        },
+      ],
+      lastRelease: {},
+      nextRelease: { version: '2.0.0', gitTag: `${dir}@2.0.0` },
+      options: { repositoryUrl: 'https://github.com/allxsmith/bestax.git' },
+    });
+    const section = title => notes.split(`### ${title}`)[1]?.split('###')[0];
+    // The `!` header is grouped by its type like a plain one.
+    assert.match(section('Features') ?? '', /require Node 22/, notes);
+    assert.match(section('Bug Fixes') ?? '', /drop a prop/, notes);
+    // With no footer, the subject is the breaking note; with one, the footer.
+    const breaking = section('BREAKING CHANGES') ?? '';
+    assert.match(breaking, /require Node 22/, notes);
+    assert.match(breaking, /a prop was renamed/, notes);
+  }
+);
+
+test('pluginOptions refuses a plugin a config declares with no options', async () => {
+  // A bare string is a plugin semantic-release runs on its defaults, so a
+  // test reading its options would read nothing and pass on it.
+  let met = 0;
+  for (const [dir] of PACKAGES) {
+    const { default: config } = await import(`../${dir}/release.config.js`);
+    for (const plugin of config.plugins.filter(p => typeof p === 'string')) {
+      met++;
+      await assert.rejects(
+        pluginOptions(dir, plugin),
+        new RegExp(`declares ${plugin} with no options`)
+      );
+    }
+  }
+  assert.ok(met > 0, 'no config declares a plugin as a bare string');
+});
