@@ -943,6 +943,33 @@ describe('LineChart', () => {
           .getAttribute('y1')
       );
 
+    it('stretches the right axis, not the left, to reach a right-axis line that asks for it', () => {
+      // The right axis' automatic range stops short of 400; the left's
+      // reaches it already.
+      const { container } = renderChart({
+        hasRightYAxis: true,
+        series: [series[0], { ...series[1], yAxisId: 'right' }],
+        yAxisProps: { domain: [0, 400] },
+        referenceLines: [
+          {
+            y: 400,
+            label: 'Goal',
+            yAxisId: 'right',
+            ifOverflow: 'extendDomain',
+          },
+        ],
+      });
+      const right = Array.from(
+        container.querySelectorAll(
+          '.recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value'
+        )
+      )
+        .filter(tick => tick.getAttribute('text-anchor') === 'start')
+        .map(tick => Number(tick.textContent));
+      expect(Math.max(...right)).toBeGreaterThanOrEqual(400);
+      expect(lineY(container)).toBeCloseTo(tickY(container, 'right', '400'));
+    });
+
     it('draws a line with yAxisId right against the right axis', () => {
       const { container } = renderChart({
         ...axes,
