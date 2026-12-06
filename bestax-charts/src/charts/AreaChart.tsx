@@ -13,6 +13,7 @@ import { bandAreas, useBandRanges } from '../internal/bands';
 import { ChartFrame, chartSize, useHiddenSeries } from '../internal/ChartFrame';
 import {
   cartesianParts,
+  categoryAxisId,
   categoryLabel,
   legendItems,
   rowsTable,
@@ -501,7 +502,12 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
                   {...areaProps}
                 >
                   {showLabels
-                    ? pointLabels(item.name, orientation, format)
+                    ? pointLabels(
+                        item.name,
+                        orientation,
+                        format,
+                        categoryAxisId(orientation, xAxisProps, yAxisProps)
+                      )
                     : null}
                 </Area>
               );
