@@ -280,14 +280,11 @@ A made-up month of defects from a circuit board line, by cause, as bars from the
 with a line that climbs through the share of all the defects the causes so far account for. The bars
 rank the causes, and the line shows how few of them make up most of the problem, the ones a team
 fixes first. Bars and a line on two axes is a composed chart's job, the counts on the left and the
-share on the right. The chart writes every value with one `valueFormatter`, so the share is kept as
-a whole number of percent, as its label says, and the right axis adds the sign to its ticks. The 80%
-mark is a Recharts `ReferenceLine` passed as a child, with `yAxisId="right"` to set it against the
-share's axis, since the chart's own `referenceLines` are drawn against the left one.
+share on the right. `rightValueFormatter` writes the share as a percent, on the right axis, in the
+tooltip and in the data table, apart from the counts, and the 80% mark is a `referenceLines` entry
+with `yAxisId: 'right'`, drawn against the share's axis.
 
 ```tsx live
-import { ReferenceLine } from 'recharts';
-
 function example() {
   // A month's defects by cause.
   const defects = [
@@ -301,15 +298,19 @@ function example() {
   ];
 
   // From the most common cause down, each with the share of all defects it
-  // and the causes before it account for, in percent.
+  // and the causes before it account for.
   const total = defects.reduce((sum, defect) => sum + defect.count, 0);
   let sofar = 0;
   const causes = [...defects]
     .sort((a, b) => b.count - a.count)
     .map(defect => {
       sofar += defect.count;
-      return { ...defect, share: Math.round((sofar / total) * 100) };
+      return { ...defect, share: sofar / total };
     });
+  const percent = new Intl.NumberFormat('en-US', {
+    style: 'percent',
+    maximumFractionDigits: 0,
+  });
 
   return (
     <ComposedChart
@@ -320,7 +321,7 @@ function example() {
         { name: 'count', label: 'Defects', color: 'danger', type: 'bar' },
         {
           name: 'share',
-          label: 'Cumulative %',
+          label: 'Cumulative share',
           color: 'link',
           yAxisId: 'right',
         },
@@ -328,26 +329,12 @@ function example() {
       hasRightYAxis
       yAxisLabel="Defects"
       rightYAxisLabel="Cumulative share"
-      rightYAxisProps={{
-        domain: [0, 100],
-        tickFormatter: (value: number) => `${value}%`,
-      }}
+      rightValueFormatter={value => percent.format(value)}
+      rightYAxisProps={{ domain: [0, 1] }}
+      referenceLines={[{ y: 0.8, label: '80%', yAxisId: 'right' }]}
       hasLegend
       height={340}
-    >
-      <ReferenceLine
-        yAxisId="right"
-        y={80}
-        stroke="var(--bulma-text)"
-        strokeDasharray="4 4"
-        label={{
-          value: '80%',
-          position: 'insideTopRight',
-          fill: 'var(--bulma-text)',
-          fontSize: 12,
-        }}
-      />
-    </ComposedChart>
+    />
   );
 }
 ```
