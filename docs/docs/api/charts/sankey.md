@@ -372,6 +372,7 @@ variables the charts draw with.
 - [Charts guide](../../guides/library/charts/index.md)
 - In the gallery, Personal Finance (Budgeting and Debt): [Paycheck Flow](../../guides/library/charts/gallery/personal-finance-budgeting.md#paycheck-flow)
 - In the gallery, Business Finance: [Income Statement Flow](../../guides/library/charts/gallery/business-finance.md#income-statement-flow)
+- In the gallery, Engineering and DevOps (Reliability): [Request Flow Through Services](../../guides/library/charts/gallery/devops-reliability.md#request-flow-through-services)
 - [Recharts: Sankey](https://recharts.github.io/en-US/api/Sankey/)
 - [Storybook: Sankey Stories](https://bestax.io/storybook/?path=/docs/charts-sankey--docs)
 

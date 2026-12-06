@@ -19,7 +19,7 @@ import { cartesianParts } from '../internal/cartesian';
 import { ChartTooltip } from '../internal/ChartTooltip';
 import { resolveColor, type ChartColor } from '../internal/colors';
 import { useChartFormat, type ChartFormat } from '../internal/format';
-import { readKey } from '../internal/keys';
+import { isValue, readKey } from '../internal/keys';
 import { niceTicks } from '../internal/ticks';
 import type { ChartTableData } from '../internal/ChartTable';
 import type {
@@ -526,6 +526,8 @@ export const CandlestickChart = forwardRef<HTMLElement, CandlestickChartProps>(
     // number it is, as the axis writes it.
     const field = (key: string, name: string, write: ChartFormat) => ({
       name,
+      /** Whether the row holds a value under the key. */
+      has: (row: ChartRow) => isValue(readKey(row, key)),
       write: (row: ChartRow) => {
         const value = readKey(row, key);
         return write(finite(value) ?? value);
@@ -559,11 +561,20 @@ export const CandlestickChart = forwardRef<HTMLElement, CandlestickChartProps>(
       return (
         <ChartTooltip
           title={period === undefined ? undefined : String(period)}
-          rows={fields.map((field, index) => ({
-            key: String(index),
-            name: field.name,
-            value: field.write(row),
-          }))}
+          // A field the row has no value for has no line, as a series with
+          // none has none in the other charts' tooltips. The data table
+          // keeps its empty cell.
+          rows={fields.flatMap((field, index) =>
+            field.has(row)
+              ? [
+                  {
+                    key: String(index),
+                    name: field.name,
+                    value: field.write(row),
+                  },
+                ]
+              : []
+          )}
         />
       );
     };

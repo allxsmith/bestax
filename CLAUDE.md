@@ -185,6 +185,12 @@ as for a feature. CI catches some of these and not others, so a green run doesn'
   in the states a reader reaches first (a tooltip on hover, keyboard focus, an open menu). The
   rule above on keeping it short and attaching rather than committing holds here too: a labelled
   sheet per page or component, not an image per example.
+- **Added or changed a live example in the docs** (a `live` fence, a gallery chart, an MDX demo:
+  anything a page renders rather than prints): the two rules above apply, and the images go in the
+  PR body itself, under Screenshots / Demos. A preview link alone, or a comment added later,
+  doesn't count, since the body is what the reviewer reads. Scroll each example into view before
+  capturing it, since it mounts only near the viewport. A change to prose, a heading or a plain
+  fence needs none. This asks it of AI contributors; CONTRIBUTING.md doesn't ask it of people.
 - **Changed more than one package:** one commit per package, each with that package's scope (see
   "Commits" below).
 - **Keep the PR body true.** Tick only what you did, name follow-up work as an issue or as not

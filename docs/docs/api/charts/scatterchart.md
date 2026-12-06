@@ -495,6 +495,8 @@ in the package; [BarChart's Theming section](./barchart.md#theming) lists them.
 - The drawing is a tab stop. Once it has focus, the left and right arrow keys step through the
   points one at a time, every shown series in turn, in the order of `series` and then of each
   series' `data`, and the tooltip shows each point's values. A dashed crosshair marks the point.
+  A point with a value its axis can't place, such as `null`, isn't drawn, so the keys pass it by,
+  and the data table lists it.
 - Each legend entry is a `button` with `aria-pressed`. A hidden series' swatch is drawn hollow and
   its label greyed, so its state isn't told by color alone. The keyboard skips a hidden series'
   points, and the data table keeps them.
@@ -519,6 +521,8 @@ in the package; [BarChart's Theming section](./barchart.md#theming) lists them.
 
 - [Charts guide](../../guides/library/charts/index.md)
 - In the gallery, Markets and Investing: [Risk Against Return](../../guides/library/charts/gallery/markets.md#risk-against-return)
+- In the gallery, Engineering and DevOps (Reliability): [Load Test Saturation](../../guides/library/charts/gallery/devops-reliability.md#load-test-saturation)
+- In the gallery, Engineering and DevOps (Delivery): [Code Hotspots](../../guides/library/charts/gallery/devops-delivery.md#code-hotspots)
 - In the gallery, Statistics (Distributions and Relationships): [Q-Q Plot](../../guides/library/charts/gallery/statistics-distributions.md#q-q-plot), [Regression with a Fitted Line](../../guides/library/charts/gallery/statistics-distributions.md#regression-with-a-fitted-line), [Residuals](../../guides/library/charts/gallery/statistics-distributions.md#residuals), [Bubble Scatter](../../guides/library/charts/gallery/statistics-distributions.md#bubble-scatter)
 - [Recharts: ScatterChart](https://recharts.github.io/en-US/api/ScatterChart/)
 - [Storybook: ScatterChart Stories](https://bestax.io/storybook/?path=/docs/charts-scatterchart--docs)
@@ -589,7 +593,7 @@ in the package; [BarChart's Theming section](./barchart.md#theming) lists them.
 - `ChartValueFormatter`: `(value: number) => string` — Writes a value for the axes, the tooltip, the labels and the data table.
 - `ScatterChartSeries`: One group of points, with points of its own. Its fields:
   - `name`: `string` — **Required.** A name for the group, unique among the series. `hiddenSeries` holds it, and the legend, the tooltip and the data table show it when the group has no `label`.
-  - `data`: `readonly ChartRow[]` — **Required.** The group's points: one object each, with the keys `dataKey` names for its x and y values, and its size when `dataKey.z` is set.
+  - `data`: `readonly ChartRow[]` — **Required.** The group's points: one object each, with the keys `dataKey` names for its x and y values, and its size when `dataKey.z` is set. A point with a value its axis can't place, such as `null`, or `'n/a'` on a number axis, isn't drawn or counted in the axes' ranges, and the arrow keys pass it by. The data table still lists it.
   - `shape`: `'circle'` | `'cross'` | `'diamond'` | `'square'` | `'star'` | `'triangle'` | `'wye'` — The shape of the group's points. The legend draws it too, and so does the tooltip's series row, which a point `nameKey` names gets when there's more than one group. Giving the groups different shapes tells them apart by more than color, for readers who can't tell the colors apart. Default `'circle'`.
   - `label`: `string` — What the legend, the tooltip and the data table call it. Defaults to `name`.
   - `color`: `ChartColor` — Its color. Without one, it takes the next of Bulma's palette colors.
