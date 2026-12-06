@@ -14,8 +14,8 @@
  */
 export default [
   // Contrast is unchecked on every page until #2215 settles the site's colors
-  // (the footer, the code highlighting and the homepage's hero and banner
-  // fail it today).
+  // (the code highlighting, the homepage's hero and banner, and some of the
+  // dark scheme's blue text fail it today).
   { rule: 'color-contrast', pages: ['/*'], issue: 2215 },
   // DocSearch's button, in the navbar of every page.
   {
