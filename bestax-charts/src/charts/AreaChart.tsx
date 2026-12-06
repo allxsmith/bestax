@@ -351,6 +351,17 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
         }
       : rowsTooltip(drawn, colors, hidden, format, shownBands);
 
+    // The axis the categories run along, which point labels measure against.
+    const categoryAxis = {
+      axisId:
+        (orientation === 'vertical'
+          ? yAxisProps?.yAxisId
+          : xAxisProps?.xAxisId) ?? 0,
+      numberAxis:
+        (orientation === 'vertical' ? yAxisProps?.type : xAxisProps?.type) ===
+        'number',
+    };
+
     return (
       <ChartFrame
         ref={ref}
@@ -501,7 +512,7 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
                   {...areaProps}
                 >
                   {showLabels
-                    ? pointLabels(item.name, orientation, format)
+                    ? pointLabels(item.name, orientation, format, categoryAxis)
                     : null}
                 </Area>
               );

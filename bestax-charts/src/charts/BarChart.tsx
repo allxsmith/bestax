@@ -252,6 +252,7 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
     const labelFit: BarLabelFit = {
       format,
       axisId: (vertical ? yAxisProps?.yAxisId : xAxisProps?.xAxisId) ?? 0,
+      numberAxis: (vertical ? yAxisProps?.type : xAxisProps?.type) === 'number',
       slots: new Set(
         shown.map((item, index) => stackOf(item) ?? `\u0000${index}`)
       ).size,

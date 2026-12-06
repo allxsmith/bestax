@@ -234,7 +234,15 @@ export interface CartesianChartProps extends ChartBaseProps, ChartLegendProps {
   rightYAxisProps?: Partial<YAxisProps> | undefined;
   /** Lines drawn across the chart at given values, such as a target. */
   referenceLines?: ChartReferenceLine[] | undefined;
-  /** Writes each value on the chart beside its mark. */
+  /**
+   * Writes each value on the chart beside its mark, or inside a stacked bar.
+   * A value with no room is left out, so that neighboring labels don't run
+   * together on a narrow chart: one wider than its category along the
+   * category axis (the step to the next point, or a bar's share of its
+   * band), or than the stacked bar it's written in. On a number axis every
+   * value is written. The data table still gives every value, and so does
+   * the tooltip where the chart has one.
+   */
   showLabels?: boolean;
   /** Props passed to Recharts' `Tooltip`, after the chart's own. */
   tooltipProps?: Partial<TooltipProps> | undefined;

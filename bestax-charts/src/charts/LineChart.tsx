@@ -190,6 +190,17 @@ export const LineChart = forwardRef<HTMLElement, LineChartProps>(
       ? RechartsComposedChart
       : RechartsLineChart;
 
+    // The axis the categories run along, which point labels measure against.
+    const categoryAxis = {
+      axisId:
+        (orientation === 'vertical'
+          ? yAxisProps?.yAxisId
+          : xAxisProps?.xAxisId) ?? 0,
+      numberAxis:
+        (orientation === 'vertical' ? yAxisProps?.type : xAxisProps?.type) ===
+        'number',
+    };
+
     return (
       <ChartFrame
         ref={ref}
@@ -278,7 +289,7 @@ export const LineChart = forwardRef<HTMLElement, LineChartProps>(
                 {...lineProps}
               >
                 {showLabels
-                  ? pointLabels(item.name, orientation, format)
+                  ? pointLabels(item.name, orientation, format, categoryAxis)
                   : null}
               </Line>
             ))}

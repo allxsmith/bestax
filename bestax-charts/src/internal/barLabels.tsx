@@ -16,6 +16,11 @@ export interface BarLabelFit {
   /** The id of the axis the categories run along. */
   axisId: string | number;
   /**
+   * Whether that axis is a number axis, through its props' `type`, which has
+   * no categories to measure a label against.
+   */
+  numberAxis?: boolean;
+  /**
    * How many bars stand side by side in a category, each with a label of its
    * own: one for a waterfall, and one per stack or unstacked series otherwise.
    */
@@ -104,22 +109,32 @@ const barBox = (viewBox: LabelProps['viewBox']) =>
 /**
  * The size of a category along the category axis `axisId`, from the axis'
  * own scale and the categories it draws, which a Brush can make fewer than
- * the rows. Nothing for an axis with no bands, such as a number axis.
+ * the rows: a bar chart's band, or the step between a line's points.
+ * Nothing for a number axis, or a single point, which have no category size.
  */
-function useBand(vertical: boolean, axisId: string | number) {
+function useBand(
+  vertical: boolean,
+  axisId: string | number,
+  numberAxis: boolean
+) {
   const xDomain = useXAxisDomain(axisId);
   const yDomain = useYAxisDomain(axisId);
   const xScale = useXAxisScale(axisId);
   const yScale = useYAxisScale(axisId);
   const domain = vertical ? yDomain : xDomain;
   const scale = vertical ? yScale : xScale;
-  if (!scale || !domain?.length) return undefined;
-  // A scale with no band puts its start and end at one place, and one that
-  // can't place the category puts neither: both leave no band.
-  const band =
-    Number(scale(domain[0], { position: 'end' })) -
-    Number(scale(domain[0], { position: 'start' }));
-  return band > 0 ? band : undefined;
+  if (numberAxis || !scale || !domain?.length) return undefined;
+  // A category the scale can't place comes back as NaN, which is no size.
+  const at = (category: unknown, position: 'start' | 'middle' | 'end') =>
+    Number(scale(category, { position }));
+  const band = at(domain[0], 'end') - at(domain[0], 'start');
+  if (band > 0) return band;
+  // A line's categories sit at points, a step apart, rather than in bands.
+  const step =
+    domain.length > 1
+      ? Math.abs(at(domain[1], 'middle') - at(domain[0], 'middle'))
+      : 0;
+  return step > 0 ? step : undefined;
 }
 
 /**
@@ -140,7 +155,7 @@ export function BarValueLabel({
   fit: BarLabelFit;
   content?: unknown;
 }) {
-  const band = useBand(fit.vertical, fit.axisId);
+  const band = useBand(fit.vertical, fit.axisId, Boolean(fit.numberAxis));
   const box = barBox(label.viewBox);
   if (
     band !== undefined &&
