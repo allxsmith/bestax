@@ -1,3 +1,12 @@
+## [1.19.8](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.19.7...bestax-mcp@1.19.8) (2026-12-06)
+
+
+### Bug Fixes
+
+* **bestax-charts:** keep a vertical chart's passed-on key inside the plot ([fb44ee3](https://github.com/allxsmith/bestax/commit/fb44ee3ff494fbb37a4c6299664cafc021bb877b)), closes [#2585](https://github.com/allxsmith/bestax/issues/2585)
+* **bestax-charts:** keep a wide tooltip inside a narrow chart ([d1f8473](https://github.com/allxsmith/bestax/commit/d1f847329d23573b2e74229486a3c473c0af5223)), closes [#2565](https://github.com/allxsmith/bestax/issues/2565)
+* **bestax-charts:** step a vertical chart's categories with the down and up keys ([87b4979](https://github.com/allxsmith/bestax/commit/87b4979c9c4f4482886c89bb7b6004789cfbf928)), closes [#2585](https://github.com/allxsmith/bestax/issues/2585)
+
 ## [1.19.7](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.19.6...bestax-mcp@1.19.7) (2026-12-06)
 
 
