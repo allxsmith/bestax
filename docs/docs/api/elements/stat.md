@@ -303,23 +303,28 @@ part, `Stat.Change` takes `value`, `format`, `locale` and `color`.
       <Popover
         ariaLabel="About storage used"
         trigger={
-          <Button size="small" color="ghost" aria-label="About storage used">
-            <Icon name="circle-info" />
-          </Button>
+          <IconButton
+            icon="circle-info"
+            size="small"
+            color="ghost"
+            aria-label="About storage used"
+          />
         }
       >
         <Popover.Body>Photos, files and backups.</Popover.Body>
       </Popover>
     </Stat.Label>
-    <Stat.Value display="flex" alignItems="center" gap="3">
-      <RingProgress value={62} size="small" label="Storage used">
-        62%
-      </RingProgress>
-      <NumberFormatter
-        value={31}
-        format={{ style: 'unit', unit: 'gigabyte' }}
-        locale="en-US"
-      />
+    <Stat.Value>
+      <Group gap="3">
+        <RingProgress value={62} size="small" label="Storage used">
+          62%
+        </RingProgress>
+        <NumberFormatter
+          value={31}
+          format={{ style: 'unit', unit: 'gigabyte' }}
+          locale="en-US"
+        />
+      </Group>
     </Stat.Value>
     <Stat.Description>of 50 GB</Stat.Description>
   </Stat>
