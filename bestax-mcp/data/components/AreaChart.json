@@ -633,6 +633,55 @@
           "valuesRef": "helpers/valid-values"
         },
         {
+          "name": "ChartReferenceLine",
+          "kind": "interface",
+          "summary": "A line drawn across a chart at one value, such as a target.",
+          "fields": [
+            {
+              "name": "x",
+              "type": "string | number",
+              "default": null,
+              "description": "Where it crosses the category axis, as a category of `data`. On a chart whose x axis holds numbers, such as a scatter chart, it's a number there.",
+              "required": false
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "default": null,
+              "description": "Where it crosses the value axis.",
+              "required": false
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "default": null,
+              "description": "Text written beside the line.",
+              "required": false
+            },
+            {
+              "name": "labelPosition",
+              "type": "'insideTop' | 'insideBottom' | 'insideLeft' | 'insideRight' | 'insideTopLeft' | 'insideTopRight' | 'insideBottomLeft' | 'insideBottomRight'",
+              "default": null,
+              "description": "Where `label` is written, as one of the positions Recharts names inside the line's own box. On a line across the chart, `insideTopLeft`, `insideTop` and `insideTopRight` hang it under the line at its start, middle or end, and the `insideBottom` ones stand it on the line there. On a line up the chart, `insideTopLeft`, `insideLeft` and `insideBottomLeft` write it to the line's right at its top, middle or bottom, and the `Right` ones to its left. The rest, `insideLeft` and `insideRight` across and `insideTop` and `insideBottom` up, write it over the line. Near the plot's edge, a label can reach past it. Without one, it's `insideTopRight` on a line across the chart and `insideTopLeft` on a line up it.",
+              "required": false
+            },
+            {
+              "name": "color",
+              "type": "ChartColor",
+              "default": null,
+              "description": "Its color.",
+              "required": false
+            },
+            {
+              "name": "yAxisId",
+              "type": "'left' | 'right'",
+              "default": "'left'",
+              "description": "Which value axis its `y` is read on. `right` reads it on the right axis, on a chart with `hasRightYAxis` that runs horizontally. Where the chart draws no right axis, `y` is read on its one value axis: the left one, or the bottom one in a vertical chart.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "ChartRow",
           "kind": "alias",
           "definition": "Record<string, any>",
