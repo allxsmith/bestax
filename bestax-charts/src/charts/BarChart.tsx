@@ -23,7 +23,7 @@ import { BarValueLabel, type BarLabelFit } from '../internal/barLabels';
 import { ChartTooltip } from '../internal/ChartTooltip';
 import { resolveColor, type ChartColor } from '../internal/colors';
 import { useChartFormat, usePercentFormat } from '../internal/format';
-import { readKey } from '../internal/keys';
+import { isValue, readKey } from '../internal/keys';
 import type {
   CartesianChartProps,
   CartesianChartSeries,
@@ -207,18 +207,24 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
             const row = payload?.[0]?.payload as ChartRow | undefined;
             if (!active || !row) return null;
             const step = drawn[0];
+            const value = readKey(row, step.name);
             return (
               <ChartTooltip
                 title={String(category)}
                 // A hidden step draws no bar, so Recharts hands the tooltip no
-                // row for it and it shows nothing.
+                // row for it and it shows nothing. A step with no value has no
+                // line, while the running total keeps its own.
                 rows={[
-                  {
-                    key: step.name,
-                    name: seriesLabel(step),
-                    value: format(readKey(row, step.name)),
-                    color: stepColor(row),
-                  },
+                  ...(isValue(value)
+                    ? [
+                        {
+                          key: step.name,
+                          name: seriesLabel(step),
+                          value: format(value),
+                          color: stepColor(row),
+                        },
+                      ]
+                    : []),
                   { key: 'total', name: totalLabel, value: runningTotal(row) },
                 ]}
               />
