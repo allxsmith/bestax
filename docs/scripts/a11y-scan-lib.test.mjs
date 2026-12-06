@@ -279,8 +279,11 @@ describe("the site's by-design contrast exemptions", () => {
     expect(covered('light', '#00a4db', '#f6f8fa')).toBe(true);
     expect(covered('light', '#637777', '#011627')).toBe(true);
     expect(covered('dark', '#3590c3', '#303846')).toBe(true);
+    expect(covered('dark', '#3590c3', '#242526')).toBe(true);
+    expect(covered('dark', '#3590c3', '#262628')).toBe(true);
     expect(covered('dark', '#3590c3', '#323234')).toBe(true);
     expect(covered('dark', '#3590c3', '#2b2b2d')).toBe(true);
+    expect(covered('dark', '#3590c3', '#1e2936')).toBe(true);
     expect(covered('dark', '#6272a4', '#282a36')).toBe(true);
     expect(covered('dark', '#637777', '#011627')).toBe(true);
   });
@@ -294,9 +297,14 @@ describe("the site's by-design contrast exemptions", () => {
     // The library's own colors in a live example, its blue among them.
     expect(covered('dark', '#69748c', '#16171d')).toBe(false);
     expect(covered('dark', '#1e6c99', '#16171d')).toBe(false);
-    // The light primary anywhere but the footer, and the dark one in light.
+    // The light primary anywhere but the footer, the dark one on a surface
+    // the finding didn't name or in light, and one scheme's code background
+    // in the other.
     expect(covered('light', '#1e6b99', '#ffffff')).toBe(false);
-    expect(covered('light', '#3590c3', '#ffffff')).toBe(false);
+    expect(covered('dark', '#3590c3', '#ffffff')).toBe(false);
+    expect(covered('light', '#3590c3', '#323234')).toBe(false);
+    expect(covered('light', '#6272a4', '#282a36')).toBe(false);
+    expect(covered('dark', '#00a4db', '#f6f8fa')).toBe(false);
   });
 });
 

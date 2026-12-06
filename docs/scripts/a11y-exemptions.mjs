@@ -22,7 +22,8 @@ export default [
   { rule: 'color-contrast', pages: ['/*'], issue: 2215 },
   // The colors the site keeps by design, which stay exempt once #2215 lifts
   // the entry above: the footer's links and the dark scheme's blue (#2207),
-  // and the code highlighting (#2208).
+  // and the code highlighting (#2208). Each pair is a color as axe measures
+  // it, on a surface where it falls short.
   {
     rule: 'color-contrast',
     pages: ['/*'],
@@ -35,17 +36,30 @@ export default [
     rule: 'color-contrast',
     pages: ['/*'],
     themes: ['dark'],
-    colors: [{ fg: '#3590c3' }],
+    colors: [
+      { fg: '#3590c3', bg: '#303846' }, // the footer
+      { fg: '#3590c3', bg: '#242526' }, // the navbar
+      { fg: '#3590c3', bg: '#262628' }, // the active sidebar item and breadcrumb
+      { fg: '#3590c3', bg: '#323234' }, // linked code on its chip
+      { fg: '#3590c3', bg: '#2b2b2d' }, // a table's striped row
+      { fg: '#3590c3', bg: '#404042' }, // linked code on a striped row
+      { fg: '#3590c3', bg: '#3a3b3c' }, // linked code in a skill example's info box
+      { fg: '#3590c3', bg: '#1e2936' }, // the homepage's sections
+    ],
     reason:
-      "the dark scheme's primary, as text on the dark surfaces where it falls short (the footer, the navbar, a code chip and a table's striped rows among them); the site keeps the bestax blue there, by design",
+      "the dark scheme's primary, as text on the surfaces where it falls short; the site keeps the bestax blue there, by design",
   },
-  {
+  ...[
+    { theme: 'light', blocks: '#f6f8fa' },
+    { theme: 'dark', blocks: '#282a36' },
+  ].map(({ theme, blocks }) => ({
     rule: 'color-contrast',
     pages: ['/*'],
-    colors: [{ bg: '#f6f8fa' }, { bg: '#282a36' }, { bg: '#011627' }],
+    themes: [theme],
+    colors: [{ bg: blocks }, { bg: '#011627' }],
     reason:
-      "the code highlighting, on the backgrounds of Prism's github and dracula themes in the code blocks and of react-live's Night Owl in the live editor; the site keeps those themes' colors as they ship, by design",
-  },
+      "the code highlighting: any text on the background of a code block (Prism's github theme in light, dracula in dark) or of the live editor (react-live's Night Owl); the site keeps those themes' colors as they ship, by design",
+  })),
   // DocSearch's button, in the navbar of every page.
   {
     rule: 'label-content-name-mismatch',
