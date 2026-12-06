@@ -88,7 +88,7 @@ describe('SunburstChart', () => {
     it('lists every node depth first, headed by its path', () => {
       renderChart();
       const table = screen.getByRole('table', { name: 'Spending' });
-      expect(table).toHaveClass('is-sr-only');
+      expect(table.parentElement).toHaveClass('is-sr-only');
       const rows = within(table).getAllByRole('row');
       expect(rows[0]).toHaveTextContent('NameValueShare');
       expect(rows[1]).toHaveTextContent('Fruit18060%');
@@ -100,7 +100,10 @@ describe('SunburstChart', () => {
         showTable: true,
         labels: { name: 'Category', value: 'Amount', share: 'Part' },
       });
-      expect(screen.getByRole('table')).not.toHaveClass('is-sr-only');
+      expect(screen.getByRole('table').parentElement).toHaveClass(
+        'table-container'
+      );
+      expect(screen.getByRole('table').closest('.is-sr-only')).toBeNull();
       expect(
         screen.getAllByRole('columnheader').map(cell => cell.textContent)
       ).toEqual(['Category', 'Amount', 'Part']);

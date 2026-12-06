@@ -11,6 +11,7 @@ import {
   readableTextOn,
   resolveColor,
 } from '../colors';
+import { ChartTable } from '../ChartTable';
 import { ChartTooltip } from '../ChartTooltip';
 import { Swatch } from '../Swatch';
 import { useBandRanges } from '../bands';
@@ -40,6 +41,38 @@ describe('colors', () => {
     expect(defaultColor(18)).toBe('primary');
     expect(colorAt(undefined, 1)).toBe('var(--bulma-link)');
     expect(colorAt('warning', 1)).toBe('var(--bulma-warning)');
+  });
+});
+
+describe('ChartTable', () => {
+  const data = {
+    caption: 'Monthly sales',
+    columns: ['Month', 'Sales'],
+    rows: [
+      { header: 'Jan', cells: ['120'] },
+      { header: 'Feb', cells: ['180'] },
+    ],
+  };
+
+  it('hides a wrapper rather than the table, so a wide table cannot widen the page', () => {
+    // A table grows to fit its cells whatever width a class gives it, so
+    // `is-sr-only` on the table itself leaves a wide one in the page's layout.
+    const { getByRole } = render(<ChartTable {...data} visible={false} />);
+    const table = getByRole('table', { name: 'Monthly sales' });
+    expect(table).not.toHaveClass('is-sr-only');
+    expect(table.parentElement?.tagName).toBe('DIV');
+    expect(table.parentElement).toHaveClass('is-sr-only');
+  });
+
+  it('shows a table in a table container, named by its caption', () => {
+    const { getByRole } = render(<ChartTable {...data} visible />);
+    const table = getByRole('table', { name: 'Monthly sales' });
+    expect(table).not.toHaveClass('is-sr-only');
+    expect(table.parentElement).toHaveClass('table-container');
+    expect(table).toHaveAttribute(
+      'aria-labelledby',
+      table.querySelector('caption')?.id
+    );
   });
 });
 

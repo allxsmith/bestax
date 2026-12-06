@@ -108,7 +108,7 @@ describe('Sankey', () => {
     it('lists every flow, headed by the node it runs from', () => {
       renderChart();
       const table = screen.getByRole('table', { name: 'Energy' });
-      expect(table).toHaveClass('is-sr-only');
+      expect(table.parentElement).toHaveClass('is-sr-only');
       const rows = within(table).getAllByRole('row');
       expect(rows[0]).toHaveTextContent('FromToValue');
       expect(rows).toHaveLength(5);
@@ -175,7 +175,10 @@ describe('Sankey', () => {
         showTable: true,
         labels: { source: 'Source', target: 'Target', value: 'TWh' },
       });
-      expect(screen.getByRole('table')).not.toHaveClass('is-sr-only');
+      expect(screen.getByRole('table').parentElement).toHaveClass(
+        'table-container'
+      );
+      expect(screen.getByRole('table').closest('.is-sr-only')).toBeNull();
       expect(
         screen.getAllByRole('columnheader').map(cell => cell.textContent)
       ).toEqual(['Source', 'Target', 'TWh']);

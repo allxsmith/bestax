@@ -48,7 +48,10 @@ export interface ChartBaseProps
   /**
    * Shows the chart's data table below it. The table is always there for
    * screen readers, which read the numbers from it; this puts it on screen as
-   * well.
+   * well, in Bulma's `table-container`, which scrolls a table wider than the
+   * chart sideways inside itself. In a flex layout, such as a Bulma `Column`,
+   * the flex item around the chart needs `min-width: 0` for that, or it grows
+   * to the table's width.
    */
   showTable?: boolean;
   /**
