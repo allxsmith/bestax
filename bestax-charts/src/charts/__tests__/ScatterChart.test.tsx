@@ -521,6 +521,20 @@ describe('ScatterChart', () => {
       expect(container).toHaveTextContent('Tall');
     });
 
+    it('draws a reference line with yAxisId right against its one y axis', () => {
+      const lineAt = (yAxisId?: 'right') => {
+        const { container, unmount } = renderChart({
+          referenceLines: [{ y: 70, yAxisId }],
+        });
+        const line = container.querySelector('.recharts-reference-line-line');
+        const y = line?.getAttribute('y1');
+        unmount();
+        return y;
+      };
+      expect(Number(lineAt('right'))).toBeGreaterThan(0);
+      expect(lineAt('right')).toBe(lineAt());
+    });
+
     it('draws no points for an empty series, and every other series its own', () => {
       // Recharts reads the chart's data for a Scatter given none, so a
       // Scatter per series would draw Group B's points for an empty Group A.
@@ -595,6 +609,41 @@ describe('ScatterChart', () => {
       expect(
         tooltip(container)!.querySelector('.chart-tooltip-title')
       ).toHaveTextContent('Eli');
+    });
+
+    it('leaves out a value the point has none for, such as its size, which the table keeps', async () => {
+      const { container } = renderChart({
+        series: [
+          {
+            name: 'a',
+            label: 'Group A',
+            data: [
+              { height: 160, weight: 55, age: 0, person: 'Ana' },
+              { height: 172, weight: 68, age: null, person: 'Ben' },
+              { height: 181, weight: 77, person: 'Cy' },
+              // Not drawn, with no y, but the keyboard still reaches it.
+              { height: 190, weight: null, age: 30, person: 'Dee' },
+            ],
+          },
+        ],
+        dataKey: { x: 'height', y: 'weight', z: 'age' },
+        nameKey: 'person',
+      });
+      const lines = () =>
+        Array.from(
+          tooltip(container)!.querySelectorAll('.chart-tooltip-row')
+        ).map(row => row.textContent);
+      await focusPoint(container, 0);
+      // A size of 0 is a value.
+      expect(lines()).toEqual(['height160', 'weight55', 'age0']);
+      await focusPoint(container, 1);
+      expect(lines()).toEqual(['height172', 'weight68']);
+      await focusPoint(container, 1);
+      expect(lines()).toEqual(['height181', 'weight77']);
+      await focusPoint(container, 1);
+      expect(lines()).toEqual(['height190', 'age30']);
+      expect(screen.getAllByRole('row')[2]).toHaveTextContent(/^Ben17268$/);
+      expect(screen.getAllByRole('row')[4]).toHaveTextContent(/^Dee19030$/);
     });
 
     it('titles a named point by its name, with its series as a line', async () => {

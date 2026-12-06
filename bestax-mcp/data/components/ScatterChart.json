@@ -202,9 +202,9 @@
         },
         {
           "name": "referenceLines",
-          "type": "{ x?: string | number; y?: number; label?: string; color?: ChartColor }[]",
+          "type": "ChartReferenceLine[]",
           "default": null,
-          "description": "Lines drawn across the chart at given values, such as an average. `x` is a number on the x axis here, and `y` a number on the y axis.",
+          "description": "Lines drawn across the chart at given values, such as an average. `x` is a number on the x axis here, and `y` a number on the y axis, each line with an optional `label`, the `labelPosition` it's written at and a `color`.",
           "required": false,
           "inherited": false,
           "deprecated": false
