@@ -602,7 +602,7 @@ describe('ScatterChart', () => {
               { height: 160, weight: 55, age: 0, person: 'Ana' },
               { height: 172, weight: 68, age: null, person: 'Ben' },
               { height: 181, weight: 77, person: 'Cy' },
-              // Not drawn, with no y, but the keyboard still reaches it.
+              // Not drawn, with no y, so the keys pass it by.
               { height: 190, weight: null, age: 30, person: 'Dee' },
             ],
           },
@@ -621,8 +621,9 @@ describe('ScatterChart', () => {
       expect(lines()).toEqual(['height172', 'weight68']);
       await focusPoint(container, 1);
       expect(lines()).toEqual(['height181', 'weight77']);
+      // Dee isn't drawn, so the keys stay on Cy, and the table keeps Dee.
       await focusPoint(container, 1);
-      expect(lines()).toEqual(['height190', 'age30']);
+      expect(lines()).toEqual(['height181', 'weight77']);
       expect(screen.getAllByRole('row')[2]).toHaveTextContent(/^Ben17268$/);
       expect(screen.getAllByRole('row')[4]).toHaveTextContent(/^Dee19030$/);
     });
@@ -801,6 +802,29 @@ describe('ScatterChart', () => {
       });
       expect(points(container)).toHaveLength(2);
       expect(await keyTitles(container, 1)).toEqual(['Ana', 'Ben']);
+    });
+
+    it('reads an auto axis as Recharts does: a category across, a number up', async () => {
+      const { container } = renderChart({
+        nameKey: 'person',
+        series: [
+          {
+            ...series[0],
+            data: [
+              { day: 'Mon', weight: 60, person: 'Ana' },
+              { day: 'Tue', weight: 'n/a', person: 'Gap' },
+              { day: 'Wed', weight: 70, person: 'Ben' },
+            ],
+          },
+        ],
+        dataKey: { x: 'day', y: 'weight' },
+        xAxisProps: { type: 'auto' },
+        yAxisProps: { type: 'auto' },
+      });
+      // The days are categories across, and a weight that is no number has
+      // no place up the chart, so its point is no stop.
+      expect(points(container)).toHaveLength(2);
+      expect(await keyTitles(container, 2)).toEqual(['Ana', 'Ben', 'Ben']);
     });
 
     it('shows nothing for a point the chart did not draw', async () => {

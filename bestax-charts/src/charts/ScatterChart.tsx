@@ -220,12 +220,12 @@ const POSITION_KEY = '__bestaxPosition';
 
 /**
  * Whether Recharts places a point on an axis that reads `key`: on a number
- * axis a number or a string of one, as Recharts reads it, and on any other,
- * which a category or an `auto` type makes, a string, a date or a finite
- * number. A missing value, `null` or none, is placed on neither.
+ * axis a number or a string of one, as Recharts reads it, and on a category
+ * axis a string, a date or a number. A missing value, `null` or none, is
+ * placed on neither.
  */
 const placedOn =
-  (key: NonNullable<XAxisProps['dataKey']>, type: XAxisProps['type']) =>
+  (key: NonNullable<XAxisProps['dataKey']>, type: 'number' | 'category') =>
   (point: ChartRow) => {
     const value =
       typeof key === 'function' ? key(point) : readKey(point, String(key));
@@ -234,7 +234,7 @@ const placedOn =
       ? Number.isFinite(Number(value))
       : typeof value === 'string' ||
           value instanceof Date ||
-          Number.isFinite(value);
+          (typeof value === 'number' && !Number.isNaN(value));
   };
 
 /**
@@ -410,14 +410,17 @@ export const ScatterChart = forwardRef<HTMLElement, ScatterChartProps>(
     // The data table still lists every point.
     // Each axis reads the key its props give it, and the y axis, the one the
     // values run along, reads a key scatterProps gives first, as Recharts
-    // does.
+    // does. An `auto` type is a category axis across and a number axis up,
+    // as Recharts makes it in a scatter chart.
     const onX = placedOn(
       xAxisProps?.dataKey ?? dataKey.x,
-      xAxisProps?.type ?? 'number'
+      xAxisProps?.type === 'category' || xAxisProps?.type === 'auto'
+        ? 'category'
+        : 'number'
     );
     const onY = placedOn(
       scatterProps?.dataKey ?? yAxisProps?.dataKey ?? dataKey.y,
-      yAxisProps?.type ?? 'number'
+      yAxisProps?.type === 'category' ? 'category' : 'number'
     );
     const drawn = (point: ChartRow) => onX(point) && onY(point);
     const shownPoints = points
