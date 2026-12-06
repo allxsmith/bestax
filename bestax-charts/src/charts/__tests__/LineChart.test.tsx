@@ -907,6 +907,40 @@ describe('LineChart', () => {
       expect(tooltip(container)).toHaveTextContent('Mobile60.0%');
     });
 
+    it('leaves either axis’ series out of the tooltip where it has no value, and writes the other in its own format', async () => {
+      const { container } = renderChart({
+        ...formats,
+        data: [
+          { month: 'Jan', desktop: 120, mobile: null },
+          { month: 'Feb', desktop: null, mobile: 0 },
+        ],
+        connectNulls: false,
+      });
+      const lines = () =>
+        Array.from(
+          tooltip(container)!.querySelectorAll('.chart-tooltip-row')
+        ).map(row => row.textContent);
+      await focusCategory(container, 0);
+      expect(lines()).toEqual(['Desktop120 visits']);
+      // A share of 0 on the right is a value, written as the right writes it.
+      await focusCategory(container, 1);
+      expect(lines()).toEqual(['Mobile0.0%']);
+      // The table keeps both gaps as empty cells.
+      expect(
+        screen
+          .getAllByRole('row')
+          .slice(1)
+          .map(row =>
+            within(row)
+              .getAllByRole('cell')
+              .map(cell => cell.textContent)
+          )
+      ).toEqual([
+        ['120 visits', ''],
+        ['', '0.0%'],
+      ]);
+    });
+
     it('writes them so on the labels', () => {
       const { container } = renderChart({ ...formats, showLabels: true });
       expect(labelTexts(container).map(text => text.textContent)).toEqual([
