@@ -321,7 +321,9 @@ function example() {
 
 `xAxisLabel` and `yAxisLabel` title the axes, and `hasXAxis` and `hasYAxis` turn them off.
 `grid` picks the grid lines: `horizontal` (the default), `vertical`, `both` or `none`.
-`showLabels` writes each value above its point, the value the data holds even on a stacked chart.
+`showLabels` writes each value above its point, the value the data holds even on a stacked chart. A
+value with no room before the next point's is left out, so the labels don't run together on a narrow
+chart, and the data table still gives every value.
 
 ```tsx live
 function example() {
@@ -635,7 +637,8 @@ back to `--bulma-scheme-main`, the page's background.
 - The swatches in the legend and tooltip are `aria-hidden`; each entry's text says which series
   it is.
 - Series colors are told apart by color alone in the drawing. When that matters, dash a series'
-  edge with its `strokeDasharray`, write the values with `showLabels`, or keep the series few.
+  edge with its `strokeDasharray`, write the values with `showLabels`, or keep the series few. A
+  value with no room for its label is left out of the drawing, and the data table gives it.
   A split chart's two colors repeat what the value axis already says, above or below zero, and
   a reference line at zero marks where they meet.
 - A band isn't only drawn: the data table gives each of its bounds a column, and the tooltip
@@ -661,6 +664,8 @@ back to `--bulma-scheme-main`, the page's background.
 - [Charts guide](../../guides/library/charts/index.md)
 - In the gallery, Personal Finance (Saving and Investing): [Compound Growth](../../guides/library/charts/gallery/personal-finance-saving.md#compound-growth), [Target-Date Glide Path](../../guides/library/charts/gallery/personal-finance-saving.md#target-date-glide-path)
 - In the gallery, Markets and Investing: [Drawdown](../../guides/library/charts/gallery/markets.md#drawdown)
+- In the gallery, Engineering and DevOps (Reliability): [Queue Depth and Consumer Lag](../../guides/library/charts/gallery/devops-reliability.md#queue-depth-and-consumer-lag)
+- In the gallery, Engineering and DevOps (Delivery): [Cumulative Flow](../../guides/library/charts/gallery/devops-delivery.md#cumulative-flow)
 - In the gallery, Statistics (Distributions and Relationships): [Normal Curve with a Shaded Tail](../../guides/library/charts/gallery/statistics-distributions.md#normal-curve-with-a-shaded-tail)
 - In the gallery, Statistics (Estimates and Quality): [A/B Test Posteriors](../../guides/library/charts/gallery/statistics-estimates.md#ab-test-posteriors)
 - [Recharts: AreaChart](https://recharts.github.io/en-US/api/AreaChart/)
@@ -702,7 +707,7 @@ back to `--bulma-scheme-main`, the page's background.
 | `rightYAxisLabel`      | `string`                                                                                             | —                       | A title for the right y axis.                                                                                                                                                                                                                                                                                                                                |
 | `rightYAxisProps`      | `Partial<YAxisProps>`                                                                                | —                       | Props passed to Recharts' `YAxis` for the right axis, after the chart's own.                                                                                                                                                                                                                                                                                 |
 | `referenceLines`       | `ChartReferenceLine[]`                                                                               | —                       | Lines drawn across the chart at given values, such as a target: each at a `y` value or an `x` category, with an optional `label`, the `labelPosition` it's written at, a `color` and the `yAxisId` its `y` is read on.                                                                                                                                       |
-| `showLabels`           | `boolean`                                                                                            | `false`                 | Writes each value on the chart beside its mark.                                                                                                                                                                                                                                                                                                              |
+| `showLabels`           | `boolean`                                                                                            | `false`                 | Writes each value on the chart beside its mark. A value with no room is left out, so that neighboring labels don't run together on a narrow chart: one wider than the step from its point to the next along the category axis. The data table still gives every value, and so does the tooltip where the chart has one.                                      |
 | `tooltipProps`         | `Partial<TooltipProps>`                                                                              | —                       | Props passed to Recharts' `Tooltip`, after the chart's own.                                                                                                                                                                                                                                                                                                  |
 | `className`            | `string`                                                                                             | —                       | Additional CSS classes to apply.                                                                                                                                                                                                                                                                                                                             |
 | `label`                | `string`                                                                                             | —                       | **Required.** What the chart shows, such as "Monthly sales". It names the chart for assistive tech, and captions its data table. Shown above the chart with `showLabel`.                                                                                                                                                                                     |

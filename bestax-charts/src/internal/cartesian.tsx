@@ -50,6 +50,17 @@ export const seriesAxisId = (
     ? 'right'
     : undefined;
 
+/**
+ * The id of the axis a chart's categories run along, which its value labels
+ * measure their room against: the x axis, or the y axis on a vertical chart.
+ */
+export const categoryAxisId = (
+  orientation: 'horizontal' | 'vertical',
+  xAxisProps: { xAxisId?: string | number } | undefined,
+  yAxisProps: { yAxisId?: string | number } | undefined
+) =>
+  (orientation === 'vertical' ? yAxisProps?.yAxisId : xAxisProps?.xAxisId) ?? 0;
+
 /** What the legend, tooltip and table call a series. */
 export const seriesLabel = (item: CartesianChartSeries) =>
   item.label ?? item.name;
