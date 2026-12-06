@@ -89,34 +89,34 @@ export const RELEASE_SCOPES = [
  * - The scope capture is GREEDY (`.*`, not `[^)]*`). Both the angular preset
  *   semantic-release runs (`/^(\w*)(?:\((.*)\))?: (.*)$/`) and the
  *   conventionalcommits preset commitlint runs capture it that way, so
- *   `feat(foo)): x` parses as type `feat` with the invalid scope `foo)` and
- *   really would release. A non-greedy class silently misses it.
+ *   `feat(foo)): x` parses as type `feat` with the invalid scope `foo)`,
+ *   which commitlint rejects. A non-greedy class silently misses it.
  * - The trailing space is required. Both presets demand `: `, so `feat:x`
  *   yields type=undefined and releases nothing; calling that a scope problem
  *   would name the wrong defect.
  *
- * `!?` is tolerated even though the angular preset does not parse it (see the
- * BREAKING CHANGE notes in each release.config.js). That over-approximates
- * deliberately: commitlint's preset does parse `feat!: x` and would reject an
- * unscoped one, and warning about a title that releases nothing is harmless
- * where staying silent about one that releases everything is not.
+ * `!?` is tolerated even though the angular preset does not parse it, so a
+ * bang-headed commit releases nothing (see the catch-alls in each
+ * release.config.js). That over-approximates deliberately: commitlint's preset
+ * does parse `feat!: x` and would reject an unscoped one, so the title is
+ * worth the same warning as `feat: x`.
  */
 const CONVENTIONAL_HEADER = /^([a-z]+)(?:\((.*)\))?!?: /;
 
 /**
- * True when the PR title would release a package but names no valid scope —
- * i.e. when the hand-off comment should carry its :warning:.
+ * True when the PR title has a releasing type but names no valid scope, so
+ * the change would land with no release: when the hand-off comment should
+ * carry its :warning:.
  *
  * Anchored on the whole conventional header rather than a bare type prefix:
  * matching `^(feat|fix|...)` alone also flags ordinary prose like "fixture
  * cleanup" or "reverted flaky change", which semantic-release never parses as
  * a release at all.
  *
- * Residual, the same one commitlint.config.js already documents: a git-style
- * `Revert "..."` title is not a conventional header, so it is not flagged
- * here either — yet commit-analyzer's default `{ revert: true, release:
- * 'patch' }` would still patch-release every package. Reverts have to be kept
- * conventional and scoped by hand.
+ * A git-style `Revert "..."` title is not a conventional header, so it is not
+ * flagged here either, as commitlint.config.js also skips it. It releases
+ * nothing: every release config holds a revert with a catch-all rather than
+ * letting it fall back to commit-analyzer's default patch.
  */
 export function needsScopeWarning(title) {
   const match = CONVENTIONAL_HEADER.exec(title);

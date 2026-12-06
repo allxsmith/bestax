@@ -237,7 +237,9 @@ semantic-release. Two repo-specific rules:
   knowing: commitlint's default ignores skip git's own `Revert "…"` messages, so the hook cannot
   reject an unscoped revert in that form — keep reverts conventional and scoped by hand, and
   know that a scoped revert releases nothing: ship a rollback as `fix(<scope>)` (see
-  VERSIONING.md for why).
+  VERSIONING.md for why). A breaking change needs its `BREAKING CHANGE:` footer under a plain
+  `type(scope):` header: a `type(scope)!:` header cuts no release, and the change then ships in
+  the package's next release at whatever bump that gives.
 - **Packages release independently, keyed off the scope**: `fix(create-bestax)` bumps only
   `create-bestax`. The exception is bestax-mcp, which also cuts a patch with every
   `@allxsmith/bestax-bulma` and `@allxsmith/bestax-charts` release because its index documents

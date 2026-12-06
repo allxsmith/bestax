@@ -175,13 +175,11 @@ bestax-charts release also patches bestax-mcp, so its index ships with both
 ([`VERSIONING.md`](https://github.com/allxsmith/bestax/blob/main/VERSIONING.md) has the rules).
 Releasing types (`feat`, `fix`, `perf`, `refactor`, `style`, `revert`) must carry one of the
 scopes in `RELEASE_SCOPES` (`bulma-ui`, `docs`, `create-bestax`, `bestax-migrate`, `bestax-mcp`,
-`eslint-plugin`, `bestax-charts`, `bestax-ai`). A scoped `revert(scope):` commit releases **nothing** — the only revert rule
-is commit-analyzer's default, and its `revertPattern` matches a `Revert "…"` or bare `revert: …` header (never the parenthesized
-`revert(scope):` form) followed by a `This reverts commit <sha>` body; ship a rollback with a
-follow-up `fix(scope):` commit. An unscoped `revert: …` is stopped by commitlint's scope rule,
-but git's own `Revert "…"` form is the real hazard: commitlint's default ignore rules let it
-through unexamined, and its generated body trips the default revert rule with no scope to
-confine it, so it would patch-release every package. Publishing uses npm **OIDC trusted publishing** with **provenance**
+`eslint-plugin`, `bestax-charts`, `bestax-ai`). A revert cuts **no release**, scoped or not (a breaking
+footer on a scoped `revert(scope):` still cuts that package's major), so ship a rollback with a
+follow-up `fix(scope):` commit. A breaking change needs a `BREAKING CHANGE:` footer under a
+`type(scope):` header: one written as `feat(scope)!:` cuts no release, and its change ships in
+the package's next release at whatever bump that gives. Publishing uses npm **OIDC trusted publishing** with **provenance**
 (no long-lived token). See [`CONTRIBUTING.md`](https://github.com/allxsmith/bestax/blob/main/CONTRIBUTING.md)
 for the full details.
 

@@ -1,12 +1,13 @@
 // Types that trigger a semantic-release in the per-package release configs
 // (each package's release.config.js). Those configs key releases off the
-// scope, and unscoped commits of these types would fall back to the angular
-// defaults and bump EVERY package — so a recognized scope is mandatory here.
-// `revert` is included because commit-analyzer's default rules ship
-// `{ revert: true, release: 'patch' }`: an unscoped revert matches no
-// package's negated-scope suppression and would patch-release all of them.
-// (Residual: commitlint's default ignores skip git-revert-style
-// `Revert "..."` messages entirely — keep reverts conventional and scoped.)
+// scope, and their catch-alls release nothing for an unscoped commit of these
+// types, which would otherwise fall back to the angular defaults and bump
+// EVERY package. So a recognized scope is mandatory here, or the change lands
+// with no release at all. `revert` is a second fence behind the configs'
+// revert catch-all: commit-analyzer detects a `revert: …` header with git's
+// revert body, and its default rules would patch every package for one.
+// (commitlint's default ignores skip git-revert-style `Revert "..."` messages
+// entirely, so keep reverts conventional and scoped.)
 const RELEASE_TYPES = ['feat', 'fix', 'perf', 'refactor', 'style', 'revert'];
 const RELEASE_SCOPES = [
   'bulma-ui',
