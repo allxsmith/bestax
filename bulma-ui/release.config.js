@@ -1,4 +1,5 @@
 import { pnpmPublishPlugins } from '../scripts/lib/pnpm-publish.mjs';
+import { parserOpts } from '../scripts/lib/release-parser.mjs';
 
 export default {
   branches: ['main'],
@@ -8,6 +9,8 @@ export default {
       '@semantic-release/commit-analyzer',
       {
         preset: 'angular',
+        // Reads a `type(scope)!:` header too (scripts/lib/release-parser.mjs).
+        parserOpts,
         // commit-analyzer evaluates EVERY matching rule, so rules are not
         // first-match-wins. Values are micromatch globs, hence the negated
         // glob below.
@@ -18,16 +21,14 @@ export default {
         // catch-alls that release nothing come first and this package's own
         // rules after them.
         releaseRules: [
-          // The angular preset reads no type or scope from a breaking change
-          // written as `feat(x)!:` or from a git `Revert "…"`, so no scoped
-          // rule below can match either, and a commit no rule claims falls back
-          // to the analyzer's defaults: a major in every package for the first,
-          // given a "BREAKING CHANGE:" footer, and a patch in every package for
-          // the second (#2484). An unscoped `feat:` or `fix:`, or a type in
-          // capitals like `FEAT:`, which commitlint refuses, would fall back
-          // the same way. So every breaking change, every revert and every
-          // releasing type releases nothing unless a bulma-ui rule below says
-          // otherwise.
+          // A commit no rule claims falls back to the analyzer's defaults,
+          // which release every package at once: a git `Revert "…"` as a patch,
+          // an unscoped `feat:` or a type in capitals like `FEAT:` as a minor,
+          // and a breaking change with no scope as a major (#2484). commitlint
+          // refuses most of those, but not git's revert form, and not a commit
+          // made without the hook. So every breaking change, every revert and
+          // every releasing type releases nothing unless a bulma-ui rule below
+          // says otherwise.
           { breaking: true, release: false },
           { revert: true, release: false },
           { type: 'feat', release: false },
@@ -44,8 +45,8 @@ export default {
           // unscoped commit, which the catch-alls above hold.)
           { scope: '!(bulma-ui)', release: false },
 
-          // bulma-ui releases. Breaking changes need a "BREAKING CHANGE:"
-          // footer — the angular preset does not parse "feat(x)!:" headers.
+          // bulma-ui releases. A breaking change is a "BREAKING CHANGE:" footer
+          // or a `!` before the colon, which parserOpts reads.
           { breaking: true, scope: 'bulma-ui', release: 'major' },
           { type: 'feat', scope: 'bulma-ui', release: 'minor' },
           { type: 'fix', scope: 'bulma-ui', release: 'patch' },
@@ -62,7 +63,10 @@ export default {
         ],
       },
     ],
-    '@semantic-release/release-notes-generator',
+    [
+      '@semantic-release/release-notes-generator',
+      { preset: 'angular', parserOpts },
+    ],
     [
       '@semantic-release/changelog',
       {
