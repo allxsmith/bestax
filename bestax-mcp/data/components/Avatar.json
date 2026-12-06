@@ -206,7 +206,8 @@
           "expansion": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger' | 'black' | 'dark' | 'light' | 'white'",
           "summary": "Valid color values for the Avatar component."
         }
-      ]
+      ],
+      "typeDefs": []
     }
   ],
   "cssVars": [

@@ -77,7 +77,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard HTML attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Menu.Label",
@@ -105,7 +106,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <p> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Menu.List",
@@ -143,7 +145,8 @@
         }
       ],
       "catchAll": "All standard <ul> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Menu.Item",
@@ -262,7 +265,8 @@
         }
       ],
       "catchAll": "Remaining props of the element or component selected by as (default <a>) and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Menu.Section",
@@ -335,7 +339,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": [

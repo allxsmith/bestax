@@ -137,7 +137,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <table> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Table.Thead",
@@ -165,7 +166,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <thead>/<tbody> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Table.Tbody",
@@ -193,7 +195,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <thead>/<tbody> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Table.Tfoot",
@@ -221,7 +224,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <thead>/<tbody> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Table.Tr",
@@ -273,7 +277,8 @@
           "expansion": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger' | 'black' | 'dark' | 'light' | 'white'",
           "summary": "The color values `Tr`, `Th` and `Td` accept, typed from `validTableColors`."
         }
-      ]
+      ],
+      "typeDefs": []
     },
     {
       "path": "Table.Th",
@@ -352,7 +357,8 @@
           "expansion": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger' | 'black' | 'dark' | 'light' | 'white'",
           "summary": "The color values `Tr`, `Th` and `Td` accept, typed from `validTableColors`."
         }
-      ]
+      ],
+      "typeDefs": []
     },
     {
       "path": "Table.Td",
@@ -422,7 +428,8 @@
           "expansion": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger' | 'black' | 'dark' | 'light' | 'white'",
           "summary": "The color values `Tr`, `Th` and `Td` accept, typed from `validTableColors`."
         }
-      ]
+      ],
+      "typeDefs": []
     }
   ],
   "cssVars": [

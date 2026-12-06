@@ -674,6 +674,67 @@ describe('get_props', () => {
     expect(row('className')).not.toContain('Required');
   });
 
+  // A prop typed by a package interface named alone used to give its name
+  // and none of its fields, which only the API page's Types list had (#2573).
+  it('lists the fields of a package type a prop names alone (#2573)', async () => {
+    const out = text(await call('get_props', { component: 'LineChart' }));
+    const types = out.slice(out.indexOf('**Types:**'));
+    expect(types).toContain('- `ChartBand`: A shaded range around a series');
+    expect(types).toContain(
+      '  - `series`: `string` — **Required.** The `name` of the series it surrounds.'
+    );
+    expect(types).toMatch(
+      /\n {2}- `lowerLabel`: `string` — What the data table/
+    );
+    // A series type's own fields, beside the ones it inherits.
+    expect(types).toContain('- `LineChartSeries`: One series of a line chart');
+    expect(types).toMatch(/\n {2}- `strokeDasharray`: `string` — /);
+    expect(types).toMatch(
+      /\n {2}- `yAxisId`: `'left' \| 'right'` — .* Default `'left'`\./
+    );
+    // An alias with a template literal in it stays one code span, and a value
+    // label in a definition names the page that lists its values.
+    expect(types).toContain('- `ChartSize`: `` number | `${number}%` ``');
+    expect(types).toMatch(
+      /\n- `ChartColor`: ``Bulma color \| .*\(values: helpers\/valid-values\)\n/
+    );
+  });
+
+  it("marks a named type's deprecated fields, as a props table does (#2573)", async () => {
+    const out = text(await call('get_props', { component: 'Calendar' }));
+    expect(out).toMatch(
+      /\n {2}- `increaseHours`: `string` — \*\*Deprecated\.\*\* Rendered nowhere/
+    );
+  });
+
+  it('marks a required field once when its TSDoc says so too (#2573)', async () => {
+    const out = text(await call('get_props', { component: 'TreeSelect' }));
+    expect(out).toMatch(/\n {2}- `value`: [^\n]* — \*\*Required\.\*\* /);
+    expect(out).not.toContain('**Required.** **Required.**');
+  });
+
+  it('keeps a default with backticks in it to one code span', async () => {
+    const row = text(await call('get_props', { component: 'RadialBarChart' }))
+      .split('\n')
+      .find(l => l.startsWith('| `max` |'));
+    expect(row).toContain(
+      '| ``the largest value in `data`, hidden bars included, so hiding one leaves the others as they are`` |'
+    );
+  });
+
+  it.each([
+    ['DataTable', 'DataTableColumn', 'accessor'],
+    ['Sankey', 'SankeyChartNode', 'name'],
+  ])(
+    "lists %s's %s with its fields (#2573)",
+    async (component, type, field) => {
+      const out = text(await call('get_props', { component }));
+      const types = out.slice(out.indexOf('**Types:**'));
+      expect(types).toMatch(new RegExp(`\\n- \`${type}\`: [^\\n]*:\\n`));
+      expect(types).toMatch(new RegExp(`\\n {2}- \`${field}\`: `));
+    }
+  );
+
   it('returns a compound subcomponent by dot-path', async () => {
     const out = text(
       await call('get_props', { component: 'Navbar', path: 'Navbar.Brand' })
@@ -1279,15 +1340,16 @@ describe('components documented on helpers pages', () => {
     expect(out).toContain(TABLE);
     expect(out).toContain(prop);
     expect(out).not.toContain('get_helper_props()');
-    // A table, not the page: Theme's page is about 40k characters.
-    expect(out.length).toBeLessThan(10_000);
+    // A table, not the page: Theme's page is about 40k characters. The table
+    // lists the types its props name too, with their fields (#2573).
+    expect(out.length).toBeLessThan(12_000);
   });
 
   it('get_component shows the table by default and the page on request', async () => {
     const out = text(await call('get_component', { name: 'Theme' }));
     expect(out).toContain(TABLE);
     expect(out).toContain('`colorMode`');
-    expect(out.length).toBeLessThan(10_000);
+    expect(out.length).toBeLessThan(12_000);
     // The page has far more than the table, and the default answer says where.
     const pointer = 'get_component({ name: "Theme", include: ["reference"] })';
     expect(out).toContain(pointer);

@@ -203,7 +203,58 @@
         }
       ],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "AppFrameLabels",
+          "kind": "interface",
+          "summary": "The strings AppFrame renders, each with an English default. A key left out, or set to an empty string, keeps its default.",
+          "fields": [
+            {
+              "name": "skipLink",
+              "type": "string",
+              "default": "'Skip to main content'",
+              "description": "The skip link's text.",
+              "required": false
+            },
+            {
+              "name": "nav",
+              "type": "string",
+              "default": "'Sections'",
+              "description": "The nav's accessible name, when `AppFrame.Nav` has no `aria-label` or `aria-labelledby`. Leave the word \"navigation\" out: the role says it.",
+              "required": false
+            },
+            {
+              "name": "closeNav",
+              "type": "string",
+              "default": "'Close navigation'",
+              "description": "The name of the close button at the top of the drawer.",
+              "required": false
+            },
+            {
+              "name": "burger",
+              "type": "string",
+              "default": "'menu', Navbar.Burger's",
+              "description": "The burger's name, when `AppFrame.Burger` has no `aria-label`.",
+              "required": false
+            },
+            {
+              "name": "shrinkNav",
+              "type": "string",
+              "default": "'Shrink navigation'",
+              "description": "The name of the button that narrows the column, which `AppFrame.Nav`'s `stepButtons` shows.",
+              "required": false
+            },
+            {
+              "name": "growNav",
+              "type": "string",
+              "default": "'Grow navigation'",
+              "description": "The name of the button that widens the column, which `AppFrame.Nav`'s `stepButtons` shows.",
+              "required": false
+            }
+          ]
+        }
+      ]
     },
     {
       "path": "AppFrame.Header",
@@ -241,7 +292,8 @@
         }
       ],
       "catchAll": "All standard HTML attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "AppFrame.Nav",
@@ -414,7 +466,8 @@
         }
       ],
       "catchAll": "All standard HTML attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "AppFrame.Main",
@@ -461,7 +514,8 @@
         }
       ],
       "catchAll": "All standard HTML attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "AppFrame.Aside",
@@ -508,7 +562,8 @@
         }
       ],
       "catchAll": "All standard HTML attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "AppFrame.Footer",
@@ -546,7 +601,8 @@
         }
       ],
       "catchAll": "All standard HTML attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "AppFrame.Burger",
@@ -630,7 +686,8 @@
         }
       ],
       "catchAll": "All standard <button> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": [
