@@ -138,7 +138,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard HTML attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Message.Header",
@@ -166,7 +167,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Message.Body",
@@ -194,7 +196,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": [

@@ -171,7 +171,65 @@
         }
       ],
       "catchAll": "All standard HTML attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "FormFieldProps",
+          "kind": "interface",
+          "summary": "Shared props for form components that render an optional Field wrapper. When these props are provided and the component is not already inside a Field, it will automatically render a Field around itself.",
+          "fields": [
+            {
+              "name": "label",
+              "type": "React.ReactNode",
+              "default": null,
+              "description": "Field label, rendered above the widget.",
+              "required": false
+            },
+            {
+              "name": "labelSize",
+              "type": "'small' | 'normal' | 'medium' | 'large'",
+              "default": null,
+              "description": "Size for the label (used in horizontal layouts).",
+              "required": false
+            },
+            {
+              "name": "labelProps",
+              "type": "React.LabelHTMLAttributes<HTMLLabelElement> & { [key: string]: unknown; }",
+              "default": null,
+              "description": "Props for the label element.",
+              "required": false
+            },
+            {
+              "name": "horizontal",
+              "type": "boolean",
+              "default": null,
+              "description": "Horizontal field layout.",
+              "required": false
+            },
+            {
+              "name": "message",
+              "type": "React.ReactNode",
+              "default": null,
+              "description": "Help or validation text under the widget. It describes the control its label names through `aria-describedby`, so a screen reader reads it there.",
+              "required": false
+            },
+            {
+              "name": "messageColor",
+              "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
+              "default": null,
+              "description": "Bulma color for the message.",
+              "required": false
+            },
+            {
+              "name": "fieldClassName",
+              "type": "string",
+              "default": null,
+              "description": "Additional CSS classes for the Field wrapper.",
+              "required": false
+            }
+          ]
+        }
+      ]
     }
   ],
   "cssVars": [

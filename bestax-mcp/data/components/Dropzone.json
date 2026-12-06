@@ -361,7 +361,30 @@
       ],
       "catchAll": "All standard <input> attributes and Bulma helper props",
       "helperPropsNote": "Helper props go on the `.dropzone` root `<div>`, with `className`. The other attributes go on the `<input>`.",
-      "types": []
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "DropzoneRejection",
+          "kind": "interface",
+          "summary": "A file a Dropzone refused, and why.",
+          "fields": [
+            {
+              "name": "file",
+              "type": "File",
+              "default": null,
+              "description": "The file.",
+              "required": true
+            },
+            {
+              "name": "code",
+              "type": "'file-invalid-type' | 'file-too-large' | 'too-many-files'",
+              "default": null,
+              "description": "Why it was refused: `file-invalid-type` when `accept` doesn't take it, or it's a folder; `file-too-large` when it's over `maxSize`; `too-many-files` when the list is full.",
+              "required": true
+            }
+          ]
+        }
+      ]
     }
   ],
   "cssVars": [

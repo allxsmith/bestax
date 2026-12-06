@@ -313,7 +313,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <textarea> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "TextAreaBase",
@@ -477,6 +478,7 @@
       "extraProps": [],
       "catchAll": "All standard <textarea> attributes and Bulma helper props",
       "types": [],
+      "typeDefs": [],
       "standalone": "base"
     }
   ],

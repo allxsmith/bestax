@@ -190,6 +190,11 @@ A `number` sets a pixel overlap directly:
 | `children`     | `React.ReactNode`                                                                                     | —       | `Avatar` elements to render inside the group.                                                                                                                                                                                                                          |
 | `...`          | All standard `<div>` attributes and Bulma helper props                                                | —       | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                      |
 
+**Types:**
+
+- `AvatarShape`: `'circle'` | `'rounded'` | `'square'` — Valid shape values for the Avatar component.
+- `AvatarSize`: `'16x16'` | `'24x24'` | `'32x32'` | `'48x48'` | `'64x64'` | `'96x96'` | `'128x128'` — Valid preset size values for the Avatar component.
+
 **Subcomponents:**
 
 - [`Avatars.Avatar`](avatar.md): The `Avatar` component represents a person or entity as a compact image.

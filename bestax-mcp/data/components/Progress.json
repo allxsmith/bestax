@@ -106,7 +106,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <progress> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": [
