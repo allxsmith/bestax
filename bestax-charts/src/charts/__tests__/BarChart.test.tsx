@@ -323,6 +323,31 @@ describe('BarChart', () => {
       }
     });
 
+    it('leaves a waterfall step with no value out of its tooltip, which still gives the total', async () => {
+      const { container } = renderChart({
+        type: 'waterfall',
+        data: [
+          { item: 'Start', amount: 100, standalone: true },
+          { item: 'Pending', amount: null },
+          { item: 'Costs', amount: -30 },
+        ],
+        dataKey: 'item',
+        series: [{ name: 'amount', label: 'Amount' }],
+      });
+      await focusCategory(container, 1);
+      const rows = Array.from(
+        tooltip(container)!.querySelectorAll('.chart-tooltip-row')
+      ).map(row => row.textContent);
+      expect(tooltip(container)).toHaveTextContent('Pending');
+      expect(rows).toEqual(['Total100']);
+      // The table keeps the step's empty cell.
+      expect(
+        within(screen.getAllByRole('row')[2])
+          .getAllByRole('cell')
+          .map(cell => cell.textContent)
+      ).toEqual(['', '100']);
+    });
+
     it('shows no waterfall tooltip while nothing is hovered', () => {
       const { container } = renderChart({
         type: 'waterfall',
