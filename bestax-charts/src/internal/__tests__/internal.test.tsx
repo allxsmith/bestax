@@ -20,6 +20,7 @@ import {
   rowsTable,
   rowsTooltip,
 } from '../cartesian';
+import type { ChartReferenceLine } from '../../types';
 
 describe('colors', () => {
   it('draws Bulma names with their variables and anything else as written', () => {
@@ -94,6 +95,30 @@ describe('rowsTooltip', () => {
     );
     // A row that has the dotted key itself is read by it.
     expect(container).toHaveTextContent('Ana3Ben9');
+  });
+
+  it('leaves out a series the row holds no value for, but not one at 0', () => {
+    const gappy = rowsTooltip(
+      [
+        { name: 'a', label: 'A' },
+        { name: 'b', label: 'B' },
+        { name: 'c', label: 'C' },
+      ],
+      ['red', 'blue', 'green'],
+      [],
+      value => String(value),
+      [{ series: 'b', lower: 'low', upper: 'high', label: 'Range' }]
+    );
+    // `b` is null and `c` missing, while the band around `b` has both bounds.
+    const row = { a: 0, b: null, low: 1, high: 3 };
+    const { container } = render(
+      <>{gappy(props({ payload: [{ payload: row }] as never }))}</>
+    );
+    expect(
+      Array.from(container.querySelectorAll('.chart-tooltip-row')).map(
+        line => line.textContent
+      )
+    ).toEqual(['A0', 'Range1 – 3']);
   });
 });
 
@@ -198,6 +223,28 @@ describe('cartesian parts', () => {
   it('draws reference lines as given, on a chart left horizontal', () => {
     const [line] = referenceLineElements([{ y: 3 }]);
     expect(line.props).toMatchObject({ y: 3, x: undefined });
+  });
+
+  it('writes a reference line’s label at its labelPosition, or else at the line’s far end', () => {
+    const position = (
+      line: ChartReferenceLine,
+      orientation: 'horizontal' | 'vertical' = 'horizontal'
+    ) =>
+      referenceLineElements([{ label: 'Mark', ...line }], orientation)[0].props
+        .label.position;
+    // A line across the chart, and one up it, either way the chart runs.
+    expect(position({ y: 3 })).toBe('insideTopRight');
+    expect(position({ x: 'b' })).toBe('insideTopLeft');
+    expect(position({ x: 'b' }, 'vertical')).toBe('insideTopRight');
+    expect(position({ y: 3 }, 'vertical')).toBe('insideTopLeft');
+    for (const line of [{ y: 3 }, { x: 'b' }]) {
+      expect(position({ ...line, labelPosition: 'insideBottomLeft' })).toBe(
+        'insideBottomLeft'
+      );
+      expect(
+        position({ ...line, labelPosition: 'insideLeft' }, 'vertical')
+      ).toBe('insideLeft');
+    }
   });
 
   it('marks the hovered category with a line in the axis color for lines', async () => {

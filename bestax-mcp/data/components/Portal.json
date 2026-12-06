@@ -66,7 +66,8 @@
       ],
       "extraProps": [],
       "catchAll": null,
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": [],

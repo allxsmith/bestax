@@ -62,7 +62,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <hr> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": []

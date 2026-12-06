@@ -208,7 +208,8 @@
         }
       ],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Modal.Background",
@@ -237,7 +238,8 @@
         }
       ],
       "catchAll": "All standard <div> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Modal.Content",
@@ -256,7 +258,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Modal.Card",
@@ -275,7 +278,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Modal.Card.Head",
@@ -294,7 +298,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard HTML attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Modal.Card.Title",
@@ -313,7 +318,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <p> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Modal.Card.Body",
@@ -332,7 +338,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard HTML attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Modal.Card.Foot",
@@ -351,7 +358,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard HTML attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Modal.Close",
@@ -416,7 +424,8 @@
         }
       ],
       "catchAll": "All standard <button> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": [

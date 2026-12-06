@@ -431,6 +431,7 @@ The month grid and the year list take the keys of [`DateInput`'s](./dateinput.md
   - `isSelected`: `boolean` — **Required.** It's picked, or it's an end of the picked range or inside it.
   - `isDisabled`: `boolean` — **Required.** It can't be picked: the Calendar is `disabled`, or the day is outside `min` and `max`, or ruled out by `shouldDisableDate` or `unselectableDates`.
   - `isOutsideMonth`: `boolean` — **Required.** It belongs to the month before or after, shown because of `nearbyMonthDays`.
+- `DateRangeValue`: `[Date | null, Date | null]` — A range of days, start first. Either end may be `null` while the range is half filled, and `[null, null]` is empty.
 - `PickerLabels`: Translatable strings used across all four pickers. Pass via the `labels` prop to override defaults; consumers manage their own locale-driven mapping. Its fields:
   - `prevMonth`: `string`
   - `nextMonth`: `string`

@@ -559,7 +559,7 @@ Use `keepFirst` combined with `Enter` to quickly select the first matching resul
 - `AutocompleteItem`: An item in the Autocomplete dropdown list. Its fields:
   - `value`: `string` — **Required.** The value used for filtering and selection.
   - `label`: `string` — Display label (optional).
-  - `disabled`: `boolean` — Whether the item is disabled and unselectable. Default `false`.
+  - `disabled`: `boolean` — Whether the item is disabled and unselectable.
 
 <!-- /bestax:generated props -->
 

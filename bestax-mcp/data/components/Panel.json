@@ -79,7 +79,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard HTML attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Panel.Heading",
@@ -107,7 +108,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <p> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Panel.Tabs",
@@ -135,7 +137,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Panel.Block",
@@ -181,7 +184,8 @@
       ],
       "extraProps": [],
       "catchAll": "Remaining props of the element selected by as (default <a>)",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Panel.Icon",
@@ -321,7 +325,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <span> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Panel.InputBlock",
@@ -376,7 +381,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Panel.CheckboxBlock",
@@ -422,7 +428,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <label> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Panel.ButtonBlock",
@@ -450,7 +457,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <button> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": [

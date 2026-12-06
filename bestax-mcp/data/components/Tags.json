@@ -101,7 +101,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Tags.Tag",
@@ -207,7 +208,8 @@
           "expansion": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger' | 'black' | 'dark' | 'light' | 'white'",
           "summary": "Valid color values for the Tag component (Bulma tag colors)."
         }
-      ]
+      ],
+      "typeDefs": []
     }
   ],
   "cssVars": []

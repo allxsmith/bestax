@@ -127,7 +127,37 @@
         }
       ],
       "catchAll": "All standard HTML attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "TableOfContentsItem",
+          "kind": "interface",
+          "summary": "One entry in a TableOfContents.",
+          "fields": [
+            {
+              "name": "id",
+              "type": "string",
+              "default": null,
+              "description": "**Required.** The `id` of the section or heading it links to, without the `#`. Unique on the page.",
+              "required": true
+            },
+            {
+              "name": "label",
+              "type": "React.ReactNode",
+              "default": null,
+              "description": "**Required.** What the link says, usually the heading's own text.",
+              "required": true
+            },
+            {
+              "name": "children",
+              "type": "{ id: string; label: React.ReactNode; children?: TableOfContentsItem[] }[]",
+              "default": null,
+              "description": "Entries under this one, drawn as a nested list.",
+              "required": false
+            }
+          ]
+        }
+      ]
     }
   ],
   "cssVars": [

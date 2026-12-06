@@ -335,6 +335,36 @@ describe('LineChart', () => {
       expect(container).toHaveTextContent('Target');
     });
 
+    it('writes a reference line’s label at its labelPosition', () => {
+      const labelOf = (props: Partial<LineChartProps>) => {
+        const { container, unmount } = renderChart(props);
+        const line = container.querySelector('.recharts-reference-line-line')!;
+        // Recharts draws the label in a layer of its own, above the marks.
+        const text = Array.from(
+          container.querySelectorAll('.recharts-label')
+        ).find(label => label.textContent === 'Target')!;
+        const at = {
+          lineY: Number(line.getAttribute('y1')),
+          textY: Number(text.getAttribute('y')),
+          anchor: text.getAttribute('text-anchor'),
+        };
+        unmount();
+        return at;
+      };
+      // Without one, it hangs under the line at its right end.
+      const end = labelOf({ referenceLines: [{ y: 100, label: 'Target' }] });
+      expect(end.anchor).toBe('end');
+      expect(end.textY).toBeGreaterThan(end.lineY);
+      // insideBottomLeft stands it on the line at its left end.
+      const start = labelOf({
+        referenceLines: [
+          { y: 100, label: 'Target', labelPosition: 'insideBottomLeft' },
+        ],
+      });
+      expect(start.anchor).toBe('start');
+      expect(start.textY).toBeLessThan(start.lineY);
+    });
+
     it('writes each value above its point with showLabels', () => {
       const { container } = renderChart({ showLabels: true });
       const texts = labelTexts(container);
@@ -409,6 +439,44 @@ describe('LineChart', () => {
       await focusCategory(container, 1);
       expect(tooltip(container)).toHaveTextContent('Desktop');
       expect(tooltip(container)).not.toHaveTextContent('Mobile');
+    });
+
+    it('leaves out a series with no value at the category, which the table keeps', async () => {
+      const { container } = renderChart({
+        data: [
+          { month: 'Jan', desktop: 120, mobile: 90 },
+          { month: 'Feb', desktop: 150, mobile: null },
+          { month: 'Mar', desktop: 0 },
+        ],
+        connectNulls: false,
+      });
+      const tooltipRows = () =>
+        Array.from(
+          tooltip(container)!.querySelectorAll('.chart-tooltip-row')
+        ).map(row => row.textContent);
+      await focusCategory(container, 1);
+      expect(tooltip(container)).toHaveTextContent('Feb');
+      expect(tooltipRows()).toEqual(['Desktop150']);
+      // A row with no key for the series has no value either, and 0 is one.
+      fireEvent.keyDown(container.querySelector('svg.recharts-surface')!, {
+        key: 'ArrowRight',
+      });
+      await act(async () => {});
+      expect(tooltipRows()).toEqual(['Desktop0']);
+      // A table row lists every column, so the gaps stay as empty cells.
+      expect(
+        screen
+          .getAllByRole('row')
+          .slice(2)
+          .map(row =>
+            within(row)
+              .getAllByRole('cell')
+              .map(cell => cell.textContent)
+          )
+      ).toEqual([
+        ['150', ''],
+        ['0', ''],
+      ]);
     });
 
     it('is not drawn with hasTooltip false', async () => {
@@ -791,6 +859,99 @@ describe('LineChart', () => {
       expect(fills(container)[0]).toHaveAttribute('fill-opacity', '0.5');
       expect(container.querySelectorAll('.my-band')).toHaveLength(1);
       expect(container.querySelector('.my-band .recharts-line')).toBeNull();
+    });
+  });
+
+  describe('a reference line on the right axis', () => {
+    // The two axes scaled apart, so a line drawn against the wrong one lies
+    // elsewhere: 100 is a quarter of the way up the left and halfway up the
+    // right.
+    const axes: Partial<LineChartProps> = {
+      hasRightYAxis: true,
+      series: [series[0], { ...series[1], yAxisId: 'right' }],
+      yAxisProps: { domain: [0, 400] },
+      rightYAxisProps: { domain: [0, 200] },
+    };
+
+    /** Where one value axis' tick for `text` sits: the right's anchor at their start. */
+    const tickY = (
+      container: HTMLElement,
+      side: 'left' | 'right',
+      text: string
+    ) =>
+      Number(
+        Array.from(
+          container.querySelectorAll(
+            '.recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value'
+          )
+        )
+          .find(
+            tick =>
+              tick.textContent === text &&
+              (tick.getAttribute('text-anchor') === 'start') ===
+                (side === 'right')
+          )!
+          .getAttribute('y')
+      );
+
+    const lineY = (container: HTMLElement) =>
+      Number(
+        container
+          .querySelector('.recharts-reference-line-line')!
+          .getAttribute('y1')
+      );
+
+    it('draws a line with yAxisId right against the right axis', () => {
+      const { container } = renderChart({
+        ...axes,
+        referenceLines: [{ y: 100, label: 'Goal', yAxisId: 'right' }],
+      });
+      expect(lineY(container)).toBeCloseTo(tickY(container, 'right', '100'));
+      expect(lineY(container)).not.toBeCloseTo(tickY(container, 'left', '100'));
+      expect(container).toHaveTextContent('Goal');
+    });
+
+    it.each([undefined, 'left' as const])(
+      'draws a line with yAxisId %s against the left axis',
+      yAxisId => {
+        const { container } = renderChart({
+          ...axes,
+          referenceLines: [{ y: 100, yAxisId }],
+        });
+        expect(lineY(container)).toBeCloseTo(tickY(container, 'left', '100'));
+      }
+    );
+
+    it('draws it against the left axis while no right axis is drawn', () => {
+      const { container } = renderChart({
+        ...axes,
+        hasRightYAxis: false,
+        referenceLines: [{ y: 100, yAxisId: 'right' }],
+      });
+      expect(lineY(container)).toBeCloseTo(tickY(container, 'left', '100'));
+    });
+
+    it('draws it at its y on the bottom value axis of a vertical chart', () => {
+      const { container } = renderChart({
+        ...axes,
+        orientation: 'vertical',
+        yAxisProps: undefined,
+        rightYAxisProps: undefined,
+        xAxisProps: { domain: [0, 400] },
+        referenceLines: [{ y: 100, yAxisId: 'right' }],
+      });
+      const tick = Array.from(
+        container.querySelectorAll(
+          '.recharts-xAxis-tick-labels .recharts-cartesian-axis-tick-value'
+        )
+      ).find(text => text.textContent === '100')!;
+      expect(
+        Number(
+          container
+            .querySelector('.recharts-reference-line-line')!
+            .getAttribute('x1')
+        )
+      ).toBeCloseTo(Number(tick.getAttribute('x')));
     });
   });
 
