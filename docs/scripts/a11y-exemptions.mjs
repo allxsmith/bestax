@@ -12,7 +12,8 @@
  * one of its pairs, each written as a lowercase `#rrggbb`: the way to keep
  * colors by design wherever they show, when no one selector names every
  * element that shows them. A run reports a page pattern that covered nothing,
- * and the fix for a page removes that page from its entry.
+ * and the fix for a page removes that page from its entry. It reports a
+ * `colors` pair that matched nothing too, and the fix removes that pair.
  *
  * @type {{ rule: string, pages: string[], targets?: string[], colors?: { fg?: string, bg?: string }[], themes?: ('light' | 'dark')[], issue?: number, reason?: string }[]}
  */

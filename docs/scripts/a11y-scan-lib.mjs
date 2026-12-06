@@ -177,8 +177,11 @@ export function invalidExemptions(exemptions) {
  * Sorts a run's violations into what the exemptions cover and what fails the
  * run, element by element, and finds each page pattern of an exemption for
  * this color mode that covered nothing, and each of its `colors` pairs that
- * matched nothing: the problem it was for may be gone there. A run where pages failed to load can't tell a fixed page from an
- * unread one, so it calls no exemption stale.
+ * matched nothing: the problem it was for may be gone there. When none of an
+ * entry's pairs matched, its pairs are what's reported, not its page
+ * patterns, since the fix is to its colors. A run where pages failed to load
+ * can't tell a fixed page from an unread one, so it calls no exemption
+ * stale.
  *
  * @param violations `{ page, rule, help, targets, colors? }` for each rule a
  *   page broke, `colors` holding each target's measured colors in order
@@ -213,7 +216,9 @@ export function judge(violations, exemptions, theme, pagesFailed = false) {
   const stale = pagesFailed
     ? []
     : exemptions
-        .filter(e => appliesIn(e, theme))
+        .filter(
+          e => appliesIn(e, theme) && (!e.colors || usedPairs.get(e).size > 0)
+        )
         .flatMap(e =>
           e.pages
             .filter(pattern => !used.get(e).has(pattern))

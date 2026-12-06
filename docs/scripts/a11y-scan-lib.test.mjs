@@ -228,6 +228,11 @@ describe('matching exemptions', () => {
     expect(judge([v], [pairs], 'dark').staleColors).toEqual([
       { exemption: pairs, pair: chip },
     ]);
+    // An entry none of whose pairs matched is reported by its pairs, not
+    // its page patterns.
+    const nothing = judge([], [pairs], 'dark');
+    expect(nothing.staleColors).toHaveLength(2);
+    expect(nothing.stale).toEqual([]);
     // Not when pages failed to load, nor in a color mode it doesn't apply in.
     expect(judge([v], [pairs], 'dark', true).staleColors).toEqual([]);
     expect(
