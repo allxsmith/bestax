@@ -412,7 +412,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <input> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "InputBase",
@@ -522,6 +523,7 @@
       "extraProps": [],
       "catchAll": "All standard <input> attributes and Bulma helper props",
       "types": [],
+      "typeDefs": [],
       "standalone": "base"
     }
   ],

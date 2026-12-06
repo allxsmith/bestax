@@ -170,14 +170,48 @@ export interface ChartBand {
 
 /** A line drawn across a chart at one value, such as a target. */
 export interface ChartReferenceLine {
-  /** Where it crosses the category axis, as a category of `data`. */
+  /**
+   * Where it crosses the category axis, as a category of `data`. On a chart
+   * whose x axis holds numbers, such as a scatter chart, it's a number there.
+   */
   x?: string | number | undefined;
   /** Where it crosses the value axis. */
   y?: number | undefined;
   /** Text written beside the line. */
   label?: string | undefined;
+  /**
+   * Where `label` is written, as one of the positions Recharts names inside
+   * the line's own box. On a line across the chart, `insideTopLeft`,
+   * `insideTop` and `insideTopRight` hang it under the line at its start,
+   * middle or end, and the `insideBottom` ones stand it on the line there. On
+   * a line up the chart, `insideTopLeft`, `insideLeft` and `insideBottomLeft`
+   * write it to the line's right at its top, middle or bottom, and the
+   * `Right` ones to its left. The rest, `insideLeft` and `insideRight` across
+   * and `insideTop` and `insideBottom` up, write it over the line. Near the
+   * plot's edge, a label can reach past it. Without one, it's
+   * `insideTopRight` on a line across the chart and `insideTopLeft` on a line
+   * up it.
+   */
+  labelPosition?:
+    | 'insideTop'
+    | 'insideBottom'
+    | 'insideLeft'
+    | 'insideRight'
+    | 'insideTopLeft'
+    | 'insideTopRight'
+    | 'insideBottomLeft'
+    | 'insideBottomRight'
+    | undefined;
   /** Its color. */
   color?: ChartColor | undefined;
+  /**
+   * Which value axis its `y` is read on. `right` reads it on the right axis,
+   * on a chart with `hasRightYAxis` that runs horizontally. Where the chart
+   * draws no right axis, `y` is read on its one value axis: the left one, or
+   * the bottom one in a vertical chart.
+   * @defaultValue 'left'
+   */
+  yAxisId?: 'left' | 'right' | undefined;
 }
 
 /** Props of the charts that draw `data` rows against two axes. */
@@ -224,15 +258,20 @@ export interface CartesianChartProps extends ChartBaseProps, ChartLegendProps {
   /** Props passed to Recharts' `YAxis`, after the chart's own. */
   yAxisProps?: Partial<YAxisProps> | undefined;
   /**
-   * Draws a second value axis on the right, for the series whose `yAxisId`
-   * is `right`. Ignored with `orientation="vertical"`.
+   * Draws a second value axis on the right, for the series and the reference
+   * lines whose `yAxisId` is `right`. Ignored with `orientation="vertical"`.
    */
   hasRightYAxis?: boolean;
   /** A title for the right y axis. */
   rightYAxisLabel?: string | undefined;
   /** Props passed to Recharts' `YAxis` for the right axis, after the chart's own. */
   rightYAxisProps?: Partial<YAxisProps> | undefined;
-  /** Lines drawn across the chart at given values, such as a target. */
+  /**
+   * Lines drawn across the chart at given values, such as a target: each at
+   * a `y` value or an `x` category, with an optional `label`, the
+   * `labelPosition` it's written at, a `color` and the `yAxisId` its `y` is
+   * read on.
+   */
   referenceLines?: ChartReferenceLine[] | undefined;
   /**
    * Writes each value on the chart beside its mark, or inside a stacked bar.

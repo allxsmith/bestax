@@ -253,7 +253,51 @@
         }
       ],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "StepItemProps",
+          "kind": "interface",
+          "summary": "Props for individual Step items.",
+          "fields": [
+            {
+              "name": "label",
+              "type": "React.ReactNode",
+              "default": null,
+              "description": "Step label/title. On a `clickable` step it's rendered inside the step's `<button>`, so it has to be phrasing content, like text, a `<span>` or an icon, with no link, button or other control in it.",
+              "required": false
+            },
+            {
+              "name": "icon",
+              "type": "React.ReactNode",
+              "default": null,
+              "description": "Icon for the step marker",
+              "required": false
+            },
+            {
+              "name": "completedIcon",
+              "type": "React.ReactNode",
+              "default": "'✓'",
+              "description": "Icon shown when the step is completed.",
+              "required": false
+            },
+            {
+              "name": "clickable",
+              "type": "boolean",
+              "default": null,
+              "description": "Whether this step is clickable. A clickable step puts its marker and label in a `<button type=\"button\">` inside its list item, which calls `onStepClick`, and the current step's `aria-current` goes on that button.",
+              "required": false
+            },
+            {
+              "name": "className",
+              "type": "string",
+              "default": null,
+              "description": "Additional CSS classes.",
+              "required": false
+            }
+          ]
+        }
+      ]
     },
     {
       "path": "Steps.Step",
@@ -353,7 +397,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <li> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": [
