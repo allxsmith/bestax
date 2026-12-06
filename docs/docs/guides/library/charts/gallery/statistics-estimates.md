@@ -348,7 +348,9 @@ as it should, with the standard deviation estimated from the average change from
 next, the moving range. A point inside the limits is the process varying as it always does, and a
 point outside them says something has changed. Here the machine starts to drift late in the run, and
 each day past a limit is ringed with a Recharts `ReferenceDot` passed as a child. The upper limit's
-label stands on the line's start with `labelPosition`, clear of the drift that crosses its end.
+label stands on the line's start with `labelPosition`, clear of the drift that crosses its end. The
+axis fits the data, and each limit's `ifOverflow: 'extendDomain'` stretches it to reach a limit
+that no day comes near.
 
 ```tsx live
 import { ReferenceDot } from 'recharts';
@@ -412,14 +414,20 @@ function example() {
           label: 'Upper limit',
           color: 'danger-50',
           labelPosition: 'insideBottomLeft',
+          ifOverflow: 'extendDomain',
         },
         { y: mean, label: 'Mean' },
-        { y: lower, label: 'Lower limit', color: 'danger-50' },
+        {
+          y: lower,
+          label: 'Lower limit',
+          color: 'danger-50',
+          ifOverflow: 'extendDomain',
+        },
       ]}
       valueFormatter={value => value.toFixed(1)}
       unit=" g"
       xAxisLabel="Day"
-      yAxisProps={{ domain: [494, 508], tickCount: 8 }}
+      yAxisProps={{ domain: ['auto', 'auto'] }}
       curveType="linear"
       height={320}
     >
