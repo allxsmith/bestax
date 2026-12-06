@@ -1,3 +1,10 @@
+## [1.19.10](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.19.9...bestax-mcp@1.19.10) (2026-12-06)
+
+
+### Features
+
+* **bestax-charts:** add ifOverflow to reference lines ([efedfc3](https://github.com/allxsmith/bestax/commit/efedfc3dcdcc94273d1bee452861a462eb4e6f11)), closes [#2556](https://github.com/allxsmith/bestax/issues/2556)
+
 ## [1.19.9](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.19.8...bestax-mcp@1.19.9) (2026-12-06)
 
 
