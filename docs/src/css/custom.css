@@ -29,6 +29,20 @@
   --ifm-color-primary-lighter: #4da0cf;
   --ifm-color-primary-lightest: #66b0db;
   --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
+  /* The navbar, and the hover overlay under an active sidebar item or
+     breadcrumb, are lighter than the page, and the primary falls short of
+     4.5:1 on them, so their primary text takes the lighter step. Infima colors
+     the navbar's active link with its hover color. */
+  --ifm-menu-color-active: var(--ifm-color-primary-lighter);
+  --ifm-breadcrumb-color-active: var(--ifm-color-primary-lighter);
+  --ifm-navbar-link-hover-color: var(--ifm-color-primary-lighter);
+}
+
+/* Code in a link sits on its own chip, lighter still, so in the dark scheme it
+   takes a shade of the blue that reaches 4.5:1 there. An admonition colors its
+   links its own way, and keeps that. */
+[data-theme='dark'] .markdown a:not(.alert a) code {
+  color: #50a2cf;
 }
 
 /* The footer is Infima's dark style in both schemes, where neither scheme's

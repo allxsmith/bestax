@@ -193,3 +193,53 @@ describe('the footer', () => {
     }
   }
 });
+
+describe('the dark scheme', () => {
+  const elements = [ROOT.dark];
+  const page = property('--ifm-background-color', elements);
+  const navbar = property('--ifm-navbar-background-color', elements);
+  const menuActive = property('--ifm-menu-color-background-active', elements);
+
+  const cases = [
+    {
+      text: '--ifm-menu-color-active',
+      on: 'the active sidebar item',
+      surface: composite(page, menuActive),
+    },
+    {
+      text: '--ifm-menu-color-active',
+      on: "the narrow screen's menu",
+      surface: composite(navbar, menuActive),
+    },
+    {
+      text: '--ifm-breadcrumb-color-active',
+      on: 'the active breadcrumb',
+      surface: composite(
+        page,
+        property('--ifm-breadcrumb-item-background-active', elements)
+      ),
+    },
+    {
+      // Infima colors the navbar's active link with its hover color too.
+      text: '--ifm-navbar-link-hover-color',
+      on: 'the navbar',
+      surface: composite(navbar),
+    },
+  ];
+  for (const { text, on, surface } of cases) {
+    it(`reaches 4.5:1 with ${text} on ${on}`, () => {
+      expect(
+        contrast(property(text, elements), surface)
+      ).toBeGreaterThanOrEqual(MINIMUM);
+    });
+  }
+
+  it('reaches 4.5:1 with linked code on its chip', () => {
+    const rule = site.get("[data-theme='dark'] .markdown a:not(.alert a) code");
+    expect(rule?.color, 'custom.css colors linked code').toBeDefined();
+    const chip = composite(page, property('--ifm-code-background', elements));
+    expect(
+      contrast(resolve(rule.color, elements), chip)
+    ).toBeGreaterThanOrEqual(MINIMUM);
+  });
+});
