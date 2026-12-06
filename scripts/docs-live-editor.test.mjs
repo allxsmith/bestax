@@ -21,6 +21,14 @@
  * inside a JSX element with `className="live-editor"`, `role="group"` and an
  * `aria-label` that is always some text, and `docs/src/css/custom.css` must
  * give `.live-editor:focus-within` an outline that isn't `none` or `0`.
+ *
+ * And each draws in the site's Prism theme for the current scheme (#2208),
+ * the one every static code block uses, whose token colors reach 4.5:1
+ * (`docs/src/theme/CodeBlock/prismThemes.mjs`). An editor given no `theme`
+ * falls back to react-live's Night Owl, whose comments fall short of it
+ * (WCAG 1.4.3). So each editor's `theme` must be a call to `usePrismTheme()`
+ * from `@docusaurus/theme-common`, or a `const` bound to one, with no spread
+ * after it that could replace it.
  */
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -87,6 +95,28 @@ const editorBindings = source => {
   return { named, namespaces };
 };
 
+/** The local names a module binds Docusaurus's `usePrismTheme` to. */
+const prismThemeHooks = source => {
+  const names = new Set();
+  for (const statement of source.statements) {
+    if (
+      !ts.isImportDeclaration(statement) ||
+      !ts.isStringLiteral(statement.moduleSpecifier) ||
+      statement.moduleSpecifier.text !== '@docusaurus/theme-common'
+    ) {
+      continue;
+    }
+    const bindings = statement.importClause?.namedBindings;
+    if (bindings && ts.isNamedImports(bindings)) {
+      for (const element of bindings.elements) {
+        const imported = (element.propertyName ?? element.name).text;
+        if (imported === 'usePrismTheme') names.add(element.name.text);
+      }
+    }
+  }
+  return names;
+};
+
 const isEditorTag = (tag, { named, namespaces }) =>
   (ts.isIdentifier(tag) && named.has(tag.text)) ||
   (ts.isPropertyAccessExpression(tag) &&
@@ -122,6 +152,75 @@ const isText = (opening, name, text) => {
  * that could set it must be the literal `tabMode="focus"`.
  */
 const tabModeIsFocus = element => isText(element, 'tabMode', 'focus');
+
+/**
+ * The declarations in `source` that bind the name `text`: a variable (a
+ * `catch` or loop variable included), a parameter, a destructured name, a
+ * function, class or enum, or an import.
+ */
+const declarationsOf = (source, text) => {
+  const found = [];
+  const visit = node => {
+    const { parent } = node;
+    if (
+      ts.isIdentifier(node) &&
+      node.text === text &&
+      parent?.name === node &&
+      (ts.isVariableDeclaration(parent) ||
+        ts.isParameter(parent) ||
+        ts.isBindingElement(parent) ||
+        ts.isFunctionDeclaration(parent) ||
+        ts.isFunctionExpression(parent) ||
+        ts.isClassDeclaration(parent) ||
+        ts.isClassExpression(parent) ||
+        ts.isEnumDeclaration(parent) ||
+        ts.isImportClause(parent) ||
+        ts.isImportSpecifier(parent) ||
+        ts.isNamespaceImport(parent) ||
+        ts.isImportEqualsDeclaration(parent))
+    ) {
+      found.push(parent);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return found;
+};
+
+/**
+ * Whether an element's `theme` is the site's Prism theme: the last attribute
+ * or spread that could set it is `theme={usePrismTheme()}`, or names a
+ * `const` bound to that call in a block the element is inside. The name must
+ * be declared nowhere else in the file, so no other binding of it can be the
+ * one the attribute reads.
+ */
+const themeIsSites = (element, hooks, source) => {
+  const isHookCall = node =>
+    node !== undefined &&
+    ts.isCallExpression(node) &&
+    ts.isIdentifier(node.expression) &&
+    hooks.has(node.expression.text);
+  const value = valueOf(element, 'theme');
+  if (value === undefined) return false;
+  if (isHookCall(value)) return true;
+  if (!ts.isIdentifier(value)) return false;
+  const declarations = declarationsOf(source, value.text);
+  if (declarations.length !== 1) return false;
+  const [declaration] = declarations;
+  if (
+    !ts.isVariableDeclaration(declaration) ||
+    (declaration.parent.flags & ts.NodeFlags.Const) === 0 ||
+    !isHookCall(declaration.initializer)
+  ) {
+    return false;
+  }
+  // The statement's block or file, which must hold the element to reach it.
+  const scope = declaration.parent.parent.parent;
+  for (let node = element; node; node = node.parent) {
+    if (node === scope) return true;
+  }
+  return false;
+};
 
 /**
  * The opening tag of the JSX element an editor is a direct child of, if that
@@ -162,6 +261,7 @@ const editorElements = () =>
     const source = parse(file);
     const bindings = editorBindings(source);
     if (bindings.named.size === 0 && bindings.namespaces.size === 0) return [];
+    const hooks = prismThemeHooks(source);
     const found = [];
     const visit = node => {
       if (
@@ -176,6 +276,7 @@ const editorElements = () =>
           node,
           where: `${relative(REPO, file)}:${line + 1}`,
           passes: tabModeIsFocus(node),
+          themed: themeIsSites(node, hooks, source),
         });
       }
       ts.forEachChild(node, visit);
@@ -228,6 +329,20 @@ describe('docs live code editors', () => {
       /(^|;)\s*outline\s*:(?!\s*(?:none|0)\b)[^;]+/,
       `${relative(REPO, CUSTOM_CSS)} needs a .${RING_CLASS}:focus-within rule ` +
         'with an outline, so the editor shows where focus is (WCAG 2.4.7).'
+    );
+  });
+
+  it("draws each one in the site's Prism theme", () => {
+    const unthemed = editors
+      .filter(editor => !editor.themed)
+      .map(editor => editor.where);
+    assert.deepEqual(
+      unthemed,
+      [],
+      "These editors don't draw in the site's Prism theme, so react-live " +
+        'falls back to Night Owl, whose comments fall short of 4.5:1 (WCAG ' +
+        '1.4.3). Give each `theme={prismTheme}`, from `usePrismTheme()` in ' +
+        '`@docusaurus/theme-common`, after any spread props.'
     );
   });
 

@@ -1,6 +1,7 @@
 import React, { useContext } from 'react';
 import OriginalCodeBlock from '@theme-init/CodeBlock';
 import BrowserOnly from '@docusaurus/BrowserOnly';
+import { usePrismTheme } from '@docusaurus/theme-common';
 import { LiveProvider, LiveContext, LiveEditor, LiveError } from 'react-live';
 import BrowserWindow from './BrowserWindow';
 import { scope } from './scope';
@@ -44,6 +45,11 @@ function BrowserEditor({ title }) {
   // wrapper names the example's code as a group a screen reader announces on
   // the way in, and draws the focus ring (see .live-editor in custom.css),
   // since react-live puts `outline: none` inline on its editable <pre>.
+  //
+  // The editor draws in the site's Prism theme for the current scheme, the
+  // one every static code block uses (prismThemes.mjs), rather than
+  // react-live's own Night Owl, whose comments fall short of 4.5:1.
+  const prismTheme = usePrismTheme();
   return (
     <BrowserWindow url={title} code={code}>
       <div
@@ -52,6 +58,7 @@ function BrowserEditor({ title }) {
         aria-label={title ? `${title} code` : 'Example code'}
       >
         <LiveEditor
+          theme={prismTheme}
           tabMode="focus"
           onChange={onChange}
           style={{

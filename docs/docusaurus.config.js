@@ -4,11 +4,14 @@
 // There are various equivalent ways to declare your Docusaurus config.
 // See: https://docusaurus.io/docs/api/docusaurus-config
 
-import { themes as prismThemes } from 'prism-react-renderer';
 import { readFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { EXTRA_PACKAGES } from './src/theme/CodeBlock/sandbox/packages.mjs';
+import {
+  darkCodeTheme,
+  lightCodeTheme,
+} from './src/theme/CodeBlock/prismThemes.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -322,9 +325,11 @@ const config = {
         ],
         copyright: `Copyright © ${new Date().getFullYear()} Bestax. <br/>Source code licensed <a href="https://opensource.org/licenses/mit-license.php">MIT</a>. Website content licensed <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>.<br/>Built with <a href="https://docusaurus.io/">Docusaurus</a>.`,
       },
+      // Prism's github and dracula, with the token colors that fell short of
+      // 4.5:1 moved until they reach it (see prismThemes.mjs).
       prism: {
-        theme: prismThemes.github,
-        darkTheme: prismThemes.dracula,
+        theme: lightCodeTheme,
+        darkTheme: darkCodeTheme,
       },
     }),
 };
