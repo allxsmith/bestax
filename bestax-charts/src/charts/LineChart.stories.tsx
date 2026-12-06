@@ -191,6 +191,14 @@ const meta: Meta<typeof LineChart> = {
       control: 'text',
       description: 'A title for the right axis',
     },
+    rightValueFormatter: {
+      control: false,
+      description: 'Writes the right axis’ values, and its series’',
+    },
+    rightUnit: {
+      control: 'text',
+      description: 'Written after every value of the right axis',
+    },
     referenceLines: {
       control: false,
       description: 'Lines across the chart at given values',
@@ -478,6 +486,24 @@ export const RightYAxis: Story = {
     hasRightYAxis: true,
     yAxisLabel: 'Visitors',
     rightYAxisLabel: 'Conversion (%)',
+  },
+};
+
+export const RightYAxisFormat: Story = {
+  args: {
+    ...RightYAxis.args,
+    rightYAxisLabel: 'Conversion',
+    rightValueFormatter: value => value.toFixed(1),
+    rightUnit: '%',
+    showTable: true,
+  },
+  play: async ({ canvasElement }) => {
+    const table = within(canvasElement).getByRole('table', {
+      name: 'Visitors and conversion',
+    });
+    await expect(within(table).getAllByRole('row')[1]).toHaveTextContent(
+      'Jan1,8602.1%'
+    );
   },
 };
 

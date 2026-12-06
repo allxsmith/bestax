@@ -1028,6 +1028,165 @@ describe('BarChart', () => {
     });
   });
 
+  describe('the right axis’ format', () => {
+    // Retail is drawn against the right axis and written as a share.
+    const rightSeries: BarChartProps['series'] = [
+      series[0],
+      { ...series[1], yAxisId: 'right' },
+    ];
+    const formats: Partial<BarChartProps> = {
+      hasRightYAxis: true,
+      series: rightSeries,
+      unit: ' sold',
+      rightValueFormatter: value => value.toFixed(1),
+      rightUnit: '%',
+    };
+
+    /** One value axis' tick text: Recharts anchors the right's at its start. */
+    const ticks = (container: HTMLElement, side: 'left' | 'right') =>
+      Array.from(
+        container.querySelectorAll(
+          '.recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value'
+        )
+      )
+        .filter(
+          tick =>
+            (tick.getAttribute('text-anchor') === 'start') ===
+            (side === 'right')
+        )
+        .map(tick => tick.textContent);
+
+    const firstRow = () =>
+      within(screen.getAllByRole('row')[1])
+        .getAllByRole('cell')
+        .map(cell => cell.textContent);
+
+    it('writes the right-axis series with rightValueFormatter and rightUnit in the data table', () => {
+      renderChart(formats);
+      expect(firstRow()).toEqual(['120 sold', '90.0%']);
+    });
+
+    it('writes them so in the tooltip', async () => {
+      const { container } = renderChart(formats);
+      await focusCategory(container, 1);
+      expect(tooltip(container)).toHaveTextContent('Online150 sold');
+      expect(tooltip(container)).toHaveTextContent('Retail60.0%');
+    });
+
+    it('writes them so on the labels', () => {
+      const { container } = renderChart({ ...formats, showLabels: true });
+      expect(
+        Array.from(container.querySelectorAll('.recharts-label-list text')).map(
+          text => text.textContent
+        )
+      ).toEqual([
+        '120 sold',
+        '150 sold',
+        '90 sold',
+        '90.0%',
+        '60.0%',
+        '110.0%',
+      ]);
+    });
+
+    it('measures a right-axis label as it’s written, to tell whether it fits', () => {
+      const { container } = renderChart({
+        ...formats,
+        rightUnit: ' per cent of sales',
+        showLabels: true,
+      });
+      // The right's labels, much wider than the left's, have no room above
+      // their bars, while the table keeps them.
+      expect(
+        Array.from(container.querySelectorAll('.recharts-label-list text')).map(
+          text => text.textContent
+        )
+      ).toEqual(['120 sold', '150 sold', '90 sold']);
+      expect(firstRow()).toEqual(['120 sold', '90.0 per cent of sales']);
+    });
+
+    it('writes the right axis’ ticks with them, and the left’s with the chart’s own', () => {
+      const { container } = renderChart(formats);
+      expect(ticks(container, 'right')).not.toHaveLength(0);
+      expect(ticks(container, 'left')).not.toHaveLength(0);
+      for (const tick of ticks(container, 'right')) {
+        expect(tick).toMatch(/^\d+\.\d%$/);
+      }
+      for (const tick of ticks(container, 'left')) {
+        expect(tick).toMatch(/^\d+ sold$/);
+      }
+    });
+
+    it('lets a tickFormatter in rightYAxisProps write the right axis’ ticks', () => {
+      const { container } = renderChart({
+        ...formats,
+        rightYAxisProps: { tickFormatter: value => `r${value}` },
+      });
+      expect(ticks(container, 'right')).not.toHaveLength(0);
+      for (const tick of ticks(container, 'right')) {
+        expect(tick).toMatch(/^r\d+$/);
+      }
+    });
+
+    it('falls back to valueFormatter and unit', () => {
+      renderChart({
+        hasRightYAxis: true,
+        series: rightSeries,
+        valueFormatter: value => `$${value}`,
+        unit: 'k',
+      });
+      expect(firstRow()).toEqual(['$120k', '$90k']);
+    });
+
+    it('writes no unit on the right with an empty rightUnit', () => {
+      renderChart({
+        ...formats,
+        rightValueFormatter: undefined,
+        rightUnit: '',
+      });
+      expect(firstRow()).toEqual(['120 sold', '90']);
+    });
+
+    it('is not used while no right axis is drawn', () => {
+      for (const props of [
+        { hasRightYAxis: false },
+        { orientation: 'vertical' as const },
+      ]) {
+        const { unmount } = renderChart({ ...formats, ...props });
+        expect(firstRow()).toEqual(['120 sold', '90 sold']);
+        unmount();
+      }
+    });
+
+    it('writes a percent chart’s right axis as shares, as it writes the left', () => {
+      const { container } = renderChart({ ...formats, type: 'percent' });
+      expect(ticks(container, 'right')).not.toHaveLength(0);
+      expect(ticks(container, 'right')).toEqual(ticks(container, 'left'));
+      for (const tick of ticks(container, 'right')) {
+        expect(tick).toMatch(/^\d+%$/);
+      }
+      expect(firstRow()).toEqual(['120 sold', '90.0%']);
+    });
+
+    it('writes a waterfall drawn against the right axis, its running total too, with them', async () => {
+      const { container } = renderChart({
+        ...formats,
+        type: 'waterfall',
+        data: [
+          { item: 'Start', amount: 100, standalone: true },
+          { item: 'Costs', amount: -30 },
+        ],
+        dataKey: 'item',
+        series: [{ name: 'amount', label: 'Amount', yAxisId: 'right' }],
+      });
+      expect(firstRow()).toEqual(['100.0%', '100.0%']);
+      await focusCategory(container, 1);
+      expect(tooltip(container)).toHaveTextContent(
+        'CostsAmount-30.0%Total70.0%'
+      );
+    });
+  });
+
   describe('a reference line on the right axis', () => {
     // The two axes scaled apart, so a line drawn against the wrong one lies
     // elsewhere: 100 is a quarter of the way up the left and halfway up the

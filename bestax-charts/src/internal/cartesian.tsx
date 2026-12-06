@@ -17,7 +17,7 @@ import {
 } from './bands';
 import { chartTokens, colorAt, resolveColor } from './colors';
 import { ChartTooltip, type ChartTooltipRow } from './ChartTooltip';
-import type { ChartFormat } from './format';
+import { useChartFormat, type ChartFormat } from './format';
 import type { ChartTableData } from './ChartTable';
 import type { ChartLegendItem } from './ChartLegend';
 import { isValue, readKey } from './keys';
@@ -50,6 +50,42 @@ export const seriesAxisId = (
     ? 'right'
     : undefined;
 
+/** Writes one series' values: the format of the axis it's drawn against. */
+export type SeriesFormat = (item: CartesianChartSeries) => ChartFormat;
+
+/**
+ * How a chart drawn against two axes writes its values: `format` on the left
+ * axis, `rightFormat` on the right one, from `rightValueFormatter` and
+ * `rightUnit` or else the chart's own, and `formatOf` the format a series'
+ * values take, its axis'.
+ */
+export function useCartesianFormat({
+  valueFormatter,
+  unit,
+  rightValueFormatter,
+  rightUnit,
+  hasRightYAxis,
+  orientation,
+}: Pick<
+  CartesianChartProps,
+  | 'valueFormatter'
+  | 'unit'
+  | 'rightValueFormatter'
+  | 'rightUnit'
+  | 'hasRightYAxis'
+> & { orientation: 'horizontal' | 'vertical' }) {
+  const format = useChartFormat(valueFormatter, unit);
+  const rightFormat = useChartFormat(
+    rightValueFormatter ?? valueFormatter,
+    rightUnit ?? unit
+  );
+  const formatOf: SeriesFormat = item =>
+    seriesAxisId(item, hasRightYAxis, orientation) === 'right'
+      ? rightFormat
+      : format;
+  return { format, rightFormat, formatOf };
+}
+
 /**
  * The id of the axis a chart's categories run along, which its value labels
  * measure their room against: the x axis, or the y axis on a vertical chart.
@@ -79,14 +115,14 @@ export const legendItems = (
 /**
  * The data table of a chart drawn from rows: a row per category, a column per
  * series, headed by `categoryLabel`. A series' bands follow it, a column for
- * each bound.
+ * each bound, and both are written in the format `formatOf` gives the series.
  */
 export const rowsTable = (
   data: readonly ChartRow[],
   dataKey: string,
   series: CartesianChartSeries[],
   categoryLabel: string,
-  format: ChartFormat,
+  formatOf: SeriesFormat,
   bands: ChartBand[] = []
 ): ChartTableData => ({
   columns: [
@@ -101,13 +137,16 @@ export const rowsTable = (
   ],
   rows: data.map(row => ({
     header: String(readKey(row, dataKey) ?? ''),
-    cells: series.flatMap(item => [
-      format(readKey(row, item.name)),
-      ...bandsOf(item, bands).flatMap(band => [
-        format(readKey(row, band.lower)),
-        format(readKey(row, band.upper)),
-      ]),
-    ]),
+    cells: series.flatMap(item => {
+      const format = formatOf(item);
+      return [
+        format(readKey(row, item.name)),
+        ...bandsOf(item, bands).flatMap(band => [
+          format(readKey(row, band.lower)),
+          format(readKey(row, band.upper)),
+        ]),
+      ];
+    }),
   })),
 });
 
@@ -117,14 +156,14 @@ export const rowsTable = (
  * stacked, percent or waterfall chart still shows the value the data holds.
  * A series the row holds no value for, `null` or missing, has no line there.
  * A series' bands follow it, each written as its range where the row holds
- * both bounds.
+ * both bounds, and both are written in the format `formatOf` gives the series.
  */
 export const rowsTooltip =
   (
     series: CartesianChartSeries[],
     colors: string[],
     hidden: string[],
-    format: ChartFormat,
+    formatOf: SeriesFormat,
     bands: ChartBand[] = []
   ) =>
   ({ active, payload, label }: TooltipContentProps) => {
@@ -135,6 +174,7 @@ export const rowsTooltip =
         title={label === undefined ? undefined : String(label)}
         rows={series.flatMap((item, index): ChartTooltipRow[] => {
           if (hidden.includes(item.name)) return [];
+          const format = formatOf(item);
           const value = readKey(row, item.name);
           return [
             ...(isValue(value)
@@ -190,6 +230,8 @@ export interface CartesianPartsOptions extends Pick<
   grid: 'horizontal' | 'vertical' | 'both' | 'none';
   /** Writes the value axis' ticks. */
   formatValueTick: (value: unknown) => string;
+  /** Writes the right value axis' ticks. Defaults to `formatValueTick`. */
+  formatRightTick?: ((value: unknown) => string) | undefined;
   /** The tooltip's content. */
   tooltipContent: (props: TooltipContentProps) => React.ReactNode;
   /** What marks the hovered category: a band (bars) or a line (lines, areas). */
@@ -293,6 +335,7 @@ export function cartesianParts({
   hasTooltip = true,
   tooltipProps,
   formatValueTick,
+  formatRightTick = formatValueTick,
   tooltipContent,
   cursor,
 }: CartesianPartsOptions) {
@@ -339,7 +382,7 @@ export function cartesianParts({
           yAxisId="right"
           orientation="right"
           type="number"
-          tickFormatter={formatValueTick}
+          tickFormatter={formatRightTick}
           tick={tickStyle}
           tickLine={false}
           axisLine={false}

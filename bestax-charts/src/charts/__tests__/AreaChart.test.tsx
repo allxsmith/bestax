@@ -1029,6 +1029,172 @@ describe('AreaChart', () => {
     });
   });
 
+  describe('the right axis’ format', () => {
+    // Mobile is drawn against the right axis and written as a share.
+    const rightSeries: AreaChartProps['series'] = [
+      series[0],
+      { ...series[1], yAxisId: 'right' },
+    ];
+    const formats: Partial<AreaChartProps> = {
+      hasRightYAxis: true,
+      series: rightSeries,
+      unit: ' visits',
+      rightValueFormatter: value => value.toFixed(1),
+      rightUnit: '%',
+    };
+
+    /** One value axis' tick text: Recharts anchors the right's at its start. */
+    const ticks = (container: HTMLElement, side: 'left' | 'right') =>
+      Array.from(
+        container.querySelectorAll(
+          '.recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value'
+        )
+      )
+        .filter(
+          tick =>
+            (tick.getAttribute('text-anchor') === 'start') ===
+            (side === 'right')
+        )
+        .map(tick => tick.textContent);
+
+    const firstRow = () =>
+      within(screen.getAllByRole('row')[1])
+        .getAllByRole('cell')
+        .map(cell => cell.textContent);
+
+    it('writes the right-axis series with rightValueFormatter and rightUnit in the data table', () => {
+      renderChart(formats);
+      expect(firstRow()).toEqual(['120 visits', '90.0%']);
+    });
+
+    it('writes them so in the tooltip', async () => {
+      const { container } = renderChart(formats);
+      await focusCategory(container, 1);
+      expect(tooltip(container)).toHaveTextContent('Desktop150 visits');
+      expect(tooltip(container)).toHaveTextContent('Mobile60.0%');
+    });
+
+    it('writes them so on the labels', () => {
+      const { container } = renderChart({ ...formats, showLabels: true });
+      expect(labelTexts(container).map(text => text.textContent)).toEqual([
+        '120 visits',
+        '150 visits',
+        '90 visits',
+        '90.0%',
+        '60.0%',
+        '110.0%',
+      ]);
+    });
+
+    it('measures a right-axis label as it’s written, to tell whether it fits', () => {
+      const { container } = renderChart({
+        ...formats,
+        rightUnit: ' per cent of all visits',
+        showLabels: true,
+        width: 400,
+      });
+      // The right's labels, much wider than the left's, have no room between
+      // their points, while the table keeps them.
+      expect(labelTexts(container).map(text => text.textContent)).toEqual([
+        '120 visits',
+        '150 visits',
+        '90 visits',
+      ]);
+      expect(firstRow()).toEqual(['120 visits', '90.0 per cent of all visits']);
+    });
+
+    it('writes the right axis’ ticks with them, and the left’s with the chart’s own', () => {
+      const { container } = renderChart(formats);
+      expect(ticks(container, 'right')).not.toHaveLength(0);
+      expect(ticks(container, 'left')).not.toHaveLength(0);
+      for (const tick of ticks(container, 'right')) {
+        expect(tick).toMatch(/^\d+\.\d%$/);
+      }
+      for (const tick of ticks(container, 'left')) {
+        expect(tick).toMatch(/^\d+ visits$/);
+      }
+    });
+
+    it('lets a tickFormatter in rightYAxisProps write the right axis’ ticks', () => {
+      const { container } = renderChart({
+        ...formats,
+        rightYAxisProps: { tickFormatter: value => `r${value}` },
+      });
+      expect(ticks(container, 'right')).not.toHaveLength(0);
+      for (const tick of ticks(container, 'right')) {
+        expect(tick).toMatch(/^r\d+$/);
+      }
+    });
+
+    it('writes a band around a right-axis series as it writes the series', async () => {
+      const { container } = renderChart({
+        ...formats,
+        data: data.map(row => ({
+          ...row,
+          mlow: row.mobile - 10,
+          mhigh: row.mobile + 10,
+        })),
+        bands: [
+          { series: 'mobile', lower: 'mlow', upper: 'mhigh', label: 'Range' },
+        ],
+      });
+      expect(firstRow()).toEqual(['120 visits', '90.0%', '80.0%', '100.0%']);
+      await focusCategory(container, 1);
+      expect(tooltip(container)).toHaveTextContent('Range50.0% – 70.0%');
+    });
+
+    it('falls back to valueFormatter and unit', () => {
+      renderChart({
+        hasRightYAxis: true,
+        series: rightSeries,
+        valueFormatter: value => `$${value}`,
+        unit: 'k',
+      });
+      expect(firstRow()).toEqual(['$120k', '$90k']);
+    });
+
+    it('writes no unit on the right with an empty rightUnit', () => {
+      renderChart({
+        ...formats,
+        rightValueFormatter: undefined,
+        rightUnit: '',
+      });
+      expect(firstRow()).toEqual(['120 visits', '90']);
+    });
+
+    it('is not used while no right axis is drawn', () => {
+      for (const props of [
+        { hasRightYAxis: false },
+        { orientation: 'vertical' as const },
+      ]) {
+        const { unmount } = renderChart({ ...formats, ...props });
+        expect(firstRow()).toEqual(['120 visits', '90 visits']);
+        unmount();
+      }
+    });
+
+    it('writes a percent chart’s right axis as shares, as it writes the left', () => {
+      const { container } = renderChart({ ...formats, type: 'percent' });
+      expect(ticks(container, 'right')).not.toHaveLength(0);
+      expect(ticks(container, 'right')).toEqual(ticks(container, 'left'));
+      for (const tick of ticks(container, 'right')) {
+        expect(tick).toMatch(/^\d+%$/);
+      }
+      expect(firstRow()).toEqual(['120 visits', '90.0%']);
+    });
+
+    it('writes a split series drawn against the right axis with them', async () => {
+      const { container } = renderChart({
+        ...formats,
+        type: 'split',
+        series: [{ ...series[0], yAxisId: 'right' }],
+      });
+      expect(firstRow()).toEqual(['120.0%']);
+      await focusCategory(container, 1);
+      expect(tooltip(container)).toHaveTextContent('Desktop150.0%');
+    });
+  });
+
   describe('value labels with no room', () => {
     const labelTexts = (container: HTMLElement) =>
       Array.from(container.querySelectorAll('.recharts-label-list text')).map(
