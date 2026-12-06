@@ -11,10 +11,37 @@ export default {
         // commit-analyzer evaluates EVERY matching rule, so rules are not
         // first-match-wins. Values are micromatch globs, hence the negated
         // glob below.
+        //
+        // Order matters here, as the walk compares release types: a later
+        // match that releases replaces an earlier `false`, and a later
+        // `false` replaces an earlier release short of major. So the
+        // catch-alls that release nothing come first and this package's own
+        // rules after them.
         releaseRules: [
+          // The angular preset reads no type or scope from a breaking change
+          // written as `feat(x)!:` or from a git `Revert "…"`, so no scoped
+          // rule below can match either, and a commit no rule claims falls back
+          // to the analyzer's defaults: a major in every package for the first,
+          // given a "BREAKING CHANGE:" footer, and a patch in every package for
+          // the second (#2484). An unscoped `feat:` or `fix:`, or a type in
+          // capitals like `FEAT:`, which commitlint refuses, would fall back
+          // the same way. So every breaking change, every revert and every
+          // releasing type releases nothing unless a bulma-ui rule below says
+          // otherwise.
+          { breaking: true, release: false },
+          { revert: true, release: false },
+          { type: 'feat', release: false },
+          { type: 'fix', release: false },
+          { type: 'perf', release: false },
+          { type: 'refactor', release: false },
+          { type: 'style', release: false },
+          { type: 'revert', release: false },
+          { type: 'FEAT', release: false },
+          { type: 'FIX', release: false },
+
           // Any commit scoped to something other than bulma-ui never
-          // releases this package. (Does not match unscoped commits — a
-          // scope on releasing types is enforced by commitlint instead.)
+          // releases this package, whatever its type. (It does not match an
+          // unscoped commit, which the catch-alls above hold.)
           { scope: '!(bulma-ui)', release: false },
 
           // bulma-ui releases. Breaking changes need a "BREAKING CHANGE:"
