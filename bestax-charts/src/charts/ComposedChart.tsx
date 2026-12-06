@@ -21,6 +21,7 @@ import {
   seriesLabel,
   tickStyle,
   useCartesianFormat,
+  verticalKeys,
 } from '../internal/cartesian';
 import { FittedLabelList, type BarLabelFit } from '../internal/barLabels';
 import {
@@ -237,6 +238,11 @@ export const ComposedChart = forwardRef<HTMLElement, ComposedChartProps>(
     return (
       <ChartFrame
         ref={ref}
+        plotProps={
+          orientation === 'vertical'
+            ? verticalKeys(yAxisProps?.reversed ?? false)
+            : undefined
+        }
         label={label}
         description={description}
         table={rowsTable(

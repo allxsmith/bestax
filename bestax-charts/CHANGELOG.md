@@ -1,3 +1,21 @@
+## [1.6.1](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-charts@1.6.0...@allxsmith/bestax-charts@1.6.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **bestax-charts:** count the gap to the next bar as a side-by-side label's room ([dcba534](https://github.com/allxsmith/bestax/commit/dcba534591bc0a7b69febcfd7e1dfd5931a56491)), closes [#2566](https://github.com/allxsmith/bestax/issues/2566)
+* **bestax-charts:** leave a CandlestickChart field with no value out of the tooltip ([6673ee9](https://github.com/allxsmith/bestax/commit/6673ee98d27a9b9743fce5d01c9d30b0e7d0c5b0)), closes [#2555](https://github.com/allxsmith/bestax/issues/2555) [#2562](https://github.com/allxsmith/bestax/issues/2562)
+* **bestax-charts:** leave out a bar's value label where it has no room ([2753573](https://github.com/allxsmith/bestax/commit/27535734f73914609b26f44871640cc6c9b0d768)), closes [#2566](https://github.com/allxsmith/bestax/issues/2566) [#2566](https://github.com/allxsmith/bestax/issues/2566)
+* **bestax-charts:** leave out ComposedChart bar labels and point labels that don't fit ([9ef49a4](https://github.com/allxsmith/bestax/commit/9ef49a4a742098c6e8adc6fa6cab19e6a4503a34)), closes [#2580](https://github.com/allxsmith/bestax/issues/2580) [#2591](https://github.com/allxsmith/bestax/issues/2591) [#2581](https://github.com/allxsmith/bestax/issues/2581) [#2581](https://github.com/allxsmith/bestax/issues/2581)
+* **bestax-charts:** let ScatterChart's arrow keys pass a point with no x ([a279176](https://github.com/allxsmith/bestax/commit/a2791764f85c666ee4bdab153a37408b7c723759)), closes [#2563](https://github.com/allxsmith/bestax/issues/2563)
+* **bestax-charts:** measure a label list's room once, and keep showLabels' TSDoc to each chart ([25b7499](https://github.com/allxsmith/bestax/commit/25b7499948d927a2dd2278fe3d53f06c789be73a)), closes [#2581](https://github.com/allxsmith/bestax/issues/2581)
+* **bestax-charts:** place a scatter point as Recharts does on every axis ([804e60c](https://github.com/allxsmith/bestax/commit/804e60cb08e1ba5db3955a65451e8c4173fcf1a2)), closes [#2563](https://github.com/allxsmith/bestax/issues/2563)
+* **bestax-charts:** read an auto scatter axis as Recharts does ([291b994](https://github.com/allxsmith/bestax/commit/291b9940d6ad11ff7f5b608cee781728f8291f07)), closes [#2563](https://github.com/allxsmith/bestax/issues/2563)
+* **bestax-charts:** stack a bar label by any stack id, as the Bar is given it ([e1fca1c](https://github.com/allxsmith/bestax/commit/e1fca1c8e5462ded3fe5d1eda9afb7834a8949c0)), closes [#2582](https://github.com/allxsmith/bestax/issues/2582)
+* **bestax-charts:** write a stackId stack's value labels inside each slice ([3fa9926](https://github.com/allxsmith/bestax/commit/3fa9926cc17d5de82724939457cda7e2df3dedc1)), closes [#2582](https://github.com/allxsmith/bestax/issues/2582) [#2580](https://github.com/allxsmith/bestax/issues/2580) [#2582](https://github.com/allxsmith/bestax/issues/2582)
+* **bestax-mcp:** carry the fields of a prop's named types into the index ([3be792f](https://github.com/allxsmith/bestax/commit/3be792f9665482d3e6dcb9bf957924ee114f4624)), closes [#2573](https://github.com/allxsmith/bestax/issues/2573)
+* **bestax-mcp:** list a prop's named types with their fields in get_props ([95669e3](https://github.com/allxsmith/bestax/commit/95669e30576ac4b2660ce8bdba436c104d43a2a4)), closes [#2573](https://github.com/allxsmith/bestax/issues/2573)
+
 # [1.6.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-charts@1.5.1...@allxsmith/bestax-charts@1.6.0) (2026-12-06)
 
 

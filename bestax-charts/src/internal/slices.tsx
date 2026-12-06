@@ -199,7 +199,8 @@ export const slicesTooltip =
     formatPercent: (share: number) => string,
     shareLabel = 'Share'
   ) =>
-  ({ active, payload }: TooltipContentProps) => {
+  (props: TooltipContentProps) => {
+    const { active, payload } = props;
     // Every Recharts part of this family keeps the slice's name on the item
     // it hands the tooltip.
     const item = payload?.[0]?.payload as { name?: unknown } | undefined;
@@ -207,6 +208,7 @@ export const slicesTooltip =
     if (!active || !slice) return null;
     return (
       <ChartTooltip
+        placement={props}
         rows={[
           {
             key: 'value',

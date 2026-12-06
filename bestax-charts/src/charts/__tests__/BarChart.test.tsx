@@ -1187,6 +1187,61 @@ describe('BarChart', () => {
     });
   });
 
+  describe('the arrow keys in a vertical chart', () => {
+    /** The category the tooltip shows on focus, then after each key. */
+    const titlesFor = async (container: HTMLElement, keys: string[]) => {
+      const surface = container.querySelector<SVGSVGElement>(
+        'svg.recharts-surface'
+      )!;
+      act(() => surface.focus());
+      await act(async () => {});
+      const title = () =>
+        tooltip(container)?.querySelector('.chart-tooltip-title')?.textContent;
+      const titles = [title()];
+      for (const key of keys) {
+        fireEvent.keyDown(surface, { key });
+        await act(async () => {});
+        titles.push(title());
+      }
+      return titles;
+    };
+
+    it('step down the categories on ArrowDown and ArrowRight, and up on ArrowUp and ArrowLeft', async () => {
+      const { container } = renderChart({ orientation: 'vertical' });
+      expect(
+        await titlesFor(container, [
+          'ArrowDown',
+          'ArrowRight',
+          'ArrowUp',
+          'ArrowLeft',
+        ])
+      ).toEqual(['Jan', 'Feb', 'Mar', 'Feb', 'Jan']);
+    });
+
+    it('step the other way along a reversed category axis', async () => {
+      const { container } = renderChart({
+        orientation: 'vertical',
+        yAxisProps: { reversed: true },
+      });
+      // Jan is drawn at the bottom, so ArrowDown has nowhere to go.
+      expect(
+        await titlesFor(container, ['ArrowDown', 'ArrowUp', 'ArrowRight'])
+      ).toEqual(['Jan', 'Jan', 'Feb', 'Jan']);
+    });
+
+    it('leave a horizontal chart’s keys as they were', async () => {
+      const { container } = renderChart();
+      expect(
+        await titlesFor(container, [
+          'ArrowDown',
+          'ArrowRight',
+          'ArrowUp',
+          'ArrowLeft',
+        ])
+      ).toEqual(['Jan', 'Jan', 'Feb', 'Feb', 'Jan']);
+    });
+  });
+
   describe('a reference line on the right axis', () => {
     // The two axes scaled apart, so a line drawn against the wrong one lies
     // elsewhere: 100 is a quarter of the way up the left and halfway up the

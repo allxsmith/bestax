@@ -19,6 +19,7 @@ import {
   seriesLabel,
   tickStyle,
   useCartesianFormat,
+  verticalKeys,
 } from '../internal/cartesian';
 import { FittedLabelList, type BarLabelFit } from '../internal/barLabels';
 import { ChartTooltip } from '../internal/ChartTooltip';
@@ -216,13 +217,15 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
     );
     const tooltipContent =
       waterfall && drawn[0]
-        ? ({ active, payload, label: category }: TooltipContentProps) => {
+        ? (props: TooltipContentProps) => {
+            const { active, payload, label: category } = props;
             const row = payload?.[0]?.payload as ChartRow | undefined;
             if (!active || !row) return null;
             const step = drawn[0];
             const value = readKey(row, step.name);
             return (
               <ChartTooltip
+                placement={props}
                 title={String(category)}
                 // A hidden step draws no bar, so Recharts hands the tooltip no
                 // row for it and it shows nothing. A step with no value has no
@@ -279,6 +282,11 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
     return (
       <ChartFrame
         ref={ref}
+        plotProps={
+          orientation === 'vertical'
+            ? verticalKeys(yAxisProps?.reversed ?? false)
+            : undefined
+        }
         label={label}
         description={description}
         table={

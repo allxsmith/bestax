@@ -441,6 +441,67 @@ describe('LineChart', () => {
       expect(tooltip(container)).not.toHaveTextContent('Mobile');
     });
 
+    it('is no wider than the room from the plot’s left edge to the chart’s right one', async () => {
+      const { container } = renderChart({ width: 300 });
+      await focusCategory(container, 1);
+      // Recharts starts a box too wide for the plot at the plot's left edge.
+      const plotLeft = Number(
+        container.querySelector('clipPath rect')!.getAttribute('x')
+      );
+      expect(plotLeft).toBeGreaterThan(0);
+      const box = tooltip(container)!;
+      expect(box.style.maxWidth).toBe(`${300 - plotLeft}px`);
+      // A word too long for a line breaks rather than running out of the box.
+      expect(box.style.overflowWrap).toBe('anywhere');
+    });
+
+    it('keeps its own width where tooltipProps take its place across from Recharts', async () => {
+      const width = async (tooltipProps: LineChartProps['tooltipProps']) => {
+        const { container, unmount } = renderChart({
+          width: 300,
+          tooltipProps,
+        });
+        await focusCategory(container, 1);
+        const maxWidth = tooltip(container)!.style.maxWidth;
+        unmount();
+        return maxWidth;
+      };
+      expect(await width({ allowEscapeViewBox: { x: true } })).toBe('');
+      expect(await width({ position: { x: 10 } })).toBe('');
+      // Escaping down, or a place down alone, leaves it kept inside across.
+      expect(await width({ allowEscapeViewBox: { y: true } })).not.toBe('');
+      expect(await width({ position: { y: 10 } })).not.toBe('');
+    });
+
+    it('keeps its own width when tooltipProps draw it elsewhere', async () => {
+      const panel = document.createElement('div');
+      document.body.append(panel);
+      const { container, unmount } = renderChart({
+        width: 300,
+        tooltipProps: { portal: panel },
+      });
+      await focusCategory(container, 1);
+      const box = panel.querySelector<HTMLElement>('.chart-tooltip')!;
+      expect(box).toHaveTextContent('Feb');
+      expect(box.style.maxWidth).toBe('');
+      unmount();
+      panel.remove();
+    });
+
+    it('is no wider than the plot when it runs the other way from the pointer', async () => {
+      const { container } = renderChart({
+        width: 300,
+        tooltipProps: { reverseDirection: { x: true } },
+      });
+      await focusCategory(container, 1);
+      // Recharts starts it at the pointer, so only the plot's width keeps it
+      // inside.
+      const plot = container.querySelector('clipPath rect')!;
+      expect(tooltip(container)!.style.maxWidth).toBe(
+        `${plot.getAttribute('width')}px`
+      );
+    });
+
     it('leaves out a series with no value at the category, which the table keeps', async () => {
       const { container } = renderChart({
         data: [
@@ -1038,6 +1099,86 @@ describe('LineChart', () => {
         expect(firstRow()).toEqual(['120 visits', '90 visits']);
         unmount();
       }
+    });
+  });
+
+  describe('the arrow keys in a vertical chart', () => {
+    /** The category the tooltip shows on focus, then after each key. */
+    const titlesFor = async (container: HTMLElement, keys: string[]) => {
+      const surface = container.querySelector<SVGSVGElement>(
+        'svg.recharts-surface'
+      )!;
+      act(() => surface.focus());
+      await act(async () => {});
+      const title = () =>
+        tooltip(container)?.querySelector('.chart-tooltip-title')?.textContent;
+      const titles = [title()];
+      for (const key of keys) {
+        fireEvent.keyDown(surface, { key });
+        await act(async () => {});
+        titles.push(title());
+      }
+      return titles;
+    };
+
+    it('step down the categories on ArrowDown and ArrowRight, and up on ArrowUp and ArrowLeft', async () => {
+      const { container } = renderChart({ orientation: 'vertical' });
+      expect(
+        await titlesFor(container, [
+          'ArrowDown',
+          'ArrowRight',
+          'ArrowUp',
+          'ArrowLeft',
+        ])
+      ).toEqual(['Jan', 'Feb', 'Mar', 'Feb', 'Jan']);
+    });
+
+    it('keep the key passed on to Recharts from the figure and the page', async () => {
+      const heard: string[] = [];
+      const onDocument = (event: KeyboardEvent) =>
+        heard.push(`page ${event.key}`);
+      document.addEventListener('keydown', onDocument);
+      try {
+        const { container } = renderChart({
+          orientation: 'vertical',
+          onKeyDown: event => heard.push(`figure ${event.key}`),
+        });
+        const surface = container.querySelector<SVGSVGElement>(
+          'svg.recharts-surface'
+        )!;
+        act(() => surface.focus());
+        await act(async () => {});
+        for (const key of ['ArrowDown', 'ArrowRight', 'ArrowUp']) {
+          fireEvent.keyDown(surface, { key });
+          await act(async () => {});
+        }
+        expect(tooltip(container)).toHaveTextContent('Feb');
+        expect(heard).toEqual([]);
+      } finally {
+        document.removeEventListener('keydown', onDocument);
+      }
+    });
+
+    it('keep the page from scrolling, and leave other keys to Recharts', async () => {
+      const { container } = renderChart({ orientation: 'vertical' });
+      const surface = container.querySelector<SVGSVGElement>(
+        'svg.recharts-surface'
+      )!;
+      act(() => surface.focus());
+      await act(async () => {});
+      // A step's key is consumed, so it doesn't scroll the page as well.
+      expect(fireEvent.keyDown(surface, { key: 'ArrowDown' })).toBe(false);
+      await act(async () => {});
+      expect(tooltip(container)).toHaveTextContent('Feb');
+      // A modified arrow is a browser shortcut, another key isn't a step,
+      // and a key aimed past the drawing isn't the chart's.
+      fireEvent.keyDown(surface, { key: 'ArrowDown', altKey: true });
+      fireEvent.keyDown(surface, { key: 'Home' });
+      fireEvent.keyDown(container.querySelector('.recharts-wrapper')!, {
+        key: 'ArrowDown',
+      });
+      await act(async () => {});
+      expect(tooltip(container)).toHaveTextContent('Feb');
     });
   });
 

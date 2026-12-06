@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { ReferenceArea } from 'recharts';
 import {
   Button,
@@ -410,6 +410,71 @@ export const RangeBands: Story = {
     await expect(bands()).toHaveLength(0);
     await userEvent.click(forecast);
     await expect(bands()).toHaveLength(2);
+  },
+};
+
+export const NarrowChartWideTooltip: Story = {
+  args: {
+    label: 'Revenue and forecast',
+    data: forecastRanges,
+    series: [
+      { name: 'actual', label: 'Actual revenue', color: 'primary' },
+      {
+        name: 'forecast',
+        label: 'Forecast revenue',
+        color: 'link',
+        strokeDasharray: '6 4',
+      },
+    ],
+    bands: [
+      {
+        series: 'forecast',
+        lower: 'low90',
+        upper: 'high90',
+        label: '90% of a thousand simulated outcomes',
+      },
+      {
+        series: 'forecast',
+        lower: 'low50',
+        upper: 'high50',
+        label: '50% of a thousand simulated outcomes',
+      },
+    ],
+    connectNulls: false,
+    valueFormatter: value =>
+      new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD',
+      }).format(value),
+    width: 300,
+  },
+  play: async ({ canvasElement }) => {
+    // Dec has the forecast and both ranges, the widest tooltip, which is
+    // wider than the room the chart has and wraps to stay inside it.
+    const surface = within(canvasElement).getByRole('application', {
+      name: 'Revenue and forecast',
+    });
+    surface.focus();
+    await userEvent.keyboard(
+      '{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}'
+    );
+    const box = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>('.chart-tooltip');
+      expect(found).toHaveTextContent('Dec');
+      return found!;
+    });
+    const chart = canvasElement
+      .querySelector('.recharts-wrapper')!
+      .getBoundingClientRect();
+    await waitFor(() => {
+      const tip = box.getBoundingClientRect();
+      // The tooltip needs the cap: it fills the room it's given.
+      expect(tip.width).toBeCloseTo(parseFloat(box.style.maxWidth), 0);
+      expect(tip.left).toBeGreaterThanOrEqual(chart.left);
+      expect(tip.right).toBeLessThanOrEqual(chart.right);
+      // And its lines wrap inside it rather than running out of it.
+      expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
+    });
   },
 };
 

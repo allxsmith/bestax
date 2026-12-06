@@ -19,6 +19,7 @@ import {
   seriesColors,
   seriesLabel,
   useCartesianFormat,
+  verticalKeys,
 } from '../internal/cartesian';
 import {
   activePointDot,
@@ -203,6 +204,11 @@ export const LineChart = forwardRef<HTMLElement, LineChartProps>(
     return (
       <ChartFrame
         ref={ref}
+        plotProps={
+          orientation === 'vertical'
+            ? verticalKeys(yAxisProps?.reversed ?? false)
+            : undefined
+        }
         label={label}
         description={description}
         table={rowsTable(
