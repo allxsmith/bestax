@@ -1,3 +1,10 @@
+# [1.8.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-charts@1.7.0...@allxsmith/bestax-charts@1.8.0) (2026-12-06)
+
+
+### Features
+
+* **bestax-charts:** add ifOverflow to reference lines ([efedfc3](https://github.com/allxsmith/bestax/commit/efedfc3dcdcc94273d1bee452861a462eb4e6f11)), closes [#2556](https://github.com/allxsmith/bestax/issues/2556)
+
 # [1.7.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-charts@1.6.2...@allxsmith/bestax-charts@1.7.0) (2026-12-06)
 
 
