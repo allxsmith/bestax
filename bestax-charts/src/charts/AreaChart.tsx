@@ -21,10 +21,11 @@ import {
   seriesAxisId,
   seriesColors,
   seriesLabel,
+  useCartesianFormat,
   verticalKeys,
 } from '../internal/cartesian';
 import { resolveColor, type ChartColor } from '../internal/colors';
-import { useChartFormat, usePercentFormat } from '../internal/format';
+import { usePercentFormat } from '../internal/format';
 import { readKey } from '../internal/keys';
 import {
   activePointDot,
@@ -275,6 +276,8 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
       hasRightYAxis,
       rightYAxisLabel,
       rightYAxisProps,
+      rightValueFormatter,
+      rightUnit,
       referenceLines,
       showLabels = false,
       hasTooltip,
@@ -299,7 +302,14 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
     },
     ref
   ) => {
-    const format = useChartFormat(valueFormatter, unit);
+    const { format, rightFormat, formatOf } = useCartesianFormat({
+      valueFormatter,
+      unit,
+      rightValueFormatter,
+      rightUnit,
+      hasRightYAxis,
+      orientation,
+    });
     const formatPercent = usePercentFormat();
     const defsId = useDefsId('area');
     const bandRanges = useBandRanges();
@@ -349,9 +359,15 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
           // Recharts asks for the tooltip with no row while nothing is hovered.
           const sign =
             row && Number(readKey(row, splitSeries.name)) < 0 ? below : above;
-          return rowsTooltip(drawn, [sign], hidden, format, shownBands)(props);
+          return rowsTooltip(
+            drawn,
+            [sign],
+            hidden,
+            formatOf,
+            shownBands
+          )(props);
         }
-      : rowsTooltip(drawn, colors, hidden, format, shownBands);
+      : rowsTooltip(drawn, colors, hidden, formatOf, shownBands);
 
     return (
       <ChartFrame
@@ -368,7 +384,7 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
           dataKey,
           drawn,
           categoryLabel(orientation, dataKey, xAxisLabel, yAxisLabel),
-          format,
+          formatOf,
           shownBands
         )}
         legend={
@@ -451,6 +467,10 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
                 type === 'percent'
                   ? formatPercent(Number(value))
                   : format(value),
+              formatRightTick: value =>
+                type === 'percent'
+                  ? formatPercent(Number(value))
+                  : rightFormat(value),
               tooltipContent,
               cursor: 'line',
             })}
@@ -511,7 +531,7 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
                     ? pointLabels(
                         item.name,
                         orientation,
-                        format,
+                        formatOf(item),
                         categoryAxisId(orientation, xAxisProps, yAxisProps)
                       )
                     : null}

@@ -20,10 +20,10 @@ import {
   seriesColors,
   seriesLabel,
   tickStyle,
+  useCartesianFormat,
   verticalKeys,
 } from '../internal/cartesian';
 import { FittedLabelList, type BarLabelFit } from '../internal/barLabels';
-import { useChartFormat } from '../internal/format';
 import {
   activePointDot,
   pointDot,
@@ -166,6 +166,8 @@ export const ComposedChart = forwardRef<HTMLElement, ComposedChartProps>(
       hasRightYAxis,
       rightYAxisLabel,
       rightYAxisProps,
+      rightValueFormatter,
+      rightUnit,
       referenceLines,
       showLabels = false,
       hasTooltip,
@@ -190,7 +192,14 @@ export const ComposedChart = forwardRef<HTMLElement, ComposedChartProps>(
     },
     ref
   ) => {
-    const format = useChartFormat(valueFormatter, unit);
+    const { format, rightFormat, formatOf } = useCartesianFormat({
+      valueFormatter,
+      unit,
+      rightValueFormatter,
+      rightUnit,
+      hasRightYAxis,
+      orientation,
+    });
     const [hidden, toggle] = useHiddenSeries({
       hiddenSeries,
       defaultHiddenSeries,
@@ -241,7 +250,7 @@ export const ComposedChart = forwardRef<HTMLElement, ComposedChartProps>(
           dataKey,
           series,
           categoryLabel(orientation, dataKey, xAxisLabel, yAxisLabel),
-          format
+          formatOf
         )}
         legend={
           hasLegend
@@ -281,13 +290,16 @@ export const ComposedChart = forwardRef<HTMLElement, ComposedChartProps>(
               hasTooltip,
               tooltipProps,
               formatValueTick: format,
-              tooltipContent: rowsTooltip(series, colors, hidden, format),
+              formatRightTick: rightFormat,
+              tooltipContent: rowsTooltip(series, colors, hidden, formatOf),
               // Recharts draws a ComposedChart's cursor as a line above
               // every mark, bars or not: it draws a band only in a BarChart.
               cursor: 'line',
             })}
             {series.map((item, index) => {
               const color = colors[index];
+              // Its values are written as the axis it's drawn against writes them.
+              const itemFormat = formatOf(item);
               const shared = {
                 dataKey: item.name,
                 name: seriesLabel(item),
@@ -315,8 +327,12 @@ export const ComposedChart = forwardRef<HTMLElement, ComposedChartProps>(
                               ? 'right'
                               : 'top'
                         }
-                        formatter={format}
-                        fit={{ ...barFit, inside: stackedBar(item) }}
+                        formatter={itemFormat}
+                        fit={{
+                          ...barFit,
+                          format: itemFormat,
+                          inside: stackedBar(item),
+                        }}
                         {...tickStyle}
                       />
                     ) : null}
@@ -324,7 +340,7 @@ export const ComposedChart = forwardRef<HTMLElement, ComposedChartProps>(
                 );
               }
               const labels = showLabels
-                ? pointLabels(item.name, orientation, format, axisId)
+                ? pointLabels(item.name, orientation, itemFormat, axisId)
                 : null;
               const stroke = {
                 type: item.curveType ?? curveType,

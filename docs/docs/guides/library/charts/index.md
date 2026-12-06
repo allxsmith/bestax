@@ -133,7 +133,8 @@ The grid, axes and text read `--bulma-chart-*` CSS variables that fall back to B
 Values are written as bestax-bulma's [`useNumberFormat`](../../../api/helpers/localeprovider.md)
 writes a number, in the `LocaleProvider`'s locale, on the axes, in the tooltip, on the labels and
 in the data table. `valueFormatter` writes them your way instead, and `unit` is written after each
-one.
+one. A chart with a right axis writes that axis' values with `rightValueFormatter` and
+`rightUnit`, when it has them.
 
 ```tsx live
 function example() {

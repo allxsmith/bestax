@@ -104,8 +104,11 @@ describe('ChartTooltip lines', () => {
 });
 
 describe('rowsTooltip', () => {
-  const content = rowsTooltip([{ name: 'a', label: 'A' }], ['red'], [], value =>
-    String(value)
+  const content = rowsTooltip(
+    [{ name: 'a', label: 'A' }],
+    ['red'],
+    [],
+    () => value => String(value)
   );
   const props = (over: Partial<TooltipContentProps>) =>
     ({ active: true, payload: [], ...over }) as TooltipContentProps;
@@ -131,7 +134,7 @@ describe('rowsTooltip', () => {
       ],
       ['red', 'blue'],
       [],
-      value => String(value)
+      () => value => String(value)
     );
     const row = { 'scores.ben': 9, scores: { ana: 3, ben: 4 } };
     const { container } = render(
@@ -150,7 +153,7 @@ describe('rowsTooltip', () => {
       ],
       ['red', 'blue', 'green'],
       [],
-      value => String(value),
+      () => value => String(value),
       [{ series: 'b', lower: 'low', upper: 'high', label: 'Range' }]
     );
     // `b` is null and `c` missing, while the band around `b` has both bounds.
@@ -176,7 +179,7 @@ describe('rowsTable', () => {
       'period.month',
       [{ name: 'scores.ana', label: 'Ana' }, { name: 'scores.ben' }],
       'Month',
-      value => String(value)
+      () => value => String(value)
     );
     expect(table.columns).toEqual(['Month', 'Ana', 'scores.ben']);
     // The second row has the dotted keys itself, which it's read by.

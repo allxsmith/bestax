@@ -275,6 +275,33 @@ export interface CartesianChartProps extends ChartBaseProps, ChartLegendProps {
   /** Props passed to Recharts' `YAxis` for the right axis, after the chart's own. */
   rightYAxisProps?: Partial<YAxisProps> | undefined;
   /**
+   * Writes each value on the axes, in the tooltip, on the labels and in the
+   * data table. Without one, values are written as `useNumberFormat` writes
+   * a number, in the `LocaleProvider`'s locale. `rightValueFormatter` takes
+   * its place for the right axis' values, when set.
+   */
+  valueFormatter?: ChartValueFormatter | undefined;
+  /**
+   * Written after every value, such as `%` or ` kg`. `rightUnit` takes its
+   * place for the right axis' values, when set.
+   */
+  unit?: string | undefined;
+  /**
+   * Writes the values of the right axis and of the series whose `yAxisId` is
+   * `right`, in the tooltip, on the labels and in the data table, such as a
+   * share beside counts on the left. Defaults to `valueFormatter`. It
+   * applies only while the right axis is drawn. A `tickFormatter` in
+   * `rightYAxisProps` still writes that axis' ticks, and a `percent` chart's
+   * ticks are shares either way.
+   */
+  rightValueFormatter?: ChartValueFormatter | undefined;
+  /**
+   * Written after every value of the right axis and of the series whose
+   * `yAxisId` is `right`, such as `%`. Defaults to `unit`, so an empty
+   * string writes none there while the left's values have one.
+   */
+  rightUnit?: string | undefined;
+  /**
    * Lines drawn across the chart at given values, such as a target: each at
    * a `y` value or an `x` category, with an optional `label`, the
    * `labelPosition` it's written at, a `color` and the `yAxisId` its `y` is

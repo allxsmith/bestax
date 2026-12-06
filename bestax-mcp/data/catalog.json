@@ -263,7 +263,7 @@
       "package": "@allxsmith/bestax-charts",
       "import": "import { AreaChart } from '@allxsmith/bestax-charts';",
       "compound": false,
-      "propCount": 46,
+      "propCount": 48,
       "exampleCount": 16
     },
     {
@@ -323,7 +323,7 @@
       "package": "@allxsmith/bestax-charts",
       "import": "import { BarChart } from '@allxsmith/bestax-charts';",
       "compound": false,
-      "propCount": 38,
+      "propCount": 40,
       "exampleCount": 13
     },
     {
@@ -659,7 +659,7 @@
       "package": "@allxsmith/bestax-charts",
       "import": "import { ComposedChart } from '@allxsmith/bestax-charts';",
       "compound": false,
-      "propCount": 43,
+      "propCount": 45,
       "exampleCount": 14
     },
     {
@@ -1151,7 +1151,7 @@
       "package": "@allxsmith/bestax-charts",
       "import": "import { LineChart } from '@allxsmith/bestax-charts';",
       "compound": false,
-      "propCount": 42,
+      "propCount": 44,
       "exampleCount": 15
     },
     {

@@ -18,12 +18,13 @@ import {
   seriesColors,
   seriesLabel,
   tickStyle,
+  useCartesianFormat,
   verticalKeys,
 } from '../internal/cartesian';
 import { FittedLabelList, type BarLabelFit } from '../internal/barLabels';
 import { ChartTooltip } from '../internal/ChartTooltip';
 import { resolveColor, type ChartColor } from '../internal/colors';
-import { useChartFormat, usePercentFormat } from '../internal/format';
+import { usePercentFormat } from '../internal/format';
 import { isValue, readKey } from '../internal/keys';
 import type {
   CartesianChartProps,
@@ -149,6 +150,8 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
       hasRightYAxis,
       rightYAxisLabel,
       rightYAxisProps,
+      rightValueFormatter,
+      rightUnit,
       referenceLines,
       showLabels = false,
       hasTooltip,
@@ -172,7 +175,14 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
     },
     ref
   ) => {
-    const format = useChartFormat(valueFormatter, unit);
+    const { format, rightFormat, formatOf } = useCartesianFormat({
+      valueFormatter,
+      unit,
+      rightValueFormatter,
+      rightUnit,
+      hasRightYAxis,
+      orientation,
+    });
     const formatPercent = usePercentFormat();
     const [hidden, toggle] = useHiddenSeries({
       hiddenSeries,
@@ -187,10 +197,13 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
     const vertical = orientation === 'vertical';
     const labelPosition = vertical ? 'right' : 'top';
     const totalLabel = labels?.total ?? 'Total';
+    // A waterfall's steps, and its running total, are written as the axis
+    // its one series is drawn against writes them.
+    const stepFormat = drawn[0] ? formatOf(drawn[0]) : format;
     // A waterfall's bars reach a running total the steps alone don't give,
     // so the table and the tooltip write it beside each step.
     const runningTotal = (row: ChartRow | undefined) =>
-      format((row?.[WATERFALL_KEY] as [number, number] | undefined)?.[1]);
+      stepFormat((row?.[WATERFALL_KEY] as [number, number] | undefined)?.[1]);
     // A waterfall step's color: its row's own `color`, or the series'. Its
     // bar and its tooltip swatch both take it.
     const stepColor = (row: ChartRow) =>
@@ -200,7 +213,7 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
       dataKey,
       drawn,
       categoryLabel(orientation, dataKey, xAxisLabel, yAxisLabel),
-      format
+      formatOf
     );
     const tooltipContent =
       waterfall && drawn[0]
@@ -223,7 +236,7 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
                         {
                           key: step.name,
                           name: seriesLabel(step),
-                          value: format(value),
+                          value: stepFormat(value),
                           color: stepColor(row),
                         },
                       ]
@@ -233,7 +246,7 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
               />
             );
           }
-        : rowsTooltip(drawn, colors, hidden, format);
+        : rowsTooltip(drawn, colors, hidden, formatOf);
     const stackId = (item: BarChartSeries) =>
       type === 'stacked' || type === 'percent'
         ? (item.stackId ?? 'stack')
@@ -250,7 +263,8 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
     // Any id stacks, `0` and `''` included.
     const stacked = (item: BarChartSeries) => stackOf(item) !== undefined;
     // The shown series that stand side by side in a category: one per stack,
-    // and one for each series in no stack.
+    // and one for each series in no stack. Each series' labels are measured
+    // in the format they're written in, its axis'.
     const shown = drawn.filter(item => !hidden.includes(item.name));
     const labelFit: BarLabelFit = {
       format,
@@ -328,6 +342,10 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
                 type === 'percent'
                   ? formatPercent(Number(value))
                   : format(value),
+              formatRightTick: value =>
+                type === 'percent'
+                  ? formatPercent(Number(value))
+                  : rightFormat(value),
               tooltipContent,
               cursor: 'band',
             })}
@@ -353,8 +371,12 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
                   <FittedLabelList
                     dataKey={item.name}
                     position={stacked(item) ? 'center' : labelPosition}
-                    formatter={format}
-                    fit={{ ...labelFit, inside: stacked(item) }}
+                    formatter={formatOf(item)}
+                    fit={{
+                      ...labelFit,
+                      format: formatOf(item),
+                      inside: stacked(item),
+                    }}
                     {...tickStyle}
                   />
                 ) : null}
