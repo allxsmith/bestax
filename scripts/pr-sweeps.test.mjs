@@ -13,8 +13,8 @@
  * - one sweep runs at a time;
  * - each step, run under bash with a stub `gh` that applies its `--jq`
  *   filters with jq, acts on the PRs the old event did and leaves the rest
- *   alone, once per flag or PR as the event did, and reads at most `MAX_PRS`
- *   PRs a sweep.
+ *   alone, once per flag or PR as the event did, and keeps to its
+ *   `MAX_PRS`: on-slop's role lookups, auto-label's PRs read.
  *
  * `role-lookup.test.mjs` holds on-slop's `lookup_role` and its timeout. It
  * reads the workflows with the conformance check's YAML reader, as the other
@@ -242,10 +242,10 @@ const labeled = (login, type, at, name = 'slop') => ({
   actor: login && { login, type },
   label: { name },
 });
-const closedAt = at => ({
+const closedAt = (at, login = 'github-actions[bot]', type = 'Bot') => ({
   event: 'closed',
   created_at: at,
-  actor: { login: 'github-actions[bot]', type: 'Bot' },
+  actor: { login, type },
 });
 const comment = (
   type,
@@ -397,6 +397,17 @@ test('on-slop: a PR reopened after its slop close is left alone, without a looku
   assert.match(run.stdout, /PR #7 was reopened after it was closed for slop/);
 });
 
+test("on-slop: a close by anyone but the workflow's own identity does not stand for its close", () => {
+  // The author closing and reopening their PR must not dodge the flag, and
+  // nor may another app's close.
+  const run = slopSweep({
+    7: [labeled('alice', 'User', T1), closedAt(T2, 'mallory', 'User')],
+    9: [labeled('alice', 'User', T1), closedAt(T2, 'some-app[bot]', 'Bot')],
+  });
+  assertClosed(run, [7, 9]);
+  assert.deepEqual(run.comments, { 7: SLOP_COMMENT, 9: SLOP_COMMENT });
+});
+
 test('on-slop: a flag applied after an earlier close acts again', () => {
   const run = slopSweep({
     7: [closedAt(T1), comment('Bot', T1), labeled('alice', 'User', T2)],
@@ -439,7 +450,7 @@ test('on-slop: keeps sweeping after a PR it leaves alone', () => {
   assertClosed(run, [9]);
 });
 
-test('on-slop: reads at most MAX_PRS PRs a sweep, so its lookups stay bounded', () => {
+test('on-slop: makes at most MAX_PRS role lookups a sweep and says what waits', () => {
   const cap = maxPrs(SLOP);
   assert.ok(cap > 0, 'on-slop sets no MAX_PRS');
   const numbers = Array.from({ length: cap + 2 }, (_, i) => 100 + i);
@@ -448,7 +459,26 @@ test('on-slop: reads at most MAX_PRS PRs a sweep, so its lookups stay bounded', 
   );
   assertClosed(run, numbers.slice(0, cap));
   assert.equal(lookups(run).length, cap);
-  assert.ok(run.calls[0].includes(`per_page=${cap}`), run.calls[0]);
+  assert.match(
+    run.stdout,
+    new RegExp(`PR #${numbers[cap]} and any after it wait for the next sweep`)
+  );
+  assert.deepEqual(
+    run.prs(/\/issues\/(\d+)\/timeline/),
+    numbers.slice(0, cap + 1)
+  );
+});
+
+test('on-slop: a PR that needs no lookup takes none of the MAX_PRS', () => {
+  const cap = maxPrs(SLOP);
+  const left = Array.from({ length: cap }, (_, i) => 100 + i);
+  const run = slopSweep({
+    ...Object.fromEntries(
+      left.map(n => [n, [labeled('some-app[bot]', 'Bot', T1)]])
+    ),
+    [100 + cap]: [labeled('alice', 'User', T1)],
+  });
+  assertClosed(run, [100 + cap]);
 });
 
 test('on-slop: a role lookup that never answers fails the sweep and closes nothing', () => {
