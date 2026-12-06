@@ -188,7 +188,9 @@ Kaplan-Meier estimate. Each month the share falls by the relapses that month ove
 being followed, so a patient whose follow-up ends counts for as long as they were followed and then
 leaves the count without pulling the curve down. The estimate only changes in a month with a
 relapse, so the lines are steps (`curveType="stepAfter"`), and a reference line at 50% marks where
-each group's median time to relapse falls.
+each group's median time to relapse falls. Its label stands on the line's start with
+`labelPosition`, where both curves are still far above it, rather than at its end, where the new
+treatment's curve runs through it.
 
 ```tsx live
 function example() {
@@ -254,7 +256,9 @@ function example() {
         { name: 'standard', label: 'Standard treatment', color: 'grey' },
         { name: 'treated', label: 'New treatment', color: 'link' },
       ]}
-      referenceLines={[{ y: 0.5, label: 'Median' }]}
+      referenceLines={[
+        { y: 0.5, label: 'Median', labelPosition: 'insideBottomLeft' },
+      ]}
       valueFormatter={value => percent.format(value)}
       xAxisLabel="Months"
       yAxisProps={{ domain: [0, 1] }}
@@ -356,7 +360,8 @@ statistical process control. The mean and limits come from the first 25 days, wh
 as it should, with the standard deviation estimated from the average change from one day to the
 next, the moving range. A point inside the limits is the process varying as it always does, and a
 point outside them says something has changed. Here the machine starts to drift late in the run, and
-each day past a limit is ringed with a Recharts `ReferenceDot` passed as a child.
+each day past a limit is ringed with a Recharts `ReferenceDot` passed as a child. The upper limit's
+label stands on the line's start with `labelPosition`, clear of the drift that crosses its end.
 
 ```tsx live
 import { ReferenceDot } from 'recharts';
@@ -415,7 +420,12 @@ function example() {
       dataKey="day"
       series={[{ name: 'weight', label: 'Average fill', color: 'link' }]}
       referenceLines={[
-        { y: upper, label: 'Upper limit', color: 'danger-50' },
+        {
+          y: upper,
+          label: 'Upper limit',
+          color: 'danger-50',
+          labelPosition: 'insideBottomLeft',
+        },
         { y: mean, label: 'Mean' },
         { y: lower, label: 'Lower limit', color: 'danger-50' },
       ]}
