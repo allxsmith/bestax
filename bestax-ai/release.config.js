@@ -25,7 +25,9 @@ export default {
           // which the preset does not parse as a scope. Each of those would
           // release this package with nothing of its own in it. So every
           // releasing type, every revert and every breaking change releases
-          // nothing unless a bestax-ai rule below says otherwise.
+          // nothing unless a bestax-ai rule below says otherwise. The defaults
+          // also release a type in capitals, `FEAT` or `FIX`, which commitlint
+          // refuses, so those are held too.
           { breaking: true, release: false },
           { revert: true, release: false },
           { type: 'feat', release: false },
@@ -34,6 +36,8 @@ export default {
           { type: 'refactor', release: false },
           { type: 'style', release: false },
           { type: 'revert', release: false },
+          { type: 'FEAT', release: false },
+          { type: 'FIX', release: false },
 
           // Any commit scoped to something other than bestax-ai never
           // releases this package, whatever its type. (It does not match an
