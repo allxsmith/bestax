@@ -1,4 +1,5 @@
 import { act, fireEvent, render, renderHook } from '@testing-library/react';
+import { ConfigProvider } from '@allxsmith/bestax-bulma';
 import {
   Line,
   LineChart as RechartsLineChart,
@@ -56,12 +57,58 @@ describe('ChartTooltip', () => {
     expect(container.querySelector('svg')).toBeNull();
     expect(container.querySelector('.chart-tooltip-title')).toBeNull();
     expect(container).toHaveTextContent('Total3');
+    // Outside a chart there's no plot to fit in, so no width is set.
+    expect(
+      container.querySelector<HTMLElement>('.chart-tooltip')!.style.maxWidth
+    ).toBe('');
+  });
+});
+
+describe('ChartTooltip lines', () => {
+  it('keeps a swatch with its name, and lets the value wrap under them', () => {
+    const { container } = render(
+      <ChartTooltip
+        rows={[{ key: 'a', name: 'Forecast', value: '3', color: 'red' }]}
+      />
+    );
+    const row = container.querySelector('.chart-tooltip-row')!;
+    expect(row).toHaveClass('is-flex', 'is-flex-wrap-wrap');
+    const [name, value] = Array.from(row.children);
+    expect(name.querySelector('svg')).not.toBeNull();
+    expect(name).toHaveTextContent(/^Forecast$/);
+    expect(value).toHaveTextContent(/^3$/);
+  });
+
+  it('prefixes the classes that lay its lines out under a classPrefix', () => {
+    const { container } = render(
+      <ConfigProvider classPrefix="bestax-">
+        <ChartTooltip
+          rows={[{ key: 'a', name: 'Forecast', value: '3', color: 'red' }]}
+        />
+      </ConfigProvider>
+    );
+    const row = container.querySelector('.bestax-chart-tooltip-row')!;
+    expect(row).toHaveClass(
+      'bestax-is-flex',
+      'bestax-is-flex-wrap-wrap',
+      'bestax-is-align-items-center',
+      'bestax-is-gap-1'
+    );
+    expect(row.firstElementChild).toHaveClass(
+      'bestax-is-flex',
+      'bestax-is-align-items-center',
+      'bestax-is-gap-1'
+    );
+    expect(row).not.toHaveClass('is-flex-wrap-wrap');
   });
 });
 
 describe('rowsTooltip', () => {
-  const content = rowsTooltip([{ name: 'a', label: 'A' }], ['red'], [], value =>
-    String(value)
+  const content = rowsTooltip(
+    [{ name: 'a', label: 'A' }],
+    ['red'],
+    [],
+    () => value => String(value)
   );
   const props = (over: Partial<TooltipContentProps>) =>
     ({ active: true, payload: [], ...over }) as TooltipContentProps;
@@ -87,7 +134,7 @@ describe('rowsTooltip', () => {
       ],
       ['red', 'blue'],
       [],
-      value => String(value)
+      () => value => String(value)
     );
     const row = { 'scores.ben': 9, scores: { ana: 3, ben: 4 } };
     const { container } = render(
@@ -106,7 +153,7 @@ describe('rowsTooltip', () => {
       ],
       ['red', 'blue', 'green'],
       [],
-      value => String(value),
+      () => value => String(value),
       [{ series: 'b', lower: 'low', upper: 'high', label: 'Range' }]
     );
     // `b` is null and `c` missing, while the band around `b` has both bounds.
@@ -132,7 +179,7 @@ describe('rowsTable', () => {
       'period.month',
       [{ name: 'scores.ana', label: 'Ana' }, { name: 'scores.ben' }],
       'Month',
-      value => String(value)
+      () => value => String(value)
     );
     expect(table.columns).toEqual(['Month', 'Ana', 'scores.ben']);
     // The second row has the dotted keys itself, which it's read by.

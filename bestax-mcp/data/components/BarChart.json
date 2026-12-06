@@ -27,7 +27,7 @@
     },
     {
       "title": "Two Value Axes",
-      "code": "function example() {\n  const shop = [\n    { month: 'Jan', orders: 120, revenue: 9800 },\n    { month: 'Feb', orders: 150, revenue: 12500 },\n    { month: 'Mar', orders: 90, revenue: 7100 },\n  ];\n\n  return (\n    <BarChart\n      label=\"Orders and revenue\"\n      data={shop}\n      dataKey=\"month\"\n      series={[\n        { name: 'orders', label: 'Orders', color: 'primary' },\n        {\n          name: 'revenue',\n          label: 'Revenue',\n          color: 'warning',\n          yAxisId: 'right',\n        },\n      ]}\n      hasRightYAxis\n      yAxisLabel=\"Orders\"\n      rightYAxisLabel=\"Revenue\"\n      hasLegend\n    />\n  );\n}"
+      "code": "function example() {\n  const shop = [\n    { month: 'Jan', orders: 120, revenue: 9800 },\n    { month: 'Feb', orders: 150, revenue: 12500 },\n    { month: 'Mar', orders: 90, revenue: 7100 },\n  ];\n  const dollars = new Intl.NumberFormat('en-US', {\n    style: 'currency',\n    currency: 'USD',\n    maximumFractionDigits: 0,\n  });\n\n  return (\n    <BarChart\n      label=\"Orders and revenue\"\n      data={shop}\n      dataKey=\"month\"\n      series={[\n        { name: 'orders', label: 'Orders', color: 'primary' },\n        {\n          name: 'revenue',\n          label: 'Revenue',\n          color: 'warning',\n          yAxisId: 'right',\n        },\n      ]}\n      hasRightYAxis\n      yAxisLabel=\"Orders\"\n      rightYAxisLabel=\"Revenue\"\n      rightValueFormatter={value => dollars.format(value)}\n      hasLegend\n    />\n  );\n}"
     },
     {
       "title": "Reference Lines",
@@ -58,7 +58,7 @@
       "code": "<BarChart\n  label=\"Two months\"\n  data={[\n    { month: 'Jan', sales: 1200 },\n    { month: 'Feb', sales: 1900 },\n  ]}\n  dataKey=\"month\"\n  series={[{ name: 'sales', label: 'Sales' }]}\n  width={320}\n  height={180}\n/>"
     }
   ],
-  "accessibility": "- The chart is a `<figure>` named by `label`, which also captions the data table. The drawing's\n  `<svg>` takes the same name and `description` through `aria-labelledby` and\n  `aria-describedby`, rather than a `<title>`, which a browser would show as a tooltip over the\n  whole drawing.\n- A data table of every category and series renders beside the drawing, visually hidden with\n  Bulma's `is-sr-only`, so a screen reader reads the numbers the bars show\n  ([WAI: complex images](https://www.w3.org/WAI/tutorials/images/complex/)). Its first column is\n  a row header. A waterfall's table adds the running total each bar reaches. `showTable` puts it\n  on screen.\n- The drawing is a tab stop. Once it has focus, the left and right arrow keys move through the\n  categories and the tooltip shows each one's values (Recharts' keyboard layer).\n- Each legend entry is a `button` with `aria-pressed`. A hidden series' swatch is drawn hollow and\n  its label greyed, so its state isn't told by color alone.\n- The swatches in the legend and tooltip are `aria-hidden`; each entry's text says which series\n  it is.\n- Series colors are told apart by color alone in the drawing. When that matters, write the values\n  on the bars with `showLabels`, or tell series apart with a pattern fill (see Recharts Props and\n  Children). A value with no room for its label is left out of the drawing, and the data table\n  gives it, as the tooltip does when the chart has one.",
+  "accessibility": "- The chart is a `<figure>` named by `label`, which also captions the data table. The drawing's\n  `<svg>` takes the same name and `description` through `aria-labelledby` and\n  `aria-describedby`, rather than a `<title>`, which a browser would show as a tooltip over the\n  whole drawing.\n- A data table of every category and series renders beside the drawing, visually hidden with\n  Bulma's `is-sr-only`, so a screen reader reads the numbers the bars show\n  ([WAI: complex images](https://www.w3.org/WAI/tutorials/images/complex/)). Its first column is\n  a row header. A waterfall's table adds the running total each bar reaches. `showTable` puts it\n  on screen.\n- The drawing is a tab stop. Once it has focus, the left and right arrow keys move through the\n  categories and the tooltip shows each one's values (Recharts' keyboard layer).\n  With `orientation=\"vertical\"`, where the categories run down the side, the down and right\n  arrow keys step to the category below and the up and left keys to the one above, the other way\n  round on a `reversed` category axis.\n- Each legend entry is a `button` with `aria-pressed`. A hidden series' swatch is drawn hollow and\n  its label greyed, so its state isn't told by color alone.\n- The swatches in the legend and tooltip are `aria-hidden`; each entry's text says which series\n  it is.\n- Series colors are told apart by color alone in the drawing. When that matters, write the values\n  on the bars with `showLabels`, or tell series apart with a pattern fill (see Recharts Props and\n  Children). A value with no room for its label is left out of the drawing, and the data table\n  gives it, as the tooltip does when the chart has one.",
   "related": [
     "LocaleProvider",
     "Progress",
@@ -259,6 +259,42 @@
           "deprecated": false
         },
         {
+          "name": "valueFormatter",
+          "type": "ChartValueFormatter",
+          "default": null,
+          "description": "Writes each value on the axes, in the tooltip, on the labels and in the data table. Without one, values are written as `useNumberFormat` writes a number, in the `LocaleProvider`'s locale. `rightValueFormatter` takes its place for the right axis' values, when set.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "default": null,
+          "description": "Written after every value, such as `%` or ` kg`. `rightUnit` takes its place for the right axis' values, when set.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "rightValueFormatter",
+          "type": "ChartValueFormatter",
+          "default": null,
+          "description": "Writes the values of the right axis and of the series whose `yAxisId` is `right`, in the tooltip, on the labels and in the data table, such as a share beside counts on the left. Defaults to `valueFormatter`. It applies only while the right axis is drawn. A `tickFormatter` in `rightYAxisProps` still writes that axis' ticks, and a `percent` chart's ticks are shares either way.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "rightUnit",
+          "type": "string",
+          "default": null,
+          "description": "Written after every value of the right axis and of the series whose `yAxisId` is `right`, such as `%`. Defaults to `unit`, so an empty string writes none there while the left's values have one.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
           "name": "referenceLines",
           "type": "ChartReferenceLine[]",
           "default": null,
@@ -325,25 +361,7 @@
           "name": "hasTooltip",
           "type": "boolean",
           "default": "true",
-          "description": "Shows a tooltip with the values under the pointer, or under the keyboard focus as the arrow keys move through the chart.",
-          "required": false,
-          "inherited": true,
-          "deprecated": false
-        },
-        {
-          "name": "valueFormatter",
-          "type": "ChartValueFormatter",
-          "default": null,
-          "description": "Writes each value on the axes, in the tooltip, on the labels and in the data table. Without one, values are written as `useNumberFormat` writes a number, in the `LocaleProvider`'s locale.",
-          "required": false,
-          "inherited": true,
-          "deprecated": false
-        },
-        {
-          "name": "unit",
-          "type": "string",
-          "default": null,
-          "description": "Written after every value, such as `%` or ` kg`.",
+          "description": "Shows a tooltip with the values under the pointer, or under the keyboard focus as the arrow keys move through the chart. One too wide for a narrow chart wraps its lines to stay inside it, unless `tooltipProps` gives it its own `content`, or takes its place out of the chart's hands with a `portal`, an `allowEscapeViewBox` whose `x` is `true`, or a `position` with a number for `x`. The tooltip has no such cap on its height: one taller than the plot, such as many long lines wrapped in a short, narrow chart, runs past the plot's bottom, over the axis and what follows the chart. So such a chart wants a `height` whose plot, what's left of it once the axes are drawn, holds the tooltip.",
           "required": false,
           "inherited": true,
           "deprecated": false

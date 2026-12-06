@@ -53,7 +53,15 @@ export interface ChartBaseProps
   showTable?: boolean;
   /**
    * Shows a tooltip with the values under the pointer, or under the keyboard
-   * focus as the arrow keys move through the chart.
+   * focus as the arrow keys move through the chart. One too wide for a narrow
+   * chart wraps its lines to stay inside it, unless `tooltipProps` gives it
+   * its own `content`, or takes its place out of the chart's hands with a
+   * `portal`, an `allowEscapeViewBox` whose `x` is `true`, or a `position`
+   * with a number for `x`. The tooltip has no such cap on its height: one
+   * taller than the plot, such as many long lines wrapped in a short, narrow
+   * chart, runs past the plot's bottom, over the axis and what follows the
+   * chart. So such a chart wants a `height` whose plot, what's left of it
+   * once the axes are drawn, holds the tooltip.
    * @defaultValue true
    */
   hasTooltip?: boolean;
@@ -278,6 +286,33 @@ export interface CartesianChartProps extends ChartBaseProps, ChartLegendProps {
   rightYAxisLabel?: string | undefined;
   /** Props passed to Recharts' `YAxis` for the right axis, after the chart's own. */
   rightYAxisProps?: Partial<YAxisProps> | undefined;
+  /**
+   * Writes each value on the axes, in the tooltip, on the labels and in the
+   * data table. Without one, values are written as `useNumberFormat` writes
+   * a number, in the `LocaleProvider`'s locale. `rightValueFormatter` takes
+   * its place for the right axis' values, when set.
+   */
+  valueFormatter?: ChartValueFormatter | undefined;
+  /**
+   * Written after every value, such as `%` or ` kg`. `rightUnit` takes its
+   * place for the right axis' values, when set.
+   */
+  unit?: string | undefined;
+  /**
+   * Writes the values of the right axis and of the series whose `yAxisId` is
+   * `right`, in the tooltip, on the labels and in the data table, such as a
+   * share beside counts on the left. Defaults to `valueFormatter`. It
+   * applies only while the right axis is drawn. A `tickFormatter` in
+   * `rightYAxisProps` still writes that axis' ticks, and a `percent` chart's
+   * ticks are shares either way.
+   */
+  rightValueFormatter?: ChartValueFormatter | undefined;
+  /**
+   * Written after every value of the right axis and of the series whose
+   * `yAxisId` is `right`, such as `%`. Defaults to `unit`, so an empty
+   * string writes none there while the left's values have one.
+   */
+  rightUnit?: string | undefined;
   /**
    * Lines drawn across the chart at given values, such as a target: each at
    * a `y` value or an `x` category, with an optional `label`, the

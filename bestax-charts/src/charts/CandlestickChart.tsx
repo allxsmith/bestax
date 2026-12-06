@@ -551,15 +551,13 @@ export const CandlestickChart = forwardRef<HTMLElement, CandlestickChartProps>(
       })),
     };
 
-    const tooltipContent = ({
-      active,
-      payload,
-      label: period,
-    }: TooltipContentProps) => {
+    const tooltipContent = (props: TooltipContentProps) => {
+      const { active, payload, label: period } = props;
       const row = payload?.[0]?.payload as ChartRow | undefined;
       if (!active || !row) return null;
       return (
         <ChartTooltip
+          placement={props}
           title={period === undefined ? undefined : String(period)}
           // A field the row has no value for has no line, as a series with
           // none has none in the other charts' tooltips. The data table

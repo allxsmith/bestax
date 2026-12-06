@@ -167,11 +167,13 @@ export const treeTooltip =
     format: ChartFormat,
     formatPercent: (share: number) => string
   ) =>
-  ({ active, payload }: TooltipContentProps) => {
+  (props: TooltipContentProps) => {
+    const { active, payload } = props;
     const item = itemOf(payload?.[0]?.payload);
     if (!active || !item) return null;
     return (
       <ChartTooltip
+        placement={props}
         title={itemPath(item)}
         rows={[
           {
