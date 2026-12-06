@@ -1,4 +1,5 @@
 import { pnpmPublishPlugins } from '../scripts/lib/pnpm-publish.mjs';
+import { parserOpts } from '../scripts/lib/release-parser.mjs';
 
 export default {
   branches: ['main'],
@@ -8,6 +9,8 @@ export default {
       '@semantic-release/commit-analyzer',
       {
         preset: 'angular',
+        // Reads a `type(scope)!:` header too (scripts/lib/release-parser.mjs).
+        parserOpts,
         // commit-analyzer evaluates EVERY matching rule, so rules are not
         // first-match-wins. Values are micromatch globs, hence the negated
         // glob below.
@@ -18,16 +21,14 @@ export default {
         // catch-alls that release nothing come first and this package's own
         // rules after them.
         releaseRules: [
-          // Commits no rule below claims would fall back to the angular
-          // defaults, and with no tag yet the first release reads the whole
-          // history of main, which holds unscoped `feat:` and `fix:` commits,
-          // a git `Revert "…"` and breaking changes written as `feat(x)!:`,
-          // which the preset does not parse as a scope. Each of those would
-          // release this package with nothing of its own in it. So every
-          // releasing type, every revert and every breaking change releases
-          // nothing unless a bestax-ai rule below says otherwise. The defaults
-          // also release a type in capitals, `FEAT` or `FIX`, which commitlint
-          // refuses, so those are held too.
+          // A commit no rule claims falls back to the analyzer's defaults,
+          // which release every package at once: a git `Revert "…"` as a patch,
+          // an unscoped `feat:` or a type in capitals like `FEAT:` as a minor,
+          // and a breaking change with no scope as a major (#2484). commitlint
+          // refuses most of those, but not git's revert form, and not a commit
+          // made without the hook. So every breaking change, every revert and
+          // every releasing type releases nothing unless a bestax-ai rule below
+          // says otherwise.
           { breaking: true, release: false },
           { revert: true, release: false },
           { type: 'feat', release: false },
@@ -44,8 +45,8 @@ export default {
           // unscoped commit, which the catch-alls above hold.)
           { scope: '!(bestax-ai)', release: false },
 
-          // bestax-ai releases. Breaking changes need a "BREAKING CHANGE:"
-          // footer — the angular preset does not parse "feat(x)!:".
+          // bestax-ai releases. A breaking change is a "BREAKING CHANGE:"
+          // footer or a `!` before the colon, which parserOpts reads.
           { breaking: true, scope: 'bestax-ai', release: 'major' },
           { type: 'feat', scope: 'bestax-ai', release: 'minor' },
           { type: 'fix', scope: 'bestax-ai', release: 'patch' },
@@ -66,6 +67,7 @@ export default {
       '@semantic-release/release-notes-generator',
       {
         preset: 'angular',
+        parserOpts,
         // The notes list this package's own commits and nothing else. With
         // no earlier tag, a first release's range is the whole history of
         // main, and notes written from all of it outgrow the 125,000
