@@ -1,3 +1,10 @@
+## [1.19.11](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.19.10...bestax-mcp@1.19.11) (2026-12-06)
+
+
+### Bug Fixes
+
+* **bestax-charts:** keep a chart's hidden data table from widening the page ([df4655a](https://github.com/allxsmith/bestax/commit/df4655af8512fbb30e11b09bd87c9f93d33dc378)), closes [#2572](https://github.com/allxsmith/bestax/issues/2572)
+
 ## [1.19.10](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.19.9...bestax-mcp@1.19.10) (2026-12-06)
 
 
