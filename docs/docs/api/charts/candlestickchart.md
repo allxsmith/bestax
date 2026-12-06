@@ -500,6 +500,8 @@ Bulma's `success` and `danger` unless you set them, so they follow your theme's 
   can reach and scroll, named by the table's caption.
 - The drawing is a tab stop. Once it has focus, the left and right arrow keys step through the
   periods, and the tooltip shows each one's prices and volume. A band behind the period marks it.
+  A price or volume the period has no value for has no line in the tooltip, and the data table
+  keeps its empty cell.
 - Which way a period went isn't told by color alone. A candle that went up is hollow and one that
   went down is filled, and an OHLC bar's close tick sits above or below its open tick. The table
   gives the open and the close as numbers.

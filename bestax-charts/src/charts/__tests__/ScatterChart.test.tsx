@@ -621,7 +621,7 @@ describe('ScatterChart', () => {
               { height: 160, weight: 55, age: 0, person: 'Ana' },
               { height: 172, weight: 68, age: null, person: 'Ben' },
               { height: 181, weight: 77, person: 'Cy' },
-              // Not drawn, with no y, but the keyboard still reaches it.
+              // Not drawn, with no y, so the keys pass it by.
               { height: 190, weight: null, age: 30, person: 'Dee' },
             ],
           },
@@ -640,8 +640,9 @@ describe('ScatterChart', () => {
       expect(lines()).toEqual(['height172', 'weight68']);
       await focusPoint(container, 1);
       expect(lines()).toEqual(['height181', 'weight77']);
+      // Dee isn't drawn, so the keys stay on Cy, and the table keeps Dee.
       await focusPoint(container, 1);
-      expect(lines()).toEqual(['height190', 'age30']);
+      expect(lines()).toEqual(['height181', 'weight77']);
       expect(screen.getAllByRole('row')[2]).toHaveTextContent(/^Ben17268$/);
       expect(screen.getAllByRole('row')[4]).toHaveTextContent(/^Dee19030$/);
     });
@@ -678,6 +679,171 @@ describe('ScatterChart', () => {
       });
       await focusPoint(container, 0);
       expect(tooltip(container)).toHaveTextContent('Dee');
+    });
+
+    it.each([
+      ['no x', { height: null, weight: 70 }],
+      ['no y', { height: 170, weight: null }],
+      ['an x that is no number', { height: 'n/a', weight: 70 }],
+    ])(
+      'steps past a point with %s to every drawn point after it',
+      async (_, gap) => {
+        const { container } = renderChart({
+          nameKey: 'person',
+          series: [
+            {
+              ...series[0],
+              data: [groupA[0], { ...gap, person: 'Gap' }, groupA[1]],
+            },
+            series[1],
+          ],
+        });
+        const surface = container.querySelector<SVGSVGElement>(
+          'svg.recharts-surface'
+        )!;
+        act(() => surface.focus());
+        await act(async () => {});
+        const titles = [];
+        for (let step = 0; step < 5; step += 1) {
+          titles.push(
+            tooltip(container)?.querySelector('.chart-tooltip-title')
+              ?.textContent
+          );
+          fireEvent.keyDown(surface, { key: 'ArrowRight' });
+          await act(async () => {});
+        }
+        // The undrawn point is no stop, and the keys reach the last group.
+        expect(titles).toEqual(['Ana', 'Ben', 'Dee', 'Eli', 'Eli']);
+        expect(points(container)).toHaveLength(4);
+        // The data table still lists it.
+        expect(screen.getAllByRole('row')).toHaveLength(6);
+        expect(screen.getByRole('rowheader', { name: 'Gap' })).toBeDefined();
+      }
+    );
+
+    /** The tooltip titles from focusing the chart, then each ArrowRight. */
+    const keyTitles = async (container: HTMLElement, presses: number) => {
+      const surface = container.querySelector<SVGSVGElement>(
+        'svg.recharts-surface'
+      )!;
+      act(() => surface.focus());
+      await act(async () => {});
+      const titles = [];
+      for (let step = 0; step <= presses; step += 1) {
+        if (step) {
+          fireEvent.keyDown(surface, { key: 'ArrowRight' });
+          await act(async () => {});
+        }
+        titles.push(
+          tooltip(container)?.querySelector('.chart-tooltip-title')?.textContent
+        );
+      }
+      return titles;
+    };
+
+    it('reads each axis as its props set it: a category axis, and another key', async () => {
+      const days = [
+        { day: 'Mon', weight: 60, person: 'Ana' },
+        { day: null, weight: 65, person: 'Gap' },
+        { day: 'Wed', weight: 70, person: 'Ben' },
+        { day: 'Thu', weight: 75, person: 'Cy' },
+      ];
+      const category = renderChart({
+        nameKey: 'person',
+        series: [{ ...series[0], data: days }],
+        dataKey: { x: 'day', y: 'weight' },
+        xAxisProps: { type: 'category' },
+      });
+      // Every point with a day is drawn and reached, and the one without is
+      // no stop.
+      expect(points(category.container)).toHaveLength(3);
+      expect(await keyTitles(category.container, 3)).toEqual([
+        'Ana',
+        'Ben',
+        'Cy',
+        'Cy',
+      ]);
+      category.unmount();
+      // An x axis that reads another key places the points by it.
+      const { container } = renderChart({
+        nameKey: 'person',
+        series: [
+          {
+            ...series[0],
+            data: [
+              { ...groupA[0], cm: 160 },
+              { ...groupA[1], height: null, cm: 172 },
+            ],
+          },
+        ],
+        xAxisProps: { dataKey: 'cm' },
+      });
+      expect(points(container)).toHaveLength(2);
+      expect(await keyTitles(container, 1)).toEqual(['Ana', 'Ben']);
+    });
+
+    it('places a category only when Recharts can, and reads scatterProps’ key on the y axis', async () => {
+      // A category axis takes strings, dates and numbers, not a boolean.
+      const category = renderChart({
+        nameKey: 'person',
+        series: [
+          {
+            ...series[0],
+            data: [
+              { day: 'Mon', weight: 60, person: 'Ana' },
+              { day: true, weight: 65, person: 'Gap' },
+              { day: 'Wed', weight: 70, person: 'Ben' },
+            ],
+          },
+        ],
+        dataKey: { x: 'day', y: 'weight' },
+        xAxisProps: { type: 'category' },
+      });
+      expect(await keyTitles(category.container, 2)).toEqual([
+        'Ana',
+        'Ben',
+        'Ben',
+      ]);
+      category.unmount();
+      // The y axis reads the Scatter's own key before its own, as Recharts does.
+      const { container } = renderChart({
+        nameKey: 'person',
+        series: [
+          {
+            ...series[0],
+            data: [
+              { ...groupA[0], kg: 55 },
+              { ...groupA[1], weight: null, kg: 68 },
+            ],
+          },
+        ],
+        scatterProps: { dataKey: 'kg' },
+      });
+      expect(points(container)).toHaveLength(2);
+      expect(await keyTitles(container, 1)).toEqual(['Ana', 'Ben']);
+    });
+
+    it('reads an auto axis as Recharts does: a category across, a number up', async () => {
+      const { container } = renderChart({
+        nameKey: 'person',
+        series: [
+          {
+            ...series[0],
+            data: [
+              { day: 'Mon', weight: 60, person: 'Ana' },
+              { day: 'Tue', weight: 'n/a', person: 'Gap' },
+              { day: 'Wed', weight: 70, person: 'Ben' },
+            ],
+          },
+        ],
+        dataKey: { x: 'day', y: 'weight' },
+        xAxisProps: { type: 'auto' },
+        yAxisProps: { type: 'auto' },
+      });
+      // The days are categories across, and a weight that is no number has
+      // no place up the chart, so its point is no stop.
+      expect(points(container)).toHaveLength(2);
+      expect(await keyTitles(container, 2)).toEqual(['Ana', 'Ben', 'Ben']);
     });
 
     it('shows nothing for a point the chart did not draw', async () => {

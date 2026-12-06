@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { LabelList } from 'recharts';
+import { FittedLabelList } from './barLabels';
 import { tickStyle } from './cartesian';
 import { chartTokens } from './colors';
 import type { ChartFormat } from './format';
@@ -41,17 +41,28 @@ export const activePointDot = (color: string) => ({
 
 /**
  * The values of the series `name` written beside its points: above them, or
- * to their right when the chart runs vertically.
+ * to their right when the chart runs vertically. A label is drawn only where
+ * it fits the step between its point and the next along the category axis,
+ * `axisId`, as a lone bar's fits its band, so the labels of neighboring
+ * points don't run together on a narrow chart.
  */
 export const pointLabels = (
   name: string,
   orientation: 'horizontal' | 'vertical',
-  format: ChartFormat
+  format: ChartFormat,
+  axisId: string | number
 ) => (
-  <LabelList
+  <FittedLabelList
     dataKey={name}
     position={orientation === 'vertical' ? 'right' : 'top'}
     formatter={format}
+    fit={{
+      format,
+      axisId,
+      slots: 1,
+      vertical: orientation === 'vertical',
+      inside: false,
+    }}
     {...tickStyle}
   />
 );

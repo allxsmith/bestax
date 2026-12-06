@@ -352,6 +352,7 @@ it follows `Theme` and dark mode with nothing set. A funnel uses these, and the
 ## Additional Resources
 
 - [Charts guide](../../guides/library/charts/index.md)
+- In the gallery, Engineering and DevOps (Reliability): [Alert Noise](../../guides/library/charts/gallery/devops-reliability.md#alert-noise)
 - [Recharts: FunnelChart](https://recharts.github.io/en-US/api/FunnelChart/)
 - [Recharts: Funnel](https://recharts.github.io/en-US/api/Funnel/)
 - [Storybook: FunnelChart Stories](https://bestax.io/storybook/?path=/docs/charts-funnelchart--docs)

@@ -984,6 +984,84 @@ describe('LineChart', () => {
     });
   });
 
+  describe('value labels with no room', () => {
+    const labelTexts = (container: HTMLElement) =>
+      Array.from(container.querySelectorAll('.recharts-label-list text')).map(
+        text => text.textContent
+      );
+    // Six categories of one series: a short value and a long one by turns.
+    const alternating = Array.from({ length: 6 }, (_, index) => ({
+      step: `Step ${index + 1}`,
+      value: index % 2 ? 123456 : 5,
+    }));
+    const oneSeries: LineChartProps['series'] = [
+      { name: 'value', label: 'Value' },
+    ];
+
+    it('leaves out a point’s value wider than its category, and keeps the rest', () => {
+      const chart = (width: number) => (
+        <LineChart
+          label="Steps"
+          data={alternating}
+          dataKey="step"
+          series={oneSeries}
+          showLabels
+          width={width}
+          height={300}
+        />
+      );
+      const { container, rerender } = render(chart(260));
+      expect(labelTexts(container)).toEqual(['5', '5', '5']);
+      rerender(chart(1000));
+      expect(labelTexts(container)).toEqual([
+        '5',
+        '123,456',
+        '5',
+        '123,456',
+        '5',
+        '123,456',
+      ]);
+    });
+
+    it('leaves out a vertical chart’s point labels closer than a line of text', () => {
+      const many = Array.from({ length: 30 }, (_, index) => ({
+        step: `Step ${index + 1}`,
+        value: index + 1,
+      }));
+      const { container } = renderChart({
+        data: many,
+        dataKey: 'step',
+        series: oneSeries,
+        showLabels: true,
+        orientation: 'vertical',
+      });
+      expect(labelTexts(container)).toEqual([]);
+    });
+
+    it('draws a lone point’s label, which has no neighbor to run into', () => {
+      const { container } = renderChart({
+        data: [{ step: 'Only', value: 123456 }],
+        dataKey: 'step',
+        series: oneSeries,
+        showLabels: true,
+        width: 120,
+      });
+      expect(labelTexts(container)).toEqual(['123,456']);
+    });
+
+    it('measures a number axis’ point labels against the whole axis', () => {
+      const { container } = renderChart({
+        data: alternating.map((row, index) => ({ ...row, at: index })),
+        dataKey: 'at',
+        series: oneSeries,
+        showLabels: true,
+        width: 260,
+        xAxisProps: { type: 'number' },
+      });
+      expect(labelTexts(container)).toHaveLength(6);
+    });
+  });
+
   describe('sizing and rendering', () => {
     it('follows its container with a percentage width', () => {
       const { container } = render(

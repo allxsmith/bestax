@@ -827,6 +827,39 @@ describe('CandlestickChart', () => {
       );
     });
 
+    it('leaves out a field the period has no value for, which the table keeps', async () => {
+      const { container } = renderChart({
+        data: [
+          { day: 'Mon', open: 100, high: 110, low: 95, close: 105, volume: 10 },
+          { day: 'Tue', high: 108, low: 98, close: 99, volume: null },
+          { day: 'Wed', open: 99, high: 104, low: 97, close: 99, volume: 0 },
+        ],
+        dataKey: withVolume,
+      });
+      const lines = () =>
+        Array.from(
+          tooltip(container)!.querySelectorAll('.chart-tooltip-row')
+        ).map(row => row.textContent);
+      // Tue has no open and a null volume.
+      await focusPeriod(container, 1);
+      expect(tooltip(container)).toHaveTextContent('Tue');
+      expect(lines()).toEqual(['High108', 'Low98', 'Close99']);
+      // A volume of 0 is a value. Wed is one step on.
+      await focusPeriod(container, 1);
+      expect(lines()).toEqual([
+        'Open99',
+        'High104',
+        'Low97',
+        'Close99',
+        'Volume0',
+      ]);
+      expect(
+        within(screen.getAllByRole('row')[2])
+          .getAllByRole('cell')
+          .map(cell => cell.textContent)
+      ).toEqual(['', '108', '98', '99', '']);
+    });
+
     it('writes the headings in its own words', async () => {
       const { container } = renderChart({
         labels: { open: 'O', high: 'H', low: 'L', close: 'C' },
