@@ -241,7 +241,8 @@
         }
       ],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "ToastContainer",
@@ -279,6 +280,7 @@
       "extraProps": [],
       "catchAll": null,
       "types": [],
+      "typeDefs": [],
       "standalone": "companion"
     }
   ],

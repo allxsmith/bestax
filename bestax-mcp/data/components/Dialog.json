@@ -192,7 +192,8 @@
         }
       ],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "DialogContainer",
@@ -202,6 +203,7 @@
       "extraProps": [],
       "catchAll": null,
       "types": [],
+      "typeDefs": [],
       "noProps": true,
       "standalone": "companion"
     }

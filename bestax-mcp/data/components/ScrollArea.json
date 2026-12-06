@@ -203,7 +203,15 @@
       ],
       "catchAll": "All standard <div> attributes and Bulma helper props",
       "helperPropsNote": "The helper props go on the outer `<div>`, the `.scroll-area` frame, with `className` and `style`. The `ref`, the name, `onScroll` and the other attributes go on the `<div>` inside it, the viewport that scrolls.",
-      "types": []
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "ScrollAreaEdge",
+          "kind": "alias",
+          "definition": "'top' | 'bottom' | 'start' | 'end'",
+          "summary": "An edge of the content: the block's top and bottom, the line's start and end."
+        }
+      ]
     }
   ],
   "cssVars": [
