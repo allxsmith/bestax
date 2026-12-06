@@ -692,6 +692,95 @@ describe('CandlestickChart', () => {
       expect(container).toHaveTextContent('Earnings');
     });
 
+    it('reaches the price axis to a reference line that asks for it, above the pane', () => {
+      const { container } = renderChart({
+        dataKey: withVolume,
+        referenceLines: [
+          { y: 90, label: 'Stop', ifOverflow: 'extendDomain' },
+          // Drawn where it falls, this one would cross the pane.
+          { y: 80, label: 'Floor', ifOverflow: 'visible' },
+        ],
+      });
+      const lines = container.querySelectorAll('.recharts-reference-line-line');
+      expect(lines).toHaveLength(1);
+      expect(container).toHaveTextContent('Stop');
+      expect(container).not.toHaveTextContent('Floor');
+      // The lowest tick reaches the line, and the line sits on or above it.
+      const ticks = priceTicks(container).map(Number);
+      const lowest = Math.min(...ticks);
+      expect(lowest).toBeLessThanOrEqual(90);
+      expect(number(lines[0], 'y1')).toBeLessThanOrEqual(
+        tickY(container, String(lowest))
+      );
+    });
+
+    it('lays the axis out above the pane from the prices alone for a line at no price', () => {
+      const { container } = renderChart({
+        dataKey: withVolume,
+        referenceLines: [
+          { y: Number.NaN, label: 'Unknown', ifOverflow: 'extendDomain' },
+          { y: 107, label: 'Target' },
+        ],
+      });
+      expect(marks(container)).toHaveLength(3);
+      expect(priceTicks(container).map(Number).every(Number.isFinite)).toBe(
+        true
+      );
+      expect(
+        container.querySelectorAll('.recharts-reference-line-line')
+      ).toHaveLength(1);
+      expect(container).toHaveTextContent('Target');
+    });
+
+    it('draws a line the price ticks round to a hair inside, above the pane', () => {
+      const { container } = renderChart({
+        data: [
+          {
+            day: 'Mon',
+            open: 0.35,
+            high: 0.5,
+            low: 0.32,
+            close: 0.45,
+            volume: 10,
+          },
+          {
+            day: 'Tue',
+            open: 0.45,
+            high: 0.48,
+            low: 0.4,
+            close: 0.42,
+            volume: 20,
+          },
+        ],
+        dataKey: withVolume,
+        // 0.29999999999999993, which the lowest tick, 0.3, sits a hair above.
+        referenceLines: [
+          { y: 0.7 - 0.4, label: 'Floor', ifOverflow: 'extendDomain' },
+        ],
+      });
+      expect(Math.min(...priceTicks(container).map(Number))).toBe(0.3);
+      expect(container).toHaveTextContent('Floor');
+    });
+
+    it('reaches the price axis to a reference line that asks for it, with no pane', () => {
+      const lines = (ifOverflow?: 'extendDomain') => {
+        const { container, unmount } = renderChart({
+          referenceLines: [{ y: 130, label: 'Target', ifOverflow }],
+        });
+        const result = {
+          count: container.querySelectorAll('.recharts-reference-line-line')
+            .length,
+          top: Math.max(...priceTicks(container).map(Number)),
+        };
+        unmount();
+        return result;
+      };
+      expect(lines().count).toBe(0);
+      expect(lines().top).toBeLessThan(130);
+      expect(lines('extendDomain').count).toBe(1);
+      expect(lines('extendDomain').top).toBeGreaterThanOrEqual(130);
+    });
+
     it('lines its bars up with the candles under the x axis props', () => {
       const { container } = renderChart({
         dataKey: withVolume,

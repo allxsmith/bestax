@@ -220,6 +220,18 @@ export interface ChartReferenceLine {
    * @defaultValue 'left'
    */
   yAxisId?: 'left' | 'right' | undefined;
+  /**
+   * What happens to a line outside its axis' range, which by default spans
+   * the data, such as a target above every value. Such a line is dropped
+   * unless this is set: `extendDomain` stretches a value axis to reach it,
+   * and `visible` draws it where it falls, past the edge of the plot.
+   * `hidden` clips the line to the plot, so a line wholly outside it is
+   * dropped, as with `discard`. A category that isn't in `data` has no place
+   * on its axis, so a line there is dropped whatever this says. Passed to
+   * Recharts' `ReferenceLine`.
+   * @defaultValue 'discard'
+   */
+  ifOverflow?: 'discard' | 'extendDomain' | 'visible' | 'hidden' | undefined;
 }
 
 /** Props of the charts that draw `data` rows against two axes. */
@@ -304,8 +316,8 @@ export interface CartesianChartProps extends ChartBaseProps, ChartLegendProps {
   /**
    * Lines drawn across the chart at given values, such as a target: each at
    * a `y` value or an `x` category, with an optional `label`, the
-   * `labelPosition` it's written at, a `color` and the `yAxisId` its `y` is
-   * read on.
+   * `labelPosition` it's written at, a `color`, the `yAxisId` its `y` is
+   * read on, and an `ifOverflow`, which draws a line outside its axis' range.
    */
   referenceLines?: ChartReferenceLine[] | undefined;
   /**
