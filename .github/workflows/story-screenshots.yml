@@ -89,8 +89,8 @@ jobs:
           # This job runs PR code; don't leave the token in .git/config.
           persist-credentials: false
 
-      # If nothing under bulma-ui/src changed there is nothing to map to
-      # stories: skip the whole storybook/playwright pipeline and ship an
+      # If nothing under a source tree with stories changed, there is nothing
+      # to map to stories: skip the whole storybook/playwright pipeline and ship an
       # empty manifest so publish still upserts an explicit "nothing to
       # screenshot" comment (silence is indistinguishable from breakage,
       # and a re-handoff that goes some→none must clear stale images).
@@ -109,10 +109,15 @@ jobs:
           # checkout. Three-dot: changes since the merge base, i.e. the PR's.
           gh api --paginate "repos/$REPO/compare/$BASE_SHA...$HEAD_SHA" \
             --jq '.files[].filename' > /tmp/changed-files.txt
-          if grep -q '^bulma-ui/src/' /tmp/changed-files.txt; then
+          # The source trees whose stories this Storybook holds: the
+          # library's, and the charts' and AI kit's beside it
+          # (bulma-ui/.storybook/main.ts). STORY_ROOTS in
+          # bulma-ui/scripts/capture-stories.mjs maps the same trees, and
+          # scripts/story-screenshots.test.mjs holds them together.
+          if grep -qE '^(bulma-ui|bestax-charts|bestax-ai)/src/' /tmp/changed-files.txt; then
             echo "any=true" >> "$GITHUB_OUTPUT"
           else
-            echo "no bulma-ui/src changes — writing empty manifest"
+            echo "no changes under a source tree with stories — writing empty manifest"
             echo "any=false" >> "$GITHUB_OUTPUT"
             mkdir -p /tmp/story-screenshots
             printf '%s' '{"totalMatched":0,"changedSrcFiles":[],"skipped":[],"stories":[]}' \
@@ -363,7 +368,7 @@ jobs:
                 MARKER,
                 heading,
                 '',
-                `**${captured.length}** stories (light + dark) from this PR's changed files under \`bulma-ui/src/\` ([workflow run](${runUrl}) · artifact \`${artifactName}\`, 30-day retention).`,
+                `**${captured.length}** stories (light + dark) from this PR's changed source files ([workflow run](${runUrl}) · artifact \`${artifactName}\`, 30-day retention).`,
                 '',
               ].join('\n');
               const blocks = captured.map((s, i) => [

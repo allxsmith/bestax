@@ -276,7 +276,13 @@ export interface CartesianChartProps extends ChartBaseProps, ChartLegendProps {
    * read on.
    */
   referenceLines?: ChartReferenceLine[] | undefined;
-  /** Writes each value on the chart beside its mark. */
+  /**
+   * Writes each value on the chart beside its mark. A value with no room is
+   * left out, so that neighboring labels don't run together on a narrow
+   * chart: one wider than the step from its point to the next along the
+   * category axis. The data table still gives every value, and so does the
+   * tooltip where the chart has one.
+   */
   showLabels?: boolean;
   /** Props passed to Recharts' `Tooltip`, after the chart's own. */
   tooltipProps?: Partial<TooltipProps> | undefined;
