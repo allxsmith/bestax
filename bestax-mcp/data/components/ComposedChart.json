@@ -138,6 +138,15 @@
           "deprecated": false
         },
         {
+          "name": "showLabels",
+          "type": "boolean",
+          "default": "false",
+          "description": "Writes each value on the chart: beside its bar or point, or inside a stacked bar, whether a series' own `stackId` or one in `barProps` stacks it. A value with no room is left out, so that neighboring labels don't run together on a narrow chart: one wider than the step from its point to the next along the category axis, than its bar's share of the band, or than the stacked bar it's written in. The data table still gives every value, and so does the tooltip where the chart has one.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
           "name": "barProps",
           "type": "Partial<Omit<BarProps, 'ref'>>",
           "default": null,
@@ -304,15 +313,6 @@
           "type": "ChartReferenceLine[]",
           "default": null,
           "description": "Lines drawn across the chart at given values, such as a target: each at a `y` value or an `x` category, with an optional `label`, the `labelPosition` it's written at, a `color` and the `yAxisId` its `y` is read on.",
-          "required": false,
-          "inherited": true,
-          "deprecated": false
-        },
-        {
-          "name": "showLabels",
-          "type": "boolean",
-          "default": "false",
-          "description": "Writes each value on the chart beside its mark, or inside a stacked bar. A value with no room is left out, so that neighboring labels don't run together on a narrow chart: one wider than its category along the category axis (the step to the next point, or a bar's share of its band), or than the stacked bar it's written in. On a number axis every value is written. The data table still gives every value, and so does the tooltip where the chart has one.",
           "required": false,
           "inherited": true,
           "deprecated": false
