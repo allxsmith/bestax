@@ -18,6 +18,7 @@ import {
   seriesColors,
   seriesLabel,
   tickStyle,
+  verticalKeys,
 } from '../internal/cartesian';
 import { FittedLabelList, type BarLabelFit } from '../internal/barLabels';
 import { ChartTooltip } from '../internal/ChartTooltip';
@@ -267,6 +268,11 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
     return (
       <ChartFrame
         ref={ref}
+        plotProps={
+          orientation === 'vertical'
+            ? verticalKeys(yAxisProps?.reversed ?? false)
+            : undefined
+        }
         label={label}
         description={description}
         table={

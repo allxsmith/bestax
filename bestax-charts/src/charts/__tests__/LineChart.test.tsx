@@ -923,6 +923,86 @@ describe('LineChart', () => {
     });
   });
 
+  describe('the arrow keys in a vertical chart', () => {
+    /** The category the tooltip shows on focus, then after each key. */
+    const titlesFor = async (container: HTMLElement, keys: string[]) => {
+      const surface = container.querySelector<SVGSVGElement>(
+        'svg.recharts-surface'
+      )!;
+      act(() => surface.focus());
+      await act(async () => {});
+      const title = () =>
+        tooltip(container)?.querySelector('.chart-tooltip-title')?.textContent;
+      const titles = [title()];
+      for (const key of keys) {
+        fireEvent.keyDown(surface, { key });
+        await act(async () => {});
+        titles.push(title());
+      }
+      return titles;
+    };
+
+    it('step down the categories on ArrowDown and ArrowRight, and up on ArrowUp and ArrowLeft', async () => {
+      const { container } = renderChart({ orientation: 'vertical' });
+      expect(
+        await titlesFor(container, [
+          'ArrowDown',
+          'ArrowRight',
+          'ArrowUp',
+          'ArrowLeft',
+        ])
+      ).toEqual(['Jan', 'Feb', 'Mar', 'Feb', 'Jan']);
+    });
+
+    it('keep the key passed on to Recharts from the figure and the page', async () => {
+      const heard: string[] = [];
+      const onDocument = (event: KeyboardEvent) =>
+        heard.push(`page ${event.key}`);
+      document.addEventListener('keydown', onDocument);
+      try {
+        const { container } = renderChart({
+          orientation: 'vertical',
+          onKeyDown: event => heard.push(`figure ${event.key}`),
+        });
+        const surface = container.querySelector<SVGSVGElement>(
+          'svg.recharts-surface'
+        )!;
+        act(() => surface.focus());
+        await act(async () => {});
+        for (const key of ['ArrowDown', 'ArrowRight', 'ArrowUp']) {
+          fireEvent.keyDown(surface, { key });
+          await act(async () => {});
+        }
+        expect(tooltip(container)).toHaveTextContent('Feb');
+        expect(heard).toEqual([]);
+      } finally {
+        document.removeEventListener('keydown', onDocument);
+      }
+    });
+
+    it('keep the page from scrolling, and leave other keys to Recharts', async () => {
+      const { container } = renderChart({ orientation: 'vertical' });
+      const surface = container.querySelector<SVGSVGElement>(
+        'svg.recharts-surface'
+      )!;
+      act(() => surface.focus());
+      await act(async () => {});
+      // A step's key is consumed, so it doesn't scroll the page as well.
+      expect(fireEvent.keyDown(surface, { key: 'ArrowDown' })).toBe(false);
+      await act(async () => {});
+      expect(tooltip(container)).toHaveTextContent('Feb');
+      // A modified arrow is a browser shortcut, another key isn't a step,
+      // and a key aimed past the drawing isn't the chart's.
+      fireEvent.keyDown(surface, { key: 'ArrowDown', altKey: true });
+      fireEvent.keyDown(surface, { key: 'Home' });
+      fireEvent.keyDown(container.querySelector('.recharts-wrapper')!, {
+        key: 'ArrowDown',
+      });
+      await act(async () => {});
+      expect(tooltip(container)).toHaveTextContent('Feb');
+    });
+  });
+
   describe('a reference line on the right axis', () => {
     // The two axes scaled apart, so a line drawn against the wrong one lies
     // elsewhere: 100 is a quarter of the way up the left and halfway up the

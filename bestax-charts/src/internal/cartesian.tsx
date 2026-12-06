@@ -367,6 +367,54 @@ export function cartesianParts({
   );
 }
 
+/** The key events a vertical chart has passed on to Recharts' own keys. */
+const passedOn = new WeakSet<Event>();
+
+/**
+ * The plot's key handling in a vertical chart, whose categories run down the
+ * side: ArrowDown and ArrowRight step to the category below, and ArrowUp and
+ * ArrowLeft to the one above, or the other way round when `reversed` turns
+ * the categories over. Recharts' own keys read only ArrowLeft and ArrowRight,
+ * and in a vertical layout step to the next category on ArrowLeft, so each
+ * key is passed on to them as the one that steps the same way. The key
+ * pressed and the one passed on both stop at the plot, so neither the figure
+ * nor the page hears a key that wasn't pressed. A horizontal chart keeps
+ * Recharts' keys as they are.
+ */
+export const verticalKeys = (
+  reversed: boolean
+): React.HTMLAttributes<HTMLDivElement> => ({
+  onKeyDownCapture: event => {
+    const { target, nativeEvent } = event;
+    if (passedOn.has(nativeEvent)) return;
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (
+      !(target instanceof SVGSVGElement) ||
+      !target.classList.contains('recharts-surface')
+    ) {
+      return;
+    }
+    const down = event.key === 'ArrowDown' || event.key === 'ArrowRight';
+    if (!down && event.key !== 'ArrowUp' && event.key !== 'ArrowLeft') return;
+    // The key goes no further, and doesn't scroll the page.
+    event.preventDefault();
+    event.stopPropagation();
+    // Down steps to the next category unless the axis is reversed.
+    const next = down !== reversed;
+    const passed = new KeyboardEvent('keydown', {
+      key: next ? 'ArrowLeft' : 'ArrowRight',
+      bubbles: true,
+      cancelable: true,
+    });
+    passedOn.add(passed);
+    target.dispatchEvent(passed);
+  },
+  // Recharts, inside the plot, has read the key passed on by now.
+  onKeyDown: event => {
+    if (passedOn.has(event.nativeEvent)) event.stopPropagation();
+  },
+});
+
 /** The header of a rows table's first column: the category axis' title. */
 export const categoryLabel = (
   orientation: 'horizontal' | 'vertical',

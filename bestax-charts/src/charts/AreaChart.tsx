@@ -21,6 +21,7 @@ import {
   seriesAxisId,
   seriesColors,
   seriesLabel,
+  verticalKeys,
 } from '../internal/cartesian';
 import { resolveColor, type ChartColor } from '../internal/colors';
 import { useChartFormat, usePercentFormat } from '../internal/format';
@@ -355,6 +356,11 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
     return (
       <ChartFrame
         ref={ref}
+        plotProps={
+          orientation === 'vertical'
+            ? verticalKeys(yAxisProps?.reversed ?? false)
+            : undefined
+        }
         label={label}
         description={description}
         table={rowsTable(
