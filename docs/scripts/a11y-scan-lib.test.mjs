@@ -210,6 +210,31 @@ describe('matching exemptions', () => {
     expect(coverFor([blue], element(undefined), 'dark')).toEqual([]);
   });
 
+  it('names the pairs that matched, and finds each pair that matched nothing', () => {
+    const [footer, chip] = [
+      { fg: '#3590c3', bg: '#303846' },
+      { fg: '#3590c3', bg: '#323234' },
+    ];
+    const pairs = { ...blue, colors: [footer, chip] };
+    expect(
+      coverFor([pairs], element({ fg: '#3590c3', bg: '#303846' }), 'dark')
+    ).toEqual([{ exemption: pairs, pattern: '/*', pairs: [footer] }]);
+    const v = {
+      rule: 'color-contrast',
+      page: '/',
+      targets: ['.footer a'],
+      colors: [{ fg: '#3590c3', bg: '#303846' }],
+    };
+    expect(judge([v], [pairs], 'dark').staleColors).toEqual([
+      { exemption: pairs, pair: chip },
+    ]);
+    // Not when pages failed to load, nor in a color mode it doesn't apply in.
+    expect(judge([v], [pairs], 'dark', true).staleColors).toEqual([]);
+    expect(
+      judge([], [{ ...pairs, themes: ['dark'] }], 'light').staleColors
+    ).toEqual([]);
+  });
+
   it('keeps each failing element with its own colors', () => {
     const v = {
       rule: 'color-contrast',
@@ -354,6 +379,12 @@ describe('invalidExemptions', () => {
           colors: [{ fg: '#3590C3' }, { bg: '#fff' }],
           issue: 1,
         },
+        {
+          rule: 'color-contrast',
+          pages: ['/'],
+          colors: [{ fg: '#1e6b99', background: '#303846' }],
+          issue: 1,
+        },
       ])
     ).toEqual([
       'Exemption 1 (no rule) names no rule.',
@@ -362,9 +393,10 @@ describe('invalidExemptions', () => {
       'Exemption 4 (label) needs an issue number or a reason.',
       'Exemption 5 (label) lists no targets.',
       'Exemption 6 (label) lists colors, which only color-contrast has.',
-      'Exemption 7 (color-contrast) needs each of its colors to give an fg, a bg or both, as lowercase #rrggbb.',
-      'Exemption 8 (color-contrast) needs each of its colors to give an fg, a bg or both, as lowercase #rrggbb.',
-      'Exemption 9 (color-contrast) needs each of its colors to give an fg, a bg or both, as lowercase #rrggbb.',
+      'Exemption 7 (color-contrast) needs each of its colors to give an fg, a bg or both, as lowercase #rrggbb, and nothing else.',
+      'Exemption 8 (color-contrast) needs each of its colors to give an fg, a bg or both, as lowercase #rrggbb, and nothing else.',
+      'Exemption 9 (color-contrast) needs each of its colors to give an fg, a bg or both, as lowercase #rrggbb, and nothing else.',
+      'Exemption 10 (color-contrast) needs each of its colors to give an fg, a bg or both, as lowercase #rrggbb, and nothing else.',
     ]);
   });
 
@@ -374,6 +406,25 @@ describe('invalidExemptions', () => {
 });
 
 describe('describeFailures', () => {
+  it("prints a contrast failure's measured colors beside its target", () => {
+    expect(
+      describeFailures([
+        {
+          page: '/',
+          rule: 'color-contrast',
+          help: 'Contrast',
+          targets: ['.hero b', '.tag'],
+          colors: [{ fg: '#4259fe', bg: '#22294e' }, null],
+        },
+      ])
+    ).toEqual([
+      'color-contrast: Contrast (1 pages)',
+      '  /',
+      '    .hero b (#4259fe on #22294e)',
+      '    .tag',
+    ]);
+  });
+
   it('groups by rule and shortens long target lists', () => {
     const lines = describeFailures([
       { page: '/b', rule: 'label', help: 'Inputs need names', targets: ['#a'] },
