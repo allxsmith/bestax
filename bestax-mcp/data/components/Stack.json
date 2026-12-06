@@ -150,7 +150,8 @@
           "expansion": "'div' | 'main' | 'section' | 'article' | 'aside' | 'header' | 'footer' | 'nav' | 'ul' | 'ol' | 'form' | 'fieldset'",
           "summary": "The elements Stack, Group, Center and Flex can render as: Container's landmarks and sections, a list, a form or a fieldset."
         }
-      ]
+      ],
+      "typeDefs": []
     }
   ],
   "cssVars": [

@@ -224,7 +224,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard HTML attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Pagination.Link",
@@ -310,7 +311,8 @@
         }
       ],
       "catchAll": "All standard <a> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Pagination.List",
@@ -368,7 +370,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <ul> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Pagination.Ellipsis",
@@ -387,7 +390,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <li> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Pagination.Previous",
@@ -434,7 +438,8 @@
         }
       ],
       "catchAll": "All standard <a> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Pagination.Next",
@@ -481,7 +486,8 @@
         }
       ],
       "catchAll": "All standard <a> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": [

@@ -438,7 +438,37 @@
         }
       ],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "AutocompleteItem",
+          "kind": "interface",
+          "summary": "An item in the Autocomplete dropdown list.",
+          "fields": [
+            {
+              "name": "value",
+              "type": "string",
+              "default": null,
+              "description": "The value used for filtering and selection.",
+              "required": true
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "default": null,
+              "description": "Display label (optional).",
+              "required": false
+            },
+            {
+              "name": "disabled",
+              "type": "boolean",
+              "default": null,
+              "description": "Whether the item is disabled and unselectable.",
+              "required": false
+            }
+          ]
+        }
+      ]
     }
   ],
   "cssVars": [

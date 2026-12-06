@@ -460,7 +460,12 @@ it follows `Theme` and dark mode with nothing set. Radial bars use these, and th
 
 **Types:**
 
+- `ChartColor`: [Bulma color](../helpers/valid-values.md) | `` `${(typeof paletteColors)[number]}-${(typeof validColorShades)[number]}` `` | `(string & {})` — A color for a series, a slice or a mark. A Bulma color name such as `primary` or `grey-light`, a shade of one of Bulma's six palette colors such as `primary-60` or `info-dark`, or any CSS color, such as `#3e8ed0`, `var(--brand)` or `url(#stripes)` for a pattern the chart's children define. A Bulma name draws with Bulma's own CSS variable, so it follows `Theme` and dark mode.
 - `ChartSize`: `number` | `` `${number}%` `` — A chart's width or height: pixels, or a percentage of its container.
+- `ChartSlice`: One slice of a chart that draws parts of a whole: a name and a value. Its fields:
+  - `name`: `string` — **Required.** What the legend, the tooltip and the data table call it, and the name `hiddenSeries` holds. Give each slice a name no other has: the chart tells its slices apart by name, so two of one name share a legend entry and a tooltip.
+  - `value`: `number` — **Required.** Its value.
+  - `color`: `ChartColor` — Its color. Without one, it takes the next of Bulma's palette colors.
 - `ChartValueFormatter`: `(value: number) => string` — Writes a value for the axes, the tooltip, the labels and the data table.
 
 <!-- /bestax:generated props -->

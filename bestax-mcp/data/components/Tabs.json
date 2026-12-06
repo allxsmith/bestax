@@ -235,7 +235,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Tabs.List",
@@ -263,7 +264,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <ul> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Tabs.Tab",
@@ -373,7 +375,8 @@
         }
       ],
       "catchAll": "All standard <li> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Tabs.Item",
@@ -419,7 +422,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <li> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Tabs.Content",
@@ -447,7 +451,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Tabs.Content.Item",
@@ -503,7 +508,8 @@
         }
       ],
       "catchAll": "All standard <div> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": [
