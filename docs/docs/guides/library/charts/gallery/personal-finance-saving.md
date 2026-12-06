@@ -266,13 +266,10 @@ more each month. Cumulative lines cross where waiting has caught up. The referen
 first age at which each claiming age has collected at least as much as the one before it, worked out
 from the same rows, and are left out if that never happens by 90. The two lines fall only a few
 years apart, so each label sits to the left of its line, one at the top and one at the bottom,
-rather than both to the right at the top, where they would run into each other. That takes Recharts
-`ReferenceLine`s passed as children, since the chart's own `referenceLines` take no label position.
-The chart's `description` gives a screen reader the two ages.
+rather than both to the right at the top, where they would run into each other: each line's
+`labelPosition` puts it there. The chart's `description` gives a screen reader the two ages.
 
 ```tsx live
-import { ReferenceLine } from 'recharts';
-
 function example() {
   const dollars = new Intl.NumberFormat('en-US', {
     style: 'currency',
@@ -299,13 +296,13 @@ function example() {
       later: 67,
       earlier: 62,
       age: breakEven('at67', 'at62'),
-      position: 'insideTopRight',
+      labelPosition: 'insideTopRight',
     },
     {
       later: 70,
       earlier: 67,
       age: breakEven('at70', 'at67'),
-      position: 'insideBottomRight',
+      labelPosition: 'insideBottomRight',
     },
   ] as const;
   // The ages in words, for a screen reader, since only the lines draw them.
@@ -326,29 +323,18 @@ function example() {
         { name: 'at67', label: 'Claim at 67', color: 'info' },
         { name: 'at70', label: 'Claim at 70', color: 'success' },
       ]}
+      referenceLines={passes.flatMap(
+        ({ later, earlier, age, labelPosition }) =>
+          age === undefined
+            ? []
+            : [{ x: age, label: `${later} passes ${earlier}`, labelPosition }]
+      )}
       valueFormatter={value => dollars.format(value)}
       xAxisLabel="Age"
       hasDots={false}
       hasLegend
       height={320}
-    >
-      {passes.map(({ later, earlier, age, position }) =>
-        age === undefined ? null : (
-          <ReferenceLine
-            key={later}
-            x={age}
-            stroke="var(--bulma-chart-reference-color, var(--bulma-text))"
-            strokeDasharray="4 4"
-            label={{
-              value: `${later} passes ${earlier}`,
-              position,
-              fill: 'var(--bulma-chart-reference-color, var(--bulma-text))',
-              fontSize: 12,
-            }}
-          />
-        )
-      )}
-    </LineChart>
+    />
   );
 }
 ```
