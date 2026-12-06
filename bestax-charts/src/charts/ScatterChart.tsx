@@ -166,8 +166,8 @@ export interface ScatterChartProps extends ChartBaseProps, ChartLegendProps {
   /**
    * Lines drawn across the chart at given values, such as an average. `x` is
    * a number on the x axis here, and `y` a number on the y axis, each line
-   * with an optional `label`, the `labelPosition` it's written at and a
-   * `color`.
+   * with an optional `label`, the `labelPosition` it's written at, a `color`
+   * and an `ifOverflow`, which draws a line outside its axis' range.
    */
   referenceLines?: ChartReferenceLine[] | undefined;
   /**
@@ -364,7 +364,8 @@ export const ScatterChart = forwardRef<HTMLElement, ScatterChartProps>(
       })),
     };
 
-    const tooltipContent = ({ active, payload }: TooltipContentProps) => {
+    const tooltipContent = (props: TooltipContentProps) => {
+      const { active, payload } = props;
       const point = payload?.[0]?.payload as ChartRow | undefined;
       const seriesIndex: number | undefined = point?.[SERIES_KEY];
       if (!active || !point || seriesIndex === undefined) return null;
@@ -395,7 +396,9 @@ export const ScatterChart = forwardRef<HTMLElement, ScatterChartProps>(
         ...valueRow('y', yHeader, readKey(point, dataKey.y), format),
         ...(z ? valueRow('z', z.header, readKey(point, z.key), formatZ) : []),
       ];
-      return <ChartTooltip title={pointName(point)} rows={rows} />;
+      return (
+        <ChartTooltip placement={props} title={pointName(point)} rows={rows} />
+      );
     };
 
     // One Scatter draws every shown point, in series order, each in its

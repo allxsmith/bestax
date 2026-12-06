@@ -191,7 +191,7 @@
           "name": "yAxisProps",
           "type": "Partial<YAxisProps>",
           "default": null,
-          "description": "Props passed to Recharts' `YAxis` for the prices, after the chart's own. With a volume pane, the chart sets the axis' `domain` and `ticks` from the prices in every row of `data`, to keep them clear of the pane: about `tickCount` ticks, five unless set. So a `Brush` that shows some of the rows keeps that scale, and a series drawn as `children` that reaches past the prices needs a `domain` and `ticks` of its own here. A `domain`, `ticks` or `scale` other than `linear` here lays the axis out in place of the chart, and the prices can then reach into the pane. A `reversed` axis turns the volume pane over too, to hang from the top.",
+          "description": "Props passed to Recharts' `YAxis` for the prices, after the chart's own. With a volume pane, the chart sets the axis' `domain` and `ticks` from the prices in every row of `data`, and the price of each reference line whose `ifOverflow` is `extendDomain`, to keep them clear of the pane: about `tickCount` ticks, five unless set. So a `Brush` that shows some of the rows keeps that scale, and a series drawn as `children` that reaches past the prices needs a `domain` and `ticks` of its own here. A `domain`, `ticks` or `scale` other than `linear` here lays the axis out in place of the chart, and the prices can then reach into the pane. A `reversed` axis turns the volume pane over too, to hang from the top.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -200,7 +200,7 @@
           "name": "referenceLines",
           "type": "ChartReferenceLine[]",
           "default": null,
-          "description": "Lines drawn across the chart at given values, such as a price target. `x` is a period of `data`, and `y` a price, each line with an optional `label`, the `labelPosition` it's written at and a `color`. A line at a price outside the price axis isn't drawn, so with a volume pane, none crosses the pane, unless `yAxisProps` lays the price axis out instead of the chart. A line at a period runs through the pane, so a label at its bottom is written over the volume bars.",
+          "description": "Lines drawn across the chart at given values, such as a price target. `x` is a period of `data`, and `y` a price, each line with an optional `label`, the `labelPosition` it's written at, a `color` and an `ifOverflow`. A line at a price outside the price axis isn't drawn unless its `ifOverflow` says otherwise. Where the chart lays the axis out above a volume pane, only `extendDomain` draws one, by reaching the axis' ticks to it, so no line crosses the pane. A `domain`, `ticks` or `scale` in `yAxisProps` lays the axis out in place of the chart, and the line is then drawn as its `ifOverflow` says. A line at a period runs through the pane, so a label at its bottom is written over the volume bars.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -335,7 +335,7 @@
           "name": "hasTooltip",
           "type": "boolean",
           "default": "true",
-          "description": "Shows a tooltip with the values under the pointer, or under the keyboard focus as the arrow keys move through the chart.",
+          "description": "Shows a tooltip with the values under the pointer, or under the keyboard focus as the arrow keys move through the chart. One too wide for a narrow chart wraps its lines to stay inside it, unless `tooltipProps` gives it its own `content`, or takes its place out of the chart's hands with a `portal`, an `allowEscapeViewBox` whose `x` is `true`, or a `position` with a number for `x`. The tooltip has no such cap on its height: one taller than the plot, such as many long lines wrapped in a short, narrow chart, runs past the plot's bottom, over the axis and what follows the chart. So such a chart wants a `height` whose plot, what's left of it once the axes are drawn, holds the tooltip.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -531,6 +531,13 @@
               "type": "'left' | 'right'",
               "default": "'left'",
               "description": "Which value axis its `y` is read on. `right` reads it on the right axis, on a chart with `hasRightYAxis` that runs horizontally. Where the chart draws no right axis, `y` is read on its one value axis: the left one, or the bottom one in a vertical chart.",
+              "required": false
+            },
+            {
+              "name": "ifOverflow",
+              "type": "'discard' | 'extendDomain' | 'visible' | 'hidden'",
+              "default": "'discard'",
+              "description": "What happens to a line outside its axis' range, which by default spans the data, such as a target above every value. Such a line is dropped unless this is set: `extendDomain` stretches a value axis to reach it, and `visible` draws it where it falls, past the edge of the plot. `hidden` clips the line to the plot, so a line wholly outside it is dropped, as with `discard`. A category that isn't in `data` has no place on its axis, so a line there is dropped whatever this says. Passed to Recharts' `ReferenceLine`.",
               "required": false
             }
           ]

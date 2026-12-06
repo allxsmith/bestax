@@ -155,7 +155,8 @@ export interface CandlestickChartProps extends ChartBaseProps {
   /**
    * Props passed to Recharts' `YAxis` for the prices, after the chart's own.
    * With a volume pane, the chart sets the axis' `domain` and `ticks` from
-   * the prices in every row of `data`, to keep them clear of the pane: about
+   * the prices in every row of `data`, and the price of each reference line
+   * whose `ifOverflow` is `extendDomain`, to keep them clear of the pane: about
    * `tickCount` ticks, five unless set. So a `Brush` that shows some of the
    * rows keeps that scale, and a series drawn as `children` that reaches past
    * the prices needs a `domain` and `ticks` of its own here. A `domain`,
@@ -167,11 +168,14 @@ export interface CandlestickChartProps extends ChartBaseProps {
   /**
    * Lines drawn across the chart at given values, such as a price target. `x`
    * is a period of `data`, and `y` a price, each line with an optional
-   * `label`, the `labelPosition` it's written at and a `color`. A line at a
-   * price outside the price axis isn't drawn, so with a volume pane, none
-   * crosses the pane, unless `yAxisProps` lays the price axis out instead of
-   * the chart. A line at a period runs through the pane, so a label at its
-   * bottom is written over the volume bars.
+   * `label`, the `labelPosition` it's written at, a `color` and an
+   * `ifOverflow`. A line at a price outside the price axis isn't drawn unless
+   * its `ifOverflow` says otherwise. Where the chart lays the axis out above
+   * a volume pane, only `extendDomain` draws one, by reaching the axis' ticks
+   * to it, so no line crosses the pane. A `domain`, `ticks` or `scale` in
+   * `yAxisProps` lays the axis out in place of the chart, and the line is
+   * then drawn as its `ifOverflow` says. A line at a period runs through the
+   * pane, so a label at its bottom is written over the volume bars.
    */
   referenceLines?: ChartReferenceLine[] | undefined;
   /**
@@ -281,17 +285,26 @@ const paneShare = (volumeHeight: string) => {
 };
 
 /**
+ * Whether a reference line asks for the price axis to reach it: an
+ * `extendDomain` line at a price the axis can reach.
+ */
+const reachesAxis = (line: ChartReferenceLine) =>
+  line.ifOverflow === 'extendDomain' && Number.isFinite(line.y);
+
+/**
  * The price axis' domain and ticks above a volume pane taking `share` of the
- * plot: the ticks span the prices, and the domain reaches down past them, so
- * the lowest tick sits above the pane and the gap under it.
+ * plot: the ticks span the prices and the prices in `reach`, and the domain
+ * reaches down past them, so the lowest tick sits above the pane and the gap
+ * under it.
  */
 const priceAxisAbovePane = (
   prices: Prices[],
   share: number,
-  tickCount: number | undefined
+  tickCount: number | undefined,
+  reach: number[]
 ) => {
-  let lowest = Infinity;
-  let highest = -Infinity;
+  let lowest = Math.min(...reach);
+  let highest = Math.max(...reach);
   for (const { range } of prices) {
     if (range) {
       lowest = Math.min(lowest, range[0]);
@@ -538,15 +551,13 @@ export const CandlestickChart = forwardRef<HTMLElement, CandlestickChartProps>(
       })),
     };
 
-    const tooltipContent = ({
-      active,
-      payload,
-      label: period,
-    }: TooltipContentProps) => {
+    const tooltipContent = (props: TooltipContentProps) => {
+      const { active, payload, label: period } = props;
       const row = payload?.[0]?.payload as ChartRow | undefined;
       if (!active || !row) return null;
       return (
         <ChartTooltip
+          placement={props}
           title={period === undefined ? undefined : String(period)}
           // A field the row has no value for has no line, as a series with
           // none has none in the other charts' tooltips. The data table
@@ -597,14 +608,24 @@ export const CandlestickChart = forwardRef<HTMLElement, CandlestickChartProps>(
       [undefined, 'auto', 'linear'].includes(
         yAxisProps?.scale as string | undefined
       )
-        ? priceAxisAbovePane(prices, share, yAxisProps?.tickCount)
+        ? priceAxisAbovePane(
+            prices,
+            share,
+            yAxisProps?.tickCount,
+            (referenceLines ?? []).flatMap(line =>
+              reachesAxis(line) ? [line.y as number] : []
+            )
+          )
         : undefined;
     // A reference line past the prices' ticks would cross the pane, so it's
-    // left out, as Recharts leaves out one past the axis without a pane.
+    // left out, as Recharts leaves out one past the axis without a pane. One
+    // the ticks were laid out to reach stays, even where they round to a
+    // hair inside its price.
     const shownReferenceLines = priceLayout
       ? referenceLines?.filter(
           line =>
             line.y === undefined ||
+            reachesAxis(line) ||
             (line.y >= priceLayout.ticks[0] &&
               line.y <= priceLayout.ticks[priceLayout.ticks.length - 1])
         )

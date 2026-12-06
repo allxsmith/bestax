@@ -118,6 +118,14 @@ const meta: Meta<typeof BarChart> = {
       control: 'text',
       description: 'A title for the right axis',
     },
+    rightValueFormatter: {
+      control: false,
+      description: 'Writes the right axis’ values, and its series’',
+    },
+    rightUnit: {
+      control: 'text',
+      description: 'Written after every value of the right axis',
+    },
     referenceLines: {
       control: false,
       description: 'Lines across the chart at given values',
@@ -291,6 +299,36 @@ export const RightYAxis: Story = {
     hasRightYAxis: true,
     yAxisLabel: 'Online',
     rightYAxisLabel: 'Wholesale',
+  },
+};
+
+export const RightYAxisFormat: Story = {
+  args: {
+    label: 'Orders and revenue',
+    data: [
+      { month: 'Jan', orders: 120, revenue: 9800 },
+      { month: 'Feb', orders: 150, revenue: 12500 },
+      { month: 'Mar', orders: 90, revenue: 7100 },
+    ],
+    series: [
+      { name: 'orders', label: 'Orders', color: 'primary' },
+      {
+        name: 'revenue',
+        label: 'Revenue',
+        color: 'warning',
+        yAxisId: 'right',
+      },
+    ],
+    hasRightYAxis: true,
+    yAxisLabel: 'Orders',
+    rightYAxisLabel: 'Revenue',
+    rightValueFormatter: value =>
+      new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD',
+        maximumFractionDigits: 0,
+      }).format(value),
+    showTable: true,
   },
 };
 
