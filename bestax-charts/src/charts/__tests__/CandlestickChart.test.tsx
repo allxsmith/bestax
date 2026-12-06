@@ -692,6 +692,95 @@ describe('CandlestickChart', () => {
       expect(container).toHaveTextContent('Earnings');
     });
 
+    it('reaches the price axis to a reference line that asks for it, above the pane', () => {
+      const { container } = renderChart({
+        dataKey: withVolume,
+        referenceLines: [
+          { y: 90, label: 'Stop', ifOverflow: 'extendDomain' },
+          // Drawn where it falls, this one would cross the pane.
+          { y: 80, label: 'Floor', ifOverflow: 'visible' },
+        ],
+      });
+      const lines = container.querySelectorAll('.recharts-reference-line-line');
+      expect(lines).toHaveLength(1);
+      expect(container).toHaveTextContent('Stop');
+      expect(container).not.toHaveTextContent('Floor');
+      // The lowest tick reaches the line, and the line sits on or above it.
+      const ticks = priceTicks(container).map(Number);
+      const lowest = Math.min(...ticks);
+      expect(lowest).toBeLessThanOrEqual(90);
+      expect(number(lines[0], 'y1')).toBeLessThanOrEqual(
+        tickY(container, String(lowest))
+      );
+    });
+
+    it('lays the axis out above the pane from the prices alone for a line at no price', () => {
+      const { container } = renderChart({
+        dataKey: withVolume,
+        referenceLines: [
+          { y: Number.NaN, label: 'Unknown', ifOverflow: 'extendDomain' },
+          { y: 107, label: 'Target' },
+        ],
+      });
+      expect(marks(container)).toHaveLength(3);
+      expect(priceTicks(container).map(Number).every(Number.isFinite)).toBe(
+        true
+      );
+      expect(
+        container.querySelectorAll('.recharts-reference-line-line')
+      ).toHaveLength(1);
+      expect(container).toHaveTextContent('Target');
+    });
+
+    it('draws a line the price ticks round to a hair inside, above the pane', () => {
+      const { container } = renderChart({
+        data: [
+          {
+            day: 'Mon',
+            open: 0.35,
+            high: 0.5,
+            low: 0.32,
+            close: 0.45,
+            volume: 10,
+          },
+          {
+            day: 'Tue',
+            open: 0.45,
+            high: 0.48,
+            low: 0.4,
+            close: 0.42,
+            volume: 20,
+          },
+        ],
+        dataKey: withVolume,
+        // 0.29999999999999993, which the lowest tick, 0.3, sits a hair above.
+        referenceLines: [
+          { y: 0.7 - 0.4, label: 'Floor', ifOverflow: 'extendDomain' },
+        ],
+      });
+      expect(Math.min(...priceTicks(container).map(Number))).toBe(0.3);
+      expect(container).toHaveTextContent('Floor');
+    });
+
+    it('reaches the price axis to a reference line that asks for it, with no pane', () => {
+      const lines = (ifOverflow?: 'extendDomain') => {
+        const { container, unmount } = renderChart({
+          referenceLines: [{ y: 130, label: 'Target', ifOverflow }],
+        });
+        const result = {
+          count: container.querySelectorAll('.recharts-reference-line-line')
+            .length,
+          top: Math.max(...priceTicks(container).map(Number)),
+        };
+        unmount();
+        return result;
+      };
+      expect(lines().count).toBe(0);
+      expect(lines().top).toBeLessThan(130);
+      expect(lines('extendDomain').count).toBe(1);
+      expect(lines('extendDomain').top).toBeGreaterThanOrEqual(130);
+    });
+
     it('lines its bars up with the candles under the x axis props', () => {
       const { container } = renderChart({
         dataKey: withVolume,
@@ -824,6 +913,39 @@ describe('CandlestickChart', () => {
       expect(tooltip(container)).toHaveTextContent(
         'WedOpen99High104Low97Close99Volume2,000'
       );
+    });
+
+    it('leaves out a field the period has no value for, which the table keeps', async () => {
+      const { container } = renderChart({
+        data: [
+          { day: 'Mon', open: 100, high: 110, low: 95, close: 105, volume: 10 },
+          { day: 'Tue', high: 108, low: 98, close: 99, volume: null },
+          { day: 'Wed', open: 99, high: 104, low: 97, close: 99, volume: 0 },
+        ],
+        dataKey: withVolume,
+      });
+      const lines = () =>
+        Array.from(
+          tooltip(container)!.querySelectorAll('.chart-tooltip-row')
+        ).map(row => row.textContent);
+      // Tue has no open and a null volume.
+      await focusPeriod(container, 1);
+      expect(tooltip(container)).toHaveTextContent('Tue');
+      expect(lines()).toEqual(['High108', 'Low98', 'Close99']);
+      // A volume of 0 is a value. Wed is one step on.
+      await focusPeriod(container, 1);
+      expect(lines()).toEqual([
+        'Open99',
+        'High104',
+        'Low97',
+        'Close99',
+        'Volume0',
+      ]);
+      expect(
+        within(screen.getAllByRole('row')[2])
+          .getAllByRole('cell')
+          .map(cell => cell.textContent)
+      ).toEqual(['', '108', '98', '99', '']);
     });
 
     it('writes the headings in its own words', async () => {

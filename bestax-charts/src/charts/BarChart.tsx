@@ -3,13 +3,13 @@ import {
   Bar,
   BarChart as RechartsBarChart,
   Cell,
-  LabelList,
   type TooltipContentProps,
   type BarProps,
 } from 'recharts';
 import { ChartFrame, chartSize, useHiddenSeries } from '../internal/ChartFrame';
 import {
   cartesianParts,
+  categoryAxisId,
   categoryLabel,
   legendItems,
   rowsTable,
@@ -18,10 +18,13 @@ import {
   seriesColors,
   seriesLabel,
   tickStyle,
+  useCartesianFormat,
+  verticalKeys,
 } from '../internal/cartesian';
+import { FittedLabelList, type BarLabelFit } from '../internal/barLabels';
 import { ChartTooltip } from '../internal/ChartTooltip';
 import { resolveColor, type ChartColor } from '../internal/colors';
-import { useChartFormat, usePercentFormat } from '../internal/format';
+import { usePercentFormat } from '../internal/format';
 import { isValue, readKey } from '../internal/keys';
 import type {
   CartesianChartProps,
@@ -70,6 +73,15 @@ export interface BarChartProps extends CartesianChartProps {
   type?: 'default' | 'stacked' | 'percent' | 'waterfall' | undefined;
   /** Props passed to every Recharts `Bar`, after the chart's own, such as `radius`. */
   barProps?: Partial<Omit<BarProps, 'ref'>> | undefined;
+  /**
+   * Writes each bar's value on the chart: beside the bar, or inside it when
+   * the bar is stacked, by `type` or by a `stackId`, a stack of one included.
+   * A value with no room is left out, so that neighboring labels don't run
+   * together on a narrow chart: one wider than its bar's share of the
+   * category axis, or than the bar it's written in. The data table still
+   * gives every value, and so does the tooltip where the chart has one.
+   */
+  showLabels?: boolean;
   /**
    * The data table's and tooltip's words for a waterfall's running total, for
    * a page in another language.
@@ -138,6 +150,8 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
       hasRightYAxis,
       rightYAxisLabel,
       rightYAxisProps,
+      rightValueFormatter,
+      rightUnit,
       referenceLines,
       showLabels = false,
       hasTooltip,
@@ -161,7 +175,14 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
     },
     ref
   ) => {
-    const format = useChartFormat(valueFormatter, unit);
+    const { format, rightFormat, formatOf } = useCartesianFormat({
+      valueFormatter,
+      unit,
+      rightValueFormatter,
+      rightUnit,
+      hasRightYAxis,
+      orientation,
+    });
     const formatPercent = usePercentFormat();
     const [hidden, toggle] = useHiddenSeries({
       hiddenSeries,
@@ -176,10 +197,13 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
     const vertical = orientation === 'vertical';
     const labelPosition = vertical ? 'right' : 'top';
     const totalLabel = labels?.total ?? 'Total';
+    // A waterfall's steps, and its running total, are written as the axis
+    // its one series is drawn against writes them.
+    const stepFormat = drawn[0] ? formatOf(drawn[0]) : format;
     // A waterfall's bars reach a running total the steps alone don't give,
     // so the table and the tooltip write it beside each step.
     const runningTotal = (row: ChartRow | undefined) =>
-      format((row?.[WATERFALL_KEY] as [number, number] | undefined)?.[1]);
+      stepFormat((row?.[WATERFALL_KEY] as [number, number] | undefined)?.[1]);
     // A waterfall step's color: its row's own `color`, or the series'. Its
     // bar and its tooltip swatch both take it.
     const stepColor = (row: ChartRow) =>
@@ -189,17 +213,19 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
       dataKey,
       drawn,
       categoryLabel(orientation, dataKey, xAxisLabel, yAxisLabel),
-      format
+      formatOf
     );
     const tooltipContent =
       waterfall && drawn[0]
-        ? ({ active, payload, label: category }: TooltipContentProps) => {
+        ? (props: TooltipContentProps) => {
+            const { active, payload, label: category } = props;
             const row = payload?.[0]?.payload as ChartRow | undefined;
             if (!active || !row) return null;
             const step = drawn[0];
             const value = readKey(row, step.name);
             return (
               <ChartTooltip
+                placement={props}
                 title={String(category)}
                 // A hidden step draws no bar, so Recharts hands the tooltip no
                 // row for it and it shows nothing. A step with no value has no
@@ -210,7 +236,7 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
                         {
                           key: step.name,
                           name: seriesLabel(step),
-                          value: format(value),
+                          value: stepFormat(value),
                           color: stepColor(row),
                         },
                       ]
@@ -220,15 +246,47 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
               />
             );
           }
-        : rowsTooltip(drawn, colors, hidden, format);
+        : rowsTooltip(drawn, colors, hidden, formatOf);
     const stackId = (item: BarChartSeries) =>
       type === 'stacked' || type === 'percent'
         ? (item.stackId ?? 'stack')
         : item.stackId;
+    // The stack a series' bars join, as the Bar below is given it: the one
+    // barProps names for every series, where it names one, or else by `type`
+    // or the series' own `stackId`. A waterfall's steps stack on nothing.
+    const stackOf = (item: BarChartSeries) => {
+      if (waterfall) return undefined;
+      return barProps && 'stackId' in barProps
+        ? barProps.stackId
+        : stackId(item);
+    };
+    // Any id stacks, `0` and `''` included.
+    const stacked = (item: BarChartSeries) => stackOf(item) !== undefined;
+    // The shown series that stand side by side in a category: one per stack,
+    // and one for each series in no stack. Each series' labels are measured
+    // in the format they're written in, its axis'.
+    const shown = drawn.filter(item => !hidden.includes(item.name));
+    const labelFit: BarLabelFit = {
+      format,
+      axisId: categoryAxisId(orientation, xAxisProps, yAxisProps),
+      slots: new Set(
+        shown.map((item, index) => stackOf(item) ?? `\u0000${index}`)
+      ).size,
+      vertical,
+      inside: false,
+      barGap: chartProps?.barGap,
+      barCategoryGap: chartProps?.barCategoryGap,
+      barSize: barProps?.barSize ?? chartProps?.barSize,
+    };
 
     return (
       <ChartFrame
         ref={ref}
+        plotProps={
+          orientation === 'vertical'
+            ? verticalKeys(yAxisProps?.reversed ?? false)
+            : undefined
+        }
         label={label}
         description={description}
         table={
@@ -284,6 +342,10 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
                 type === 'percent'
                   ? formatPercent(Number(value))
                   : format(value),
+              formatRightTick: value =>
+                type === 'percent'
+                  ? formatPercent(Number(value))
+                  : rightFormat(value),
               tooltipContent,
               cursor: 'band',
             })}
@@ -304,14 +366,17 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
                     ))
                   : null}
                 {showLabels ? (
-                  <LabelList
+                  // A stacked bar's label goes inside its own slice, since
+                  // above it would sit on the slice stacked on top.
+                  <FittedLabelList
                     dataKey={item.name}
-                    position={
-                      type === 'stacked' || type === 'percent'
-                        ? 'center'
-                        : labelPosition
-                    }
-                    formatter={format}
+                    position={stacked(item) ? 'center' : labelPosition}
+                    formatter={formatOf(item)}
+                    fit={{
+                      ...labelFit,
+                      format: formatOf(item),
+                      inside: stacked(item),
+                    }}
                     {...tickStyle}
                   />
                 ) : null}

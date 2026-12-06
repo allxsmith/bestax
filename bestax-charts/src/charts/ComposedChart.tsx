@@ -3,7 +3,6 @@ import {
   Area,
   Bar,
   ComposedChart as RechartsComposedChart,
-  LabelList,
   Line,
   type AreaProps,
   type BarProps,
@@ -12,6 +11,7 @@ import {
 import { ChartFrame, chartSize, useHiddenSeries } from '../internal/ChartFrame';
 import {
   cartesianParts,
+  categoryAxisId,
   categoryLabel,
   legendItems,
   rowsTable,
@@ -20,8 +20,10 @@ import {
   seriesColors,
   seriesLabel,
   tickStyle,
+  useCartesianFormat,
+  verticalKeys,
 } from '../internal/cartesian';
-import { useChartFormat } from '../internal/format';
+import { FittedLabelList, type BarLabelFit } from '../internal/barLabels';
 import {
   activePointDot,
   pointDot,
@@ -95,6 +97,16 @@ export interface ComposedChartProps extends CartesianChartProps {
    * @defaultValue 0.2
    */
   fillOpacity?: number | undefined;
+  /**
+   * Writes each value on the chart: beside its bar or point, or inside a
+   * stacked bar, whether a series' own `stackId` or one in `barProps` stacks
+   * it. A value with no room is left out, so that neighboring labels don't
+   * run together on a narrow chart: one wider than the step from its point
+   * to the next along the category axis, than its bar's share of the band,
+   * or than the stacked bar it's written in. The data table still gives
+   * every value, and so does the tooltip where the chart has one.
+   */
+  showLabels?: boolean;
   /** Props passed to every Recharts `Bar`, after the chart's own, such as `radius`. */
   barProps?: Partial<Omit<BarProps, 'ref'>> | undefined;
   /** Props passed to every Recharts `Line`, after the chart's own, such as `dot`. */
@@ -154,6 +166,8 @@ export const ComposedChart = forwardRef<HTMLElement, ComposedChartProps>(
       hasRightYAxis,
       rightYAxisLabel,
       rightYAxisProps,
+      rightValueFormatter,
+      rightUnit,
       referenceLines,
       showLabels = false,
       hasTooltip,
@@ -178,17 +192,57 @@ export const ComposedChart = forwardRef<HTMLElement, ComposedChartProps>(
     },
     ref
   ) => {
-    const format = useChartFormat(valueFormatter, unit);
+    const { format, rightFormat, formatOf } = useCartesianFormat({
+      valueFormatter,
+      unit,
+      rightValueFormatter,
+      rightUnit,
+      hasRightYAxis,
+      orientation,
+    });
     const [hidden, toggle] = useHiddenSeries({
       hiddenSeries,
       defaultHiddenSeries,
       onHiddenSeriesChange,
     });
     const colors = seriesColors(series);
+    const vertical = orientation === 'vertical';
+    // The axis the categories run along, which the labels measure against.
+    const axisId = categoryAxisId(orientation, xAxisProps, yAxisProps);
+    // The stack a bar series joins, as its Bar is given it: the one barProps
+    // names for every bar series, where it names one, or else its own. Any
+    // id but `undefined` stacks.
+    const barStack = (item: ComposedChartSeries) =>
+      barProps && 'stackId' in barProps ? barProps.stackId : item.stackId;
+    const stackedBar = (item: ComposedChartSeries) =>
+      barStack(item) !== undefined;
+    // The shown bar series that stand side by side in a category: one per
+    // stack, and one for each bar series in no stack. Lines and areas take
+    // no room among the bars.
+    const shownBars = series.filter(
+      item => item.type === 'bar' && !hidden.includes(item.name)
+    );
+    const barFit: BarLabelFit = {
+      format,
+      axisId,
+      slots: new Set(
+        shownBars.map((item, index) => barStack(item) ?? `\u0000${index}`)
+      ).size,
+      vertical,
+      inside: false,
+      barGap: chartProps?.barGap,
+      barCategoryGap: chartProps?.barCategoryGap,
+      barSize: barProps?.barSize ?? chartProps?.barSize,
+    };
 
     return (
       <ChartFrame
         ref={ref}
+        plotProps={
+          orientation === 'vertical'
+            ? verticalKeys(yAxisProps?.reversed ?? false)
+            : undefined
+        }
         label={label}
         description={description}
         table={rowsTable(
@@ -196,7 +250,7 @@ export const ComposedChart = forwardRef<HTMLElement, ComposedChartProps>(
           dataKey,
           series,
           categoryLabel(orientation, dataKey, xAxisLabel, yAxisLabel),
-          format
+          formatOf
         )}
         legend={
           hasLegend
@@ -236,13 +290,16 @@ export const ComposedChart = forwardRef<HTMLElement, ComposedChartProps>(
               hasTooltip,
               tooltipProps,
               formatValueTick: format,
-              tooltipContent: rowsTooltip(series, colors, hidden, format),
+              formatRightTick: rightFormat,
+              tooltipContent: rowsTooltip(series, colors, hidden, formatOf),
               // Recharts draws a ComposedChart's cursor as a line above
               // every mark, bars or not: it draws a band only in a BarChart.
               cursor: 'line',
             })}
             {series.map((item, index) => {
               const color = colors[index];
+              // Its values are written as the axis it's drawn against writes them.
+              const itemFormat = formatOf(item);
               const shared = {
                 dataKey: item.name,
                 name: seriesLabel(item),
@@ -259,16 +316,23 @@ export const ComposedChart = forwardRef<HTMLElement, ComposedChartProps>(
                     {...barProps}
                   >
                     {showLabels ? (
-                      <LabelList
+                      // A stacked bar's label goes inside its own slice,
+                      // since above it would sit on the slice stacked on top.
+                      <FittedLabelList
                         dataKey={item.name}
                         position={
-                          item.stackId
+                          stackedBar(item)
                             ? 'center'
-                            : orientation === 'vertical'
+                            : vertical
                               ? 'right'
                               : 'top'
                         }
-                        formatter={format}
+                        formatter={itemFormat}
+                        fit={{
+                          ...barFit,
+                          format: itemFormat,
+                          inside: stackedBar(item),
+                        }}
                         {...tickStyle}
                       />
                     ) : null}
@@ -276,7 +340,7 @@ export const ComposedChart = forwardRef<HTMLElement, ComposedChartProps>(
                 );
               }
               const labels = showLabels
-                ? pointLabels(item.name, orientation, format)
+                ? pointLabels(item.name, orientation, itemFormat, axisId)
                 : null;
               const stroke = {
                 type: item.curveType ?? curveType,

@@ -335,6 +335,48 @@ describe('LineChart', () => {
       expect(container).toHaveTextContent('Target');
     });
 
+    it('drops a reference line outside the axis unless its ifOverflow says otherwise', () => {
+      const referenceLines = (
+        ifOverflow?: NonNullable<
+          LineChartProps['referenceLines']
+        >[number]['ifOverflow']
+      ) => [{ y: 400, label: 'Goal', ifOverflow }];
+      const yTicks = (container: HTMLElement) =>
+        Array.from(
+          container.querySelectorAll(
+            '.recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value'
+          )
+        ).map(tick => Number(tick.textContent));
+      const drawn = (props: Partial<LineChartProps>) => {
+        const { container, unmount } = renderChart(props);
+        const result = {
+          lines: container.querySelectorAll('.recharts-reference-line-line')
+            .length,
+          top: Math.max(...yTicks(container)),
+        };
+        unmount();
+        return result;
+      };
+      // The values reach 150, so the axis stops short of 400.
+      const plain = drawn({ referenceLines: referenceLines() });
+      expect(plain.lines).toBe(0);
+      expect(plain.top).toBeLessThan(400);
+      expect(drawn({ referenceLines: referenceLines('discard') })).toEqual(
+        plain
+      );
+      // The axis grows to reach the line.
+      const extended = drawn({
+        referenceLines: referenceLines('extendDomain'),
+      });
+      expect(extended.lines).toBe(1);
+      expect(extended.top).toBeGreaterThanOrEqual(400);
+      // The line is drawn where it falls, and the axis stays as it was.
+      expect(drawn({ referenceLines: referenceLines('visible') })).toEqual({
+        lines: 1,
+        top: plain.top,
+      });
+    });
+
     it('writes a reference line’s label at its labelPosition', () => {
       const labelOf = (props: Partial<LineChartProps>) => {
         const { container, unmount } = renderChart(props);
@@ -439,6 +481,67 @@ describe('LineChart', () => {
       await focusCategory(container, 1);
       expect(tooltip(container)).toHaveTextContent('Desktop');
       expect(tooltip(container)).not.toHaveTextContent('Mobile');
+    });
+
+    it('is no wider than the room from the plot’s left edge to the chart’s right one', async () => {
+      const { container } = renderChart({ width: 300 });
+      await focusCategory(container, 1);
+      // Recharts starts a box too wide for the plot at the plot's left edge.
+      const plotLeft = Number(
+        container.querySelector('clipPath rect')!.getAttribute('x')
+      );
+      expect(plotLeft).toBeGreaterThan(0);
+      const box = tooltip(container)!;
+      expect(box.style.maxWidth).toBe(`${300 - plotLeft}px`);
+      // A word too long for a line breaks rather than running out of the box.
+      expect(box.style.overflowWrap).toBe('anywhere');
+    });
+
+    it('keeps its own width where tooltipProps take its place across from Recharts', async () => {
+      const width = async (tooltipProps: LineChartProps['tooltipProps']) => {
+        const { container, unmount } = renderChart({
+          width: 300,
+          tooltipProps,
+        });
+        await focusCategory(container, 1);
+        const maxWidth = tooltip(container)!.style.maxWidth;
+        unmount();
+        return maxWidth;
+      };
+      expect(await width({ allowEscapeViewBox: { x: true } })).toBe('');
+      expect(await width({ position: { x: 10 } })).toBe('');
+      // Escaping down, or a place down alone, leaves it kept inside across.
+      expect(await width({ allowEscapeViewBox: { y: true } })).not.toBe('');
+      expect(await width({ position: { y: 10 } })).not.toBe('');
+    });
+
+    it('keeps its own width when tooltipProps draw it elsewhere', async () => {
+      const panel = document.createElement('div');
+      document.body.append(panel);
+      const { container, unmount } = renderChart({
+        width: 300,
+        tooltipProps: { portal: panel },
+      });
+      await focusCategory(container, 1);
+      const box = panel.querySelector<HTMLElement>('.chart-tooltip')!;
+      expect(box).toHaveTextContent('Feb');
+      expect(box.style.maxWidth).toBe('');
+      unmount();
+      panel.remove();
+    });
+
+    it('is no wider than the plot when it runs the other way from the pointer', async () => {
+      const { container } = renderChart({
+        width: 300,
+        tooltipProps: { reverseDirection: { x: true } },
+      });
+      await focusCategory(container, 1);
+      // Recharts starts it at the pointer, so only the plot's width keeps it
+      // inside.
+      const plot = container.querySelector('clipPath rect')!;
+      expect(tooltip(container)!.style.maxWidth).toBe(
+        `${plot.getAttribute('width')}px`
+      );
     });
 
     it('leaves out a series with no value at the category, which the table keeps', async () => {
@@ -862,6 +965,265 @@ describe('LineChart', () => {
     });
   });
 
+  describe('the right axis’ format', () => {
+    // Mobile is drawn against the right axis and written as a share.
+    const rightSeries: LineChartProps['series'] = [
+      series[0],
+      { ...series[1], yAxisId: 'right' },
+    ];
+    const formats: Partial<LineChartProps> = {
+      hasRightYAxis: true,
+      series: rightSeries,
+      unit: ' visits',
+      rightValueFormatter: value => value.toFixed(1),
+      rightUnit: '%',
+    };
+
+    /** One value axis' tick text: Recharts anchors the right's at its start. */
+    const ticks = (container: HTMLElement, side: 'left' | 'right') =>
+      Array.from(
+        container.querySelectorAll(
+          '.recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value'
+        )
+      )
+        .filter(
+          tick =>
+            (tick.getAttribute('text-anchor') === 'start') ===
+            (side === 'right')
+        )
+        .map(tick => tick.textContent);
+
+    const firstRow = () =>
+      within(screen.getAllByRole('row')[1])
+        .getAllByRole('cell')
+        .map(cell => cell.textContent);
+
+    it('writes the right-axis series with rightValueFormatter and rightUnit in the data table', () => {
+      renderChart(formats);
+      expect(firstRow()).toEqual(['120 visits', '90.0%']);
+    });
+
+    it('writes them so in the tooltip', async () => {
+      const { container } = renderChart(formats);
+      await focusCategory(container, 1);
+      expect(tooltip(container)).toHaveTextContent('Desktop150 visits');
+      expect(tooltip(container)).toHaveTextContent('Mobile60.0%');
+    });
+
+    it('leaves either axis’ series out of the tooltip where it has no value, and writes the other in its own format', async () => {
+      const { container } = renderChart({
+        ...formats,
+        data: [
+          { month: 'Jan', desktop: 120, mobile: null },
+          { month: 'Feb', desktop: null, mobile: 0 },
+        ],
+        connectNulls: false,
+      });
+      const lines = () =>
+        Array.from(
+          tooltip(container)!.querySelectorAll('.chart-tooltip-row')
+        ).map(row => row.textContent);
+      await focusCategory(container, 0);
+      expect(lines()).toEqual(['Desktop120 visits']);
+      // A share of 0 on the right is a value, written as the right writes it.
+      await focusCategory(container, 1);
+      expect(lines()).toEqual(['Mobile0.0%']);
+      // The table keeps both gaps as empty cells.
+      expect(
+        screen
+          .getAllByRole('row')
+          .slice(1)
+          .map(row =>
+            within(row)
+              .getAllByRole('cell')
+              .map(cell => cell.textContent)
+          )
+      ).toEqual([
+        ['120 visits', ''],
+        ['', '0.0%'],
+      ]);
+    });
+
+    it('writes them so on the labels', () => {
+      const { container } = renderChart({ ...formats, showLabels: true });
+      expect(labelTexts(container).map(text => text.textContent)).toEqual([
+        '120 visits',
+        '150 visits',
+        '90 visits',
+        '90.0%',
+        '60.0%',
+        '110.0%',
+      ]);
+    });
+
+    it('measures a right-axis label as it’s written, to tell whether it fits', () => {
+      const { container } = renderChart({
+        ...formats,
+        rightUnit: ' per cent of all visits',
+        showLabels: true,
+        width: 400,
+      });
+      // The right's labels, much wider than the left's, have no room between
+      // their points, while the table keeps them.
+      expect(labelTexts(container).map(text => text.textContent)).toEqual([
+        '120 visits',
+        '150 visits',
+        '90 visits',
+      ]);
+      expect(firstRow()).toEqual(['120 visits', '90.0 per cent of all visits']);
+    });
+
+    it('writes the right axis’ ticks with them, and the left’s with the chart’s own', () => {
+      const { container } = renderChart(formats);
+      expect(ticks(container, 'right')).not.toHaveLength(0);
+      expect(ticks(container, 'left')).not.toHaveLength(0);
+      for (const tick of ticks(container, 'right')) {
+        expect(tick).toMatch(/^\d+\.\d%$/);
+      }
+      for (const tick of ticks(container, 'left')) {
+        expect(tick).toMatch(/^\d+ visits$/);
+      }
+    });
+
+    it('lets a tickFormatter in rightYAxisProps write the right axis’ ticks', () => {
+      const { container } = renderChart({
+        ...formats,
+        rightYAxisProps: { tickFormatter: value => `r${value}` },
+      });
+      expect(ticks(container, 'right')).not.toHaveLength(0);
+      for (const tick of ticks(container, 'right')) {
+        expect(tick).toMatch(/^r\d+$/);
+      }
+    });
+
+    it('writes a band around a right-axis series as it writes the series', async () => {
+      const { container } = renderChart({
+        ...formats,
+        data: data.map(row => ({
+          ...row,
+          mlow: row.mobile - 10,
+          mhigh: row.mobile + 10,
+        })),
+        bands: [
+          { series: 'mobile', lower: 'mlow', upper: 'mhigh', label: 'Range' },
+        ],
+      });
+      expect(firstRow()).toEqual(['120 visits', '90.0%', '80.0%', '100.0%']);
+      await focusCategory(container, 1);
+      expect(tooltip(container)).toHaveTextContent('Range50.0% – 70.0%');
+    });
+
+    it('falls back to valueFormatter and unit', () => {
+      renderChart({
+        hasRightYAxis: true,
+        series: rightSeries,
+        valueFormatter: value => `$${value}`,
+        unit: 'k',
+      });
+      expect(firstRow()).toEqual(['$120k', '$90k']);
+    });
+
+    it('writes no unit on the right with an empty rightUnit', () => {
+      renderChart({
+        ...formats,
+        rightValueFormatter: undefined,
+        rightUnit: '',
+      });
+      expect(firstRow()).toEqual(['120 visits', '90']);
+    });
+
+    it('is not used while no right axis is drawn', () => {
+      for (const props of [
+        { hasRightYAxis: false },
+        { orientation: 'vertical' as const },
+      ]) {
+        const { unmount } = renderChart({ ...formats, ...props });
+        expect(firstRow()).toEqual(['120 visits', '90 visits']);
+        unmount();
+      }
+    });
+  });
+
+  describe('the arrow keys in a vertical chart', () => {
+    /** The category the tooltip shows on focus, then after each key. */
+    const titlesFor = async (container: HTMLElement, keys: string[]) => {
+      const surface = container.querySelector<SVGSVGElement>(
+        'svg.recharts-surface'
+      )!;
+      act(() => surface.focus());
+      await act(async () => {});
+      const title = () =>
+        tooltip(container)?.querySelector('.chart-tooltip-title')?.textContent;
+      const titles = [title()];
+      for (const key of keys) {
+        fireEvent.keyDown(surface, { key });
+        await act(async () => {});
+        titles.push(title());
+      }
+      return titles;
+    };
+
+    it('step down the categories on ArrowDown and ArrowRight, and up on ArrowUp and ArrowLeft', async () => {
+      const { container } = renderChart({ orientation: 'vertical' });
+      expect(
+        await titlesFor(container, [
+          'ArrowDown',
+          'ArrowRight',
+          'ArrowUp',
+          'ArrowLeft',
+        ])
+      ).toEqual(['Jan', 'Feb', 'Mar', 'Feb', 'Jan']);
+    });
+
+    it('keep the key passed on to Recharts from the figure and the page', async () => {
+      const heard: string[] = [];
+      const onDocument = (event: KeyboardEvent) =>
+        heard.push(`page ${event.key}`);
+      document.addEventListener('keydown', onDocument);
+      try {
+        const { container } = renderChart({
+          orientation: 'vertical',
+          onKeyDown: event => heard.push(`figure ${event.key}`),
+        });
+        const surface = container.querySelector<SVGSVGElement>(
+          'svg.recharts-surface'
+        )!;
+        act(() => surface.focus());
+        await act(async () => {});
+        for (const key of ['ArrowDown', 'ArrowRight', 'ArrowUp']) {
+          fireEvent.keyDown(surface, { key });
+          await act(async () => {});
+        }
+        expect(tooltip(container)).toHaveTextContent('Feb');
+        expect(heard).toEqual([]);
+      } finally {
+        document.removeEventListener('keydown', onDocument);
+      }
+    });
+
+    it('keep the page from scrolling, and leave other keys to Recharts', async () => {
+      const { container } = renderChart({ orientation: 'vertical' });
+      const surface = container.querySelector<SVGSVGElement>(
+        'svg.recharts-surface'
+      )!;
+      act(() => surface.focus());
+      await act(async () => {});
+      // A step's key is consumed, so it doesn't scroll the page as well.
+      expect(fireEvent.keyDown(surface, { key: 'ArrowDown' })).toBe(false);
+      await act(async () => {});
+      expect(tooltip(container)).toHaveTextContent('Feb');
+      // A modified arrow is a browser shortcut, another key isn't a step,
+      // and a key aimed past the drawing isn't the chart's.
+      fireEvent.keyDown(surface, { key: 'ArrowDown', altKey: true });
+      fireEvent.keyDown(surface, { key: 'Home' });
+      fireEvent.keyDown(container.querySelector('.recharts-wrapper')!, {
+        key: 'ArrowDown',
+      });
+      await act(async () => {});
+      expect(tooltip(container)).toHaveTextContent('Feb');
+    });
+  });
+
   describe('a reference line on the right axis', () => {
     // The two axes scaled apart, so a line drawn against the wrong one lies
     // elsewhere: 100 is a quarter of the way up the left and halfway up the
@@ -900,6 +1262,33 @@ describe('LineChart', () => {
           .querySelector('.recharts-reference-line-line')!
           .getAttribute('y1')
       );
+
+    it('stretches the right axis, not the left, to reach a right-axis line that asks for it', () => {
+      // The right axis' automatic range stops short of 400; the left's
+      // reaches it already.
+      const { container } = renderChart({
+        hasRightYAxis: true,
+        series: [series[0], { ...series[1], yAxisId: 'right' }],
+        yAxisProps: { domain: [0, 400] },
+        referenceLines: [
+          {
+            y: 400,
+            label: 'Goal',
+            yAxisId: 'right',
+            ifOverflow: 'extendDomain',
+          },
+        ],
+      });
+      const right = Array.from(
+        container.querySelectorAll(
+          '.recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value'
+        )
+      )
+        .filter(tick => tick.getAttribute('text-anchor') === 'start')
+        .map(tick => Number(tick.textContent));
+      expect(Math.max(...right)).toBeGreaterThanOrEqual(400);
+      expect(lineY(container)).toBeCloseTo(tickY(container, 'right', '400'));
+    });
 
     it('draws a line with yAxisId right against the right axis', () => {
       const { container } = renderChart({
@@ -980,6 +1369,84 @@ describe('LineChart', () => {
       expect(rows[2]).toHaveTextContent('Feb150');
       await focusCategory(container, 1);
       expect(tooltip(container)).toHaveTextContent('FebDesktop150');
+    });
+  });
+
+  describe('value labels with no room', () => {
+    const labelTexts = (container: HTMLElement) =>
+      Array.from(container.querySelectorAll('.recharts-label-list text')).map(
+        text => text.textContent
+      );
+    // Six categories of one series: a short value and a long one by turns.
+    const alternating = Array.from({ length: 6 }, (_, index) => ({
+      step: `Step ${index + 1}`,
+      value: index % 2 ? 123456 : 5,
+    }));
+    const oneSeries: LineChartProps['series'] = [
+      { name: 'value', label: 'Value' },
+    ];
+
+    it('leaves out a point’s value wider than its category, and keeps the rest', () => {
+      const chart = (width: number) => (
+        <LineChart
+          label="Steps"
+          data={alternating}
+          dataKey="step"
+          series={oneSeries}
+          showLabels
+          width={width}
+          height={300}
+        />
+      );
+      const { container, rerender } = render(chart(260));
+      expect(labelTexts(container)).toEqual(['5', '5', '5']);
+      rerender(chart(1000));
+      expect(labelTexts(container)).toEqual([
+        '5',
+        '123,456',
+        '5',
+        '123,456',
+        '5',
+        '123,456',
+      ]);
+    });
+
+    it('leaves out a vertical chart’s point labels closer than a line of text', () => {
+      const many = Array.from({ length: 30 }, (_, index) => ({
+        step: `Step ${index + 1}`,
+        value: index + 1,
+      }));
+      const { container } = renderChart({
+        data: many,
+        dataKey: 'step',
+        series: oneSeries,
+        showLabels: true,
+        orientation: 'vertical',
+      });
+      expect(labelTexts(container)).toEqual([]);
+    });
+
+    it('draws a lone point’s label, which has no neighbor to run into', () => {
+      const { container } = renderChart({
+        data: [{ step: 'Only', value: 123456 }],
+        dataKey: 'step',
+        series: oneSeries,
+        showLabels: true,
+        width: 120,
+      });
+      expect(labelTexts(container)).toEqual(['123,456']);
+    });
+
+    it('measures a number axis’ point labels against the whole axis', () => {
+      const { container } = renderChart({
+        data: alternating.map((row, index) => ({ ...row, at: index })),
+        dataKey: 'at',
+        series: oneSeries,
+        showLabels: true,
+        width: 260,
+        xAxisProps: { type: 'number' },
+      });
+      expect(labelTexts(container)).toHaveLength(6);
     });
   });
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { ReferenceArea } from 'recharts';
 import {
   Button,
@@ -190,6 +190,14 @@ const meta: Meta<typeof LineChart> = {
     rightYAxisLabel: {
       control: 'text',
       description: 'A title for the right axis',
+    },
+    rightValueFormatter: {
+      control: false,
+      description: 'Writes the right axis’ values, and its series’',
+    },
+    rightUnit: {
+      control: 'text',
+      description: 'Written after every value of the right axis',
     },
     referenceLines: {
       control: false,
@@ -405,6 +413,71 @@ export const RangeBands: Story = {
   },
 };
 
+export const NarrowChartWideTooltip: Story = {
+  args: {
+    label: 'Revenue and forecast',
+    data: forecastRanges,
+    series: [
+      { name: 'actual', label: 'Actual revenue', color: 'primary' },
+      {
+        name: 'forecast',
+        label: 'Forecast revenue',
+        color: 'link',
+        strokeDasharray: '6 4',
+      },
+    ],
+    bands: [
+      {
+        series: 'forecast',
+        lower: 'low90',
+        upper: 'high90',
+        label: '90% of a thousand simulated outcomes',
+      },
+      {
+        series: 'forecast',
+        lower: 'low50',
+        upper: 'high50',
+        label: '50% of a thousand simulated outcomes',
+      },
+    ],
+    connectNulls: false,
+    valueFormatter: value =>
+      new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD',
+      }).format(value),
+    width: 300,
+  },
+  play: async ({ canvasElement }) => {
+    // Dec has the forecast and both ranges, the widest tooltip, which is
+    // wider than the room the chart has and wraps to stay inside it.
+    const surface = within(canvasElement).getByRole('application', {
+      name: 'Revenue and forecast',
+    });
+    surface.focus();
+    await userEvent.keyboard(
+      '{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}'
+    );
+    const box = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>('.chart-tooltip');
+      expect(found).toHaveTextContent('Dec');
+      return found!;
+    });
+    const chart = canvasElement
+      .querySelector('.recharts-wrapper')!
+      .getBoundingClientRect();
+    await waitFor(() => {
+      const tip = box.getBoundingClientRect();
+      // The tooltip needs the cap: it fills the room it's given.
+      expect(tip.width).toBeCloseTo(parseFloat(box.style.maxWidth), 0);
+      expect(tip.left).toBeGreaterThanOrEqual(chart.left);
+      expect(tip.right).toBeLessThanOrEqual(chart.right);
+      // And its lines wrap inside it rather than running out of it.
+      expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
+    });
+  },
+};
+
 export const WithoutDots: Story = { args: { hasDots: false } };
 
 export const ThickLines: Story = {
@@ -481,12 +554,50 @@ export const RightYAxis: Story = {
   },
 };
 
+export const RightYAxisFormat: Story = {
+  args: {
+    ...RightYAxis.args,
+    rightYAxisLabel: 'Conversion',
+    rightValueFormatter: value => value.toFixed(1),
+    rightUnit: '%',
+    showTable: true,
+  },
+  play: async ({ canvasElement }) => {
+    const table = within(canvasElement).getByRole('table', {
+      name: 'Visitors and conversion',
+    });
+    await expect(within(table).getAllByRole('row')[1]).toHaveTextContent(
+      'Jan1,8602.1%'
+    );
+  },
+};
+
 export const ReferenceLines: Story = {
   args: {
     referenceLines: [
       { y: 2500, label: 'Goal', color: 'success' },
       { x: 'Apr', label: 'Redesign' },
     ],
+  },
+};
+
+export const ReferenceLineAboveData: Story = {
+  args: {
+    referenceLines: [
+      // Above every value, so the axis would stop short of it and the line
+      // would be dropped. extendDomain grows the axis to reach it.
+      {
+        y: 4000,
+        label: 'Stretch goal',
+        color: 'success',
+        ifOverflow: 'extendDomain',
+      },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByText('Stretch goal')
+    ).toBeInTheDocument();
   },
 };
 

@@ -2,9 +2,10 @@ import { createRef, useState } from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ReferenceArea } from 'recharts';
+import { Brush, ReferenceArea } from 'recharts';
 import { ConfigProvider, LocaleProvider } from '@allxsmith/bestax-bulma';
 import { BarChart, type BarChartProps } from '../BarChart';
+import { barGapIn } from '../../internal/barLabels';
 
 const data = [
   { month: 'Jan', online: 120, retail: 90 },
@@ -567,6 +568,334 @@ describe('BarChart', () => {
     });
   });
 
+  describe('value labels with no room', () => {
+    const labelTexts = (container: HTMLElement) =>
+      Array.from(container.querySelectorAll('.recharts-label-list text')).map(
+        text => text.textContent
+      );
+    // Six categories of one series: a short value and a long one by turns.
+    const alternating = Array.from({ length: 6 }, (_, index) => ({
+      step: `Step ${index + 1}`,
+      value: index % 2 ? 123456 : 5,
+    }));
+    const oneSeries: BarChartProps['series'] = [
+      { name: 'value', label: 'Value' },
+    ];
+
+    it('leaves out a value wider than its share of a narrow chart, and keeps the rest', () => {
+      const { container, rerender } = renderChart({
+        data: alternating,
+        dataKey: 'step',
+        series: oneSeries,
+        showLabels: true,
+        width: 260,
+      });
+      expect(labelTexts(container)).toEqual(['5', '5', '5']);
+      rerender(
+        <BarChart
+          label="Steps"
+          data={alternating}
+          dataKey="step"
+          series={oneSeries}
+          showLabels
+          width={1000}
+          height={300}
+        />
+      );
+      expect(labelTexts(container)).toEqual([
+        '5',
+        '123,456',
+        '5',
+        '123,456',
+        '5',
+        '123,456',
+      ]);
+    });
+
+    it('leaves out a narrow waterfall’s long steps, while the table keeps them', () => {
+      const { container } = renderChart({
+        type: 'waterfall',
+        data: alternating,
+        dataKey: 'step',
+        series: oneSeries,
+        showLabels: true,
+        width: 260,
+      });
+      expect(labelTexts(container)).toEqual(['5', '5', '5']);
+      expect(screen.getAllByRole('row')[2]).toHaveTextContent('123,456');
+    });
+
+    it('measures side-by-side bars by the bar, not the whole category', () => {
+      const { container } = renderChart({
+        data: [
+          { month: 'Jan', online: 12000, retail: 90 },
+          { month: 'Feb', online: 15000, retail: 60 },
+          { month: 'Mar', online: 9000, retail: 110 },
+        ],
+        showLabels: true,
+        width: 320,
+      });
+      expect(labelTexts(container)).toEqual(['90', '60', '110']);
+    });
+
+    it('measures the bands a Brush shows, not every row', () => {
+      const many = Array.from({ length: 60 }, (_, index) => ({
+        step: `Step ${index + 1}`,
+        value: index % 2 ? 123456 : 5,
+      }));
+      const brushed = (startIndex: number, endIndex: number) => (
+        <BarChart
+          label="Steps"
+          data={many}
+          dataKey="step"
+          series={oneSeries}
+          showLabels
+          width={600}
+          height={300}
+        >
+          <Brush dataKey="step" startIndex={startIndex} endIndex={endIndex} />
+        </BarChart>
+      );
+      const { container, rerender } = render(brushed(0, 3));
+      expect(labelTexts(container)).toEqual(['5', '123,456', '5', '123,456']);
+      // Scrolled on, and narrower bands: the long values drop out.
+      rerender(brushed(20, 39));
+      expect(labelTexts(container)).toEqual(Array(10).fill('5'));
+    });
+
+    it('measures a number axis’ labels against the whole axis', () => {
+      const { container } = renderChart({
+        data: alternating.map((row, index) => ({ ...row, at: index })),
+        dataKey: 'at',
+        series: oneSeries,
+        showLabels: true,
+        width: 260,
+        xAxisProps: { type: 'number' },
+      });
+      expect(labelTexts(container)).toHaveLength(6);
+    });
+
+    it('writes a series stacked by its own stackId inside its slice, as type="stacked" does', () => {
+      const positions = (container: HTMLElement) =>
+        Array.from(container.querySelectorAll('.recharts-label-list text')).map(
+          text => [
+            text.textContent,
+            text.getAttribute('x'),
+            text.getAttribute('y'),
+          ]
+        );
+      const months = [
+        { month: 'Jan', online: 1000, retail: 1 },
+        { month: 'Feb', online: 600, retail: 400 },
+      ];
+      const chart = (props: Partial<BarChartProps>) => (
+        <BarChart
+          label="Monthly sales"
+          data={months}
+          dataKey="month"
+          series={series}
+          showLabels
+          width={600}
+          height={300}
+          {...props}
+        />
+      );
+      const { container, rerender } = render(chart({ type: 'stacked' }));
+      const stacked = positions(container);
+      // The tiny slice has no room for its label inside it.
+      expect(labelTexts(container)).toEqual(['1,000', '600', '400']);
+      rerender(
+        chart({ series: series.map(item => ({ ...item, stackId: 'shop' })) })
+      );
+      expect(positions(container)).toEqual(stacked);
+      rerender(chart({ barProps: { stackId: 'all' } }));
+      expect(positions(container)).toEqual(stacked);
+    });
+
+    it('keeps a label wider than its bar that fits before the next bar’s', () => {
+      // Two categories of two series at 300 px: 44 px bars with a 4 px gap.
+      const { container } = renderChart({
+        data: [
+          { month: 'Jan', online: 12345, retail: 12345 },
+          { month: 'Feb', online: 12345, retail: 123456 },
+        ],
+        showLabels: true,
+        width: 300,
+      });
+      expect(labelTexts(container)).toEqual(['12,345', '12,345', '12,345']);
+    });
+
+    it('reads barGap and barSize from the chart’s own props', () => {
+      // Each value is written as that many letters, 7.2 px apiece.
+      const letters = (value: number) => 'abcdefghij'.slice(0, value);
+      const labelled = (length: number, props: Partial<BarChartProps>) => {
+        const { container, unmount } = renderChart({
+          data: [
+            { month: 'Jan', online: length, retail: length },
+            { month: 'Feb', online: length, retail: length },
+          ],
+          valueFormatter: letters,
+          showLabels: true,
+          width: 340,
+          ...props,
+        });
+        const drawn = labelTexts(container).length;
+        unmount();
+        return drawn;
+      };
+      // 52 px bars 4 px apart hold 7 letters and not 8; 39 px bars 30 px
+      // apart, with 27 px to the next category, hold 8.
+      expect(labelled(8, {})).toBe(0);
+      expect(labelled(8, { chartProps: { barGap: 30 } })).toBe(4);
+      // 30 px bars whose 80 px gap Recharts drops hold 3 letters, not 4.
+      const dropped = { barProps: { barSize: 30 }, chartProps: { barGap: 80 } };
+      expect(labelled(3, dropped)).toBe(4);
+      expect(labelled(4, dropped)).toBe(0);
+      // 10 px bars keep a 110 px gap, which would leave bars of no set size
+      // no room: the 5 px to the next category holds 1 letter beside them.
+      const kept = { barProps: { barSize: 10 }, chartProps: { barGap: 110 } };
+      expect(labelled(1, kept)).toBe(4);
+    });
+
+    it('counts the gap Recharts draws between side-by-side bars', () => {
+      // Each case's gap as Recharts draws it, measured from the bars.
+      const measured = (props: Partial<BarChartProps>) => {
+        const { container, unmount } = renderChart({
+          data: [
+            { month: 'Jan', online: 5, retail: 6 },
+            { month: 'Feb', online: 5, retail: 6 },
+          ],
+          width: 300,
+          ...props,
+        });
+        // Each series' bars in turn: online's two, then retail's.
+        const [online, nextOnline, retail] = bars(container).map(bar => ({
+          x: Number(bar.getAttribute('x')),
+          width: Number(bar.getAttribute('width')),
+        }));
+        unmount();
+        return {
+          band: nextOnline.x - online.x,
+          gap: retail.x - (online.x + online.width),
+        };
+      };
+      const cases: Partial<BarChartProps>[] = [
+        {},
+        { chartProps: { barGap: '20%' } },
+        { chartProps: { barGap: 120 } },
+        { chartProps: { barGap: 10, barCategoryGap: '40%' } },
+        { chartProps: { barGap: 30, barCategoryGap: 0 } },
+        { barProps: { barSize: 30 } },
+        { barProps: { barSize: 30 }, chartProps: { barGap: 60 } },
+      ];
+      for (const props of cases) {
+        const { band, gap } = measured(props);
+        expect(
+          barGapIn(
+            {
+              format: String,
+              axisId: 0,
+              slots: 2,
+              vertical: false,
+              inside: false,
+              barGap: props.chartProps?.barGap,
+              barCategoryGap: props.chartProps?.barCategoryGap,
+              barSize: props.barProps?.barSize,
+            },
+            band
+          )
+        ).toBeCloseTo(gap, 0);
+      }
+    });
+
+    it('stacks any stackId, 0 included, and follows barProps where it names one', () => {
+      const centers = (props: Partial<BarChartProps>) => {
+        const { container, unmount } = renderChart({
+          data: [{ month: 'Jan', online: 600, retail: 400 }],
+          showLabels: true,
+          ...props,
+        });
+        const ys = Array.from(
+          container.querySelectorAll('.recharts-label-list text')
+        ).map(text => text.getAttribute('y'));
+        unmount();
+        return ys;
+      };
+      const stacked = centers({ type: 'stacked' });
+      expect(centers({ barProps: { stackId: 0 } })).toEqual(stacked);
+      expect(
+        centers({ series: series.map(item => ({ ...item, stackId: '' })) })
+      ).toEqual(stacked);
+      // barProps naming no stack draws the series side by side, labels above.
+      expect(
+        centers({
+          series: series.map(item => ({ ...item, stackId: 'shop' })),
+          barProps: { stackId: undefined },
+        })
+      ).toEqual(centers({}));
+    });
+
+    it('measures a series beside a stack by its own bar, the stack one bar', () => {
+      // Two series stacked and one beside them, at 300 px: two 44 px bars to
+      // a category, 4 px apart. Seven letters (50.4 px) don't fit beside the
+      // stack; six (43.2 px) do, as they wouldn't beside three bars.
+      const letters = (value: number) => 'abcdefghij'.slice(0, value);
+      const { container } = renderChart({
+        data: [
+          { month: 'Jan', online: 2, retail: 2, wholesale: 6 },
+          { month: 'Feb', online: 2, retail: 2, wholesale: 7 },
+        ],
+        series: [
+          { name: 'online', stackId: 'shop' },
+          { name: 'retail', stackId: 'shop' },
+          { name: 'wholesale' },
+        ],
+        valueFormatter: letters,
+        showLabels: true,
+        width: 300,
+      });
+      expect(labelTexts(container)).toContain('abcdef');
+      expect(labelTexts(container)).not.toContain('abcdefg');
+    });
+
+    it('leaves out a stacked value too big for its slice of the bar', () => {
+      const { container } = renderChart({
+        data: [{ month: 'Jan', online: 1000, retail: 1 }],
+        showLabels: true,
+        type: 'stacked',
+      });
+      expect(labelTexts(container)).toEqual(['1,000']);
+    });
+
+    it('leaves out a vertical chart’s labels when its bars sit closer than a line of text', () => {
+      const many = Array.from({ length: 30 }, (_, index) => ({
+        step: `Step ${index + 1}`,
+        value: index + 1,
+      }));
+      const { container, rerender } = renderChart({
+        data: many,
+        dataKey: 'step',
+        series: oneSeries,
+        showLabels: true,
+        orientation: 'vertical',
+      });
+      expect(labelTexts(container)).toEqual([]);
+      rerender(
+        <BarChart
+          label="Steps"
+          data={many.slice(0, 3)}
+          dataKey="step"
+          series={oneSeries}
+          showLabels
+          orientation="vertical"
+          width={600}
+          height={300}
+        />
+      );
+      expect(labelTexts(container)).toEqual(['1', '2', '3']);
+    });
+  });
+
   describe('the tooltip', () => {
     it('shows the category and each series value under the keyboard focus', async () => {
       const { container } = renderChart({ unit: ' units' });
@@ -696,6 +1025,220 @@ describe('BarChart', () => {
       const online = screen.getByRole('button', { name: 'Online' });
       await user.click(online);
       expect(online).toHaveAttribute('aria-pressed', 'true');
+    });
+  });
+
+  describe('the right axis’ format', () => {
+    // Retail is drawn against the right axis and written as a share.
+    const rightSeries: BarChartProps['series'] = [
+      series[0],
+      { ...series[1], yAxisId: 'right' },
+    ];
+    const formats: Partial<BarChartProps> = {
+      hasRightYAxis: true,
+      series: rightSeries,
+      unit: ' sold',
+      rightValueFormatter: value => value.toFixed(1),
+      rightUnit: '%',
+    };
+
+    /** One value axis' tick text: Recharts anchors the right's at its start. */
+    const ticks = (container: HTMLElement, side: 'left' | 'right') =>
+      Array.from(
+        container.querySelectorAll(
+          '.recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value'
+        )
+      )
+        .filter(
+          tick =>
+            (tick.getAttribute('text-anchor') === 'start') ===
+            (side === 'right')
+        )
+        .map(tick => tick.textContent);
+
+    const firstRow = () =>
+      within(screen.getAllByRole('row')[1])
+        .getAllByRole('cell')
+        .map(cell => cell.textContent);
+
+    it('writes the right-axis series with rightValueFormatter and rightUnit in the data table', () => {
+      renderChart(formats);
+      expect(firstRow()).toEqual(['120 sold', '90.0%']);
+    });
+
+    it('writes them so in the tooltip', async () => {
+      const { container } = renderChart(formats);
+      await focusCategory(container, 1);
+      expect(tooltip(container)).toHaveTextContent('Online150 sold');
+      expect(tooltip(container)).toHaveTextContent('Retail60.0%');
+    });
+
+    it('writes them so on the labels', () => {
+      const { container } = renderChart({ ...formats, showLabels: true });
+      expect(
+        Array.from(container.querySelectorAll('.recharts-label-list text')).map(
+          text => text.textContent
+        )
+      ).toEqual([
+        '120 sold',
+        '150 sold',
+        '90 sold',
+        '90.0%',
+        '60.0%',
+        '110.0%',
+      ]);
+    });
+
+    it('measures a right-axis label as it’s written, to tell whether it fits', () => {
+      const { container } = renderChart({
+        ...formats,
+        rightUnit: ' per cent of sales',
+        showLabels: true,
+      });
+      // The right's labels, much wider than the left's, have no room above
+      // their bars, while the table keeps them.
+      expect(
+        Array.from(container.querySelectorAll('.recharts-label-list text')).map(
+          text => text.textContent
+        )
+      ).toEqual(['120 sold', '150 sold', '90 sold']);
+      expect(firstRow()).toEqual(['120 sold', '90.0 per cent of sales']);
+    });
+
+    it('writes the right axis’ ticks with them, and the left’s with the chart’s own', () => {
+      const { container } = renderChart(formats);
+      expect(ticks(container, 'right')).not.toHaveLength(0);
+      expect(ticks(container, 'left')).not.toHaveLength(0);
+      for (const tick of ticks(container, 'right')) {
+        expect(tick).toMatch(/^\d+\.\d%$/);
+      }
+      for (const tick of ticks(container, 'left')) {
+        expect(tick).toMatch(/^\d+ sold$/);
+      }
+    });
+
+    it('lets a tickFormatter in rightYAxisProps write the right axis’ ticks', () => {
+      const { container } = renderChart({
+        ...formats,
+        rightYAxisProps: { tickFormatter: value => `r${value}` },
+      });
+      expect(ticks(container, 'right')).not.toHaveLength(0);
+      for (const tick of ticks(container, 'right')) {
+        expect(tick).toMatch(/^r\d+$/);
+      }
+    });
+
+    it('falls back to valueFormatter and unit', () => {
+      renderChart({
+        hasRightYAxis: true,
+        series: rightSeries,
+        valueFormatter: value => `$${value}`,
+        unit: 'k',
+      });
+      expect(firstRow()).toEqual(['$120k', '$90k']);
+    });
+
+    it('writes no unit on the right with an empty rightUnit', () => {
+      renderChart({
+        ...formats,
+        rightValueFormatter: undefined,
+        rightUnit: '',
+      });
+      expect(firstRow()).toEqual(['120 sold', '90']);
+    });
+
+    it('is not used while no right axis is drawn', () => {
+      for (const props of [
+        { hasRightYAxis: false },
+        { orientation: 'vertical' as const },
+      ]) {
+        const { unmount } = renderChart({ ...formats, ...props });
+        expect(firstRow()).toEqual(['120 sold', '90 sold']);
+        unmount();
+      }
+    });
+
+    it('writes a percent chart’s right axis as shares, as it writes the left', () => {
+      const { container } = renderChart({ ...formats, type: 'percent' });
+      expect(ticks(container, 'right')).not.toHaveLength(0);
+      expect(ticks(container, 'right')).toEqual(ticks(container, 'left'));
+      for (const tick of ticks(container, 'right')) {
+        expect(tick).toMatch(/^\d+%$/);
+      }
+      expect(firstRow()).toEqual(['120 sold', '90.0%']);
+    });
+
+    it('writes a waterfall drawn against the right axis, its running total too, with them', async () => {
+      const { container } = renderChart({
+        ...formats,
+        type: 'waterfall',
+        data: [
+          { item: 'Start', amount: 100, standalone: true },
+          { item: 'Costs', amount: -30 },
+        ],
+        dataKey: 'item',
+        series: [{ name: 'amount', label: 'Amount', yAxisId: 'right' }],
+      });
+      expect(firstRow()).toEqual(['100.0%', '100.0%']);
+      await focusCategory(container, 1);
+      expect(tooltip(container)).toHaveTextContent(
+        'CostsAmount-30.0%Total70.0%'
+      );
+    });
+  });
+
+  describe('the arrow keys in a vertical chart', () => {
+    /** The category the tooltip shows on focus, then after each key. */
+    const titlesFor = async (container: HTMLElement, keys: string[]) => {
+      const surface = container.querySelector<SVGSVGElement>(
+        'svg.recharts-surface'
+      )!;
+      act(() => surface.focus());
+      await act(async () => {});
+      const title = () =>
+        tooltip(container)?.querySelector('.chart-tooltip-title')?.textContent;
+      const titles = [title()];
+      for (const key of keys) {
+        fireEvent.keyDown(surface, { key });
+        await act(async () => {});
+        titles.push(title());
+      }
+      return titles;
+    };
+
+    it('step down the categories on ArrowDown and ArrowRight, and up on ArrowUp and ArrowLeft', async () => {
+      const { container } = renderChart({ orientation: 'vertical' });
+      expect(
+        await titlesFor(container, [
+          'ArrowDown',
+          'ArrowRight',
+          'ArrowUp',
+          'ArrowLeft',
+        ])
+      ).toEqual(['Jan', 'Feb', 'Mar', 'Feb', 'Jan']);
+    });
+
+    it('step the other way along a reversed category axis', async () => {
+      const { container } = renderChart({
+        orientation: 'vertical',
+        yAxisProps: { reversed: true },
+      });
+      // Jan is drawn at the bottom, so ArrowDown has nowhere to go.
+      expect(
+        await titlesFor(container, ['ArrowDown', 'ArrowUp', 'ArrowRight'])
+      ).toEqual(['Jan', 'Jan', 'Feb', 'Jan']);
+    });
+
+    it('leave a horizontal chart’s keys as they were', async () => {
+      const { container } = renderChart();
+      expect(
+        await titlesFor(container, [
+          'ArrowDown',
+          'ArrowRight',
+          'ArrowUp',
+          'ArrowLeft',
+        ])
+      ).toEqual(['Jan', 'Jan', 'Feb', 'Feb', 'Jan']);
     });
   });
 

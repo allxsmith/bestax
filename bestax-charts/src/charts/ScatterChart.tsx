@@ -56,7 +56,10 @@ export interface ScatterChartSeries extends ChartSeries {
   name: string;
   /**
    * The group's points: one object each, with the keys `dataKey` names for
-   * its x and y values, and its size when `dataKey.z` is set.
+   * its x and y values, and its size when `dataKey.z` is set. A point with a
+   * value its axis can't place, such as `null`, or `'n/a'` on a number axis,
+   * isn't drawn or counted in the axes' ranges, and the arrow keys pass it
+   * by. The data table still lists it.
    */
   data: readonly ChartRow[];
   /**
@@ -163,8 +166,8 @@ export interface ScatterChartProps extends ChartBaseProps, ChartLegendProps {
   /**
    * Lines drawn across the chart at given values, such as an average. `x` is
    * a number on the x axis here, and `y` a number on the y axis, each line
-   * with an optional `label`, the `labelPosition` it's written at and a
-   * `color`.
+   * with an optional `label`, the `labelPosition` it's written at, a `color`
+   * and an `ifOverflow`, which draws a line outside its axis' range.
    */
   referenceLines?: ChartReferenceLine[] | undefined;
   /**
@@ -216,6 +219,25 @@ export interface ScatterChartProps extends ChartBaseProps, ChartLegendProps {
 const SERIES_KEY = '__bestaxSeries';
 /** The key each point's copy keeps its place in its series under. */
 const POSITION_KEY = '__bestaxPosition';
+
+/**
+ * Whether Recharts places a point on an axis that reads `key`: on a number
+ * axis a number or a string of one, as Recharts reads it, and on a category
+ * axis a string, a date or a number. A missing value, `null` or none, is
+ * placed on neither.
+ */
+const placedOn =
+  (key: NonNullable<XAxisProps['dataKey']>, type: 'number' | 'category') =>
+  (point: ChartRow) => {
+    const value =
+      typeof key === 'function' ? key(point) : readKey(point, String(key));
+    if (value == null) return false;
+    return type === 'number'
+      ? Number.isFinite(Number(value))
+      : typeof value === 'string' ||
+          value instanceof Date ||
+          (typeof value === 'number' && !Number.isNaN(value));
+  };
 
 /**
  * The `ScatterChart` component draws points by two values, x across and y up, in groups, with an optional third value as each point's size for a bubble chart.
@@ -342,7 +364,8 @@ export const ScatterChart = forwardRef<HTMLElement, ScatterChartProps>(
       })),
     };
 
-    const tooltipContent = ({ active, payload }: TooltipContentProps) => {
+    const tooltipContent = (props: TooltipContentProps) => {
+      const { active, payload } = props;
       const point = payload?.[0]?.payload as ChartRow | undefined;
       const seriesIndex: number | undefined = point?.[SERIES_KEY];
       if (!active || !point || seriesIndex === undefined) return null;
@@ -373,7 +396,9 @@ export const ScatterChart = forwardRef<HTMLElement, ScatterChartProps>(
         ...valueRow('y', yHeader, readKey(point, dataKey.y), format),
         ...(z ? valueRow('z', z.header, readKey(point, z.key), formatZ) : []),
       ];
-      return <ChartTooltip title={pointName(point)} rows={rows} />;
+      return (
+        <ChartTooltip placement={props} title={pointName(point)} rows={rows} />
+      );
     };
 
     // One Scatter draws every shown point, in series order, each in its
@@ -382,9 +407,31 @@ export const ScatterChart = forwardRef<HTMLElement, ScatterChartProps>(
     // Scatter it left, so a Scatter per series would keep the keys from the
     // other series. And a Scatter with no points reads the chart's data
     // instead, so an empty series' would draw every other series' points.
+    //
+    // Only the points Recharts draws go to it: those it places on both axes.
+    // Its arrow keys step through the chart's data but stop at the count of x
+    // values it can place, so a point with no x ended them early, short of
+    // the points after it, and one with no y was a stop with nothing drawn.
+    // The data table still lists every point.
+    // Each axis reads the key its props give it, and the y axis, the one the
+    // values run along, reads a key scatterProps gives first, as Recharts
+    // does. An `auto` type is a category axis across and a number axis up,
+    // as Recharts makes it in a scatter chart.
+    const onX = placedOn(
+      xAxisProps?.dataKey ?? dataKey.x,
+      xAxisProps?.type === 'category' || xAxisProps?.type === 'auto'
+        ? 'category'
+        : 'number'
+    );
+    const onY = placedOn(
+      scatterProps?.dataKey ?? yAxisProps?.dataKey ?? dataKey.y,
+      yAxisProps?.type === 'category' ? 'category' : 'number'
+    );
+    const drawn = (point: ChartRow) => onX(point) && onY(point);
     const shownPoints = points
       .filter((_, index) => !hidden.includes(series[index].name))
-      .flat();
+      .flat()
+      .filter(drawn);
     const drawPoint = (point: ScatterShapeProps) => {
       const seriesIndex: number = point.payload[SERIES_KEY];
       return (
