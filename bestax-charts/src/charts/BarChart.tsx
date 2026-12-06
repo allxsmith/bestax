@@ -3,13 +3,13 @@ import {
   Bar,
   BarChart as RechartsBarChart,
   Cell,
-  LabelList,
   type TooltipContentProps,
   type BarProps,
 } from 'recharts';
 import { ChartFrame, chartSize, useHiddenSeries } from '../internal/ChartFrame';
 import {
   cartesianParts,
+  categoryAxisId,
   categoryLabel,
   legendItems,
   rowsTable,
@@ -19,7 +19,7 @@ import {
   seriesLabel,
   tickStyle,
 } from '../internal/cartesian';
-import { BarValueLabel, type BarLabelFit } from '../internal/barLabels';
+import { FittedLabelList, type BarLabelFit } from '../internal/barLabels';
 import { ChartTooltip } from '../internal/ChartTooltip';
 import { resolveColor, type ChartColor } from '../internal/colors';
 import { useChartFormat, usePercentFormat } from '../internal/format';
@@ -251,7 +251,7 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
     const shown = drawn.filter(item => !hidden.includes(item.name));
     const labelFit: BarLabelFit = {
       format,
-      axisId: (vertical ? yAxisProps?.yAxisId : xAxisProps?.xAxisId) ?? 0,
+      axisId: categoryAxisId(orientation, xAxisProps, yAxisProps),
       slots: new Set(
         shown.map((item, index) => stackOf(item) ?? `\u0000${index}`)
       ).size,
@@ -342,15 +342,11 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
                 {showLabels ? (
                   // A stacked bar's label goes inside its own slice, since
                   // above it would sit on the slice stacked on top.
-                  <LabelList
+                  <FittedLabelList
                     dataKey={item.name}
                     position={stacked(item) ? 'center' : labelPosition}
                     formatter={format}
-                    content={
-                      <BarValueLabel
-                        fit={{ ...labelFit, inside: stacked(item) }}
-                      />
-                    }
+                    fit={{ ...labelFit, inside: stacked(item) }}
                     {...tickStyle}
                   />
                 ) : null}

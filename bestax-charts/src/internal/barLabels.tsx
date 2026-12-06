@@ -1,9 +1,11 @@
 import {
   Label,
+  LabelList,
   useXAxisDomain,
   useXAxisScale,
   useYAxisDomain,
   useYAxisScale,
+  type LabelListProps,
   type LabelProps,
 } from 'recharts';
 import type { ChartFormat } from './format';
@@ -104,7 +106,9 @@ const barBox = (viewBox: LabelProps['viewBox']) =>
 /**
  * The size of a category along the category axis `axisId`, from the axis'
  * own scale and the categories it draws, which a Brush can make fewer than
- * the rows. Nothing for an axis with no bands, such as a number axis.
+ * the rows: a bar chart's band, or the step between a line's points. On a
+ * number axis, that's the whole axis. Nothing for a single point, which has
+ * no neighbor.
  */
 function useBand(vertical: boolean, axisId: string | number) {
   const xDomain = useXAxisDomain(axisId);
@@ -114,33 +118,39 @@ function useBand(vertical: boolean, axisId: string | number) {
   const domain = vertical ? yDomain : xDomain;
   const scale = vertical ? yScale : xScale;
   if (!scale || !domain?.length) return undefined;
-  // A scale with no band puts its start and end at one place, and one that
-  // can't place the category puts neither: both leave no band.
-  const band =
-    Number(scale(domain[0], { position: 'end' })) -
-    Number(scale(domain[0], { position: 'start' }));
-  return band > 0 ? band : undefined;
+  // A category the scale can't place comes back as NaN, which is no size.
+  const at = (category: unknown, position: 'start' | 'middle' | 'end') =>
+    Number(scale(category, { position }));
+  const band = at(domain[0], 'end') - at(domain[0], 'start');
+  if (band > 0) return band;
+  // A line's categories sit at points, a step apart, rather than in bands.
+  const step =
+    domain.length > 1
+      ? Math.abs(at(domain[1], 'middle') - at(domain[0], 'middle'))
+      : 0;
+  return step > 0 ? step : undefined;
 }
 
 /**
- * A bar's value label, given to a `LabelList` as its `content`: Recharts'
- * own label, drawn only where it fits, so that at a narrow width labels drop
- * out rather than run into each other. The data table still gives every
- * value, and so does the tooltip where the chart has one. Where there are no
- * bands to measure, as on a number axis or outside a chart, the label is
- * drawn as Recharts would draw it.
+ * A value label, given to a `LabelList` as its `content` by
+ * `FittedLabelList`: Recharts' own label, drawn only where it fits its
+ * `band`, so that at a narrow width labels drop out rather than run into
+ * each other. The data table still gives every value, and so does the
+ * tooltip where the chart has one. Without a band to measure, as outside a
+ * chart, the label is drawn as Recharts would draw it.
  */
 export function BarValueLabel({
   fit,
+  band,
   // Recharts hands the label its own `content`, this element, which must not
   // be passed on to the label drawn here.
   content: _content,
   ...label
 }: Omit<LabelProps, 'content'> & {
   fit: BarLabelFit;
+  band?: number | undefined;
   content?: unknown;
 }) {
-  const band = useBand(fit.vertical, fit.axisId);
   const box = barBox(label.viewBox);
   if (
     band !== undefined &&
@@ -150,4 +160,21 @@ export function BarValueLabel({
     return null;
   }
   return <Label {...label} />;
+}
+
+/**
+ * A `LabelList` whose labels are drawn only where they fit, by `fit`. It
+ * reads the category's size from the chart once, for every label in the
+ * list, so a long series doesn't measure it once a label. Recharts gives a
+ * Bar's, a Line's or an Area's labels through context, so this goes where
+ * the `LabelList` would.
+ */
+export function FittedLabelList({
+  fit,
+  ...props
+}: Omit<LabelListProps, 'content'> & { fit: BarLabelFit }) {
+  const band = useBand(fit.vertical, fit.axisId);
+  return (
+    <LabelList {...props} content={<BarValueLabel fit={fit} band={band} />} />
+  );
 }
