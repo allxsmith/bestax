@@ -512,8 +512,10 @@ stylesheet of its own.
 - A data table of every category and series renders beside the drawing, visually hidden with
   Bulma's `is-sr-only`, so a screen reader reads the numbers the bars show
   ([WAI: complex images](https://www.w3.org/WAI/tutorials/images/complex/)). Its first column is
-  a row header. A waterfall's table adds the running total each bar reaches. `showTable` puts it
-  on screen.
+  a row header. A waterfall's table adds the running total each bar reaches. `showTable` puts it on
+  screen, in Bulma's `table-container`, which scrolls a table wider than the chart sideways inside
+  itself. While it does, the container is a region a keyboard can reach and scroll, named by the
+  table's caption.
 - The drawing is a tab stop. Once it has focus, the left and right arrow keys move through the
   categories and the tooltip shows each one's values (Recharts' keyboard layer).
 - Each legend entry is a `button` with `aria-pressed`. A hidden series' swatch is drawn hollow and

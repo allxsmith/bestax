@@ -546,7 +546,9 @@ which falls back to `--bulma-scheme-main`, the page's background.
 - A data table of every category and series renders beside the drawing, visually hidden with
   Bulma's `is-sr-only`, so a screen reader reads the numbers the bars, lines and areas show
   ([WAI: complex images](https://www.w3.org/WAI/tutorials/images/complex/)). Its first column is
-  a row header, and a hidden series stays in it. `showTable` puts it on screen.
+  a row header, and a hidden series stays in it. `showTable` puts it on screen, in Bulma's
+  `table-container`, which scrolls a table wider than the chart sideways inside itself. While it
+  does, the container is a region a keyboard can reach and scroll, named by the table's caption.
 - The drawing is a tab stop. Once it has focus, the left and right arrow keys move through the
   categories; the tooltip shows each one's values and a dot marks each line's and area's point
   there (Recharts' keyboard layer).

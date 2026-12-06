@@ -625,7 +625,10 @@ back to `--bulma-scheme-main`, the page's background.
   Bulma's `is-sr-only`, so a screen reader reads the numbers the areas show
   ([WAI: complex images](https://www.w3.org/WAI/tutorials/images/complex/)). Its first column is
   a row header, and a hidden series stays in it. It lists the values the data holds, so a stacked
-  or percent chart's table reads the same as a default one's. `showTable` puts it on screen.
+  or percent chart's table reads the same as a default one's. `showTable` puts it on screen, in
+  Bulma's `table-container`, which scrolls a table wider than the chart sideways inside itself.
+  While it does, the container is a region a keyboard can reach and scroll, named by the table's
+  caption.
 - The drawing is a tab stop. Once it has focus, the left and right arrow keys move through the
   categories; the tooltip shows each one's values and a dot marks each area's point there
   (Recharts' keyboard layer).
