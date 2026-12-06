@@ -244,7 +244,156 @@
         }
       ],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "LightboxItem",
+          "kind": "interface",
+          "summary": "One image a Lightbox shows.",
+          "fields": [
+            {
+              "name": "src",
+              "type": "string",
+              "default": null,
+              "description": "The full-size image's URL.",
+              "required": true
+            },
+            {
+              "name": "alt",
+              "type": "string",
+              "default": null,
+              "description": "The image's text alternative, which the status line reads after each move. In a viewer the image is the content, so `''` is almost never right; a development build warns once for an item without one.",
+              "required": true
+            },
+            {
+              "name": "caption",
+              "type": "React.ReactNode",
+              "default": null,
+              "description": "Shown under the image as its `<figcaption>`.",
+              "required": false
+            },
+            {
+              "name": "srcSet",
+              "type": "string",
+              "default": null,
+              "description": "The `<img>`'s `srcSet`, so the browser picks a size for the screen. Preloading uses it too.",
+              "required": false
+            },
+            {
+              "name": "sizes",
+              "type": "string",
+              "default": null,
+              "description": "The `<img>`'s `sizes`, read with `srcSet`.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "LightboxLabels",
+          "kind": "interface",
+          "summary": "The words a Lightbox writes. Each is English unless you give your own, and the numbers in the default progress line are written in the `LocaleProvider`'s locale.",
+          "fields": [
+            {
+              "name": "close",
+              "type": "string",
+              "default": "'Close'",
+              "description": "The close button's name.",
+              "required": false
+            },
+            {
+              "name": "previous",
+              "type": "string",
+              "default": "'Previous image'",
+              "description": "The previous button's name.",
+              "required": false
+            },
+            {
+              "name": "next",
+              "type": "string",
+              "default": "'Next image'",
+              "description": "The next button's name.",
+              "required": false
+            },
+            {
+              "name": "zoomIn",
+              "type": "string",
+              "default": "'Zoom in'",
+              "description": "The zoom-in button's name.",
+              "required": false
+            },
+            {
+              "name": "zoomOut",
+              "type": "string",
+              "default": "'Zoom out'",
+              "description": "The zoom-out button's name.",
+              "required": false
+            },
+            {
+              "name": "resetZoom",
+              "type": "string",
+              "default": "'Reset zoom'",
+              "description": "The button that fits the image again.",
+              "required": false
+            },
+            {
+              "name": "panLeft",
+              "type": "string",
+              "default": "'Pan left'",
+              "description": "The name of the pan button that shows more of a zoomed image's left side, as Left Arrow does.",
+              "required": false
+            },
+            {
+              "name": "panRight",
+              "type": "string",
+              "default": "'Pan right'",
+              "description": "The name of the pan button that shows more of its right side.",
+              "required": false
+            },
+            {
+              "name": "panUp",
+              "type": "string",
+              "default": "'Pan up'",
+              "description": "The name of the pan button that shows more of its top.",
+              "required": false
+            },
+            {
+              "name": "panDown",
+              "type": "string",
+              "default": "'Pan down'",
+              "description": "The name of the pan button that shows more of its bottom.",
+              "required": false
+            },
+            {
+              "name": "loading",
+              "type": "string",
+              "default": "'Loading image'",
+              "description": "The `Loader`'s name while an image loads.",
+              "required": false
+            },
+            {
+              "name": "loadError",
+              "type": "string",
+              "default": "\"This image didn't load.\"",
+              "description": "Shown, above the alt text, when an image fails to load. The status line for a failed image starts with it, then a space and the line a loaded image gets, so write it as a whole sentence, punctuated as your language does.",
+              "required": false
+            },
+            {
+              "name": "retry",
+              "type": "string",
+              "default": "'Retry'",
+              "description": "The button that tries a failed image again.",
+              "required": false
+            },
+            {
+              "name": "progress",
+              "type": "(current: number, total: number) => string",
+              "default": "(current, total) => 'Image ' + current + ' of ' + total",
+              "description": "The start of the status line read after each move, which goes on with a colon and the image's alt: \"Image 3 of 10: Harbour at dusk\". For a failed image, `loadError` and a space come first. It gets the image's place counting from 1, and the number of images.",
+              "required": false
+            }
+          ]
+        }
+      ]
     },
     {
       "path": "Lightbox.Trigger",
@@ -300,7 +449,8 @@
         }
       ],
       "catchAll": "Remaining props of the element or component selected by as (default <button>) and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": [

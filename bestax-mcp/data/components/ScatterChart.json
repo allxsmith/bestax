@@ -202,9 +202,9 @@
         },
         {
           "name": "referenceLines",
-          "type": "{ x?: string | number; y?: number; label?: string; color?: ChartColor }[]",
+          "type": "ChartReferenceLine[]",
           "default": null,
-          "description": "Lines drawn across the chart at given values, such as an average. `x` is a number on the x axis here, and `y` a number on the y axis.",
+          "description": "Lines drawn across the chart at given values, such as an average. `x` is a number on the x axis here, and `y` a number on the y axis, each line with an optional `label`, the `labelPosition` it's written at and a `color`.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -438,7 +438,125 @@
         }
       ],
       "catchAll": "All standard HTML attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "ChartColor",
+          "kind": "alias",
+          "definition": "Bulma color | `${(typeof paletteColors)[number]}-${(typeof validColorShades)[number]}` | (string & {})",
+          "summary": "A color for a series, a slice or a mark. A Bulma color name such as `primary` or `grey-light`, a shade of one of Bulma's six palette colors such as `primary-60` or `info-dark`, or any CSS color, such as `#3e8ed0`, `var(--brand)` or `url(#stripes)` for a pattern the chart's children define. A Bulma name draws with Bulma's own CSS variable, so it follows `Theme` and dark mode.",
+          "valuesRef": "helpers/valid-values"
+        },
+        {
+          "name": "ChartReferenceLine",
+          "kind": "interface",
+          "summary": "A line drawn across a chart at one value, such as a target.",
+          "fields": [
+            {
+              "name": "x",
+              "type": "string | number",
+              "default": null,
+              "description": "Where it crosses the category axis, as a category of `data`. On a chart whose x axis holds numbers, such as a scatter chart, it's a number there.",
+              "required": false
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "default": null,
+              "description": "Where it crosses the value axis.",
+              "required": false
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "default": null,
+              "description": "Text written beside the line.",
+              "required": false
+            },
+            {
+              "name": "labelPosition",
+              "type": "'insideTop' | 'insideBottom' | 'insideLeft' | 'insideRight' | 'insideTopLeft' | 'insideTopRight' | 'insideBottomLeft' | 'insideBottomRight'",
+              "default": null,
+              "description": "Where `label` is written, as one of the positions Recharts names inside the line's own box. On a line across the chart, `insideTopLeft`, `insideTop` and `insideTopRight` hang it under the line at its start, middle or end, and the `insideBottom` ones stand it on the line there. On a line up the chart, `insideTopLeft`, `insideLeft` and `insideBottomLeft` write it to the line's right at its top, middle or bottom, and the `Right` ones to its left. The rest, `insideLeft` and `insideRight` across and `insideTop` and `insideBottom` up, write it over the line. Near the plot's edge, a label can reach past it. Without one, it's `insideTopRight` on a line across the chart and `insideTopLeft` on a line up it.",
+              "required": false
+            },
+            {
+              "name": "color",
+              "type": "ChartColor",
+              "default": null,
+              "description": "Its color.",
+              "required": false
+            },
+            {
+              "name": "yAxisId",
+              "type": "'left' | 'right'",
+              "default": "'left'",
+              "description": "Which value axis its `y` is read on. `right` reads it on the right axis, on a chart with `hasRightYAxis` that runs horizontally. Where the chart draws no right axis, `y` is read on its one value axis: the left one, or the bottom one in a vertical chart.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "ChartRow",
+          "kind": "alias",
+          "definition": "Record<string, any>",
+          "summary": "One row of a chart's `data`: an object whose keys the chart's `dataKey` and series name."
+        },
+        {
+          "name": "ChartSize",
+          "kind": "alias",
+          "definition": "number | `${number}%`",
+          "summary": "A chart's width or height: pixels, or a percentage of its container."
+        },
+        {
+          "name": "ChartValueFormatter",
+          "kind": "alias",
+          "definition": "(value: number) => string",
+          "summary": "Writes a value for the axes, the tooltip, the labels and the data table."
+        },
+        {
+          "name": "ScatterChartSeries",
+          "kind": "interface",
+          "summary": "One group of points, with points of its own.",
+          "fields": [
+            {
+              "name": "name",
+              "type": "string",
+              "default": null,
+              "description": "A name for the group, unique among the series. `hiddenSeries` holds it, and the legend, the tooltip and the data table show it when the group has no `label`.",
+              "required": true
+            },
+            {
+              "name": "data",
+              "type": "readonly ChartRow[]",
+              "default": null,
+              "description": "The group's points: one object each, with the keys `dataKey` names for its x and y values, and its size when `dataKey.z` is set.",
+              "required": true
+            },
+            {
+              "name": "shape",
+              "type": "'circle' | 'cross' | 'diamond' | 'square' | 'star' | 'triangle' | 'wye'",
+              "default": "'circle'",
+              "description": "The shape of the group's points. The legend draws it too, and so does the tooltip's series row, which a point `nameKey` names gets when there's more than one group. Giving the groups different shapes tells them apart by more than color, for readers who can't tell the colors apart.",
+              "required": false
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "default": null,
+              "description": "What the legend, the tooltip and the data table call it. Defaults to `name`.",
+              "required": false
+            },
+            {
+              "name": "color",
+              "type": "ChartColor",
+              "default": null,
+              "description": "Its color. Without one, it takes the next of Bulma's palette colors.",
+              "required": false
+            }
+          ]
+        }
+      ]
     }
   ],
   "cssVars": [],
