@@ -196,7 +196,8 @@
         }
       ],
       "catchAll": "All standard HTML attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Sidebar.Header",
@@ -224,7 +225,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Sidebar.Title",
@@ -252,7 +254,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <p> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Sidebar.Close",
@@ -299,7 +302,8 @@
         }
       ],
       "catchAll": "All standard <button> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Sidebar.Body",
@@ -327,7 +331,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Sidebar.Footer",
@@ -355,7 +360,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": [

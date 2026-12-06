@@ -132,7 +132,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <span> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "IconText.Icon",
@@ -281,7 +282,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <span> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": [

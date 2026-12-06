@@ -195,7 +195,8 @@
           "expansion": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger' | 'black' | 'dark' | 'light' | 'white'",
           "summary": "The Bulma colors an arc takes, the ones `Progress` takes."
         }
-      ]
+      ],
+      "typeDefs": []
     }
   ],
   "cssVars": [

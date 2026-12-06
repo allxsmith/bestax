@@ -737,7 +737,261 @@
       ],
       "catchAll": "All standard <input> attributes and Bulma helper props",
       "helperPropsNote": "Helper props go on the `.timeinput-container` `<div>`, with `className` and the other attributes, except that the background helpers go on the `<input>`, and the text helpers on both, since Bulma's `.input` sets its own background and font, and the popover inside the `<div>` takes the text ones. Inline they all go on the `<div>`, and on the native mobile input, on the `<input>`. Among the other attributes, `aria-label`, `aria-labelledby` and `aria-describedby` go on the `<div>` too, so they don't name or describe the `<input>`, except the native one `mobileNative` renders. Name it with `TimeInput`'s `label`; with a labeled `Field` that isn't `grouped` or `hasAddons`, if you give it no `id`; or with an `id` and a `<label htmlFor>` of your own. Describe it with `TimeInput`'s `message`: `TimeInputBase` on its own has no way to describe it. Inline there is no `<input>` to name.",
-      "types": []
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "PickerLabels",
+          "kind": "interface",
+          "summary": "Translatable strings used across all four pickers. Pass via the `labels` prop to override defaults; consumers manage their own locale-driven mapping.",
+          "fields": [
+            {
+              "name": "prevMonth",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "nextMonth",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "prevYear",
+              "type": "string",
+              "default": null,
+              "description": "Month grid header: steps back a year.",
+              "required": false
+            },
+            {
+              "name": "nextYear",
+              "type": "string",
+              "default": null,
+              "description": "Month grid header: steps forward a year.",
+              "required": false
+            },
+            {
+              "name": "chooseDate",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "chooseMonth",
+              "type": "string",
+              "default": null,
+              "description": "Launcher and popover name when the picker selects a month.",
+              "required": false
+            },
+            {
+              "name": "chooseYear",
+              "type": "string",
+              "default": null,
+              "description": "Launcher, popover and year list name when the picker selects a year.",
+              "required": false
+            },
+            {
+              "name": "rangeStart",
+              "type": "string",
+              "default": null,
+              "description": "Range picking: names the start of a range, in the calendar and the field.",
+              "required": false
+            },
+            {
+              "name": "rangeEnd",
+              "type": "string",
+              "default": null,
+              "description": "Range picking: names the end of a range, in the calendar and the field.",
+              "required": false
+            },
+            {
+              "name": "rangePreviewEnd",
+              "type": "string",
+              "default": null,
+              "description": "Range picking: describes the day a pending range would end on, the one the pointer or the keyboard is on, until it is picked.",
+              "required": false
+            },
+            {
+              "name": "rangeSeparator",
+              "type": "string",
+              "default": null,
+              "description": "Range picking: shown between the start and end inputs.",
+              "required": false
+            },
+            {
+              "name": "chooseDateRange",
+              "type": "string",
+              "default": null,
+              "description": "Range picking: names the launcher and the popover.",
+              "required": false
+            },
+            {
+              "name": "hours",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "minutes",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "seconds",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "ampm",
+              "type": "string",
+              "default": "'AM/PM'",
+              "description": "Time wheels: names the AM/PM column a 12-hour picker shows.",
+              "required": false
+            },
+            {
+              "name": "increaseHours",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "decreaseHours",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "increaseMinutes",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "decreaseMinutes",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "increaseSeconds",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "decreaseSeconds",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "toggleAmPm",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "chooseTime",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "chooseDateTime",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "now",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "today",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "clear",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "cancel",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "ok",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "reset",
+              "type": "string",
+              "default": null,
+              "description": "Mobile footer: text link that reverts to the value at open (like iOS).",
+              "required": false
+            },
+            {
+              "name": "done",
+              "type": "string",
+              "default": null,
+              "description": "Mobile footer: aria-label for the circular checkmark commit button.",
+              "required": false
+            },
+            {
+              "name": "time",
+              "type": "string",
+              "default": null,
+              "description": "DateTimeInput footer: label preceding the selected-time display.",
+              "required": false
+            }
+          ]
+        }
+      ]
     },
     {
       "path": "TimeInputBase",
@@ -1091,6 +1345,260 @@
       "catchAll": "All standard <input> attributes and Bulma helper props",
       "helperPropsNote": "Helper props go on the `.timeinput-container` `<div>`, with `className` and the other attributes, except that the background helpers go on the `<input>`, and the text helpers on both, since Bulma's `.input` sets its own background and font, and the popover inside the `<div>` takes the text ones. Inline they all go on the `<div>`, and on the native mobile input, on the `<input>`. Among the other attributes, `aria-label`, `aria-labelledby` and `aria-describedby` go on the `<div>` too, so they don't name or describe the `<input>`, except the native one `mobileNative` renders. Name it with `TimeInput`'s `label`; with a labeled `Field` that isn't `grouped` or `hasAddons`, if you give it no `id`; or with an `id` and a `<label htmlFor>` of your own. Describe it with `TimeInput`'s `message`: `TimeInputBase` on its own has no way to describe it. Inline there is no `<input>` to name.",
       "types": [],
+      "typeDefs": [
+        {
+          "name": "PickerLabels",
+          "kind": "interface",
+          "summary": "Translatable strings used across all four pickers. Pass via the `labels` prop to override defaults; consumers manage their own locale-driven mapping.",
+          "fields": [
+            {
+              "name": "prevMonth",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "nextMonth",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "prevYear",
+              "type": "string",
+              "default": null,
+              "description": "Month grid header: steps back a year.",
+              "required": false
+            },
+            {
+              "name": "nextYear",
+              "type": "string",
+              "default": null,
+              "description": "Month grid header: steps forward a year.",
+              "required": false
+            },
+            {
+              "name": "chooseDate",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "chooseMonth",
+              "type": "string",
+              "default": null,
+              "description": "Launcher and popover name when the picker selects a month.",
+              "required": false
+            },
+            {
+              "name": "chooseYear",
+              "type": "string",
+              "default": null,
+              "description": "Launcher, popover and year list name when the picker selects a year.",
+              "required": false
+            },
+            {
+              "name": "rangeStart",
+              "type": "string",
+              "default": null,
+              "description": "Range picking: names the start of a range, in the calendar and the field.",
+              "required": false
+            },
+            {
+              "name": "rangeEnd",
+              "type": "string",
+              "default": null,
+              "description": "Range picking: names the end of a range, in the calendar and the field.",
+              "required": false
+            },
+            {
+              "name": "rangePreviewEnd",
+              "type": "string",
+              "default": null,
+              "description": "Range picking: describes the day a pending range would end on, the one the pointer or the keyboard is on, until it is picked.",
+              "required": false
+            },
+            {
+              "name": "rangeSeparator",
+              "type": "string",
+              "default": null,
+              "description": "Range picking: shown between the start and end inputs.",
+              "required": false
+            },
+            {
+              "name": "chooseDateRange",
+              "type": "string",
+              "default": null,
+              "description": "Range picking: names the launcher and the popover.",
+              "required": false
+            },
+            {
+              "name": "hours",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "minutes",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "seconds",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "ampm",
+              "type": "string",
+              "default": "'AM/PM'",
+              "description": "Time wheels: names the AM/PM column a 12-hour picker shows.",
+              "required": false
+            },
+            {
+              "name": "increaseHours",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "decreaseHours",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "increaseMinutes",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "decreaseMinutes",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "increaseSeconds",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "decreaseSeconds",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "toggleAmPm",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "chooseTime",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "chooseDateTime",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "now",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "today",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "clear",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "cancel",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "ok",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "reset",
+              "type": "string",
+              "default": null,
+              "description": "Mobile footer: text link that reverts to the value at open (like iOS).",
+              "required": false
+            },
+            {
+              "name": "done",
+              "type": "string",
+              "default": null,
+              "description": "Mobile footer: aria-label for the circular checkmark commit button.",
+              "required": false
+            },
+            {
+              "name": "time",
+              "type": "string",
+              "default": null,
+              "description": "DateTimeInput footer: label preceding the selected-time display.",
+              "required": false
+            }
+          ]
+        }
+      ],
       "standalone": "base"
     }
   ],

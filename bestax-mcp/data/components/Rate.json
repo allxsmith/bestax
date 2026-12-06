@@ -352,7 +352,51 @@
         }
       ],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "RateIconProps",
+          "kind": "interface",
+          "summary": "Props for individual rate icons.",
+          "fields": [
+            {
+              "name": "index",
+              "type": "number",
+              "default": null,
+              "description": "The index of this icon (0-based)",
+              "required": true
+            },
+            {
+              "name": "isActive",
+              "type": "boolean",
+              "default": null,
+              "description": "Whether this icon is currently active (filled)",
+              "required": true
+            },
+            {
+              "name": "isHovered",
+              "type": "boolean",
+              "default": null,
+              "description": "Whether this icon is currently hovered",
+              "required": true
+            },
+            {
+              "name": "value",
+              "type": "number",
+              "default": null,
+              "description": "The current value",
+              "required": true
+            },
+            {
+              "name": "fillPercent",
+              "type": "number",
+              "default": null,
+              "description": "Fill percentage for partial icons (0-100). Used with precision < 1. On a right-to-left page the pointer reads a star's fraction from its right edge, so fill from the icon's inline start, for example with `inset-inline-start`, to fill the side the pointer is over.",
+              "required": true
+            }
+          ]
+        }
+      ]
     }
   ],
   "cssVars": [

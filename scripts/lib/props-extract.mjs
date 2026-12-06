@@ -1642,7 +1642,11 @@ function memberRows(
   used = null,
   opts = {}
 ) {
-  const { markdown = true } = opts;
+  // `implied: false` gives an optional boolean no default of `false`: a
+  // props table assumes the destructuring default a component gives it, and a
+  // plain data interface has none (`DataTableColumn.filterable` is on when
+  // left out).
+  const { markdown = true, implied = true } = opts;
   const rows = [];
   for (const member of decl.members ?? []) {
     if (!ts.isPropertySignature(member) && !ts.isMethodSignature(member))
@@ -1672,6 +1676,7 @@ function memberRows(
     const controlled = /\bcontrolled\b/i.test(jsdocText(ts, member));
     const shown = member.type ? shownTypeNodes(ts, member) : [];
     const impliedFalse =
+      implied &&
       member.questionToken &&
       shown.length === 1 &&
       shown[0].kind === ts.SyntaxKind.BooleanKeyword &&
@@ -2061,6 +2066,23 @@ export function typeNotes(ts, checker, nodes, opts) {
       const decl = resolveInterface(ts, checker, node);
       if (decl) queue.push(decl);
     }
+    // A member's type read off another interface, as `SliceChartProps['data']`
+    // reads `readonly ChartSlice[]`: the types that member names, since the
+    // interface itself is a props type no list footnotes.
+    // The checker finds the member wherever it's declared: on a base, under a
+    // quoted name, or on each branch of a union.
+    if (
+      ts.isIndexedAccessTypeNode(node) &&
+      ts.isLiteralTypeNode(node.indexType) &&
+      ts.isStringLiteral(node.indexType.literal)
+    ) {
+      const member = checker
+        .getTypeAtLocation(node.objectType)
+        .getProperty(node.indexType.literal.text);
+      for (const decl of member?.declarations ?? []) {
+        if (decl.type) byName(decl.type);
+      }
+    }
     ts.forEachChild(node, byName);
   };
   // A type as a cell renders it: a union member that `renderTypeText` spells
@@ -2101,13 +2123,22 @@ export function typeNotes(ts, checker, nodes, opts) {
     const local = localTo(decl.getSourceFile());
     if (ts.isTypeAliasDeclaration(decl)) {
       if (decl.typeParameters?.length) continue;
+      // The page links a value union's label (`Bulma color`); the index,
+      // with no page to link from, names the page that lists its values.
+      const refs = markdown ? null : new Set();
       notes.set(name, {
         name,
         kind: 'alias',
+        // A definition written across lines keeps no space inside its
+        // brackets, as an interface's `extends` text keeps none.
         definition: renderTypeText(ts, decl, local, linkBase, null, {
           markdown,
-        }),
+          refs,
+        })
+          .replace(/([<([]) /g, '$1')
+          .replace(/ ([>)\]])/g, '$1'),
         summary: jsdocText(ts, decl),
+        ...(refs?.size ? { valuesRef: [...refs].sort()[0] } : {}),
       });
       shown(decl.type);
       continue;
@@ -2126,6 +2157,7 @@ export function typeNotes(ts, checker, nodes, opts) {
         null,
         {
           markdown,
+          implied: false,
         }
       );
       for (const row of rows) {
@@ -2136,6 +2168,12 @@ export function typeNotes(ts, checker, nodes, opts) {
           required: !row.node.questionToken,
           default: row.default,
           description: row.description,
+          // In index mode, what a page writes into the description and its
+          // links comes as keys of their own, as a props row's does.
+          ...(row.deprecated
+            ? { deprecated: true, deprecationNote: row.deprecationNote }
+            : {}),
+          ...(row.valuesRef ? { valuesRef: row.valuesRef } : {}),
         });
         shown(row.node.type);
       }
@@ -2491,6 +2529,9 @@ export function extractComponent(
       // other. The table documents what a user may pass, which is both.
       if (prev.type !== row.type && !prev.type.includes(row.type)) {
         prev.type = `${prev.type} | ${row.type}`;
+        // The types this branch's member names are footnoted too, so
+        // Calendar's `value` lists the `DateRangeValue` its range branch takes.
+        prev.altNodes = [...(prev.altNodes ?? []), row.node];
       }
     }
     // The boolean literals a discriminant contributes read as `boolean`, with
@@ -2615,13 +2656,15 @@ export function extractComponent(
       .sort()
       .map(n => ({ name: n, ...defs.get(n) }));
     // Every other package type the table names by name alone, footnoted
-    // beside `types`. Kept apart from it, because the MCP index reads
-    // `types` as a union's members and has no shape yet for an interface's
-    // fields.
+    // beside `types`. Kept apart from it, because the MCP index keeps `types`
+    // as a union's members and these as an interface's fields or an alias's
+    // definition (`typeDefs`, #2573).
     const typeDefs = typeNotes(
       ts,
       checker,
-      rows.map(r => r.node?.type).filter(Boolean),
+      rows
+        .flatMap(r => [r.node, ...(r.altNodes ?? [])].map(n => n?.type))
+        .filter(Boolean),
       {
         aliases,
         listed: new Set(types.map(t => t.name)),

@@ -253,7 +253,8 @@
         }
       ],
       "catchAll": "All standard <ul> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "TreeView.Item",
@@ -381,7 +382,8 @@
         }
       ],
       "catchAll": "All standard <li> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": [

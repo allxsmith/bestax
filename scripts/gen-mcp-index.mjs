@@ -603,6 +603,10 @@ function partOf(t, standalone = null) {
       expansion: a.expansion,
       summary: collapse(a.summary),
     })),
+    // Every other package type the table names by name alone, such as
+    // `ChartBand` in `bands: ChartBand[]`: its fields, or an alias's
+    // definition, as the API page footnotes it under **Types:** (#2573).
+    typeDefs: (t.typeDefs ?? []).map(typeDefOf),
     ...(t.noProps ? { noProps: true } : {}),
     ...(standalone ? { standalone } : {}),
   };
@@ -795,6 +799,41 @@ export function documentedWith(
   return Object.fromEntries(
     Object.entries(out).sort((a, b) => byCodePoint(a[0], b[0]))
   );
+}
+
+/**
+ * One of a table's `typeDefs` as the index keeps it: an alias with its
+ * definition, or an interface with its fields, each as a props table row
+ * gives it, and the types outside the packages it's built on besides.
+ */
+function typeDefOf(d) {
+  if (d.kind === 'alias') {
+    return {
+      name: d.name,
+      kind: 'alias',
+      definition: collapse(d.definition),
+      summary: collapse(d.summary),
+      ...(d.valuesRef ? { valuesRef: d.valuesRef } : {}),
+    };
+  }
+  return {
+    name: d.name,
+    kind: 'interface',
+    summary: collapse(d.summary),
+    fields: d.fields.map(f => ({
+      name: f.name,
+      type: collapse(f.type),
+      // On one line, as a list item holds it.
+      default: f.default == null ? null : collapse(f.default),
+      description: collapse(f.description),
+      required: Boolean(f.required),
+      ...(f.deprecated
+        ? { deprecated: true, deprecationNote: collapse(f.deprecationNote) }
+        : {}),
+      ...(f.valuesRef ? { valuesRef: f.valuesRef } : {}),
+    })),
+    ...(d.extends?.length ? { extends: d.extends } : {}),
+  };
 }
 
 function propRow(r) {

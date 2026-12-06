@@ -536,7 +536,188 @@
         }
       ],
       "catchAll": "All standard HTML attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "AreaChartSeries",
+          "kind": "interface",
+          "summary": "One series of an area chart: a line through its values, filled down to the axis.",
+          "fields": [
+            {
+              "name": "curveType",
+              "type": "'linear' | 'monotone' | 'natural' | 'step' | 'stepBefore' | 'stepAfter' | 'bump'",
+              "default": null,
+              "description": "How this area's edge runs between its points. Defaults to the chart's `curveType`.",
+              "required": false
+            },
+            {
+              "name": "strokeDasharray",
+              "type": "string",
+              "default": null,
+              "description": "Draws this area's edge dashed, as an SVG `stroke-dasharray` such as `5 5`: the length of each dash, then of each gap.",
+              "required": false
+            },
+            {
+              "name": "stackId",
+              "type": "string",
+              "default": null,
+              "description": "Areas with the same `stackId` stack one on another, so a default chart can stack some series and not others. With `stacked` and `percent`, a series without one stacks with the rest.",
+              "required": false
+            },
+            {
+              "name": "yAxisId",
+              "type": "'left' | 'right'",
+              "default": "'left'",
+              "description": "Which value axis it's drawn against. `right` needs `hasRightYAxis`; without it, and in a vertical chart, the series is drawn against the left axis.",
+              "required": false
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "default": null,
+              "description": "The key of `data` that holds this series' values, and the name `hiddenSeries` holds. No two series share one. A key with dots or brackets reads a nested value, as Recharts does: `scores.ana` reads `row.scores.ana`, unless a row has a `scores.ana` key of its own.",
+              "required": true
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "default": null,
+              "description": "What the legend, the tooltip and the data table call it. Defaults to `name`.",
+              "required": false
+            },
+            {
+              "name": "color",
+              "type": "ChartColor",
+              "default": null,
+              "description": "Its color. Without one, it takes the next of Bulma's palette colors.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "ChartBand",
+          "kind": "interface",
+          "summary": "A shaded range around a series, between two keys of `data`, such as a forecast's spread or a confidence interval. It's drawn in its series' color, faint, with a thin edge along each bound, and it hides and shows with its series. The data table gives each bound a column after its series', and the tooltip writes the range for the category under the pointer or the keyboard focus.",
+          "fields": [
+            {
+              "name": "series",
+              "type": "string",
+              "default": null,
+              "description": "The `name` of the series it surrounds. A series can have several bands, such as a 50% and a 90% range. A band whose series isn't drawn isn't either.",
+              "required": true
+            },
+            {
+              "name": "lower",
+              "type": "string",
+              "default": null,
+              "description": "The key of `data` that holds the band's lower bound, read as a series' `name` is. Where a row has no value for either bound, the band has a gap, drawn across or broken as the chart's `connectNulls` says.",
+              "required": true
+            },
+            {
+              "name": "upper",
+              "type": "string",
+              "default": null,
+              "description": "The key of `data` that holds the band's upper bound.",
+              "required": true
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "default": null,
+              "description": "What the tooltip calls the band, such as `90% range`. Defaults to its two bounds' labels with a dash between them.",
+              "required": false
+            },
+            {
+              "name": "lowerLabel",
+              "type": "string",
+              "default": null,
+              "description": "What the data table heads the column of lower bounds. Defaults to `lower`.",
+              "required": false
+            },
+            {
+              "name": "upperLabel",
+              "type": "string",
+              "default": null,
+              "description": "What the data table heads the column of upper bounds. Defaults to `upper`.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "ChartColor",
+          "kind": "alias",
+          "definition": "Bulma color | `${(typeof paletteColors)[number]}-${(typeof validColorShades)[number]}` | (string & {})",
+          "summary": "A color for a series, a slice or a mark. A Bulma color name such as `primary` or `grey-light`, a shade of one of Bulma's six palette colors such as `primary-60` or `info-dark`, or any CSS color, such as `#3e8ed0`, `var(--brand)` or `url(#stripes)` for a pattern the chart's children define. A Bulma name draws with Bulma's own CSS variable, so it follows `Theme` and dark mode.",
+          "valuesRef": "helpers/valid-values"
+        },
+        {
+          "name": "ChartReferenceLine",
+          "kind": "interface",
+          "summary": "A line drawn across a chart at one value, such as a target.",
+          "fields": [
+            {
+              "name": "x",
+              "type": "string | number",
+              "default": null,
+              "description": "Where it crosses the category axis, as a category of `data`. On a chart whose x axis holds numbers, such as a scatter chart, it's a number there.",
+              "required": false
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "default": null,
+              "description": "Where it crosses the value axis.",
+              "required": false
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "default": null,
+              "description": "Text written beside the line.",
+              "required": false
+            },
+            {
+              "name": "labelPosition",
+              "type": "'insideTop' | 'insideBottom' | 'insideLeft' | 'insideRight' | 'insideTopLeft' | 'insideTopRight' | 'insideBottomLeft' | 'insideBottomRight'",
+              "default": null,
+              "description": "Where `label` is written, as one of the positions Recharts names inside the line's own box. On a line across the chart, `insideTopLeft`, `insideTop` and `insideTopRight` hang it under the line at its start, middle or end, and the `insideBottom` ones stand it on the line there. On a line up the chart, `insideTopLeft`, `insideLeft` and `insideBottomLeft` write it to the line's right at its top, middle or bottom, and the `Right` ones to its left. The rest, `insideLeft` and `insideRight` across and `insideTop` and `insideBottom` up, write it over the line. Near the plot's edge, a label can reach past it. Without one, it's `insideTopRight` on a line across the chart and `insideTopLeft` on a line up it.",
+              "required": false
+            },
+            {
+              "name": "color",
+              "type": "ChartColor",
+              "default": null,
+              "description": "Its color.",
+              "required": false
+            },
+            {
+              "name": "yAxisId",
+              "type": "'left' | 'right'",
+              "default": "'left'",
+              "description": "Which value axis its `y` is read on. `right` reads it on the right axis, on a chart with `hasRightYAxis` that runs horizontally. Where the chart draws no right axis, `y` is read on its one value axis: the left one, or the bottom one in a vertical chart.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "ChartRow",
+          "kind": "alias",
+          "definition": "Record<string, any>",
+          "summary": "One row of a chart's `data`: an object whose keys the chart's `dataKey` and series name."
+        },
+        {
+          "name": "ChartSize",
+          "kind": "alias",
+          "definition": "number | `${number}%`",
+          "summary": "A chart's width or height: pixels, or a percentage of its container."
+        },
+        {
+          "name": "ChartValueFormatter",
+          "kind": "alias",
+          "definition": "(value: number) => string",
+          "summary": "Writes a value for the axes, the tooltip, the labels and the data table."
+        }
+      ]
     }
   ],
   "cssVars": [],

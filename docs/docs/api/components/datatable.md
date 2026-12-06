@@ -1017,8 +1017,8 @@ commands move through the cells, since no cell takes focus and the reader stays 
 - `DataTableCheckboxProps`: The props `getSelectAllProps` and `getSelectRowProps` give a `Checkbox`. Its fields:
   - `aria-label`: `string` — **Required.**
   - `checked`: `boolean` — **Required.**
-  - `indeterminate`: `boolean` — Default `false`.
-  - `disabled`: `boolean` — Default `false`.
+  - `indeterminate`: `boolean`
+  - `disabled`: `boolean`
   - `onChange`: `() => void` — **Required.**
 - `DataTableColumn`: One column of a DataTable. A column keeps three things apart: its raw value (`accessor`), which sorting and `filterFn` read; its text (`format`), which the cell shows, the search matches and an export writes; and its rich content (`cell`), which only the screen sees. Its fields:
   - `id`: `string` — **Required.** Names the column for good: the sort, the filters and an export refer to it by this id. Unique within the table, and stable across renders.
@@ -1026,14 +1026,14 @@ commands move through the cells, since no cell takes focus and the reader stays 
   - `accessor`: `keyof TRow` | `((row: TRow) => unknown)` — The raw value, for sorting and filtering: a key of the row, or a function of it. Left out, it's the row's property named `id`.
   - `format`: `(value: unknown, row: TRow) => string` — The text for the value: what the cell shows when there's no `cell`, what the search matches, and what an export writes. Left out, it's the value as a string, and nothing for `null` or `undefined`. Give one for numbers and dates you want written a certain way.
   - `cell`: `(row: TRow, context: DataTableCellContext) => React.ReactNode` — Rich content for the cell, such as a tag or a link. Only the screen reads it: sorting, the search and an export use the value and its text.
-  - `sortable`: `boolean` — Makes the header a button that sorts by this column: ascending, then descending, then unsorted. Default `false`.
-  - `sortDescFirst`: `boolean` — Sorts descending on the first press, for a column read from the top, such as a score. Default `false`.
+  - `sortable`: `boolean` — Makes the header a button that sorts by this column: ascending, then descending, then unsorted.
+  - `sortDescFirst`: `boolean` — Sorts descending on the first press, for a column read from the top, such as a score.
   - `sortFn`: `(a: TRow, b: TRow) => number` — Compares two rows for an ascending sort, returning a negative number, zero or a positive one. Descending reverses it. Without it, numbers, dates and booleans compare by value, anything else by its text in the `LocaleProvider`'s locale with numbers inside it read as numbers ("Item 9" before "Item 10"), and an empty value goes last either way.
-  - `filterable`: `boolean` — Whether the column takes part in filtering: the search matches its text, and `filters` can hold a value for it. `false` leaves it out of both, as for a column of actions. Default `false`.
+  - `filterable`: `boolean` — Whether the column takes part in filtering: the search matches its text, and `filters` can hold a value for it. `false` leaves it out of both, as for a column of actions.
   - `filterFn`: `(row: TRow, filterValue: unknown) => boolean` — Decides whether a row passes this column's value in `filters`. Without it, the column's text has to contain the value's text, compared as the search compares.
   - `align`: `'left'` | `'right'` | `'centered'` — Aligns the header and the cells (`isAligned` on `Th` and `Td`).
   - `width`: `string` | `number` — The column's width, on its header cell: a number is pixels, a string any CSS length.
-  - `isRowHeader`: `boolean` — Renders this column's cells as row headers (`th scope="row"`), which a screen reader reads out with the other cells of the row. The row's checkbox is named from it. Mark one column, usually the first. Default `false`.
+  - `isRowHeader`: `boolean` — Renders this column's cells as row headers (`th scope="row"`), which a screen reader reads out with the other cells of the row. The row's checkbox is named from it. Mark one column, usually the first.
   - `meta`: `DataTableColumnMeta<TRow>` — Options of an add-on's own, as `DataTableColumnMeta` declares them.
 - `DataTableFilters`: `Record<string, unknown>` — The values per column `filters` holds, keyed by column `id`.
 - `DataTableHeaderCellProps`: The props `getHeaderCellProps` gives a column's `Th`. Its fields:
