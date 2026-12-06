@@ -17,10 +17,35 @@
  * @type {{ rule: string, pages: string[], targets?: string[], colors?: { fg?: string, bg?: string }[], themes?: ('light' | 'dark')[], issue?: number, reason?: string }[]}
  */
 export default [
-  // Contrast is unchecked on every page until #2215 settles the site's colors
-  // (the footer, the code highlighting and the homepage's hero and banner
-  // fail it today).
+  // Contrast is unchecked on every page until #2215 settles the rest of the
+  // site's colors, the homepage's hero and banner among them.
   { rule: 'color-contrast', pages: ['/*'], issue: 2215 },
+  // The colors the site keeps by design, which stay exempt once #2215 lifts
+  // the entry above: the footer's links and the dark scheme's blue (#2207),
+  // and the code highlighting (#2208).
+  {
+    rule: 'color-contrast',
+    pages: ['/*'],
+    themes: ['light'],
+    colors: [{ fg: '#1e6b99', bg: '#303846' }],
+    reason:
+      "the footer's links, in the light scheme's primary on Infima's dark footer; the site keeps the bestax blue there, by design",
+  },
+  {
+    rule: 'color-contrast',
+    pages: ['/*'],
+    themes: ['dark'],
+    colors: [{ fg: '#3590c3' }],
+    reason:
+      "the dark scheme's primary, as text on the dark surfaces where it falls short (the footer, the navbar, a code chip and a table's striped rows among them); the site keeps the bestax blue there, by design",
+  },
+  {
+    rule: 'color-contrast',
+    pages: ['/*'],
+    colors: [{ bg: '#f6f8fa' }, { bg: '#282a36' }, { bg: '#011627' }],
+    reason:
+      "the code highlighting, on the backgrounds of Prism's github and dracula themes in the code blocks and of react-live's Night Owl in the live editor; the site keeps those themes' colors as they ship, by design",
+  },
   // DocSearch's button, in the navbar of every page.
   {
     rule: 'label-content-name-mismatch',

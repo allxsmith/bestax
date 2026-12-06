@@ -231,6 +231,50 @@ describe('matching exemptions', () => {
   });
 });
 
+describe("the site's by-design contrast exemptions", () => {
+  // The entries that outlast #2215's blanket one, on colors axe measured on
+  // the built site.
+  const kept = exemptions.filter(
+    e => e.rule === 'color-contrast' && e.issue !== 2215
+  );
+  const covered = (theme, fg, bg) =>
+    coverFor(
+      kept,
+      {
+        rule: 'color-contrast',
+        page: '/docs/x',
+        target: 'x',
+        colors: { fg, bg },
+      },
+      theme
+    ).length > 0;
+
+  it("cover the footer's links, the dark scheme's blue and the code highlighting (#2207, #2208)", () => {
+    expect(covered('light', '#1e6b99', '#303846')).toBe(true);
+    expect(covered('light', '#00a4db', '#f6f8fa')).toBe(true);
+    expect(covered('light', '#637777', '#011627')).toBe(true);
+    expect(covered('dark', '#3590c3', '#303846')).toBe(true);
+    expect(covered('dark', '#3590c3', '#323234')).toBe(true);
+    expect(covered('dark', '#3590c3', '#2b2b2d')).toBe(true);
+    expect(covered('dark', '#6272a4', '#282a36')).toBe(true);
+    expect(covered('dark', '#637777', '#011627')).toBe(true);
+  });
+
+  it('leave the rest of the site to #2215, and the light primary off the footer', () => {
+    // The homepage hero's terminal lines, and white on a feature tile's
+    // badge in the dark blue, which neither finding named.
+    expect(covered('light', '#b4bac0', '#f9fafa')).toBe(false);
+    expect(covered('dark', '#545e6a', '#212934')).toBe(false);
+    expect(covered('dark', '#ffffff', '#3590c3')).toBe(false);
+    // The library's own colors in a live example, its blue among them.
+    expect(covered('dark', '#69748c', '#16171d')).toBe(false);
+    expect(covered('dark', '#1e6c99', '#16171d')).toBe(false);
+    // The light primary anywhere but the footer, and the dark one in light.
+    expect(covered('light', '#1e6b99', '#ffffff')).toBe(false);
+    expect(covered('light', '#3590c3', '#ffffff')).toBe(false);
+  });
+});
+
 describe('measuredColors', () => {
   it("reads axe's color-contrast data, lowercased", () => {
     expect(
