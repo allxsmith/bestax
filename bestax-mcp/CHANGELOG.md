@@ -1,3 +1,10 @@
+## [1.19.9](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.19.8...bestax-mcp@1.19.9) (2026-12-06)
+
+
+### Features
+
+* **bestax-charts:** format the right axis' values apart from the left's ([36d1720](https://github.com/allxsmith/bestax/commit/36d1720b35685666414c14e46795c1cdb2339eb9)), closes [#2557](https://github.com/allxsmith/bestax/issues/2557)
+
 ## [1.19.8](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.19.7...bestax-mcp@1.19.8) (2026-12-06)
 
 
