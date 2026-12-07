@@ -1,3 +1,10 @@
+## [1.19.12](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.19.11...bestax-mcp@1.19.12) (2026-12-07)
+
+
+### Features
+
+* **bulma-ui:** add a Show more button to CodeBlock for long code ([44ca6c3](https://github.com/allxsmith/bestax/commit/44ca6c370af68eba299b5cd2f8658352a741d2d5)), closes [#2466](https://github.com/allxsmith/bestax/issues/2466)
+
 ## [1.19.11](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.19.10...bestax-mcp@1.19.11) (2026-12-06)
 
 
