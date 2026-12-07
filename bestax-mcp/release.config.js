@@ -1,4 +1,5 @@
 import { pnpmPublishPlugins } from '../scripts/lib/pnpm-publish.mjs';
+import { parserOpts } from '../scripts/lib/release-parser.mjs';
 
 export default {
   branches: ['main'],
@@ -8,6 +9,8 @@ export default {
       '@semantic-release/commit-analyzer',
       {
         preset: 'angular',
+        // Reads a `type(scope)!:` header too (scripts/lib/release-parser.mjs).
+        parserOpts,
         // commit-analyzer checks every rule against each commit, in this
         // order, so rules are not first-match-wins. A matching
         // `release: false` replaces whatever matched above it, a release type
@@ -17,18 +20,39 @@ export default {
         // depend on. Values are micromatch globs, hence the negated glob
         // below.
         releaseRules: [
+          // A commit no rule claims falls back to the analyzer's defaults,
+          // which release every package at once: a git `Revert "…"` as a patch,
+          // an unscoped `feat:` or a type in capitals like `FEAT:` as a minor,
+          // and a breaking change with no scope as a major (#2484). commitlint
+          // refuses most of those, but not git's revert form, and not a commit
+          // made without the hook. So every breaking change, every revert and
+          // every releasing type releases nothing unless a rule below says
+          // otherwise. First on purpose: the patch the groups at the end give
+          // replaces these `false`s, where a `false` after them would replace
+          // the patch.
+          { breaking: true, release: false },
+          { revert: true, release: false },
+          { type: 'feat', release: false },
+          { type: 'fix', release: false },
+          { type: 'perf', release: false },
+          { type: 'refactor', release: false },
+          { type: 'style', release: false },
+          { type: 'revert', release: false },
+          { type: 'FEAT', release: false },
+          { type: 'FIX', release: false },
+
           // Any commit scoped to something other than bestax-mcp or a package
           // the index documents never releases this package. Without this,
           // commits matching no rule fall back to the angular defaults and
           // would bump this package too. bulma-ui and bestax-charts are left
           // out because their commits can release this package (the groups at
           // the end), so this `false` never meets them and its place in the
-          // list decides nothing. (Does not match unscoped commits: a scope on
-          // releasing types is enforced by commitlint instead.)
+          // list decides nothing. (It does not match an unscoped commit,
+          // which the catch-alls above hold.)
           { scope: '!(bestax-mcp|bulma-ui|bestax-charts)', release: false },
 
-          // bestax-mcp releases. Breaking changes need a "BREAKING CHANGE:"
-          // footer, since the angular preset does not parse "feat(x)!:".
+          // bestax-mcp releases. A breaking change is a "BREAKING CHANGE:"
+          // footer or a `!` before the colon, which parserOpts reads.
           { breaking: true, scope: 'bestax-mcp', release: 'major' },
           { type: 'feat', scope: 'bestax-mcp', release: 'minor' },
           { type: 'fix', scope: 'bestax-mcp', release: 'patch' },
@@ -95,7 +119,10 @@ export default {
     // way: they are what the new index documents. A breaking one lands under
     // BREAKING CHANGES in a patch, and that heading then describes the
     // library or the charts, not this server.
-    '@semantic-release/release-notes-generator',
+    [
+      '@semantic-release/release-notes-generator',
+      { preset: 'angular', parserOpts },
+    ],
     [
       '@semantic-release/changelog',
       {

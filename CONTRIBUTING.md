@@ -643,19 +643,15 @@ commitlint via the husky `commit-msg` hook ([`commitlint.config.js`](./commitlin
   or `revert` **must** use a scope of `bulma-ui`, `docs`, `create-bestax`, `bestax-migrate`,
   `bestax-mcp`, `eslint-plugin`, `bestax-charts` or `bestax-ai` (repo-specific commitlint rule — the scope decides which package releases,
   see [`VERSIONING.md`](./VERSIONING.md)). One correction worth knowing about `revert`:
-  a scoped conventional `revert(<scope>): …` **releases nothing** — the only revert rule is
-  commit-analyzer's default `{ revert: true, release: 'patch' }`, keyed on the angular
-  `revertPattern`, which matches a `Revert "…"` **or** bare `revert: …` header followed by a
-  `This reverts commit <sha>` body; a parenthesized `revert(<scope>):` header matches
-  neither. The two detected forms differ in what fences them: an unscoped `revert: …` is
-  rejected by commitlint's scope rule before it can land, while git's own `Revert "…"` form
-  is skipped by commitlint's default `ignores` entirely — and its generated body **does**
-  trip the default patch rule for every package, making it the real hazard. So keep reverts
-  conventional and scoped, and ship an actual rollback release as a follow-up
-  `fix(<scope>): …`. `RELEASE_TYPES` and `RELEASE_SCOPES`
-  in `commitlint.config.js` are the source of truth.
-- **Breaking changes** need a `BREAKING CHANGE:` footer in the body — a `!` after the type is
-  **not** picked up by our release tooling.
+  a revert **cuts no release**, scoped or not, because every release config holds reverts
+  with catch-alls that release nothing (a breaking footer on a scoped one still cuts its
+  package's major, as on any type). git's own `Revert "…"` form is skipped by
+  commitlint's default `ignores` entirely, and without that catch-all it would fall back to
+  commit-analyzer's default patch rule for every package. So keep reverts conventional and
+  scoped, and ship an actual rollback release as a follow-up `fix(<scope>): …`.
+  `RELEASE_TYPES` and `RELEASE_SCOPES` in `commitlint.config.js` are the source of truth.
+- **Breaking changes** take a `BREAKING CHANGE:` footer in the body, or a `!` before the colon
+  (`feat(create-bestax)!: …`). Either cuts a major of the package the scope names.
 - Non-releasing types (`docs`, `chore`, `ci`, `test`, `build`) may omit the scope.
 
 **Example:**
