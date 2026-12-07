@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import exemptions from './a11y-exemptions.mjs';
 import {
   appliesIn,
+  colorsMatch,
   coverFor,
   describeFailures,
   formatTarget,
   invalidExemptions,
   judge,
+  measuredColors,
   pageMatches,
   pagesFromSitemap,
   parseArgs,
@@ -166,6 +168,186 @@ describe('matching exemptions', () => {
   it('judges nothing stale when pages failed to load', () => {
     expect(judge([], [contrast, links], 'dark', true).stale).toEqual([]);
   });
+
+  const blue = {
+    rule: 'color-contrast',
+    pages: ['/*'],
+    colors: [
+      { fg: '#3590c3' },
+      { fg: '#1e6b99', bg: '#303846' },
+      { bg: '#282a36' },
+    ],
+    reason: 'kept by design',
+  };
+  const element = colors => ({
+    rule: 'color-contrast',
+    page: '/docs/intro',
+    target: 'a > code',
+    colors,
+  });
+
+  it('covers only an element whose measured colors match a pair it lists', () => {
+    // An fg alone matches on any background.
+    expect(
+      coverFor([blue], element({ fg: '#3590c3', bg: '#323234' }), 'dark')
+    ).toHaveLength(1);
+    // A pair with both needs both.
+    expect(
+      coverFor([blue], element({ fg: '#1e6b99', bg: '#303846' }), 'light')
+    ).toHaveLength(1);
+    expect(
+      coverFor([blue], element({ fg: '#1e6b99', bg: '#ffffff' }), 'light')
+    ).toEqual([]);
+    // A bg alone matches any text on it.
+    expect(
+      coverFor([blue], element({ fg: '#6272a4', bg: '#282a36' }), 'dark')
+    ).toHaveLength(1);
+    expect(
+      coverFor([blue], element({ fg: '#4259fe', bg: '#22294e' }), 'dark')
+    ).toEqual([]);
+    // An element axe measured no colors for isn't covered.
+    expect(coverFor([blue], element(null), 'dark')).toEqual([]);
+    expect(coverFor([blue], element(undefined), 'dark')).toEqual([]);
+  });
+
+  it('names the pairs that matched, and finds each pair that matched nothing', () => {
+    const [footer, chip] = [
+      { fg: '#3590c3', bg: '#303846' },
+      { fg: '#3590c3', bg: '#323234' },
+    ];
+    const pairs = { ...blue, colors: [footer, chip] };
+    expect(
+      coverFor([pairs], element({ fg: '#3590c3', bg: '#303846' }), 'dark')
+    ).toEqual([{ exemption: pairs, pattern: '/*', pairs: [footer] }]);
+    const v = {
+      rule: 'color-contrast',
+      page: '/',
+      targets: ['.footer a'],
+      colors: [{ fg: '#3590c3', bg: '#303846' }],
+    };
+    expect(judge([v], [pairs], 'dark').staleColors).toEqual([
+      { exemption: pairs, pair: chip },
+    ]);
+    // An entry none of whose pairs matched is reported by its pairs, not
+    // its page patterns.
+    const nothing = judge([], [pairs], 'dark');
+    expect(nothing.staleColors).toHaveLength(2);
+    expect(nothing.stale).toEqual([]);
+    // Not when pages failed to load, nor in a color mode it doesn't apply in.
+    expect(judge([v], [pairs], 'dark', true).staleColors).toEqual([]);
+    expect(
+      judge([], [{ ...pairs, themes: ['dark'] }], 'light').staleColors
+    ).toEqual([]);
+  });
+
+  it('keeps each failing element with its own colors', () => {
+    const v = {
+      rule: 'color-contrast',
+      page: '/',
+      targets: ['.footer a', '.hero b', '.eyebrow'],
+      colors: [
+        { fg: '#3590c3', bg: '#303846' },
+        { fg: '#4259fe', bg: '#22294e' },
+        { fg: '#3590c3', bg: '#1e2936' },
+      ],
+    };
+    expect(judge([v], [blue], 'dark').failing).toEqual([
+      {
+        ...v,
+        targets: ['.hero b'],
+        colors: [{ fg: '#4259fe', bg: '#22294e' }],
+      },
+    ]);
+  });
+});
+
+describe("the site's by-design contrast exemptions", () => {
+  // The entries that outlast #2215's blanket one, on colors axe measured on
+  // the built site.
+  const kept = exemptions.filter(
+    e => e.rule === 'color-contrast' && e.issue !== 2215
+  );
+  const covered = (theme, fg, bg) =>
+    coverFor(
+      kept,
+      {
+        rule: 'color-contrast',
+        page: '/docs/x',
+        target: 'x',
+        colors: { fg, bg },
+      },
+      theme
+    ).length > 0;
+
+  it("cover the footer's links, the dark scheme's blue and the code highlighting (#2207, #2208)", () => {
+    expect(covered('light', '#1e6b99', '#303846')).toBe(true);
+    expect(covered('light', '#00a4db', '#f6f8fa')).toBe(true);
+    expect(covered('light', '#637777', '#011627')).toBe(true);
+    expect(covered('dark', '#3590c3', '#303846')).toBe(true);
+    expect(covered('dark', '#3590c3', '#242526')).toBe(true);
+    expect(covered('dark', '#3590c3', '#262628')).toBe(true);
+    expect(covered('dark', '#3590c3', '#323234')).toBe(true);
+    expect(covered('dark', '#3590c3', '#2b2b2d')).toBe(true);
+    expect(covered('dark', '#3590c3', '#1e2936')).toBe(true);
+    expect(covered('dark', '#6272a4', '#282a36')).toBe(true);
+    expect(covered('dark', '#637777', '#011627')).toBe(true);
+  });
+
+  it('leave the rest of the site to #2215, and the light primary off the footer', () => {
+    // The homepage hero's terminal lines, and white on a feature tile's
+    // badge in the dark blue, which neither finding named.
+    expect(covered('light', '#b4bac0', '#f9fafa')).toBe(false);
+    expect(covered('dark', '#545e6a', '#212934')).toBe(false);
+    expect(covered('dark', '#ffffff', '#3590c3')).toBe(false);
+    // The library's own colors in a live example, its blue among them.
+    expect(covered('dark', '#69748c', '#16171d')).toBe(false);
+    expect(covered('dark', '#1e6c99', '#16171d')).toBe(false);
+    // The light primary anywhere but the footer, the dark one on a surface
+    // the finding didn't name or in light, and one scheme's code background
+    // in the other.
+    expect(covered('light', '#1e6b99', '#ffffff')).toBe(false);
+    expect(covered('dark', '#3590c3', '#ffffff')).toBe(false);
+    expect(covered('light', '#3590c3', '#323234')).toBe(false);
+    expect(covered('light', '#6272a4', '#282a36')).toBe(false);
+    expect(covered('dark', '#00a4db', '#f6f8fa')).toBe(false);
+  });
+});
+
+describe('measuredColors', () => {
+  it("reads axe's color-contrast data, lowercased", () => {
+    expect(
+      measuredColors({
+        any: [
+          {
+            id: 'color-contrast',
+            data: {
+              fgColor: '#3590C3',
+              bgColor: '#303846',
+              contrastRatio: 3.33,
+            },
+          },
+        ],
+      })
+    ).toEqual({ fg: '#3590c3', bg: '#303846' });
+  });
+
+  it('is null when axe measured no colors', () => {
+    expect(measuredColors({ any: [] })).toBeNull();
+    expect(
+      measuredColors({
+        any: [{ id: 'color-contrast', data: { fgColor: '#fff' } }],
+      })
+    ).toBeNull();
+    expect(measuredColors({})).toBeNull();
+  });
+
+  it('matches a pair on each side the pair gives', () => {
+    const colors = { fg: '#3590c3', bg: '#303846' };
+    expect(colorsMatch({ fg: '#3590c3' }, colors)).toBe(true);
+    expect(colorsMatch({ bg: '#303846' }, colors)).toBe(true);
+    expect(colorsMatch({ fg: '#3590c3', bg: '#ffffff' }, colors)).toBe(false);
+    expect(colorsMatch({ fg: '#3590c3' }, null)).toBe(false);
+  });
 });
 
 describe('formatTarget', () => {
@@ -186,6 +368,12 @@ describe('invalidExemptions', () => {
       invalidExemptions([
         { rule: 'label', pages: ['/'], issue: 12 },
         { rule: 'label', pages: ['/'], reason: 'axe is wrong here' },
+        {
+          rule: 'color-contrast',
+          pages: ['/'],
+          colors: [{ fg: '#3590c3' }, { fg: '#1e6b99', bg: '#303846' }],
+          reason: 'kept by design',
+        },
       ])
     ).toEqual([]);
     expect(
@@ -195,6 +383,21 @@ describe('invalidExemptions', () => {
         { rule: 'label', pages: ['/'], themes: ['sepia'], issue: 1 },
         { rule: 'label', pages: ['/'], issue: 0, reason: ' ' },
         { rule: 'label', pages: ['/'], targets: [], issue: 1 },
+        { rule: 'label', pages: ['/'], colors: [{ fg: '#3590c3' }], issue: 1 },
+        { rule: 'color-contrast', pages: ['/'], colors: [], issue: 1 },
+        { rule: 'color-contrast', pages: ['/'], colors: [{}], issue: 1 },
+        {
+          rule: 'color-contrast',
+          pages: ['/'],
+          colors: [{ fg: '#3590C3' }, { bg: '#fff' }],
+          issue: 1,
+        },
+        {
+          rule: 'color-contrast',
+          pages: ['/'],
+          colors: [{ fg: '#1e6b99', background: '#303846' }],
+          issue: 1,
+        },
       ])
     ).toEqual([
       'Exemption 1 (no rule) names no rule.',
@@ -202,6 +405,11 @@ describe('invalidExemptions', () => {
       'Exemption 3 (label) names a color mode other than light or dark.',
       'Exemption 4 (label) needs an issue number or a reason.',
       'Exemption 5 (label) lists no targets.',
+      'Exemption 6 (label) lists colors, which only color-contrast has.',
+      'Exemption 7 (color-contrast) needs each of its colors to give an fg, a bg or both, as lowercase #rrggbb, and nothing else.',
+      'Exemption 8 (color-contrast) needs each of its colors to give an fg, a bg or both, as lowercase #rrggbb, and nothing else.',
+      'Exemption 9 (color-contrast) needs each of its colors to give an fg, a bg or both, as lowercase #rrggbb, and nothing else.',
+      'Exemption 10 (color-contrast) needs each of its colors to give an fg, a bg or both, as lowercase #rrggbb, and nothing else.',
     ]);
   });
 
@@ -211,6 +419,25 @@ describe('invalidExemptions', () => {
 });
 
 describe('describeFailures', () => {
+  it("prints a contrast failure's measured colors beside its target", () => {
+    expect(
+      describeFailures([
+        {
+          page: '/',
+          rule: 'color-contrast',
+          help: 'Contrast',
+          targets: ['.hero b', '.tag'],
+          colors: [{ fg: '#4259fe', bg: '#22294e' }, null],
+        },
+      ])
+    ).toEqual([
+      'color-contrast: Contrast (1 pages)',
+      '  /',
+      '    .hero b (#4259fe on #22294e)',
+      '    .tag',
+    ]);
+  });
+
   it('groups by rule and shortens long target lists', () => {
     const lines = describeFailures([
       { page: '/b', rule: 'label', help: 'Inputs need names', targets: ['#a'] },

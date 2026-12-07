@@ -74,7 +74,8 @@ What these don't cover yet:
 
 - **Color contrast.** axe's contrast rule is off for the stories until
   [#2188](https://github.com/allxsmith/bestax/issues/2188) is settled, and exempted on this site
-  until [#2215](https://github.com/allxsmith/bestax/issues/2215).
+  until [#2215](https://github.com/allxsmith/bestax/issues/2215). It stays exempted after that for
+  the colors the site keeps by design.
 - **Real assistive technology.** We haven't recorded the components with NVDA, JAWS, VoiceOver or
   TalkBack, or in a real Windows contrast theme rather than Chromium's emulation of one.
 - **Other browsers.** The automated checks run in Chromium only.

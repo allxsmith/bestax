@@ -33,6 +33,7 @@ import {
   formatTarget,
   invalidExemptions,
   judge,
+  measuredColors,
   pagesFromSitemap,
   parseArgs,
   settleAnimations,
@@ -199,6 +200,9 @@ async function check(context, base, path) {
         rule: v.id,
         help: v.help,
         targets: v.nodes.map(n => formatTarget(n.target)),
+        ...(v.id === 'color-contrast' && {
+          colors: v.nodes.map(measuredColors),
+        }),
       })),
       unsettled: timedOut,
     };
@@ -262,19 +266,24 @@ async function main() {
     await Promise.all(Array.from({ length: TABS }, tab));
     if (report) writeFileSync(report, JSON.stringify(violations, null, 2));
 
-    const { failing, stale } = judge(
+    const { failing, stale, staleColors } = judge(
       violations,
       exemptions,
       theme,
       errors.length > 0
     );
     console.log(
-      `Checked ${pages.length} pages in ${theme} mode: ${failing.length} violations to fix, ${errors.length} pages that failed to load, ${stale.length} possibly stale exemptions.`
+      `Checked ${pages.length} pages in ${theme} mode: ${failing.length} violations to fix, ${errors.length} pages that failed to load, ${stale.length + staleColors.length} possibly stale exemptions.`
     );
     for (const line of describeFailures(failing)) console.log(line);
     for (const { exemption, pattern } of stale) {
       console.log(
         `Possibly stale exemption: ${exemption.rule} on ${pattern} covered nothing in ${theme} mode. If the violation it covered is gone, remove that page from its entry in a11y-exemptions.mjs; if it applies in the other mode only, limit the entry with \`themes\`.`
+      );
+    }
+    for (const { exemption, pair } of staleColors) {
+      console.log(
+        `Possibly stale exemption: ${exemption.rule} colors ${JSON.stringify(pair)} matched nothing in ${theme} mode. If those colors are gone, remove the pair from its entry in a11y-exemptions.mjs.`
       );
     }
     for (const path of unsettled) {
