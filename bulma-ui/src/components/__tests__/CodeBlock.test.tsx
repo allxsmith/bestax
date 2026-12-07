@@ -1394,6 +1394,641 @@ describe('CodeBlock', () => {
     });
   });
 
+  describe('showing more', () => {
+    // The `<pre>`'s sizes, which jsdom doesn't lay out: the code is
+    // `content` tall, and while a `max-height` is set it has `room` of it
+    // in view. `wide` says whether a line runs past the edge.
+    const box = { content: 500, room: 200, wide: false };
+    // Each `max-height` the `<pre>` had when its height was read.
+    const heights: string[] = [];
+    const sizes: Record<string, (el: HTMLElement) => number> = {
+      scrollHeight: () => box.content,
+      clientHeight: el => {
+        if (el.style.maxHeight) heights.push(el.style.maxHeight);
+        return el.style.maxHeight
+          ? Math.min(box.room, box.content)
+          : box.content;
+      },
+      scrollWidth: () => (box.wide ? 600 : 300),
+      clientWidth: () => 300,
+    };
+    const saved = new Map<string, PropertyDescriptor | undefined>();
+
+    /** A ResizeObserver the tests fire by hand. */
+    class MockResizeObserver {
+      static instances: MockResizeObserver[] = [];
+      observed = new Set<Element>();
+      constructor(private callback: ResizeObserverCallback) {
+        MockResizeObserver.instances.push(this);
+      }
+      observe(el: Element) {
+        this.observed.add(el);
+      }
+      unobserve(el: Element) {
+        this.observed.delete(el);
+      }
+      disconnect() {
+        this.observed.clear();
+      }
+      fire() {
+        this.callback([], this as unknown as ResizeObserver);
+      }
+    }
+    /** Reports a resize to everything still watching, as a browser would. */
+    const resize = () =>
+      act(() => {
+        for (const o of MockResizeObserver.instances) {
+          if (o.observed.size > 0) o.fire();
+        }
+      });
+
+    beforeAll(() => {
+      for (const key of Object.keys(sizes)) {
+        saved.set(
+          key,
+          Object.getOwnPropertyDescriptor(HTMLElement.prototype, key)
+        );
+        Object.defineProperty(HTMLElement.prototype, key, {
+          configurable: true,
+          get(this: HTMLElement) {
+            return this.tagName === 'PRE' ? sizes[key](this) : 0;
+          },
+        });
+      }
+    });
+    afterAll(() => {
+      for (const [key, descriptor] of saved) {
+        if (descriptor)
+          Object.defineProperty(HTMLElement.prototype, key, descriptor);
+        else
+          delete (HTMLElement.prototype as unknown as Record<string, unknown>)[
+            key
+          ];
+      }
+    });
+    beforeEach(() => {
+      Object.assign(box, { content: 500, room: 200, wide: false });
+      heights.length = 0;
+      MockResizeObserver.instances = [];
+      (globalThis as { ResizeObserver?: unknown }).ResizeObserver =
+        MockResizeObserver;
+    });
+    const pageScrollBy = window.scrollBy;
+    afterEach(() => {
+      delete (globalThis as { ResizeObserver?: unknown }).ResizeObserver;
+      delete (HTMLElement.prototype as { scrollIntoView?: unknown })
+        .scrollIntoView;
+      window.scrollBy = pageScrollBy;
+    });
+
+    const LONG = Array.from({ length: 40 }, (_, i) => `line ${i + 1}`).join(
+      '\n'
+    );
+    const preOf = (container: HTMLElement) =>
+      container.querySelector('pre') as HTMLElement;
+    const toggleOf = () => screen.queryByRole('button', { name: /^Show/ });
+    /** The observers watching the `<pre>` and the `<code>` for a resize. */
+    const watchers = (container: HTMLElement) =>
+      MockResizeObserver.instances.filter(
+        o =>
+          o.observed.has(preOf(container)) && o.observed.has(codeOf(container))
+      );
+
+    it('leaves a block that does not opt in as it was: maxHeight scrolls, and open does nothing', () => {
+      const { container } = render(
+        <CodeBlock
+          code={LONG}
+          title="build.log"
+          maxHeight={200}
+          open={false}
+          defaultOpen={false}
+        />
+      );
+      const root = container.firstElementChild!;
+      expect(root.className).toBe('code-block');
+      const pre = preOf(container);
+      expect(pre.style.maxHeight).toBe('200px');
+      expect(pre).not.toHaveAttribute('id');
+      // Pre's own tab stop, since it overflows.
+      expect(pre).toHaveAttribute('tabindex', '0');
+      expect(toggleOf()).toBeNull();
+      expect(container.querySelector('.code-block-footer')).toBeNull();
+      expect(MockResizeObserver.instances).toHaveLength(1);
+    });
+
+    it('collapses to maxHeight under a Show more button, which shows the rest and then Show less', () => {
+      const onOpenChange = vi.fn();
+      const { container } = render(
+        <CodeBlock
+          code={LONG}
+          maxHeight={200}
+          isCollapsible
+          onOpenChange={onOpenChange}
+        />
+      );
+      const root = container.firstElementChild!;
+      const pre = preOf(container);
+      expect(root).toHaveClass('is-collapsible', 'is-collapsed');
+      expect(pre.style.maxHeight).toBe('200px');
+
+      const toggle = screen.getByRole('button', { name: 'Show more' });
+      expect(toggle.tagName).toBe('BUTTON');
+      expect(toggle).toHaveAttribute('type', 'button');
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      expect(pre.id).not.toBe('');
+      expect(toggle).toHaveAttribute('aria-controls', pre.id);
+      expect(toggle.parentElement).toHaveClass('code-block-footer');
+      expect(toggle.parentElement!.previousElementSibling).toBe(pre);
+
+      fireEvent.click(toggle);
+      expect(onOpenChange).toHaveBeenLastCalledWith(true);
+      expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      expect(toggle).toHaveAccessibleName('Show less');
+      expect(root).toHaveClass('is-collapsible');
+      expect(root).not.toHaveClass('is-collapsed');
+      expect(pre.style.maxHeight).toBe('');
+
+      fireEvent.click(toggle);
+      expect(onOpenChange).toHaveBeenLastCalledWith(false);
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      expect(toggle).toHaveAccessibleName('Show more');
+      expect(root).toHaveClass('is-collapsed');
+      expect(pre.style.maxHeight).toBe('200px');
+    });
+
+    it('takes the button’s text from labels, and leaves the chevron out of its name', () => {
+      render(
+        <CodeBlock
+          code={LONG}
+          maxHeight={200}
+          isCollapsible
+          labels={{ showMore: 'Voir plus', showLess: 'Voir moins' }}
+        />
+      );
+      const toggle = screen.getByRole('button', { name: 'Voir plus' });
+      expect(toggle.querySelector('.icon')).toHaveAttribute(
+        'aria-hidden',
+        'true'
+      );
+      fireEvent.click(toggle);
+      expect(toggle).toHaveAccessibleName('Voir moins');
+    });
+
+    it('starts in full with defaultOpen', () => {
+      const { container } = render(
+        <CodeBlock code={LONG} maxHeight="20rem" isCollapsible defaultOpen />
+      );
+      expect(preOf(container).style.maxHeight).toBe('');
+      expect(toggleOf()).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('only reports a press while you hold the state with open', () => {
+      const onOpenChange = vi.fn();
+      const { container, rerender } = render(
+        <CodeBlock
+          code={LONG}
+          maxHeight={200}
+          isCollapsible
+          open={false}
+          onOpenChange={onOpenChange}
+        />
+      );
+      const toggle = toggleOf()!;
+      fireEvent.click(toggle);
+      expect(onOpenChange).toHaveBeenCalledWith(true);
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      expect(preOf(container).style.maxHeight).toBe('200px');
+      rerender(
+        <CodeBlock
+          code={LONG}
+          maxHeight={200}
+          isCollapsible
+          open
+          onOpenChange={onOpenChange}
+        />
+      );
+      expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      expect(preOf(container).style.maxHeight).toBe('');
+    });
+
+    it('never moves focus as it expands, from the button or from anywhere else', () => {
+      const { rerender } = render(
+        <>
+          <button type="button">Elsewhere</button>
+          <CodeBlock code={LONG} maxHeight={200} isCollapsible open={false} />
+        </>
+      );
+      const elsewhere = screen.getByRole('button', { name: 'Elsewhere' });
+      elsewhere.focus();
+      rerender(
+        <>
+          <button type="button">Elsewhere</button>
+          <CodeBlock code={LONG} maxHeight={200} isCollapsible open />
+        </>
+      );
+      expect(elsewhere).toHaveFocus();
+    });
+
+    it('keeps focus on the button that expands and collapses it, and keeps the button in view', () => {
+      const scrollIntoView = vi.fn();
+      HTMLElement.prototype.scrollIntoView = scrollIntoView;
+      render(<CodeBlock code={LONG} maxHeight={200} isCollapsible />);
+      const toggle = toggleOf()!;
+      toggle.focus();
+      fireEvent.click(toggle);
+      expect(toggle).toHaveFocus();
+      expect(scrollIntoView).not.toHaveBeenCalled();
+      fireEvent.click(toggle);
+      expect(toggle).toHaveFocus();
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+      expect(scrollIntoView.mock.contexts[0]).toBe(toggle);
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    });
+
+    it('moves focus from the code to the button when the code collapses', () => {
+      box.wide = true;
+      const { container, rerender } = render(
+        <CodeBlock code={LONG} maxHeight={200} isCollapsible open />
+      );
+      const pre = preOf(container);
+      pre.focus();
+      expect(pre).toHaveFocus();
+      rerender(
+        <CodeBlock code={LONG} maxHeight={200} isCollapsible open={false} />
+      );
+      expect(toggleOf()).toHaveFocus();
+    });
+
+    it('leaves focus outside the code where it is when the code collapses', () => {
+      const scrollIntoView = vi.fn();
+      HTMLElement.prototype.scrollIntoView = scrollIntoView;
+      const { rerender } = render(
+        <>
+          <button type="button">Collapse all</button>
+          <CodeBlock code={LONG} maxHeight={200} isCollapsible open />
+        </>
+      );
+      const outside = screen.getByRole('button', { name: 'Collapse all' });
+      outside.focus();
+      rerender(
+        <>
+          <button type="button">Collapse all</button>
+          <CodeBlock code={LONG} maxHeight={200} isCollapsible open={false} />
+        </>
+      );
+      expect(outside).toHaveFocus();
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it('shows no button for code that fits the height, collapsed or not', () => {
+      box.content = 150;
+      const { container, rerender } = render(
+        <CodeBlock code="a\nb" maxHeight={200} isCollapsible />
+      );
+      expect(toggleOf()).toBeNull();
+      expect(container.firstElementChild).toHaveClass('is-collapsed');
+      expect(preOf(container).style.maxHeight).toBe('200px');
+      rerender(<CodeBlock code="a\nb" maxHeight={200} isCollapsible open />);
+      expect(toggleOf()).toBeNull();
+    });
+
+    it('measures shown code against the height it would collapse to, and puts its style back', () => {
+      const { container, rerender } = render(
+        <CodeBlock code={LONG} maxHeight={200} isCollapsible defaultOpen />
+      );
+      const pre = preOf(container);
+      expect(toggleOf()).toHaveAccessibleName('Show less');
+      expect(heights).toContain('200px');
+      expect(pre.style.maxHeight).toBe('');
+      expect(pre.style.overflowY).toBe('');
+
+      heights.length = 0;
+      rerender(
+        <CodeBlock code={LONG} maxHeight="20rem" isCollapsible defaultOpen />
+      );
+      expect(heights).toContain('20rem');
+      expect(pre.style.maxHeight).toBe('');
+    });
+
+    it('measures again as the code, or the room it has, changes size', () => {
+      box.content = 150;
+      const { container } = render(
+        <CodeBlock code="a" maxHeight={200} isCollapsible />
+      );
+      expect(toggleOf()).toBeNull();
+      // Pre's own, and the block's.
+      expect(watchers(container)).toHaveLength(2);
+
+      box.content = 500;
+      resize();
+      expect(toggleOf()).toHaveAccessibleName('Show more');
+      // The same answer renders nothing new.
+      resize();
+      expect(toggleOf()).toHaveAccessibleName('Show more');
+      box.content = 150;
+      resize();
+      expect(toggleOf()).toBeNull();
+    });
+
+    it('keeps the button while it has focus, after the code stops running past the height', () => {
+      const { rerender } = render(
+        <CodeBlock code={LONG} maxHeight={200} isCollapsible />
+      );
+      const toggle = toggleOf()!;
+      toggle.focus();
+      box.content = 150;
+      rerender(<CodeBlock code="short" maxHeight={200} isCollapsible />);
+      resize();
+      expect(toggle).toBeInTheDocument();
+      expect(toggle).toHaveFocus();
+      act(() => toggle.blur());
+      expect(toggleOf()).toBeNull();
+    });
+
+    it('forgets the button had focus once the block stops being collapsible', () => {
+      const { rerender } = render(
+        <CodeBlock code={LONG} maxHeight={200} isCollapsible />
+      );
+      toggleOf()!.focus();
+      rerender(<CodeBlock code={LONG} maxHeight={200} />);
+      expect(toggleOf()).toBeNull();
+      // Code that fits gets no button when it's collapsible again.
+      box.content = 150;
+      rerender(<CodeBlock code="short" maxHeight={200} isCollapsible />);
+      expect(toggleOf()).toBeNull();
+    });
+
+    it('stops watching once it isn’t collapsible', () => {
+      const { container, rerender } = render(
+        <CodeBlock code={LONG} maxHeight={200} isCollapsible />
+      );
+      expect(watchers(container)).toHaveLength(2);
+      rerender(<CodeBlock code={LONG} maxHeight={200} />);
+      expect(watchers(container)).toHaveLength(1);
+      expect(toggleOf()).toBeNull();
+    });
+
+    it('measures again as the code changes, without a ResizeObserver', () => {
+      delete (globalThis as { ResizeObserver?: unknown }).ResizeObserver;
+      box.content = 150;
+      const { rerender } = render(
+        <CodeBlock code="a" maxHeight={200} isCollapsible isStreaming />
+      );
+      expect(toggleOf()).toBeNull();
+      box.content = 500;
+      rerender(<CodeBlock code={LONG} maxHeight={200} isCollapsible />);
+      expect(toggleOf()).toHaveAccessibleName('Show more');
+    });
+
+    it('measures afresh once it’s collapsible again, and moves focus out of the code', () => {
+      box.content = 150;
+      const { container, rerender } = render(
+        <CodeBlock code="a" maxHeight={200} isCollapsible />
+      );
+      expect(toggleOf()).toBeNull();
+      // No longer collapsible, the code grows, and focus goes into it.
+      box.content = 500;
+      box.wide = true;
+      rerender(<CodeBlock code={LONG} maxHeight={200} />);
+      resize();
+      const pre = preOf(container);
+      pre.focus();
+      expect(pre).toHaveFocus();
+      rerender(<CodeBlock code={LONG} maxHeight={200} isCollapsible />);
+      expect(toggleOf()).toHaveFocus();
+    });
+
+    /** Lets a test set how far `el` is scrolled down, as a browser would. */
+    const scrollable = (el: HTMLElement, top: number) => {
+      const at = { top };
+      Object.defineProperty(el, 'scrollTop', {
+        configurable: true,
+        get: () => at.top,
+        set: (value: number) => {
+          at.top = value;
+        },
+      });
+      return at;
+    };
+
+    it('shows the code in full when something scrolls it down while collapsed, keeping what it scrolled to in view', () => {
+      const scrollBy = vi.fn();
+      window.scrollBy = scrollBy as unknown as typeof window.scrollBy;
+      const onOpenChange = vi.fn();
+      const { container } = render(
+        <CodeBlock
+          code={LONG}
+          maxHeight={200}
+          isCollapsible
+          onOpenChange={onOpenChange}
+        />
+      );
+      const pre = preOf(container);
+      // Scrolling sideways leaves it collapsed.
+      fireEvent.scroll(pre);
+      expect(onOpenChange).not.toHaveBeenCalled();
+      // The browser's find scrolls it down to a match past the cut.
+      const at = scrollable(pre, 120);
+      fireEvent.scroll(pre);
+      expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(true);
+      expect(toggleOf()).toHaveAttribute('aria-expanded', 'true');
+      expect(at.top).toBe(0);
+      // Shown in full, the match is 120px further down the page, which
+      // scrolls down with it.
+      expect(scrollBy).toHaveBeenCalledExactlyOnceWith(0, 120);
+      // Shown in full, a scroll is only a scroll.
+      at.top = 50;
+      fireEvent.scroll(pre);
+      expect(onOpenChange).toHaveBeenCalledTimes(1);
+    });
+
+    it('scrolls the nearest ancestor that scrolls, rather than the page, with what was scrolled to', () => {
+      const scrollBy = vi.fn();
+      window.scrollBy = scrollBy as unknown as typeof window.scrollBy;
+      const { container } = render(
+        <div data-testid="holder" style={{ overflowY: 'auto' }}>
+          <CodeBlock code={LONG} maxHeight={200} isCollapsible />
+        </div>
+      );
+      const holder = screen.getByTestId('holder');
+      holder.getClientRects = () => [{}] as unknown as DOMRectList;
+      Object.defineProperty(holder, 'scrollHeight', { value: 2000 });
+      Object.defineProperty(holder, 'clientHeight', { value: 400 });
+      const scrolled = scrollable(holder, 30);
+      scrollable(preOf(container), 120);
+      fireEvent.scroll(preOf(container));
+      expect(scrolled.top).toBe(150);
+      expect(scrollBy).not.toHaveBeenCalled();
+    });
+
+    it('passes over an ancestor that clips but has nothing more to scroll', () => {
+      const scrollBy = vi.fn();
+      window.scrollBy = scrollBy as unknown as typeof window.scrollBy;
+      const { container } = render(
+        <div data-testid="holder" style={{ overflowY: 'auto' }}>
+          <div data-testid="clipper" style={{ overflowY: 'hidden' }}>
+            <CodeBlock code={LONG} maxHeight={200} isCollapsible />
+          </div>
+        </div>
+      );
+      for (const id of ['holder', 'clipper']) {
+        screen.getByTestId(id).getClientRects = () =>
+          [{}] as unknown as DOMRectList;
+      }
+      // The outer one has no more to scroll either.
+      scrollable(preOf(container), 120);
+      fireEvent.scroll(preOf(container));
+      expect(scrollBy).toHaveBeenCalledExactlyOnceWith(0, 120);
+    });
+
+    it('goes back to its top when you hold the state and keep it collapsed', () => {
+      const scrollBy = vi.fn();
+      window.scrollBy = scrollBy as unknown as typeof window.scrollBy;
+      const onOpenChange = vi.fn();
+      const { container } = render(
+        <CodeBlock
+          code={LONG}
+          maxHeight={200}
+          isCollapsible
+          open={false}
+          onOpenChange={onOpenChange}
+        />
+      );
+      const at = scrollable(preOf(container), 120);
+      fireEvent.scroll(preOf(container));
+      expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(true);
+      expect(toggleOf()).toHaveAttribute('aria-expanded', 'false');
+      expect(at.top).toBe(0);
+      expect(scrollBy).not.toHaveBeenCalled();
+    });
+
+    it('brings the button into view only for a collapse it made', () => {
+      const scrollIntoView = vi.fn();
+      HTMLElement.prototype.scrollIntoView = scrollIntoView;
+      const element = (open: boolean) => (
+        <CodeBlock
+          code={LONG}
+          maxHeight={200}
+          isCollapsible
+          open={open}
+          onOpenChange={() => {}}
+        />
+      );
+      const { rerender } = render(element(true));
+      // You keep it open: nothing collapsed, so nothing scrolls, then or
+      // when you collapse it later from somewhere else.
+      fireEvent.click(toggleOf()!);
+      expect(scrollIntoView).not.toHaveBeenCalled();
+      rerender(element(false));
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it('keeps the button in view when a click collapses the code without focusing it, as in Safari', () => {
+      const scrollIntoView = vi.fn();
+      HTMLElement.prototype.scrollIntoView = scrollIntoView;
+      render(
+        <CodeBlock code={LONG} maxHeight={200} isCollapsible defaultOpen />
+      );
+      const toggle = toggleOf()!;
+      fireEvent.click(toggle);
+      expect(toggle).not.toHaveFocus();
+      expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({
+        block: 'nearest',
+      });
+      expect(scrollIntoView.mock.contexts[0]).toBe(toggle);
+      // Expanding scrolls nothing.
+      fireEvent.click(toggle);
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    });
+
+    it('is no tab stop and no region while collapsed, unless a line runs past the edge', () => {
+      const { container, rerender } = render(
+        <CodeBlock code={LONG} title="a.ts" maxHeight={200} isCollapsible />
+      );
+      const pre = preOf(container);
+      // Nothing for the keyboard to scroll, and no landmark for a page of
+      // collapsed blocks to fill up with.
+      expect(pre).not.toHaveAttribute('role');
+      expect(pre).not.toHaveAttribute('aria-labelledby');
+      expect(pre).toHaveAttribute('tabindex', '-1');
+
+      box.wide = true;
+      rerender(
+        <CodeBlock
+          code={`${LONG}\n${'x'.repeat(200)}`}
+          title="a.ts"
+          maxHeight={200}
+          isCollapsible
+        />
+      );
+      resize();
+      expect(screen.getByRole('region', { name: 'a.ts' })).toBe(pre);
+      expect(pre).toHaveAttribute('tabindex', '0');
+
+      box.wide = false;
+      resize();
+      expect(pre).toHaveAttribute('tabindex', '-1');
+      fireEvent.click(toggleOf()!);
+      resize();
+      // Shown in full, it's Pre's to decide again.
+      expect(pre).not.toHaveAttribute('tabindex');
+    });
+
+    it('warns once without a maxHeight, and shows the whole code with no button', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const { container, rerender } = render(
+        <CodeBlock code={LONG} isCollapsible />
+      );
+      rerender(<CodeBlock code={`${LONG}\nmore`} isCollapsible />);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0][0]).toContain('needs a maxHeight');
+      const root = container.firstElementChild!;
+      expect(root.className).toBe('code-block');
+      expect(preOf(container).style.maxHeight).toBe('');
+      expect(toggleOf()).toBeNull();
+    });
+
+    it('shows the button in the server’s render, and hydrates to what it measures', () => {
+      box.content = 150;
+      const element = (
+        <CodeBlock code="short" language="sh" maxHeight={200} isCollapsible />
+      );
+      const html = renderToString(element);
+      expect(html).toContain('aria-expanded="false"');
+      const host = document.createElement('div');
+      host.innerHTML = html;
+      document.body.appendChild(host);
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      let root: ReturnType<typeof hydrateRoot>;
+      act(() => {
+        root = hydrateRoot(host, element);
+      });
+      expect(error).not.toHaveBeenCalled();
+      // The code fits, which the client measures once it hydrates.
+      expect(host.querySelector('[aria-expanded]')).toBeNull();
+      act(() => root.unmount());
+      host.remove();
+    });
+
+    it('prefixes the collapsible block’s classes', () => {
+      const { container } = render(
+        <ConfigProvider classPrefix="bestax-">
+          <CodeBlock code={LONG} maxHeight={200} isCollapsible />
+        </ConfigProvider>
+      );
+      const root = container.firstElementChild!;
+      expect(root.className).toBe(
+        'bestax-code-block bestax-is-collapsible bestax-is-collapsed'
+      );
+      const footer = root.querySelector('.bestax-code-block-footer')!;
+      expect(footer.firstElementChild).toHaveClass(
+        'bestax-button',
+        'bestax-is-small'
+      );
+      expect(root.querySelector('.code-block-footer')).toBeNull();
+    });
+  });
+
   describe('with a class prefix', () => {
     it('prefixes every class it renders', () => {
       const { container } = render(

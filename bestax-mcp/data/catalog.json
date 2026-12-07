@@ -539,8 +539,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { CodeBlock } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 23,
-      "exampleCount": 9
+      "propCount": 27,
+      "exampleCount": 10
     },
     {
       "name": "Collapse",
@@ -2344,6 +2344,10 @@
     "--bulma-code-block-added-background": ["CodeBlock"],
     "--bulma-code-block-background": ["CodeBlock"],
     "--bulma-code-block-color": ["CodeBlock"],
+    "--bulma-code-block-fade-color": ["CodeBlock"],
+    "--bulma-code-block-footer-border-color": ["CodeBlock"],
+    "--bulma-code-block-footer-border-width": ["CodeBlock"],
+    "--bulma-code-block-footer-padding": ["CodeBlock"],
     "--bulma-code-block-gutter-border-color": ["CodeBlock"],
     "--bulma-code-block-gutter-border-width": ["CodeBlock"],
     "--bulma-code-block-gutter-gap": ["CodeBlock"],

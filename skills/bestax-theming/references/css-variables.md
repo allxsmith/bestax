@@ -561,10 +561,16 @@ that changes those changes the block too. Each token type is colored by its own 
 number color at 4.5:1 on the background and on the highlighted, added and removed line
 backgrounds, in both schemes; Bulma's `text-weak` falls short on `pre-background`, which is why
 the line numbers default to the text color. In forced colors the tokens take the system's text
-color and a highlighted line is `Mark` and `MarkText`, whatever these say.
+color and a highlighted line is `Mark` and `MarkText`, whatever these say. The footer that holds
+an `isCollapsible` block's "Show more" button takes the header's padding and rule unless its
+`--bulma-code-block-footer-*` variables say otherwise. The fade over collapsed code is as tall as
+`--bulma-code-block-padding-block` and ends in `--bulma-code-block-fade-color`, the block's
+background, so a block colored another way, such as with `bgColor`, sets it to match.
 
 `--bulma-code-block-actions-gap`, `--bulma-code-block-added-background`,
-`--bulma-code-block-background`, `--bulma-code-block-color`, `--bulma-code-block-gutter-border-color`,
+`--bulma-code-block-background`, `--bulma-code-block-color`, `--bulma-code-block-fade-color`,
+`--bulma-code-block-footer-border-color`, `--bulma-code-block-footer-border-width`,
+`--bulma-code-block-footer-padding`, `--bulma-code-block-gutter-border-color`,
 `--bulma-code-block-gutter-border-width`, `--bulma-code-block-gutter-gap`,
 `--bulma-code-block-header-border-color`, `--bulma-code-block-header-border-width`,
 `--bulma-code-block-header-gap`, `--bulma-code-block-header-padding`,

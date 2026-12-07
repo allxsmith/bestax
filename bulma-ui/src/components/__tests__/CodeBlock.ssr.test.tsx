@@ -51,6 +51,21 @@ describe('CodeBlock on the server (node environment)', () => {
     expect(html).toContain('data-line="10"');
   });
 
+  it('renders a collapsible block collapsed, with its button, before anything is measured', () => {
+    const html = renderToStaticMarkup(
+      <CodeBlock code={'a\nb'} maxHeight="12rem" isCollapsible />
+    );
+    expect(html).toMatch(
+      /^<div class="code-block is-collapsible is-collapsed">/
+    );
+    const codeId = /<pre [^>]*id="([^"]+)"/.exec(html)![1];
+    expect(html).toContain('style="max-height:12rem"');
+    expect(html).toContain(
+      `<div class="code-block-footer"><button class="button is-small" type="button" aria-expanded="false" aria-controls="${codeId}">`
+    );
+    expect(html).toContain('<span>Show more</span>');
+  });
+
   it('renders plain with a highlighter that loads, so hydration matches', () => {
     const html = renderToStaticMarkup(
       <CodeBlock
