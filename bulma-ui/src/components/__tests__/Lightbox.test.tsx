@@ -437,6 +437,53 @@ describe('Lightbox', () => {
       expect(shownImage()).toHaveAttribute('src', '/lighthouse.jpg');
     });
 
+    it('stays closed when a controlled open turns a trigger down, and reports the press', () => {
+      const onOpenChange = vi.fn();
+      const onChange = vi.fn();
+      render(
+        <Gallery open={false} onOpenChange={onOpenChange} onChange={onChange} />
+      );
+      open('Boats along the quay');
+      expect(onChange).toHaveBeenCalledWith(1);
+      expect(onOpenChange).toHaveBeenCalledWith(true);
+      expect(queryDialog()).toBeNull();
+    });
+
+    it('stays open when a controlled open turns a close down', () => {
+      const onOpenChange = vi.fn();
+      render(<Gallery open onOpenChange={onOpenChange} />);
+      fireEvent.click(button('Close'));
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+      expect(dialog()).toBeInTheDocument();
+    });
+
+    it('moves through a value it holds while open is controlled', () => {
+      const onChange = vi.fn();
+      render(<Gallery open defaultValue={1} onChange={onChange} />);
+      expect(shownImage()).toHaveAttribute('src', '/quay.jpg');
+      fireEvent.click(button('Next image'));
+      expect(onChange).toHaveBeenCalledWith(2);
+      expect(shownImage()).toHaveAttribute('src', '/lighthouse.jpg');
+    });
+
+    it('follows open and value while they are given, and its own state, as it last held it, once they go', () => {
+      const { rerender } = render(<Gallery />);
+      open('Boats along the quay');
+      expect(shownImage()).toHaveAttribute('src', '/quay.jpg');
+
+      rerender(<Gallery open={false} value={2} />);
+      expect(queryDialog()).toBeNull();
+      // Held by the caller, so a press changes nothing here.
+      open('Harbour at dusk');
+      expect(queryDialog()).toBeNull();
+      rerender(<Gallery open value={2} />);
+      expect(shownImage()).toHaveAttribute('src', '/lighthouse.jpg');
+
+      rerender(<Gallery />);
+      expect(dialog()).toBeInTheDocument();
+      expect(shownImage()).toHaveAttribute('src', '/quay.jpg');
+    });
+
     it('calls onChange from a trigger at the image already shown, for a parent that opens it from value', () => {
       // The photo kept in the URL: closed while `photo` is undefined, and
       // `value` falls back to the first image.

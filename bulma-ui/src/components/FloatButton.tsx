@@ -29,6 +29,7 @@ import { buttonType } from '../helpers/buttonType';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { warnOnce } from '../helpers/devWarnings';
 import { hasText, iconFromProp, iconOf } from '../helpers/iconGlyph';
+import { focusWithoutTabStop } from '../helpers/moveFocusOut';
 import type { PolymorphicComponent } from '../helpers/polymorphic';
 import { getActiveElementInTree } from '../helpers/shadowDom';
 import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
@@ -841,35 +842,22 @@ function scrollerOf(
  * Focuses `target` without scrolling to it. One that can't take focus and
  * has no tabindex of its own, such as a `<main>`, gets `tabindex="-1"` and no
  * focus ring for as long as it has focus, as skip-link scripts do, so the
- * next Tab starts from there.
+ * next Tab starts from there. The ring would be round the whole page on
+ * `<body>`.
  */
 function focusTop(target: HTMLElement) {
-  const focused = () => getActiveElementInTree(target) === target;
-  const own = target.hasAttribute('tabindex');
-  // A target with a tabindex of its own keeps it, whether it took focus or
-  // not. Any other is tried as it is first, except <body>, which reads as
-  // the active element whenever nothing has focus, so only a tabindex makes
+  // Tried as it is first, except one with a tabindex of its own, which the
+  // helper focuses once and leaves as it is, and <body>, which reads as the
+  // active element whenever nothing has focus, so only a tabindex makes
   // focusing it count.
-  if (own || target !== target.ownerDocument.body) {
+  if (
+    !target.hasAttribute('tabindex') &&
+    target !== target.ownerDocument.body
+  ) {
     target.focus({ preventScroll: true });
-    if (own || focused()) return;
+    if (getActiveElementInTree(target) === target) return;
   }
-  // It takes focus only for this move, so it draws no ring, as skip-link
-  // scripts do: on <body> that would be round the whole page.
-  const { outline } = target.style;
-  const hadStyle = target.hasAttribute('style');
-  target.setAttribute('tabindex', '-1');
-  target.style.outline = 'none';
-  const restore = () => {
-    target.removeAttribute('tabindex');
-    target.style.outline = outline;
-    if (!hadStyle && !target.getAttribute('style')) {
-      target.removeAttribute('style');
-    }
-  };
-  target.focus({ preventScroll: true });
-  if (focused()) target.addEventListener('blur', restore, { once: true });
-  else restore();
+  focusWithoutTabStop(target, { preventScroll: true, noRing: true });
 }
 
 /**
