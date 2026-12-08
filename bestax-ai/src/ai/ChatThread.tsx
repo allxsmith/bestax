@@ -310,7 +310,12 @@ export const ChatThread = forwardRef<HTMLDivElement, ChatThreadProps>(
     const scrollTo = useCallback((top: number, smooth = false) => {
       const scroller = scrollerRef.current!;
       if (Math.abs(scroller.scrollTop - top) < 1) return;
-      scrollRef.current.target = top;
+      const state = scrollRef.current;
+      state.target = top;
+      // An instant scroll is there at once, though its event comes later,
+      // and a reader's scroll in between can arrive as the same event, so
+      // it's measured from here. A smooth one moves down from where it is.
+      if (!smooth) state.lastTop = top;
       scroller.scrollTo({ top, behavior: smooth ? 'smooth' : 'instant' });
     }, []);
 

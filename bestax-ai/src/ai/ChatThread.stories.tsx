@@ -127,6 +127,16 @@ function ScriptedChat(args: ChatThreadProps) {
   );
 }
 
+/** Waits for the thread to sit at its bottom, then scrolls it to the top. */
+async function scrollToTop(region: HTMLElement) {
+  await waitFor(() =>
+    expect(
+      region.scrollHeight - region.clientHeight - region.scrollTop
+    ).toBeLessThan(2)
+  );
+  region.scrollTo({ top: 0, behavior: 'instant' });
+}
+
 const meta: Meta<typeof ChatThread> = {
   title: 'AI/ChatThread',
   component: ChatThread,
@@ -244,7 +254,7 @@ export const JumpToLatest: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const region = await canvas.findByRole('region', { name: 'Conversation' });
-    region.scrollTo({ top: 0, behavior: 'instant' });
+    await scrollToTop(region);
     const jump = await canvas.findByRole('button', { name: 'Jump to latest' });
     await userEvent.click(jump);
     await waitFor(() =>
@@ -289,7 +299,7 @@ export const Labels: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const region = await canvas.findByRole('region', { name: 'Unterhaltung' });
-    region.scrollTo({ top: 0, behavior: 'instant' });
+    await scrollToTop(region);
     expect(
       await canvas.findByRole('button', { name: 'Zum Neuesten' })
     ).toBeInTheDocument();

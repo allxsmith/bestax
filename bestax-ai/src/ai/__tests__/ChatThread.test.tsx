@@ -334,6 +334,25 @@ describe('ChatThread', () => {
       expect(viewport.scrollTop).toBe(120);
     });
 
+    it('stays where the reader scrolled before its own scroll reported', () => {
+      // The browser reports the thread's scroll to the bottom and the
+      // reader's scroll up as one event, from where the reader left it.
+      scrollTo.mockImplementationOnce(function (
+        this: HTMLElement,
+        options: ScrollToOptions
+      ) {
+        setTop(this, options.top!);
+      });
+      const { container, rerender } = render(<Thread items={messages(10)} />);
+      const viewport = viewportOf(container);
+      expect(viewport.scrollTop).toBe(200);
+      readerScroll(viewport, 0);
+      expect(jumpButton()).toBeInTheDocument();
+      rerender(<Thread items={messages(12)} />);
+      resize();
+      expect(viewport.scrollTop).toBe(0);
+    });
+
     it('follows again once the reader scrolls back to the bottom', () => {
       const { container, rerender } = render(<Thread items={messages(10)} />);
       const viewport = viewportOf(container);
