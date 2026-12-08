@@ -25,26 +25,33 @@ export const STYLESHEETS = {
   'versions/bestax-ai-prefixed.scss': 'versions/bestax-ai-prefixed.css',
 };
 
-/** How a partial here names a file of bestax-bulma's Sass. */
-const LIBRARY_SCSS = '@allxsmith/bestax-bulma/scss/';
+/** How a partial here names bestax-bulma's Sass: its `./scss` exports. */
+const LIBRARY_SCSS = '@allxsmith/bestax-bulma/scss';
 
 /**
- * Loads bestax-bulma's Sass for a partial that names it by the path its
- * exports map gives it, `@allxsmith/bestax-bulma/scss/<path>`, as an app's
+ * Loads bestax-bulma's Sass for a partial that names it by a path its exports
+ * map gives it, such as `@allxsmith/bestax-bulma/scss/mixins`, as an app's
  * Sass does. Sass on its own looks for that path on disk, where the file sits
- * under `src/scss` instead, so this gives it the file the path maps to, and
- * Sass finds the partial from there. Anything else is Sass's to load. It
- * takes the place of rollup-plugin-scss's own importer, which reads an
- * exports map but finds no partial through one.
+ * under `src/scss` instead. A path the map names outright resolves through
+ * it. A partial, which `./scss/*` names without Sass's `_` and extension,
+ * becomes the path it maps to, and Sass finds the partial from there.
+ * Anything else is Sass's to load. It takes the place of rollup-plugin-scss's
+ * own importer, which reads an exports map but finds no partial through one.
+ *
+ * @param {string} url
+ * @returns {{ file: string } | null}
  */
-const libraryScss = url => {
-  if (!url.startsWith(LIBRARY_SCSS)) return null;
-  const root = dirname(
-    createRequire(join(PACKAGE, 'package.json')).resolve(
-      '@allxsmith/bestax-bulma/scss'
-    )
-  );
-  return { file: join(root, url.slice(LIBRARY_SCSS.length)) };
+export const libraryScss = url => {
+  if (url !== LIBRARY_SCSS && !url.startsWith(`${LIBRARY_SCSS}/`)) {
+    return null;
+  }
+  const require = createRequire(join(PACKAGE, 'package.json'));
+  try {
+    return { file: require.resolve(url) };
+  } catch {
+    const root = dirname(require.resolve(LIBRARY_SCSS));
+    return { file: join(root, url.slice(`${LIBRARY_SCSS}/`.length)) };
+  }
 };
 
 /**

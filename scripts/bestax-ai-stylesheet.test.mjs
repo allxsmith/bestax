@@ -28,8 +28,8 @@ import {
 } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { dirname, join, matchesGlob, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { dirname, join, relative } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { withoutCoverage } from './lib/without-coverage.mjs';
 
@@ -39,8 +39,15 @@ const NAME = '@allxsmith/bestax-ai';
 const MANIFEST = join(PACKAGE, 'package.json');
 const manifest = JSON.parse(readFileSync(MANIFEST, 'utf8'));
 const { rollup } = createRequire(MANIFEST)('rollup');
-const { STYLESHEETS, stylesheetBuilds } =
+const { STYLESHEETS, libraryScss, stylesheetBuilds } =
   await import('../bestax-ai/rollup.config.js');
+// Vite is bulma-ui's dependency, not the root's, and the linker is isolated,
+// so it is loaded from there, as the tree-shaking suite loads it.
+const { createFilter } = await import(
+  pathToFileURL(
+    createRequire(join(REPO, 'bulma-ui', 'package.json')).resolve('vite')
+  ).href
+);
 
 /** The prefix bestax-bulma's prefixed build gives every class. */
 const PREFIX = 'bestax-';
@@ -149,14 +156,16 @@ describe("bestax-ai's stylesheets", () => {
   });
 
   it('are kept by a bundler as side effects, and no JS module is', () => {
-    // Read as a bundler reads the field: a path inside the package that a
-    // pattern matches has side effects, and an import of it is kept even
-    // though nothing uses what it exports.
-    const sideEffects = [manifest.sideEffects].flat();
-    const kept = path =>
-      sideEffects.some(
-        pattern => typeof pattern === 'string' && matchesGlob(path, pattern)
-      );
+    // Read as Rollup's node resolver reads the field, which Vite's follows: a
+    // pattern with no `/` matches at any depth, and each is a glob from the
+    // package's folder. A file it matches has side effects, so an import of
+    // it is kept even though nothing uses what it exports.
+    const patterns = [manifest.sideEffects]
+      .flat()
+      .filter(pattern => typeof pattern === 'string')
+      .map(pattern => (pattern.includes('/') ? pattern : `**/${pattern}`));
+    const filter = createFilter(patterns, null, { resolve: PACKAGE });
+    const kept = path => patterns.length > 0 && filter(join(PACKAGE, path));
     const sheets = [
       ...stylesheetExports.map(([, target]) => target.slice('./'.length)),
       ...filesUnder(join(PACKAGE, 'src', 'scss')).map(
@@ -282,6 +291,42 @@ describe('the prefixed build, on a fixture partial', () => {
 
   it('prefixes every class the plain build has, and changes nothing else', () => {
     assert.deepEqual(prefixProblems(plain, prefixed), []);
+  });
+});
+
+describe("the build's loader for bestax-bulma's Sass", () => {
+  const LIBRARY_SCSS = dirname(
+    createRequire(MANIFEST).resolve('@allxsmith/bestax-bulma/scss')
+  );
+
+  it('maps a partial to the path its exports map gives it', () => {
+    assert.deepEqual(libraryScss('@allxsmith/bestax-bulma/scss/mixins'), {
+      file: join(LIBRARY_SCSS, 'mixins'),
+    });
+    assert.deepEqual(
+      libraryScss('@allxsmith/bestax-bulma/scss/components/collapse'),
+      { file: join(LIBRARY_SCSS, 'components', 'collapse') }
+    );
+  });
+
+  it('resolves a path the exports map names outright through it', () => {
+    assert.deepEqual(libraryScss('@allxsmith/bestax-bulma/scss'), {
+      file: join(LIBRARY_SCSS, 'extras.scss'),
+    });
+    assert.deepEqual(libraryScss('@allxsmith/bestax-bulma/scss/bestax'), {
+      file: join(LIBRARY_SCSS, 'bestax.scss'),
+    });
+  });
+
+  it('leaves anything else to Sass', () => {
+    for (const url of [
+      'bulma/sass/utilities/initial-variables',
+      'ai/index',
+      '@allxsmith/bestax-bulma/scssx',
+      '@allxsmith/bestax-bulma',
+    ]) {
+      assert.equal(libraryScss(url), null, url);
+    }
   });
 });
 

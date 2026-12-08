@@ -172,7 +172,8 @@ The kit ships a stylesheet of its own, and nothing of it goes into bestax-bulma'
   `@use '@allxsmith/bestax-bulma/scss/mixins' as *;` for `extras-focus-outline` and the rest.
   Vite and webpack resolve that path through bestax-bulma's exports, and the build maps it to the
   file (`libraryScss` in `rollup.config.js`). `mixins` brings bestax-bulma's keyframes along, the
-  same rules its own stylesheet has. Bulma loads as `bulma/sass/…`, a dev dependency here.
+  same rules its own stylesheet has. Bulma loads as `bulma/sass/…`: a dev dependency here, for the
+  build, and an app that builds the kit's Sass lists `bulma` itself, as the AI kit guide says.
 - The docs' live previews load the stylesheet after `bestax.css`, and the prefixed build in an
   example that imports it (`docs/src/components/ShadowPreview/shadowStyles.js`). Storybook loads
   both after the library's (`bulma-ui/.storybook/preview.ts`).
@@ -180,8 +181,8 @@ The kit ships a stylesheet of its own, and nothing of it goes into bestax-bulma'
   the builds, and checks that the prefixed build is the plain one with every class prefixed, on the
   built sheets and on a fixture partial run through the same build.
 - bestax-bulma's other checks on its partials (`check:conformance`'s scss rules,
-  `src/__tests__/scss-prefix.test.ts`) and the API pages' CSS variables, which
-  `scripts/gen-api-sources.mjs` finds, read `bulma-ui/src/scss` only.
+  `bulma-ui/src/__tests__/scss-prefix.test.ts`) and the API pages' CSS variables, which
+  `scripts/gen-api-sources.mjs` finds, read `bulma-ui/src/scss` only (#2614).
 - `Markdown` keeps its two inline rules, so it renders the same without the stylesheet.
 
 ## Model output renders as React elements, never HTML
