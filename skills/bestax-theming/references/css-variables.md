@@ -1478,6 +1478,27 @@ its class (mind the class prefix), and never on a wrapping `Theme`, whose value 
 Each kit component's variables are listed under its name in this section, and on its API page
 under **CSS & Sass Variables**.
 
+### ChatEntry
+
+Declared on the message, `.chat-entry`. A bubble defaults to Bulma's `--bulma-background` and
+`--bulma-text`, the name, time and status words to `--bulma-text-strong` and `--bulma-text-weak`,
+and a failed message's words to `--bulma-danger-on-scheme`, so a theme that changes those changes
+the message too. Keep the bubble's text at 4.5:1 on its background in both schemes. In forced
+colors the bubble keeps a border in the system's text color, whatever these say. For a reader who asks
+for reduced motion, the dots hold still at `--bulma-chat-entry-dot-still-opacity`.
+`--bulma-chat-entry-spacing` spaces a message from the next, Bulma's block spacing by default, and
+`--bulma-chat-entry-part-spacing` its name, status and actions from what it says.
+
+`--bulma-chat-entry-actions-gap`, `--bulma-chat-entry-bubble-background`,
+`--bulma-chat-entry-bubble-color`, `--bulma-chat-entry-bubble-max-width`,
+`--bulma-chat-entry-bubble-padding`, `--bulma-chat-entry-bubble-radius`,
+`--bulma-chat-entry-dot-duration`, `--bulma-chat-entry-dot-size`,
+`--bulma-chat-entry-dot-still-opacity`,
+`--bulma-chat-entry-failed-color`, `--bulma-chat-entry-gap`, `--bulma-chat-entry-meta-color`,
+`--bulma-chat-entry-meta-gap`, `--bulma-chat-entry-meta-size`, `--bulma-chat-entry-name-color`,
+`--bulma-chat-entry-name-weight`, `--bulma-chat-entry-part-spacing`,
+`--bulma-chat-entry-spacing`
+
 ### ChatThread
 
 Declared on `.chat-thread`, so set them there, through `className` or `style`. The gap is the only
@@ -1489,6 +1510,22 @@ ring.
 `--bulma-chat-thread-gap`, `--bulma-chat-thread-jump-offset`, `--bulma-chat-thread-jump-shadow`,
 `--bulma-chat-thread-jump-z-index`, `--bulma-chat-thread-padding`,
 `--bulma-chat-thread-scroll-padding`
+
+### FileCard
+
+Declared on the root, `.file-card`. The card's surface, border and text come from Bulma's scheme
+tokens, so it follows dark mode with no override. A card with an error takes
+`--bulma-file-card-danger-border-color` on its `.is-danger` class, and a card whose name opens the
+file draws `--bulma-file-card-hover-border-color` while the pointer is over it. In forced colors the
+hover border takes the system highlight color whatever these say.
+
+`--bulma-file-card-background`, `--bulma-file-card-border-color`, `--bulma-file-card-border-width`,
+`--bulma-file-card-danger-border-color`, `--bulma-file-card-gap`,
+`--bulma-file-card-hover-border-color`, `--bulma-file-card-max-width`,
+`--bulma-file-card-meta-color`, `--bulma-file-card-meta-font-size`, `--bulma-file-card-name-color`,
+`--bulma-file-card-name-weight`, `--bulma-file-card-padding`, `--bulma-file-card-preview-background`,
+`--bulma-file-card-preview-color`, `--bulma-file-card-preview-radius`,
+`--bulma-file-card-preview-size`, `--bulma-file-card-radius`, `--bulma-file-card-spacing`
 
 ## The scroll lock's offsets: read them, don't set them
 

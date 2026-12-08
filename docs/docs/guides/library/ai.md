@@ -2,7 +2,7 @@
 title: AI kit
 sidebar_label: AI kit
 sidebar_position: 9
-description: The AI kit, @allxsmith/bestax-ai, is a package for building the interface of an AI app with bestax-bulma, with Markdown for a model's reply as it streams in, ChatThread for the conversation it sits in, and useChat and useConvos for the chat behind it.
+description: The AI kit, @allxsmith/bestax-ai, is a package for building the interface of an AI app with bestax-bulma, with ChatEntry for each message, ChatThread for the conversation it sits in, Markdown for a model's reply as it streams in, FileCard for a file in a chat, and useChat and useConvos for the chat behind it.
 ---
 
 # AI kit
@@ -10,8 +10,10 @@ description: The AI kit, @allxsmith/bestax-ai, is a package for building the int
 The **AI kit** is a package of its own, `@allxsmith/bestax-ai`, for building the interface of an
 AI app with bestax-bulma. Its pieces arrive one at a time. [`Markdown`](../../api/ai/markdown.md)
 renders a model's reply as it streams in, as React elements, never as HTML, with its code in
-bestax-bulma's `CodeBlock` and its tables in `Table`. [`ChatThread`](../../api/ai/chatthread.md)
-lays out the conversation and follows each reply as it streams in.
+bestax-bulma's `CodeBlock` and its tables in `Table`. [`ChatEntry`](../../api/ai/chatentry.md)
+draws each message, a user's in a bubble and a reply as prose, [`ChatThread`](../../api/ai/chatthread.md)
+lays out the conversation and follows each reply as it streams in, and
+[`FileCard`](../../api/ai/filecard.md) shows a file the user attached or a reply carries.
 [`useChat`](../../api/ai/usechat.md) and [`useConvos`](../../api/ai/useconvos.md) hold the chat
 behind it and the list of conversations.
 [The AI kit overview](../../api/ai/overview.md) lists what's there so far and links the plan for
@@ -146,12 +148,40 @@ in a chat:
 
 ---
 
+## Showing a Message
+
+[`ChatEntry`](../../api/ai/chatentry.md) draws one message: a user's in a bubble at the inline end,
+and an assistant's as prose across the width, with an avatar, a time and actions if you give them.
+It takes what a message holds as props, so a message from `useChat` maps onto it in a line or two:
+its `role` is `sender`, its `status` is `status`, and its `createdAt` is `time`. It draws with the
+kit's [stylesheet](#stylesheet).
+
+```tsx live
+<>
+  <ChatEntry sender="user">Can I swap the main course?</ChatEntry>
+  <ChatEntry sender="assistant" status="streaming">
+    <Markdown
+      topHeadingAs="h3"
+      content="Yes. The **mushroom risotto** can take its place, and"
+      isStreaming
+    />
+  </ChatEntry>
+</>
+```
+
+A message still on its way says so, a failed one says what went wrong and offers Retry through
+`onRetry`, and each one is named for a screen reader by who sent it.
+[ChatEntry's Status section](../../api/ai/chatentry.md#status) shows each status, and
+[its Accessibility section](../../api/ai/chatentry.md#accessibility) covers the rest.
+
+---
+
 ## Holding a Conversation
 
 [`useChat`](../../api/ai/usechat.md) holds a chat with a model: the messages and their branches,
 the reply as it streams in, and the tool calls waiting on the user. It renders nothing. It hands
-you plain data and functions, so the markup is yours, and each part of a reply's text can go
-straight to `Markdown` while it's still arriving.
+you plain data and functions, so the markup is yours: each message can go to a `ChatEntry`, and
+each part of a reply's text straight to `Markdown` while it's still arriving.
 
 This one answers from a script, with `scriptedAdapter`, so it runs in the page with no server and
 no key, and lays the messages out in a [`ChatThread`](#a-thread-that-follows-the-reply):
@@ -159,7 +189,7 @@ no key, and lays the messages out in a [`ChatThread`](#a-thread-that-follows-the
 ```tsx live
 function example() {
   const [draft, setDraft] = useState('How do I search as someone types?');
-  const { messages, status, send } = useChat({
+  const { messages, status, send, regenerate } = useChat({
     adapter: scriptedAdapter({
       reply:
         () => `Debounce the search: wait until the typing stops, then run it.
@@ -173,28 +203,27 @@ function example() {
   return (
     <Box>
       <ChatThread height={240} isStreaming={busy}>
-        {messages.map(message =>
-          message.role === 'user' ? (
-            <Paragraph key={message.id}>
-              <strong>You:</strong>{' '}
-              {message.parts
-                .map(part => (part.type === 'text' ? part.text : ''))
-                .join('')}
-            </Paragraph>
-          ) : (
-            <Block key={message.id}>
-              {message.parts.map(part =>
-                part.type === 'text' ? (
-                  <Markdown
-                    key={part.id}
-                    content={part.text}
-                    isStreaming={part.state === 'streaming'}
-                  />
-                ) : null
-              )}
-            </Block>
-          )
-        )}
+        {messages.map(message => (
+          <ChatEntry
+            key={message.id}
+            sender={message.role}
+            status={message.status}
+            time={message.createdAt}
+            error={message.error?.message}
+            onRetry={() => void regenerate(message.id)}
+          >
+            {message.parts.map(part =>
+              part.type === 'text' ? (
+                <Markdown
+                  key={part.id}
+                  content={part.text}
+                  isStreaming={part.state === 'streaming'}
+                  topHeadingAs="h3"
+                />
+              ) : null
+            )}
+          </ChatEntry>
+        ))}
       </ChatThread>
       <form
         onSubmit={event => {
@@ -247,6 +276,53 @@ is open, and creating, renaming, pinning and removing them. It holds no messages
 conversation's chat is a `useChat` of its own, with the conversation's id as its React `key`, so
 opening another starts it afresh and stops a reply still streaming in the one you left. Your app
 loads and saves each conversation's messages.
+
+---
+
+## Files in a Chat
+
+[`FileCard`](../../api/ai/filecard.md) shows a file, with its name, kind and size, and an image's
+thumbnail. In the composer it takes a `File` the user attached, or the stored file it became, with
+a remove button, upload progress and an error in words. In a sent message it takes a message's file
+part from `useChat` as it is, and opens or downloads it. Its look comes from
+[the kit's stylesheet](#stylesheet).
+
+```tsx live
+function example() {
+  const [files, setFiles] = useState([
+    { name: 'budget.csv', size: 48_200, mediaType: 'text/csv' },
+    { name: 'brief.pdf', size: 2_400_000, mediaType: 'application/pdf' },
+  ]);
+
+  return (
+    <Group gap="2" flexWrap="wrap">
+      {files.map((file, index) => (
+        <FileCard
+          key={file.name}
+          file={file}
+          isUploading={index === 0}
+          progress={60}
+          onRemove={() =>
+            setFiles(current => current.filter(other => other !== file))
+          }
+        />
+      ))}
+      <FileCard
+        file={{
+          name: 'carousel-banner-1-1by1.jpg',
+          size: 18_330,
+          mediaType: 'image/jpeg',
+          url: '/img/carousel/carousel-banner-1-1by1.jpg',
+        }}
+      />
+    </Group>
+  );
+}
+```
+
+A file's URL is checked before it becomes a link or a thumbnail, and a `data:` URL, which `useChat`
+makes for a file when you pass no `upload`, downloads rather than opens.
+[FileCard's Security section](../../api/ai/filecard.md#security) says what it takes.
 
 ---
 
@@ -325,9 +401,11 @@ CodeBlock works on its own as well, such as for a change a model suggests:
 ## API Pages
 
 - [AI kit overview](../../api/ai/overview.md): what the kit is, and the decisions it's built to.
+- [`ChatEntry`](../../api/ai/chatentry.md): one message in a chat, a user's or a reply.
 - [`ChatThread`](../../api/ai/chatthread.md): lays out a conversation, and follows a reply as it
   streams in.
 - [`Markdown`](../../api/ai/markdown.md): renders a reply as it streams in.
+- [`FileCard`](../../api/ai/filecard.md): a file in a chat, in the composer or in a message.
 - [`useChat`](../../api/ai/usechat.md): holds a chat with a model through your own server route.
 - [`useConvos`](../../api/ai/useconvos.md): holds the list of conversations for a sidebar.
 - [`TextArea`](../../api/form/textarea.md): the field a composer builds on.

@@ -1,0 +1,187 @@
+// FileCard Component Styles
+// A file in a chat: a bordered card with a thumbnail or icon, the file's name
+// and its kind and size, and in the composer a remove button, a progress bar
+// and an error. It takes Dropzone's file rows' tokens, so a file looks the
+// same in both, and Bulma's scheme tokens, so dark mode follows them.
+
+@use 'bulma/sass/utilities/initial-variables' as iv;
+@use 'bulma/sass/utilities/css-variables' as cv;
+@use '@allxsmith/bestax-bulma/scss/mixins' as *;
+
+// FileCard-specific SCSS variables
+$file-card-background: cv.getVar('scheme-main') !default;
+$file-card-border-color: cv.getVar('border') !default;
+$file-card-border-width: cv.getVar('control-border-width') !default;
+// The border while the pointer is over a card that opens.
+$file-card-hover-border-color: cv.getVar('border-hover') !default;
+$file-card-danger-border-color: cv.getVar('danger') !default;
+$file-card-radius: cv.getVar('radius') !default;
+$file-card-padding: 0.5em 0.75em !default;
+$file-card-gap: 0.75em !default;
+// A card fills the row it's in up to this width, so several wrap in a row.
+$file-card-max-width: 18rem !default;
+// The thumbnail's square, and the icon's for a file with none.
+$file-card-preview-size: 2.5rem !default;
+$file-card-preview-radius: cv.getVar('radius-small') !default;
+$file-card-preview-background: cv.getVar('background') !default;
+$file-card-preview-color: cv.getVar('text-weak') !default;
+$file-card-name-color: cv.getVar('text-strong') !default;
+$file-card-name-weight: cv.getVar('weight-medium') !default;
+$file-card-meta-color: cv.getVar('text-weak') !default;
+$file-card-meta-font-size: cv.getVar('size-small') !default;
+// Between the name, the kind and size, and the progress bar or error.
+$file-card-spacing: 0.25rem !default;
+
+// Register CSS custom properties
+.#{iv.$class-prefix}file-card {
+  @include cv.register-vars(
+    (
+      'file-card-background': #{$file-card-background},
+      'file-card-border-color': #{$file-card-border-color},
+      'file-card-border-width': #{$file-card-border-width},
+      'file-card-hover-border-color': #{$file-card-hover-border-color},
+      'file-card-danger-border-color': #{$file-card-danger-border-color},
+      'file-card-radius': #{$file-card-radius},
+      'file-card-padding': #{$file-card-padding},
+      'file-card-gap': #{$file-card-gap},
+      'file-card-max-width': #{$file-card-max-width},
+      'file-card-preview-size': #{$file-card-preview-size},
+      'file-card-preview-radius': #{$file-card-preview-radius},
+      'file-card-preview-background': #{$file-card-preview-background},
+      'file-card-preview-color': #{$file-card-preview-color},
+      'file-card-name-color': #{$file-card-name-color},
+      'file-card-name-weight': #{$file-card-name-weight},
+      'file-card-meta-color': #{$file-card-meta-color},
+      'file-card-meta-font-size': #{$file-card-meta-font-size},
+      'file-card-spacing': #{$file-card-spacing},
+    )
+  );
+}
+
+.#{iv.$class-prefix}file-card {
+  align-items: center;
+  background-color: cv.getVar('file-card-background');
+  border: cv.getVar('file-card-border-width') solid
+    cv.getVar('file-card-border-color');
+  border-radius: cv.getVar('file-card-radius');
+  display: flex;
+  gap: cv.getVar('file-card-gap');
+  max-inline-size: cv.getVar('file-card-max-width');
+  min-inline-size: 0;
+  padding: cv.getVar('file-card-padding');
+  // The name's link or button reaches over the whole card from here.
+  position: relative;
+
+  &.#{iv.$class-prefix}is-danger {
+    border-color: cv.getVar('file-card-danger-border-color');
+  }
+}
+
+.#{iv.$class-prefix}file-card-preview {
+  align-items: center;
+  background-color: cv.getVar('file-card-preview-background');
+  block-size: cv.getVar('file-card-preview-size');
+  border-radius: cv.getVar('file-card-preview-radius');
+  color: cv.getVar('file-card-preview-color');
+  display: flex;
+  flex: none;
+  inline-size: cv.getVar('file-card-preview-size');
+  justify-content: center;
+  overflow: hidden;
+}
+
+.#{iv.$class-prefix}file-card-thumbnail {
+  block-size: 100%;
+  display: block;
+  inline-size: 100%;
+  object-fit: cover;
+}
+
+.#{iv.$class-prefix}file-card-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: cv.getVar('file-card-spacing');
+  min-inline-size: 0;
+}
+
+// A long name is cut short with an ellipsis. Its kind still shows below it.
+.#{iv.$class-prefix}file-card-name {
+  @include extras-text-ellipsis;
+  color: cv.getVar('file-card-name-color');
+  font-weight: cv.getVar('file-card-name-weight');
+}
+
+// A name that opens the file is a link or a button, which takes the click
+// anywhere on the card: its box reaches over the whole card, the border
+// included, and draws the hover border and the focus ring there.
+a.#{iv.$class-prefix}file-card-name,
+button.#{iv.$class-prefix}file-card-name {
+  &::after {
+    border: cv.getVar('file-card-border-width') solid transparent;
+    border-radius: cv.getVar('file-card-radius');
+    content: '';
+    inset: calc(-1 * #{cv.getVar('file-card-border-width')});
+    position: absolute;
+    @include extras-transition(border-color);
+  }
+
+  &:hover {
+    color: cv.getVar('file-card-name-color');
+    text-decoration: underline;
+
+    &::after {
+      border-color: cv.getVar('file-card-hover-border-color');
+    }
+  }
+
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible::after {
+    @include extras-focus-outline;
+  }
+}
+
+button.#{iv.$class-prefix}file-card-name {
+  @include extras-button-reset;
+  color: cv.getVar('file-card-name-color');
+  font-weight: cv.getVar('file-card-name-weight');
+  max-inline-size: 100%;
+  text-align: start;
+}
+
+.#{iv.$class-prefix}file-card-meta {
+  @include extras-text-ellipsis;
+  color: cv.getVar('file-card-meta-color');
+  font-size: cv.getVar('file-card-meta-font-size');
+}
+
+// Bulma spaces a progress bar and a help line from what follows and comes
+// before them, and the body's gap does that here.
+.#{iv.$class-prefix}file-card-body {
+  .#{iv.$class-prefix}file-card-progress,
+  .#{iv.$class-prefix}file-card-error {
+    margin: 0;
+  }
+}
+
+// Above the name's box, so a press on it removes the file rather than
+// opening it.
+.#{iv.$class-prefix}file-card-remove {
+  align-self: flex-start;
+  flex: none;
+  z-index: 1;
+}
+
+// Forced colors draws every border in one color, so an error is told by its
+// words, and the hover border takes the system's highlight.
+@media (forced-colors: active) {
+  a.#{iv.$class-prefix}file-card-name,
+  button.#{iv.$class-prefix}file-card-name {
+    &:hover::after {
+      border-color: Highlight;
+    }
+  }
+}

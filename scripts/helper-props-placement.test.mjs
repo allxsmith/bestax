@@ -63,7 +63,9 @@ const TAKES_NO_BACKGROUND = new Map([
     part,
     'it takes bgColor instead, and the type forbids backgroundColor',
   ]),
+  ['FileCard', 'it takes bgColor instead, and the type omits backgroundColor'],
   ['Markdown', 'it takes bgColor instead, and the type omits backgroundColor'],
+  ['ChatEntry', 'it takes bgColor instead, and the type omits backgroundColor'],
 ]);
 
 /** A chart's label and data, which every chart needs before it renders. */
@@ -89,7 +91,9 @@ const RENDER_WITH = {
   TreeSelect: () => ({ data: [] }),
   Cascader: () => ({ data: [] }),
   CodeBlock: () => ({ code: 'a' }),
+  FileCard: () => ({ file: { name: 'a.pdf' } }),
   Markdown: () => ({ content: 'a' }),
+  ChatEntry: () => ({ sender: 'user' }),
   AreaChart: ROWS_CHART,
   BarChart: ROWS_CHART,
   ComposedChart: ROWS_CHART,

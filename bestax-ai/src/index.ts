@@ -2,7 +2,9 @@
 // bestax-bulma. Everything exported here is public.
 
 export * from './ai/ChatThread';
+export * from './ai/FileCard';
 export * from './ai/Markdown';
+export * from './ai/ChatEntry';
 
 // The chat data layer: the hooks, the adapters for your route's wire
 // format, and the scripted stream that runs a chat with no server.

@@ -19,9 +19,13 @@ Its pieces arrive one at a time, and each one gets its page in this section.
 [The AI kit's tracker](https://github.com/allxsmith/bestax/issues/2459) holds the plan and the
 order.
 
+- [`ChatEntry`](./chatentry.md) renders one message in a chat, a user's in a bubble and an
+  assistant's as prose, with who sent it, an avatar, a time, its status and its actions.
 - [`ChatThread`](./chatthread.md) lays out a conversation's messages, and follows a reply as it
   streams in.
 - [`Markdown`](./markdown.md) renders markdown, such as a model's reply, as it streams in.
+- [`FileCard`](./filecard.md) shows a file in a chat, as an attachment in the composer or in a sent
+  message.
 - [`useChat`](./usechat.md) holds a chat and streams each reply from your own server route, through
   an adapter for Anthropic's Messages API, OpenAI-compatible chat completions, the Vercel AI SDK's
   stream, or plain text.

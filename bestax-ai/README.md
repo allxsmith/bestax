@@ -16,6 +16,9 @@ an agent is doing, in Bulma's look.
 Its components arrive one at a time, and [the AI kit's tracker](https://github.com/allxsmith/bestax/issues/2459)
 holds the plan. So far:
 
+- **[`ChatEntry`](https://bestax.io/docs/api/ai/chatentry)** renders one message in a chat, a
+  user's in a bubble and an assistant's as prose, with who sent it, an avatar, a time, its status
+  and its actions.
 - **[`ChatThread`](https://bestax.io/docs/api/ai/chatthread)** lays out a conversation's
   messages as a log that follows a reply as it streams in, stops before the question scrolls out of
   view, and jumps back to the latest.
@@ -28,24 +31,32 @@ holds the plan. So far:
 - **[`useConvos`](https://bestax.io/docs/api/ai/useconvos)** holds the list of conversations.
 
 ```tsx
-import { Markdown, useChat, anthropicAdapter } from '@allxsmith/bestax-ai';
+import {
+  ChatEntry,
+  Markdown,
+  useChat,
+  anthropicAdapter,
+} from '@allxsmith/bestax-ai';
 
 function Chat() {
   const { messages, send } = useChat({
     adapter: anthropicAdapter({ url: '/api/chat' }),
   });
-  // Call `send` from your form, and render each reply's text as markdown.
-  return messages.map(message =>
-    message.parts.map(part =>
-      part.type === 'text' ? (
-        <Markdown
-          key={part.id}
-          content={part.text}
-          isStreaming={part.state === 'streaming'}
-        />
-      ) : null
-    )
-  );
+  // Call `send` from your form, and render each message in a ChatEntry, with
+  // its text as markdown.
+  return messages.map(message => (
+    <ChatEntry key={message.id} sender={message.role} status={message.status}>
+      {message.parts.map(part =>
+        part.type === 'text' ? (
+          <Markdown
+            key={part.id}
+            content={part.text}
+            isStreaming={part.state === 'streaming'}
+          />
+        ) : null
+      )}
+    </ChatEntry>
+  ));
 }
 ```
 
@@ -71,6 +82,7 @@ import '@allxsmith/bestax-ai/bestax-ai.css';
 ## Documentation
 
 - [AI kit overview](https://bestax.io/docs/api/ai/overview)
+- [ChatEntry](https://bestax.io/docs/api/ai/chatentry)
 - [ChatThread](https://bestax.io/docs/api/ai/chatthread)
 - [Markdown](https://bestax.io/docs/api/ai/markdown)
 - [useChat](https://bestax.io/docs/api/ai/usechat), with a server route for each provider
