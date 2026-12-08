@@ -162,7 +162,13 @@
     {
       "id": "ai",
       "label": "AI kit",
-      "components": ["FileCard", "Markdown", "useChat", "useConvos"]
+      "components": [
+        "ChatEntry",
+        "FileCard",
+        "Markdown",
+        "useChat",
+        "useConvos"
+      ]
     },
     {
       "id": "form",
@@ -491,6 +497,18 @@
       "compound": false,
       "propCount": 7,
       "exampleCount": 4
+    },
+    {
+      "name": "ChatEntry",
+      "kind": "component",
+      "category": "ai",
+      "purpose": "The `ChatEntry` component renders one message in a chat: a user's in a bubble and an assistant's as prose, with who sent it, an avatar, a time, its status and…",
+      "slug": "ai/chatentry",
+      "package": "@allxsmith/bestax-ai",
+      "import": "import { ChatEntry } from '@allxsmith/bestax-ai';",
+      "compound": false,
+      "propCount": 18,
+      "exampleCount": 9
     },
     {
       "name": "Checkbox",
@@ -2464,6 +2482,24 @@
     "--bulma-cascader-item-size": ["Cascader"],
     "--bulma-cascader-max-width": ["Cascader"],
     "--bulma-cascader-search-gap": ["Cascader"],
+    "--bulma-chat-entry-actions-gap": ["ChatEntry"],
+    "--bulma-chat-entry-bubble-background": ["ChatEntry"],
+    "--bulma-chat-entry-bubble-color": ["ChatEntry"],
+    "--bulma-chat-entry-bubble-max-width": ["ChatEntry"],
+    "--bulma-chat-entry-bubble-padding": ["ChatEntry"],
+    "--bulma-chat-entry-bubble-radius": ["ChatEntry"],
+    "--bulma-chat-entry-dot-duration": ["ChatEntry"],
+    "--bulma-chat-entry-dot-size": ["ChatEntry"],
+    "--bulma-chat-entry-dot-still-opacity": ["ChatEntry"],
+    "--bulma-chat-entry-failed-color": ["ChatEntry"],
+    "--bulma-chat-entry-gap": ["ChatEntry"],
+    "--bulma-chat-entry-meta-color": ["ChatEntry"],
+    "--bulma-chat-entry-meta-gap": ["ChatEntry"],
+    "--bulma-chat-entry-meta-size": ["ChatEntry"],
+    "--bulma-chat-entry-name-color": ["ChatEntry"],
+    "--bulma-chat-entry-name-weight": ["ChatEntry"],
+    "--bulma-chat-entry-part-spacing": ["ChatEntry"],
+    "--bulma-chat-entry-spacing": ["ChatEntry"],
     "--bulma-checkbox-active-color": ["Checkbox"],
     "--bulma-checkbox-background": ["Checkbox"],
     "--bulma-checkbox-border-color": ["Checkbox"],
