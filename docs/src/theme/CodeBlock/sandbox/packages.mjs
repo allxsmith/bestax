@@ -4,6 +4,12 @@
  * installs one only for an example that imports from it, along with `peers`,
  * the peers it needs that the create-bestax template does not already have.
  *
+ * `stylesheets` lists the stylesheets a package exports, by the path it
+ * exports each under, its plain build first, each the file of that name under
+ * its `dist/`. A sandbox imports the plain one after the library's, or the
+ * ones the example imports itself, for an example that draws with them: one
+ * that uses an export `needsNoStylesheet` doesn't list (`packageSheetsFor`).
+ *
  * `peerNames` lists names from one of those peers that the live scope holds
  * bare as well, for an example to use as an app does once it imports them
  * from the peer: the Recharts elements a chart takes as `children`, such as a
@@ -43,7 +49,32 @@ export const EXTRA_PACKAGES = [
       ],
     },
   },
-  { name: '@allxsmith/bestax-ai', dir: 'bestax-ai', peers: [] },
+  {
+    name: '@allxsmith/bestax-ai',
+    dir: 'bestax-ai',
+    peers: [],
+    stylesheets: ['bestax-ai.css', 'versions/bestax-ai-prefixed.css'],
+    // The exports that draw nothing from the kit's stylesheet: `Markdown`,
+    // which keeps its two rules inline, and the hooks and adapters, which
+    // draw nothing at all. Every other export draws with it, and reached npm
+    // in a release that has it, so a sandbox that imports it for an example
+    // that uses one never names a file its release lacks. One left off this
+    // list only costs an example an import it doesn't need.
+    needsNoStylesheet: [
+      'ANTHROPIC_BLOCK',
+      'ChatError',
+      'Markdown',
+      'aiSdkAdapter',
+      'anthropicAdapter',
+      'createScriptedResponse',
+      'openAIAdapter',
+      'scriptedAdapter',
+      'sseAdapter',
+      'textAdapter',
+      'useChat',
+      'useConvos',
+    ],
+  },
 ];
 
 /**
@@ -103,5 +134,50 @@ export function packagesFor(sources, packages = EXTRA_PACKAGES) {
         source === name ||
         Object.prototype.hasOwnProperty.call(peerNames, source)
     )
+  );
+}
+
+/**
+ * A stylesheet of a package beside the library, by the package's name and
+ * the path it exports the sheet under.
+ *
+ * @typedef {object} PackageSheet
+ * @property {string} name
+ * @property {string} sheet
+ */
+
+/**
+ * The stylesheets of the packages beside the library that a sandbox imports
+ * for an example, in the order of `packages`: for each package with
+ * `stylesheets` whose exports the example uses one of beyond those
+ * `needsNoStylesheet` lists, the package's stylesheets the example imports
+ * itself, such as its prefixed build, or else its plain one.
+ *
+ * @param {Record<string, string[]>} packageImports The names the example
+ *   imports from each package (`packageImports` from `toExampleModule`).
+ * @param {string[]} [stylesheets] The stylesheets the example imports
+ *   (`importedStylesheets` in moduleLines.mjs).
+ * @param {{ name: string, stylesheets?: string[], needsNoStylesheet?: string[] }[]} [packages]
+ * @returns {PackageSheet[]}
+ */
+export function packageSheetsFor(
+  packageImports,
+  stylesheets = [],
+  packages = EXTRA_PACKAGES
+) {
+  return packages.flatMap(
+    ({ name, stylesheets: sheets = [], needsNoStylesheet = [] }) => {
+      const draws = (packageImports[name] ?? []).some(
+        used => !needsNoStylesheet.includes(used)
+      );
+      if (sheets.length === 0 || !draws) return [];
+      const own = sheets.filter(sheet =>
+        stylesheets.includes(`${name}/${sheet}`)
+      );
+      return (own.length > 0 ? own : sheets.slice(0, 1)).map(sheet => ({
+        name,
+        sheet,
+      }));
+    }
   );
 }

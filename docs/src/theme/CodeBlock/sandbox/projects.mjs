@@ -273,10 +273,10 @@ function iconLinks(icons, versions) {
 
 /**
  * The template's entry file, importing the example's library stylesheets in
- * place of the template's own, when it imports any, and its icon stylesheets
- * after them.
+ * place of the template's own, when it imports any, then the stylesheets of
+ * the packages beside the library it draws with, then its icon stylesheets.
  */
-function withStylesheets(main, icons, sheets) {
+function withStylesheets(main, icons, sheets, packageSheets) {
   const lines = main.split('\n');
   const at = lines.findIndex(
     line => line.includes(`'${LIBRARY}/`) && line.includes('.css')
@@ -297,7 +297,10 @@ function withStylesheets(main, icons, sheets) {
   const library = sheets.length
     ? sheets.map(sheet => `import '${LIBRARY}/${sheet}';`)
     : [lines[at]];
-  lines.splice(at, 1, ...library, ...imports);
+  const packaged = packageSheets.map(
+    ({ name, sheet }) => `import '${name}/${sheet}';`
+  );
+  lines.splice(at, 1, ...library, ...packaged, ...imports);
   return lines.join('\n');
 }
 
@@ -341,9 +344,11 @@ function darkRoot(html) {
  *   `librarySheetsIn`, which take the place of the template's own.
  * @property {ExtraPackage[]} [packages] The packages in `EXTRA_PACKAGES` the
  *   example imports from (`packages` from `toExampleModule` names them), which
- *   the project installs with their peers. It imports no stylesheet of theirs:
- *   the charts ship none, and `Markdown` and the AI kit's hooks, which the
- *   kit's examples use, need nothing from the kit's.
+ *   the project installs with their peers.
+ * @property {{ name: string, sheet: string }[]} [packageSheets] The
+ *   stylesheets of those packages the example draws with, from
+ *   `packageSheetsFor` in packages.mjs, which the project loads after the
+ *   library's, each from the release it installs.
  * @property {Record<string, string>} template The template files, by path.
  * @property {Record<string, string>} versions Version ranges for the library,
  *   the icon packages, and each package in `EXTRA_PACKAGES` and its peers.
@@ -382,6 +387,7 @@ export function stackblitzProject({
   icons,
   sheets = [],
   packages = [],
+  packageSheets = [],
   template,
   versions,
   title,
@@ -425,7 +431,12 @@ export function stackblitzProject({
       'index.html': darkRoot(html),
       'src/index.css': `${template['src/index.css']}${STAGE_CSS}`,
       'package.json': `${JSON.stringify(pkg, null, 2)}\n`,
-      'src/main.tsx': withStylesheets(template['src/main.tsx'], icons, sheets),
+      'src/main.tsx': withStylesheets(
+        template['src/main.tsx'],
+        icons,
+        sheets,
+        packageSheets
+      ),
       'src/App.tsx': app,
     },
   };
@@ -462,8 +473,9 @@ function escapeHtml(text) {
 /**
  * The `files` object for CodeSandbox's define API.
  *
- * The library's stylesheet and the icon stylesheets load from a CDN here rather
- * than from the installed packages. Its published file starts with a byte-order
+ * The library's stylesheet, those of the packages beside it, and the icon
+ * stylesheets load from a CDN here rather than from the installed packages,
+ * each at the lowest version its range allows. Its published file starts with a byte-order
  * mark, which CodeSandbox keeps when it inlines a stylesheet, so the `:root` rule
  * after it never matches and the buttons lose their radius.
  *
@@ -478,6 +490,7 @@ export function codesandboxFiles({
   icons,
   sheets = [],
   packages = [],
+  packageSheets = [],
   template,
   versions,
   title,
@@ -522,6 +535,10 @@ export function codesandboxFiles({
     ...(sheets.length ? sheets : [librarySheet]).map(
       sheet =>
         `<link rel="stylesheet" href="${cdnUrl(versions, LIBRARY, publishedSheet(sheet))}" />`
+    ),
+    ...packageSheets.map(
+      ({ name, sheet }) =>
+        `<link rel="stylesheet" href="${cdnUrl(versions, name, `dist/${sheet}`)}" />`
     ),
     ...iconLinks(icons, versions),
     ...iconScripts(icons, versions),
