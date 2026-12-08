@@ -176,16 +176,36 @@ The kit ships a stylesheet of its own, and nothing of it goes into bestax-bulma'
   Vite and webpack resolve that path through bestax-bulma's exports, and the build maps it to the
   file (`libraryScss` in `rollup.config.js`). `mixins` brings bestax-bulma's keyframes along, the
   same rules its own stylesheet has. Bulma loads as `bulma/sass/…`: a dev dependency here, for the
-  build, and an app that builds the kit's Sass lists `bulma` itself, as the AI kit guide says.
+  build, and an app that builds the kit's Sass lists `bulma` itself.
 - The docs' live previews load the stylesheet after `bestax.css`, and the prefixed build in an
   example that imports it (`docs/src/components/ShadowPreview/shadowStyles.js`). Storybook loads
   both after the library's (`bulma-ui/.storybook/preview.ts`).
 - `scripts/bestax-ai-stylesheet.test.mjs` holds the exports map, the tarball and `sideEffects` to
   the builds, and checks that the prefixed build is the plain one with every class prefixed, on the
-  built sheets and on a fixture partial run through the same build.
-- bestax-bulma's other checks on its partials (`check:conformance`'s scss rules,
-  `bulma-ui/src/__tests__/scss-prefix.test.ts`) and the API pages' CSS variables, which
-  `scripts/gen-api-sources.mjs` finds, read `bulma-ui/src/scss` only (#2614).
+  built sheets, on a fixture partial run through the same build, and on each partial in
+  `src/scss/ai` built alone, so a class left without the prefix names its partial.
+- The tools that read bestax-bulma's partials read these too: `PARTIAL_FOLDERS` in
+  `scripts/lib/scss-partials.mjs` lists `src/scss/ai` beside bestax-bulma's folders, and each tool
+  reports a partial by its path from the repo (`bestax-ai/src/scss/ai/_filecard.scss`). So a
+  partial here passes when it does what one of bestax-bulma's does:
+  - Run `pnpm gen:api-sources`, then `pnpm gen`. The first claims the partial for the component
+    whose root class it registers its variables on, in `SCSS_SOURCES`, and the second writes that
+    component's CSS & Sass Variables section and its variables in the MCP index. `pnpm gen` doesn't
+    run the first, and without it the entry stays `[]` and the section never appears.
+  - `check:conformance --only=scss-conformance`: the partial is `@use`d in
+    `src/scss/ai/_index.scss`, every top-level class is written `.#{iv.$class-prefix}…`, no
+    declaration holds a literal color, a variable it reads whose name starts with the file's is
+    registered in it unless Bulma registers it, and every variable it registers reaches its
+    component's API page and the MCP index (the orphan rule, which reads the MCP data). The
+    rule on variables it reads looks for `filecard-*` in `_filecard.scss`, so it misses
+    FileCard's own `file-card-*`, which keep the hyphen the file name drops (#2624): register
+    every variable a partial reads that Bulma doesn't, whatever the check says.
+  - `check:conformance --only=skills-sync`: each variable it registers is named in the theming
+    skill's `references/css-variables.md`, and a component with a color modifier class of its own
+    (`is-${color}`) is named in `references/themeable-components.md`. The check reads names only,
+    so where they go is for review: the variables under their component in "AI kit component
+    variables", and the component's row in the table, naming `@allxsmith/bestax-ai` in its notes,
+    since that file's intro says the rest import from bestax-bulma.
 - `Markdown` keeps its two inline rules, so it renders the same without the stylesheet.
 
 ## Model output renders as React elements, never HTML

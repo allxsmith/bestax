@@ -7,11 +7,11 @@
  * stylesheets and their Sass, `sideEffects` keeps an import of either, and the
  * prefixed build is the plain one with every class prefixed.
  *
- * The stylesheet holds no component's rules until the first chat component
- * adds its partial, so a check over the built sheets alone would pass on
- * nothing. The prefix is also checked on a fixture partial run through the
- * same build, one that loads bestax-bulma's Sass by its package path as the
- * kit's partials will.
+ * A check over the built sheets passes on whatever rules they hold, none
+ * included, so the prefix is also checked on a fixture partial run through
+ * the same build, one that loads bestax-bulma's Sass by its package path as
+ * the kit's partials do. And each partial in `src/scss/ai` is built alone and
+ * checked the same way, so a class left bare names its partial (#2614).
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -32,6 +32,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { withoutCoverage } from './lib/without-coverage.mjs';
+import { componentPartials } from './lib/scss-partials.mjs';
 
 const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
 const PACKAGE = join(REPO, 'bestax-ai');
@@ -366,6 +367,89 @@ describe('the prefix check', () => {
         '/*! .a */.bestax-x[title=".y"]{color:red}'
       ),
       []
+    );
+  });
+});
+
+/**
+ * The plain and prefixed sheets the package's own builds make from a copy of
+ * its Sass whose `ai/_index.scss` is `index`, with `files` added to `ai/`.
+ *
+ * @param {{ index: string, files?: Record<string, string> }} copy
+ * @returns {Promise<[string, string]>}
+ */
+async function buildCopy({ index, files = {} }) {
+  const root = mkdtempSync(join(tmpdir(), 'bestax-ai-partial-'));
+  try {
+    const ai = join(root, 'src', 'scss', 'ai');
+    cpSync(join(PACKAGE, 'src', 'scss'), join(root, 'src', 'scss'), {
+      recursive: true,
+    });
+    for (const [file, src] of Object.entries(files)) {
+      writeFileSync(join(ai, file), src);
+    }
+    writeFileSync(join(ai, '_index.scss'), index);
+    for (const config of stylesheetBuilds(root)) {
+      const bundle = await rollup(config);
+      try {
+        await bundle.write(config.output);
+      } finally {
+        await bundle.close();
+      }
+    }
+    return Object.values(STYLESHEETS).map(sheet =>
+      readFileSync(join(root, 'dist', sheet), 'utf8')
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+/**
+ * What `prefixProblems` finds in the sheets built from one partial of
+ * `src/scss/ai` alone, each led by the partial's path from the repo.
+ *
+ * @param {{ file: string, rel: string }} partial
+ * @param {Record<string, string>} [files] partials to add to the copy first
+ */
+async function partialPrefixProblems({ file, rel }, files) {
+  const name = file.replace(/^_/, '').replace(/\.scss$/, '');
+  const [plain, prefixed] = await buildCopy({
+    index: `@use '${name}';\n`,
+    files,
+  });
+  return prefixProblems(plain, prefixed).map(problem => `${rel}: ${problem}`);
+}
+
+describe('each partial of the kit, built alone', () => {
+  const KIT = 'bestax-ai/src/scss/ai';
+
+  it('prefixes every class the plain build has, and changes nothing else', async () => {
+    // Each partial the folder holds. With none, it checks nothing and
+    // passes, as an empty `_index.scss` should.
+    const problems = [];
+    for (const partial of componentPartials({ folders: [KIT] })) {
+      problems.push(...(await partialPrefixProblems(partial)));
+    }
+    assert.deepEqual(problems, []);
+  });
+
+  it('names the partial a bare class is in', async () => {
+    const fixture = [
+      "@use 'bulma/sass/utilities/initial-variables' as iv;",
+      "@use '@allxsmith/bestax-bulma/scss/mixins' as *;",
+      '.#{iv.$class-prefix}fixture {',
+      '  &:focus-visible { @include extras-focus-outline; }',
+      '  .bare { color: inherit; }',
+      '}',
+      '',
+    ].join('\n');
+    assert.deepEqual(
+      await partialPrefixProblems(
+        { file: '_fixture.scss', rel: `${KIT}/_fixture.scss` },
+        { '_fixture.scss': fixture }
+      ),
+      [`${KIT}/_fixture.scss: .bare in .bestax-fixture .bare`]
     );
   });
 });
