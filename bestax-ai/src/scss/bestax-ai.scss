@@ -1,0 +1,18 @@
+/*! @allxsmith/bestax-ai | MIT License | github.com/allxsmith/bestax */
+// The AI kit's stylesheet: its components' styles and nothing of Bulma's.
+// They read Bulma's `--bulma-*` variables, so load it after bestax-bulma's
+// stylesheet, which sets them, and it follows dark mode, `Theme` and a custom
+// Bulma theme the way the library does.
+//
+// Usage (pre-built CSS):
+//   import '@allxsmith/bestax-bulma/bestax.css';
+//   import '@allxsmith/bestax-ai/bestax-ai.css';
+//
+// Usage (SCSS source), after your Bulma, whose class prefix it takes:
+//   @use '@allxsmith/bestax-ai/scss';
+//
+// The comment at the top is kept in the compressed build, so the built file
+// is never empty: rollup-plugin-scss writes no file for empty CSS, and the
+// package's exports point at it.
+
+@use 'ai/index' as ai;
