@@ -17,7 +17,7 @@ import { test, beforeAll } from 'vitest';
 import assert from 'node:assert/strict';
 import { statSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { join, dirname } from 'node:path';
+import { basename, join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import {
@@ -38,7 +38,8 @@ import {
   sectionPurpose,
   standaloneTables,
 } from './gen-mcp-index.mjs';
-import { sectionSpans } from './lib/api-page.mjs';
+import { frontmatterTitle, sectionSpans } from './lib/api-page.mjs';
+import { CATALOG_EXCLUDED_PAGES, mdFiles } from './lib/api-catalog.mjs';
 import {
   SITE_IMAGES_NOTE,
   hasSiteImages,
@@ -104,10 +105,20 @@ test('each record imports from its own package, a chart from the charts (#2454)'
   }
 });
 
-test("the AI kit's pages reach the index, its hooks as the library's are (#2605)", () => {
+test("the AI kit's pages reach the index, its hooks as the library's are (#2605)", async () => {
   const ai = catalog.categories.find(c => c.id === 'ai');
   assert.equal(ai?.label, 'AI kit');
-  assert.deepEqual(ai.components, ['Markdown', 'useChat', 'useConvos']);
+  // Every page in docs/docs/api/ai the index takes, by its title, so a new
+  // kit component's page is expected here with no edit to this test.
+  const pages = [];
+  for (const file of await mdFiles(join(REPO, 'docs', 'docs', 'api', 'ai'))) {
+    if (CATALOG_EXCLUDED_PAGES.has(`ai/${basename(file)}`)) continue;
+    pages.push(frontmatterTitle(await readFile(file, 'utf8')));
+  }
+  for (const name of ['Markdown', 'useChat', 'useConvos']) {
+    assert.ok(pages.includes(name), name);
+  }
+  assert.deepEqual([...ai.components].sort(), pages.sort());
   // Markdown is a component with a props table, read from bestax-ai's source.
   const markdown = components.get('Markdown');
   assert.equal(markdown.kind, 'component');
