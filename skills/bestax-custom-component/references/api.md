@@ -349,7 +349,7 @@ both ways.
 `useMergedRef(ownRef, forwardedRef)` (`helpers/mergeRefs.ts`) returns one callback ref that hands
 the element to up to three refs, the same one while they stay the same; put it on the element when
 the component keeps a ref of its own and forwards one. `mergeRefs(...refs)` makes a new one on each
-call, so use it only outside a render.
+call, so use it outside a render, or inside a `useMemo` of your own to merge more than three.
 
 `usePrefersReducedMotion()` (`helpers/usePrefersReducedMotion.ts`) is `true` while the user asks for
 reduced motion. Read it for motion that runs in script, such as `scrollIntoView({ behavior })` or a
