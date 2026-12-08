@@ -78,7 +78,8 @@ export interface ChatThreadProps
    * Turning on with a new message, the question, takes the thread to the
    * bottom, as a sent message would, while `autoScroll` is set. Turning on
    * with none, as a reply goes on after an approval, carries on from where
-   * the reader is.
+   * the reader is: following it down from the bottom, where the approval
+   * was, or staying put above it.
    */
   isStreaming?: boolean;
   /**
@@ -157,11 +158,16 @@ const ArrowDown = () => (
   </svg>
 );
 
-/** Where an element's top sits in the content of the element that scrolls. */
-const topIn = (scroller: HTMLElement, element: Element): number =>
-  element.getBoundingClientRect().top -
+/**
+ * How far down the thread can scroll before the question leaves its top: its
+ * place in the content, less the scroll padding, where a link or focus would
+ * put it.
+ */
+const questionTopIn = (scroller: HTMLElement, question: Element): number =>
+  question.getBoundingClientRect().top -
   scroller.getBoundingClientRect().top +
-  scroller.scrollTop;
+  scroller.scrollTop -
+  (parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0);
 
 /**
  * The question of the reply in flight: the first message that wasn't there
@@ -250,9 +256,7 @@ export const ChatThread = forwardRef<HTMLDivElement, ChatThreadProps>(
     const scrollRef = useRef({
       // Following new content down, as at the bottom.
       following: true,
-      // The question the follow last stopped at.
-      stoppedAt: null as Element | null,
-      // A question the reader went past to the bottom, or jumped past, so
+      // A question the reader scrolled past to the bottom, or jumped past, so
       // its reply is followed to the end.
       pastQuestion: null as Element | null,
       // Where the thread last scrolled itself to, until the scroll lands.
@@ -327,17 +331,12 @@ export const ChatThread = forwardRef<HTMLDivElement, ChatThreadProps>(
         if (latestRef.current.keepQuestionInView && streaming) {
           const question = questionOf(log, state.before);
           if (question && question !== state.pastQuestion) {
-            // The question sits the scroll padding below the top, where a
-            // link or focus would put it.
-            const padding =
-              parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0;
-            const questionTop = topIn(scroller, question) - padding;
+            const questionTop = questionTopIn(scroller, question);
             if (questionTop < bottom) {
               // Never upward: a question taller than the thread is read
               // from wherever the reader already is.
               top = Math.max(questionTop, scroller.scrollTop);
               state.following = false;
-              state.stoppedAt = question;
             }
           }
         }
@@ -392,10 +391,13 @@ export const ChatThread = forwardRef<HTMLDivElement, ChatThreadProps>(
         // The thread's own scroll has landed.
         state.target = null;
       } else if (fromBottom(scroller) <= NEAR_BOTTOM) {
-        // The reader is at the bottom, so it follows again, and past a
-        // question that stopped it.
+        // The reader is at the bottom, so it follows again, to the end of
+        // the reply when they're past its question.
         state.following = true;
-        state.pastQuestion = state.stoppedAt;
+        const question = questionOf(logRef.current!, state.before);
+        if (question && questionTopIn(scroller, question) < top) {
+          state.pastQuestion = question;
+        }
       } else if (top < state.lastTop - 0.5) {
         // The reader scrolled up, which stops the follow and any jump.
         state.following = false;

@@ -602,6 +602,31 @@ describe('ChatThread', () => {
       expect(viewport.scrollTop).toBe(bottomOf(viewport));
     });
 
+    it('follows to the end when a reader who scrolled up early comes back past the question', () => {
+      const { container, rerender } = render(<Thread items={history} />);
+      const viewport = viewportOf(container);
+      rerender(<Thread items={turn(20)} isStreaming />);
+      readerScroll(viewport, 40);
+      rerender(<Thread items={turn(600)} isStreaming />);
+      resize();
+      expect(viewport.scrollTop).toBe(40);
+      readerScroll(viewport, bottomOf(viewport));
+      rerender(<Thread items={turn(700)} isStreaming />);
+      resize();
+      expect(viewport.scrollTop).toBe(bottomOf(viewport));
+    });
+
+    it('still stops at the question for a reader back at the bottom before it', () => {
+      const { container, rerender } = render(<Thread items={history} />);
+      const viewport = viewportOf(container);
+      rerender(<Thread items={turn(20)} isStreaming />);
+      readerScroll(viewport, 40);
+      readerScroll(viewport, bottomOf(viewport));
+      rerender(<Thread items={turn(600)} isStreaming />);
+      resize();
+      expect(viewport.scrollTop).toBe(QUESTION_TOP);
+    });
+
     it('follows to the end after the jump button', () => {
       const { container, rerender } = render(<Thread items={history} />);
       const viewport = viewportOf(container);
