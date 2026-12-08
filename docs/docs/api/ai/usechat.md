@@ -887,6 +887,8 @@ help.
 - Put the messages in an element with `role="log"`, and set `aria-busy` while `status` is
   `submitted` or `streaming`, so a screen reader doesn't read a reply word by word.
 - Announce that a reply has started and that it's done in a status region, rather than each update.
+  [`ChatThread`](./chatthread.md) does both, given `isStreaming` while `status` is `submitted` or
+  `streaming`.
 - Give a tool call's Approve and Deny real buttons, with Approve disabled until the call's `state`
   is `awaiting-approval`, and show the input that will run, the user's edit when there is one.
 - Name the branch picker's buttons ("Previous version", "Next version"), and say which branch is
@@ -897,6 +899,7 @@ help.
 
 ## Related Components
 
+- [`ChatThread`](./chatthread.md): Lays out the messages, and follows a reply as it streams in.
 - [`useConvos`](./useconvos.md): The list of conversations, for a sidebar.
 - [AI kit](./overview.md): What the kit holds, and what's planned.
 

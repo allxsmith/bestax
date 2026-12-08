@@ -19,6 +19,8 @@ Its pieces arrive one at a time, and each one gets its page in this section.
 [The AI kit's tracker](https://github.com/allxsmith/bestax/issues/2459) holds the plan and the
 order.
 
+- [`ChatThread`](./chatthread.md) lays out a conversation's messages, and follows a reply as it
+  streams in.
 - [`Markdown`](./markdown.md) renders markdown, such as a model's reply, as it streams in.
 - [`useChat`](./usechat.md) holds a chat and streams each reply from your own server route, through
   an adapter for Anthropic's Messages API, OpenAI-compatible chat completions, the Vercel AI SDK's
@@ -59,5 +61,5 @@ the whole kit, for what's here and what's still to come.
   adapter takes a provider's API key. [`useChat`](./usechat.md#server-routes) shows the route for
   each provider.
 - **Accessible by default.** A reply is busy while it streams rather than read token by token, and
-  the thread to come will announce when a reply starts and when it's done. Every disclosure will be
-  a real button, and motion will follow the reader's reduced-motion setting.
+  [`ChatThread`](./chatthread.md#accessibility) announces when a reply starts and when it's done.
+  Every disclosure will be a real button, and motion follows the reader's reduced-motion setting.

@@ -2,7 +2,7 @@
 title: AI kit
 sidebar_label: AI kit
 sidebar_position: 9
-description: The AI kit, @allxsmith/bestax-ai, is a package for building the interface of an AI app with bestax-bulma, with Markdown for a model's reply as it streams in, and useChat and useConvos for the chat behind it.
+description: The AI kit, @allxsmith/bestax-ai, is a package for building the interface of an AI app with bestax-bulma, with Markdown for a model's reply as it streams in, ChatThread for the conversation it sits in, and useChat and useConvos for the chat behind it.
 ---
 
 # AI kit
@@ -10,8 +10,10 @@ description: The AI kit, @allxsmith/bestax-ai, is a package for building the int
 The **AI kit** is a package of its own, `@allxsmith/bestax-ai`, for building the interface of an
 AI app with bestax-bulma. Its pieces arrive one at a time. [`Markdown`](../../api/ai/markdown.md)
 renders a model's reply as it streams in, as React elements, never as HTML, with its code in
-bestax-bulma's `CodeBlock` and its tables in `Table`. [`useChat`](../../api/ai/usechat.md) and
-[`useConvos`](../../api/ai/useconvos.md) hold the chat behind it and the list of conversations.
+bestax-bulma's `CodeBlock` and its tables in `Table`. [`ChatThread`](../../api/ai/chatthread.md)
+lays out the conversation and follows each reply as it streams in.
+[`useChat`](../../api/ai/usechat.md) and [`useConvos`](../../api/ai/useconvos.md) hold the chat
+behind it and the list of conversations.
 [The AI kit overview](../../api/ai/overview.md) lists what's there so far and links the plan for
 what comes next.
 
@@ -118,7 +120,9 @@ The kit is built to a few decisions, which
   server, through an adapter that takes the route's URL and not a provider's API key.
   [Your Own Route](#your-own-route) says how.
 - **Accessible by default.** A reply is marked busy while it streams, rather than read out token by
-  token. [Markdown's Accessibility section](../../api/ai/markdown.md#accessibility) covers the rest.
+  token, and the thread announces when it starts and when it's done.
+  [Markdown's](../../api/ai/markdown.md#accessibility) and
+  [ChatThread's](../../api/ai/chatthread.md#accessibility) Accessibility sections cover the rest.
 
 ---
 
@@ -150,7 +154,7 @@ you plain data and functions, so the markup is yours, and each part of a reply's
 straight to `Markdown` while it's still arriving.
 
 This one answers from a script, with `scriptedAdapter`, so it runs in the page with no server and
-no key:
+no key, and lays the messages out in a [`ChatThread`](#a-thread-that-follows-the-reply):
 
 ```tsx live
 function example() {
@@ -168,7 +172,7 @@ function example() {
 
   return (
     <Box>
-      <Block role="log" aria-busy={busy}>
+      <ChatThread height={240} isStreaming={busy}>
         {messages.map(message =>
           message.role === 'user' ? (
             <Paragraph key={message.id}>
@@ -191,7 +195,7 @@ function example() {
             </Block>
           )
         )}
-      </Block>
+      </ChatThread>
       <form
         onSubmit={event => {
           event.preventDefault();
@@ -212,6 +216,15 @@ function example() {
   );
 }
 ```
+
+### A Thread That Follows the Reply
+
+[`ChatThread`](../../api/ai/chatthread.md) lays out the messages, one child each, and scrolls in the
+height you give it. At the bottom, it follows each message and each word of a reply down. Scroll up
+and it stays where you left it, with a button that jumps back to the latest. While a long reply
+streams, it stops before the question scrolls out of the top, so the reply is read from its start.
+Give it `isStreaming` while `status` is `submitted` or `streaming`: the thread is busy while the reply
+arrives, and announces once when it starts and once when it's done.
 
 ### Your Own Route
 
@@ -306,6 +319,8 @@ CodeBlock works on its own as well, such as for a change a model suggests:
 ## API Pages
 
 - [AI kit overview](../../api/ai/overview.md): what the kit is, and the decisions it's built to.
+- [`ChatThread`](../../api/ai/chatthread.md): lays out a conversation, and follows a reply as it
+  streams in.
 - [`Markdown`](../../api/ai/markdown.md): renders a reply as it streams in.
 - [`useChat`](../../api/ai/usechat.md): holds a chat with a model through your own server route.
 - [`useConvos`](../../api/ai/useconvos.md): holds the list of conversations for a sidebar.
