@@ -16,7 +16,9 @@ stylesheet.
 - `src/index.ts` — the public API
 
 A chart is the same artifacts as a bulma-ui component: the component, its tests, its story, its
-API page in `docs/docs/api/charts/`, and its export. Then `pnpm gen` writes the page's overview,
+API page in `docs/docs/api/charts/`, its pill on the homepage's Charts card
+in `docs/src/data/componentCategories.js` (`check:conformance` fails while its page has no pill on
+the homepage), and its export. Then `pnpm gen` writes the page's overview,
 import and props regions from the TSDoc, as it does for bulma-ui, and the MCP index and the skill
 catalog list the chart from the same page and TSDoc. Both also read this package's peers from
 `package.json` to say what an app installs with it (`installOf` in
