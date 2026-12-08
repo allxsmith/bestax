@@ -191,10 +191,12 @@ The kit ships a stylesheet of its own, and nothing of it goes into bestax-bulma'
     run the first, and without it the entry stays `[]` and the section never appears.
   - `check:conformance --only=scss-conformance`: the partial is `@use`d in
     `src/scss/ai/_index.scss`, every top-level class is written `.#{iv.$class-prefix}…`, no
-    declaration holds a literal color, a variable it reads that's named after its file
-    (`filecard-*` in `_filecard.scss`) is registered in it unless Bulma registers it, and
-    every variable it registers reaches its component's API page and the MCP index (the orphan
-    rule, which reads the MCP data).
+    declaration holds a literal color, a variable it reads whose name starts with the file's is
+    registered in it unless Bulma registers it, and every variable it registers reaches its
+    component's API page and the MCP index (the orphan rule, which reads the MCP data). The
+    rule on variables it reads looks for `filecard-*` in `_filecard.scss`, so it misses
+    FileCard's own `file-card-*`, which keep the hyphen the file name drops (#2624): register
+    every variable a partial reads that Bulma doesn't, whatever the check says.
   - `check:conformance --only=skills-sync`: each variable it registers is named in the theming
     skill's `references/css-variables.md`, and a component with a color modifier class of its own
     (`is-${color}`) is named in `references/themeable-components.md`. The check reads names only,
