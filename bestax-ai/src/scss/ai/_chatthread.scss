@@ -62,6 +62,17 @@ $chat-thread-jump-z-index: 1 !default;
   scroll-padding-top: cv.getVar('chat-thread-scroll-padding');
 }
 
+// ScrollArea draws its focus ring outside its frame where `:has` works. A
+// thread usually fills a panel edge to edge, whose overflow would clip a ring
+// outside it, so the thread draws it just inside its edge instead, where the
+// viewport's own ring sits without `:has`.
+.#{iv.$class-prefix}chat-thread
+  > .#{iv.$class-prefix}scroll-area.#{iv.$class-prefix}chat-thread-scroll:has(
+    > .#{iv.$class-prefix}scroll-area-viewport:focus-visible
+  ) {
+  outline-offset: -2px;
+}
+
 // The Stack's own gap, set to the thread's, two classes deep to outrank the
 // one Stack registers on itself wherever the stylesheets load.
 .#{iv.$class-prefix}stack.#{iv.$class-prefix}chat-thread-log {
