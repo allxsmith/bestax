@@ -102,6 +102,7 @@ import { createRequire } from 'node:module';
 // tables need. registerVarsKeys delegates to registerVarsEntries, so both
 // spellings of register-vars count everywhere either import is used.
 import { registerVarsKeys, registerVarsEntries } from './lib/scss-vars.mjs';
+import { componentPartials } from './lib/scss-partials.mjs';
 // The inverse of the quoting bestax-migrate/release.config.js uses to build its
 // exec commands. Shared so the two halves cannot drift (#436).
 import { tokenize } from './lib/shell-words.mjs';
@@ -729,9 +730,117 @@ export const bulmaKeys = onceAsync(async () => {
   return keys;
 });
 
+/**
+ * Every rule of the partial walk for one partial, from its source and its
+ * folder's `_index.scss`, so a test can hold a partial of either package to
+ * them, the AI kit's included, without the repo's tree.
+ *
+ * @param partial        `{ folder, file, rel, src }`: `rel` is the path every
+ *                       violation names, `src` its source
+ * @param indexSrc       the source of `<folder>/_index.scss`
+ * @param claimed        Set of repo-relative paths appearing in SCSS_SOURCES
+ * @param documentedKeys Set of variable keys the committed MCP catalog carries
+ * @param bulmaKeySet    Set of keys Bulma's own partials register
+ */
+export function partialViolations(
+  { folder, file, rel, src },
+  { indexSrc, claimed, documentedKeys, bulmaKeySet }
+) {
+  const violations = [];
+  const partialName = file.replace(/^_/, '').replace(/\.scss$/, '');
+
+  // 0. Registered variables must reach a documentation surface (#464) —
+  // compared key-by-key, so a claimed partial registering under a
+  // selector the walk cannot place is caught too, not just wholly
+  // unclaimed files. registerVarsEntries reads both spellings
+  // (registerVarsKeys now delegates to it for the same reason).
+  const registeredKeys = [...new Set(registerVarsEntries(src).map(e => e.key))];
+  violations.push(
+    ...orphanPartialViolations(rel, registeredKeys, claimed, documentedKeys)
+  );
+  // A register-vars call the parser reads no entries from — passing a
+  // map variable instead of a literal map — would otherwise slip past
+  // the orphan rule as "registers nothing". (A file mixing a literal
+  // call with a variable-form one still parses entries and is not
+  // caught; no repo partial does either today, this pins that.)
+  const registerCalls = (
+    src.match(/@include\s+(?:[\w-]+\.)?register-vars?\b/g) ?? []
+  ).length;
+  if (registerCalls > 0 && registeredKeys.length === 0) {
+    violations.push(
+      `${rel} calls register-vars in a form the parser reads no ` +
+        `entries from (e.g. passing a map variable), so its variables ` +
+        `bypass the docs pipeline and the orphan rule. Inline the ` +
+        `literal map, or add an ORPHAN_EXEMPT entry saying why and ` +
+        `where it is tracked.`
+    );
+  }
+
+  // 1. Partial must be wired into the flavor builds via _index.scss —
+  //    an unregistered partial silently ships nothing.
+  if (!new RegExp(`@use ['"]${partialName}['"]`).test(indexSrc)) {
+    violations.push(
+      `${rel} is not @use'd from ${folder}/_index.scss — ` +
+        `it silently ships no CSS. Add \`@use '${partialName}';\` there.`
+    );
+  }
+
+  const registered = new Set();
+  for (const m of src.matchAll(/['"]([a-z0-9-]+)['"][ \t]*:/g)) {
+    registered.add(m[1]);
+  }
+
+  const lines = src.split(/\r?\n/);
+  lines.forEach((line, i) => {
+    const loc = `${rel}:${i + 1}`;
+    const code = line.replace(/\/\/.*$/, '');
+
+    // 2. Top-level class selectors must carry the ConfigProvider prefix.
+    //    Nested ones are bulma-ui's `src/__tests__/scss-prefix.test.ts`,
+    //    which compiles each partial and allows only icon-library classes,
+    //    and for the AI kit's, `scripts/bestax-ai-stylesheet.test.mjs`.
+    if (/^\.(?!#\{)[a-zA-Z]/.test(code) && /[,{]\s*$/.test(code)) {
+      violations.push(
+        `${loc} has an unprefixed top-level class selector — the ` +
+          `bestax-prefixed flavor breaks silently. Write ` +
+          `\`.#{iv.$class-prefix}...\`.`
+      );
+    }
+
+    // 3. No literal colors outside `$var:` default declarations. Color
+    //    functions composing Bulma tokens (`hsl(cv.getVar(...))`) are the
+    //    house pattern and pass; a numeric first argument (`rgba(0, 0,`)
+    //    or a hex literal is a hardcoded color that breaks theming and
+    //    dark mode.
+    if (
+      /(#[0-9a-fA-F]{3,8}\b|rgba?\(\s*[\d.]|hsla?\(\s*[\d.])/.test(code) &&
+      !/^\s*\$[a-z0-9-]+\s*:/.test(code) &&
+      !SCSS_LEGACY_COLOR_EXEMPT.has(rel)
+    ) {
+      violations.push(
+        `${loc} uses a hardcoded color literal. Derive it from a Bulma ` +
+          `token (cv.getVar) or move it into a \`$… !default\` variable ` +
+          `registered via register-vars.`
+      );
+    }
+  });
+
+  // 4. Component-namespaced vars consumed via cv.getVar must be
+  //    registered (register-vars) in this partial, unless Bulma does.
+  violations.push(
+    ...unregisteredVarViolations(
+      rel,
+      partialName,
+      lines,
+      registered,
+      bulmaKeySet
+    )
+  );
+  return violations;
+}
+
 async function checkScssConformance() {
   const violations = [];
-  const scssRoot = join(REPO, 'bulma-ui', 'src', 'scss');
   // Every repo path SCSS_SOURCES claims, for the orphan rule below. Computed
   // once — the map is committed, importable state.
   const claimedPaths = new Set(
@@ -762,120 +871,31 @@ async function checkScssConformance() {
     );
   }
   const visited = new Set();
-  // Component partials live here; scss/helpers are static utility classes and
-  // scss/versions are build entrypoints (both out of scope).
-  const dirs = ['components', 'elements', 'form', 'layout'];
-  for (const dir of dirs) {
-    const dirPath = join(scssRoot, dir);
-    let files;
-    try {
-      files = (await readdir(dirPath)).filter(
-        f => f.endsWith('.scss') && f !== '_index.scss'
-      );
-    } catch {
-      continue;
-    }
-    const indexSrc = await readFile(join(dirPath, '_index.scss'), 'utf8');
-    for (const f of files) {
-      const rel = `bulma-ui/src/scss/${dir}/${f}`;
-      const src = await readFile(join(dirPath, f), 'utf8');
-      const partialName = f.replace(/^_/, '').replace(/\.scss$/, '');
-
-      // 0. Registered variables must reach a documentation surface (#464) —
-      // compared key-by-key, so a claimed partial registering under a
-      // selector the walk cannot place is caught too, not just wholly
-      // unclaimed files. registerVarsEntries reads both spellings
-      // (registerVarsKeys now delegates to it for the same reason).
-      visited.add(rel);
-      const registeredKeys = [
-        ...new Set(registerVarsEntries(src).map(e => e.key)),
-      ];
-      violations.push(
-        ...orphanPartialViolations(
-          rel,
-          registeredKeys,
-          claimedPaths,
-          documentedKeys
-        )
-      );
-      // A register-vars call the parser reads no entries from — passing a
-      // map variable instead of a literal map — would otherwise slip past
-      // the orphan rule as "registers nothing". (A file mixing a literal
-      // call with a variable-form one still parses entries and is not
-      // caught; no repo partial does either today, this pins that.)
-      const registerCalls = (
-        src.match(/@include\s+(?:[\w-]+\.)?register-vars?\b/g) ?? []
-      ).length;
-      if (registerCalls > 0 && registeredKeys.length === 0) {
-        violations.push(
-          `${rel} calls register-vars in a form the parser reads no ` +
-            `entries from (e.g. passing a map variable), so its variables ` +
-            `bypass the docs pipeline and the orphan rule. Inline the ` +
-            `literal map, or add an ORPHAN_EXEMPT entry saying why and ` +
-            `where it is tracked.`
-        );
-      }
-
-      // 1. Partial must be wired into the flavor builds via _index.scss —
-      //    an unregistered partial silently ships nothing.
-      if (!new RegExp(`@use ['"]${partialName}['"]`).test(indexSrc)) {
-        violations.push(
-          `${rel} is not @use'd from bulma-ui/src/scss/${dir}/_index.scss — ` +
-            `it silently ships no CSS. Add \`@use '${partialName}';\` there.`
-        );
-      }
-
-      const registered = new Set();
-      for (const m of src.matchAll(/['"]([a-z0-9-]+)['"][ \t]*:/g)) {
-        registered.add(m[1]);
-      }
-
-      const lines = src.split(/\r?\n/);
-      lines.forEach((line, i) => {
-        const loc = `${rel}:${i + 1}`;
-        const code = line.replace(/\/\/.*$/, '');
-
-        // 2. Top-level class selectors must carry the ConfigProvider prefix.
-        //    Nested ones are bulma-ui's `src/__tests__/scss-prefix.test.ts`,
-        //    which compiles each partial and allows only icon-library classes.
-        if (/^\.(?!#\{)[a-zA-Z]/.test(code) && /[,{]\s*$/.test(code)) {
-          violations.push(
-            `${loc} has an unprefixed top-level class selector — the ` +
-              `bestax-prefixed flavor breaks silently. Write ` +
-              `\`.#{iv.$class-prefix}...\`.`
-          );
-        }
-
-        // 3. No literal colors outside `$var:` default declarations. Color
-        //    functions composing Bulma tokens (`hsl(cv.getVar(...))`) are the
-        //    house pattern and pass; a numeric first argument (`rgba(0, 0,`)
-        //    or a hex literal is a hardcoded color that breaks theming and
-        //    dark mode.
-        if (
-          /(#[0-9a-fA-F]{3,8}\b|rgba?\(\s*[\d.]|hsla?\(\s*[\d.])/.test(code) &&
-          !/^\s*\$[a-z0-9-]+\s*:/.test(code) &&
-          !SCSS_LEGACY_COLOR_EXEMPT.has(rel)
-        ) {
-          violations.push(
-            `${loc} uses a hardcoded color literal. Derive it from a Bulma ` +
-              `token (cv.getVar) or move it into a \`$… !default\` variable ` +
-              `registered via register-vars.`
-          );
-        }
-      });
-
-      // 4. Component-namespaced vars consumed via cv.getVar must be
-      //    registered (register-vars) in this partial, unless Bulma does.
-      violations.push(
-        ...unregisteredVarViolations(
-          rel,
-          partialName,
-          lines,
-          registered,
-          await bulmaKeys()
-        )
+  // The component partials, bestax-bulma's and the AI kit's
+  // (scripts/lib/scss-partials.mjs). bestax-bulma's scss/helpers are static
+  // utility classes and each scss/versions holds build entrypoints, so
+  // neither is walked.
+  const bulmaKeySet = await bulmaKeys();
+  const indexes = new Map();
+  for (const partial of componentPartials()) {
+    visited.add(partial.rel);
+    if (!indexes.has(partial.folder)) {
+      indexes.set(
+        partial.folder,
+        await readFile(join(REPO, partial.folder, '_index.scss'), 'utf8')
       );
     }
+    violations.push(
+      ...partialViolations(
+        { ...partial, src: await readFile(partial.full, 'utf8') },
+        {
+          indexSrc: indexes.get(partial.folder),
+          claimed: claimedPaths,
+          documentedKeys,
+          bulmaKeySet,
+        }
+      )
+    );
   }
   // The lifecycle sweep the exemption docstring promises: an ORPHAN_EXEMPT
   // entry naming a path the walk never visited is an exemption for a
@@ -904,83 +924,143 @@ const COLOR_MODIFIER_RE =
   /\b(?:is|has-background|link-button)-\$\{(?:resolved)?[cC]olor\}/;
 
 // The theming skill ships to users (bundled into create-bestax), so its two
-// reference inventories must track the library. Name-presence only, and
-// one-directional by design (#285): every registered CSS var / detected
-// color-prop component must be named, but a documented entry the detector no
-// longer matches (Box, Title, SubTitle) is never flagged.
-async function checkSkillsSync() {
-  const violations = [];
-  const refsRel = 'skills/bestax-theming/references';
-  const refsDir = join(REPO, 'skills', 'bestax-theming', 'references');
+// reference inventories must track the library and the AI kit. Name-presence
+// only, and one-directional by design (#285): every registered CSS var /
+// detected color-prop component must be named, but a documented entry the
+// detector no longer matches (Box, Title, SubTitle) is never flagged.
+const THEMING_REFS = 'skills/bestax-theming/references';
 
-  // 1. Every registered component-scoped CSS variable is named (as its full
-  //    `--bulma-*` form) in css-variables.md.
-  const varsDoc = await readFile(join(refsDir, 'css-variables.md'), 'utf8');
-  for (const dir of ['components', 'elements', 'form', 'layout']) {
-    const dirPath = join(REPO, 'bulma-ui', 'src', 'scss', dir);
-    let files;
-    try {
-      files = (await readdir(dirPath)).filter(
-        f => f.endsWith('.scss') && f !== '_index.scss'
+/**
+ * Where the theming skill lists each package's variables and color props, by
+ * the package's directory: the library's under its extras, the AI kit's in
+ * sections of their own, since the kit's stylesheet is one of its own too.
+ */
+const THEMING_SECTIONS = {
+  'bulma-ui': {
+    vars: 'Extras component variables',
+    props: 'Component `color` / `size` props',
+  },
+  'bestax-ai': {
+    vars: 'AI kit component variables',
+    props: 'AI kit components',
+  },
+};
+
+/** The theming skill's sections for the package a repo path is in. */
+const themingSections = rel => {
+  const sections = THEMING_SECTIONS[rel.split('/')[0]];
+  if (!sections) {
+    throw new Error(
+      `${rel} is in a package THEMING_SECTIONS (scripts/check-conformance.mjs) ` +
+        "doesn't name, so the theming skill has no section for it."
+    );
+  }
+  return sections;
+};
+
+/**
+ * Each partial whose registered variables css-variables.md doesn't name, as
+ * a violation naming the section they go in.
+ *
+ * @param partials `[{ rel, src }]`, a repo-relative path and its source
+ * @param varsDoc  css-variables.md's text
+ */
+export function themingVarViolations(partials, varsDoc) {
+  const violations = [];
+  for (const { rel, src } of partials) {
+    const section = themingSections(rel).vars;
+    // The lookahead keeps `--bulma-foo-bar` in the doc from satisfying a
+    // lookup for `--bulma-foo`.
+    const missing = [...registerVarsKeys(src)]
+      .filter(k => !new RegExp(`--bulma-${k}(?![a-z0-9-])`).test(varsDoc))
+      .sort();
+    if (missing.length) {
+      violations.push(
+        `${rel} registers ${missing.length} CSS variable(s) missing from ` +
+          `${THEMING_REFS}/css-variables.md: ` +
+          `${missing.map(k => `--bulma-${k}`).join(', ')}. Name each one ` +
+          `in that component's entry under "${section}" — it is the shipped ` +
+          `inventory the theming skill relies on.`
       );
-    } catch {
-      continue;
-    }
-    for (const f of files) {
-      const keys = registerVarsKeys(await readFile(join(dirPath, f), 'utf8'));
-      // The lookahead keeps `--bulma-foo-bar` in the doc from satisfying a
-      // lookup for `--bulma-foo`.
-      const missing = [...keys]
-        .filter(k => !new RegExp(`--bulma-${k}(?![a-z0-9-])`).test(varsDoc))
-        .sort();
-      if (missing.length) {
-        violations.push(
-          `bulma-ui/src/scss/${dir}/${f} registers ${missing.length} CSS ` +
-            `variable(s) missing from ${refsRel}/css-variables.md: ` +
-            `${missing.map(k => `--bulma-${k}`).join(', ')}. Name each one ` +
-            `in that component's "Extras component variables" list — it is ` +
-            `the shipped inventory the theming skill relies on.`
-        );
-      }
     }
   }
+  return violations;
+}
 
-  // 2. Every public component with its own color modifier prop is named (as a
-  //    backticked code span) in themeable-components.md.
+/**
+ * Each component with a color modifier of its own that
+ * themeable-components.md doesn't name, as a violation naming the table it
+ * goes in.
+ *
+ * @param components `[{ name, rel }]`, sorted, a public name and the
+ *                   repo-relative path of the module that renders it
+ * @param compDoc    themeable-components.md's text
+ */
+export function themingPropViolations(components, compDoc) {
+  const violations = [];
+  for (const { name, rel } of components) {
+    if (compDoc.includes(`\`${name}\``)) continue;
+    const section = themingSections(rel).props;
+    violations.push(
+      `${name} (from ${rel}) has its own \`color\` modifier prop but is ` +
+        `not named in ${THEMING_REFS}/themeable-components.md. Add a ` +
+        `\`${name}\` row to the "${section}" table with the verbatim ` +
+        `color union.`
+    );
+  }
+  return violations;
+}
+
+async function checkSkillsSync() {
+  const refsDir = join(REPO, ...THEMING_REFS.split('/'));
+
+  // 1. Every registered component-scoped CSS variable, the AI kit's included,
+  //    is named (as its full `--bulma-*` form) in css-variables.md.
+  const varsDoc = await readFile(join(refsDir, 'css-variables.md'), 'utf8');
+  const partials = [];
+  for (const { rel, full } of componentPartials()) {
+    partials.push({ rel, src: await readFile(full, 'utf8') });
+  }
+  const violations = themingVarViolations(partials, varsDoc);
+
+  // 2. Every public component with its own color modifier prop, in a package
+  //    with partials of its own, is named (as a backticked code span) in
+  //    themeable-components.md.
   const compDoc = await readFile(
     join(refsDir, 'themeable-components.md'),
     'utf8'
   );
-  const modules = parseExportedModules(await readFile(INDEX_TS, 'utf8'));
   const detected = new Map(); // public name -> source rel path
-  for (const { cat, mod } of modules) {
-    let src;
-    try {
-      src = await readFile(
-        join(REPO, 'bulma-ui', 'src', cat, `${mod}.tsx`),
-        'utf8'
-      );
-    } catch {
-      continue; // .ts modules (helpers) have no component surface
-    }
-    if (!COLOR_MODIFIER_RE.test(src)) continue;
-    const name = mod.replace(/Base$/, ''); // InputBase -> Input, etc.
-    if (!detected.has(name)) {
-      detected.set(name, `bulma-ui/src/${cat}/${mod}.tsx`);
-    }
-  }
-  for (const [name, rel] of [...detected].sort(([a], [b]) =>
-    a < b ? -1 : 1
-  )) {
-    if (!compDoc.includes(`\`${name}\``)) {
-      violations.push(
-        `${name} (from ${rel}) has its own \`color\` modifier prop but is ` +
-          `not named in ${refsRel}/themeable-components.md. Add a ` +
-          `\`${name}\` row to the "Component \`color\` / \`size\` props" ` +
-          `table with the verbatim color union.`
-      );
+  for (const pkg of API_PACKAGES.filter(p => p.dir in THEMING_SECTIONS)) {
+    const barrel = await readFile(
+      join(REPO, pkg.dir, 'src', 'index.ts'),
+      'utf8'
+    );
+    for (const { cat, mod } of parseExportedModules(barrel)) {
+      let src;
+      try {
+        src = await readFile(
+          join(REPO, pkg.dir, 'src', cat, `${mod}.tsx`),
+          'utf8'
+        );
+      } catch {
+        continue; // .ts modules (helpers, hooks) have no component surface
+      }
+      if (!COLOR_MODIFIER_RE.test(src)) continue;
+      const name = mod.replace(/Base$/, ''); // InputBase -> Input, etc.
+      if (!detected.has(name)) {
+        detected.set(name, `${pkg.dir}/src/${cat}/${mod}.tsx`);
+      }
     }
   }
+  violations.push(
+    ...themingPropViolations(
+      [...detected]
+        .sort(([a], [b]) => (a < b ? -1 : 1))
+        .map(([name, rel]) => ({ name, rel })),
+      compDoc
+    )
+  );
   return violations;
 }
 
