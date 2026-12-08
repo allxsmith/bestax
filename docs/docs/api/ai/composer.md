@@ -422,6 +422,7 @@ locale.
 | `--bulma-composer-drop-background`       | `$composer-drop-background`       | `hsla(var(--bulma-scheme-h), var(--bulma-scheme-s), var(--bulma-scheme-main-l), 0.9)`                                                    |
 | `--bulma-composer-drop-color`            | `$composer-drop-color`            | `var(--bulma-text-strong)`                                                                                                               |
 | `--bulma-composer-drop-weight`           | `$composer-drop-weight`           | `var(--bulma-weight-semibold)`                                                                                                           |
+| `--bulma-composer-drop-z-index`          | `$composer-drop-z-index`          | `5`                                                                                                                                      |
 | `--bulma-composer-disabled-background`   | `$composer-disabled-background`   | `var(--bulma-background)`                                                                                                                |
 | `--bulma-composer-disabled-border-color` | `$composer-disabled-border-color` | `var(--bulma-background)`                                                                                                                |
 | `--bulma-composer-spacing`               | `$composer-spacing`               | `0.25rem`                                                                                                                                |

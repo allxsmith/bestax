@@ -1492,7 +1492,7 @@ whatever these say.
 `--bulma-composer-background`, `--bulma-composer-border-color`, `--bulma-composer-border-width`,
 `--bulma-composer-disabled-background`, `--bulma-composer-disabled-border-color`,
 `--bulma-composer-drop-background`, `--bulma-composer-drop-color`, `--bulma-composer-drop-weight`,
-`--bulma-composer-dragover-border-color`, `--bulma-composer-focus-border-color`,
+`--bulma-composer-drop-z-index`, `--bulma-composer-dragover-border-color`, `--bulma-composer-focus-border-color`,
 `--bulma-composer-focus-shadow`, `--bulma-composer-gap`, `--bulma-composer-hover-border-color`,
 `--bulma-composer-padding`, `--bulma-composer-radius`, `--bulma-composer-spacing`
 
