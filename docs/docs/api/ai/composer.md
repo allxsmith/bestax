@@ -314,8 +314,8 @@ locale.
 - **Dragging files over it** dashes the box's border and shows "Drop files to attach", which is
   hidden from screen readers, since it only shows while a mouse drags.
 - **Focus:** the box draws Bulma's focus border and ring while focus is anywhere in it, and in
-  forced colors its border takes the system's highlight color. The buttons draw their own focus
-  rings too.
+  forced colors its border takes the system's highlight color. The paper clip and the submit button
+  draw bestax's focus outline from the keyboard, so it's plain which one has focus.
 
 ---
 
