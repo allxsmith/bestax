@@ -136,7 +136,7 @@ function ChartCard({ card }) {
   return (
     <Box className={`chart-card${isTable ? ' is-table-view' : ''}`}>
       <div className="chart-card-head">
-        <Title as="h3" size="6">
+        <Title as="h3" textSize="6">
           {card.title}
         </Title>
         <SegmentedControl
