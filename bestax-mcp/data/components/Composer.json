@@ -1,0 +1,525 @@
+{
+  "name": "Composer",
+  "kind": "component",
+  "category": "ai",
+  "slug": "ai/composer",
+  "docsUrl": "https://bestax.io/docs/api/ai/composer",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "function example() {\n  const [sent, setSent] = useState<string[]>([]);\n\n  return (\n    <>\n      {sent.map((text, index) => (\n        <Paragraph key={index}>\n          <strong>You:</strong> {text}\n        </Paragraph>\n      ))}\n      <Composer\n        placeholder=\"Ask anything\"\n        onSubmit={({ text }) => setSent(current => [...current, text])}\n      />\n    </>\n  );\n}"
+    },
+    {
+      "title": "With useChat",
+      "code": "function example() {\n  const { messages, status, send, stop } = useChat({\n    adapter: scriptedAdapter({\n      reply: () =>\n        \"Here's a **short answer**, streamed a few words at a time, so there's time to press Stop before it ends.\",\n      delay: 60,\n    }),\n  });\n  const busy = status === 'submitted' || status === 'streaming';\n\n  return (\n    <Box>\n      <Block role=\"log\" aria-busy={busy}>\n        {messages.map(message =>\n          message.parts.map(part =>\n            part.type !== 'text' ? null : message.role === 'user' ? (\n              <Paragraph key={part.id}>\n                <strong>You:</strong> {part.text}\n              </Paragraph>\n            ) : (\n              <Markdown\n                key={part.id}\n                content={part.text}\n                isStreaming={part.state === 'streaming'}\n              />\n            )\n          )\n        )}\n      </Block>\n      <Composer\n        placeholder=\"Ask anything\"\n        onSubmit={send}\n        isStreaming={busy}\n        onStop={stop}\n      />\n    </Box>\n  );\n}"
+    },
+    {
+      "title": "Attachments",
+      "code": "<Composer\n  placeholder=\"Ask about your files\"\n  accept=\"image/*,.pdf\"\n  maxSize={5_000_000}\n  maxFiles={3}\n/>"
+    },
+    {
+      "title": "Uploading as Files Arrive",
+      "code": "function example() {\n  const [progress, setProgress] = useState(0);\n\n  useEffect(() => {\n    const timer = setInterval(\n      () => setProgress(current => (current >= 100 ? 0 : current + 5)),\n      150\n    );\n    return () => clearInterval(timer);\n  }, []);\n\n  return (\n    <Composer\n      defaultFiles={[\n        new globalThis.File(['x'], 'site-photos.zip'),\n        new globalThis.File(['x'], 'logo.png', { type: 'image/png' }),\n      ]}\n      fileCardProps={file =>\n        file.name === 'logo.png'\n          ? { error: 'The server refused it.' }\n          : { isUploading: true, progress }\n      }\n    />\n  );\n}"
+    },
+    {
+      "title": "A Toolbar",
+      "code": "function example() {\n  const [search, setSearch] = useState(false);\n\n  return (\n    <Composer\n      placeholder=\"Ask anything\"\n      toolbar={\n        <>\n          <Switch\n            size=\"small\"\n            checked={search}\n            onChange={event => setSearch(event.target.checked)}\n          >\n            Search the web\n          </Switch>\n          <Select size=\"small\" aria-label=\"Model\">\n            <option value=\"fast\">Fast</option>\n            <option value=\"thorough\">Thorough</option>\n          </Select>\n        </>\n      }\n    />\n  );\n}"
+    },
+    {
+      "title": "Sending on Ctrl+Enter",
+      "code": "<Composer\n  submitKey=\"mod+enter\"\n  minRows={3}\n  placeholder=\"Write a longer brief. Ctrl+Enter or ⌘+Enter sends.\"\n/>"
+    },
+    {
+      "title": "Holding the Draft Yourself",
+      "code": "function example() {\n  const [draft, setDraft] = useState('');\n  const [online, setOnline] = useState(true);\n\n  return (\n    <>\n      <Switch\n        checked={online}\n        onChange={event => setOnline(event.target.checked)}\n        mb=\"3\"\n      >\n        Online\n      </Switch>\n      <Composer\n        value={draft}\n        onChange={setDraft}\n        placeholder=\"Your draft stays while you're offline\"\n        onSubmit={(_, event) => {\n          if (!online) event.preventDefault();\n        }}\n      />\n      <Paragraph textSize=\"7\" mt=\"2\">\n        {draft.length} characters\n      </Paragraph>\n    </>\n  );\n}"
+    },
+    {
+      "title": "Translating",
+      "code": "<LocaleProvider locale=\"de-DE\">\n  <Composer\n    placeholder=\"Frag etwas\"\n    defaultFiles={[\n      new globalThis.File(['x'], 'bericht.pdf', { type: 'application/pdf' }),\n    ]}\n    labels={{\n      message: 'Nachricht',\n      send: 'Senden',\n      stop: 'Anhalten',\n      attach: 'Dateien anhängen',\n      attachments: 'Anhänge',\n      drop: 'Zum Anhängen ablegen',\n      added: files =>\n        files.length === 1\n          ? `${files[0].name} angehängt`\n          : `${files.length} Dateien angehängt`,\n      removed: file => `${file.name} entfernt`,\n    }}\n    fileCardProps={{ labels: { remove: name => `${name} entfernen` } }}\n  />\n</LocaleProvider>"
+    }
+  ],
+  "accessibility": "- **The text box** is a `<textarea>` named \"Message\" by `labels.message`, or by your own\n  `aria-label`, or `aria-labelledby` pointing at a visible label. A placeholder doesn't name it.\n- **Keys:** Enter sends and Shift+Enter adds a line, or with `submitKey=\"mod+enter\"` Ctrl or ⌘\n  with Enter sends and Enter adds a line. Enter that ends a word typed with an input method only\n  ends the word, in Safari too, which reports that Enter after the word is done.\n- **One submit button** is named Send, or Stop while `isStreaming` is set, by `labels.send` and\n  `labels.stop`. With nothing to send it's marked `aria-disabled` rather than disabled, so it stays\n  in the tab order and a button that had focus as it turned from Stop back to Send keeps it.\n- **The paper clip** is a button named \"Attach files\" that opens the browser's file picker, the\n  keyboard's way to attach what a mouse can drop. The file input behind it is hidden and no tab\n  stop of its own.\n- **Attachments** are a list named \"Attachments\", each a `FileCard` with a remove button named for\n  the file. Removing one moves focus to the next card's remove button, else the one before, else\n  the text box, since the button that had it has gone. An app holding `files` may drop the file a\n  while after the click, and if focus has moved on by then, it stays where it is.\n- **Announcements:** attaching and removing a file, and each refusal, are announced once through a\n  polite status region, in words `labels.added`, `labels.removed` and `labels.rejected` replace.\n- **Refusals** show in words under the box, not only in color, and describe the text box through\n  `aria-describedby` until the next files arrive or the message is sent.\n- **Dragging files over it** dashes the box's border and shows \"Drop files to attach\", which is\n  hidden from screen readers, since it only shows while a mouse drags.\n- **Focus:** the box draws Bulma's focus border and ring while focus is anywhere in it, and in\n  forced colors its border takes the system's highlight color. The paper clip and the submit button\n  draw bestax's focus outline from the keyboard, so it's plain which one has focus.",
+  "related": [
+    "Dropzone",
+    "FileCard",
+    "IconButton",
+    "LocaleProvider",
+    "TextArea",
+    "useBulmaClasses",
+    "useChat"
+  ],
+  "storybook": "https://bestax.io/storybook/?path=/story/ai-composer--default",
+  "summary": "The `Composer` component is the box where someone writes a message to a model and sends it, with the files they attach. It's built on bestax-bulma's `TextArea` autosize, so it starts at one line and grows with the text, up to `maxRows`. Enter sends and Shift+Enter adds a line, or `submitKey=\"mod+enter\"` sends on Ctrl or ⌘ with Enter. Its one submit button is named Send, and Stop while `isStreaming` is set. Files come from its file button, a paste or a drop anywhere on it, each checked against `accept`, `maxSize` and `maxFiles` and shown as a `FileCard` with a remove button. `toolbar` fills the row beside the buttons. `onSubmit` gets the text and the files, which is what `useChat`'s `send` takes, so the two work together without either needing the other. It isn't a form: its buttons never submit one, so it can sit inside a form of yours, and a button in `toolbar` doesn't send the message. Its look comes from the AI kit's stylesheet, so load `@allxsmith/bestax-ai/bestax-ai.css` after bestax-bulma's.",
+  "package": "@allxsmith/bestax-ai",
+  "import": "import { Composer } from '@allxsmith/bestax-ai';",
+  "sourceFile": "bestax-ai/src/ai/Composer.tsx",
+  "rootClass": "composer",
+  "parts": [
+    {
+      "path": "Composer",
+      "summary": "The `Composer` component is the box where someone writes a message to a model and sends it, with the files they attach. It's built on bestax-bulma's `TextArea` autosize, so it starts at one line and grows with the text, up to `maxRows`. Enter sends and Shift+Enter adds a line, or `submitKey=\"mod+enter\"` sends on Ctrl or ⌘ with Enter. Its one submit button is named Send, and Stop while `isStreaming` is set. Files come from its file button, a paste or a drop anywhere on it, each checked against `accept`, `maxSize` and `maxFiles` and shown as a `FileCard` with a remove button. `toolbar` fills the row beside the buttons. `onSubmit` gets the text and the files, which is what `useChat`'s `send` takes, so the two work together without either needing the other. It isn't a form: its buttons never submit one, so it can sit inside a form of yours, and a button in `toolbar` doesn't send the message. Its look comes from the AI kit's stylesheet, so load `@allxsmith/bestax-ai/bestax-ai.css` after bestax-bulma's.",
+      "component": null,
+      "props": [
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes for the root.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "default": null,
+          "description": "The text, to control it. Pair it with `onChange`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "defaultValue",
+          "type": "string",
+          "default": null,
+          "description": "The text to start with, when the composer holds it.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onChange",
+          "type": "(value: string) => void",
+          "default": null,
+          "description": "Called with the new text each time it changes: as the user types, and with an empty string once a message is sent.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "files",
+          "type": "File[]",
+          "default": null,
+          "description": "The attached files, to control them. Pair it with `onFilesChange`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "defaultFiles",
+          "type": "File[]",
+          "default": null,
+          "description": "The files to start with, when the composer holds them.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onFilesChange",
+          "type": "(files: File[]) => void",
+          "default": null,
+          "description": "Called with the whole list each time a file is attached or removed, and with an empty list once a message is sent.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onSubmit",
+          "type": "( submission: ComposerSubmission, event: | React.MouseEvent<HTMLButtonElement> | React.KeyboardEvent<HTMLTextAreaElement> ) => void",
+          "default": null,
+          "description": "Called when the user sends, with Enter or the Send button, with the text and the files, and the key or click that sent them. `useChat`'s `send` takes it as it is. Then the composer empties itself, through `onChange` and `onFilesChange` when you hold them; call `event.preventDefault()` to keep what was written, such as when the app can't send it yet. A message with no text and no files isn't sent, and nor is one written while `isStreaming` is set. The draft is gone once this returns, so a send that's refused after it, such as `useChat` refusing a file its adapter can't carry, loses it. Give the composer the same limits, the adapter's `accept` list joined with commas, and `maxSize` when there's no `upload`, so it refuses that file itself while the draft is still in the box.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "isStreaming",
+          "type": "boolean",
+          "default": "false",
+          "description": "Set while a reply is on its way, from the moment it's sent until it ends: with `useChat`, while `status` is `submitted` or `streaming`. The submit button becomes Stop, which calls `onStop`, and Enter sends nothing, so a message typed meanwhile waits. Without `onStop` the button stays Send and sends nothing until it's cleared.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onStop",
+          "type": "() => void",
+          "default": null,
+          "description": "Stops the reply, from the Stop button: `useChat`'s `stop`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "submitKey",
+          "type": "'enter' | 'mod+enter'",
+          "default": "'enter'",
+          "description": "The key that sends. `enter` sends on Enter, and Shift+Enter adds a line. `mod+enter` sends on Ctrl+Enter, or ⌘+Enter on a Mac, and Enter adds a line, which suits longer messages and a phone's keyboard. Either way Ctrl or ⌘ with Enter sends, and Enter that ends a word typed with an input method, such as for Japanese or Chinese, only ends the word.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "minRows",
+          "type": "number",
+          "default": "1",
+          "description": "The fewest lines the text box shows. It grows with the text from here, on bestax-bulma's `TextArea` autosize.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "maxRows",
+          "type": "number",
+          "default": "8",
+          "description": "The most lines the text box grows to before it scrolls.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "toolbar",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Shown in the row under the text box, between the file button and the submit button: tool toggles, a model menu, a count of what's left. It's yours, so give each control a name.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "allowFiles",
+          "type": "boolean",
+          "default": "true",
+          "description": "Takes files: a button that opens the file picker, a paste that carries files, and files dropped anywhere on the composer. A paste that also carries text pastes the text and attaches nothing, since a spreadsheet or a document puts a picture of what was copied beside its text, unless the text is only the files' names, as a file manager writes it. Turn it off for a chat that takes no files.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "accept",
+          "type": "string",
+          "default": null,
+          "description": "The kinds of file it takes, as an `<input>`'s `accept` writes them (`.pdf`, `image/*`, `application/pdf`). The picker offers them, and every pick, paste and drop is checked against them, since a browser checks no dropped file. It goes by a file's name and type, not its contents. An adapter's `accept` list, joined with commas, keeps the composer to what your chat can send.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "maxSize",
+          "type": "number",
+          "default": null,
+          "description": "The largest file it takes, in bytes. A bigger one is refused with `file-too-large`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "maxFiles",
+          "type": "number",
+          "default": null,
+          "description": "How many files it holds at most. A drop that would go over attaches files up to the limit and refuses the rest with `too-many-files`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onReject",
+          "type": "(rejections: DropzoneRejection[]) => void",
+          "default": null,
+          "description": "Called with the files a pick, paste or drop refused, and why.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "fileCardProps",
+          "type": "ComposerFileCardProps | ((file: File) => ComposerFileCardProps)",
+          "default": null,
+          "description": "Props for each attachment's `FileCard`, or a function of the file that returns them, such as `isUploading` and `progress` for an upload that starts as soon as the file is attached, or `labels` in your language.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "labels",
+          "type": "ComposerLabels",
+          "default": null,
+          "description": "Translations for the text the composer adds.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "description": "Disables the text box and the buttons, dims the box, hides the remove buttons and takes no files. A disabled `<fieldset>` around it disables the text box and the buttons too, and the composer then takes no files, but only `disabled` dims the box and hides the remove buttons.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "textColor",
+          "type": "Bulma color | 'inherit' | 'current'",
+          "default": null,
+          "description": "Text color helper.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false,
+          "valuesRef": "helpers/valid-values"
+        },
+        {
+          "name": "bgColor",
+          "type": "Bulma color | 'inherit' | 'current'",
+          "default": null,
+          "description": "Background color helper.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false,
+          "valuesRef": "helpers/valid-values"
+        }
+      ],
+      "extraProps": [
+        {
+          "name": "placeholder",
+          "type": "string",
+          "default": null,
+          "description": "Shown in the empty text box, such as \"Ask anything\". It doesn't name the box: `labels.message` does.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLTextAreaElement>",
+          "default": null,
+          "description": "Forwarded to the `<textarea>`, so `ref.current.focus()` puts the cursor in it.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "catchAll": "All standard <textarea> attributes and Bulma helper props",
+      "helperPropsNote": "Helper props go on the `.composer` root `<div>`, with `className` and `style`. The other attributes go on the `<textarea>`.",
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "ComposerLabels",
+          "kind": "interface",
+          "summary": "The text Composer adds, each with an English default. A key left out, a string left empty or a function that returns an empty string keeps the English.",
+          "fields": [
+            {
+              "name": "message",
+              "type": "string",
+              "default": "'Message'",
+              "description": "Names the text box. An `aria-label` or `aria-labelledby` you pass names it instead, such as one that points at a visible label.",
+              "required": false
+            },
+            {
+              "name": "send",
+              "type": "string",
+              "default": "'Send'",
+              "description": "Names the submit button while it sends.",
+              "required": false
+            },
+            {
+              "name": "stop",
+              "type": "string",
+              "default": "'Stop'",
+              "description": "Names the submit button while it stops a reply.",
+              "required": false
+            },
+            {
+              "name": "attach",
+              "type": "string",
+              "default": "'Attach files'",
+              "description": "Names the button that opens the file picker.",
+              "required": false
+            },
+            {
+              "name": "attachments",
+              "type": "string",
+              "default": "'Attachments'",
+              "description": "Names the list of attached files.",
+              "required": false
+            },
+            {
+              "name": "drop",
+              "type": "string",
+              "default": "'Drop files to attach'",
+              "description": "Shown over the composer while files are dragged over it.",
+              "required": false
+            },
+            {
+              "name": "added",
+              "type": "(files: File[]) => string",
+              "default": "(files) => files.length === 1 ? files[0].name + ' attached' : files.length + ' files attached'",
+              "description": "Announced when files are attached. It gets the files.",
+              "required": false
+            },
+            {
+              "name": "removed",
+              "type": "(file: File) => string",
+              "default": "(file) => file.name + ' removed'",
+              "description": "Announced when a file is removed. It gets the file.",
+              "required": false
+            },
+            {
+              "name": "rejected",
+              "type": "(rejection: DropzoneRejection) => string",
+              "default": "the file's name and the reason, such as \"photo.png: larger than 5 MB\"",
+              "description": "Shown and announced for a file that isn't attached, such as one over `maxSize`. It gets the file and why.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "ComposerSubmission",
+          "kind": "interface",
+          "summary": "What the composer hands `onSubmit`: the message the user wrote.",
+          "fields": [
+            {
+              "name": "text",
+              "type": "string",
+              "default": null,
+              "description": "The text as typed, line breaks and spaces included. It can be empty when files are attached.",
+              "required": true
+            },
+            {
+              "name": "files",
+              "type": "File[]",
+              "default": null,
+              "description": "The files attached, in the order they were added.",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "DropzoneRejection",
+          "kind": "interface",
+          "summary": "A file a Dropzone refused, and why.",
+          "fields": [
+            {
+              "name": "file",
+              "type": "File",
+              "default": null,
+              "description": "The file.",
+              "required": true
+            },
+            {
+              "name": "code",
+              "type": "'file-invalid-type' | 'file-too-large' | 'too-many-files'",
+              "default": null,
+              "description": "Why it was refused: `file-invalid-type` when `accept` doesn't take it, or it's a folder; `file-too-large` when it's over `maxSize`; `too-many-files` when the list is full.",
+              "required": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "cssVars": [
+    {
+      "css": "--bulma-composer-background",
+      "sass": "$composer-background",
+      "default": "var(--bulma-scheme-main)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-composer-border-color",
+      "sass": "$composer-border-color",
+      "default": "var(--bulma-border)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-composer-border-width",
+      "sass": "$composer-border-width",
+      "default": "var(--bulma-control-border-width)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-composer-hover-border-color",
+      "sass": "$composer-hover-border-color",
+      "default": "var(--bulma-border-hover)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-composer-focus-border-color",
+      "sass": "$composer-focus-border-color",
+      "default": "hsl(var(--bulma-focus-h), var(--bulma-focus-s), var(--bulma-focus-l))",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-composer-focus-shadow",
+      "sass": "$composer-focus-shadow",
+      "default": "var(--bulma-focus-shadow-size) hsla(var(--bulma-focus-h), var(--bulma-focus-s), var(--bulma-focus-l), var(--bulma-focus-shadow-alpha))",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-composer-radius",
+      "sass": "$composer-radius",
+      "default": "var(--bulma-radius-large)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-composer-padding",
+      "sass": "$composer-padding",
+      "default": "0.5rem",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-composer-gap",
+      "sass": "$composer-gap",
+      "default": "0.5rem",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-composer-dragover-border-color",
+      "sass": "$composer-dragover-border-color",
+      "default": "var(--bulma-primary)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-composer-drop-background",
+      "sass": "$composer-drop-background",
+      "default": "hsla(var(--bulma-scheme-h), var(--bulma-scheme-s), var(--bulma-scheme-main-l), 0.9)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-composer-drop-color",
+      "sass": "$composer-drop-color",
+      "default": "var(--bulma-text-strong)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-composer-drop-weight",
+      "sass": "$composer-drop-weight",
+      "default": "var(--bulma-weight-semibold)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-composer-drop-z-index",
+      "sass": "$composer-drop-z-index",
+      "default": "5",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-composer-disabled-background",
+      "sass": "$composer-disabled-background",
+      "default": "var(--bulma-background)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-composer-disabled-border-color",
+      "sass": "$composer-disabled-border-color",
+      "default": "var(--bulma-background)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-composer-spacing",
+      "sass": "$composer-spacing",
+      "default": "0.25rem",
+      "scope": "root"
+    }
+  ]
+}

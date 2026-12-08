@@ -162,7 +162,7 @@
     {
       "id": "ai",
       "label": "AI kit",
-      "components": ["FileCard", "Markdown", "useChat", "useConvos"]
+      "components": ["Composer", "FileCard", "Markdown", "useChat", "useConvos"]
     },
     {
       "id": "form",
@@ -683,6 +683,18 @@
       "compound": false,
       "propCount": 45,
       "exampleCount": 14
+    },
+    {
+      "name": "Composer",
+      "kind": "component",
+      "category": "ai",
+      "purpose": "The `Composer` component is the box where someone writes a message to a model and sends it, with the files they attach.",
+      "slug": "ai/composer",
+      "package": "@allxsmith/bestax-ai",
+      "import": "import { Composer } from '@allxsmith/bestax-ai';",
+      "compound": false,
+      "propCount": 24,
+      "exampleCount": 8
     },
     {
       "name": "ConfigProvider",
@@ -2630,6 +2642,23 @@
     "--bulma-command-list-max-height": ["Command"],
     "--bulma-command-padding": ["Command"],
     "--bulma-command-radius": ["Command"],
+    "--bulma-composer-background": ["Composer"],
+    "--bulma-composer-border-color": ["Composer"],
+    "--bulma-composer-border-width": ["Composer"],
+    "--bulma-composer-disabled-background": ["Composer"],
+    "--bulma-composer-disabled-border-color": ["Composer"],
+    "--bulma-composer-dragover-border-color": ["Composer"],
+    "--bulma-composer-drop-background": ["Composer"],
+    "--bulma-composer-drop-color": ["Composer"],
+    "--bulma-composer-drop-weight": ["Composer"],
+    "--bulma-composer-drop-z-index": ["Composer"],
+    "--bulma-composer-focus-border-color": ["Composer"],
+    "--bulma-composer-focus-shadow": ["Composer"],
+    "--bulma-composer-gap": ["Composer"],
+    "--bulma-composer-hover-border-color": ["Composer"],
+    "--bulma-composer-padding": ["Composer"],
+    "--bulma-composer-radius": ["Composer"],
+    "--bulma-composer-spacing": ["Composer"],
     "--bulma-content-block-margin-bottom": ["Content"],
     "--bulma-content-blockquote-background-color": ["Content"],
     "--bulma-content-blockquote-border-left": ["Content"],
