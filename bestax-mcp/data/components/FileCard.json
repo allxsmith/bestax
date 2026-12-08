@@ -7,7 +7,7 @@
   "examples": [
     {
       "title": "Basic Usage",
-      "code": "<FileCard\n  file={{\n    name: 'security.txt',\n    size: 781,\n    mediaType: 'text/plain',\n    url: '/.well-known/security.txt',\n  }}\n/>"
+      "code": "<FileCard\n  file={{\n    name: 'security.txt',\n    size: 781,\n    mediaType: 'text/plain',\n    url: 'https://bestax.io/.well-known/security.txt',\n  }}\n/>"
     },
     {
       "title": "Images",

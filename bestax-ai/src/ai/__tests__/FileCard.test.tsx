@@ -118,7 +118,8 @@ describe('FileCard', () => {
       render(<FileCard file={part} linkTarget="_self" />);
       const link = screen.getByRole('link', { name: 'notes.txt' });
       expect(link).toHaveAttribute('href', '/files/notes.txt');
-      expect(link).not.toHaveAttribute('target');
+      // Written out, so a `<base target="_blank">` doesn't take over.
+      expect(link).toHaveAttribute('target', '_self');
       expect(link).toHaveAccessibleDescription('TXT 2 kB');
     });
 
