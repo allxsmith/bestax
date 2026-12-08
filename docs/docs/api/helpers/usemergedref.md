@@ -16,7 +16,7 @@ keywords:
 
 `useMergedRef` gives an element one ref that hands it to up to three refs, such as a component's own ref and the one forwarded to it, and keeps that ref from one render to the next while those refs stay the same.
 
-A component that measures, focuses or observes its own element needs a ref to it, and a component that forwards a ref hands the caller the same element. An element takes one `ref`, so the two are merged. Every bestax component that forwards a ref and keeps one of its own does it with this hook. `mergeRefs`, exported beside it, makes the merged ref without the hook, for a ref made once outside a render.
+A component that measures, focuses or observes its own element needs a ref to it, and a component that forwards a ref hands the caller the same element. An element takes one `ref`, so the two are merged. It's how the library's own components forward a ref while keeping one of their own. `mergeRefs`, exported beside it, makes the merged ref without the hook, for a ref made once outside a render.
 
 ---
 

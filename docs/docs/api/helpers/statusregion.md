@@ -128,6 +128,7 @@ interface StatusRegionProps<Item extends { id: string }> {
 
 ## Additional Resources
 
+- [Storybook: StatusRegion Stories](https://bestax.io/storybook/?path=/story/helpers-statusregion--default)
 - [MDN: ARIA live regions](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Guides/Live_regions)
 - [MDN: ARIA status role](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/status_role)
 - [WCAG 2.2 Understanding 4.1.3: Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html)
@@ -138,5 +139,5 @@ interface StatusRegionProps<Item extends { id: string }> {
 
 | Prop       | Type                             | Default | Description                                                                                                                                                                                                                                                                    |
 | ---------- | -------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `items`    | `readonly Item[]`                | —       | The items to announce, in the order they appeared, each with a string `id`. Each is announced once, when its `id` joins the list, and again if it leaves and comes back. One that leaves before its announcement is written isn't announced.                                   |
+| `items`    | `readonly Item[]`                | —       | The items to announce, in the order they appeared, each with an `id` no other item in the list has. Each is announced once, when its `id` joins the list, and again if it leaves and comes back. One that leaves before its announcement is written isn't announced.           |
 | `describe` | `(item: Item) => string \| null` | —       | The text to announce for an item, or `null` to skip it. It runs once for each appearance, after the commit that shows the item, so it can read the item's rendered text. Define it outside the component or with `useCallback`, or the region checks the list on every render. |
