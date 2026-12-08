@@ -29,7 +29,7 @@ export const CATEGORY_ORDER = [
   ['elements', 'Elements'],
   ['components', 'Components'],
   ['charts', 'Charts'],
-  ['ai', 'AI'],
+  ['ai', 'AI kit'],
   ['form', 'Form'],
   ['columns', 'Columns'],
   ['grid', 'Grid'],
@@ -53,17 +53,27 @@ export const UNDOCUMENTED_EXPORTS = new Set([
 ]);
 
 /**
- * Categories both catalogs leave out: the AI kit's, which joins them in a
- * change of its own. Both catalogs name each component's own package
- * (`categoryPackages`), as the charts' records do (#2454), so a category
- * joins by leaving this set. The completeness guard still holds every export
- * of a category left out to its page.
+ * Pages both catalogs leave out, by their path under docs/docs/api: a
+ * category's landing page, which documents no export of its own. The AI
+ * kit's overview holds the AI category's place in the API sidebar, and its
+ * import line names exports that useChat's page documents, so a record of it
+ * would claim them (#2605). The completeness guard still reads every page.
  */
-export const CATALOG_EXCLUDED_CATEGORIES = new Set(['ai']);
+export const CATALOG_EXCLUDED_PAGES = new Set(['ai/overview.md']);
 
-/** The categories from readApiPages that the catalogs list. */
+/**
+ * The categories from readApiPages as the catalogs list them, each less the
+ * pages in CATALOG_EXCLUDED_PAGES. A category left with no page is dropped.
+ */
 export function catalogCategories(categories) {
-  return categories.filter(({ dir }) => !CATALOG_EXCLUDED_CATEGORIES.has(dir));
+  return categories
+    .map(category => ({
+      ...category,
+      pages: category.pages.filter(
+        ({ relPath }) => !CATALOG_EXCLUDED_PAGES.has(relPath)
+      ),
+    }))
+    .filter(({ pages }) => pages.length);
 }
 
 /**

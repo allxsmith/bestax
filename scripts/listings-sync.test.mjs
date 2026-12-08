@@ -11,20 +11,43 @@ import { needsHomepageCard } from './check-conformance.mjs';
 
 test('a library component needs a homepage card', () => {
   for (const cat of ['elements', 'components', 'columns', 'grid', 'layout']) {
-    assert.equal(needsHomepageCard(cat, 'Widget'), true, cat);
+    assert.equal(needsHomepageCard(cat, 'Widget', `${cat}/widget.md`), true);
   }
 });
 
-test('charts, the AI kit, form controls and helpers need none', () => {
-  // The charts and the AI kit are packages of their own, and the homepage
-  // lists the library's components.
-  assert.equal(needsHomepageCard('charts', 'BarChart'), false);
-  assert.equal(needsHomepageCard('ai', 'AI kit'), false);
-  assert.equal(needsHomepageCard('form', 'Input'), false);
-  assert.equal(needsHomepageCard('helpers', 'Theme'), false);
+test('a chart or an AI kit page needs one', () => {
+  assert.equal(
+    needsHomepageCard('charts', 'BarChart', 'charts/barchart.md'),
+    true
+  );
+  assert.equal(needsHomepageCard('ai', 'Markdown', 'ai/markdown.md'), true);
+  assert.equal(needsHomepageCard('ai', 'useChat', 'ai/usechat.md'), true);
+});
+
+test("the AI kit's overview, form controls and helpers need none", () => {
+  // The overview documents no export, and the AI kit card stands for it.
+  assert.equal(needsHomepageCard('ai', 'AI kit', 'ai/overview.md'), false);
+  assert.equal(needsHomepageCard('form', 'Input', 'form/input.md'), false);
+  assert.equal(
+    needsHomepageCard('helpers', 'Theme', 'helpers/theme.md'),
+    false
+  );
+});
+
+test('the overview is exempt by its path, not its title', () => {
+  assert.equal(
+    needsHomepageCard('components', 'AI kit', 'components/aikit.md'),
+    true
+  );
 });
 
 test('a plural group container needs none, in any category', () => {
-  assert.equal(needsHomepageCard('components', 'Avatars'), false);
-  assert.equal(needsHomepageCard('components', 'Avatar'), true);
+  assert.equal(
+    needsHomepageCard('components', 'Avatars', 'components/avatars.md'),
+    false
+  );
+  assert.equal(
+    needsHomepageCard('components', 'Avatar', 'components/avatar.md'),
+    true
+  );
 });

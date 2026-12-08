@@ -243,8 +243,9 @@ semantic-release. Two repo-specific rules:
 - **Packages release independently, keyed off the scope**: `fix(create-bestax)` bumps only
   `create-bestax`. The exception is bestax-mcp, which also cuts a patch with every
   `@allxsmith/bestax-bulma` and `@allxsmith/bestax-charts` release because its index documents
-  both (VERSIONING.md, "bestax-mcp releases with the packages it documents"). The `releaseRules`
-  in each package's `release.config.js` are the source of truth.
+  them (VERSIONING.md, "bestax-mcp releases with the packages it documents"). It documents
+  `@allxsmith/bestax-ai` too, but a bestax-ai release doesn't patch it. The `releaseRules` in each
+  package's `release.config.js` are the source of truth.
 - **A change to two packages needs a commit for each,** with that package's scope. A release reads
   the scope of each commit, so a bestax-migrate change inside a `fix(bulma-ui)` commit releases
   only the library, and the published codemod never gets it.

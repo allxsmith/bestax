@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "generatedFrom": {
     "package": "@allxsmith/bestax-bulma",
-    "version": "5.86.0"
+    "version": "5.87.0"
   },
   "packages": [
     {
@@ -29,6 +29,16 @@
       ],
       "needs": [
         { "name": "@allxsmith/bestax-bulma", "range": "^5.83.0" },
+        { "name": "react", "range": "^18.0.0 || ^19.0.0" },
+        { "name": "react-dom", "range": "^18.0.0 || ^19.0.0" }
+      ]
+    },
+    {
+      "name": "@allxsmith/bestax-ai",
+      "homepage": "https://bestax.io/docs/api/ai/overview",
+      "install": [{ "name": "@allxsmith/bestax-ai" }],
+      "needs": [
+        { "name": "@allxsmith/bestax-bulma", "range": "^5.86.0" },
         { "name": "react", "range": "^18.0.0 || ^19.0.0" },
         { "name": "react-dom", "range": "^18.0.0 || ^19.0.0" }
       ]
@@ -148,6 +158,11 @@
         "SunburstChart",
         "Treemap"
       ]
+    },
+    {
+      "id": "ai",
+      "label": "AI kit",
+      "components": ["Markdown", "useChat", "useConvos"]
     },
     {
       "id": "form",
@@ -1234,6 +1249,18 @@
       "exampleCount": 9
     },
     {
+      "name": "Markdown",
+      "kind": "component",
+      "category": "ai",
+      "purpose": "The `Markdown` component renders markdown, such as a model's reply, as it streams in.",
+      "slug": "ai/markdown",
+      "package": "@allxsmith/bestax-ai",
+      "import": "import { Markdown } from '@allxsmith/bestax-ai';",
+      "compound": false,
+      "propCount": 16,
+      "exampleCount": 9
+    },
+    {
       "name": "Media",
       "kind": "component",
       "category": "layout",
@@ -2086,6 +2113,18 @@
       "exampleCount": 46
     },
     {
+      "name": "useChat",
+      "kind": "helper",
+      "category": "ai",
+      "purpose": "useChat holds a chat with a model through your own server route, streaming each reply into ordered parts, with branches, tool approvals that fail closed, and…",
+      "slug": "ai/usechat",
+      "package": "@allxsmith/bestax-ai",
+      "import": "import {\n  useChat,\n  anthropicAdapter,\n  openAIAdapter,\n  aiSdkAdapter,\n  textAdapter,\n  sseAdapter,\n  scriptedAdapter,\n  createScriptedResponse,\n  ChatError,\n  ANTHROPIC_BLOCK,\n} from '@allxsmith/bestax-ai';",
+      "compound": false,
+      "propCount": 0,
+      "exampleCount": 7
+    },
+    {
       "name": "useClipboard",
       "kind": "helper",
       "category": "helpers",
@@ -2108,6 +2147,18 @@
       "compound": false,
       "propCount": 0,
       "exampleCount": 1
+    },
+    {
+      "name": "useConvos",
+      "kind": "helper",
+      "category": "ai",
+      "purpose": "useConvos holds the list of conversations for a chat app's sidebar, which one is open, and creating, renaming, pinning and removing them.",
+      "slug": "ai/useconvos",
+      "package": "@allxsmith/bestax-ai",
+      "import": "import { useConvos } from '@allxsmith/bestax-ai';",
+      "compound": false,
+      "propCount": 0,
+      "exampleCount": 2
     },
     {
       "name": "useFileSizeFormat",
@@ -3989,6 +4040,7 @@
     "--bulma-tree-view-toggle-size": ["TreeView"]
   },
   "documentedWith": {
+    "ANTHROPIC_BLOCK": { "component": "useChat", "purpose": "" },
     "AppFrameAside": {
       "component": "AppFrame",
       "path": "AppFrame.Aside",
@@ -4060,6 +4112,7 @@
       "purpose": "Individual carousel item/slide.",
       "standalone": "companion"
     },
+    "ChatError": { "component": "useChat", "purpose": "" },
     "ColorInputBase": {
       "component": "ColorInput",
       "path": "ColorInputBase",
@@ -4692,10 +4745,21 @@
       "path": "TreeView.Item",
       "purpose": "One item in the tree: a row with its chevron, its box, its icon and its label, and, while it's open, a group of the items under it."
     },
+    "aiSdkAdapter": { "component": "useChat", "purpose": "" },
+    "anthropicAdapter": {
+      "component": "useChat",
+      "purpose": "Each adapter is a request builder and a parser for one wire format, over one shared reader of server-sent events.",
+      "section": "Adapters"
+    },
     "createPrefixedClassNames": {
       "component": "usePrefixedClassNames",
       "purpose": "Bind the prefix once and reuse the returned function.",
       "section": "Reusable prefixer: `createPrefixedClassNames`"
+    },
+    "createScriptedResponse": {
+      "component": "useChat",
+      "purpose": "`createScriptedResponse` makes a `Response` whose body streams a script: plain text from strings, or server-sent events from objects.",
+      "section": "Testing Without a Key"
     },
     "dialog": {
       "component": "Dialog",
@@ -4712,11 +4776,27 @@
       "purpose": "To show a notification from anywhere in your app, not just where you render one, use the `notification` API.",
       "section": "Programmatic API"
     },
+    "openAIAdapter": {
+      "component": "useChat",
+      "purpose": "Each adapter is a request builder and a parser for one wire format, over one shared reader of server-sent events.",
+      "section": "Adapters"
+    },
     "prefixedClassNames": {
       "component": "usePrefixedClassNames",
       "purpose": "When you already know the prefix (or might not have one), pass it as the first argument.",
       "section": "Outside a component: `prefixedClassNames`"
     },
+    "scriptedAdapter": {
+      "component": "useChat",
+      "purpose": "`scriptedAdapter` answers from a script instead of a route, so this example runs in the page with no server and no key.",
+      "section": "A Chat With No Server"
+    },
+    "sseAdapter": {
+      "component": "useChat",
+      "purpose": "Each adapter is a request builder and a parser for one wire format, over one shared reader of server-sent events.",
+      "section": "Adapters"
+    },
+    "textAdapter": { "component": "useChat", "purpose": "" },
     "toast": {
       "component": "Toast",
       "purpose": "For showing toasts from anywhere in your app, use the programmatic API.",
