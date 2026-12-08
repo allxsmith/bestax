@@ -16,7 +16,8 @@
  * pickers keep the rest on their container (#1469).
  *
  * This renders every part whose catch-all takes helper props, from the built
- * package its record imports from (the library, or the charts beside it),
+ * package its record imports from (the library, or the charts or the AI kit
+ * beside it),
  * with a margin, a background color and a data attribute, and finds
  * the element each lands on. Where they land apart, the part must have a note
  * that names the element the margin is on, the element the background is on,
@@ -62,6 +63,7 @@ const TAKES_NO_BACKGROUND = new Map([
     part,
     'it takes bgColor instead, and the type forbids backgroundColor',
   ]),
+  ['Markdown', 'it takes bgColor instead, and the type omits backgroundColor'],
 ]);
 
 /** A chart's label and data, which every chart needs before it renders. */
@@ -87,6 +89,7 @@ const RENDER_WITH = {
   TreeSelect: () => ({ data: [] }),
   Cascader: () => ({ data: [] }),
   CodeBlock: () => ({ code: 'a' }),
+  Markdown: () => ({ content: 'a' }),
   AreaChart: ROWS_CHART,
   BarChart: ROWS_CHART,
   ComposedChart: ROWS_CHART,

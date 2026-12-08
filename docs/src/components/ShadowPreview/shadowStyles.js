@@ -21,6 +21,10 @@ import 'material-symbols/index.css';
 // Bulma and extras.css means a preview shows exactly what
 // `import '@allxsmith/bestax-bulma/bestax.css'` gives the reader.
 import rawBestaxStyles from '!!raw-loader!@allxsmith/bestax-bulma/dist/bestax.css';
+// The AI kit's stylesheet, which an app loads after the library's, so the
+// kit's examples show what `import '@allxsmith/bestax-ai/bestax-ai.css'`
+// gives the reader.
+import rawAiStyles from '!!raw-loader!@allxsmith/bestax-ai/bestax-ai.css';
 import rawFontAwesomeStyles from '!!raw-loader!@fortawesome/fontawesome-free/css/all.min.css';
 import rawMDIStyles from '!!raw-loader!@mdi/font/css/materialdesignicons.min.css';
 // Note: ionicons now uses web components, no raw CSS needed
@@ -109,6 +113,8 @@ ${declarations(colorModeVars.light)}
 // Also handle color mode classes instead of media queries
 export const bestaxStyles = preprocessBulmaStyles(rawBestaxStyles);
 
+export const aiStyles = preprocessBulmaStyles(rawAiStyles);
+
 export const fontAwesomeStyles = stripFontFace(toHost(rawFontAwesomeStyles));
 
 export const mdiStyles = stripFontFace(toHost(rawMDIStyles));
@@ -170,6 +176,7 @@ export const overlayLayerStyles = `
 export const shadowStyleSheets = [
   materialIconsStyles,
   bestaxStyles,
+  aiStyles,
   fontAwesomeStyles,
   mdiStyles,
   ioniconStyles,
@@ -191,13 +198,18 @@ export function supportsConstructableStyleSheets() {
 const loadPrefixed = () =>
   import('!!raw-loader!@allxsmith/bestax-bulma/dist/versions/bestax-prefixed.css');
 
+/** The AI kit's prefixed build, likewise. */
+const loadAiPrefixed = () =>
+  import('!!raw-loader!@allxsmith/bestax-ai/versions/bestax-ai-prefixed.css');
+
 /**
- * The library's other builds an example can import, keyed by each path the
- * library exports it under. The previews load bestax.css, and the prefixed
- * build's classes match nothing in it, so an example that imports it gets that
- * sheet too, after bestax.css. That adds a build's rules rather than swapping
- * bestax.css out, so it suits a build whose classes bestax.css doesn't have,
- * not one that shares them and leaves some out (no-helpers, no-dark-mode).
+ * The other builds an example can import, of the library and of the AI kit,
+ * keyed by each path the package exports it under. The previews load
+ * bestax.css and the kit's sheet, and a prefixed build's classes match
+ * nothing in them, so an example that imports one gets that sheet too, after
+ * them. That adds a build's rules rather than swapping a sheet out, so it
+ * suits a build whose classes the shared sheets don't have, not one that
+ * shares them and leaves some out (no-helpers, no-dark-mode).
  * Each is fetched and parsed the first time a preview on the page
  * needs it, and goes into that preview's shadow root only, so other previews
  * and other pages don't carry it. Any other stylesheet an example imports is
@@ -206,6 +218,7 @@ const loadPrefixed = () =>
 const FENCE_STYLESHEETS = {
   '@allxsmith/bestax-bulma/versions/bestax-prefixed.css': loadPrefixed,
   '@allxsmith/bestax-bulma/dist/versions/bestax-prefixed.css': loadPrefixed,
+  '@allxsmith/bestax-ai/versions/bestax-ai-prefixed.css': loadAiPrefixed,
 };
 
 /** Each FENCE_STYLESHEETS loader a preview has called, as it loads. */

@@ -341,8 +341,9 @@ function darkRoot(html) {
  *   `librarySheetsIn`, which take the place of the template's own.
  * @property {ExtraPackage[]} [packages] The packages in `EXTRA_PACKAGES` the
  *   example imports from (`packages` from `toExampleModule` names them), which
- *   the project installs with their peers. Nothing imports a stylesheet of
- *   theirs, since none ships one.
+ *   the project installs with their peers. It imports no stylesheet of theirs:
+ *   the charts ship none, and `Markdown` and the AI kit's hooks, which the
+ *   kit's examples use, need nothing from the kit's.
  * @property {Record<string, string>} template The template files, by path.
  * @property {Record<string, string>} versions Version ranges for the library,
  *   the icon packages, and each package in `EXTRA_PACKAGES` and its peers.

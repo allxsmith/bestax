@@ -21,6 +21,7 @@ import { join } from 'node:path';
 import ts from 'typescript';
 
 import { DATA_DIR, loadCatalog, loadComponent } from '../data.js';
+import { attributedLinks } from '../format.js';
 import { GROUP_NAMES, reflowTables } from '../helper-props.js';
 import { createServer } from '../server.js';
 import { installLibrary } from './installed-library.js';
@@ -2615,10 +2616,14 @@ describe('every component or part name an answer hands out', () => {
 
 /**
  * Every capitalised value a package's `src/index.ts` exports, `export *` ones
- * included, read with TypeScript's binder the way a consumer's import sees them.
- * Its imports from the library resolve through the workspace's copy.
+ * included, read with TypeScript's binder the way a consumer's import sees them,
+ * or with `all`, every value it exports. Its imports from the library resolve
+ * through the workspace's copy.
  */
-function barrelComponents(dir: string): string[] {
+function barrelComponents(
+  dir: string,
+  { all = false }: { all?: boolean } = {}
+): string[] {
   const index = join(REPO_ROOT, dir, 'src', 'index.ts');
   const program = ts.createProgram([index], {
     module: ts.ModuleKind.ESNext,
@@ -2642,7 +2647,7 @@ function barrelComponents(dir: string): string[] {
       return Boolean(target.flags & ts.SymbolFlags.Value);
     })
     .map(symbol => String(symbol.escapedName))
-    .filter(name => /^[A-Z]/.test(name))
+    .filter(name => all || /^[A-Z]/.test(name))
     .sort();
 }
 
@@ -3082,7 +3087,7 @@ describe('with no installed library to check against', () => {
 describe('the charts', () => {
   it('names the package in the instructions, with its category', () => {
     expect(client.getInstructions()).toContain(
-      '@allxsmith/bestax-charts (category "charts"), which is a package of its own'
+      '@allxsmith/bestax-charts (category "charts")'
     );
   });
 
@@ -3091,7 +3096,7 @@ describe('the charts', () => {
       t => t.name === 'list_components'
     );
     expect(tool?.description).toContain(
-      '@allxsmith/bestax-bulma and @allxsmith/bestax-charts'
+      '@allxsmith/bestax-bulma, @allxsmith/bestax-charts'
     );
     const category = tool?.inputSchema.properties?.category as {
       description: string;
@@ -3108,9 +3113,10 @@ describe('the charts', () => {
       /^## charts\nFrom `@allxsmith\/bestax-charts`, a package of its own \(`npm install @allxsmith\/bestax-charts recharts react-is@\d+`\)/m
     );
     expect(out).toContain('**BarChart**');
-    // On the unfiltered listing too, and on no library category.
+    // On the unfiltered listing too, and on no library category: the charts'
+    // and the AI kit's.
     const all = text(await call('list_components'));
-    expect(all.match(/^From `/gm)).toHaveLength(1);
+    expect(all.match(/^From `/gm)).toHaveLength(2);
   });
 
   it("gives a chart's import from its own package, and what to install", async () => {
@@ -3216,3 +3222,165 @@ describe('the charts', () => {
     expect(out).toContain("Bulma 1's stylesheet has no rule for it");
   });
 });
+
+// The index documents the AI kit too (#2605): Markdown, and the hooks, listed
+// as the library's hooks are. An agent asked for a chat interface has to find
+// useChat and Markdown, and where they come from, or it writes its own
+// streaming hook and markdown renderer.
+describe('the AI kit', () => {
+  const INSTALL =
+    '**Install:** `@allxsmith/bestax-ai` is a package of its own: ' +
+    '`npm install @allxsmith/bestax-ai`.';
+  const PACKAGE =
+    "is imported from `@allxsmith/bestax-ai`, a package of its own (`npm install @allxsmith/bestax-ai`); `get_component` has its peers' versions.";
+
+  it('names the package in the instructions beside the charts', () => {
+    expect(client.getInstructions()).toContain(
+      '@allxsmith/bestax-charts (category "charts") and @allxsmith/bestax-ai ' +
+        '(category "ai"), which are packages of their own beside it'
+    );
+  });
+
+  it('lists the kit where list_components lists packages and categories', async () => {
+    const tool = (await client.listTools()).tools.find(
+      t => t.name === 'list_components'
+    );
+    expect(tool?.description).toContain(
+      'Every documented component of @allxsmith/bestax-bulma, ' +
+        '@allxsmith/bestax-charts and @allxsmith/bestax-ai,'
+    );
+    const category = tool?.inputSchema.properties?.category as {
+      description: string;
+    };
+    expect(category.description.split(', ')).toContain('ai');
+  });
+
+  it('heads the kit with its package, and lists its hooks beside Markdown', async () => {
+    const out = text(await call('list_components', { category: 'ai' }));
+    expect(out).toMatch(
+      /^## ai\nFrom `@allxsmith\/bestax-ai`, a package of its own \(`npm install @allxsmith\/bestax-ai`\); `get_component` has its peers' versions\.$/m
+    );
+    for (const name of ['Markdown', 'useChat', 'useConvos']) {
+      expect(out).toContain(`**${name}**`);
+    }
+    // The overview page documents no export, so it is no entry.
+    expect(out).not.toContain('AI kit');
+  });
+
+  it("gives useChat's import from the kit, what to install, and its API", async () => {
+    const record = await loadComponent('useChat');
+    const out = text(await call('get_component', { name: 'useChat' }));
+    expect(out).toContain(`\`\`\`tsx\n${record.import}\n\`\`\``);
+    expect(record.import).toMatch(
+      /^import \{\n {2}useChat,\n {2}anthropicAdapter,\n[\s\S]*\} from '@allxsmith\/bestax-ai';$/
+    );
+    expect(out).not.toContain("from '@allxsmith/bestax-bulma'");
+    expect(out).toContain(INSTALL);
+    // Its peers are the app's own already, at the ranges it takes them over.
+    expect(out).toMatch(
+      /It needs `@allxsmith\/bestax-bulma` \^\d+\.\d+\.\d+, /
+    );
+    expect(out).toContain('## API');
+    expect(out).toContain('### Options');
+    expect(out).toContain(
+      '`useChat` is not a component, so it has no prop table.'
+    );
+    // The route, never a key, as its page says.
+    expect(out).toContain('through your own server route');
+  });
+
+  it("serves a hook's API tables without their column padding", async () => {
+    const record = await loadComponent('useChat');
+    const out = text(await call('get_component', { name: 'useChat' }));
+    const padded = (md: string) =>
+      md.split('\n').filter(line => /^\|.* {2,}\|/.test(line));
+    expect(padded(record.api!).length).toBeGreaterThan(0);
+    expect(out).toContain(attributedLinks(reflowTables(record.api!)));
+    expect(padded(out)).toEqual([]);
+  });
+
+  it("names a hook's package atop get_props, whose signature names none", async () => {
+    const out = text(await call('get_props', { component: 'useChat' }));
+    expect(out).toMatch(
+      new RegExp(`^\\*\\*Package:\\*\\* \`useChat\` ${escape(PACKAGE)}$`, 'm')
+    );
+    expect(out).toContain('## API');
+    expect(
+      text(await call('get_examples', { component: 'useConvos' }))
+    ).toContain(`**Package:** \`useConvos\` ${PACKAGE}`);
+    // A library hook's answer carries no such line.
+    expect(
+      text(await call('get_props', { component: 'useClipboard' }))
+    ).not.toContain('**Package:**');
+  });
+
+  it('answers an adapter its import line gives with the section that lists them', async () => {
+    for (const name of ['anthropicAdapter', 'openAIAdapter', 'sseAdapter']) {
+      const out = text(await call('get_props', { component: name }));
+      expect(out).toMatch(/^# useChat\n/);
+      expect(out).toContain(`**Package:** \`useChat\` ${PACKAGE}`);
+      expect(out).toContain(
+        `\`${name}\` is documented with \`useChat\`, in the section "Adapters"`
+      );
+    }
+  });
+
+  // An agent reads the kit's types and its skills, which name its adapters,
+  // its scripted stream and ChatError, so every value it exports resolves,
+  // not only the capitalised ones the other two barrels are held to.
+  it("resolves every value the AI kit's index.ts exports", async () => {
+    const exports = barrelComponents('bestax-ai', { all: true });
+    expect(exports).toEqual(
+      expect.arrayContaining([
+        'Markdown',
+        'useChat',
+        'useConvos',
+        'scriptedAdapter',
+        'ChatError',
+      ])
+    );
+    const refused: string[] = [];
+    for (const name of exports) {
+      if (failed(await call('get_props', { component: name }))) {
+        refused.push(name);
+      }
+    }
+    expect(refused).toEqual([]);
+  });
+
+  it("gives Markdown's import and install, and Content's variables for its look", async () => {
+    const out = text(await call('get_component', { name: 'Markdown' }));
+    expect(out).toContain("import { Markdown } from '@allxsmith/bestax-ai';");
+    expect(out).toContain(INSTALL);
+    expect(out).toContain('`content`');
+    const vars = text(
+      await call('get_css_variables', { component: 'Markdown' })
+    );
+    expect(vars).toContain('get_css_variables({ component: "Content" })');
+  });
+
+  it('serves the install line on a hook resource too', async () => {
+    const res = await client.readResource({
+      uri: 'bestax://components/useChat',
+    });
+    const body = (res.contents[0] as { text: string }).text;
+    expect(body).toContain((await loadComponent('useChat')).import);
+    expect(body).toContain(INSTALL);
+  });
+
+  it('finds the kit by what an agent asks for', async () => {
+    const chat = text(
+      await call('search_bestax', { query: 'chat', kind: 'component' })
+    );
+    expect(chat).toContain('useChat');
+    const markdown = text(
+      await call('search_bestax', { query: 'markdown', kind: 'component' })
+    );
+    expect(markdown).toContain('Markdown');
+  });
+});
+
+/** `s` as a RegExp source that matches it literally. */
+function escape(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}

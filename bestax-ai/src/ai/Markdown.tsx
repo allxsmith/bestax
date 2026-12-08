@@ -63,7 +63,15 @@ export interface MarkdownLabels {
   image?: string;
 }
 
-/** The CodeBlock props Markdown passes to every code block it renders. */
+/**
+ * The CodeBlock props Markdown passes to every code block it renders. Each
+ * block holds its own state, so `open`, `onOpenChange`, `wrap` and
+ * `onWrapChange` aren't among them: one value can't hold every block's. To
+ * hold a block's state yourself, render it through `components.pre`. A
+ * block's state stays with its place in the reply, so a Markdown whose
+ * `content` is replaced by another reply keeps it for the block now in that
+ * place: give that Markdown a new `key` to start its blocks afresh.
+ */
 export type MarkdownCodeBlockProps = Pick<
   CodeBlockProps,
   | 'showLanguage'
@@ -72,6 +80,8 @@ export type MarkdownCodeBlockProps = Pick<
   | 'showCopyButton'
   | 'defaultWrap'
   | 'maxHeight'
+  | 'isCollapsible'
+  | 'defaultOpen'
   | 'size'
   | 'labels'
 >;
@@ -194,7 +204,16 @@ export interface MarkdownProps
    * or every block renders again on each update.
    */
   highlighter?: CodeBlockHighlighter | CodeBlockTokenize | null | undefined;
-  /** Props for every code block, such as `showLineNumbers` or `maxHeight`. */
+  /**
+   * Props for every code block, such as `showLineNumbers` or `maxHeight`.
+   * With `isCollapsible` as well, each block taller than `maxHeight` is cut
+   * off there under a "Show more" button of its own, as CodeBlock's
+   * `isCollapsible` describes, and `defaultOpen` starts each one in full. A
+   * block still streaming in starts collapsed too, unless `defaultOpen` is
+   * set: its code fills the height and the rest arrives out of view below
+   * the cut, so the code in view stays put, and focus stays where it is, as
+   * the block crosses `maxHeight` and as the reply ends.
+   */
   codeBlockProps?: MarkdownCodeBlockProps;
   /**
    * Where links open. A new tab, the default, adds visually hidden text that

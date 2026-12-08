@@ -2,8 +2,9 @@
 
 Components for building AI app interfaces with bestax-bulma: chat, a streaming markdown renderer, a
 chat hook with its provider adapters, and the views that show what an agent is doing. #2459 holds
-the plan, the decisions and the order. Rollup builds ESM (one file per module) + CJS + types into
-`dist/`, reusing bulma-ui's build helpers (see `rollup.config.js`).
+the plan, the decisions and the order. Rollup builds ESM (one file per module) + CJS + types, and
+the kit's stylesheets (see Styles below), into `dist/`, reusing bulma-ui's build helpers (see
+`rollup.config.js`).
 
 ## Layout
 
@@ -23,6 +24,7 @@ the plan, the decisions and the order. Rollup builds ESM (one file per module) +
   Markdown's parser: the block phase (`blocks.ts`), the inline phase (`inlines.ts`), the tree they
   build (`ast.ts`), the streaming cache that keeps finished blocks (`stream.ts`) and the check every
   address passes before it renders (`urls.ts`).
+- `src/scss/`: the kit's stylesheet, its entry points and each component's partial (see Styles).
 - `src/index.ts`: the public API.
 - `src/__tests__/manifest.test.ts`: holds `package.json` to the no-dependencies rule below.
 - `conformance/`: the CommonMark conformance check, `pnpm --filter @allxsmith/bestax-ai run
@@ -34,9 +36,12 @@ test:conformance`. It downloads the spec's examples, which are CC BY-SA, at a pi
 
 A component is the same artifacts as a bulma-ui component: the component, its tests, its story, its
 API page in `docs/docs/api/ai/`, and its export. Then `pnpm gen` writes the page's overview, import
-and props regions from the TSDoc, as it does for bulma-ui. `docs/docs/api/ai/overview.md` is
-written by hand and holds the AI category's place in the API sidebar, which Docusaurus draws only
-around a page.
+and props regions from the TSDoc, as it does for bulma-ui, and carries every page in
+`docs/docs/api/ai/` into bestax-mcp's index and the skill catalog, each under the AI kit's own
+package, so a change to a page or its TSDoc commits what `pnpm gen` rewrites there too.
+`docs/docs/api/ai/overview.md` is written by hand and holds the AI category's place in the API
+sidebar, which Docusaurus draws only around a page. It documents no export, so neither catalog
+lists it (`CATALOG_EXCLUDED_PAGES` in `scripts/lib/api-catalog.mjs`).
 
 ## The chat engine's two rules
 
@@ -140,11 +145,68 @@ need a library is a question for its issue before it is a dependency.
   component takes it in a prop, as bulma-ui's pickers take `labels`, and a hook's errors carry a
   stable `code` (`ChatError`) for the app to word, with the English `message` as the default.
   `Message` and `Notification` are already Bulma's names, so the chat ones take others.
-- Class names, Sass variables and CSS variables follow `bulma-ui/src/scss/CLAUDE.md`.
+- Class names, Sass variables and CSS variables follow `bulma-ui/src/scss/CLAUDE.md`, and the
+  styles go in this package's stylesheet (below).
 - TSDoc is the docs source, as in bulma-ui: a reader-facing summary on the component and a `/** */`
   on every props member. A caveat that would surprise a caller goes in the prop's TSDoc.
 - Peers on bestax-bulma are written as a range by hand, not `workspace:`, so raise the floor in the
   same change that starts using a newer bestax-bulma export.
+
+## Styles
+
+The kit ships a stylesheet of its own, and nothing of it goes into bestax-bulma's CSS (#2459's
+"Styles" decision), so an app that doesn't use the kit downloads none of it.
+
+- `src/scss/bestax-ai.scss` builds `dist/bestax-ai.css`, exported as
+  `@allxsmith/bestax-ai/bestax-ai.css`, which an app loads after bestax-bulma's stylesheet. It holds
+  none of Bulma. `src/scss/versions/bestax-ai-prefixed.scss` sets Bulma's `$class-prefix` to
+  `bestax-` and builds `versions/bestax-ai-prefixed.css`, for an app with `classPrefix="bestax-"`
+  beside bestax-bulma's prefixed build. The Sass ships as `@allxsmith/bestax-ai/scss` and
+  `scss/*`. `STYLESHEETS` in `rollup.config.js` lists the builds, which go through bulma-ui's
+  `stylesheetBuild`, so they're built the way bestax-bulma's are.
+- A component that draws something of its own gets a partial in `src/scss/ai/`, named as
+  bestax-bulma names its partials (`_codeblock.scss` for `CodeBlock`), and a `@use` in
+  `src/scss/ai/_index.scss`: a partial left off that list ships nothing. It follows the pattern in
+  `bulma-ui/src/scss/CLAUDE.md`, `_collapse.scss` included: the classes are the component's name
+  in kebab case and its parts after it (`code-block`, `code-block-header`), each one written
+  `.#{iv.$class-prefix}…`; every value comes from a Bulma token through `cv.getVar()`; and every
+  themable value is registered on the component's root class. Nothing goes on `:root`.
+- A partial loads bestax-bulma's Sass by its package path, as an app's Sass does:
+  `@use '@allxsmith/bestax-bulma/scss/mixins' as *;` for `extras-focus-outline` and the rest.
+  Vite and webpack resolve that path through bestax-bulma's exports, and the build maps it to the
+  file (`libraryScss` in `rollup.config.js`). `mixins` brings bestax-bulma's keyframes along, the
+  same rules its own stylesheet has. Bulma loads as `bulma/sass/…`: a dev dependency here, for the
+  build, and an app that builds the kit's Sass lists `bulma` itself.
+- The docs' live previews load the stylesheet after `bestax.css`, and the prefixed build in an
+  example that imports it (`docs/src/components/ShadowPreview/shadowStyles.js`). Storybook loads
+  both after the library's (`bulma-ui/.storybook/preview.ts`).
+- `scripts/bestax-ai-stylesheet.test.mjs` holds the exports map, the tarball and `sideEffects` to
+  the builds, and checks that the prefixed build is the plain one with every class prefixed, on the
+  built sheets, on a fixture partial run through the same build, and on each partial in
+  `src/scss/ai` built alone, so a class left without the prefix names its partial.
+- The tools that read bestax-bulma's partials read these too: `PARTIAL_FOLDERS` in
+  `scripts/lib/scss-partials.mjs` lists `src/scss/ai` beside bestax-bulma's folders, and each tool
+  reports a partial by its path from the repo (`bestax-ai/src/scss/ai/_filecard.scss`). So a
+  partial here passes when it does what one of bestax-bulma's does:
+  - Run `pnpm gen:api-sources`, then `pnpm gen`. The first claims the partial for the component
+    whose root class it registers its variables on, in `SCSS_SOURCES`, and the second writes that
+    component's CSS & Sass Variables section and its variables in the MCP index. `pnpm gen` doesn't
+    run the first, and without it the entry stays `[]` and the section never appears.
+  - `check:conformance --only=scss-conformance`: the partial is `@use`d in
+    `src/scss/ai/_index.scss`, every top-level class is written `.#{iv.$class-prefix}…`, no
+    declaration holds a literal color, a variable it reads whose name starts with the file's is
+    registered in it unless Bulma registers it, and every variable it registers reaches its
+    component's API page and the MCP index (the orphan rule, which reads the MCP data). The
+    rule on variables it reads looks for `filecard-*` in `_filecard.scss`, so it misses
+    FileCard's own `file-card-*`, which keep the hyphen the file name drops (#2624): register
+    every variable a partial reads that Bulma doesn't, whatever the check says.
+  - `check:conformance --only=skills-sync`: each variable it registers is named in the theming
+    skill's `references/css-variables.md`, and a component with a color modifier class of its own
+    (`is-${color}`) is named in `references/themeable-components.md`. The check reads names only,
+    so where they go is for review: the variables under their component in "AI kit component
+    variables", and the component's row in the table, naming `@allxsmith/bestax-ai` in its notes,
+    since that file's intro says the rest import from bestax-bulma.
+- `Markdown` keeps its two inline rules, so it renders the same without the stylesheet.
 
 ## Model output renders as React elements, never HTML
 
