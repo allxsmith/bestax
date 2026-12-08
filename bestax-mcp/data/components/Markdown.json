@@ -1,0 +1,445 @@
+{
+  "name": "Markdown",
+  "kind": "component",
+  "category": "ai",
+  "slug": "ai/markdown",
+  "docsUrl": "https://bestax.io/docs/api/ai/markdown",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "<Markdown\n  content={`# Trip plan\n\nThree days in **Lisbon**, with time for the _coast_:\n\n1. Belém and the river\n2. Alfama, then a tram up the hill\n3. A day in Sintra\n\n| Day | Area | Getting there |\n| --- | --- | --- |\n| 1 | Belém | Tram 15 |\n| 2 | Alfama | On foot |\n| 3 | Sintra | Train from Rossio |\n\n> Book the Sintra palaces a day ahead.`}\n/>"
+    },
+    {
+      "title": "Streaming",
+      "code": "function example() {\n  const reply = `## Making cold brew\n\nCoarsely grind **100 g** of coffee, then stir it into a litre of _cold_ water.\nSteep it for 12 to 18 hours, then strain it twice. The [ratio guide](https://bestax.io)\nhas more on strength.\n\n~~~text\n100 g coffee : 1 l water\n~~~\n\n- [x] Grind\n- [ ] Steep\n- [ ] Strain`;\n  const [length, setLength] = useState(reply.length);\n\n  useEffect(() => {\n    if (length >= reply.length) return;\n    const timer = setTimeout(() => setLength(n => n + 5), 40);\n    return () => clearTimeout(timer);\n  }, [length, reply.length]);\n\n  return (\n    <>\n      <Button size=\"small\" mb=\"3\" onClick={() => setLength(0)}>\n        Stream it again\n      </Button>\n      <Markdown\n        content={reply.slice(0, length)}\n        isStreaming={length < reply.length}\n        showCaret\n      />\n    </>\n  );\n}"
+    },
+    {
+      "title": "Heading Levels",
+      "code": "<Markdown topHeadingAs=\"h3\" content={'# Summary\\n\\n## Details\\n\\nThe body.'} />"
+    },
+    {
+      "title": "Code Blocks",
+      "code": "<Markdown\n  codeBlockProps={{ showLineNumbers: true, showWrapToggle: true }}\n  content={`Start the server:\n\n~~~js\nimport { createServer } from 'node:http';\n\ncreateServer((req, res) => res.end('ok')).listen(3000);\n~~~`}\n/>"
+    },
+    {
+      "title": "Links",
+      "code": "<Markdown\n  linkTarget=\"_self\"\n  allowedProtocols={['https', 'mailto', 'tel']}\n  allowUrl={(url, kind) =>\n    kind === 'link' &&\n    (url.protocol !== 'https:' || url.hostname === 'bestax.io')\n  }\n  content={`- [The docs](https://bestax.io/docs/api/ai/overview) link.\n- [Another site](https://example.com) doesn't, since allowUrl refuses it.\n- [Call us](tel:+15550100) links, since allowedProtocols lists tel.\n- [This](javascript:alert(1)) never links, whatever the options say.`}\n/>"
+    },
+    {
+      "title": "Images",
+      "code": "<Markdown\n  showImages\n  allowUrl={url =>\n    url.origin === window.location.origin && url.pathname.startsWith('/img/')\n  }\n  content=\"![Portrait of Ada Lovelace](/img/portrait-ada-lovelace.jpg)\"\n/>",
+      "note": "A path under /img/ here stands for a picture your own app serves, such as a file in its public/img/ folder."
+    },
+    {
+      "title": "Your Own Components",
+      "code": "import type { MarkdownComponents } from '@allxsmith/bestax-ai';\n\nfunction example() {\n  const [components] = useState<MarkdownComponents>(() => ({\n    pre: ({ isPending, ...props }) => (\n      <CodeBlock {...props} title={isPending ? 'Writing…' : 'Ready to copy'} />\n    ),\n  }));\n  return (\n    <Markdown\n      components={components}\n      content={'Run it:\\n\\n~~~bash\\npnpm add @allxsmith/bestax-ai\\n~~~'}\n    />\n  );\n}"
+    },
+    {
+      "title": "Size",
+      "code": "<Markdown size=\"small\" content=\"A **small** reply, for a narrow side panel.\" />"
+    }
+  ],
+  "accessibility": "- **Headings follow the page:** a `#` heading renders as an `h2` by default, below the page's own\n  `h1`, and `topHeadingAs` moves every level together so the outline stays in order.\n- **Busy while streaming:** the root carries `aria-busy` while `isStreaming` is set, so a screen\n  reader doesn't read each change, and an open code block is busy too. Announcing when a reply\n  starts and ends is the chat thread's job.\n- **Links are underlined,** with Bulma's `is-underlined` helper, so a link in a sentence is told\n  apart from the words around it by more than its color\n  ([WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html)). A build without\n  Bulma's helpers has no such class, so there give `components.a` a link that underlines itself.\n- **New tabs say so:** a link that opens in a new tab ends with visually hidden text, \"(opens in a\n  new tab)\", which `labels.newTab` translates.\n- **Tables:** a table is Bulma's responsive table, which, while it's wider than the reply, is a\n  region the keyboard can scroll, named by `labels.table`. Each header cell is a `th` with\n  `scope=\"col\"`.\n- **Task lists:** each item's checkbox is disabled, shows its state, and is named by the item's\n  text through `aria-labelledby`.\n- **The caret is decoration:** it's `aria-hidden`, doesn't blink, and isn't text, so a copy of the\n  reply leaves it out.\n- **Images:** an image that loads takes its description as `alt`. Off, its description is the\n  link's text, and `labels.image` names a link to an image that has none.\n- **Stable elements:** finished blocks keep their elements as the reply grows, so a link someone has\n  focused stays focused.",
+  "related": [
+    "CodeBlock",
+    "ConfigProvider",
+    "Content",
+    "Table",
+    "useBulmaClasses"
+  ],
+  "storybook": "https://bestax.io/storybook/?path=/story/ai-markdown--default",
+  "summary": "The `Markdown` component renders markdown, such as a model's reply, as it streams in. It renders CommonMark with GitHub's tables, strikethrough, task lists and bare-URL links, as React elements inside Bulma's `Content`, with code blocks in bestax-bulma's `CodeBlock` and tables in its `Table`. The parser is its own, written for streaming: while `isStreaming` is set, each update parses again only the block that's still arriving, so a long reply costs about as much per chunk as its last block, and half-written markup waits rather than flashing, as `isStreaming` describes. Whatever a reply says is treated as untrusted. Raw HTML shows as text, a link's address must use an allowed scheme once the browser's URL parser has read it, relative links and images are off unless you allow them, and headings get no ids.",
+  "package": "@allxsmith/bestax-ai",
+  "import": "import { Markdown } from '@allxsmith/bestax-ai';",
+  "sourceFile": "bestax-ai/src/ai/Markdown.tsx",
+  "rootClass": null,
+  "parts": [
+    {
+      "path": "Markdown",
+      "summary": "The `Markdown` component renders markdown, such as a model's reply, as it streams in. It renders CommonMark with GitHub's tables, strikethrough, task lists and bare-URL links, as React elements inside Bulma's `Content`, with code blocks in bestax-bulma's `CodeBlock` and tables in its `Table`. The parser is its own, written for streaming: while `isStreaming` is set, each update parses again only the block that's still arriving, so a long reply costs about as much per chunk as its last block, and half-written markup waits rather than flashing, as `isStreaming` describes. Whatever a reply says is treated as untrusted. Raw HTML shows as text, a link's address must use an allowed scheme once the browser's URL parser has read it, relative links and images are off unless you allow them, and headings get no ids.",
+      "component": null,
+      "props": [
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes to apply.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "content",
+          "type": "string",
+          "default": null,
+          "description": "The markdown, such as a model's reply so far. It renders as React elements and text, never as HTML: raw HTML in it shows as the text it was written as, except a bare `<br>`, which breaks the line.",
+          "required": true,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "isStreaming",
+          "type": "boolean",
+          "default": "false",
+          "description": "Set while `content` is still arriving. Each update that only adds to the end parses again just the last block, and markup that's half-written waits: a link shows its text and no address until its `)` arrives, an image shows nothing until then, and markers that don't mean anything yet are held back. The root says it's busy through `aria-busy`, so a screen reader doesn't read each change. Clear it when the reply ends, which renders the whole of it as written.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "topHeadingAs",
+          "type": "'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'",
+          "default": "'h2'",
+          "description": "The element a top-level `#` heading renders as, which shifts every level with it: with `'h3'`, `##` is an `h4`. A level past `h6` stays `h6`. Headings get no ids, so a reply can't take one the page uses.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "components",
+          "type": "MarkdownComponents",
+          "default": null,
+          "description": "Components to render elements with in place of Markdown's own, by the element's name, such as `a` for links or `pre` for code blocks. Each gets the element's props plus `isPending`. Pass an object that stays the same from render to render, defined at module scope or in a `useMemo`, or one whose components do: a new component each render remounts what it renders.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "highlighter",
+          "type": "{ tokenize: CodeBlockTokenize; load?: (language: string) => Promise<unknown> } | CodeBlockTokenize | null",
+          "default": null,
+          "description": "The highlighter for code blocks, as CodeBlock's `highlighter` takes it. Left out, it's the `ConfigProvider`'s `codeHighlighter`, and `null` renders code plain. Pass one that stays the same from render to render, or every block renders again on each update.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "codeBlockProps",
+          "type": "MarkdownCodeBlockProps",
+          "default": null,
+          "description": "Props for every code block, such as `showLineNumbers` or `maxHeight`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "linkTarget",
+          "type": "'_blank' | '_self'",
+          "default": "'_blank'",
+          "description": "Where links open. A new tab, the default, adds visually hidden text that says so. Every link gets `rel=\"noopener noreferrer\"` either way, so the page it opens can't reach back to the chat or learn its address.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "allowedProtocols",
+          "type": "string[]",
+          "default": "['http', 'https', 'mailto']",
+          "description": "The schemes a link may use, such as `['https', 'mailto', 'tel']`. `javascript`, `vbscript`, `data`, `file` and `blob` are refused whatever this says, and an image takes `https` only.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "allowUrl",
+          "type": "(url: URL, kind: MarkdownUrlKind) => boolean",
+          "default": null,
+          "description": "Decides whether an address may be a link's `href` or an image's `src`, after the scheme checks pass, given the URL the element will use. It can only narrow them, except that a relative address is dropped unless it returns `true`: a reply shouldn't link into the app's own pages unasked. Only an address rooted at the site (`/docs`), or only a fragment (`#top`), can be admitted. A path relative to the page (`docs/x`, `../x`) is refused, and so is a query on its own (`?page=2`), which the browser resolves against whatever page it's on when the link is followed, as is one that resolves to another site, such as `//host`, before it's asked. A relative address reaches it resolved against the page's base URL: the document's `baseURI`, which a `<base>` element moves. To admit only your own site's addresses, check the `origin` as well as the `pathname`, since an absolute address elsewhere can have the same path. On the server, which has no base URL, a relative address resolves against a placeholder origin, so there a check that can't know the page's should refuse relative addresses, or the app renders the reply on the client. Otherwise, with `showImages`, a root-relative image on an `http` page can be in the server's HTML and load over `http` before hydration takes it out. A check that runs on both must still check an absolute address's `origin`, since an image in the server's HTML loads before the page hydrates. A refused address renders the link's text, or the image's description, as plain text. Pass one that stays the same from render to render.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "showImages",
+          "type": "boolean",
+          "default": "false",
+          "description": "Loads images. Off, an image is a link to it with its description as the text, since an image loads with no click and its address can carry what a reply was tricked into leaking. On, only `https` images load, with no referrer, after `allowUrl` passes them. A relative one is `https` only when the page's base URL is.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "showCaret",
+          "type": "boolean",
+          "default": "false",
+          "description": "Draws a caret after the text while `isStreaming` is set. It doesn't blink, and screen readers don't see it.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "size",
+          "type": "'small' | 'medium' | 'large'",
+          "default": null,
+          "description": "Text size, as `Content` takes it.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "labels",
+          "type": "{ newTab?: string; table?: string; image?: string }",
+          "default": null,
+          "description": "Translations for the text Markdown adds for assistive technology.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "textColor",
+          "type": "Bulma color | 'inherit' | 'current'",
+          "default": null,
+          "description": "Text color helper.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false,
+          "valuesRef": "helpers/valid-values"
+        },
+        {
+          "name": "bgColor",
+          "type": "Bulma color | 'inherit' | 'current'",
+          "default": null,
+          "description": "Background color helper.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false,
+          "valuesRef": "helpers/valid-values"
+        }
+      ],
+      "extraProps": [],
+      "catchAll": "All standard <div> attributes and Bulma helper props",
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "CodeBlockToken",
+          "kind": "interface",
+          "summary": "A run of text in one line of code, and what it is.",
+          "fields": [
+            {
+              "name": "content",
+              "type": "string",
+              "default": null,
+              "description": "The text, rendered as text, never as HTML.",
+              "required": true
+            },
+            {
+              "name": "type",
+              "type": "CodeBlockTokenType",
+              "default": null,
+              "description": "What the text is, which picks its color. Without one, or with a type CodeBlock doesn't know, the text renders in the code's own color.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "CodeBlockTokenType",
+          "kind": "alias",
+          "definition": "'keyword' | 'string' | 'number' | 'comment' | 'function' | 'type' | 'property' | 'tag' | 'attribute' | 'operator' | 'punctuation' | 'variable'",
+          "summary": "What a token is, which picks its color: each has a class of CodeBlock's own, `code-block-token-<type>`, colored by a `--bulma-code-block-token-<type>-color` variable."
+        },
+        {
+          "name": "CodeBlockTokenize",
+          "kind": "alias",
+          "definition": "(code: string, language: string, state?: unknown) => CodeBlockTokenizeResult | null",
+          "summary": "Splits code in a language into lines of typed tokens, or returns `null` for a language it doesn't know, which renders the code plain. It's called while CodeBlock renders, so it must not wait on anything: a language that loads later goes in the highlighter's `load`. `state` is what an earlier call returned for the lines before this code, or `undefined` at the start."
+        },
+        {
+          "name": "CodeBlockTokenizeResult",
+          "kind": "interface",
+          "summary": "What a highlighter's `tokenize` returns for the code it was given.",
+          "fields": [
+            {
+              "name": "lines",
+              "type": "CodeBlockToken[][]",
+              "default": null,
+              "description": "The tokens of each line of the code, one array per line and in order, so there are as many as the code has lines. A line's tokens together hold its text, without the newline that ends it. A result with a different number of lines renders that code plain.",
+              "required": true
+            },
+            {
+              "name": "state",
+              "type": "unknown",
+              "default": null,
+              "description": "Where the grammar stopped at the end of the code, such as inside a block comment. CodeBlock hands it back with the lines that follow, so as the code grows, while it streams in, only the new lines are tokenized. Return one, `null` included, whenever lines tokenized from it come out as they would inside the whole code, such as when no line depends on the ones before it. Left out, CodeBlock tokenizes the whole code each time it changes.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "MarkdownCodeBlockProps",
+          "kind": "alias",
+          "definition": "Pick<CodeBlockProps, | 'showLanguage' | 'showLineNumbers' | 'showWrapToggle' | 'showCopyButton' | 'defaultWrap' | 'maxHeight' | 'size' | 'labels'>",
+          "summary": "The CodeBlock props Markdown passes to every code block it renders."
+        },
+        {
+          "name": "MarkdownComponents",
+          "kind": "interface",
+          "summary": "Components that render elements in place of the ones Markdown uses, by the element's name. Each gets the props Markdown would give the element, its `children` included, plus `isPending`.",
+          "fields": [
+            {
+              "name": "a",
+              "type": "MarkdownPart<React.ComponentPropsWithoutRef<'a'>>",
+              "default": null,
+              "description": "A link, with its checked `href`, `rel` and `target`.",
+              "required": false
+            },
+            {
+              "name": "blockquote",
+              "type": "MarkdownPart<React.ComponentPropsWithoutRef<'blockquote'>>",
+              "default": null,
+              "description": "A block quote.",
+              "required": false
+            },
+            {
+              "name": "code",
+              "type": "MarkdownPart<React.ComponentPropsWithoutRef<'code'>>",
+              "default": null,
+              "description": "Inline code. A code block is `pre`.",
+              "required": false
+            },
+            {
+              "name": "del",
+              "type": "MarkdownPart<React.ComponentPropsWithoutRef<'del'>>",
+              "default": null,
+              "description": "Strikethrough text.",
+              "required": false
+            },
+            {
+              "name": "em",
+              "type": "MarkdownPart<React.ComponentPropsWithoutRef<'em'>>",
+              "default": null,
+              "description": "Emphasis.",
+              "required": false
+            },
+            {
+              "name": "h1",
+              "type": "MarkdownPart<React.ComponentPropsWithoutRef<'h1'>>",
+              "default": null,
+              "description": "A heading of the top level, after `topHeadingAs` shifts it.",
+              "required": false
+            },
+            {
+              "name": "h2",
+              "type": "MarkdownPart<React.ComponentPropsWithoutRef<'h2'>>",
+              "default": null,
+              "description": "A second-level heading.",
+              "required": false
+            },
+            {
+              "name": "h3",
+              "type": "MarkdownPart<React.ComponentPropsWithoutRef<'h3'>>",
+              "default": null,
+              "description": "A third-level heading.",
+              "required": false
+            },
+            {
+              "name": "h4",
+              "type": "MarkdownPart<React.ComponentPropsWithoutRef<'h4'>>",
+              "default": null,
+              "description": "A fourth-level heading.",
+              "required": false
+            },
+            {
+              "name": "h5",
+              "type": "MarkdownPart<React.ComponentPropsWithoutRef<'h5'>>",
+              "default": null,
+              "description": "A fifth-level heading.",
+              "required": false
+            },
+            {
+              "name": "h6",
+              "type": "MarkdownPart<React.ComponentPropsWithoutRef<'h6'>>",
+              "default": null,
+              "description": "A sixth-level heading, which deeper ones stay at.",
+              "required": false
+            },
+            {
+              "name": "hr",
+              "type": "MarkdownPart<React.ComponentPropsWithoutRef<'hr'>>",
+              "default": null,
+              "description": "A thematic break.",
+              "required": false
+            },
+            {
+              "name": "img",
+              "type": "MarkdownPart<React.ComponentPropsWithoutRef<'img'>>",
+              "default": null,
+              "description": "An image, while `showImages` is set, with its checked `src`.",
+              "required": false
+            },
+            {
+              "name": "li",
+              "type": "MarkdownPart<React.ComponentPropsWithoutRef<'li'>>",
+              "default": null,
+              "description": "A list item.",
+              "required": false
+            },
+            {
+              "name": "ol",
+              "type": "MarkdownPart<React.ComponentPropsWithoutRef<'ol'>>",
+              "default": null,
+              "description": "A numbered list.",
+              "required": false
+            },
+            {
+              "name": "p",
+              "type": "MarkdownPart<React.ComponentPropsWithoutRef<'p'>>",
+              "default": null,
+              "description": "A paragraph.",
+              "required": false
+            },
+            {
+              "name": "pre",
+              "type": "MarkdownPart<CodeBlockProps>",
+              "default": null,
+              "description": "A code block, given the props Markdown would give `CodeBlock`.",
+              "required": false
+            },
+            {
+              "name": "strong",
+              "type": "MarkdownPart<React.ComponentPropsWithoutRef<'strong'>>",
+              "default": null,
+              "description": "Strong emphasis.",
+              "required": false
+            },
+            {
+              "name": "table",
+              "type": "MarkdownPart<React.ComponentPropsWithoutRef<'table'>>",
+              "default": null,
+              "description": "A table, given its name and its head and body as children.",
+              "required": false
+            },
+            {
+              "name": "td",
+              "type": "MarkdownPart<React.ComponentPropsWithoutRef<'td'>>",
+              "default": null,
+              "description": "A body cell.",
+              "required": false
+            },
+            {
+              "name": "th",
+              "type": "MarkdownPart<React.ComponentPropsWithoutRef<'th'>>",
+              "default": null,
+              "description": "A header cell.",
+              "required": false
+            },
+            {
+              "name": "ul",
+              "type": "MarkdownPart<React.ComponentPropsWithoutRef<'ul'>>",
+              "default": null,
+              "description": "A bulleted list.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "MarkdownUrlKind",
+          "kind": "alias",
+          "definition": "'link' | 'image'",
+          "summary": "What an address is for, as `allowUrl` is told."
+        }
+      ]
+    }
+  ],
+  "cssVars": [],
+  "cssVarsFrom": "Content"
+}

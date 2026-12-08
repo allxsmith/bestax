@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 import { firstSentence } from './lib/api-page.mjs';
 import {
-  CATALOG_EXCLUDED_CATEGORIES,
+  CATALOG_EXCLUDED_PAGES,
   CATEGORY_ORDER,
   MAX_PURPOSE,
   catalogCategories,
@@ -177,6 +177,7 @@ test('the guard reads every package barrel against the same pages', async t => {
     'components/card.md': page('Card'),
     'charts/barchart.md': page('BarChart'),
     'ai/markdown.md': page('Markdown'),
+    'ai/overview.md': page('AI kit'),
   });
   const barrels = {
     'bulma-ui': "export * from './components/Card';",
@@ -191,31 +192,61 @@ test('the guard reads every package barrel against the same pages', async t => {
   assert.deepEqual(await missingPackagePages(categories, read), [
     'charts/LineChart',
   ]);
-  // Given only the categories a catalog lists, the AI kit's export reads as
-  // missing though it has its page, which is why the guard takes them all.
+  // The catalogs list the AI kit's pages too (#2605), its overview aside, so
+  // its export has its page either way.
   assert.deepEqual(
     await missingPackagePages(catalogCategories(categories), read),
-    ['ai/Markdown', 'charts/LineChart']
+    ['charts/LineChart']
   );
 });
 
-test('the catalogs leave out the AI kit, and only it', async t => {
-  assert.deepEqual([...CATALOG_EXCLUDED_CATEGORIES], ['ai']);
+test("the catalogs list every category, less the AI kit's overview", async t => {
+  assert.deepEqual([...CATALOG_EXCLUDED_PAGES], ['ai/overview.md']);
   const dir = fixture(t, {
     'components/card.md': page('Card'),
     'charts/barchart.md': page('BarChart'),
     'ai/overview.md': page('AI kit'),
+    'ai/markdown.md': page('Markdown'),
+    'ai/usechat.md': page('useChat'),
   });
   const categories = await readApiPages(dir);
   // The charts sit right after the components, and the AI kit after them, as
   // in the API sidebar.
   assert.deepEqual(
+    categories.map(c => [c.dir, c.label]),
+    [
+      ['components', 'Components'],
+      ['charts', 'Charts'],
+      ['ai', 'AI kit'],
+    ]
+  );
+  const listed = catalogCategories(categories);
+  assert.deepEqual(
+    listed.map(c => [c.dir, c.pages.map(p => p.relPath)]),
+    [
+      ['components', ['components/card.md']],
+      ['charts', ['charts/barchart.md']],
+      ['ai', ['ai/markdown.md', 'ai/usechat.md']],
+    ]
+  );
+  // The walk itself keeps the overview, for the guard, and the catalogs'
+  // copy leaves the walk's own lists as they were.
+  assert.equal(categories.at(-1).pages.length, 3);
+});
+
+test('a category left with no page but its overview is not listed', async t => {
+  const dir = fixture(t, {
+    'components/card.md': page('Card'),
+    'ai/overview.md': page('AI kit'),
+  });
+  const categories = await readApiPages(dir);
+  assert.deepEqual(
     categories.map(c => c.dir),
-    ['components', 'charts', 'ai']
+    ['components', 'ai']
   );
   assert.deepEqual(
     catalogCategories(categories).map(c => c.dir),
-    ['components', 'charts']
+    ['components']
   );
 });
 

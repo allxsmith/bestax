@@ -125,6 +125,9 @@ importers:
       '@vitest/coverage-istanbul':
         specifier: ^5.1.2
         version: 5.1.2(vitest@5.1.2)
+      bulma:
+        specifier: ^1.0.4
+        version: 1.0.4
       eslint:
         specifier: ^10.16.0
         version: 10.16.0(jiti@2.6.1)
