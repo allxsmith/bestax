@@ -13,7 +13,7 @@ const REPORT: FileCardFile = {
   name: 'quarterly-report.pdf',
   size: 1_284_000,
   mediaType: 'application/pdf',
-  url: 'https://bestax.io/img/bestax-type.svg',
+  url: 'https://example.com/files/quarterly-report.pdf',
 };
 
 // The Storybook's own picture, which it serves under /img/.
