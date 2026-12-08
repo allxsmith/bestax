@@ -33,7 +33,9 @@ test:conformance`. It downloads the spec's examples, which are CC BY-SA, at a pi
   the test leg that runs this package's suite.
 
 A component is the same artifacts as a bulma-ui component: the component, its tests, its story, its
-API page in `docs/docs/api/ai/`, and its export. Then `pnpm gen` writes the page's overview, import
+API page in `docs/docs/api/ai/`, its pill on the homepage's AI kit card
+in `docs/src/data/componentCategories.js` (`check:conformance` fails while its page has no pill on
+the homepage), and its export. Then `pnpm gen` writes the page's overview, import
 and props regions from the TSDoc, as it does for bulma-ui. `docs/docs/api/ai/overview.md` is
 written by hand and holds the AI category's place in the API sidebar, which Docusaurus draws only
 around a page.
