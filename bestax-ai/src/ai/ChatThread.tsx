@@ -26,12 +26,6 @@ import {
  */
 export interface ChatThreadLabels {
   /**
-   * Names the thread, which is a region you can tab to and scroll while its
-   * messages overflow it.
-   * @defaultValue 'Conversation'
-   */
-  thread?: string;
-  /**
    * The name of the button that shows while you're scrolled away from the
    * bottom, and takes you back to it.
    * @defaultValue 'Jump to latest'
@@ -45,7 +39,8 @@ export interface ChatThreadLabels {
   /**
    * Announced once when `isStreaming` turns off. It's read as the thread
    * renders without `isStreaming`, so to say how a reply ended, such as that
-   * it failed, pass the words for it in that same render.
+   * it failed or waits for an approval, pass the words for it in that same
+   * render.
    * @defaultValue 'Reply finished'
    */
   replyFinished?: string;
@@ -53,9 +48,13 @@ export interface ChatThreadLabels {
 
 /**
  * Props for the ChatThread component. The helper props, the other
- * attributes and the `ref` land on the root `<div>`.
+ * attributes and the `ref` land on the root `<div>`, apart from the name and
+ * `onScroll`, which go to the part that scrolls.
  *
  * @extraProp {React.Ref<HTMLDivElement>} [ref] - Ref forwarded to the root `<div>`.
+ * @extraProp {string} [aria-label='Conversation'] - Names the thread, which is a region you can tab to and scroll while its messages overflow it.
+ * @extraProp {string} [aria-labelledby] - The id of a visible heading that names the thread, in place of `aria-label`.
+ * @extraProp {React.UIEventHandler<HTMLDivElement>} [onScroll] - Called as the thread scrolls.
  */
 export interface ChatThreadProps
   extends
@@ -72,27 +71,33 @@ export interface ChatThreadProps
   children?: React.ReactNode;
   /**
    * Set while a reply is on its way. With `useChat`, that's while `status`
-   * is `submitted` or `streaming`. The thread is `aria-busy`, so a screen
-   * reader doesn't read the reply as it changes, and it announces once when
-   * this turns on and once when it turns off. Turning on takes the thread to
-   * the bottom, as a sent message would, while `autoScroll` is set.
+   * is `submitted` or `streaming`, so it's off while a tool call waits for
+   * the user's approval, which they can then read. The thread is
+   * `aria-busy`, so a screen reader doesn't read the reply as it changes,
+   * and it announces once when this turns on and once when it turns off.
+   * Turning on with a new message, the question, takes the thread to the
+   * bottom, as a sent message would, while `autoScroll` is set. Turning on
+   * with none, as a reply goes on after an approval, carries on from where
+   * the reader is.
    */
   isStreaming?: boolean;
   /**
    * Follows new content down while you're at the bottom, starts at the
-   * bottom, and goes back to it when a reply starts. Scroll up and it stays
-   * where you left it, scroll back to the bottom and it follows again. Off,
-   * it only moves when you scroll it or use the jump button.
+   * bottom, and goes back to it when a question is sent. Scroll up and it
+   * stays where you left it, scroll back to the bottom and it follows again.
+   * Off, it only moves when you scroll it or use the jump button. Give the
+   * thread the conversation's id as its `key`, so opening another
+   * conversation starts it afresh, at its bottom.
    */
   autoScroll?: boolean;
   /**
    * While a reply streams, stops following it once the question would
    * scroll out of the top, so you read a long reply from its start. The
-   * question is the first message added since
-   * the last reply ended: render the question and its reply in the same
-   * update that sets `isStreaming`, as `useChat` does, or the reply is kept
-   * in view in its place. Scroll to the bottom, or use the jump button, and
-   * it follows to the end of that reply.
+   * question is the first message added since the thread last had no reply
+   * on its way: render the question and its reply in the same update that
+   * sets `isStreaming`, as `useChat` does, or the reply is kept in view in
+   * its place. Scroll to the bottom, or use the jump button, and it follows
+   * to the end of that reply.
    */
   keepQuestionInView?: boolean;
   /**
@@ -158,6 +163,13 @@ const topIn = (scroller: HTMLElement, element: Element): number =>
   scroller.getBoundingClientRect().top +
   scroller.scrollTop;
 
+/**
+ * The question of the reply in flight: the first message that wasn't there
+ * while no reply was on its way.
+ */
+const questionOf = (log: Element, before: Set<Element>) =>
+  Array.from(log.children).find(child => !before.has(child));
+
 /** How far from the bottom the element that scrolls is. */
 const fromBottom = (scroller: HTMLElement): number =>
   scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop;
@@ -202,6 +214,9 @@ export const ChatThread = forwardRef<HTMLDivElement, ChatThreadProps>(
       style,
       textColor,
       bgColor,
+      onScroll,
+      'aria-label': ariaLabel,
+      'aria-labelledby': ariaLabelledby,
       ...props
     },
     ref
@@ -217,7 +232,6 @@ export const ChatThread = forwardRef<HTMLDivElement, ChatThreadProps>(
     const jumpClass = usePrefixedClassNames('chat-thread-jump');
     const prefersReducedMotion = usePrefersReducedMotion();
 
-    const threadLabel = labels?.thread || 'Conversation';
     const jumpLabel = labels?.jumpToLatest || 'Jump to latest';
     const startedText = labels?.replyStarted || 'Reply started';
     const finishedText = labels?.replyFinished || 'Reply finished';
@@ -236,19 +250,17 @@ export const ChatThread = forwardRef<HTMLDivElement, ChatThreadProps>(
     const scrollRef = useRef({
       // Following new content down, as at the bottom.
       following: true,
-      // The question stopped the follow in this reply, and the reader went
-      // past it to the bottom, or jumped there, so it follows to the end.
-      pastQuestion: false,
-      // The follow stopped at the question in this reply.
-      stoppedAtQuestion: false,
+      // The question the follow last stopped at.
+      stoppedAt: null as Element | null,
+      // A question the reader went past to the bottom, or jumped past, so
+      // its reply is followed to the end.
+      pastQuestion: null as Element | null,
       // Where the thread last scrolled itself to, until the scroll lands.
       target: null as number | null,
-      // That scroll is the jump button's, so it's smooth.
-      smooth: false,
       // The position after the last scroll, to tell which way the next went.
       lastTop: 0,
-      // The messages there before the reply in flight: the first one that
-      // isn't is its question.
+      // The messages there while no reply was on its way: the first one
+      // that isn't is the question of the reply in flight.
       before: new Set<Element>(),
       mounted: false,
     });
@@ -265,8 +277,10 @@ export const ChatThread = forwardRef<HTMLDivElement, ChatThreadProps>(
 
     /**
      * Shows the jump button while the thread is away from the bottom. When
-     * it goes with focus on it, focus goes to the thread, which is still a
-     * region you can tab to, rather than to the page.
+     * it goes with focus on it, focus goes to the thread rather than to the
+     * page. The thread is a region you can tab to while it overflows, and one
+     * that has stopped takes focus all the same, and stays a tab stop until
+     * focus leaves it, as ScrollArea keeps a focused region.
      */
     const updateAway = useCallback(() => {
       const scroller = scrollerRef.current!;
@@ -277,18 +291,23 @@ export const ChatThread = forwardRef<HTMLDivElement, ChatThreadProps>(
         jump &&
         (jump.getRootNode() as Document | ShadowRoot).activeElement === jump
       ) {
+        if (!scroller.hasAttribute('tabindex')) {
+          scroller.setAttribute('tabindex', '-1');
+        }
         scroller.focus({ preventScroll: true });
       }
       setAway(isAway);
     }, []);
 
-    /** Scrolls the thread itself, noting where to, so the scroll is known as its own. */
-    const scrollTo = useCallback((top: number) => {
+    /**
+     * Scrolls the thread itself, noting where to, so the scroll is known as
+     * its own. Only the jump button's scroll is smooth: following is instant.
+     */
+    const scrollTo = useCallback((top: number, smooth = false) => {
       const scroller = scrollerRef.current!;
       if (Math.abs(scroller.scrollTop - top) < 1) return;
-      const state = scrollRef.current;
-      state.target = top;
-      scroller.scrollTo({ top, behavior: state.smooth ? 'smooth' : 'instant' });
+      scrollRef.current.target = top;
+      scroller.scrollTo({ top, behavior: smooth ? 'smooth' : 'instant' });
     }, []);
 
     /**
@@ -305,15 +324,9 @@ export const ChatThread = forwardRef<HTMLDivElement, ChatThreadProps>(
       if (follows && state.following) {
         const bottom = scroller.scrollHeight - scroller.clientHeight;
         let top = bottom;
-        if (
-          latestRef.current.keepQuestionInView &&
-          streaming &&
-          !state.pastQuestion
-        ) {
-          const question = Array.from(log.children).find(
-            child => !state.before.has(child)
-          );
-          if (question) {
+        if (latestRef.current.keepQuestionInView && streaming) {
+          const question = questionOf(log, state.before);
+          if (question && question !== state.pastQuestion) {
             // The question sits the scroll padding below the top, where a
             // link or focus would put it.
             const padding =
@@ -324,7 +337,7 @@ export const ChatThread = forwardRef<HTMLDivElement, ChatThreadProps>(
               // from wherever the reader already is.
               top = Math.max(questionTop, scroller.scrollTop);
               state.following = false;
-              state.stoppedAtQuestion = true;
+              state.stoppedAt = question;
             }
           }
         }
@@ -345,48 +358,48 @@ export const ChatThread = forwardRef<HTMLDivElement, ChatThreadProps>(
     });
 
     // Starts at the bottom, and follows the messages and the thread as they
-    // change size.
+    // change size. Turning `autoScroll` on starts it at the bottom again.
     useClientLayoutEffect(() => {
+      scrollRef.current.following = true;
       follow();
       if (typeof ResizeObserver === 'undefined') return undefined;
       const resizes = new ResizeObserver(() => follow());
       resizes.observe(scrollerRef.current!);
       resizes.observe(logRef.current!);
       return () => resizes.disconnect();
-    }, [follow]);
+    }, [follow, autoScroll]);
 
-    // A reply starting takes the thread to the bottom, as a sent message
-    // would, and its question is found afresh.
+    // A reply starting with a question, a message the thread hasn't had
+    // while idle, takes the thread to the bottom, as a sent message would. One
+    // that goes on with no new message, such as after an approval, carries on
+    // from where the reader is.
     const wasStreamingRef = useRef(isStreaming);
     useClientLayoutEffect(() => {
       if (isStreaming && !wasStreamingRef.current) {
         const state = scrollRef.current;
-        state.following = true;
-        state.pastQuestion = false;
-        state.stoppedAtQuestion = false;
+        if (questionOf(logRef.current!, state.before)) state.following = true;
         follow();
       }
       wasStreamingRef.current = isStreaming;
     }, [isStreaming, follow]);
 
-    const handleScroll = () => {
+    const handleScroll = (event: React.UIEvent<HTMLDivElement>) => {
+      onScroll?.(event);
       const scroller = scrollerRef.current!;
       const state = scrollRef.current;
       const top = scroller.scrollTop;
       if (state.target !== null && Math.abs(top - state.target) < 1) {
         // The thread's own scroll has landed.
         state.target = null;
-        state.smooth = false;
       } else if (fromBottom(scroller) <= NEAR_BOTTOM) {
         // The reader is at the bottom, so it follows again, and past a
         // question that stopped it.
         state.following = true;
-        if (state.stoppedAtQuestion) state.pastQuestion = true;
+        state.pastQuestion = state.stoppedAt;
       } else if (top < state.lastTop - 0.5) {
         // The reader scrolled up, which stops the follow and any jump.
         state.following = false;
         state.target = null;
-        state.smooth = false;
       }
       state.lastTop = top;
       updateAway();
@@ -396,9 +409,11 @@ export const ChatThread = forwardRef<HTMLDivElement, ChatThreadProps>(
       const scroller = scrollerRef.current!;
       const state = scrollRef.current;
       state.following = true;
-      state.pastQuestion = true;
-      state.smooth = !latestRef.current.prefersReducedMotion;
-      scrollTo(scroller.scrollHeight - scroller.clientHeight);
+      state.pastQuestion = questionOf(logRef.current!, state.before) ?? null;
+      scrollTo(
+        scroller.scrollHeight - scroller.clientHeight,
+        !latestRef.current.prefersReducedMotion
+      );
     };
 
     // What the status region says: that a reply started while `isStreaming`
@@ -436,7 +451,8 @@ export const ChatThread = forwardRef<HTMLDivElement, ChatThreadProps>(
           ref={scrollerRef}
           className={scrollClass}
           orientation="vertical"
-          aria-label={threadLabel}
+          aria-label={ariaLabelledby ? undefined : ariaLabel || 'Conversation'}
+          aria-labelledby={ariaLabelledby}
           onScroll={handleScroll}
         >
           {/* `additions`: new messages and blocks are read, not each change

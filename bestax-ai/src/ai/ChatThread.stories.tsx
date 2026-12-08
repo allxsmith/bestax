@@ -173,7 +173,7 @@ const meta: Meta<typeof ChatThread> = {
     labels: {
       control: 'object',
       description:
-        'The thread’s name, the jump button’s name and the two announcements, in your language',
+        'The jump button’s name and the two announcements, in your language',
     },
   },
 };
@@ -271,11 +271,11 @@ export const FollowToTheEnd: Story = {
   render: args => <ScriptedChat {...args} />,
 };
 
-/** Its words in another language, through `labels`. */
+/** Its words in another language, through `aria-label` and `labels`. */
 export const Labels: Story = {
   args: {
+    'aria-label': 'Unterhaltung',
     labels: {
-      thread: 'Unterhaltung',
       jumpToLatest: 'Zum Neuesten',
       replyStarted: 'Antwort beginnt',
       replyFinished: 'Antwort fertig',

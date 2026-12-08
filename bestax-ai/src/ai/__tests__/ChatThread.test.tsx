@@ -274,12 +274,32 @@ describe('ChatThread', () => {
       expect(
         screen.getByRole('region', { name: 'Conversation' })
       ).toHaveAttribute('tabindex', '0');
-      rerender(
-        <Thread items={messages(10)} labels={{ thread: 'Unterhaltung' }} />
-      );
+      rerender(<Thread items={messages(10)} aria-label="Unterhaltung" />);
       expect(screen.getByRole('region', { name: 'Unterhaltung' })).toBe(
         screen.getByRole('log').parentElement
       );
+      rerender(
+        <>
+          <h2 id="support">Support chat</h2>
+          <Thread items={messages(10)} aria-labelledby="support" />
+        </>
+      );
+      const region = screen.getByRole('region', { name: 'Support chat' });
+      expect(region).not.toHaveAttribute('aria-label');
+      expect(region.parentElement!.parentElement).not.toHaveAttribute(
+        'aria-labelledby'
+      );
+    });
+
+    it('calls its onScroll as the thread scrolls', () => {
+      const onScroll = vi.fn();
+      const { container } = render(
+        <Thread items={messages(10)} onScroll={onScroll} />
+      );
+      onScroll.mockClear();
+      readerScroll(viewportOf(container), 20);
+      expect(onScroll).toHaveBeenCalledTimes(1);
+      expect(onScroll.mock.calls[0][0].target).toBe(viewportOf(container));
     });
   });
 
@@ -361,6 +381,17 @@ describe('ChatThread', () => {
       expect(jumpButton()).toBeInTheDocument();
     });
 
+    it('goes to the bottom when autoScroll turns on', () => {
+      const { container, rerender } = render(
+        <Thread items={messages(10)} autoScroll={false} />
+      );
+      const viewport = viewportOf(container);
+      expect(viewport.scrollTop).toBe(0);
+      rerender(<Thread items={messages(10)} />);
+      expect(viewport.scrollTop).toBe(200);
+      expect(jumpButton()).toBeNull();
+    });
+
     it('starts at the bottom where there is no ResizeObserver, and follows nothing after', () => {
       delete (globalThis as { ResizeObserver?: unknown }).ResizeObserver;
       const { container, rerender } = render(<Thread items={messages(10)} />);
@@ -409,7 +440,7 @@ describe('ChatThread', () => {
       });
     });
 
-    it('keeps a smooth jump smooth while new content arrives under it', () => {
+    it('follows at once when content arrives before a jump lands', () => {
       mockReducedMotion(false);
       const { container, rerender } = render(<Thread items={messages(10)} />);
       const viewport = viewportOf(container);
@@ -419,13 +450,18 @@ describe('ChatThread', () => {
         fireEvent.scroll(this);
       });
       fireEvent.click(jumpButton()!);
+      expect(scrollTo).toHaveBeenLastCalledWith({
+        top: 200,
+        behavior: 'smooth',
+      });
       rerender(<Thread items={messages(11)} />);
       resize();
       expect(scrollTo).toHaveBeenLastCalledWith({
         top: 250,
-        behavior: 'smooth',
+        behavior: 'instant',
       });
       expect(viewport.scrollTop).toBe(250);
+      expect(jumpButton()).toBeNull();
     });
 
     it('is a named button, whose name translates', () => {
@@ -455,6 +491,24 @@ describe('ChatThread', () => {
       fireEvent.click(button);
       expect(jumpButton()).toBeNull();
       expect(viewport).toHaveFocus();
+    });
+
+    it('hands focus to the thread when it goes because the thread stopped overflowing', () => {
+      const { container, rerender } = render(<Thread items={messages(10)} />);
+      const viewport = viewportOf(container);
+      readerScroll(viewport, 0);
+      act(() => jumpButton()!.focus());
+      rerender(<Thread items={messages(2)} />);
+      // ScrollArea's observer, made first, measures first: the thread is no
+      // longer a region, or a tab stop, when the jump button goes.
+      const [scrollArea, thread] = MockResizeObserver.instances;
+      act(() => scrollArea['callback']([], scrollArea as never));
+      expect(viewport).not.toHaveAttribute('tabindex');
+      act(() => thread['callback']([], thread as never));
+      expect(jumpButton()).toBeNull();
+      expect(viewport).toHaveFocus();
+      // Focused, it stays a region until focus leaves, as ScrollArea keeps one.
+      expect(viewport).toHaveAttribute('role', 'region');
     });
 
     it('leaves focus alone when it goes without it', () => {
@@ -616,6 +670,36 @@ describe('ChatThread', () => {
       );
       resize();
       expect(viewport.scrollTop).toBe(QUESTION_TOP + 60);
+    });
+
+    it('stays at the question when a reply goes on after an approval', () => {
+      const { container, rerender } = render(<Thread items={history} />);
+      const viewport = viewportOf(container);
+      rerender(<Thread items={turn(600)} isStreaming />);
+      resize();
+      expect(viewport.scrollTop).toBe(QUESTION_TOP);
+      // A tool call waits for the user: no reply is on its way.
+      rerender(<Thread items={turn(640)} />);
+      resize();
+      // Approved, the same reply goes on, with no new message.
+      rerender(<Thread items={turn(640)} isStreaming />);
+      rerender(<Thread items={turn(900)} isStreaming />);
+      resize();
+      expect(viewport.scrollTop).toBe(QUESTION_TOP);
+    });
+
+    it('follows a reply that goes on after an approval from the bottom', () => {
+      const { container, rerender } = render(<Thread items={history} />);
+      const viewport = viewportOf(container);
+      rerender(<Thread items={turn(600)} isStreaming />);
+      resize();
+      rerender(<Thread items={turn(640)} />);
+      // The reader scrolls down to the approval, at the bottom.
+      readerScroll(viewport, bottomOf(viewport));
+      rerender(<Thread items={turn(640)} isStreaming />);
+      rerender(<Thread items={turn(900)} isStreaming />);
+      resize();
+      expect(viewport.scrollTop).toBe(bottomOf(viewport));
     });
 
     it('never scrolls up to a question taller than the thread', () => {
