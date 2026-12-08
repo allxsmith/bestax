@@ -13,8 +13,8 @@
  *
  * The walk holds the AI kit's partials, in `bestax-ai/src/scss/ai`, to the
  * same rules as bestax-bulma's (#2614), and the theming skill's inventory
- * names their variables in a section of their own. No kit component has a
- * partial yet, so the rules are held to one here.
+ * names their variables in a section of their own. A fixture kit partial
+ * holds the rules to the kit's paths here, whichever partials the kit has.
  */
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
