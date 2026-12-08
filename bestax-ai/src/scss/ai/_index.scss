@@ -1,3 +1,5 @@
 // The partial of each component in `src/ai/` that has styles of its own, one
 // `@use` a partial, the way each folder of bestax-bulma's Sass registers its
 // own. A partial left off this list ships nothing.
+
+@use 'chatthread';

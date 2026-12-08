@@ -1,6 +1,7 @@
 // @allxsmith/bestax-ai: components for AI app interfaces, built on
 // bestax-bulma. Everything exported here is public.
 
+export * from './ai/ChatThread';
 export * from './ai/Markdown';
 
 // The chat data layer: the hooks, the adapters for your route's wire

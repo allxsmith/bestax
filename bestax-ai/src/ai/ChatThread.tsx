@@ -1,0 +1,473 @@
+import React, {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import {
+  IconButton,
+  ScrollArea,
+  Stack,
+  StatusRegion,
+  classNames,
+  useBulmaClasses,
+  usePrefersReducedMotion,
+  usePrefixedClassNames,
+  type BulmaClassesProps,
+  type validColors,
+} from '@allxsmith/bestax-bulma';
+
+/**
+ * The words ChatThread draws or announces, each with an English default. A
+ * key left out, or set to an empty string, keeps its default.
+ */
+export interface ChatThreadLabels {
+  /**
+   * Names the thread, which is a region you can tab to and scroll while its
+   * messages overflow it.
+   * @defaultValue 'Conversation'
+   */
+  thread?: string;
+  /**
+   * The name of the button that shows while you're scrolled away from the
+   * bottom, and takes you back to it.
+   * @defaultValue 'Jump to latest'
+   */
+  jumpToLatest?: string;
+  /**
+   * Announced once when `isStreaming` turns on.
+   * @defaultValue 'Reply started'
+   */
+  replyStarted?: string;
+  /**
+   * Announced once when `isStreaming` turns off. It's read as the thread
+   * renders without `isStreaming`, so to say how a reply ended, such as that
+   * it failed, pass the words for it in that same render.
+   * @defaultValue 'Reply finished'
+   */
+  replyFinished?: string;
+}
+
+/**
+ * Props for the ChatThread component. The helper props, the other
+ * attributes and the `ref` land on the root `<div>`.
+ *
+ * @extraProp {React.Ref<HTMLDivElement>} [ref] - Ref forwarded to the root `<div>`.
+ */
+export interface ChatThreadProps
+  extends
+    Omit<React.HTMLAttributes<HTMLDivElement>, 'color'>,
+    Omit<BulmaClassesProps, 'color' | 'backgroundColor'> {
+  /** Additional CSS classes to apply. */
+  className?: string | undefined;
+  /**
+   * The messages, oldest first, each one child: a message component,
+   * `Markdown`, or elements of your own. The thread spaces them, and reads
+   * each child as a message, so a message that renders as several siblings
+   * counts as several.
+   */
+  children?: React.ReactNode;
+  /**
+   * Set while a reply is on its way. With `useChat`, that's while `status`
+   * is `submitted` or `streaming`. The thread is `aria-busy`, so a screen
+   * reader doesn't read the reply as it changes, and it announces once when
+   * this turns on and once when it turns off. Turning on takes the thread to
+   * the bottom, as a sent message would, while `autoScroll` is set.
+   */
+  isStreaming?: boolean;
+  /**
+   * Follows new content down while you're at the bottom, starts at the
+   * bottom, and goes back to it when a reply starts. Scroll up and it stays
+   * where you left it, scroll back to the bottom and it follows again. Off,
+   * it only moves when you scroll it or use the jump button.
+   */
+  autoScroll?: boolean;
+  /**
+   * While a reply streams, stops following it once the question would
+   * scroll out of the top, so you read a long reply from its start. The
+   * question is the first message added since
+   * the last reply ended: render the question and its reply in the same
+   * update that sets `isStreaming`, as `useChat` does, or the reply is kept
+   * in view in its place. Scroll to the bottom, or use the jump button, and
+   * it follows to the end of that reply.
+   */
+  keepQuestionInView?: boolean;
+  /**
+   * The thread's height. A number is pixels, and a string is any CSS length
+   * (`"30rem"`, `"100%"`). Leave it out in a layout that sizes the thread,
+   * such as a flex column, since a thread with no height to scroll in grows
+   * with its messages and never follows them.
+   */
+  height?: number | string | undefined;
+  /**
+   * The height it grows to with its messages, then scrolls past. A number is
+   * pixels.
+   */
+  maxHeight?: number | string | undefined;
+  /** Translations for the words the thread draws and announces. */
+  labels?: ChatThreadLabels;
+  /** Text color helper. */
+  textColor?: (typeof validColors)[number] | 'inherit' | 'current';
+  /** Background color helper. */
+  bgColor?: (typeof validColors)[number] | 'inherit' | 'current';
+}
+
+// `useLayoutEffect` in the browser, so the thread scrolls before it paints,
+// and `useEffect` on the server, where React 18 warns about a layout effect.
+const useClientLayoutEffect =
+  typeof document === 'undefined' ? useEffect : useLayoutEffect;
+
+// How close to the bottom counts as there, in pixels: scroll positions land
+// a fraction of a pixel short, and a nudge shouldn't show the jump button.
+const NEAR_BOTTOM = 8;
+
+/** One thing the status region says: a reply starting, or ending. */
+interface Announcement {
+  id: string;
+  text: string;
+}
+
+const NO_ANNOUNCEMENTS: Announcement[] = [];
+
+const describe = (announcement: Announcement) => announcement.text;
+
+/** An arrow pointing down, for the jump button. */
+const ArrowDown = () => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <path d="M12 4v15" />
+    <path d="M6 13l6 6 6-6" />
+  </svg>
+);
+
+/** Where an element's top sits in the content of the element that scrolls. */
+const topIn = (scroller: HTMLElement, element: Element): number =>
+  element.getBoundingClientRect().top -
+  scroller.getBoundingClientRect().top +
+  scroller.scrollTop;
+
+/** How far from the bottom the element that scrolls is. */
+const fromBottom = (scroller: HTMLElement): number =>
+  scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop;
+
+/**
+ * The `ChatThread` component renders a conversation's messages as a log that follows a reply as it streams in.
+ *
+ * It takes any children: a message component, `Markdown`, or elements of
+ * your own. While you're at the bottom, it follows new content down, and
+ * once you scroll up it stays where you left it, with a button to jump back
+ * to the latest. While a reply streams, it stops following before the
+ * question scrolls out of the top. The messages are a `role="log"` that's
+ * `aria-busy` while `isStreaming` is set, and the thread announces once when
+ * a reply starts and once when it's done, rather than as each word arrives.
+ * The jump button scrolls at once when the user asks for reduced motion.
+ *
+ * @function
+ * @param {ChatThreadProps} props - Props for the ChatThread component.
+ * @param {React.Ref<HTMLDivElement>} ref - Forwarded ref to the root `<div>`.
+ * @returns {JSX.Element} The rendered thread.
+ *
+ * @example
+ * const busy = status === 'submitted' || status === 'streaming';
+ *
+ * <ChatThread height="30rem" isStreaming={busy}>
+ *   {messages.map(message => (
+ *     <Markdown key={message.id} content={textOf(message)} />
+ *   ))}
+ * </ChatThread>
+ */
+export const ChatThread = forwardRef<HTMLDivElement, ChatThreadProps>(
+  function ChatThread(
+    {
+      children,
+      isStreaming = false,
+      autoScroll = true,
+      keepQuestionInView = true,
+      height,
+      maxHeight,
+      labels,
+      className,
+      style,
+      textColor,
+      bgColor,
+      ...props
+    },
+    ref
+  ) {
+    const { bulmaHelperClasses, rest } = useBulmaClasses({
+      color: textColor,
+      backgroundColor: bgColor,
+      ...props,
+    });
+    const rootClass = usePrefixedClassNames('chat-thread');
+    const scrollClass = usePrefixedClassNames('chat-thread-scroll');
+    const logClass = usePrefixedClassNames('chat-thread-log');
+    const jumpClass = usePrefixedClassNames('chat-thread-jump');
+    const prefersReducedMotion = usePrefersReducedMotion();
+
+    const threadLabel = labels?.thread || 'Conversation';
+    const jumpLabel = labels?.jumpToLatest || 'Jump to latest';
+    const startedText = labels?.replyStarted || 'Reply started';
+    const finishedText = labels?.replyFinished || 'Reply finished';
+
+    const scrollerRef = useRef<HTMLDivElement>(null);
+    const logRef = useRef<HTMLDivElement>(null);
+    const jumpRef = useRef<HTMLButtonElement>(null);
+    // What the scroll handlers read, which they're not re-created for.
+    const latestRef = useRef({
+      isStreaming,
+      autoScroll,
+      keepQuestionInView,
+      prefersReducedMotion,
+    });
+    // Where scrolling stands, which changes outside renders.
+    const scrollRef = useRef({
+      // Following new content down, as at the bottom.
+      following: true,
+      // The question stopped the follow in this reply, and the reader went
+      // past it to the bottom, or jumped there, so it follows to the end.
+      pastQuestion: false,
+      // The follow stopped at the question in this reply.
+      stoppedAtQuestion: false,
+      // Where the thread last scrolled itself to, until the scroll lands.
+      target: null as number | null,
+      // That scroll is the jump button's, so it's smooth.
+      smooth: false,
+      // The position after the last scroll, to tell which way the next went.
+      lastTop: 0,
+      // The messages there before the reply in flight: the first one that
+      // isn't is its question.
+      before: new Set<Element>(),
+      mounted: false,
+    });
+    const [away, setAway] = useState(false);
+
+    useClientLayoutEffect(() => {
+      latestRef.current = {
+        isStreaming,
+        autoScroll,
+        keepQuestionInView,
+        prefersReducedMotion,
+      };
+    });
+
+    /**
+     * Shows the jump button while the thread is away from the bottom. When
+     * it goes with focus on it, focus goes to the thread, which is still a
+     * region you can tab to, rather than to the page.
+     */
+    const updateAway = useCallback(() => {
+      const scroller = scrollerRef.current!;
+      const isAway = fromBottom(scroller) > NEAR_BOTTOM;
+      const jump = jumpRef.current;
+      if (
+        !isAway &&
+        jump &&
+        (jump.getRootNode() as Document | ShadowRoot).activeElement === jump
+      ) {
+        scroller.focus({ preventScroll: true });
+      }
+      setAway(isAway);
+    }, []);
+
+    /** Scrolls the thread itself, noting where to, so the scroll is known as its own. */
+    const scrollTo = useCallback((top: number) => {
+      const scroller = scrollerRef.current!;
+      if (Math.abs(scroller.scrollTop - top) < 1) return;
+      const state = scrollRef.current;
+      state.target = top;
+      scroller.scrollTo({ top, behavior: state.smooth ? 'smooth' : 'instant' });
+    }, []);
+
+    /**
+     * Follows the content down while the thread is following, as far as the
+     * question allows while a reply streams.
+     */
+    const follow = useCallback(() => {
+      const scroller = scrollerRef.current;
+      const log = logRef.current;
+      /* istanbul ignore next: it only runs while mounted */
+      if (!scroller || !log) return;
+      const state = scrollRef.current;
+      const { autoScroll: follows, isStreaming: streaming } = latestRef.current;
+      if (follows && state.following) {
+        const bottom = scroller.scrollHeight - scroller.clientHeight;
+        let top = bottom;
+        if (
+          latestRef.current.keepQuestionInView &&
+          streaming &&
+          !state.pastQuestion
+        ) {
+          const question = Array.from(log.children).find(
+            child => !state.before.has(child)
+          );
+          if (question) {
+            // The question sits the scroll padding below the top, where a
+            // link or focus would put it.
+            const padding =
+              parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0;
+            const questionTop = topIn(scroller, question) - padding;
+            if (questionTop < bottom) {
+              // Never upward: a question taller than the thread is read
+              // from wherever the reader already is.
+              top = Math.max(questionTop, scroller.scrollTop);
+              state.following = false;
+              state.stoppedAtQuestion = true;
+            }
+          }
+        }
+        scrollTo(top);
+      }
+      updateAway();
+    }, [scrollTo, updateAway]);
+
+    // The messages there while no reply is in flight, which a reply's
+    // question is new to. On mount, every message is there before, so a
+    // thread that mounts mid-reply follows it to the bottom.
+    useClientLayoutEffect(() => {
+      const state = scrollRef.current;
+      if (!isStreaming || !state.mounted) {
+        state.before = new Set(logRef.current!.children);
+      }
+      state.mounted = true;
+    });
+
+    // Starts at the bottom, and follows the messages and the thread as they
+    // change size.
+    useClientLayoutEffect(() => {
+      follow();
+      if (typeof ResizeObserver === 'undefined') return undefined;
+      const resizes = new ResizeObserver(() => follow());
+      resizes.observe(scrollerRef.current!);
+      resizes.observe(logRef.current!);
+      return () => resizes.disconnect();
+    }, [follow]);
+
+    // A reply starting takes the thread to the bottom, as a sent message
+    // would, and its question is found afresh.
+    const wasStreamingRef = useRef(isStreaming);
+    useClientLayoutEffect(() => {
+      if (isStreaming && !wasStreamingRef.current) {
+        const state = scrollRef.current;
+        state.following = true;
+        state.pastQuestion = false;
+        state.stoppedAtQuestion = false;
+        follow();
+      }
+      wasStreamingRef.current = isStreaming;
+    }, [isStreaming, follow]);
+
+    const handleScroll = () => {
+      const scroller = scrollerRef.current!;
+      const state = scrollRef.current;
+      const top = scroller.scrollTop;
+      if (state.target !== null && Math.abs(top - state.target) < 1) {
+        // The thread's own scroll has landed.
+        state.target = null;
+        state.smooth = false;
+      } else if (fromBottom(scroller) <= NEAR_BOTTOM) {
+        // The reader is at the bottom, so it follows again, and past a
+        // question that stopped it.
+        state.following = true;
+        if (state.stoppedAtQuestion) state.pastQuestion = true;
+      } else if (top < state.lastTop - 0.5) {
+        // The reader scrolled up, which stops the follow and any jump.
+        state.following = false;
+        state.target = null;
+        state.smooth = false;
+      }
+      state.lastTop = top;
+      updateAway();
+    };
+
+    const jumpToLatest = () => {
+      const scroller = scrollerRef.current!;
+      const state = scrollRef.current;
+      state.following = true;
+      state.pastQuestion = true;
+      state.smooth = !latestRef.current.prefersReducedMotion;
+      scrollTo(scroller.scrollHeight - scroller.clientHeight);
+    };
+
+    // What the status region says: that a reply started while `isStreaming`
+    // is on, and that it finished once it's off, after the first reply. The
+    // region announces an item each time it appears, so each reply's start
+    // and end are announced once, and a start that ends before the region
+    // writes it is dropped for the end.
+    const [hasStreamed, setHasStreamed] = useState(isStreaming);
+    if (isStreaming && !hasStreamed) setHasStreamed(true);
+    const announcement = isStreaming ? startedText : finishedText;
+    const announcements = useMemo(
+      () =>
+        isStreaming || hasStreamed
+          ? [{ id: isStreaming ? 'started' : 'finished', text: announcement }]
+          : NO_ANNOUNCEMENTS,
+      [isStreaming, hasStreamed, announcement]
+    );
+
+    return (
+      <div
+        ref={ref}
+        className={classNames(rootClass, bulmaHelperClasses, className)}
+        style={
+          height !== undefined || maxHeight !== undefined
+            ? {
+                ...style,
+                ...(height !== undefined && { height }),
+                ...(maxHeight !== undefined && { maxHeight }),
+              }
+            : style
+        }
+        {...rest}
+      >
+        <ScrollArea
+          ref={scrollerRef}
+          className={scrollClass}
+          orientation="vertical"
+          aria-label={threadLabel}
+          onScroll={handleScroll}
+        >
+          {/* `additions`: new messages and blocks are read, not each change
+              to the text of one already there. */}
+          <Stack
+            ref={logRef}
+            className={logClass}
+            role="log"
+            aria-busy={isStreaming}
+            aria-relevant="additions"
+          >
+            {children}
+          </Stack>
+        </ScrollArea>
+        {away && (
+          <IconButton
+            ref={jumpRef}
+            className={jumpClass}
+            aria-label={jumpLabel}
+            isRounded
+            onClick={jumpToLatest}
+          >
+            <ArrowDown />
+          </IconButton>
+        )}
+        <StatusRegion items={announcements} describe={describe} />
+      </div>
+    );
+  }
+);
+
+ChatThread.displayName = 'ChatThread';
+
+export default ChatThread;

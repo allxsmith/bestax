@@ -16,6 +16,9 @@ an agent is doing, in Bulma's look.
 Its components arrive one at a time, and [the AI kit's tracker](https://github.com/allxsmith/bestax/issues/2459)
 holds the plan. So far:
 
+- **[`ChatThread`](https://bestax.io/docs/api/ai/chatthread)** lays out a conversation's
+  messages as a log that follows a reply as it streams in, stops before the question scrolls out of
+  view, and jumps back to the latest.
 - **[`Markdown`](https://bestax.io/docs/api/ai/markdown)** renders markdown, such as a model's
   reply, as it streams in: CommonMark with GitHub's tables, strikethrough, task lists and bare-URL
   links, code in bestax-bulma's `CodeBlock`, and half-written markup held back until it's whole.
@@ -68,6 +71,7 @@ import '@allxsmith/bestax-ai/bestax-ai.css';
 ## Documentation
 
 - [AI kit overview](https://bestax.io/docs/api/ai/overview)
+- [ChatThread](https://bestax.io/docs/api/ai/chatthread)
 - [Markdown](https://bestax.io/docs/api/ai/markdown)
 - [useChat](https://bestax.io/docs/api/ai/usechat), with a server route for each provider
 - [useConvos](https://bestax.io/docs/api/ai/useconvos)
