@@ -7,11 +7,10 @@
  * stylesheets and their Sass, `sideEffects` keeps an import of either, and the
  * prefixed build is the plain one with every class prefixed.
  *
- * The stylesheet holds no component's rules until the first chat component
- * adds its partial, so a check over the built sheets alone would pass on
- * nothing. The prefix is also checked on a fixture partial run through the
- * same build, one that loads bestax-bulma's Sass by its package path as the
- * kit's partials will. And each partial in `src/scss/ai` is built alone and
+ * A check over the built sheets passes on whatever rules they hold, none
+ * included, so the prefix is also checked on a fixture partial run through
+ * the same build, one that loads bestax-bulma's Sass by its package path as
+ * the kit's partials do. And each partial in `src/scss/ai` is built alone and
  * checked the same way, so a class left bare names its partial (#2614).
  */
 import assert from 'node:assert/strict';
@@ -426,8 +425,8 @@ describe('each partial of the kit, built alone', () => {
   const KIT = 'bestax-ai/src/scss/ai';
 
   it('prefixes every class the plain build has, and changes nothing else', async () => {
-    // Empty until the first chat component adds its partial, and an empty
-    // `_index.scss` passes.
+    // Each partial the folder holds. With none, it checks nothing and
+    // passes, as an empty `_index.scss` should.
     const problems = [];
     for (const partial of componentPartials({ folders: [KIT] })) {
       problems.push(...(await partialPrefixProblems(partial)));
