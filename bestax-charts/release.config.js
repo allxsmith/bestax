@@ -67,7 +67,18 @@ export default {
     ],
     [
       '@semantic-release/release-notes-generator',
-      { preset: 'angular', parserOpts },
+      {
+        preset: 'angular',
+        parserOpts,
+        // The notes, and the CHANGELOG.md written from them, list this
+        // package's own commits and nothing else (#2601). Without this the
+        // preset writes every feature, fix and breaking note since the last
+        // tag, whatever package it names. `skip` is the writer's own filter,
+        // so the preset still decides how each commit kept is written.
+        writerOpts: {
+          skip: commit => commit.scope !== 'bestax-charts',
+        },
+      },
     ],
     [
       '@semantic-release/changelog',

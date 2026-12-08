@@ -211,8 +211,8 @@ export type {
   TextDirection,
 } from './helpers/LocaleProvider';
 
-// Writing numbers in a locale, as a function for text outside JSX
-export { useNumberFormat } from './helpers/localeFormat';
+// Writing numbers and file sizes in a locale, as functions for text outside JSX
+export { useFileSizeFormat, useNumberFormat } from './helpers/localeFormat';
 export type { NumberFormatFunction } from './helpers/localeFormat';
 
 // Keeping keyboard focus inside an overlay
@@ -225,6 +225,17 @@ export type {
   UseClipboardOptions,
   UseClipboardResult,
 } from './helpers/useClipboard';
+
+// Announcing status messages to screen readers
+export { StatusRegion } from './helpers/statusRegion';
+export type { StatusRegionProps } from './helpers/statusRegion';
+
+// Building components of your own: controlled state and forwarded refs
+export { useControlled } from './helpers/useControlled';
+export { mergeRefs, useMergedRef } from './helpers/mergeRefs';
+
+// Following the reduced-motion preference in script
+export { usePrefersReducedMotion } from './helpers/usePrefersReducedMotion';
 
 export * from './layout/AppFrame';
 export * from './layout/Center';
