@@ -134,7 +134,7 @@ export const Conversation: Story = {
         showName
         avatar={<Avatar initials="AT" alt="" size="32x32" color="primary" />}
         time={SENT.getTime() + 4000}
-        actions={<CopyButton value={REPLY} size="small" isOutlined />}
+        actions={<CopyButton value={REPLY} size="small" />}
       >
         <Markdown content={REPLY} topHeadingAs="h3" />
       </ChatEntry>
