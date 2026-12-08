@@ -260,12 +260,16 @@ interface Refusal extends DropzoneRejection {
 /** A removal that hasn't left the list yet. */
 interface Removal {
   file: File;
-  index: number;
-  /** Set once the user focuses or presses anything after the click. */
-  movedOn: boolean;
+  /**
+   * The files after it and before it, nearest first, as they were at the
+   * click: the first still in the list when it goes is its neighbour.
+   */
+  neighbours: File[];
+  /** What the user focused or pressed after the click, if anything. */
+  movedTo: Node | null;
   /** The document it watches for that, and what it calls. */
   doc: Document;
-  moveOn: () => void;
+  moveOn: (event: Event) => void;
 }
 
 /** Stops a removal watching for the user to move on. */
@@ -542,17 +546,21 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
     const remove = (index: number) => {
       const file = files[index];
       forgetRemoval();
-      // An app holding `files` may drop the file a while after the click. If
-      // the user focuses or presses anything else meanwhile, even text that
-      // takes no focus, they've moved on, and focus is left where they took
-      // it. Both events are composed, so this sees them in a shadow root too.
+      // An app holding `files` may drop the file a while after the click. It
+      // notes what the user focuses or presses meanwhile, even text that
+      // takes no focus, and leaves focus there if it's still in the page when
+      // the file goes. Both events are composed, so it sees them in a shadow
+      // root too, as the element they started on.
       const removal: Removal = {
         file,
-        index,
-        movedOn: false,
+        neighbours: [
+          ...files.slice(index + 1),
+          ...files.slice(0, index).reverse(),
+        ],
+        movedTo: null,
         doc: (textareaRef.current as HTMLTextAreaElement).ownerDocument,
-        moveOn: () => {
-          removal.movedOn = true;
+        moveOn: event => {
+          removal.movedTo = event.composedPath()[0] as Node;
         },
       };
       removal.doc.addEventListener('focusin', removal.moveOn, true);
@@ -572,12 +580,18 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
       const removed = removedRef.current;
       if (!removed || files.includes(removed.file)) return;
       forgetRemoval();
-      if (removed.movedOn) return;
+      // Where the user went is theirs while it's still in the page, such as
+      // text they clicked. What has gone since, such as a confirm dialog the
+      // app showed for the removal, took focus with it, as the card did.
+      if (removed.movedTo?.isConnected) return;
       const buttons =
         listRef.current?.querySelectorAll<HTMLButtonElement>(
           `.${prefixedClassNames(classPrefix, 'file-card-remove')}`
         ) ?? [];
-      const next = buttons[Math.min(removed.index, buttons.length - 1)];
+      // The nearest file still in the list, after it and then before it,
+      // which a removal still waiting may not have left yet.
+      const neighbour = removed.neighbours.find(held => files.includes(held));
+      const next = neighbour ? buttons[files.indexOf(neighbour)] : undefined;
       (next ?? textareaRef.current)?.focus();
     }, [files, classPrefix]);
 

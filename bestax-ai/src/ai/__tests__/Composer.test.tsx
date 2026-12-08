@@ -799,6 +799,81 @@ describe('Composer', () => {
         expect(document.body).toHaveFocus();
       });
 
+      it('hands focus on after a confirm dialog the app showed for the removal closes', async () => {
+        const a = pdf('a.pdf');
+        function Chat() {
+          const [files, setFiles] = useState([a, pdf('b.pdf')]);
+          const [pending, setPending] = useState<File[] | null>(null);
+          return (
+            <>
+              <Composer files={files} onFilesChange={setPending} />
+              {pending && (
+                // A confirm dialog's first button takes focus as it opens.
+                <button
+                  autoFocus
+                  onClick={() => {
+                    setFiles(pending);
+                    setPending(null);
+                  }}
+                >
+                  Yes, remove
+                </button>
+              )}
+            </>
+          );
+        }
+        render(<Chat />);
+        await userEvent.click(
+          screen.getByRole('button', { name: 'Remove a.pdf' })
+        );
+        expect(
+          screen.getByRole('button', { name: 'Yes, remove' })
+        ).toHaveFocus();
+        await userEvent.keyboard('{Enter}');
+        expect(attached()).toEqual(['b.pdf']);
+        expect(
+          screen.getByRole('button', { name: 'Remove b.pdf' })
+        ).toHaveFocus();
+      });
+
+      it('hands focus to the file that took its place when an earlier removal was still waiting', async () => {
+        const [a, b, c, d] = ['a.pdf', 'b.pdf', 'c.pdf', 'd.pdf'].map(name =>
+          pdf(name)
+        );
+        let dropLater: (() => void) | undefined;
+        function Chat() {
+          const [files, setFiles] = useState([a, b, c, d]);
+          return (
+            <Composer
+              files={files}
+              onFilesChange={next => {
+                // Drops what each removal took out, all at once, later.
+                const gone = files.filter(file => !next.includes(file));
+                const before = dropLater;
+                dropLater = () => {
+                  before?.();
+                  setFiles(current =>
+                    current.filter(file => !gone.includes(file))
+                  );
+                };
+              }}
+            />
+          );
+        }
+        render(<Chat />);
+        await userEvent.click(
+          screen.getByRole('button', { name: 'Remove a.pdf' })
+        );
+        await userEvent.click(
+          screen.getByRole('button', { name: 'Remove b.pdf' })
+        );
+        act(() => dropLater?.());
+        expect(attached()).toEqual(['c.pdf', 'd.pdf']);
+        expect(
+          screen.getByRole('button', { name: 'Remove c.pdf' })
+        ).toHaveFocus();
+      });
+
       it('watches its own document for the user moving on, and stops once it goes', async () => {
         // A composer in a frame: its document is the frame's, not this one.
         const frame = document.createElement('iframe');
