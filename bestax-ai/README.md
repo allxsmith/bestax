@@ -46,14 +46,6 @@ function Chat() {
 }
 ```
 
-The kit's stylesheet loads after bestax-bulma's. With `classPrefix="bestax-"`, load
-`versions/bestax-ai-prefixed.css` beside bestax-bulma's prefixed build instead.
-
-```tsx
-import '@allxsmith/bestax-bulma/bestax.css';
-import '@allxsmith/bestax-ai/bestax-ai.css';
-```
-
 ## Design
 
 - **No runtime dependencies.** React, React DOM and `@allxsmith/bestax-bulma` are peers, the copies
@@ -62,8 +54,7 @@ import '@allxsmith/bestax-ai/bestax-ai.css';
 - **Your keys stay on your server.** An adapter takes your own route's URL, never a provider's API
   key, and tool calls wait for the user's decision unless you say they needn't.
 - **bestax-bulma underneath.** The components build on bestax-bulma's and follow its conventions,
-  so they take Bulma's colors, dark mode and your `ConfigProvider` class prefix. The kit's own
-  stylesheet reads Bulma's `--bulma-*` variables and holds none of Bulma.
+  so they take Bulma's colors, dark mode and your `ConfigProvider` class prefix.
 
 ## Documentation
 

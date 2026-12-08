@@ -76,7 +76,7 @@ export const libraryScss = url => {
   const { dir, exports } = libraryManifest();
   const pattern = exports['./scss/*'].default;
   const path = url.slice(`${LIBRARY_SCSS}/`.length);
-  return { file: join(dir, pattern.replace('*', path)) };
+  return { file: join(dir, pattern.replaceAll('*', path)) };
 };
 
 /**
