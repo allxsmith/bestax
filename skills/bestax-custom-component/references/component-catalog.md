@@ -4,7 +4,7 @@
 # Component catalog
 
 Every **documented** component of
-`@allxsmith/bestax-bulma` and `@allxsmith/bestax-charts`, so you
+`@allxsmith/bestax-bulma`, `@allxsmith/bestax-charts` and `@allxsmith/bestax-ai`, so you
 **don't reinvent one that already exists**. Import each from its package's root:
 `@allxsmith/bestax-bulma`, unless its section names another package. Scan this
 list first; if a component fits, use it instead of hand-writing markup.
@@ -41,7 +41,7 @@ list first; if a component fits, use it instead of hand-writing markup.
 - Raw `*Base` form exports (`InputBase`, `SelectBase`, `TextAreaBase`, …) are
   escape-hatch variants of the convenience wrappers above them; see the Form docs.
 
-154 documented components. Generated from the API docs — every exported
+157 documented components. Generated from the API docs — every exported
 component is guaranteed to appear (the generator fails if one lacks an API page).
 
 ## Elements
@@ -149,6 +149,14 @@ From `@allxsmith/bestax-charts`, a package of its own: install it with `npm inst
 - [ScatterChart](https://bestax.io/docs/api/charts/scatterchart) — The `ScatterChart` component draws points by two values, x across and y up, in groups, with an optional third value as each point's size for a bubble chart.
 - [SunburstChart](https://bestax.io/docs/api/charts/sunburstchart) — The `SunburstChart` component draws a tree of values as rings, each node a sector sized by its share of the whole, around its parent.
 - [Treemap](https://bestax.io/docs/api/charts/treemap) — The `Treemap` component draws a tree of values as nested tiles, each sized by its share of the whole.
+
+## AI kit
+
+From `@allxsmith/bestax-ai`, a package of its own: install it with `npm install @allxsmith/bestax-ai`, beside `@allxsmith/bestax-bulma` ^5.85.0, and import from `@allxsmith/bestax-ai`.
+
+- [Markdown](https://bestax.io/docs/api/ai/markdown) — The `Markdown` component renders markdown, such as a model's reply, as it streams in.
+- [useChat](https://bestax.io/docs/api/ai/usechat) — `useChat` holds a chat with a model through your own server route: the messages and their branches, the reply as it streams in…
+- [useConvos](https://bestax.io/docs/api/ai/useconvos) — `useConvos` holds the list of conversations for a chat app's sidebar: the conversations, which one is open, and creating, renaming, pinning and removing them.
 
 ## Form
 

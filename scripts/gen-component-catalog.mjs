@@ -17,13 +17,14 @@
  * new component can't be silently missing from the catalog (which would let an
  * agent reinvent it). The page walk and the guard live in
  * scripts/lib/api-catalog.mjs, shared with gen-mcp-index.mjs, so the two
- * catalogs agree on what counts as documented, and on the categories they
- * leave out (`CATALOG_EXCLUDED_CATEGORIES`).
+ * catalogs agree on what counts as documented, and on the pages they leave
+ * out (`CATALOG_EXCLUDED_PAGES`).
  *
- * A category whose components come from a package beside the library, such
- * as the charts, gets a line under its heading with the package to import
- * from and the command that adds it with its peers (`categoryPackages`,
- * `installOf`), since the header's import is the library's (#2454).
+ * A category whose components come from a package beside the library, the
+ * charts and the AI kit, gets a line under its heading with the package to
+ * import from and the command that adds it with its peers
+ * (`categoryPackages`, `installOf`), since the header's import is the
+ * library's (#2454, #2605).
  *
  * Output (committed, names + one-line purpose only — full props stay in the API
  * pages, loaded on demand):
@@ -123,9 +124,15 @@ reinvent one that already exists**. Import everything from the package root
 (\`@allxsmith/bestax-bulma\`). Scan this list first; if a component fits, use it
 instead of hand-writing markup.`;
 
+/** `a`, `a and b`, `a, b and c`. */
+const inWords = items =>
+  items.length < 2
+    ? items.join('')
+    : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
+
 /** The opening paragraph of a catalog of the library and `packages` beside it. */
 const intro = packages => `Every **documented** component of
-${packages.map(code).join(' and ')}, so you
+${inWords(packages.map(code))}, so you
 **don't reinvent one that already exists**. Import each from its package's root:
 \`@allxsmith/bestax-bulma\`, unless its section names another package. Scan this
 list first; if a component fits, use it instead of hand-writing markup.`;
@@ -216,8 +223,8 @@ ${sections.join('\n\n')}
  * The catalog as it is committed, formatted through prettier, with the
  * exported components that have no API page. Category dirs come in display
  * order, each with its titled pages, and the guard reads the same list, so a
- * page it counts as documented is a page the catalog lists, in every
- * category the catalog does not leave out.
+ * page it counts as documented is a page the catalog lists, unless it is one
+ * of the pages the catalog leaves out (CATALOG_EXCLUDED_PAGES).
  */
 export async function build() {
   const categories = await readApiPages(API_DIR);

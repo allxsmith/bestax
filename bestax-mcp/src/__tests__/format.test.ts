@@ -646,7 +646,7 @@ describe('a component from a package beside the library', () => {
     expect(renderComponent(record, ['props'])).not.toContain('**Install:**');
   });
 
-  it("heads the catalog's charts with their package, and no library category", async () => {
+  it("heads the catalog's charts and AI kit with their package, and no library category", async () => {
     const catalog = await loadCatalog();
     const options = {
       library: catalog.generatedFrom.package,
@@ -657,8 +657,13 @@ describe('a component from a package beside the library', () => {
       '## charts\nFrom `@allxsmith/bestax-charts`, a package of its own ' +
         '(`npm install @allxsmith/bestax-charts recharts react-is@19`)'
     );
+    // The AI kit's hooks and its component share one heading (#2605).
+    expect(out).toContain(
+      '## ai\nFrom `@allxsmith/bestax-ai`, a package of its own ' +
+        '(`npm install @allxsmith/bestax-ai`)'
+    );
     expect(out).toContain('## elements\n- **');
-    expect(out.match(/^From `/gm)).toHaveLength(1);
+    expect(out.match(/^From `/gm)).toHaveLength(2);
     // Without the packages, as before there was a second one.
     expect(renderCatalog(catalog.components)).not.toContain('From `');
     // A category mixing packages names neither.
