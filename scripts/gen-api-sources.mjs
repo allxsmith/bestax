@@ -7,8 +7,9 @@
  *   SCSS_SOURCES       component -> the SCSS partial(s) registering its CSS
  *                      variables, discovered by matching the component's root
  *                      class (from `usePrefixedClassNames`) against every
- *                      partial in bulma's sass tree and bulma-ui/src/scss,
- *                      for every package in API_PACKAGES.
+ *                      partial in bulma's sass tree and in PARTIAL_FOLDERS
+ *                      (bestax-bulma's extras and the AI kit's), for every
+ *                      package in API_PACKAGES.
  *   IMPORT_COMPANIONS  pages whose `## Import` deliberately imports more than
  *                      the page's own component, read from the page itself.
  *
@@ -44,6 +45,7 @@ import { GENERATED_EXEMPT } from './lib/api-sources.mjs';
 import { frontmatterTitle } from './lib/api-page.mjs';
 import { mdFiles } from './lib/api-catalog.mjs';
 import { byCodePoint } from './lib/skills.mjs';
+import { componentPartials } from './lib/scss-partials.mjs';
 
 const require = createRequire(import.meta.url);
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -51,8 +53,12 @@ const REPO = join(HERE, '..');
 const API_DIR = join(REPO, 'docs', 'docs', 'api');
 const OUT = join(HERE, 'lib', 'api-sources.mjs');
 
-/** Every SCSS partial that could register component variables. */
-async function candidatePartials() {
+/**
+ * Every SCSS partial that could register component variables: Bulma's own,
+ * and the repo's (`componentPartials`), each with its source. `root` is the
+ * repo's, unless a test reads a fixture tree.
+ */
+export async function candidatePartials(root = REPO) {
   const out = [];
   let bulmaRoot;
   try {
@@ -85,18 +91,8 @@ async function candidatePartials() {
       }
     }
   }
-  for (const dir of ['components', 'elements', 'form', 'layout']) {
-    const d = join(REPO, 'bulma-ui', 'src', 'scss', dir);
-    if (!existsSync(d)) continue;
-    for (const f of (await readdir(d)).sort(byCodePoint)) {
-      if (f.endsWith('.scss') && f !== '_index.scss') {
-        out.push({
-          pkg: 'repo',
-          path: `bulma-ui/src/scss/${dir}/${f}`,
-          full: join(d, f),
-        });
-      }
-    }
+  for (const { rel, full } of componentPartials({ root })) {
+    out.push({ pkg: 'repo', path: rel, full });
   }
   return Promise.all(
     out.map(async c => ({ ...c, src: await readFile(c.full, 'utf8') }))
