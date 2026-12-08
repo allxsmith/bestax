@@ -22,7 +22,12 @@ import {
   type BulmaClassesProps,
   type validColors,
 } from '@allxsmith/bestax-bulma';
-import { fileAddress, fileKind, isImageType } from '../internal/files';
+import {
+  fileAddress,
+  fileKind,
+  isImageType,
+  pageOrigin,
+} from '../internal/files';
 import { pageAddress } from '../internal/markdown/urls';
 
 /**
@@ -114,7 +119,8 @@ export interface FileCardProps
    * Called when the card is opened. With a link it's called first, and
    * `event.preventDefault()` keeps the link from being followed, such as to
    * show an image in a `Lightbox`. Without one, the file's name becomes a
-   * button that calls it.
+   * button that calls it, while the file uploads or has an error too, so a
+   * file the user attached can be looked at before it's sent.
    */
   onOpen?: (event: React.MouseEvent<HTMLElement>) => void;
   /**
@@ -214,7 +220,13 @@ function useObjectUrl(file: Blob | null): string | undefined {
     const url = URL.createObjectURL(file);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the URL is made outside React, once the file is on screen
     setMade({ file, url });
-    return () => URL.revokeObjectURL(url);
+    return () => {
+      URL.revokeObjectURL(url);
+      // A revoked URL loads nothing, so it's never rendered again, such as
+      // when the thumbnail is turned off and on. The next run, if any, comes
+      // after this and sets its own.
+      setMade(null);
+    };
   }, [file]);
   return made && made.file === file ? made.url : undefined;
 }
@@ -290,7 +302,7 @@ export const FileCard = forwardRef<HTMLDivElement, FileCardProps>(
 
     // Parsed once per address: a `data:` URL can be megabytes long.
     const address = useMemo(
-      () => (url ? fileAddress(url, pageAddress()) : null),
+      () => (url ? fileAddress(url, pageAddress(), pageOrigin()) : null),
       [url]
     );
 
@@ -314,7 +326,7 @@ export const FileCard = forwardRef<HTMLDivElement, FileCardProps>(
     const id = useId();
     const metaId = `${id}-meta`;
     const errorId = `${id}-error`;
-    const errorRef = useRef<HTMLParagraphElement>(null);
+    const errorRef = useRef<HTMLDivElement>(null);
 
     // An error that arrives once the card is on screen is announced, and so
     // is one whose words change. One the card starts with, such as in a
@@ -462,13 +474,13 @@ export const FileCard = forwardRef<HTMLDivElement, FileCardProps>(
             />
           )}
           {hasError && (
-            <p
+            <div
               id={errorId}
               ref={errorRef}
               className={pcn('help', 'is-danger', 'file-card-error')}
             >
               {error === true ? labels?.failed || 'Upload failed' : error}
-            </p>
+            </div>
           )}
         </div>
         {onRemove && (
