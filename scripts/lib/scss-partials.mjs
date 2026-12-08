@@ -31,7 +31,7 @@ export const PARTIAL_FOLDERS = [
 /**
  * Every partial in `folders`, sorted by path, each as its folder, its file
  * name, its path from the repo's root with `/` between the parts (`rel`, as
- * `bestax-ai/src/scss/ai/_chatmessage.scss`), and its absolute path (`full`).
+ * `bestax-ai/src/scss/ai/_filecard.scss`), and its absolute path (`full`).
  * A folder that isn't there throws, since a reader that finds no partials
  * passes.
  *
