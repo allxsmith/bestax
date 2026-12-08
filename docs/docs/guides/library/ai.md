@@ -148,7 +148,8 @@ in a chat:
 [`ChatEntry`](../../api/ai/chatentry.md) draws one message: a user's in a bubble at the inline end,
 and an assistant's as prose across the width, with an avatar, a time and actions if you give them.
 It takes what a message holds as props, so a message from `useChat` maps onto it in a line or two:
-its `role` is `sender`, its `status` is `status`, and its `createdAt` is `time`.
+its `role` is `sender`, its `status` is `status`, and its `createdAt` is `time`. It draws with the
+kit's [stylesheet](#stylesheet).
 
 ```tsx live
 <>
