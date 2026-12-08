@@ -1,3 +1,16 @@
+# [1.3.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-ai@1.2.0...@allxsmith/bestax-ai@1.3.0) (2026-12-08)
+
+
+### Bug Fixes
+
+* **bestax-ai:** let a reply's table scroll in a ChatEntry, and keep a shown name's look ([b3acc12](https://github.com/allxsmith/bestax/commit/b3acc125bd8a3517cdeb4b19c46860feb41e305c))
+* **bestax-ai:** name an empty-named ChatEntry after its sender, and keep its time's line ([38d14e3](https://github.com/allxsmith/bestax/commit/38d14e3f158a3abfd7480bb2407cc414966667e3))
+
+
+### Features
+
+* **bestax-ai:** add ChatEntry, one message in a chat ([bc0ae33](https://github.com/allxsmith/bestax/commit/bc0ae33ef163830aa687aeebd6733cec2c9ac02f)), closes [#2608](https://github.com/allxsmith/bestax/issues/2608)
+
 # [1.2.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-ai@1.1.0...@allxsmith/bestax-ai@1.2.0) (2026-12-08)
 
 
