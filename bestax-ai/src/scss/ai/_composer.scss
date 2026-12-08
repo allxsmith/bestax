@@ -155,6 +155,20 @@ $composer-spacing: 0.25rem !default;
   flex: none;
 }
 
+// Bulma shows a focused button with a faint ring in its own color, and the
+// box's ring looks the same whether the text box or a button has focus, so
+// the composer's buttons draw bestax's focus outline from the keyboard, as
+// FileCard's name does. Three classes, to outrank Bulma's button focus rules
+// whichever stylesheet loads first.
+.#{iv.$class-prefix}composer
+  .#{iv.$class-prefix}composer-attach.#{iv.$class-prefix}button,
+.#{iv.$class-prefix}composer
+  .#{iv.$class-prefix}composer-submit.#{iv.$class-prefix}button {
+  &:focus-visible {
+    @include extras-focus-outline;
+  }
+}
+
 .#{iv.$class-prefix}composer-drop {
   align-items: center;
   background-color: cv.getVar('composer-drop-background');

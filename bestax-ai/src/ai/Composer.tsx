@@ -319,6 +319,9 @@ const stopGlyph = glyph(
  * `onSubmit` gets the text and the files, which is what `useChat`'s `send`
  * takes, so the two work together without either needing the other.
  *
+ * Its root is a `<form>`, so place it outside any form of your own: a form
+ * inside another isn't valid HTML.
+ *
  * Its look comes from the AI kit's stylesheet, so load
  * `@allxsmith/bestax-ai/bestax-ai.css` after bestax-bulma's.
  *
@@ -634,7 +637,6 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
         ref={formRef}
         className={classNames(rootClasses, bulmaHelperClasses, className)}
         style={mergeBulmaStyles(bulmaHelperStyles, style)}
-        noValidate={false}
         onSubmit={handleSubmit}
         onDragEnter={handleDragEnter}
         onDragOver={handleDragOver}
