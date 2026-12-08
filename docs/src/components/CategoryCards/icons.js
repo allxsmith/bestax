@@ -86,6 +86,28 @@ function HelpersIcon() {
   );
 }
 
+// Bars on an axis — the charts package
+function ChartsIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M3 3v18h18" />
+      <rect x="7" y="12" width="3" height="6" rx="0.5" />
+      <rect x="12" y="8" width="3" height="10" rx="0.5" />
+      <rect x="17" y="5" width="3" height="13" rx="0.5" />
+    </svg>
+  );
+}
+
+// Speech bubble with a spark — the AI kit
+function AiIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M5 4h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 4v-4H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z" />
+      <path d="m12 6.5 1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1 1-2.5Z" />
+    </svg>
+  );
+}
+
 const CATEGORY_ICONS = {
   elements: ElementsIcon,
   components: ComponentsIcon,
@@ -94,6 +116,8 @@ const CATEGORY_ICONS = {
   columns: ColumnsIcon,
   grid: GridIcon,
   helpers: HelpersIcon,
+  charts: ChartsIcon,
+  ai: AiIcon,
 };
 
 export default CATEGORY_ICONS;
