@@ -932,17 +932,16 @@ const THEMING_REFS = 'skills/bestax-theming/references';
 
 /**
  * Where the theming skill lists each package's variables and color props, by
- * the package's directory: the library's under its extras, the AI kit's in
- * sections of their own, since the kit's stylesheet is one of its own too.
+ * the package's directory. The variables go by stylesheet, so the AI kit's
+ * have a section of their own beside the library's extras. The color props
+ * go by component, so the kit's share the library's table, each row naming
+ * the package it imports from.
  */
 const THEMING_SECTIONS = {
-  'bulma-ui': {
-    vars: 'Extras component variables',
-    props: 'Component `color` / `size` props',
-  },
+  'bulma-ui': { vars: 'Extras component variables', from: null },
   'bestax-ai': {
     vars: 'AI kit component variables',
-    props: 'AI kit components',
+    from: '@allxsmith/bestax-ai',
   },
 };
 
@@ -989,8 +988,8 @@ export function themingVarViolations(partials, varsDoc) {
 
 /**
  * Each component with a color modifier of its own that
- * themeable-components.md doesn't name, as a violation naming the table it
- * goes in.
+ * themeable-components.md doesn't name, as a violation saying where its row
+ * goes.
  *
  * @param components `[{ name, rel }]`, sorted, a public name and the
  *                   repo-relative path of the module that renders it
@@ -1000,12 +999,13 @@ export function themingPropViolations(components, compDoc) {
   const violations = [];
   for (const { name, rel } of components) {
     if (compDoc.includes(`\`${name}\``)) continue;
-    const section = themingSections(rel).props;
+    const { from } = themingSections(rel);
     violations.push(
       `${name} (from ${rel}) has its own \`color\` modifier prop but is ` +
         `not named in ${THEMING_REFS}/themeable-components.md. Add a ` +
-        `\`${name}\` row to the "${section}" table with the verbatim ` +
-        `color union.`
+        `\`${name}\` row to the "Component \`color\` / \`size\` props" ` +
+        `table with the verbatim color union` +
+        (from ? `, naming \`${from}\` in its notes.` : '.')
     );
   }
   return violations;
