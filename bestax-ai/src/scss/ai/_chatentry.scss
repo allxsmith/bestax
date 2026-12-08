@@ -1,0 +1,217 @@
+// ChatEntry Component Styles
+// One message in a chat: a user's in a bubble at the inline end, an
+// assistant's as prose across the width, and a system message small and
+// centered, with its name, time, status and actions around it.
+
+@use 'bulma/sass/utilities/initial-variables' as iv;
+@use 'bulma/sass/utilities/css-variables' as cv;
+@use '@allxsmith/bestax-bulma/scss/mixins' as *;
+
+// ChatEntry-specific SCSS variables
+$chat-entry-spacing: cv.getVar('block-spacing') !default;
+$chat-entry-gap: 0.75rem !default;
+$chat-entry-bubble-background: cv.getVar('background') !default;
+$chat-entry-bubble-color: cv.getVar('text') !default;
+$chat-entry-bubble-radius: cv.getVar('radius-large') !default;
+$chat-entry-bubble-padding: 0.75em 1em !default;
+$chat-entry-bubble-max-width: 80% !default;
+$chat-entry-name-color: cv.getVar('text-strong') !default;
+$chat-entry-name-weight: cv.getVar('weight-semibold') !default;
+$chat-entry-meta-color: cv.getVar('text-weak') !default;
+$chat-entry-meta-size: cv.getVar('size-small') !default;
+$chat-entry-failed-color: cv.getVar('danger-on-scheme') !default;
+$chat-entry-dot-size: 0.5em !default;
+$chat-entry-dot-duration: 1.4s !default;
+
+.#{iv.$class-prefix}chat-entry {
+  @include cv.register-vars(
+    (
+      'chat-entry-spacing': #{$chat-entry-spacing},
+      'chat-entry-gap': #{$chat-entry-gap},
+      'chat-entry-bubble-background': #{$chat-entry-bubble-background},
+      'chat-entry-bubble-color': #{$chat-entry-bubble-color},
+      'chat-entry-bubble-radius': #{$chat-entry-bubble-radius},
+      'chat-entry-bubble-padding': #{$chat-entry-bubble-padding},
+      'chat-entry-bubble-max-width': #{$chat-entry-bubble-max-width},
+      'chat-entry-name-color': #{$chat-entry-name-color},
+      'chat-entry-name-weight': #{$chat-entry-name-weight},
+      'chat-entry-meta-color': #{$chat-entry-meta-color},
+      'chat-entry-meta-size': #{$chat-entry-meta-size},
+      'chat-entry-failed-color': #{$chat-entry-failed-color},
+      'chat-entry-dot-size': #{$chat-entry-dot-size},
+      'chat-entry-dot-duration': #{$chat-entry-dot-duration},
+    )
+  );
+}
+
+// The avatar sits at the message's own edge: the start for an assistant,
+// the end for a user. Flex follows the writing direction, so right to left
+// mirrors it.
+.#{iv.$class-prefix}chat-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: cv.getVar('chat-entry-gap');
+
+  &:not(:last-child) {
+    margin-bottom: cv.getVar('chat-entry-spacing');
+  }
+
+  // Visually hidden text, here as well as in Bulma's helpers, so a build
+  // without them still hides the name and the indicator's words.
+  .#{iv.$class-prefix}is-sr-only {
+    @include extras-sr-only;
+  }
+}
+
+.#{iv.$class-prefix}chat-entry.#{iv.$class-prefix}is-user {
+  flex-direction: row-reverse;
+}
+
+.#{iv.$class-prefix}chat-entry-avatar {
+  flex: none;
+}
+
+.#{iv.$class-prefix}chat-entry-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+
+  .#{iv.$class-prefix}chat-entry.#{iv.$class-prefix}is-user & {
+    align-items: flex-end;
+  }
+}
+
+.#{iv.$class-prefix}chat-entry-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5em;
+  margin-bottom: 0.25rem;
+}
+
+.#{iv.$class-prefix}chat-entry-name {
+  color: cv.getVar('chat-entry-name-color');
+  font-size: 1em;
+  font-weight: cv.getVar('chat-entry-name-weight');
+  margin: 0;
+}
+
+.#{iv.$class-prefix}chat-entry-time {
+  color: cv.getVar('chat-entry-meta-color');
+  font-size: cv.getVar('chat-entry-meta-size');
+}
+
+// Prose takes the width. A bubble takes the width its text needs, up to a
+// share of the thread.
+.#{iv.$class-prefix}chat-entry-content {
+  align-self: stretch;
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  .#{iv.$class-prefix}chat-entry.#{iv.$class-prefix}has-bubble & {
+    align-self: auto;
+    max-width: cv.getVar('chat-entry-bubble-max-width');
+    padding: cv.getVar('chat-entry-bubble-padding');
+    border-radius: cv.getVar('chat-entry-bubble-radius');
+    background-color: cv.getVar('chat-entry-bubble-background');
+    color: cv.getVar('chat-entry-bubble-color');
+    // Transparent here, and drawn in forced colors, where the background
+    // goes, so the bubble keeps its edge.
+    border: 1px solid transparent;
+  }
+
+  // What someone types keeps its line breaks.
+  .#{iv.$class-prefix}chat-entry.#{iv.$class-prefix}is-user & {
+    white-space: pre-wrap;
+  }
+}
+
+.#{iv.$class-prefix}chat-entry-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em;
+  margin-top: 0.25rem;
+  color: cv.getVar('chat-entry-meta-color');
+  font-size: cv.getVar('chat-entry-meta-size');
+
+  &.#{iv.$class-prefix}is-danger {
+    color: cv.getVar('chat-entry-failed-color');
+  }
+}
+
+// Three dots while a reply is on its way. They fade in turn, and hold still
+// for a reader who asks for less motion.
+.#{iv.$class-prefix}chat-entry-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(#{cv.getVar('chat-entry-dot-size')} / 2);
+  margin-top: 0.25rem;
+  padding-block: 0.5em;
+  color: cv.getVar('chat-entry-meta-color');
+}
+
+.#{iv.$class-prefix}chat-entry-indicator-dot {
+  width: cv.getVar('chat-entry-dot-size');
+  height: cv.getVar('chat-entry-dot-size');
+  border-radius: cv.getVar('radius-rounded');
+  background-color: currentColor;
+  animation: chat-entry-dot cv.getVar('chat-entry-dot-duration') ease-in-out
+    infinite both;
+
+  &:nth-child(2) {
+    animation-delay: calc(#{cv.getVar('chat-entry-dot-duration')} / 7);
+  }
+
+  &:nth-child(3) {
+    animation-delay: calc(#{cv.getVar('chat-entry-dot-duration')} * 2 / 7);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    opacity: 0.6;
+  }
+
+  // Forced colors drop backgrounds, so the dots take the text color.
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
+}
+
+// Named the same in the prefixed build, which differs from the plain one only
+// in its classes.
+@keyframes chat-entry-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+  }
+
+  40% {
+    opacity: 1;
+  }
+}
+
+.#{iv.$class-prefix}chat-entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+}
+
+// A system message: small, centered, and in the weak text color.
+.#{iv.$class-prefix}chat-entry.#{iv.$class-prefix}is-system {
+  justify-content: center;
+  color: cv.getVar('chat-entry-meta-color');
+  font-size: cv.getVar('chat-entry-meta-size');
+  text-align: center;
+
+  .#{iv.$class-prefix}chat-entry-body {
+    flex: 0 1 auto;
+    align-items: center;
+  }
+}
