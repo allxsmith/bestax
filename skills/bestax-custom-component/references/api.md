@@ -199,6 +199,10 @@ const format = useNumberFormat();
 const total = format(amount, { style: 'currency', currency: 'EUR' });
 ```
 
+For a file size, use `useFileSizeFormat()`, which returns a function writing bytes as `Dropzone`
+does: decimal units to one decimal place ("1.2 MB", "512 bytes"), in the provider's locale, and in
+English outside one.
+
 ## Holding focus: `useFocusTrap`
 
 `useFocusTrap(ref, { active, initialFocusRef, restoreFocus })` (`helpers/useFocusTrap.ts`) moves
@@ -290,6 +294,57 @@ function CommitId({ sha }: { sha: string }) {
   );
 }
 ```
+
+## Announcing: `StatusRegion`
+
+`<StatusRegion items describe />` (`helpers/statusRegion.tsx`) is the visually hidden, polite
+`role="status"` region the library's components announce through. It announces each item once, when
+its `id` joins `items`, with the text `describe(item)` returns (`null` skips it), 100 ms after it
+appears, and clears it a second later. Render it from the moment the component mounts, empty, and
+keep it mounted; inside an open modal dialog, render it inside the dialog. For a line now and then,
+pass the latest as `[{ id, text }]` with a new `id` each time, so a repeat is announced too, and a
+`describe` defined outside the component:
+
+```tsx
+const sayText = (line: { id: string; text: string }) => line.text;
+
+function SaveButton({ onSave }: { onSave: () => Promise<void> }) {
+  const [saves, setSaves] = useState(0);
+  const said = saves ? [{ id: String(saves), text: 'Saved' }] : [];
+  return (
+    <>
+      <Button
+        type="button"
+        onClick={async () => {
+          await onSave();
+          setSaves(n => n + 1);
+        }}
+      >
+        Save
+      </Button>
+      <StatusRegion items={said} describe={sayText} />
+    </>
+  );
+}
+```
+
+## State, refs and motion: `useControlled`, `useMergedRef`, `usePrefersReducedMotion`
+
+`useControlled(value, defaultValue)` (`helpers/useControlled.ts`) returns `[current, setOwn]`: the
+caller's value whenever it isn't `undefined` (so `null` is controlled), else one it holds, starting
+at the default. `setOwn` changes only the held one and reports nothing, so call your `onChange` (or
+`onOpenChange`) beside it. That's how a prop pair like `open` / `defaultOpen` / `onOpenChange` works
+both ways.
+
+`useMergedRef(ownRef, forwardedRef)` (`helpers/mergeRefs.ts`) returns one callback ref that hands
+the element to up to three refs, the same one while they stay the same; put it on the element when
+the component keeps a ref of its own and forwards one. `mergeRefs(...refs)` makes a new one on each
+call, so use it only outside a render.
+
+`usePrefersReducedMotion()` (`helpers/usePrefersReducedMotion.ts`) is `true` while the user asks for
+reduced motion. Read it for motion that runs in script, such as `scrollIntoView({ behavior })` or a
+typing effect; CSS motion takes the media query in the stylesheet. It's `false` on the server and the
+first render, then reads the preference.
 
 ## SCSS utilities — from the `bulma` package
 
