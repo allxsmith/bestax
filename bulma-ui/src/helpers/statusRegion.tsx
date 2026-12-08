@@ -318,10 +318,11 @@ function readAloud(element: Element): string {
  */
 export interface StatusRegionProps<Item extends { id: string }> {
   /**
-   * The items to announce, in the order they appeared. Each is announced
-   * once, when its `id` joins the list, and again if it leaves and comes back,
-   * so the same words said twice need two ids. One that leaves before its
-   * announcement is written isn't announced.
+   * The items to announce, in the order they appeared, each with an `id` no
+   * other item in the list has. Each is announced once, when its `id` joins
+   * the list, and again if it leaves and comes back, so the same words said
+   * twice need two ids. One that leaves before its announcement is written
+   * isn't announced.
    */
   items: readonly Item[];
   /**
