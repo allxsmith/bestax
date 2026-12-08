@@ -385,6 +385,10 @@ written in its locale, and the list follows its direction.
 - [`Field`](./field.md): A label and a message around the zone.
 - [`Fieldset`](./fieldset.md): Disables the zone with the rest of a form section.
 - [`Progress`](../elements/progress.md): The progress of an upload you send yourself.
+- [`useFileSizeFormat`](../helpers/usefilesizeformat.md): Writes a file size the way the zone does,
+  for a file list of your own.
+- [`acceptsFile`](../helpers/acceptsfile.md) and [`filesFromTransfer`](../helpers/filesfromtransfer.md):
+  The checks the zone runs on each file, for files that arrive some other way.
 - [Helper Props](../helpers/usebulmaclasses.md): Bulma helper props for spacing, color, etc.
 
 ---

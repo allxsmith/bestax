@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "generatedFrom": {
     "package": "@allxsmith/bestax-bulma",
-    "version": "5.86.0"
+    "version": "5.87.0"
   },
   "packages": [
     {
@@ -38,7 +38,7 @@
       "homepage": "https://bestax.io/docs/api/ai/overview",
       "install": [{ "name": "@allxsmith/bestax-ai" }],
       "needs": [
-        { "name": "@allxsmith/bestax-bulma", "range": "^5.85.0" },
+        { "name": "@allxsmith/bestax-bulma", "range": "^5.86.0" },
         { "name": "react", "range": "^18.0.0 || ^19.0.0" },
         { "name": "react-dom", "range": "^18.0.0 || ^19.0.0" }
       ]
@@ -234,12 +234,19 @@
         "ConfigProvider",
         "LocaleProvider",
         "Portal",
+        "StatusRegion",
         "Theme",
         "Valid value constants",
+        "acceptsFile",
         "classNames",
+        "filesFromTransfer",
         "useBulmaClasses",
         "useClipboard",
+        "useControlled",
+        "useFileSizeFormat",
         "useFocusTrap",
+        "useMergedRef",
+        "usePrefersReducedMotion",
         "usePrefixedClassNames"
       ]
     }
@@ -1263,7 +1270,7 @@
       "import": "import { Markdown } from '@allxsmith/bestax-ai';",
       "compound": false,
       "propCount": 16,
-      "exampleCount": 8
+      "exampleCount": 9
     },
     {
       "name": "Media",
@@ -1758,6 +1765,18 @@
       "exampleCount": 5
     },
     {
+      "name": "StatusRegion",
+      "kind": "component",
+      "category": "helpers",
+      "purpose": "StatusRegion is a visually hidden, polite live region that announces each item of a list to screen readers once, as it appears, the way bestax's own components…",
+      "slug": "helpers/statusregion",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { StatusRegion } from '@allxsmith/bestax-bulma';",
+      "compound": false,
+      "propCount": 2,
+      "exampleCount": 2
+    },
+    {
       "name": "Steps",
       "kind": "component",
       "category": "components",
@@ -2058,6 +2077,18 @@
       "exampleCount": 0
     },
     {
+      "name": "acceptsFile",
+      "kind": "helper",
+      "category": "helpers",
+      "purpose": "acceptsFile checks a file against an accept list of extensions, MIME types and wildcards, the way Dropzone checks each file a pick, drop or paste brings.",
+      "slug": "helpers/acceptsfile",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { acceptsFile } from '@allxsmith/bestax-bulma';",
+      "compound": false,
+      "propCount": 0,
+      "exampleCount": 1
+    },
+    {
       "name": "classNames",
       "kind": "helper",
       "category": "helpers",
@@ -2068,6 +2099,18 @@
       "compound": false,
       "propCount": 0,
       "exampleCount": 12
+    },
+    {
+      "name": "filesFromTransfer",
+      "kind": "helper",
+      "category": "helpers",
+      "purpose": "filesFromTransfer reads the files a drop or a paste brings, in order, marking each that is really a folder, the way Dropzone reads them.",
+      "slug": "helpers/filesfromtransfer",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { filesFromTransfer } from '@allxsmith/bestax-bulma';",
+      "compound": false,
+      "propCount": 0,
+      "exampleCount": 1
     },
     {
       "name": "useBulmaClasses",
@@ -2106,6 +2149,18 @@
       "exampleCount": 2
     },
     {
+      "name": "useControlled",
+      "kind": "helper",
+      "category": "helpers",
+      "purpose": "useControlled holds a component's state when the caller doesn't, so one prop pair such as value and defaultValue works controlled and uncontrolled.",
+      "slug": "helpers/usecontrolled",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { useControlled } from '@allxsmith/bestax-bulma';",
+      "compound": false,
+      "propCount": 0,
+      "exampleCount": 1
+    },
+    {
       "name": "useConvos",
       "kind": "helper",
       "category": "ai",
@@ -2113,6 +2168,18 @@
       "slug": "ai/useconvos",
       "package": "@allxsmith/bestax-ai",
       "import": "import { useConvos } from '@allxsmith/bestax-ai';",
+      "compound": false,
+      "propCount": 0,
+      "exampleCount": 2
+    },
+    {
+      "name": "useFileSizeFormat",
+      "kind": "helper",
+      "category": "helpers",
+      "purpose": "useFileSizeFormat returns a function that writes a file size the way Dropzone does, in decimal units and in the LocaleProvider's locale.",
+      "slug": "helpers/usefilesizeformat",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { useFileSizeFormat } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 0,
       "exampleCount": 2
@@ -2128,6 +2195,30 @@
       "compound": false,
       "propCount": 0,
       "exampleCount": 3
+    },
+    {
+      "name": "useMergedRef",
+      "kind": "helper",
+      "category": "helpers",
+      "purpose": "useMergedRef gives an element one ref that hands it to several, such as a component's own ref and the one forwarded to it, and mergeRefs does the same outside…",
+      "slug": "helpers/usemergedref",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { useMergedRef, mergeRefs } from '@allxsmith/bestax-bulma';",
+      "compound": false,
+      "propCount": 0,
+      "exampleCount": 3
+    },
+    {
+      "name": "usePrefersReducedMotion",
+      "kind": "helper",
+      "category": "helpers",
+      "purpose": "usePrefersReducedMotion says whether the user has asked for reduced motion, for motion that runs in script, such as a smooth scroll or a typing effect.",
+      "slug": "helpers/useprefersreducedmotion",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { usePrefersReducedMotion } from '@allxsmith/bestax-bulma';",
+      "compound": false,
+      "propCount": 0,
+      "exampleCount": 1
     },
     {
       "name": "usePrefixedClassNames",
@@ -4704,6 +4795,11 @@
       "component": "Dialog",
       "purpose": "For showing dialogs from anywhere in your app, use the programmatic API.",
       "section": "Programmatic API"
+    },
+    "mergeRefs": {
+      "component": "useMergedRef",
+      "purpose": "`mergeRefs` takes any number of refs and returns a new merged ref on every call.",
+      "section": "Outside a Render: `mergeRefs`"
     },
     "notification": {
       "component": "Notification",

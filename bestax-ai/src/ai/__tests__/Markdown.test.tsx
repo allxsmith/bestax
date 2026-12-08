@@ -5,11 +5,13 @@ import { act, render, screen, within } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { hydrateRoot } from 'react-dom/client';
 import {
+  CodeBlock,
   ConfigProvider,
   type CodeBlockTokenize,
 } from '@allxsmith/bestax-bulma';
 import {
   Markdown,
+  type MarkdownCodeBlockProps,
   type MarkdownComponents,
   type MarkdownProps,
 } from '../Markdown';
@@ -586,6 +588,284 @@ describe('Markdown', () => {
       expect(
         plain.container.querySelector('.code-block-token-keyword')
       ).toBeNull();
+    });
+  });
+
+  describe('long code blocks', () => {
+    // jsdom lays nothing out, so here a `<pre>` is 20px a line, and while it
+    // has a max-height it shows that much of its code. No line runs past
+    // the edge.
+    const LINE = 20;
+    const tall = (el: HTMLElement) =>
+      (el.textContent ?? '').split('\n').length * LINE;
+    const sizes: Record<string, (el: HTMLElement) => number> = {
+      scrollHeight: tall,
+      clientHeight: el =>
+        el.style.maxHeight
+          ? Math.min(parseFloat(el.style.maxHeight), tall(el))
+          : tall(el),
+      scrollWidth: () => 300,
+      clientWidth: () => 300,
+    };
+    const saved = new Map<string, PropertyDescriptor | undefined>();
+    beforeAll(() => {
+      for (const key of Object.keys(sizes)) {
+        saved.set(
+          key,
+          Object.getOwnPropertyDescriptor(HTMLElement.prototype, key)
+        );
+        Object.defineProperty(HTMLElement.prototype, key, {
+          configurable: true,
+          get(this: HTMLElement) {
+            return this.tagName === 'PRE' ? sizes[key]!(this) : 0;
+          },
+        });
+      }
+    });
+    afterAll(() => {
+      for (const [key, descriptor] of saved) {
+        if (descriptor) {
+          Object.defineProperty(HTMLElement.prototype, key, descriptor);
+        } else {
+          delete (HTMLElement.prototype as unknown as Record<string, unknown>)[
+            key
+          ];
+        }
+      }
+    });
+
+    // What would scroll the page or bring the button into view, which nothing
+    // here may call. No ancestor scrolls in jsdom, so CodeBlock scrolling what
+    // holds the block would land on the page's scrollBy.
+    const scrollIntoView = vi.fn();
+    const scrollBy = vi.fn();
+    const pageScrollBy = window.scrollBy;
+    beforeEach(() => {
+      scrollIntoView.mockClear();
+      scrollBy.mockClear();
+      HTMLElement.prototype.scrollIntoView = scrollIntoView;
+      window.scrollBy = scrollBy;
+    });
+    afterEach(() => {
+      delete (HTMLElement.prototype as { scrollIntoView?: unknown })
+        .scrollIntoView;
+      window.scrollBy = pageScrollBy;
+    });
+
+    /** Lines `from` to `to` of some code, each its own text. */
+    const lines = (from: number, to: number) =>
+      Array.from({ length: to - from + 1 }, (_, i) => `line ${from + i}`).join(
+        '\n'
+      );
+
+    it('passes isCollapsible and defaultOpen to every block, the one still arriving too', () => {
+      const reply = [
+        '```',
+        lines(1, 8),
+        '```',
+        '',
+        '- In a list:',
+        '',
+        '  ```',
+        lines(1, 8).replace(/^/gm, '  '),
+        '  ```',
+        '',
+        '```',
+        lines(1, 8),
+      ].join('\n');
+
+      const collapsed = renderMarkdown(reply, {
+        isStreaming: true,
+        codeBlockProps: { maxHeight: 100, isCollapsible: true },
+      });
+      let blocks =
+        collapsed.container.querySelectorAll<HTMLElement>('.code-block');
+      expect(blocks).toHaveLength(3);
+      expect(blocks[2]).toHaveClass('is-streaming');
+      for (const block of blocks) {
+        expect(block).toHaveClass('is-collapsible', 'is-collapsed');
+        expect(block.querySelector('pre')!.style.maxHeight).toBe('100px');
+        expect(
+          within(block).getByRole('button', { name: 'Show more' })
+        ).toHaveAttribute('aria-expanded', 'false');
+      }
+      collapsed.unmount();
+
+      const open = renderMarkdown(reply, {
+        isStreaming: true,
+        codeBlockProps: {
+          maxHeight: 100,
+          isCollapsible: true,
+          defaultOpen: true,
+        },
+      });
+      blocks = open.container.querySelectorAll<HTMLElement>('.code-block');
+      expect(blocks).toHaveLength(3);
+      for (const block of blocks) {
+        expect(block).toHaveClass('is-collapsible');
+        expect(block).not.toHaveClass('is-collapsed');
+        expect(block.querySelector('pre')!.style.maxHeight).toBe('');
+        expect(
+          within(block).getByRole('button', { name: 'Show less' })
+        ).toHaveAttribute('aria-expanded', 'true');
+      }
+      open.unmount();
+
+      // Without isCollapsible, maxHeight is still the height it scrolls at.
+      const plain = renderMarkdown(reply, {
+        isStreaming: true,
+        codeBlockProps: { maxHeight: 100 },
+      });
+      blocks = plain.container.querySelectorAll<HTMLElement>('.code-block');
+      expect(blocks).toHaveLength(3);
+      for (const block of blocks) {
+        expect(block).not.toHaveClass('is-collapsible');
+        expect(block.querySelector('pre')!.style.maxHeight).toBe('100px');
+        expect(block.querySelector('.code-block-footer')).toBeNull();
+      }
+    });
+
+    it('leaves a block streaming in, and focus, where they are as it crosses maxHeight and the reply ends', () => {
+      const intro = 'Here it is:\n\n```js\n';
+      const Chat = ({
+        content,
+        isStreaming,
+      }: {
+        content: string;
+        isStreaming: boolean;
+      }) => (
+        <>
+          <Markdown
+            content={content}
+            isStreaming={isStreaming}
+            codeBlockProps={{ maxHeight: 100, isCollapsible: true }}
+          />
+          <textarea aria-label="Message" />
+        </>
+      );
+      const { container, rerender } = render(
+        <Chat content={intro + lines(1, 1)} isStreaming />
+      );
+      const block = container.querySelector<HTMLElement>('.code-block')!;
+      const pre = block.querySelector('pre')!;
+      const composer = screen.getByRole('textbox', { name: 'Message' });
+      composer.focus();
+
+      // Five lines fill the 100px, and the sixth runs past it.
+      for (let count = 2; count <= 12; count++) {
+        rerender(<Chat content={intro + lines(1, count)} isStreaming />);
+        expect(container.querySelector('.code-block')).toBe(block);
+        expect(block).toHaveClass('is-streaming', 'is-collapsed');
+        expect(pre.style.maxHeight).toBe('100px');
+        const toggle = within(block).queryByRole('button', {
+          name: 'Show more',
+        });
+        if (count * LINE > 100) {
+          expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        } else {
+          expect(toggle).toBeNull();
+        }
+        expect(composer).toHaveFocus();
+      }
+
+      // Opened while it streams, it stays open, with focus on its button,
+      // as more arrives and once the reply ends and renders afresh.
+      const toggle = within(block).getByRole('button', { name: 'Show more' });
+      toggle.focus();
+      act(() => toggle.click());
+      expect(block).not.toHaveClass('is-collapsed');
+      for (let count = 13; count <= 16; count++) {
+        rerender(<Chat content={intro + lines(1, count)} isStreaming />);
+        expect(container.querySelector('.code-block')).toBe(block);
+        expect(block).not.toHaveClass('is-collapsed');
+        expect(toggle).toHaveFocus();
+      }
+      rerender(
+        <Chat
+          content={`${intro}${lines(1, 16)}\n\`\`\`\n\nThat's all.`}
+          isStreaming={false}
+        />
+      );
+      expect(container.querySelector('.code-block')).toBe(block);
+      expect(block).not.toHaveClass('is-streaming');
+      expect(block).not.toHaveClass('is-collapsed');
+      expect(toggle).toHaveAccessibleName('Show less');
+      expect(toggle).toHaveFocus();
+
+      expect(scrollIntoView).not.toHaveBeenCalled();
+      expect(scrollBy).not.toHaveBeenCalled();
+    });
+
+    it('hands them to components.pre, which can hold each block’s state', () => {
+      const changes: boolean[] = [];
+      const components: MarkdownComponents = {
+        pre: function HeldPre({ isPending: _isPending, ...props }) {
+          const [open, setOpen] = React.useState(props.defaultOpen ?? false);
+          return (
+            <CodeBlock
+              {...props}
+              open={open}
+              onOpenChange={next => {
+                changes.push(next);
+                setOpen(next);
+              }}
+            />
+          );
+        },
+      };
+      const { container } = renderMarkdown(
+        `\`\`\`\n${lines(1, 8)}\n\`\`\`\n\n\`\`\`\n${lines(1, 8)}\n\`\`\``,
+        {
+          components,
+          codeBlockProps: { maxHeight: 100, isCollapsible: true },
+        }
+      );
+      const [first, second] =
+        container.querySelectorAll<HTMLElement>('.code-block');
+      act(() =>
+        within(second!).getByRole('button', { name: 'Show more' }).click()
+      );
+      expect(changes).toEqual([true]);
+      expect(first).toHaveClass('is-collapsed');
+      expect(second).not.toHaveClass('is-collapsed');
+    });
+
+    it('keeps a block’s state at its place when the content is replaced, until a new key', () => {
+      const props: MarkdownCodeBlockProps = {
+        maxHeight: 100,
+        isCollapsible: true,
+      };
+      const first = `\`\`\`\n${lines(1, 8)}\n\`\`\``;
+      const second = `\`\`\`\n${lines(11, 18)}\n\`\`\``;
+      const { container, rerender } = render(
+        <Markdown key="first" content={first} codeBlockProps={props} />
+      );
+      act(() => screen.getByRole('button', { name: 'Show more' }).click());
+      rerender(
+        <Markdown key="first" content={second} codeBlockProps={props} />
+      );
+      expect(container.querySelector('.code-block')).not.toHaveClass(
+        'is-collapsed'
+      );
+      rerender(
+        <Markdown key="second" content={second} codeBlockProps={props} />
+      );
+      expect(container.querySelector('.code-block')).toHaveClass(
+        'is-collapsed'
+      );
+    });
+
+    it('takes no open or onOpenChange, since one value would hold every block', () => {
+      const shared: MarkdownCodeBlockProps = {
+        maxHeight: '12rem',
+        isCollapsible: true,
+        defaultOpen: false,
+      };
+      // @ts-expect-error one `open` can't hold the state of every block
+      const held: MarkdownCodeBlockProps = { open: true };
+      // @ts-expect-error nor can one `onOpenChange` tell the blocks apart
+      const told: MarkdownCodeBlockProps = { onOpenChange: () => {} };
+      expect([shared, held, told]).toHaveLength(3);
     });
   });
 

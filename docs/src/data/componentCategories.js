@@ -1,5 +1,6 @@
-// Component catalog for the homepage "Bulma Supported Components" cards.
-// Source: docs/docs/guides/intro.md
+// Component catalog for the homepage's cards: the library's categories, under
+// "Bulma Supported Components" (source: docs/docs/guides/intro.md), then the
+// packages beside it, one card each, under their own heading.
 const categories = [
   {
     heading: 'Elements',
@@ -110,6 +111,44 @@ const categories = [
       { name: 'ConfigProvider', link: '/docs/api/helpers/config' },
       { name: 'Theme', link: '/docs/api/helpers/theme' },
       { name: 'useBulmaClasses', link: '/docs/api/helpers/usebulmaclasses' },
+    ],
+  },
+  // The packages beside the library, one card each, listing its API pages.
+  // A card with a `package` shows that package's name, since it installs on
+  // its own, and sits under the packages' heading, after the library's.
+  {
+    heading: 'Charts',
+    icon: 'charts',
+    package: '@allxsmith/bestax-charts',
+    blurb:
+      'Recharts’ charts drawn with Bulma’s colors, following dark mode, each with a data table a screen reader can read.',
+    items: [
+      { name: 'AreaChart', link: '/docs/api/charts/areachart' },
+      { name: 'BarChart', link: '/docs/api/charts/barchart' },
+      { name: 'CandlestickChart', link: '/docs/api/charts/candlestickchart' },
+      { name: 'ComposedChart', link: '/docs/api/charts/composedchart' },
+      { name: 'FunnelChart', link: '/docs/api/charts/funnelchart' },
+      { name: 'Heatmap', link: '/docs/api/charts/heatmap' },
+      { name: 'LineChart', link: '/docs/api/charts/linechart' },
+      { name: 'PieChart', link: '/docs/api/charts/piechart' },
+      { name: 'RadarChart', link: '/docs/api/charts/radarchart' },
+      { name: 'RadialBarChart', link: '/docs/api/charts/radialbarchart' },
+      { name: 'Sankey', link: '/docs/api/charts/sankey' },
+      { name: 'ScatterChart', link: '/docs/api/charts/scatterchart' },
+      { name: 'SunburstChart', link: '/docs/api/charts/sunburstchart' },
+      { name: 'Treemap', link: '/docs/api/charts/treemap' },
+    ],
+  },
+  {
+    heading: 'AI kit',
+    icon: 'ai',
+    package: '@allxsmith/bestax-ai',
+    blurb:
+      'The interface of an AI app: a reply rendered as it streams, and the chat and conversations behind it, through your own server route.',
+    items: [
+      { name: 'Markdown', link: '/docs/api/ai/markdown' },
+      { name: 'useChat', link: '/docs/api/ai/usechat' },
+      { name: 'useConvos', link: '/docs/api/ai/useconvos' },
     ],
   },
 ];

@@ -135,7 +135,8 @@ const meta: Meta<typeof Markdown> = {
     },
     codeBlockProps: {
       control: 'object',
-      description: 'Props for every code block, such as showLineNumbers',
+      description:
+        'Props for every code block, such as showLineNumbers, or maxHeight with isCollapsible',
     },
     linkTarget: {
       control: 'inline-radio',
@@ -344,6 +345,132 @@ export const CodeBlocks: Story = {
       'Install it, then import it:\n\n```bash\n# add the package\npnpm add @allxsmith/bestax-ai\n```\n\n```tsx\nimport { Markdown } from "@allxsmith/bestax-ai";\nconst reply = "Hello";\n```',
     highlighter: tokenize,
     codeBlockProps: { showLineNumbers: true },
+  },
+};
+
+const LONG_CODE_REPLY = `Here's a store for a todo list, with an undo:
+
+\`\`\`ts
+type Todo = { id: number; text: string; done: boolean };
+
+type Action =
+  | { type: 'add'; text: string }
+  | { type: 'toggle'; id: number }
+  | { type: 'remove'; id: number }
+  | { type: 'undo' };
+
+interface State {
+  todos: Todo[];
+  history: Todo[][];
+  nextId: number;
+}
+
+export function reducer(state: State, action: Action): State {
+  if (action.type === 'undo') {
+    const previous = state.history.at(-1);
+    if (!previous) return state;
+    return { ...state, todos: previous, history: state.history.slice(0, -1) };
+  }
+  const history = [...state.history, state.todos];
+  switch (action.type) {
+    case 'add':
+      return {
+        todos: [...state.todos, { id: state.nextId, text: action.text, done: false }],
+        history,
+        nextId: state.nextId + 1,
+      };
+    case 'toggle':
+      return {
+        ...state,
+        history,
+        todos: state.todos.map(todo =>
+          todo.id === action.id ? { ...todo, done: !todo.done } : todo
+        ),
+      };
+    case 'remove':
+      return {
+        ...state,
+        history,
+        todos: state.todos.filter(todo => todo.id !== action.id),
+      };
+  }
+}
+\`\`\`
+
+Dispatch \`undo\` to step back through the changes.`;
+
+/**
+ * Long code collapses under its own Show more button with `isCollapsible` in
+ * `codeBlockProps`, the block still streaming in too. Its code fills the
+ * height and the rest arrives below the cut, so the code in view stays put
+ * and focus stays where it is.
+ */
+export const LongCode: Story = {
+  args: {
+    highlighter: tokenize,
+    codeBlockProps: { maxHeight: '12rem', isCollapsible: true },
+  },
+  render: function LongCodeStory(args) {
+    const stream = useScriptedStream(LONG_CODE_REPLY, 30);
+    return (
+      <>
+        <Buttons mb="4">
+          <Button size="small" onClick={stream.toggle}>
+            {stream.playing ? 'Pause' : 'Play'}
+          </Button>
+          <Button size="small" onClick={stream.step}>
+            Step
+          </Button>
+          <Button size="small" onClick={stream.restart}>
+            Restart
+          </Button>
+        </Buttons>
+        <Markdown
+          {...args}
+          content={stream.content}
+          isStreaming={stream.isStreaming}
+          showCaret
+        />
+      </>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: 'Pause' }));
+    await userEvent.click(canvas.getByRole('button', { name: 'Restart' }));
+    const step = canvas.getByRole('button', { name: 'Step' });
+    const reply = canvasElement.querySelector<HTMLElement>('.content')!;
+    let top: number | undefined;
+    for (let index = 0; index < LONG_CODE_REPLY.length / 30; index++) {
+      await userEvent.click(step);
+      const block = reply.querySelector<HTMLElement>('.code-block');
+      if (!block) continue;
+      const code = block.querySelector('pre')!;
+      // Collapsed from its first line, it never grows past the height, never
+      // scrolls, and never moves, and focus stays on the button pressed.
+      await expect(block).toHaveClass('is-collapsed');
+      await expect(code.getBoundingClientRect().height).toBeLessThanOrEqual(
+        parseFloat(getComputedStyle(code).maxHeight) + 0.5
+      );
+      await expect(code.scrollTop).toBe(0);
+      if (top === undefined) {
+        // The text above the block is whole by now: once its font has
+        // loaded, nothing above should move it.
+        await document.fonts.ready;
+        top = block.getBoundingClientRect().top;
+      }
+      await expect(block.getBoundingClientRect().top).toBe(top);
+      await expect(step).toHaveFocus();
+    }
+    await expect(reply).not.toHaveAttribute('aria-busy');
+    const block = reply.querySelector<HTMLElement>('.code-block')!;
+    const toggle = await within(block).findByRole('button', {
+      name: 'Show more',
+    });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(toggle);
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(block).not.toHaveClass('is-collapsed');
   },
 };
 

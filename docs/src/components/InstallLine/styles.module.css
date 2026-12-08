@@ -1,0 +1,26 @@
+/* One command on Infima's code background, wrapped rather than scrolled, so
+   a long one fits a phone's width. */
+.line {
+  display: flex;
+  gap: 0.5ch;
+  margin: 0;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 10px;
+  font-size: 0.9rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.prompt {
+  flex-shrink: 0;
+  color: var(--ifm-color-emphasis-600);
+  user-select: none;
+}
+
+.code {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: inherit;
+}

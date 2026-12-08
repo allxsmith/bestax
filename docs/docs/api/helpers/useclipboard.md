@@ -16,8 +16,8 @@ keywords:
 
 It's what [`CopyButton`](../elements/copybutton.md) is built on. Use it for a trigger of your own:
 a link, a code block that copies when clicked, or a menu item. It announces nothing, so a trigger of
-your own says "Copied" itself, as the examples below do. For a button, `CopyButton` does all of that
-already.
+your own says "Copied" itself, as the examples below do, or through
+[`StatusRegion`](./statusregion.md). For a button, `CopyButton` does all of that already.
 
 ---
 
@@ -203,6 +203,8 @@ finishes without reporting back, though `copy`'s promise still resolves.
   icon and the announcement.
 - [`LinkButton`](../elements/linkbutton.md): A button that looks like a link, for a trigger in
   running text.
+- [`StatusRegion`](./statusregion.md): The live region `CopyButton` announces through, for
+  saying the result of a trigger of your own.
 
 ---
 

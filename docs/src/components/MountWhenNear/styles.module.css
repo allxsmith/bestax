@@ -1,0 +1,7 @@
+/* What the slot says when its chunk didn't load. */
+.failed {
+  margin: 0;
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--ifm-color-emphasis-700);
+}
