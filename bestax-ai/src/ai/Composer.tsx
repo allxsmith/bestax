@@ -257,6 +257,23 @@ interface Refusal extends DropzoneRejection {
   isFolder: boolean;
 }
 
+/** A removal that hasn't left the list yet. */
+interface Removal {
+  file: File;
+  index: number;
+  /** Set once the user focuses or presses anything after the click. */
+  movedOn: boolean;
+  /** The document it watches for that, and what it calls. */
+  doc: Document;
+  moveOn: () => void;
+}
+
+/** Stops a removal watching for the user to move on. */
+const stopWatching = (removal: Removal | null) => {
+  removal?.doc.removeEventListener('focusin', removal.moveOn, true);
+  removal?.doc.removeEventListener('pointerdown', removal.moveOn, true);
+};
+
 /** Something the status region says, with an id that's new each time. */
 interface Announcement {
   id: string;
@@ -421,9 +438,14 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
     // How deep the drag is in the composer's elements: each one it enters
     // and leaves fires its own events.
     const dragDepthRef = useRef(0);
-    // The attachment a removal took out, and where it was: once it's gone
-    // from the list, its neighbour takes focus.
-    const removedRef = useRef<{ file: File; index: number } | null>(null);
+    // The attachment a removal took out, where it was, and whether the user
+    // has moved on since: once it's gone from the list, its neighbour takes
+    // focus, unless they have.
+    const removedRef = useRef<Removal | null>(null);
+    const forgetRemoval = () => {
+      stopWatching(removedRef.current);
+      removedRef.current = null;
+    };
     const announcedRef = useRef(0);
 
     const formatSize = useFileSizeFormat();
@@ -479,7 +501,7 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
 
     /** Checks the files a pick, paste or drop brings, and attaches those that pass. */
     const take = (incoming: Incoming[]) => {
-      removedRef.current = null;
+      forgetRemoval();
       const room = (maxFiles ?? Infinity) - files.length;
       const added: File[] = [];
       const refused: Refusal[] = [];
@@ -519,7 +541,23 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
 
     const remove = (index: number) => {
       const file = files[index];
-      removedRef.current = { file, index };
+      forgetRemoval();
+      // An app holding `files` may drop the file a while after the click. If
+      // the user focuses or presses anything else meanwhile, even text that
+      // takes no focus, they've moved on, and focus is left where they took
+      // it. Both events are composed, so this sees them in a shadow root too.
+      const removal: Removal = {
+        file,
+        index,
+        movedOn: false,
+        doc: (textareaRef.current as HTMLTextAreaElement).ownerDocument,
+        moveOn: () => {
+          removal.movedOn = true;
+        },
+      };
+      removal.doc.addEventListener('focusin', removal.moveOn, true);
+      removal.doc.addEventListener('pointerdown', removal.moveOn, true);
+      removedRef.current = removal;
       // A refusal may be about room the removal has just made.
       setRefusals(noRefusals);
       setFiles(files.filter((_, i) => i !== index));
@@ -533,12 +571,8 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
     useEffect(() => {
       const removed = removedRef.current;
       if (!removed || files.includes(removed.file)) return;
-      removedRef.current = null;
-      // Only when the removed button took focus with it: someone who has
-      // moved on meanwhile, such as back to the text box, keeps their place.
-      // Inside a shadow root, focus there shows as its host, not the body.
-      const active = document.activeElement;
-      if (active && active !== document.body) return;
+      forgetRemoval();
+      if (removed.movedOn) return;
       const buttons =
         listRef.current?.querySelectorAll<HTMLButtonElement>(
           `.${prefixedClassNames(classPrefix, 'file-card-remove')}`
@@ -546,6 +580,9 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
       const next = buttons[Math.min(removed.index, buttons.length - 1)];
       (next ?? textareaRef.current)?.focus();
     }, [files, classPrefix]);
+
+    // A removal still waiting stops watching when the composer goes.
+    useEffect(() => () => stopWatching(removedRef.current), []);
 
     /**
      * Sends the draft, from Enter or the Send button, and empties the
@@ -557,7 +594,7 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
         | React.KeyboardEvent<HTMLTextAreaElement>
     ) => {
       if (!canSend) return;
-      removedRef.current = null;
+      forgetRemoval();
       onSubmit?.({ text, files: files.slice() }, event);
       // A key the browser won't let be cancelled still records the call.
       if (event.isDefaultPrevented() || event.nativeEvent.defaultPrevented) {

@@ -767,6 +767,72 @@ describe('Composer', () => {
         expect(textbox()).toHaveFocus();
       });
 
+      it('leaves focus on the page when the user clicked text that takes none meanwhile', async () => {
+        const a = pdf('a.pdf');
+        let dropLater: (() => void) | undefined;
+        function Chat() {
+          const [files, setFiles] = useState([a, pdf('b.pdf')]);
+          return (
+            <>
+              <p>Some text that takes no focus.</p>
+              <Composer
+                files={files}
+                onFilesChange={next => {
+                  dropLater = () => setFiles(next);
+                }}
+              />
+            </>
+          );
+        }
+        render(<Chat />);
+        await userEvent.click(
+          screen.getByRole('button', { name: 'Remove a.pdf' })
+        );
+        // A click on the page's text, as to read it, then the app drops the
+        // file: a Space meant to scroll mustn't remove another one.
+        await userEvent.click(
+          screen.getByText('Some text that takes no focus.')
+        );
+        expect(document.body).toHaveFocus();
+        act(() => dropLater?.());
+        expect(attached()).toEqual(['b.pdf']);
+        expect(document.body).toHaveFocus();
+      });
+
+      it('watches its own document for the user moving on, and stops once it goes', async () => {
+        // A composer in a frame: its document is the frame's, not this one.
+        const frame = document.createElement('iframe');
+        document.body.append(frame);
+        const frameDocument = frame.contentDocument as Document;
+        const added = vi.spyOn(frameDocument, 'addEventListener');
+        const removed = vi.spyOn(frameDocument, 'removeEventListener');
+        function Chat() {
+          const [files] = useState([pdf('a.pdf')]);
+          // An app that never drops the file, so the removal keeps waiting.
+          return <Composer files={files} onFilesChange={() => {}} />;
+        }
+        const { unmount } = render(<Chat />, {
+          container: frameDocument.body.appendChild(
+            frameDocument.createElement('div')
+          ),
+        });
+        fireEvent.click(
+          frameDocument.querySelector('.file-card-remove') as HTMLElement
+        );
+        const watched = added.mock.calls
+          .filter(([type]) => type === 'focusin' || type === 'pointerdown')
+          .map(([type, listener]) => [type, listener]);
+        expect(watched.map(([type]) => type)).toEqual([
+          'focusin',
+          'pointerdown',
+        ]);
+        unmount();
+        for (const [type, listener] of watched) {
+          expect(removed).toHaveBeenCalledWith(type, listener, true);
+        }
+        frame.remove();
+      });
+
       it('moves focus to the one before when the last goes, then to the text box', async () => {
         const { container } = renderComposer();
         pick(container, [pdf('a.pdf'), pdf('b.pdf')]);
