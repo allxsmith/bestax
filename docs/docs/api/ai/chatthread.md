@@ -156,8 +156,7 @@ view instead. The question stops where the stylesheet's scroll padding puts it,
 
 At the bottom, the thread follows whatever arrives: a new message, a reply growing, a message that
 grows as an image loads. Scroll up and it stays where you left it, scroll back to the bottom and it
-follows again. When a reply starts, it goes back to the bottom, as it does when you send a message
-in a chat app.
+follows again. When you send a question, it goes back to the bottom, as a chat app does.
 
 While you're away from the bottom, a button floats over it that takes you back, smoothly, or at
 once when the reader has asked for reduced motion. `autoScroll={false}` turns the following off, so
@@ -207,8 +206,8 @@ it failed, or that a tool call is waiting for the user's approval, pass those wo
 ```
 
 When the user approves, `status` goes back to `streaming` with no new message, so the thread
-announces the reply again and carries on from where the reader is, rather than going back to the
-bottom.
+announces the reply again and carries on from where the reader is: from the bottom, where the
+approval was, it follows the rest of the reply down.
 
 ### Spacing
 
