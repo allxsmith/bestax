@@ -378,8 +378,12 @@ export async function createServer(
               beside.map(
                 p => `${p.name} (category ${categoriesOf(p.name).join(', ')})`
               )
-            )}, which ${beside.length === 1 ? 'is a package' : 'are packages'} ` +
-            `of its own beside it: a component's import names its package, and ` +
+            )}, which ${
+              beside.length === 1
+                ? 'is a package of its own'
+                : 'are packages of their own'
+            } ` +
+            `beside it: a component's import names its package, and ` +
             `get_component says what to install for one`
           : '') +
         `. Start with list_components to see what exists; ` +
@@ -685,9 +689,11 @@ export async function createServer(
 
       if (named.kind === 'helper') {
         // The signature itself rather than a pointer at a tool that has it, so the
-        // question is answered on this call.
+        // question is answered on this call. A hook of a package beside the library
+        // (the AI kit's `useChat`) names it first, since the signature names none.
         return textResult(
-          `# ${named.name}\n\n${documentedAs ? `${documentedAs}\n\n` : ''}` +
+          `# ${named.name}\n\n${fromFor(named)}` +
+            `${documentedAs ? `${documentedAs}\n\n` : ''}` +
             renderHelperApi(named),
           note()
         );

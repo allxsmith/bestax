@@ -76,18 +76,23 @@ Notes:
 
 ### bestax-mcp releases with the packages it documents
 
-bestax-mcp ships an index of the library and the charts, and a new index only reaches npm when
-bestax-mcp releases. So every commit that releases bestax-bulma or bestax-charts releases
+bestax-mcp ships an index of the library, the charts and the AI kit, and a new index only reaches
+npm when bestax-mcp releases. So every commit that releases bestax-bulma or bestax-charts releases
 bestax-mcp too, in the same run, and the published index keeps up with them (#932, #2454). That
 release is a patch whatever the package's own bump, a major included. The rules, the reasons for
 them and what they do to bestax-mcp's changelog are in
 [`bestax-mcp/release.config.js`](./bestax-mcp/release.config.js), and
-`scripts/release-rules.test.mjs` holds them to bulma-ui's and bestax-charts'.
+`scripts/release-rules.test.mjs` holds them to bulma-ui's and bestax-charts'. A bestax-ai release
+doesn't release bestax-mcp, so the AI kit's records reach npm with bestax-mcp's next release
+(#2605).
 
 The job releases bestax-bulma and bestax-charts before it regenerates the index, so a failed
-publish of either stops the job before bestax-mcp publishes an index that documents it. The index
-is stamped with bestax-bulma's version only, and names the charts' package and peers rather than a
-release of theirs (`bestax-mcp/CLAUDE.md` has the reason).
+publish of either stops the job before bestax-mcp publishes an index that documents it. bestax-ai
+releases after bestax-mcp, so a run that releases both publishes an index that documents the AI
+kit's change before npm serves it, and a failed bestax-ai publish leaves it that way until the
+next. The index is stamped with bestax-bulma's version only, and names the charts' and the AI
+kit's packages and peers rather than a release of theirs (`bestax-mcp/CLAUDE.md` has the
+reason).
 
 ## Tags & Changelogs
 
@@ -101,6 +106,13 @@ Each package tags and logs its own releases:
   `eslint-plugin/CHANGELOG.md`
 - `@allxsmith/bestax-charts@X.Y.Z` tags, changelog at `bestax-charts/CHANGELOG.md`
 - `@allxsmith/bestax-ai@X.Y.Z` tags, changelog at `bestax-ai/CHANGELOG.md`
+
+A release's notes, which its GitHub release and its changelog carry, list only the commits scoped to
+that package, and bestax-mcp's also those scoped to `bulma-ui` and `bestax-charts`, which it releases
+with (#2601). Entries written before then are as they were, so an older one can list other packages'
+commits. A git `Revert "…"` names no package, so no package's notes list it, where a scoped
+`revert(<scope>): …` is in its package's. `scripts/release-notes.test.mjs` holds each config's notes
+to the scopes it releases on.
 
 ## Release Process
 

@@ -15,6 +15,10 @@ import { componentDescription } from './componentDescription';
 // and prefixed stories alike, and `data-bestax-theme` is the one that loses.
 import '../src/scss/versions/bestax-prefixed.scss';
 import '../src/scss/bestax.scss';
+// The AI kit's stylesheets, compiled from the Sass entry points its package
+// builds them from, after the library's, as an app loads them.
+import '../../bestax-ai/src/scss/versions/bestax-ai-prefixed.scss';
+import '../../bestax-ai/src/scss/bestax-ai.scss';
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import '@mdi/font/css/materialdesignicons.min.css';
 // Ionicons v8 are web components registered via the ESM loader in

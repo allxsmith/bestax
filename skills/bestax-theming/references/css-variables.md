@@ -1468,6 +1468,16 @@ are `Checkbox`'s, themed through `--bulma-checkbox-*`.
 `--bulma-tree-view-line-height`, `--bulma-tree-view-toggle-color`,
 `--bulma-tree-view-toggle-duration`, `--bulma-tree-view-toggle-size`
 
+## AI kit component variables
+
+The AI kit, `@allxsmith/bestax-ai`, follows the extras' rules for what it draws. A kit component
+with styles of its own registers `--bulma-<component>-*` variables on its own class, each
+defaulting to a Bulma token, so a theme's colors, scheme and radius reach it. The same advice
+holds: set a variable on the component, through `className` or its `style` prop or in your CSS on
+its class (mind the class prefix), and never on a wrapping `Theme`, whose value it doesn't take.
+Each kit component's variables are listed under its name in this section, and on its API page
+under **CSS & Sass Variables**.
+
 ## The scroll lock's offsets: read them, don't set them
 
 An overlay that locks the page's scrolling, such as a Modal, a Sidebar with its overlay or a
