@@ -60,10 +60,10 @@ a new tab.
 
 ### Images
 
-An `image/` file shows its thumbnail, loaded from its URL with no referrer. The thumbnail's `alt` is
-empty, since the name beside it already names it. Pass `alt` when the picture says more than its
-name, and `showThumbnail={false}` for a file from somewhere you don't trust, since a thumbnail loads
-with no click.
+An `image/` file shows its thumbnail, loaded from its URL with no referrer, unless that's a plain
+`http` URL. The thumbnail's `alt` is empty, since the name beside it already names it. Pass `alt`
+when the picture says more than its name, and `showThumbnail={false}` for a file whose URL you
+didn't choose, since a thumbnail loads with no click.
 
 ```tsx live
 function example() {
@@ -164,9 +164,11 @@ is announced once, politely.
 
 ### Downloading
 
-`download` saves the file rather than opening it, under its name, or under the name you pass. A
-`data:` URL always downloads, since a browser won't open one in a tab. A browser opens a file on
-another site whatever `download` says.
+`download` saves the file rather than opening it, under its name, or under the name you pass. It
+takes a path rooted at your site, or a `blob:` or `data:` URL. A browser ignores it for a file on
+another site, and the server can't tell whether an absolute URL is on your site, so an absolute
+`http` or `https` URL opens the file in a new tab whatever `download` says, and the link says that.
+A `data:` URL always downloads, since a browser won't open one in a tab.
 
 ```tsx live
 <Group gap="2" flexWrap="wrap">
@@ -264,12 +266,20 @@ function example() {
 
 A message's file part from [`useChat`](./usechat.md) has the `url`, `mediaType`, `name` and `size`
 the card reads, so it goes in as it is. A file the user attached is uploaded by your `upload`, or
-becomes a `data:` URL without one.
+becomes a `data:` URL without one, so its URL is yours. A file in a reply carries whatever URL your
+route sent, which a prompt injection may have chosen, so show its thumbnail only for the user's own
+messages:
 
 ```tsx
 <Group gap="2" flexWrap="wrap">
   {message.parts.map(part =>
-    part.type === 'file' ? <FileCard key={part.id} file={part} /> : null
+    part.type === 'file' ? (
+      <FileCard
+        key={part.id}
+        file={part}
+        showThumbnail={message.role === 'user'}
+      />
+    ) : null
   )}
 </Group>
 ```
@@ -309,7 +319,12 @@ so the card checks it before it becomes a link's `href` or a thumbnail's `src`:
 - **Every link gets `rel="noopener noreferrer"`,** so the page it opens can't reach back to the chat
   or learn its address, and a thumbnail loads with no referrer.
 - **A thumbnail loads with no click,** and its URL can carry what a reply was tricked into leaking,
-  so turn `showThumbnail` off for a file whose URL a model chose.
+  so turn `showThumbnail` off for a file whose URL you didn't choose, such as a file part in a reply,
+  as [In a Message](#in-a-message) does. It never loads over plain `http` from another site, which
+  anyone on the network can read.
+- **`download` takes an address on your site for certain:** a rooted path, or a `blob:` or `data:`
+  URL. An absolute URL opens in a new tab, as a browser opens a file on another site whatever
+  `download` says, so what the link announces is what it does.
 
 ---
 
@@ -326,8 +341,8 @@ so the card checks it before it becomes a link's `href` or a thumbnail's `src`:
 - **Upload progress** is a native `<progress>`, so a `progressbar`, named "Uploading report.pdf" by
   `labels.uploading`. Without `progress` it's indeterminate, as Bulma draws it.
 - **An error is words,** not only the red border, and one that arrives while the card is on screen
-  is announced once through a polite status region, with the file's name. One the card starts with,
-  such as in a conversation loaded again, isn't.
+  is announced once through a polite status region, with the file's name, and again when its words
+  change. One the card starts with, such as in a conversation loaded again, isn't.
 - **The thumbnail's `alt` is empty** by default, since the name beside it already says it, and
   `alt` describes it when the picture says more. The document icon is hidden from screen readers.
 - **Focus:** the link or button draws its focus ring around the whole card, and the remove button
@@ -357,25 +372,25 @@ so the card checks it before it becomes a link's `href` or a thumbnail's `src`:
 
 <!-- bestax:generated props -->
 
-| Prop            | Type                                                                           | Default    | Description                                                                                                                                                                                                                                                                       |
-| --------------- | ------------------------------------------------------------------------------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `className`     | `string`                                                                       | —          | Additional CSS classes to apply.                                                                                                                                                                                                                                                  |
-| `file`          | `File` \| `{ name?: string; size?: number; mediaType?: string; url?: string }` | —          | **Required.** The file: a `File` the user picked, dropped or pasted, or one that's stored, with its name, size, media type and URL, such as a message's file part. A `File` gets no link, and an image's thumbnail is read from it in the browser, so the server's HTML has none. |
-| `onRemove`      | `(event: React.MouseEvent<HTMLButtonElement>) => void`                         | —          | Shows a remove button, named for the file ("Remove report.pdf"), which calls this. The card doesn't move focus when it's removed: the list it's in does, as the composer does, since a removed button takes focus with it.                                                        |
-| `onOpen`        | `(event: React.MouseEvent<HTMLElement>) => void`                               | —          | Called when the card is opened. With a link it's called first, and `event.preventDefault()` keeps the link from being followed, such as to show an image in a `Lightbox`. Without one, the file's name becomes a button that calls it.                                            |
-| `isUploading`   | `boolean`                                                                      | `false`    | Shows the file as uploading: a progress bar named for the file, and no link yet.                                                                                                                                                                                                  |
-| `progress`      | `number`                                                                       | —          | How much of the upload is done, from 0 to 100, while `isUploading` is set. Left out, the bar is indeterminate.                                                                                                                                                                    |
-| `error`         | `React.ReactNode`                                                              | —          | What went wrong, such as a failed upload, which the card shows in words in place of its progress bar, with Bulma's danger color, and announces once when it arrives. `true` shows `labels.failed`. A card with an error has no link.                                              |
-| `download`      | `boolean` \| `string`                                                          | —          | Downloads the file rather than opening it: `true` saves it under its name, a string under that name. A `data:` URL always downloads, since a browser won't open one in a tab. A browser opens a file on another site whatever this says.                                          |
-| `linkTarget`    | `'_blank'` \| `'_self'`                                                        | `'_blank'` | Where the link opens. A new tab, the default, adds visually hidden text that says so. Every link gets `rel="noopener noreferrer"` either way.                                                                                                                                     |
-| `showThumbnail` | `boolean`                                                                      | `true`     | Shows an image's thumbnail, loaded from its URL or read from its `File`. It loads with no click, so turn it off for a file from somewhere you don't trust, such as a URL a model's reply chose.                                                                                   |
-| `alt`           | `string`                                                                       | —          | Describes the thumbnail. Left out, it's empty, since the file's name beside it already names it.                                                                                                                                                                                  |
-| `icon`          | `React.ReactNode`                                                              | —          | Drawn in place of the document icon for a file with no thumbnail, such as an `Icon` for its kind. It's decoration, so give it no name.                                                                                                                                            |
-| `labels`        | `FileCardLabels`                                                               | —          | Translations for the text the card adds.                                                                                                                                                                                                                                          |
-| `textColor`     | [Bulma color](../helpers/valid-values.md) \| `'inherit'` \| `'current'`        | —          | Text color helper.                                                                                                                                                                                                                                                                |
-| `bgColor`       | [Bulma color](../helpers/valid-values.md) \| `'inherit'` \| `'current'`        | —          | Background color helper.                                                                                                                                                                                                                                                          |
-| `ref`           | `React.Ref<HTMLDivElement>`                                                    | —          | Forwarded to the underlying element.                                                                                                                                                                                                                                              |
-| `...`           | All standard `<div>` attributes and Bulma helper props                         | —          | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                 |
+| Prop            | Type                                                                           | Default    | Description                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| --------------- | ------------------------------------------------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `className`     | `string`                                                                       | —          | Additional CSS classes to apply.                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `file`          | `File` \| `{ name?: string; size?: number; mediaType?: string; url?: string }` | —          | **Required.** The file: a `File` the user picked, dropped or pasted, or one that's stored, with its name, size, media type and URL, such as a message's file part. A `File` gets no link, and an image's thumbnail is read from it in the browser, so the server's HTML has none.                                                                                                                                                                 |
+| `onRemove`      | `(event: React.MouseEvent<HTMLButtonElement>) => void`                         | —          | Shows a remove button, named for the file ("Remove report.pdf"), which calls this. The card doesn't move focus when it's removed: the list it's in does, as the composer does, since a removed button takes focus with it.                                                                                                                                                                                                                        |
+| `onOpen`        | `(event: React.MouseEvent<HTMLElement>) => void`                               | —          | Called when the card is opened. With a link it's called first, and `event.preventDefault()` keeps the link from being followed, such as to show an image in a `Lightbox`. Without one, the file's name becomes a button that calls it.                                                                                                                                                                                                            |
+| `isUploading`   | `boolean`                                                                      | `false`    | Shows the file as uploading: a progress bar named for the file, and no link yet.                                                                                                                                                                                                                                                                                                                                                                  |
+| `progress`      | `number`                                                                       | —          | How much of the upload is done, from 0 to 100, while `isUploading` is set. Left out, the bar is indeterminate.                                                                                                                                                                                                                                                                                                                                    |
+| `error`         | `React.ReactNode`                                                              | —          | What went wrong, such as a failed upload, which the card shows in words in place of its progress bar, with Bulma's danger color. It's announced once when it arrives while the card is on screen, and again when its text changes, if it's a string. `true` shows `labels.failed`. A card with an error has no link.                                                                                                                              |
+| `download`      | `boolean` \| `string`                                                          | —          | Downloads the file rather than opening it: `true` saves it under its name, a string under that name. It takes a path rooted at your site, or a `blob:` or `data:` URL. A browser ignores it for a file on another site, and the server can't tell whether an absolute URL is on the page's site, so an absolute `http` or `https` URL opens the file whatever this says. A `data:` URL always downloads, since a browser won't open one in a tab. |
+| `linkTarget`    | `'_blank'` \| `'_self'`                                                        | `'_blank'` | Where the link opens. A new tab, the default, adds visually hidden text that says so. Every link gets `rel="noopener noreferrer"` either way.                                                                                                                                                                                                                                                                                                     |
+| `showThumbnail` | `boolean`                                                                      | `true`     | Shows an image's thumbnail, read from its `File`, or loaded from its URL when that's `https`, `blob:` or `data:` or a path rooted at your site. It loads with no click, and its address can carry what a reply was tricked into leaking, so turn it off for a file whose URL you didn't choose, such as a file part in a model's reply.                                                                                                           |
+| `alt`           | `string`                                                                       | —          | Describes the thumbnail. Left out, it's empty, since the file's name beside it already names it.                                                                                                                                                                                                                                                                                                                                                  |
+| `icon`          | `React.ReactNode`                                                              | —          | Drawn in place of the document icon for a file with no thumbnail, such as an `Icon` for its kind, and `null` draws none. It's decoration, so give it no name.                                                                                                                                                                                                                                                                                     |
+| `labels`        | `FileCardLabels`                                                               | —          | Translations for the text the card adds.                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `textColor`     | [Bulma color](../helpers/valid-values.md) \| `'inherit'` \| `'current'`        | —          | Text color helper.                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `bgColor`       | [Bulma color](../helpers/valid-values.md) \| `'inherit'` \| `'current'`        | —          | Background color helper.                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `ref`           | `React.Ref<HTMLDivElement>`                                                    | —          | Forwarded to the underlying element.                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `...`           | All standard `<div>` attributes and Bulma helper props                         | —          | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 **Types:**
 
@@ -388,3 +403,34 @@ so the card checks it before it becomes a link's `href` or a thumbnail's `src`:
   - `unnamed`: `string` — What the card calls a file that has no name. Default `'File'`.
 
 <!-- /bestax:generated props -->
+
+---
+
+## CSS & Sass Variables
+
+<!-- bestax:generated cssvars -->
+
+`FileCard` registers these variables on its own `.file-card` element. Override them there (or via `className`) — a value set on an ancestor is only inherited, and loses to the component-level declaration. See [Theme](../helpers/theme.md).
+
+| CSS Variable                            | Sass Variable                    | Default                             |
+| --------------------------------------- | -------------------------------- | ----------------------------------- |
+| `--bulma-file-card-background`          | `$file-card-background`          | `var(--bulma-scheme-main)`          |
+| `--bulma-file-card-border-color`        | `$file-card-border-color`        | `var(--bulma-border)`               |
+| `--bulma-file-card-border-width`        | `$file-card-border-width`        | `var(--bulma-control-border-width)` |
+| `--bulma-file-card-hover-border-color`  | `$file-card-hover-border-color`  | `var(--bulma-border-hover)`         |
+| `--bulma-file-card-danger-border-color` | `$file-card-danger-border-color` | `var(--bulma-danger)`               |
+| `--bulma-file-card-radius`              | `$file-card-radius`              | `var(--bulma-radius)`               |
+| `--bulma-file-card-padding`             | `$file-card-padding`             | `0.5em 0.75em`                      |
+| `--bulma-file-card-gap`                 | `$file-card-gap`                 | `0.75em`                            |
+| `--bulma-file-card-max-width`           | `$file-card-max-width`           | `18rem`                             |
+| `--bulma-file-card-preview-size`        | `$file-card-preview-size`        | `2.5rem`                            |
+| `--bulma-file-card-preview-radius`      | `$file-card-preview-radius`      | `var(--bulma-radius-small)`         |
+| `--bulma-file-card-preview-background`  | `$file-card-preview-background`  | `var(--bulma-background)`           |
+| `--bulma-file-card-preview-color`       | `$file-card-preview-color`       | `var(--bulma-text-weak)`            |
+| `--bulma-file-card-name-color`          | `$file-card-name-color`          | `var(--bulma-text-strong)`          |
+| `--bulma-file-card-name-weight`         | `$file-card-name-weight`         | `var(--bulma-weight-medium)`        |
+| `--bulma-file-card-meta-color`          | `$file-card-meta-color`          | `var(--bulma-text-weak)`            |
+| `--bulma-file-card-meta-font-size`      | `$file-card-meta-font-size`      | `var(--bulma-size-small)`           |
+| `--bulma-file-card-spacing`             | `$file-card-spacing`             | `0.25rem`                           |
+
+<!-- /bestax:generated cssvars -->
