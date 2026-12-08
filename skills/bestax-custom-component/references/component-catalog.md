@@ -41,7 +41,7 @@ list first; if a component fits, use it instead of hand-writing markup.
 - Raw `*Base` form exports (`InputBase`, `SelectBase`, `TextAreaBase`, …) are
   escape-hatch variants of the convenience wrappers above them; see the Form docs.
 
-159 documented components. Generated from the API docs — every exported
+161 documented components. Generated from the API docs — every exported
 component is guaranteed to appear (the generator fails if one lacks an API page).
 
 ## Elements
@@ -219,7 +219,9 @@ From `@allxsmith/bestax-charts`, a package of its own: install it with `npm inst
 - [StatusRegion](https://bestax.io/docs/api/helpers/statusregion) — `StatusRegion` is a visually hidden, polite `status` live region that announces each item of a list once, as it appears: a "Copied" message, a count of results…
 - [Theme](https://bestax.io/docs/api/helpers/theme) — The `Theme` component provides a powerful way to customize Bulma's appearance using CSS custom properties (CSS variables).
 - [Valid value constants](https://bestax.io/docs/api/helpers/valid-values) — The helper tuples enumerate the core accepted values for the shared Bulma helper props — public API for building prop types and validation.
+- [acceptsFile](https://bestax.io/docs/api/helpers/acceptsfile) — `acceptsFile` checks whether a file matches an `accept` list, the way `Dropzone` checks each file a pick, drop or paste brings: by its extension, its MIME type…
 - [classNames](https://bestax.io/docs/api/helpers/classnames) — `classNames` is a utility function for conditionally joining class names together.
+- [filesFromTransfer](https://bestax.io/docs/api/helpers/filesfromtransfer) — `filesFromTransfer` reads the files a drop or a paste brings, in order, and marks each one that's really a folder, the way `Dropzone` reads them.
 - [useBulmaClasses](https://bestax.io/docs/api/helpers/usebulmaclasses) — `useBulmaClasses` is a custom React hook that generates Bulma helper class strings from a set of props.
 - [useClipboard](https://bestax.io/docs/api/helpers/useclipboard) — `useClipboard` copies text to the clipboard through the Clipboard API, falling back to the copy command where that's missing or refused…
 - [useControlled](https://bestax.io/docs/api/helpers/usecontrolled) — `useControlled` holds a component's state when the caller doesn't: the `value` / `defaultValue` pair of its props, or `open` / `defaultOpen`…

@@ -60,6 +60,8 @@
     "Fieldset",
     "File",
     "Progress",
+    "acceptsFile",
+    "filesFromTransfer",
     "useBulmaClasses",
     "useFileSizeFormat"
   ],

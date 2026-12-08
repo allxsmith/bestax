@@ -328,6 +328,16 @@ function SaveButton({ onSave }: { onSave: () => Promise<void> }) {
 }
 ```
 
+## Files from a drop or a paste: `acceptsFile`, `filesFromTransfer`
+
+For files that arrive some other way than `Dropzone`, such as images pasted into a message box,
+check them as `Dropzone` does rather than writing the rules again. `filesFromTransfer(data)`
+(`helpers/fileChecks.ts`) reads a drop's `dataTransfer` or a paste's `clipboardData`, in the handler
+itself, into `{ file, isFolder }[]`: refuse a folder rather than take the empty `File` the browser
+gives it. `acceptsFile(accept, file)` checks a file against an `accept` list (`.pdf`, `image/*`,
+`application/pdf`, case-insensitive, other tokens ignored, an empty list takes everything). Neither
+reads a file's contents, so a server checks the type again. For a file input, use `Dropzone`.
+
 ## State, refs and motion: `useControlled`, `useMergedRef`, `usePrefersReducedMotion`
 
 `useControlled(value, defaultValue)` (`helpers/useControlled.ts`) returns `[current, setOwn]`: the
