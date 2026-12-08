@@ -185,6 +185,12 @@ const PROPS: Record<string, Record<string, unknown>> = {
       </Library.Portal>
     ),
   },
+  // An item to announce, so the region renders an announcement as well as
+  // itself.
+  StatusRegion: {
+    items: [{ id: 'saved', text: 'Saved' }],
+    describe: (item: { text: string }) => item.text,
+  },
   Toast: {
     message: 'Saved',
     inline: true,
