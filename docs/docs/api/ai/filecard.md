@@ -316,8 +316,9 @@ so the card checks it before it becomes a link's `href` or a thumbnail's `src`:
   `java\tscript:` is read as `javascript:` and refused.
 - **Only `http`, `https`, `blob:` and `data:` URLs are used,** and paths rooted at your site
   (`/files/report.pdf`). A path relative to the page (`files/report.pdf`) is refused, since it would
-  resolve against another page on the server, and so is one that resolves to another site, such as
-  `//elsewhere.example`. A refused URL gives no link and no thumbnail.
+  resolve against another page on the server. So is a host written with no scheme, such as
+  `//elsewhere.example`, even your own, which the server can't tell from another site, and a path
+  whose dot segments leave one. A refused URL gives no link and no thumbnail.
 - **Every link gets `rel="noopener noreferrer"`,** so the page it opens can't reach back to the chat
   or learn its address, and a thumbnail loads with no referrer.
 - **A thumbnail loads with no click,** and its URL can carry what a reply was tricked into leaking,

@@ -137,7 +137,33 @@ describe('fileAddress', () => {
     '',
     // A host the parser can't read.
     '//[',
+    // A path whose dot segments leave such a host, which the round trip
+    // would throw on.
+    '/.//[',
+    '/x/..//[',
   ])('refuses %j', raw => {
     expect(fileAddress(raw, PAGE)).toBeNull();
+  });
+
+  // The page's own site, written with no scheme: on the server, against its
+  // placeholder, it's another site, and in the browser it's the page's, so a
+  // card would render a span on one and a link on the other.
+  it.each([
+    '//chat.example/files/a.png',
+    '\\\\chat.example/files/a.png',
+    '/\\chat.example/files/a.png',
+    '\\/chat.example/files/a.png',
+    ' //chat.example/files/a.png',
+    '/\t/chat.example/files/a.png',
+    '/\n/chat.example/files/a.png',
+  ])('refuses %j on the server and in the browser alike', raw => {
+    expect(fileAddress(raw, 'https://localhost/')).toBeNull();
+    expect(fileAddress(raw, PAGE, 'https://chat.example')).toBeNull();
+  });
+
+  it('still takes a rooted path the same on the server and in the browser', () => {
+    for (const page of ['https://localhost/', PAGE]) {
+      expect(fileAddress('/files/a.png', page)?.href).toBe('/files/a.png');
+    }
   });
 });
