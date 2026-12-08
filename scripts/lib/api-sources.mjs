@@ -233,6 +233,7 @@ export const SCSS_SOURCES = {
   Fieldset: [{ pkg: 'repo', path: 'bulma-ui/src/scss/form/_fieldset.scss' }],
   Figure: [],
   File: [{ pkg: 'bulma', path: 'sass/form/file.scss' }],
+  FileCard: [],
   Flex: [],
   FloatButton: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_floatbutton.scss' },

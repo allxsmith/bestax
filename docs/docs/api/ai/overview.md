@@ -20,6 +20,8 @@ Its pieces arrive one at a time, and each one gets its page in this section.
 order.
 
 - [`Markdown`](./markdown.md) renders markdown, such as a model's reply, as it streams in.
+- [`FileCard`](./filecard.md) shows a file in a chat, as an attachment in the composer or in a sent
+  message.
 - [`useChat`](./usechat.md) holds a chat and streams each reply from your own server route, through
   an adapter for Anthropic's Messages API, OpenAI-compatible chat completions, the Vercel AI SDK's
   stream, or plain text.
