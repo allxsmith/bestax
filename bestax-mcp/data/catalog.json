@@ -38,7 +38,7 @@
       "homepage": "https://bestax.io/docs/api/ai/overview",
       "install": [{ "name": "@allxsmith/bestax-ai" }],
       "needs": [
-        { "name": "@allxsmith/bestax-bulma", "range": "^5.86.0" },
+        { "name": "@allxsmith/bestax-bulma", "range": "^5.87.0" },
         { "name": "react", "range": "^18.0.0 || ^19.0.0" },
         { "name": "react-dom", "range": "^18.0.0 || ^19.0.0" }
       ]
@@ -162,7 +162,13 @@
     {
       "id": "ai",
       "label": "AI kit",
-      "components": ["ChatEntry", "Markdown", "useChat", "useConvos"]
+      "components": [
+        "ChatEntry",
+        "FileCard",
+        "Markdown",
+        "useChat",
+        "useConvos"
+      ]
     },
     {
       "id": "form",
@@ -959,6 +965,18 @@
       "compound": false,
       "propCount": 23,
       "exampleCount": 18
+    },
+    {
+      "name": "FileCard",
+      "kind": "component",
+      "category": "ai",
+      "purpose": "The `FileCard` component shows a file in a chat, with its name, kind and size, as an attachment in the composer or in a sent message.",
+      "slug": "ai/filecard",
+      "package": "@allxsmith/bestax-ai",
+      "import": "import { FileCard } from '@allxsmith/bestax-ai';",
+      "compound": false,
+      "propCount": 16,
+      "exampleCount": 10
     },
     {
       "name": "Flex",
@@ -2892,6 +2910,24 @@
     "--bulma-file-background-l-delta": ["File"],
     "--bulma-file-border-l": ["File"],
     "--bulma-file-border-l-delta": ["File"],
+    "--bulma-file-card-background": ["FileCard"],
+    "--bulma-file-card-border-color": ["FileCard"],
+    "--bulma-file-card-border-width": ["FileCard"],
+    "--bulma-file-card-danger-border-color": ["FileCard"],
+    "--bulma-file-card-gap": ["FileCard"],
+    "--bulma-file-card-hover-border-color": ["FileCard"],
+    "--bulma-file-card-max-width": ["FileCard"],
+    "--bulma-file-card-meta-color": ["FileCard"],
+    "--bulma-file-card-meta-font-size": ["FileCard"],
+    "--bulma-file-card-name-color": ["FileCard"],
+    "--bulma-file-card-name-weight": ["FileCard"],
+    "--bulma-file-card-padding": ["FileCard"],
+    "--bulma-file-card-preview-background": ["FileCard"],
+    "--bulma-file-card-preview-color": ["FileCard"],
+    "--bulma-file-card-preview-radius": ["FileCard"],
+    "--bulma-file-card-preview-size": ["FileCard"],
+    "--bulma-file-card-radius": ["FileCard"],
+    "--bulma-file-card-spacing": ["FileCard"],
     "--bulma-file-color-l-delta": ["File"],
     "--bulma-file-cta-color-l": ["File"],
     "--bulma-file-h": ["File"],

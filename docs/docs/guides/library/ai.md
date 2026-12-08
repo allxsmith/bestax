@@ -2,7 +2,7 @@
 title: AI kit
 sidebar_label: AI kit
 sidebar_position: 9
-description: The AI kit, @allxsmith/bestax-ai, is a package for building the interface of an AI app with bestax-bulma, with ChatEntry for each message, Markdown for a model's reply as it streams in, and useChat and useConvos for the chat behind it.
+description: The AI kit, @allxsmith/bestax-ai, is a package for building the interface of an AI app with bestax-bulma, with ChatEntry for each message, Markdown for a model's reply as it streams in, FileCard for a file in a chat, and useChat and useConvos for the chat behind it.
 ---
 
 # AI kit
@@ -11,8 +11,9 @@ The **AI kit** is a package of its own, `@allxsmith/bestax-ai`, for building the
 AI app with bestax-bulma. Its pieces arrive one at a time. [`Markdown`](../../api/ai/markdown.md)
 renders a model's reply as it streams in, as React elements, never as HTML, with its code in
 bestax-bulma's `CodeBlock` and its tables in `Table`. [`ChatEntry`](../../api/ai/chatentry.md)
-draws each message, a user's in a bubble and a reply as prose. [`useChat`](../../api/ai/usechat.md)
-and [`useConvos`](../../api/ai/useconvos.md) hold the chat behind it and the list of conversations.
+draws each message, a user's in a bubble and a reply as prose, and [`FileCard`](../../api/ai/filecard.md)
+shows a file the user attached or a reply carries. [`useChat`](../../api/ai/usechat.md) and
+[`useConvos`](../../api/ai/useconvos.md) hold the chat behind it and the list of conversations.
 [The AI kit overview](../../api/ai/overview.md) lists what's there so far and links the plan for
 what comes next.
 
@@ -265,6 +266,53 @@ loads and saves each conversation's messages.
 
 ---
 
+## Files in a Chat
+
+[`FileCard`](../../api/ai/filecard.md) shows a file, with its name, kind and size, and an image's
+thumbnail. In the composer it takes a `File` the user attached, or the stored file it became, with
+a remove button, upload progress and an error in words. In a sent message it takes a message's file
+part from `useChat` as it is, and opens or downloads it. Its look comes from
+[the kit's stylesheet](#stylesheet).
+
+```tsx live
+function example() {
+  const [files, setFiles] = useState([
+    { name: 'budget.csv', size: 48_200, mediaType: 'text/csv' },
+    { name: 'brief.pdf', size: 2_400_000, mediaType: 'application/pdf' },
+  ]);
+
+  return (
+    <Group gap="2" flexWrap="wrap">
+      {files.map((file, index) => (
+        <FileCard
+          key={file.name}
+          file={file}
+          isUploading={index === 0}
+          progress={60}
+          onRemove={() =>
+            setFiles(current => current.filter(other => other !== file))
+          }
+        />
+      ))}
+      <FileCard
+        file={{
+          name: 'carousel-banner-1-1by1.jpg',
+          size: 18_330,
+          mediaType: 'image/jpeg',
+          url: '/img/carousel/carousel-banner-1-1by1.jpg',
+        }}
+      />
+    </Group>
+  );
+}
+```
+
+A file's URL is checked before it becomes a link or a thumbnail, and a `data:` URL, which `useChat`
+makes for a file when you pass no `upload`, downloads rather than opens.
+[FileCard's Security section](../../api/ai/filecard.md#security) says what it takes.
+
+---
+
 ## The Pieces in bestax-bulma
 
 Some of what an AI interface needs isn't specific to AI, so it lives in bestax-bulma, where any
@@ -342,6 +390,7 @@ CodeBlock works on its own as well, such as for a change a model suggests:
 - [AI kit overview](../../api/ai/overview.md): what the kit is, and the decisions it's built to.
 - [`ChatEntry`](../../api/ai/chatentry.md): one message in a chat, a user's or a reply.
 - [`Markdown`](../../api/ai/markdown.md): renders a reply as it streams in.
+- [`FileCard`](../../api/ai/filecard.md): a file in a chat, in the composer or in a message.
 - [`useChat`](../../api/ai/usechat.md): holds a chat with a model through your own server route.
 - [`useConvos`](../../api/ai/useconvos.md): holds the list of conversations for a sidebar.
 - [`TextArea`](../../api/form/textarea.md): the field a composer builds on.

@@ -41,7 +41,7 @@ list first; if a component fits, use it instead of hand-writing markup.
 - Raw `*Base` form exports (`InputBase`, `SelectBase`, `TextAreaBase`, …) are
   escape-hatch variants of the convenience wrappers above them; see the Form docs.
 
-165 documented components. Generated from the API docs — every exported
+166 documented components. Generated from the API docs — every exported
 component is guaranteed to appear (the generator fails if one lacks an API page).
 
 ## Elements
@@ -152,9 +152,10 @@ From `@allxsmith/bestax-charts`, a package of its own: install it with `npm inst
 
 ## AI kit
 
-From `@allxsmith/bestax-ai`, a package of its own: install it with `npm install @allxsmith/bestax-ai`, beside `@allxsmith/bestax-bulma` ^5.86.0, and import from `@allxsmith/bestax-ai`.
+From `@allxsmith/bestax-ai`, a package of its own: install it with `npm install @allxsmith/bestax-ai`, beside `@allxsmith/bestax-bulma` ^5.87.0, and import from `@allxsmith/bestax-ai`.
 
 - [ChatEntry](https://bestax.io/docs/api/ai/chatentry) — The `ChatEntry` component renders one message in a chat: a user's in a bubble and an assistant's as prose, with who sent it, an avatar, a time…
+- [FileCard](https://bestax.io/docs/api/ai/filecard) — The `FileCard` component shows a file in a chat, with its name, kind and size, as an attachment in the composer or in a sent message.
 - [Markdown](https://bestax.io/docs/api/ai/markdown) — The `Markdown` component renders markdown, such as a model's reply, as it streams in.
 - [useChat](https://bestax.io/docs/api/ai/usechat) — `useChat` holds a chat with a model through your own server route: the messages and their branches, the reply as it streams in…
 - [useConvos](https://bestax.io/docs/api/ai/useconvos) — `useConvos` holds the list of conversations for a chat app's sidebar: the conversations, which one is open, and creating, renaming, pinning and removing them.
