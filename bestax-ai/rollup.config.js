@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,15 +29,37 @@ export const STYLESHEETS = {
 /** How a partial here names bestax-bulma's Sass: its `./scss` exports. */
 const LIBRARY_SCSS = '@allxsmith/bestax-bulma/scss';
 
+/** Resolves bestax-bulma's paths as this package, which takes it as a peer. */
+const requireHere = createRequire(join(PACKAGE, 'package.json'));
+
+/**
+ * bestax-bulma's folder and its exports map. The map doesn't export
+ * package.json, so the folder is found above a file it does export.
+ */
+const libraryManifest = () => {
+  let dir = dirname(requireHere.resolve(LIBRARY_SCSS));
+  while (!existsSync(join(dir, 'package.json'))) {
+    if (dirname(dir) === dir) {
+      throw new Error(`No package.json above ${LIBRARY_SCSS}'s file.`);
+    }
+    dir = dirname(dir);
+  }
+  return {
+    dir,
+    ...JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')),
+  };
+};
+
 /**
  * Loads bestax-bulma's Sass for a partial that names it by a path its exports
  * map gives it, such as `@allxsmith/bestax-bulma/scss/mixins`, as an app's
  * Sass does. Sass on its own looks for that path on disk, where the file sits
  * under `src/scss` instead. A path the map names outright resolves through
  * it. A partial, which `./scss/*` names without Sass's `_` and extension,
- * becomes the path it maps to, and Sass finds the partial from there.
- * Anything else is Sass's to load. It takes the place of rollup-plugin-scss's
- * own importer, which reads an exports map but finds no partial through one.
+ * becomes the path that pattern maps it to, and Sass finds the partial from
+ * there. Anything else is Sass's to load. It takes the place of
+ * rollup-plugin-scss's own importer, which reads an exports map but finds no
+ * partial through one.
  *
  * @param {string} url
  * @returns {{ file: string } | null}
@@ -45,19 +68,23 @@ export const libraryScss = url => {
   if (url !== LIBRARY_SCSS && !url.startsWith(`${LIBRARY_SCSS}/`)) {
     return null;
   }
-  const require = createRequire(join(PACKAGE, 'package.json'));
   try {
-    return { file: require.resolve(url) };
-  } catch {
-    const root = dirname(require.resolve(LIBRARY_SCSS));
-    return { file: join(root, url.slice(`${LIBRARY_SCSS}/`.length)) };
+    return { file: requireHere.resolve(url) };
+  } catch (error) {
+    if (error.code !== 'MODULE_NOT_FOUND') throw error;
   }
+  const { dir, exports } = libraryManifest();
+  const pattern = exports['./scss/*'].default;
+  const path = url.slice(`${LIBRARY_SCSS}/`.length);
+  return { file: join(dir, pattern.replace('*', path)) };
 };
 
 /**
  * The stylesheet builds, from the Sass in `root`'s `src/scss` to its `dist`.
  * `root` is the package, unless a test builds a copy of the Sass. Bulma loads
- * from this package's own `node_modules`, where it's a dev dependency.
+ * from this package's own `node_modules`, where it's a dev dependency. A watch
+ * rebuilds them when the kit's Sass or bestax-bulma's changes, since the
+ * plugin doesn't follow `@use`.
  *
  * @param {string} [root]
  */
@@ -67,7 +94,7 @@ export const stylesheetBuilds = (root = PACKAGE) => {
     stylesheetBuild(join(scss, entry), join(root, 'dist', sheet), {
       includePaths: [scss, join(PACKAGE, 'node_modules')],
       importer: libraryScss,
-      watch: scss,
+      watch: [scss, dirname(requireHere.resolve(LIBRARY_SCSS))],
     })
   );
 };
