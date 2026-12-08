@@ -219,12 +219,17 @@
         "ConfigProvider",
         "LocaleProvider",
         "Portal",
+        "StatusRegion",
         "Theme",
         "Valid value constants",
         "classNames",
         "useBulmaClasses",
         "useClipboard",
+        "useControlled",
+        "useFileSizeFormat",
         "useFocusTrap",
+        "useMergedRef",
+        "usePrefersReducedMotion",
         "usePrefixedClassNames"
       ]
     }
@@ -1719,6 +1724,18 @@
       "exampleCount": 5
     },
     {
+      "name": "StatusRegion",
+      "kind": "component",
+      "category": "helpers",
+      "purpose": "StatusRegion is a visually hidden, polite live region that announces each item of a list to screen readers once, as it appears, the way bestax's own components…",
+      "slug": "helpers/statusregion",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { StatusRegion } from '@allxsmith/bestax-bulma';",
+      "compound": false,
+      "propCount": 2,
+      "exampleCount": 2
+    },
+    {
       "name": "Steps",
       "kind": "component",
       "category": "components",
@@ -2055,6 +2072,30 @@
       "exampleCount": 2
     },
     {
+      "name": "useControlled",
+      "kind": "helper",
+      "category": "helpers",
+      "purpose": "useControlled holds a component's state when the caller doesn't, so one prop pair such as value and defaultValue works controlled and uncontrolled.",
+      "slug": "helpers/usecontrolled",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { useControlled } from '@allxsmith/bestax-bulma';",
+      "compound": false,
+      "propCount": 0,
+      "exampleCount": 1
+    },
+    {
+      "name": "useFileSizeFormat",
+      "kind": "helper",
+      "category": "helpers",
+      "purpose": "useFileSizeFormat returns a function that writes a file size the way Dropzone does, in decimal units and in the LocaleProvider's locale.",
+      "slug": "helpers/usefilesizeformat",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { useFileSizeFormat } from '@allxsmith/bestax-bulma';",
+      "compound": false,
+      "propCount": 0,
+      "exampleCount": 2
+    },
+    {
       "name": "useFocusTrap",
       "kind": "helper",
       "category": "helpers",
@@ -2065,6 +2106,30 @@
       "compound": false,
       "propCount": 0,
       "exampleCount": 3
+    },
+    {
+      "name": "useMergedRef",
+      "kind": "helper",
+      "category": "helpers",
+      "purpose": "useMergedRef gives an element one ref that hands it to several, such as a component's own ref and the one forwarded to it, and mergeRefs does the same outside…",
+      "slug": "helpers/usemergedref",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { useMergedRef, mergeRefs } from '@allxsmith/bestax-bulma';",
+      "compound": false,
+      "propCount": 0,
+      "exampleCount": 3
+    },
+    {
+      "name": "usePrefersReducedMotion",
+      "kind": "helper",
+      "category": "helpers",
+      "purpose": "usePrefersReducedMotion says whether the user has asked for reduced motion, for motion that runs in script, such as a smooth scroll or a typing effect.",
+      "slug": "helpers/useprefersreducedmotion",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { usePrefersReducedMotion } from '@allxsmith/bestax-bulma';",
+      "compound": false,
+      "propCount": 0,
+      "exampleCount": 1
     },
     {
       "name": "usePrefixedClassNames",
@@ -4610,6 +4675,11 @@
       "component": "Dialog",
       "purpose": "For showing dialogs from anywhere in your app, use the programmatic API.",
       "section": "Programmatic API"
+    },
+    "mergeRefs": {
+      "component": "useMergedRef",
+      "purpose": "`mergeRefs` takes any number of refs and returns a new merged ref on every call.",
+      "section": "Outside a Render: `mergeRefs`"
     },
     "notification": {
       "component": "Notification",
