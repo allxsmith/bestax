@@ -255,6 +255,12 @@ to a block, or to `ConfigProvider` as `codeHighlighter` for the whole app, and M
 blocks use that one too. [CodeBlock's Highlighting section](../../api/components/codeblock.md#highlighting)
 shows how to write one.
 
+Long code can collapse, so a whole file in a reply takes no more room than you give it until the
+reader asks for the rest. On `Markdown`, `codeBlockProps={{ maxHeight: '16rem', isCollapsible: true }}`
+cuts each block taller than that off under a "Show more" button of its own. A block still streaming
+in starts collapsed too, so the code in view stays put as the rest arrives.
+[Long Code Blocks](../../api/ai/markdown.md#long-code-blocks) shows one streaming in.
+
 CodeBlock works on its own as well, such as for a change a model suggests:
 
 ```tsx live
