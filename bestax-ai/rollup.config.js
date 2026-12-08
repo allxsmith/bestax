@@ -1,13 +1,69 @@
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import typescript from '@rollup/plugin-typescript';
 import { visualizer } from 'rollup-plugin-visualizer';
 // bulma-ui's build solved the same problems first, so this one reuses its
 // answers rather than keeping copies: the `.js` extensions on the emitted
-// declarations with their CommonJS mirror in `dist/types-cjs`, and which
-// modules get `'use client'`. Its rollup.config.js says why each is needed.
+// declarations with their CommonJS mirror in `dist/types-cjs`, which modules
+// get `'use client'`, and how a stylesheet is built from its Sass. Its
+// rollup.config.js says why each is needed.
 import {
   declarationExtensions,
   runsOnClient,
+  stylesheetBuild,
 } from '../bulma-ui/rollup.config.js';
+
+const PACKAGE = dirname(fileURLToPath(import.meta.url));
+
+/**
+ * The kit's stylesheets: each Sass entry point under `src/scss`, by the file
+ * it builds under `dist`, which the exports map in package.json names.
+ */
+export const STYLESHEETS = {
+  'bestax-ai.scss': 'bestax-ai.css',
+  'versions/bestax-ai-prefixed.scss': 'versions/bestax-ai-prefixed.css',
+};
+
+/** How a partial here names a file of bestax-bulma's Sass. */
+const LIBRARY_SCSS = '@allxsmith/bestax-bulma/scss/';
+
+/**
+ * Loads bestax-bulma's Sass for a partial that names it by the path its
+ * exports map gives it, `@allxsmith/bestax-bulma/scss/<path>`, as an app's
+ * Sass does. Sass on its own looks for that path on disk, where the file sits
+ * under `src/scss` instead, so this gives it the file the path maps to, and
+ * Sass finds the partial from there. Anything else is Sass's to load. It
+ * takes the place of rollup-plugin-scss's own importer, which reads an
+ * exports map but finds no partial through one.
+ */
+const libraryScss = url => {
+  if (!url.startsWith(LIBRARY_SCSS)) return null;
+  const root = dirname(
+    createRequire(join(PACKAGE, 'package.json')).resolve(
+      '@allxsmith/bestax-bulma/scss'
+    )
+  );
+  return { file: join(root, url.slice(LIBRARY_SCSS.length)) };
+};
+
+/**
+ * The stylesheet builds, from the Sass in `root`'s `src/scss` to its `dist`.
+ * `root` is the package, unless a test builds a copy of the Sass. Bulma loads
+ * from this package's own `node_modules`, where it's a dev dependency.
+ *
+ * @param {string} [root]
+ */
+export const stylesheetBuilds = (root = PACKAGE) => {
+  const scss = join(root, 'src', 'scss');
+  return Object.entries(STYLESHEETS).map(([entry, sheet]) =>
+    stylesheetBuild(join(scss, entry), join(root, 'dist', sheet), {
+      includePaths: [scss, join(PACKAGE, 'node_modules')],
+      importer: libraryScss,
+      watch: scss,
+    })
+  );
+};
 
 const banner =
   '/* @allxsmith/bestax-ai — AI agents: see https://bestax.io/llms.txt */';
@@ -96,5 +152,6 @@ export default () => {
       external,
       onwarn,
     },
+    ...stylesheetBuilds(),
   ];
 };
