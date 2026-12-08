@@ -237,6 +237,9 @@ export { mergeRefs, useMergedRef } from './helpers/mergeRefs';
 // Following the reduced-motion preference in script
 export { usePrefersReducedMotion } from './helpers/usePrefersReducedMotion';
 
+// Checking the files a drop or a paste brings, as Dropzone does
+export { acceptsFile, filesFromTransfer } from './helpers/fileChecks';
+
 export * from './layout/AppFrame';
 export * from './layout/Center';
 export * from './layout/Container';
