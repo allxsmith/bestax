@@ -1,6 +1,7 @@
 import { cp, readFile, readdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import {
+  basename,
   dirname,
   isAbsolute,
   join,
@@ -873,15 +874,44 @@ const constantsCjsTypes = () => ({
   },
 });
 
-const variationBuild = name => ({
-  input: `src/scss/versions/${name}.scss`,
-  output: { file: `dist/versions/${name}.js`, format: 'es' },
-  plugins: [scss({ ...scssBase, fileName: `${name}.css` })],
+/**
+ * The build of one stylesheet from its Sass entry point. Rollup hangs the CSS
+ * on a JS bundle, so each writes an empty `.js` beside its `.css` as well.
+ * bestax-ai builds its stylesheets with this too, passing in `options` where
+ * its Sass loads from.
+ *
+ * A Sass error fails the build. rollup-plugin-scss otherwise prints it, writes
+ * no stylesheet, and lets the build pass.
+ *
+ * @param {string} input The Sass entry point.
+ * @param {string} file The stylesheet it builds.
+ * @param {object} [options] rollup-plugin-scss options, over `scssBase`.
+ */
+export const stylesheetBuild = (input, file, options = {}) => ({
+  input,
+  output: { file: file.replace(/\.css$/, '.js'), format: 'es' },
+  plugins: [
+    scss({
+      ...scssBase,
+      failOnError: true,
+      ...options,
+      // A copy for each build, since the plugin adds to the list it's given.
+      includePaths: [...(options.includePaths ?? scssBase.includePaths)],
+      fileName: basename(file),
+    }),
+  ],
   onwarn(warning, warn) {
+    // The bundle is empty by design: the stylesheet is what it builds.
     if (warning.code === 'EMPTY_BUNDLE') return;
     warn(warning);
   },
 });
+
+const variationBuild = name =>
+  stylesheetBuild(
+    `src/scss/versions/${name}.scss`,
+    `dist/versions/${name}.css`
+  );
 
 export default commandLineArgs => {
   const isVisualizerEnabled = commandLineArgs.configPlugin === 'visualizer';
@@ -1041,32 +1071,9 @@ export default commandLineArgs => {
       external: ['react', 'react-dom', 'react/jsx-runtime'],
     },
     // SCSS extras bundle
-    {
-      input: 'src/scss/extras.scss',
-      output: {
-        file: 'dist/extras.js',
-        format: 'es',
-      },
-      plugins: [scss({ ...scssBase, fileName: 'extras.css' })],
-      onwarn(warning, warn) {
-        // Suppress empty bundle warning for SCSS-only build
-        if (warning.code === 'EMPTY_BUNDLE') return;
-        warn(warning);
-      },
-    },
+    stylesheetBuild('src/scss/extras.scss', 'dist/extras.css'),
     // Combined Bulma + extras bundle
-    {
-      input: 'src/scss/bestax.scss',
-      output: {
-        file: 'dist/bestax.js',
-        format: 'es',
-      },
-      plugins: [scss({ ...scssBase, fileName: 'bestax.css' })],
-      onwarn(warning, warn) {
-        if (warning.code === 'EMPTY_BUNDLE') return;
-        warn(warning);
-      },
-    },
+    stylesheetBuild('src/scss/bestax.scss', 'dist/bestax.css'),
     // CSS variation builds
     variationBuild('bestax-prefixed'),
     variationBuild('bestax-no-helpers'),
