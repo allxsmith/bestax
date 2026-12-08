@@ -1,3 +1,10 @@
+# [1.20.0](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.19.12...bestax-mcp@1.20.0) (2026-12-08)
+
+
+### Features
+
+* **bestax-mcp:** index the AI kit, its hooks as the library's are ([1ad8dba](https://github.com/allxsmith/bestax/commit/1ad8dba3a0fc488f6cb287f8e2ca0bd6f5e3d47d)), closes [#2605](https://github.com/allxsmith/bestax/issues/2605)
+
 ## [1.19.12](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.19.11...bestax-mcp@1.19.12) (2026-12-07)
 
 
