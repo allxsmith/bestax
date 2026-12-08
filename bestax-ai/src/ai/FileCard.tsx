@@ -400,7 +400,9 @@ export const FileCard = forwardRef<HTMLDivElement, FileCardProps>(
         <a
           className={pcn('file-card-name')}
           href={address.href}
-          target={newTab ? '_blank' : undefined}
+          // Written out for `_self` too, so a `<base target>` doesn't open it
+          // in a new tab the hint didn't mention.
+          target={linkTarget}
           rel="noopener noreferrer"
           download={downloads ? downloadName : undefined}
           aria-describedby={describedBy}
