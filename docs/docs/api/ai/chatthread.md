@@ -171,6 +171,12 @@ the thread moves only when you scroll it or use the button.
 </ChatThread>
 ```
 
+### Another Conversation
+
+Give the thread the conversation's id as its `key`, as you give `useChat`'s component, so opening
+another conversation starts it afresh, at its bottom, rather than where you'd scrolled to in the
+last one.
+
 ### Height
 
 A thread needs a height to scroll in. Pass `height`, or `maxHeight` for one that grows with its
@@ -181,30 +187,47 @@ has nothing to follow.
 ### Saying How a Reply Ended
 
 The thread announces "Reply finished" when `isStreaming` turns off, however the reply ended. To say
-it failed, or was stopped, pass those words in `labels.replyFinished` in the same render that turns
-`isStreaming` off:
+it failed, or that a tool call is waiting for the user's approval, pass those words in
+`labels.replyFinished` in the same render that turns `isStreaming` off:
 
 ```tsx
 <ChatThread
   isStreaming={busy}
   labels={{
-    replyFinished: status === 'error' ? 'Reply failed' : 'Reply finished',
+    replyFinished:
+      status === 'error'
+        ? 'Reply failed'
+        : status === 'awaiting-action'
+          ? 'Waiting for your approval'
+          : 'Reply finished',
   }}
 >
   {children}
 </ChatThread>
 ```
 
+When the user approves, `status` goes back to `streaming` with no new message, so the thread
+announces the reply again and carries on from where the reader is, rather than going back to the
+bottom.
+
+### Spacing
+
+The messages sit in a [`Stack`](../layout/stack.md), so their own top and bottom margins are zeroed
+and the thread's gap, `--bulma-chat-thread-gap`, is the only space between them. The thread's other
+variables, under [CSS & Sass Variables](#css--sass-variables), set the space around the messages,
+where a question stops, and the jump button's place and shadow.
+
 ### Labels
 
-`labels` translates the words the thread draws and announces: the thread's name, the jump button's
-name, and the two announcements.
+`aria-label` names the thread, "Conversation" by default, or `aria-labelledby` names it by a visible
+heading. `labels` translates the rest of the words it draws and announces: the jump button's name and
+the two announcements.
 
 ```tsx live
 <ChatThread
   height={160}
+  aria-label="Unterhaltung"
   labels={{
-    thread: 'Unterhaltung',
     jumpToLatest: 'Zum Neuesten',
     replyStarted: 'Antwort beginnt',
     replyFinished: 'Antwort fertig',
@@ -215,25 +238,6 @@ name, and the two announcements.
   ))}
 </ChatThread>
 ```
-
----
-
-## Styles
-
-The thread's styles are in the AI kit's stylesheet, on Bulma's variables, so they follow dark mode,
-`Theme` and your class prefix. These CSS variables are registered on `.chat-thread`:
-
-| Variable                             | Default                      | What it sets                                                         |
-| ------------------------------------ | ---------------------------- | -------------------------------------------------------------------- |
-| `--bulma-chat-thread-gap`            | `var(--bulma-block-spacing)` | The space between messages.                                          |
-| `--bulma-chat-thread-padding`        | Half the block spacing       | The space around the messages, inside the part that scrolls.         |
-| `--bulma-chat-thread-scroll-padding` | Half the block spacing       | How far below the top a question stops while its reply streams.      |
-| `--bulma-chat-thread-jump-offset`    | Half the block spacing       | How far above the bottom the jump button floats.                     |
-| `--bulma-chat-thread-jump-shadow`    | `var(--bulma-shadow)`        | The jump button's shadow.                                            |
-| `--bulma-chat-thread-jump-z-index`   | `1`                          | Keeps the jump button over a message that sets a z-index of its own. |
-
-The messages sit in a [`Stack`](../layout/stack.md), so their own top and bottom margins are zeroed
-and the gap is the only space between them.
 
 ---
 
@@ -248,11 +252,12 @@ and the gap is the only space between them.
   finished" when it turns off, once each, in a visually hidden polite status region. `labels`
   changes the words, and can say how the reply ended.
 - **A region you can scroll by keyboard:** while the messages overflow, the thread is a region you
-  can tab to and scroll with the arrow keys, named "Conversation" (`labels.thread`). It's a
+  can tab to and scroll with the arrow keys, named "Conversation" (`aria-label`). It's a
   [`ScrollArea`](../components/scrollarea.md), whose Accessibility section has the rest.
 - **The jump button:** a real button, named "Jump to latest", with its arrow hidden from screen
   readers. It comes after the messages in the tab order. When it goes, as you reach the bottom,
-  with focus on it, focus moves to the thread rather than to the page.
+  with focus on it, focus moves to the thread rather than to the page, and the thread stays a tab
+  stop until focus leaves it.
 - **Reduced motion:** the jump button scrolls at once, not smoothly, when the reader asks for reduced
   motion. Following a reply is always instant, so nothing animates.
 - **Order:** the messages are in the page in the order they were sent, so reading and tabbing go
@@ -284,19 +289,41 @@ and the gap is the only space between them.
 
 <!-- bestax:generated props -->
 
-| Prop                 | Type                                                                                        | Default | Description                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| -------------------- | ------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `className`          | `string`                                                                                    | —       | Additional CSS classes to apply.                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `children`           | `React.ReactNode`                                                                           | —       | The messages, oldest first, each one child: a message component, `Markdown`, or elements of your own. The thread spaces them, and reads each child as a message, so a message that renders as several siblings counts as several.                                                                                                                                                                                                        |
-| `isStreaming`        | `boolean`                                                                                   | `false` | Set while a reply is on its way. With `useChat`, that's while `status` is `submitted` or `streaming`. The thread is `aria-busy`, so a screen reader doesn't read the reply as it changes, and it announces once when this turns on and once when it turns off. Turning on takes the thread to the bottom, as a sent message would, while `autoScroll` is set.                                                                            |
-| `autoScroll`         | `boolean`                                                                                   | `true`  | Follows new content down while you're at the bottom, starts at the bottom, and goes back to it when a reply starts. Scroll up and it stays where you left it, scroll back to the bottom and it follows again. Off, it only moves when you scroll it or use the jump button.                                                                                                                                                              |
-| `keepQuestionInView` | `boolean`                                                                                   | `true`  | While a reply streams, stops following it once the question would scroll out of the top, so you read a long reply from its start. The question is the first message added since the last reply ended: render the question and its reply in the same update that sets `isStreaming`, as `useChat` does, or the reply is kept in view in its place. Scroll to the bottom, or use the jump button, and it follows to the end of that reply. |
-| `height`             | `number` \| `string`                                                                        | —       | The thread's height. A number is pixels, and a string is any CSS length (`"30rem"`, `"100%"`). Leave it out in a layout that sizes the thread, such as a flex column, since a thread with no height to scroll in grows with its messages and never follows them.                                                                                                                                                                         |
-| `maxHeight`          | `number` \| `string`                                                                        | —       | The height it grows to with its messages, then scrolls past. A number is pixels.                                                                                                                                                                                                                                                                                                                                                         |
-| `labels`             | `{ thread?: string; jumpToLatest?: string; replyStarted?: string; replyFinished?: string }` | —       | Translations for the words the thread draws and announces.                                                                                                                                                                                                                                                                                                                                                                               |
-| `textColor`          | [Bulma color](../helpers/valid-values.md) \| `'inherit'` \| `'current'`                     | —       | Text color helper.                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `bgColor`            | [Bulma color](../helpers/valid-values.md) \| `'inherit'` \| `'current'`                     | —       | Background color helper.                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `ref`                | `React.Ref<HTMLDivElement>`                                                                 | —       | Ref forwarded to the root `<div>`.                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `...`                | All standard `<div>` attributes and Bulma helper props                                      | —       | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                                        |
+| Prop                 | Type                                                                       | Default          | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| -------------------- | -------------------------------------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `className`          | `string`                                                                   | —                | Additional CSS classes to apply.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `children`           | `React.ReactNode`                                                          | —                | The messages, oldest first, each one child: a message component, `Markdown`, or elements of your own. The thread spaces them, and reads each child as a message, so a message that renders as several siblings counts as several.                                                                                                                                                                                                                                                                                                                                                       |
+| `isStreaming`        | `boolean`                                                                  | `false`          | Set while a reply is on its way. With `useChat`, that's while `status` is `submitted` or `streaming`, so it's off while a tool call waits for the user's approval, which they can then read. The thread is `aria-busy`, so a screen reader doesn't read the reply as it changes, and it announces once when this turns on and once when it turns off. Turning on with a new message, the question, takes the thread to the bottom, as a sent message would, while `autoScroll` is set. Turning on with none, as a reply goes on after an approval, carries on from where the reader is. |
+| `autoScroll`         | `boolean`                                                                  | `true`           | Follows new content down while you're at the bottom, starts at the bottom, and goes back to it when a question is sent. Scroll up and it stays where you left it, scroll back to the bottom and it follows again. Off, it only moves when you scroll it or use the jump button. Give the thread the conversation's id as its `key`, so opening another conversation starts it afresh, at its bottom.                                                                                                                                                                                    |
+| `keepQuestionInView` | `boolean`                                                                  | `true`           | While a reply streams, stops following it once the question would scroll out of the top, so you read a long reply from its start. The question is the first message added since the thread last had no reply on its way: render the question and its reply in the same update that sets `isStreaming`, as `useChat` does, or the reply is kept in view in its place. Scroll to the bottom, or use the jump button, and it follows to the end of that reply.                                                                                                                             |
+| `height`             | `number` \| `string`                                                       | —                | The thread's height. A number is pixels, and a string is any CSS length (`"30rem"`, `"100%"`). Leave it out in a layout that sizes the thread, such as a flex column, since a thread with no height to scroll in grows with its messages and never follows them.                                                                                                                                                                                                                                                                                                                        |
+| `maxHeight`          | `number` \| `string`                                                       | —                | The height it grows to with its messages, then scrolls past. A number is pixels.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `labels`             | `{ jumpToLatest?: string; replyStarted?: string; replyFinished?: string }` | —                | Translations for the words the thread draws and announces.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `textColor`          | [Bulma color](../helpers/valid-values.md) \| `'inherit'` \| `'current'`    | —                | Text color helper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `bgColor`            | [Bulma color](../helpers/valid-values.md) \| `'inherit'` \| `'current'`    | —                | Background color helper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `ref`                | `React.Ref<HTMLDivElement>`                                                | —                | Ref forwarded to the root `<div>`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `aria-label`         | `string`                                                                   | `'Conversation'` | Names the thread, which is a region you can tab to and scroll while its messages overflow it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `aria-labelledby`    | `string`                                                                   | —                | The id of a visible heading that names the thread, in place of `aria-label`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `onScroll`           | `React.UIEventHandler<HTMLDivElement>`                                     | —                | Called as the thread scrolls.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `...`                | All standard `<div>` attributes and Bulma helper props                     | —                | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 
 <!-- /bestax:generated props -->
+
+---
+
+## CSS & Sass Variables
+
+<!-- bestax:generated cssvars -->
+
+`ChatThread` registers these variables on its own `.chat-thread` element. Override them there (or via `className`) — a value set on an ancestor is only inherited, and loses to the component-level declaration. See [Theme](../helpers/theme.md).
+
+| CSS Variable                         | Sass Variable                 | Default                                  |
+| ------------------------------------ | ----------------------------- | ---------------------------------------- |
+| `--bulma-chat-thread-gap`            | `$chat-thread-gap`            | `var(--bulma-block-spacing)`             |
+| `--bulma-chat-thread-padding`        | `$chat-thread-padding`        | `calc(var(--bulma-block-spacing) * 0.5)` |
+| `--bulma-chat-thread-scroll-padding` | `$chat-thread-scroll-padding` | `$chat-thread-padding`                   |
+| `--bulma-chat-thread-jump-offset`    | `$chat-thread-jump-offset`    | `$chat-thread-padding`                   |
+| `--bulma-chat-thread-jump-shadow`    | `$chat-thread-jump-shadow`    | `var(--bulma-shadow)`                    |
+| `--bulma-chat-thread-jump-z-index`   | `$chat-thread-jump-z-index`   | `1`                                      |
+
+<!-- /bestax:generated cssvars -->

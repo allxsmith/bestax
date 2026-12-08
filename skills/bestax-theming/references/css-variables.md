@@ -1478,6 +1478,18 @@ its class (mind the class prefix), and never on a wrapping `Theme`, whose value 
 Each kit component's variables are listed under its name in this section, and on its API page
 under **CSS & Sass Variables**.
 
+### ChatThread
+
+Declared on `.chat-thread`, so set them there, through `className` or `style`. The gap is the only
+space between messages, since the messages sit in a Stack that zeroes their own margins. The scroll
+padding is where a question stops while its reply streams, and where focus or a link puts a message.
+The jump button floats `jump-offset` above the bottom, and its shadow gives way to Bulma's focus
+ring.
+
+`--bulma-chat-thread-gap`, `--bulma-chat-thread-jump-offset`, `--bulma-chat-thread-jump-shadow`,
+`--bulma-chat-thread-jump-z-index`, `--bulma-chat-thread-padding`,
+`--bulma-chat-thread-scroll-padding`
+
 ## The scroll lock's offsets: read them, don't set them
 
 An overlay that locks the page's scrolling, such as a Modal, a Sidebar with its overlay or a
