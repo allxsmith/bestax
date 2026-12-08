@@ -1,4 +1,4 @@
-import { fileAddress, fileKind, isImageType } from '../files';
+import { fileAddress, fileKind, isImageType, pageOrigin } from '../files';
 
 const PAGE = 'https://chat.example/c/42';
 
@@ -46,6 +46,20 @@ describe('isImageType', () => {
     expect(isImageType('application/pdf')).toBe(false);
     expect(isImageType(undefined)).toBe(false);
     expect(isImageType('')).toBe(false);
+  });
+});
+
+describe('pageOrigin', () => {
+  it('is the page’s own origin, which a <base> doesn’t move', () => {
+    const base = document.createElement('base');
+    base.href = 'https://cdn.example/';
+    document.head.appendChild(base);
+    try {
+      expect(pageOrigin()).toBe(window.location.origin);
+      expect(document.baseURI).toBe('https://cdn.example/');
+    } finally {
+      base.remove();
+    }
   });
 });
 

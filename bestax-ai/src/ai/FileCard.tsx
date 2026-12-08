@@ -18,6 +18,7 @@ import {
   useBulmaClasses,
   useConfig,
   useFileSizeFormat,
+  useIsHydrated,
   usePrefixedClassNames,
   type BulmaClassesProps,
   type validColors,
@@ -300,10 +301,14 @@ export const FileCard = forwardRef<HTMLDivElement, FileCardProps>(
         ? formatSize(size)
         : undefined;
 
+    // The page's own origin, which a `<base>` on another site makes differ
+    // from the base URL's, is read once the card has hydrated. The server has
+    // none, so until then the card renders as the server did.
+    const origin = useIsHydrated() ? pageOrigin() : undefined;
     // Parsed once per address: a `data:` URL can be megabytes long.
     const address = useMemo(
-      () => (url ? fileAddress(url, pageAddress(), pageOrigin()) : null),
-      [url]
+      () => (url ? fileAddress(url, pageAddress(), origin) : null),
+      [url, origin]
     );
 
     const isImage = isImageType(mediaType);
