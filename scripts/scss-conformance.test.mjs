@@ -364,7 +364,7 @@ test('a partial of a package the theming skill has no section for throws', () =>
   );
 });
 
-test("a kit component's color prop goes in the AI kit's table, the library's in its own", () => {
+test("a kit component's color prop shares the library's table, naming its package", () => {
   const v = themingPropViolations(
     [
       { name: 'ChatFixture', rel: 'bestax-ai/src/ai/ChatFixture.tsx' },
@@ -373,10 +373,13 @@ test("a kit component's color prop goes in the AI kit's table, the library's in 
     ''
   );
   assert.equal(v.length, 2);
-  assert.match(v[0], /`ChatFixture` row to the "AI kit components" table/);
+  assert.match(
+    v[0],
+    /`ChatFixture` row to the "Component `color` \/ `size` props" table with the verbatim color union, naming `@allxsmith\/bestax-ai` in its notes\.$/
+  );
   assert.match(
     v[1],
-    /`Zzz` row to the "Component `color` \/ `size` props" table/
+    /`Zzz` row to the "Component `color` \/ `size` props" table with the verbatim color union\.$/
   );
   assert.deepEqual(
     themingPropViolations(
