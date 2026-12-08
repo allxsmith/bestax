@@ -742,6 +742,31 @@ describe('Composer', () => {
         ).toHaveFocus();
       });
 
+      it('leaves focus where the user took it while the app was dropping the file', async () => {
+        const a = pdf('a.pdf');
+        let dropLater: (() => void) | undefined;
+        function Chat() {
+          const [files, setFiles] = useState([a, pdf('b.pdf')]);
+          return (
+            <Composer
+              files={files}
+              onFilesChange={next => {
+                dropLater = () => setFiles(next);
+              }}
+            />
+          );
+        }
+        render(<Chat />);
+        await userEvent.click(
+          screen.getByRole('button', { name: 'Remove a.pdf' })
+        );
+        // Back to the text box to write, before the app drops the file.
+        await userEvent.click(textbox());
+        act(() => dropLater?.());
+        expect(attached()).toEqual(['b.pdf']);
+        expect(textbox()).toHaveFocus();
+      });
+
       it('moves focus to the one before when the last goes, then to the text box', async () => {
         const { container } = renderComposer();
         pick(container, [pdf('a.pdf'), pdf('b.pdf')]);

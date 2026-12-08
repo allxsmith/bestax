@@ -534,6 +534,11 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
       const removed = removedRef.current;
       if (!removed || files.includes(removed.file)) return;
       removedRef.current = null;
+      // Only when the removed button took focus with it: someone who has
+      // moved on meanwhile, such as back to the text box, keeps their place.
+      // Inside a shadow root, focus there shows as its host, not the body.
+      const active = document.activeElement;
+      if (active && active !== document.body) return;
       const buttons =
         listRef.current?.querySelectorAll<HTMLButtonElement>(
           `.${prefixedClassNames(classPrefix, 'file-card-remove')}`
