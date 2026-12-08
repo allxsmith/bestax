@@ -23,12 +23,27 @@ A folder dropped on a page arrives as a `File` of its own, with no contents a sc
 ## Import
 
 ```tsx
+import { filesFromTransfer } from '@allxsmith/bestax-bulma';
+```
+
+---
+
+## Usage
+
+### A Drop and a Paste
+
+Pass the drop's `dataTransfer` or the paste's `clipboardData`, and read it in the handler itself: the browser empties the transfer once the event is over. The message box below takes the files a drop or a paste brings, and leaves the folders out. A drop or a paste of text goes on as usual, since only one that carries files is taken over.
+
+```tsx
 import { useState } from 'react';
 import {
   Paragraph,
   TextArea,
   filesFromTransfer,
 } from '@allxsmith/bestax-bulma';
+
+/** Whether a drag or a paste carries files, rather than text. */
+const carriesFiles = (data: DataTransfer) => data.types.includes('Files');
 
 export function MessageBox() {
   const [attached, setAttached] = useState<File[]>([]);
@@ -44,13 +59,15 @@ export function MessageBox() {
       <TextArea
         aria-label="Message"
         onPaste={event => {
-          // Text pastes as usual.
-          if (event.clipboardData.files.length === 0) return;
+          if (!carriesFiles(event.clipboardData)) return;
           event.preventDefault();
           take(event.clipboardData);
         }}
-        onDragOver={event => event.preventDefault()}
+        onDragOver={event => {
+          if (carriesFiles(event.dataTransfer)) event.preventDefault();
+        }}
         onDrop={event => {
+          if (!carriesFiles(event.dataTransfer)) return;
           event.preventDefault();
           take(event.dataTransfer);
         }}
