@@ -152,7 +152,7 @@ From `@allxsmith/bestax-charts`, a package of its own: install it with `npm inst
 
 ## AI kit
 
-From `@allxsmith/bestax-ai`, a package of its own: install it with `npm install @allxsmith/bestax-ai`, beside `@allxsmith/bestax-bulma` ^5.85.0, and import from `@allxsmith/bestax-ai`.
+From `@allxsmith/bestax-ai`, a package of its own: install it with `npm install @allxsmith/bestax-ai`, beside `@allxsmith/bestax-bulma` ^5.86.0, and import from `@allxsmith/bestax-ai`.
 
 - [Markdown](https://bestax.io/docs/api/ai/markdown) — The `Markdown` component renders markdown, such as a model's reply, as it streams in.
 - [useChat](https://bestax.io/docs/api/ai/usechat) — `useChat` holds a chat with a model through your own server route: the messages and their branches, the reply as it streams in…
