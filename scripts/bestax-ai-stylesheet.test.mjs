@@ -307,6 +307,18 @@ describe("the build's loader for bestax-bulma's Sass", () => {
       libraryScss('@allxsmith/bestax-bulma/scss/components/collapse'),
       { file: join(LIBRARY_SCSS, 'components', 'collapse') }
     );
+    // Where Sass finds the partial from that path, so a map that moves its
+    // Sass can't leave the loader pointing at an old folder.
+    for (const [url, partial] of [
+      ['mixins', '_mixins.scss'],
+      ['components/collapse', 'components/_collapse.scss'],
+    ]) {
+      const { file } = libraryScss(`@allxsmith/bestax-bulma/scss/${url}`);
+      assert.ok(
+        existsSync(join(dirname(file), partial.split('/').at(-1))),
+        `${url} maps to ${file}, with no ${partial} beside it`
+      );
+    }
   });
 
   it('resolves a path the exports map names outright through it', () => {
