@@ -771,10 +771,13 @@ describe('FileCard', () => {
       container.innerHTML = html;
       document.body.appendChild(container);
       const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const onRecoverableError = vi.fn();
       try {
         act(() => {
-          hydrateRoot(container, element);
+          hydrateRoot(container, element, { onRecoverableError });
         });
+        // React 19 reports a mismatch here, React 18 on the console.
+        expect(onRecoverableError).not.toHaveBeenCalled();
         expect(errors).not.toHaveBeenCalled();
         expect(container.querySelector('img')).toHaveAttribute(
           'src',
@@ -783,6 +786,43 @@ describe('FileCard', () => {
       } finally {
         errors.mockRestore();
         container.remove();
+      }
+    });
+
+    it('hydrates as the server rendered under a <base> on another site, then takes the page’s origin', () => {
+      const element = (
+        <FileCard
+          file={{ ...REPORT, url: '/files/report.pdf' }}
+          download
+          linkTarget="_self"
+        />
+      );
+      const html = renderToString(element);
+      expect(html).toContain('download="report.pdf"');
+      const base = document.createElement('base');
+      base.href = 'https://cdn.example/';
+      document.head.appendChild(base);
+      const container = document.createElement('div');
+      container.innerHTML = html;
+      document.body.appendChild(container);
+      const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const onRecoverableError = vi.fn();
+      try {
+        act(() => {
+          hydrateRoot(container, element, { onRecoverableError });
+        });
+        // React 19 reports a mismatch here, React 18 on the console.
+        expect(onRecoverableError).not.toHaveBeenCalled();
+        expect(errors).not.toHaveBeenCalled();
+        // Hydrated, the rooted path is on the CDN, where a browser ignores
+        // `download`, so the link opens it and says nothing of a download.
+        const link = container.querySelector('a')!;
+        expect(link).not.toHaveAttribute('download');
+        expect(link).toHaveTextContent(/^report\.pdf$/);
+      } finally {
+        errors.mockRestore();
+        container.remove();
+        base.remove();
       }
     });
   });
