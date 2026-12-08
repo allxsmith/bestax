@@ -326,6 +326,13 @@ describe('ChatEntry', () => {
         </ChatEntry>
       );
       expect(container.querySelector('time')).toBeNull();
+      // An untyped caller's null is no time, not the epoch.
+      rerender(
+        <ChatEntry sender="assistant" time={null as unknown as number}>
+          Hi
+        </ChatEntry>
+      );
+      expect(container.querySelector('time')).toBeNull();
     });
 
     it('sits beside a shown name, in the header', () => {

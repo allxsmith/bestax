@@ -25,6 +25,7 @@ $chat-entry-meta-size: cv.getVar('size-small') !default;
 $chat-entry-failed-color: cv.getVar('danger-on-scheme') !default;
 $chat-entry-dot-size: 0.5em !default;
 $chat-entry-dot-duration: 1.4s !default;
+$chat-entry-dot-still-opacity: 0.6 !default;
 
 .#{iv.$class-prefix}chat-entry {
   @include cv.register-vars(
@@ -46,6 +47,7 @@ $chat-entry-dot-duration: 1.4s !default;
       'chat-entry-failed-color': #{$chat-entry-failed-color},
       'chat-entry-dot-size': #{$chat-entry-dot-size},
       'chat-entry-dot-duration': #{$chat-entry-dot-duration},
+      'chat-entry-dot-still-opacity': #{$chat-entry-dot-still-opacity},
     )
   );
 }
@@ -97,7 +99,9 @@ $chat-entry-dot-duration: 1.4s !default;
   margin-bottom: cv.getVar('chat-entry-part-spacing');
 }
 
-.#{iv.$class-prefix}chat-entry-name {
+// Two classes, so a thread inside Bulma's `.content` doesn't make a shown
+// name one of its headings.
+.#{iv.$class-prefix}chat-entry .#{iv.$class-prefix}chat-entry-name {
   color: cv.getVar('chat-entry-name-color');
   font-size: inherit;
   font-weight: cv.getVar('chat-entry-name-weight');
@@ -117,7 +121,9 @@ $chat-entry-dot-duration: 1.4s !default;
 .#{iv.$class-prefix}chat-entry-content {
   align-self: stretch;
   min-width: 0;
-  overflow-wrap: anywhere;
+  // `break-word`, not `anywhere`, which would shrink a reply's table cells to
+  // a letter wide rather than let the table scroll.
+  overflow-wrap: break-word;
 
   .#{iv.$class-prefix}chat-entry.#{iv.$class-prefix}has-bubble & {
     align-self: auto;
@@ -180,7 +186,7 @@ $chat-entry-dot-duration: 1.4s !default;
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
-    opacity: 0.6;
+    opacity: cv.getVar('chat-entry-dot-still-opacity');
   }
 
   // Forced colors drop backgrounds, so the dots take the text color.

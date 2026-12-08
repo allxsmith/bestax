@@ -180,7 +180,9 @@ The kit ships a stylesheet of its own, and nothing of it goes into bestax-bulma'
 - A docs example's StackBlitz and CodeSandbox load the stylesheet when the example uses an export
   that draws with it: any export but those `needsNoStylesheet` lists in
   `docs/src/theme/CodeBlock/sandbox/packages.mjs`. A new export that draws nothing with it, such
-  as a hook or an adapter, goes on that list.
+  as a hook or an adapter, goes on that list. CodeSandbox imports the stylesheet from the package
+  as well, so it stays ASCII, or Sass writes a byte-order mark CodeSandbox keeps, and has no
+  `url()`, which CodeSandbox doesn't rewrite (`ChatEntry.styles.test.tsx` holds both).
 - `scripts/bestax-ai-stylesheet.test.mjs` holds the exports map, the tarball and `sideEffects` to
   the builds, and checks that the prefixed build is the plain one with every class prefixed, on the
   built sheets, on a fixture partial run through the same build, and on each partial in

@@ -133,6 +133,9 @@ describe.each(BUILDS)('ChatEntry in the %s build', (_, entry, prefix) => {
       rule => rule.selectorText === dot
     );
     expect(calm?.style.getPropertyValue('animation')).toBe('none');
+    expect(calm?.style.getPropertyValue('opacity')).toBe(
+      'var(--bulma-chat-entry-dot-still-opacity)'
+    );
     const forced = rulesIn('forced-colors: active').find(
       rule => rule.selectorText === dot
     );
@@ -140,6 +143,41 @@ describe.each(BUILDS)('ChatEntry in the %s build', (_, entry, prefix) => {
       forced?.style.getPropertyValue('background-color').toLowerCase()
     ).toBe('canvastext');
     expect(forced?.cssText).toMatch(/forced-color-adjust:\s*none/);
+  });
+
+  it("wraps a long word without shrinking a reply's table to fit", () => {
+    const { container } = renderInBuild(
+      <ChatEntry sender="assistant">Hi</ChatEntry>
+    );
+    const content = container.querySelector<HTMLElement>(
+      `.${prefix}chat-entry-content`
+    )!;
+    // `anywhere` would make every table cell's narrowest width a letter.
+    expect(getComputedStyle(content).overflowWrap).toBe('break-word');
+  });
+
+  it("outranks Bulma's content headings on a shown name", () => {
+    // jsdom's computed style takes no account of specificity, so this reads
+    // the rule: Bulma's `.content h2` is one class and an element, so the
+    // name's rule needs two classes to keep its size and margin there.
+    const rule = Array.from(style.sheet!.cssRules).find(
+      (each): each is CSSStyleRule =>
+        each instanceof CSSStyleRule &&
+        each.selectorText.endsWith(`.${prefix}chat-entry-name`) &&
+        each.style.getPropertyValue('font-size') === 'inherit'
+    );
+    expect(
+      rule?.selectorText.match(/\.[\w-]+/g)?.length
+    ).toBeGreaterThanOrEqual(2);
+    expect(rule?.style.getPropertyValue('margin')).toMatch(/^0(px)?$/);
+  });
+
+  it('holds only ASCII and no url(), so CodeSandbox can import it from the package', () => {
+    // Sass writes a byte-order mark before a sheet with any other character,
+    // which CodeSandbox keeps, breaking the first rule, and CodeSandbox
+    // doesn't rewrite a relative url() in a package's CSS.
+    expect(css).not.toMatch(/[^\t\n\r -~]/);
+    expect(css).not.toMatch(/url\(/);
   });
 
   it('animates the dots by keyframes it defines', () => {

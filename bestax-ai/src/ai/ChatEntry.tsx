@@ -189,7 +189,8 @@ function useTimeText(
   const { locale } = useLocale();
   const hydrated = useIsHydrated();
   const formatKey = JSON.stringify(format ?? DEFAULT_TIME_FORMAT);
-  const hasTime = time !== undefined;
+  // `null` from an untyped caller is no time, not the epoch.
+  const hasTime = time !== undefined && time !== null;
   // Made only for a message with a time, so options Intl refuses throw where
   // they're used, and not in every message the app passes them to.
   const formatter = useMemo(
