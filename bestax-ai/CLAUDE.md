@@ -173,7 +173,7 @@ The kit ships a stylesheet of its own, and nothing of it goes into bestax-bulma'
   Vite and webpack resolve that path through bestax-bulma's exports, and the build maps it to the
   file (`libraryScss` in `rollup.config.js`). `mixins` brings bestax-bulma's keyframes along, the
   same rules its own stylesheet has. Bulma loads as `bulma/sass/…`: a dev dependency here, for the
-  build, and an app that builds the kit's Sass lists `bulma` itself, as the AI kit guide says.
+  build, and an app that builds the kit's Sass lists `bulma` itself.
 - The docs' live previews load the stylesheet after `bestax.css`, and the prefixed build in an
   example that imports it (`docs/src/components/ShadowPreview/shadowStyles.js`). Storybook loads
   both after the library's (`bulma-ui/.storybook/preview.ts`).
