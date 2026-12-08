@@ -21,7 +21,11 @@ import { fileURLToPath } from 'node:url';
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 
-import { resolveScssHits, sourceNames } from './gen-api-sources.mjs';
+import {
+  candidatePartials,
+  resolveScssHits,
+  sourceNames,
+} from './gen-api-sources.mjs';
 import { SCSS_SOURCES } from './lib/api-sources.mjs';
 import { byCodePoint } from './lib/skills.mjs';
 import { varRootCandidates } from './lib/props-extract.mjs';
@@ -210,4 +214,23 @@ test('SCSS_SOURCES is keyed by the components of every package', () => {
   // The charts ship no stylesheet, so their entries are empty, and the
   // committed map holds one.
   assert.deepEqual(SCSS_SOURCES.BarChart, []);
+});
+
+// --- the AI kit's own Sass -------------------------------------------------
+
+test("the AI kit's partials are candidates, and ChatEntry claims its own", async () => {
+  const CHAT_ENTRY = 'bestax-ai/src/scss/ai/_chatentry.scss';
+  const partials = await candidatePartials();
+  const paths = partials.map(p => p.path);
+  assert.ok(paths.includes(CHAT_ENTRY), `${CHAT_ENTRY} is not a candidate`);
+  assert.ok(!paths.includes('bestax-ai/src/scss/ai/_index.scss'));
+  const hits = resolveScssHits(
+    varRootCandidates('ChatEntry', 'chat-entry', 'chat-entry'),
+    partials
+  );
+  assert.deepEqual(
+    hits.map(h => h.path),
+    [CHAT_ENTRY]
+  );
+  assert.deepEqual(SCSS_SOURCES.ChatEntry, [{ pkg: 'repo', path: CHAT_ENTRY }]);
 });

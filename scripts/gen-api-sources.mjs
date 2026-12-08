@@ -7,8 +7,9 @@
  *   SCSS_SOURCES       component -> the SCSS partial(s) registering its CSS
  *                      variables, discovered by matching the component's root
  *                      class (from `usePrefixedClassNames`) against every
- *                      partial in bulma's sass tree and bulma-ui/src/scss,
- *                      for every package in API_PACKAGES.
+ *                      partial in bulma's sass tree, bulma-ui/src/scss and
+ *                      bestax-ai/src/scss (REPO_SCSS), for every package in
+ *                      API_PACKAGES.
  *   IMPORT_COMPANIONS  pages whose `## Import` deliberately imports more than
  *                      the page's own component, read from the page itself.
  *
@@ -51,8 +52,18 @@ const REPO = join(HERE, '..');
 const API_DIR = join(REPO, 'docs', 'docs', 'api');
 const OUT = join(HERE, 'lib', 'api-sources.mjs');
 
+/**
+ * The repo's own Sass: each package that ships a stylesheet of its own, with
+ * the folders under it that hold a partial per component. The charts ship
+ * none.
+ */
+const REPO_SCSS = [
+  ['bulma-ui/src/scss', ['components', 'elements', 'form', 'layout']],
+  ['bestax-ai/src/scss', ['ai']],
+];
+
 /** Every SCSS partial that could register component variables. */
-async function candidatePartials() {
+export async function candidatePartials() {
   const out = [];
   let bulmaRoot;
   try {
@@ -85,16 +96,18 @@ async function candidatePartials() {
       }
     }
   }
-  for (const dir of ['components', 'elements', 'form', 'layout']) {
-    const d = join(REPO, 'bulma-ui', 'src', 'scss', dir);
-    if (!existsSync(d)) continue;
-    for (const f of (await readdir(d)).sort(byCodePoint)) {
-      if (f.endsWith('.scss') && f !== '_index.scss') {
-        out.push({
-          pkg: 'repo',
-          path: `bulma-ui/src/scss/${dir}/${f}`,
-          full: join(d, f),
-        });
+  for (const [root, dirs] of REPO_SCSS) {
+    for (const dir of dirs) {
+      const d = join(REPO, root, dir);
+      if (!existsSync(d)) continue;
+      for (const f of (await readdir(d)).sort(byCodePoint)) {
+        if (f.endsWith('.scss') && f !== '_index.scss') {
+          out.push({
+            pkg: 'repo',
+            path: `${root}/${dir}/${f}`,
+            full: join(d, f),
+          });
+        }
       }
     }
   }
