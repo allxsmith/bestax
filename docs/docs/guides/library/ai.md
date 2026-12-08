@@ -95,7 +95,9 @@ import '@allxsmith/bestax-ai/versions/bestax-ai-prefixed.css';
 ```
 
 An app that builds Bulma from Sass can build the kit's stylesheet the same way, from the Sass the
-package ships. `@use` it after your Bulma, whose class prefix it takes:
+package ships. That Sass loads Bulma's, so the app lists `bulma` and `sass` itself, as
+[the Modular guide's Option C](../getting-started/modular.md#option-c--hand-rolled-modular-scss-advanced)
+does. `@use` it after your Bulma, whose class prefix it takes:
 
 ```scss
 @use '@allxsmith/bestax-ai/scss';
