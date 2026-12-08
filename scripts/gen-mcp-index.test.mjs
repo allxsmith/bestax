@@ -157,10 +157,18 @@ test("the AI kit's pages reach the index, its hooks as the library's are (#2605)
     section: 'Adapters',
   });
   // The overview documents no export, so it is no record (CATALOG_EXCLUDED_PAGES),
-  // and the hooks' links to it name nothing.
+  // and the hooks' links to it name nothing. Their links to each other, and to
+  // the kit's components, do.
   assert.ok(!components.has('AI kit'));
-  assert.deepEqual(components.get('useChat').related, ['useConvos']);
-  assert.deepEqual(components.get('useConvos').related, ['useChat']);
+  for (const [hook, other] of [
+    ['useChat', 'useConvos'],
+    ['useConvos', 'useChat'],
+  ]) {
+    const related = components.get(hook).related;
+    assert.ok(!related.includes('AI kit'), hook);
+    assert.ok(related.includes(other), hook);
+    for (const name of related) assert.ok(components.has(name), name);
+  }
 });
 
 test('a related link to a page the index leaves out names nothing', () => {
