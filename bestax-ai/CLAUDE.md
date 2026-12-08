@@ -198,4 +198,4 @@ release comes with the first `feat(bestax-ai)` commit. Until a tag exists, seman
 the whole history of main, so the config's catch-alls, which come before its own rules on purpose,
 keep any other commit there from releasing it (`scripts/release-rules-ai.test.mjs`), and its release
 notes, which the CHANGELOG and the GitHub release carry, list only commits scoped `bestax-ai`
-(`scripts/release-notes-ai.test.mjs`).
+(`scripts/release-notes.test.mjs`).

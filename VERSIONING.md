@@ -107,6 +107,13 @@ Each package tags and logs its own releases:
 - `@allxsmith/bestax-charts@X.Y.Z` tags, changelog at `bestax-charts/CHANGELOG.md`
 - `@allxsmith/bestax-ai@X.Y.Z` tags, changelog at `bestax-ai/CHANGELOG.md`
 
+A release's notes, which its GitHub release and its changelog carry, list only the commits scoped to
+that package, and bestax-mcp's also those scoped to `bulma-ui` and `bestax-charts`, which it releases
+with (#2601). Entries written before then are as they were, so an older one can list other packages'
+commits. A git `Revert "…"` names no package, so no package's notes list it, where a scoped
+`revert(<scope>): …` is in its package's. `scripts/release-notes.test.mjs` holds each config's notes
+to the scopes it releases on.
+
 ## Release Process
 
 On merge to `main`, CI (`.github/workflows/ci.yml`) runs semantic-release in each package:
