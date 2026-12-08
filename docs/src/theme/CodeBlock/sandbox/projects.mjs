@@ -347,8 +347,8 @@ function darkRoot(html) {
  *   the project installs with their peers.
  * @property {{ name: string, sheet: string }[]} [packageSheets] The
  *   stylesheets of those packages the example draws with, from
- *   `packageSheetsFor` in packages.mjs, which the project loads after the
- *   library's, each from the release it installs.
+ *   `packageSheetsFor` in packages.mjs, which the project imports after the
+ *   library's from the package it installs, so from the same release.
  * @property {Record<string, string>} template The template files, by path.
  * @property {Record<string, string>} versions Version ranges for the library,
  *   the icon packages, and each package in `EXTRA_PACKAGES` and its peers.
@@ -473,15 +473,21 @@ function escapeHtml(text) {
 /**
  * The `files` object for CodeSandbox's define API.
  *
- * The library's stylesheet, those of the packages beside it, and the icon
- * stylesheets load from a CDN here rather than from the installed packages,
- * each at the lowest version its range allows. Its published file starts with a byte-order
+ * The library's stylesheet and the icon stylesheets load from a CDN here rather
+ * than from the installed packages. Its published file starts with a byte-order
  * mark, which CodeSandbox keeps when it inlines a stylesheet, so the `:root` rule
  * after it never matches and the buttons lose their radius.
  *
  * The icon stylesheets CodeSandbox's in-browser bundler inlines a package's CSS without
  * rewriting its relative `url()`s, so the icon fonts would resolve against the
  * sandbox's own address and fail; from the CDN they resolve beside the CSS.
+ *
+ * A package beside the library imports its stylesheets from the installed
+ * package, where the library's sheet was imported, so they come from the
+ * release the sandbox installs: a CDN link at the version the docs build read
+ * would name a release from before the stylesheet until the site is built
+ * again. The AI kit's sheet has neither problem above, which its tests hold it
+ * to: it is ASCII, so Sass writes no byte-order mark, and it has no `url()`.
  *
  * @param {SandboxInput} input
  */
@@ -536,10 +542,6 @@ export function codesandboxFiles({
       sheet =>
         `<link rel="stylesheet" href="${cdnUrl(versions, LIBRARY, publishedSheet(sheet))}" />`
     ),
-    ...packageSheets.map(
-      ({ name, sheet }) =>
-        `<link rel="stylesheet" href="${cdnUrl(versions, name, `dist/${sheet}`)}" />`
-    ),
     ...iconLinks(icons, versions),
     ...iconScripts(icons, versions),
   ];
@@ -586,7 +588,13 @@ export function codesandboxFiles({
     'src/index.tsx': {
       content: main
         .split('\n')
-        .filter(line => !LIBRARY_STYLESHEET.test(line))
+        .flatMap(line =>
+          LIBRARY_STYLESHEET.test(line)
+            ? packageSheets.map(
+                ({ name, sheet }) => `import '${name}/${sheet}';`
+              )
+            : [line]
+        )
         .join('\n')
         .replace("from './App.tsx'", "from './App'"),
     },

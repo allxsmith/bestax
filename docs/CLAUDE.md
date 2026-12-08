@@ -179,8 +179,8 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   differs from the page's preview).
   A package's stylesheet comes along for an example that imports it, as in an app, or that draws
   with it: an example that uses an AI kit export other than those its `needsNoStylesheet` lists
-  imports `bestax-ai.css` after the library's (StackBlitz) or links it from the CDN (CodeSandbox)
-  (`packageSheetsFor` in `sandbox/packages.mjs`). The stylesheet shipped before any of those
+  imports `bestax-ai.css` after the library's, from the package the sandbox installs, in both
+  services (`packageSheetsFor` in `sandbox/packages.mjs`). The stylesheet shipped before any of those
   exports, so a release that has one has the stylesheet too, and a sandbox never imports a file the
   release it installs lacks. A new export of the kit that draws nothing with the stylesheet, such
   as a hook, goes on that list.

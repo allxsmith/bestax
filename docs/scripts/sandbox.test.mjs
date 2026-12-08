@@ -1143,23 +1143,31 @@ describe('codesandboxFiles', () => {
     assert.deepEqual(linked, ['dist/versions/bestax-prefixed.css']);
   });
 
-  it("links the kit's stylesheet after the library's, at the release it installs", () => {
-    const html = codesandboxFiles({
+  it("imports the kit's stylesheet from the package it installs, where the library's was", () => {
+    const drawn = codesandboxFiles({
       ...INPUT,
       packages: [AI_ENTRY],
       packageSheets: [{ name: AI, sheet: 'versions/bestax-ai-prefixed.css' }],
       sheets: ['versions/bestax-prefixed.css'],
-    })['public/index.html'].content;
+    });
+    // Not from the CDN: a link at the version the docs build read would name
+    // a release from before the stylesheet until the site is built again.
     const linked = [
-      ...html.matchAll(
-        /href="https:\/\/cdn\.jsdelivr\.net\/npm\/(@allxsmith\/bestax-[a-z]+)@([^/]+)\/([^"]+)"/g
+      ...drawn['public/index.html'].content.matchAll(
+        /href="https:\/\/cdn\.jsdelivr\.net\/npm\/(@allxsmith\/bestax-[a-z]+)@/g
       ),
-    ].map(([, name, version, file]) => `${name}@${version}/${file}`);
-    assert.deepEqual(linked, [
-      '@allxsmith/bestax-bulma@5.16.8/dist/versions/bestax-prefixed.css',
-      '@allxsmith/bestax-ai@1.0.0/dist/versions/bestax-ai-prefixed.css',
-    ]);
-    assert.ok(!files['public/index.html'].content.includes('bestax-ai'));
+    ].map(([, name]) => name);
+    assert.deepEqual(linked, ['@allxsmith/bestax-bulma']);
+    const lines = drawn['src/index.tsx'].content.split('\n');
+    const at = lines.indexOf(
+      "import '@allxsmith/bestax-ai/versions/bestax-ai-prefixed.css';"
+    );
+    assert.ok(at >= 0, 'src/index.tsx does not import the kit stylesheet');
+    // It takes the place of the template's stylesheet import, before the
+    // page's own CSS, as an app would order them.
+    assert.ok(at < lines.indexOf("import './index.css';"));
+    assert.equal(drawn['package.json'].content.dependencies[AI], '^1.0.0');
+    assert.ok(!files['src/index.tsx'].content.includes('bestax-ai'));
   });
 
   it('writes a page with a root, the escaped title and the Ionicons script', () => {
