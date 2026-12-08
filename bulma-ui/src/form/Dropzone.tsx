@@ -15,8 +15,8 @@ import { useMergedRef } from '../helpers/mergeRefs';
 import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useConfig } from '../helpers/Config';
 import {
+  useFileSizeFormat,
   useScopedNumberFormat,
-  NumberFormatFunction,
 } from '../helpers/localeFormat';
 import { StatusRegion } from '../helpers/statusRegion';
 import { warnOnce } from '../helpers/devWarnings';
@@ -259,39 +259,6 @@ const writeFiles = (input: HTMLInputElement, files: readonly File[]) => {
   input.files = transfer.files;
 };
 
-/** The units a file size is written in, largest first. */
-const sizeUnits = [
-  ['gigabyte', 1e9, 'GB'],
-  ['megabyte', 1e6, 'MB'],
-  ['kilobyte', 1e3, 'kB'],
-] as const;
-
-/**
- * A file size for display, in decimal units ("1.2 MB"), in the locale of a
- * `LocaleProvider` around it, or as English writes it outside one.
- */
-const formatFileSize = (
-  bytes: number,
-  formatNumber: NumberFormatFunction | null
-): string => {
-  for (const [unit, factor, symbol] of sizeUnits) {
-    if (bytes >= factor) {
-      const value = bytes / factor;
-      return formatNumber
-        ? formatNumber(value, {
-            style: 'unit',
-            unit,
-            unitDisplay: 'short',
-            maximumFractionDigits: 1,
-          })
-        : `${Math.round(value * 10) / 10} ${symbol}`;
-    }
-  }
-  return formatNumber
-    ? formatNumber(bytes, { style: 'unit', unit: 'byte', unitDisplay: 'long' })
-    : `${bytes} ${bytes === 1 ? 'byte' : 'bytes'}`;
-};
-
 /** A word for each kind of file `accept` names: "PDF", "image". */
 const typeNames = (tokens: string[]): string[] => {
   const names: string[] = [];
@@ -415,7 +382,7 @@ export const Dropzone = forwardRef<HTMLInputElement, DropzoneProps>(
 
     const formatNumber = useScopedNumberFormat();
     const tokens = acceptTokens(accept);
-    const sizeText = (bytes: number) => formatFileSize(bytes, formatNumber);
+    const sizeText = useFileSizeFormat();
     const countText = (count: number) =>
       formatNumber ? formatNumber(count) : String(count);
 

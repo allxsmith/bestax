@@ -1,29 +1,34 @@
-// INTERNAL: deliberately not exported from src/index.ts.
 import type React from 'react';
 import { useMemo } from 'react';
 
-/** A ref a merge hands the node to: an object, a callback, or none. */
-export type MergeableRef<T> = React.Ref<T> | undefined;
-
 /**
- * One callback ref that hands each node to every ref given, in the order
- * given: an object ref has its `current` set, and a callback ref is called.
- * A callback that returns a cleanup, as React 19 allows, has it held and run
- * when the node goes, in place of a call with `null`, on React 18 as well;
+ * One callback ref that hands an element to every ref given, in the order given, such as a component's own ref and the one forwarded to it.
+ *
+ * An object ref has its `current` set, and a callback ref is called. A
+ * callback that returns a cleanup, as React 19 allows, has it held and run
+ * when the element goes, in place of a call with `null`, on React 18 as well;
  * a callback that returns none gets `null`, as React gives it. The merged ref
  * itself returns nothing, so React always detaches it with `null` and every
  * object ref is cleared.
  *
- * Each call makes a new ref, so a component calls `useMergedRef` instead,
- * which keeps one while the refs stay the same.
+ * Each call makes a new ref, and React detaches the old one and attaches the
+ * new one whenever the ref on an element changes, which runs each callback
+ * again. So in a component, call `useMergedRef`, which keeps one ref while the
+ * refs given stay the same. `mergeRefs` is for a ref made once, outside a
+ * render, or inside a `useMemo` of your own.
  *
- * @function mergeRefs
- * @param refs - The refs to hand each node to, such as a component's own and
- *   the one forwarded to it.
+ * @function
+ * @param refs - The refs to hand each element to: objects, callbacks, or
+ *   `undefined` and `null`, which are skipped.
  * @returns A callback ref to put on the element.
+ *
+ * @example
+ * const ref = mergeRefs(measureRef, (node: HTMLDivElement | null) => {
+ *   if (node) observer.observe(node);
+ * });
  */
 export function mergeRefs<T>(
-  ...refs: ReadonlyArray<MergeableRef<T>>
+  ...refs: ReadonlyArray<React.Ref<T> | undefined>
 ): React.RefCallback<T> {
   const cleanups: Array<(() => void) | null> = [];
   return (node: T | null) => {
@@ -47,24 +52,35 @@ export function mergeRefs<T>(
 }
 
 /**
- * `mergeRefs` for a component, kept from one render to the next while the
- * refs stay the same. A new ref each render would have React detach the old
- * one with `null` and attach the new one on every commit, which runs a
- * caller's callback, and any cleanup it returned, each time.
+ * One ref for an element that hands it to up to three refs, such as a component's own ref and the one forwarded to it, kept from one render to the next while those refs stay the same.
+ *
+ * It's `mergeRefs` for a component. A new ref each render would have React
+ * detach the old one with `null` and attach the new one on every commit,
+ * which runs a caller's callback, and any cleanup it returned, each time. An
+ * inline callback is a new ref each render too, so wrap one in `useCallback`;
+ * a ref object and a `useState` setter keep their identity already, and a
+ * setter counts as a callback ref.
  *
  * It takes up to three refs, so the hook's dependencies stay a list React
- * can check; a state setter counts as a callback ref.
+ * can check. For more, merge some of them with a second `useMergedRef` first.
  *
- * @function useMergedRef
- * @param first - The first ref to hand each node to.
+ * @function
+ * @param first - The first ref to hand the element to.
  * @param second - The second, such as the one forwarded to the component.
  * @param third - The third.
  * @returns A callback ref to put on the element.
+ *
+ * @example
+ * const TextField = forwardRef<HTMLInputElement, TextFieldProps>((props, ref) => {
+ *   const inputRef = useRef<HTMLInputElement>(null);
+ *   const setRef = useMergedRef(inputRef, ref);
+ *   return <input ref={setRef} {...props} />;
+ * });
  */
 export function useMergedRef<T>(
-  first: MergeableRef<T>,
-  second?: MergeableRef<T>,
-  third?: MergeableRef<T>
+  first: React.Ref<T> | undefined,
+  second?: React.Ref<T> | undefined,
+  third?: React.Ref<T> | undefined
 ): React.RefCallback<T> {
   return useMemo(() => mergeRefs(first, second, third), [first, second, third]);
 }

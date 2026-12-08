@@ -1,3 +1,5 @@
+// `StatusRegion` and its `StatusRegionProps` are public, exported from
+// src/index.ts. The rest is INTERNAL, deliberately not exported.
 import React, { useEffect, useRef, useState } from 'react';
 
 /**
@@ -315,29 +317,63 @@ function readAloud(element: Element): string {
  * Props for StatusRegion.
  */
 export interface StatusRegionProps<Item extends { id: string }> {
-  /** The items to announce politely, in the order they were shown. */
+  /**
+   * The items to announce, in the order they appeared. Each is announced
+   * once, when its `id` joins the list, and again if it leaves and comes back,
+   * so the same words said twice need two ids. One that leaves before its
+   * announcement is written isn't announced.
+   */
   items: readonly Item[];
   /**
-   * The text to announce for an item, or nothing to skip it, as
-   * `useAnnouncements` takes it.
+   * The text to announce for an item, or `null` to skip it. It runs once for
+   * each appearance, after the commit that shows the item, so it can read the
+   * item's rendered text. Define it outside the component or with
+   * `useCallback`: a new function each render still works, but has the region
+   * check the whole list again on every render.
    */
   describe: (item: Item) => string | null;
 }
 
 /**
- * A visually hidden, polite `status` live region that a container announces
- * its items through. The container renders it from the moment it mounts,
- * whether or not it has anything to show, so the region is already in the
- * page when an announcement is written into it.
+ * A visually hidden, polite `status` live region that announces each item of a list once, as it appears: a "Copied" message, a count of results, a reply that has finished.
  *
- * The announcements are this component's own state, so writing and clearing
- * them re-renders the region and leaves the container's items alone. Each one
- * is its own keyed node, so a re-render that leaves the announcements alone
- * leaves the region's content alone too, and nothing is read out twice.
+ * Render it from the moment the component around it mounts, with nothing to
+ * say yet, and keep it there: a screen reader reliably reads what's written
+ * into a live region already in the page, and not always one that arrives
+ * with its text. An announcement is written 100 ms after its item appears,
+ * or after the last of several that appear in quick succession, which are
+ * then read out together, and stays for a second before it's cleared, so a
+ * second copy of the text doesn't linger in the page. Inside an open modal
+ * dialog, render it inside the dialog, since a screen reader ignores a live
+ * region behind one.
+ *
+ * For a line now and then, keep the latest as a one-item list,
+ * `[{ id, text }]`, with a new `id` each time, and pass a `describe` that
+ * returns its `text`. It hides itself with inline styles, so it needs no
+ * stylesheet and no class prefix.
  *
  * @function StatusRegion
  * @param props - The items to announce, and the text to announce for each.
  * @returns The region.
+ *
+ * @example
+ * const sayText = (line: { id: string; text: string }) => line.text;
+ *
+ * function SaveButton({ onSave }: { onSave: () => Promise<void> }) {
+ *   const [said, setSaid] = useState<{ id: string; text: string }[]>([]);
+ *   const count = useRef(0);
+ *   const save = async () => {
+ *     await onSave();
+ *     count.current += 1;
+ *     setSaid([{ id: String(count.current), text: 'Saved' }]);
+ *   };
+ *   return (
+ *     <>
+ *       <Button onClick={save}>Save</Button>
+ *       <StatusRegion items={said} describe={sayText} />
+ *     </>
+ *   );
+ * }
  */
 export function StatusRegion<Item extends { id: string }>({
   items,
