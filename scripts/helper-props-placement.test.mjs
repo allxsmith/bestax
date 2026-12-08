@@ -63,6 +63,7 @@ const TAKES_NO_BACKGROUND = new Map([
     part,
     'it takes bgColor instead, and the type forbids backgroundColor',
   ]),
+  ['Composer', 'it takes bgColor instead, and the type omits backgroundColor'],
   ['Markdown', 'it takes bgColor instead, and the type omits backgroundColor'],
 ]);
 
