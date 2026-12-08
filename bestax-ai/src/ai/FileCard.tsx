@@ -39,9 +39,9 @@ export interface FileCardFile {
   /**
    * Where it is: an `http` or `https` URL, a `blob:` or `data:` URL, or a
    * path rooted at your site (`/files/report.pdf`). The card links to it, and
-   * loads it as the thumbnail of an image. Any other address, such as a
-   * `javascript:` one or a path relative to the page, gives no link and no
-   * thumbnail.
+   * loads it as the thumbnail of an image unless it's a plain `http` URL. Any
+   * other address, such as a `javascript:` one or a path relative to the
+   * page, gives no link and no thumbnail.
    */
   url?: string | undefined;
 }
@@ -129,16 +129,19 @@ export interface FileCardProps
   progress?: number | undefined;
   /**
    * What went wrong, such as a failed upload, which the card shows in words
-   * in place of its progress bar, with Bulma's danger color, and announces
-   * once when it arrives. `true` shows `labels.failed`. A card with an error
-   * has no link.
+   * in place of its progress bar, with Bulma's danger color. It's announced
+   * once when it arrives while the card is on screen, and again when its text
+   * changes, if it's a string. `true` shows `labels.failed`. A card with an
+   * error has no link.
    */
   error?: React.ReactNode;
   /**
    * Downloads the file rather than opening it: `true` saves it under its
-   * name, a string under that name. A `data:` URL always downloads, since a
-   * browser won't open one in a tab. A browser opens a file on another site
-   * whatever this says.
+   * name, a string under that name. It takes a path rooted at your site, or a
+   * `blob:` or `data:` URL. A browser ignores it for a file on another site,
+   * and the server can't tell whether an absolute URL is on the page's site,
+   * so an absolute `http` or `https` URL opens the file whatever this says.
+   * A `data:` URL always downloads, since a browser won't open one in a tab.
    */
   download?: boolean | string;
   /**
@@ -147,9 +150,11 @@ export interface FileCardProps
    */
   linkTarget?: '_blank' | '_self';
   /**
-   * Shows an image's thumbnail, loaded from its URL or read from its `File`.
-   * It loads with no click, so turn it off for a file from somewhere you
-   * don't trust, such as a URL a model's reply chose.
+   * Shows an image's thumbnail, read from its `File`, or loaded from its URL
+   * when that's `https`, `blob:` or `data:` or a path rooted at your site. It
+   * loads with no click, and its address can carry what a reply was tricked
+   * into leaking, so turn it off for a file whose URL you didn't choose, such
+   * as a file part in a model's reply.
    */
   showThumbnail?: boolean;
   /**
@@ -159,7 +164,8 @@ export interface FileCardProps
   alt?: string | undefined;
   /**
    * Drawn in place of the document icon for a file with no thumbnail, such
-   * as an `Icon` for its kind. It's decoration, so give it no name.
+   * as an `Icon` for its kind, and `null` draws none. It's decoration, so
+   * give it no name.
    */
   icon?: React.ReactNode;
   /** Translations for the text the card adds. */
@@ -225,7 +231,8 @@ function useObjectUrl(file: Blob | null): string | undefined {
  *
  * The URL is checked before it becomes a link or a thumbnail: only `http`,
  * `https`, `blob:` and `data:` URLs and paths rooted at your site are used,
- * as the browser's URL parser reads them.
+ * as the browser's URL parser reads them, and a thumbnail doesn't load over
+ * plain `http`.
  *
  * The card's look comes from the AI kit's stylesheet, so load
  * `@allxsmith/bestax-ai/bestax-ai.css` after bestax-bulma's.
@@ -291,10 +298,15 @@ export const FileCard = forwardRef<HTMLDivElement, FileCardProps>(
     const objectUrl = useObjectUrl(
       local && showThumbnail && isImage ? file : null
     );
+    // A thumbnail loads with no click, so not over plain `http` from another
+    // site, which the network can read on its way.
     const thumbnail = local
       ? objectUrl
-      : showThumbnail && isImage
-        ? address?.href
+      : showThumbnail &&
+          isImage &&
+          address &&
+          (address.isLocal || address.scheme === 'https')
+        ? address.href
         : undefined;
     const [brokenThumbnail, setBrokenThumbnail] = useState<string>();
     const showsThumbnail = !!thumbnail && thumbnail !== brokenThumbnail;
@@ -304,19 +316,28 @@ export const FileCard = forwardRef<HTMLDivElement, FileCardProps>(
     const errorId = `${id}-error`;
     const errorRef = useRef<HTMLParagraphElement>(null);
 
-    // An error that arrives once the card is on screen is announced. One the
-    // card starts with, such as in a conversation loaded again, isn't.
+    // An error that arrives once the card is on screen is announced, and so
+    // is one whose words change. One the card starts with, such as in a
+    // conversation loaded again, isn't. An element is told apart only from
+    // no error, since a new one each render would be announced each render.
+    const errorKey = !hasError
+      ? null
+      : typeof error === 'string' || typeof error === 'number'
+        ? `text:${error}`
+        : error === true
+          ? 'failed'
+          : 'node';
     const [errorState, setErrorState] = useState({
-      had: hasError,
+      key: errorKey,
       count: 0,
       items: noItems,
     });
-    if (errorState.had !== hasError) {
-      const count = errorState.count + (hasError ? 1 : 0);
+    if (errorState.key !== errorKey) {
+      const count = errorState.count + (errorKey ? 1 : 0);
       setErrorState({
-        had: hasError,
+        key: errorKey,
         count,
-        items: hasError ? [{ id: `error-${count}` }] : noItems,
+        items: errorKey ? [{ id: `error-${count}` }] : noItems,
       });
     }
     const describeError = useCallback(() => {
@@ -338,8 +359,11 @@ export const FileCard = forwardRef<HTMLDivElement, FileCardProps>(
       prefixedClassNames(classPrefix, ...args);
 
     const linked = !!address && !uploading && !hasError;
-    // A browser won't open a `data:` URL in a tab, so one always downloads.
-    const downloads = linked && (!!download || address.scheme === 'data');
+    // A browser won't open a `data:` URL in a tab, so one always downloads,
+    // and it ignores `download` on another site, so only an address on the
+    // page's own site for certain takes it.
+    const downloads =
+      linked && (address.scheme === 'data' || (!!download && address.isLocal));
     const downloadName =
       typeof download === 'string' && download ? download : (rawName ?? '');
     const newTab = linkTarget === '_blank';
@@ -402,8 +426,10 @@ export const FileCard = forwardRef<HTMLDivElement, FileCardProps>(
               loading="lazy"
               onError={() => setBrokenThumbnail(thumbnail)}
             />
+          ) : icon !== undefined ? (
+            icon
           ) : (
-            (icon ?? <DocumentIcon className={pcn('file-card-icon')} />)
+            <DocumentIcon className={pcn('file-card-icon')} />
           )}
         </span>
         <div className={pcn('file-card-body')}>

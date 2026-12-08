@@ -47,6 +47,13 @@ export interface FileAddress {
   href: string;
   /** Its scheme, in lowercase and without the colon. */
   scheme: string;
+  /**
+   * Whether it's on the page's own site for certain: a path rooted at the
+   * site, or a `blob:` or `data:` URL, which the page made or holds. An
+   * absolute `http` or `https` URL isn't, even on the same site, since the
+   * server can't tell the page's site.
+   */
+  isLocal: boolean;
 }
 
 /**
@@ -86,5 +93,10 @@ export function fileAddress(raw: string, page: string): FileAddress | null {
   // What renders must come back as the URL every check saw. Dot segments can
   // leave a path that starts `//`, which a browser reads as another host.
   const back = base ? new URL(href, base) : new URL(href);
-  return back.href === url.href ? { href, scheme } : null;
+  if (back.href !== url.href) return null;
+  return {
+    href,
+    scheme,
+    isLocal: !!base || scheme === 'blob' || scheme === 'data',
+  };
 }
