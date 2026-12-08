@@ -90,6 +90,7 @@ It takes nothing, and returns a function that writes a size given in bytes. The 
 - [`Dropzone`](../form/dropzone.md): A file input you can drop files on, which lists each file with its size.
 - [`NumberFormatter`](../elements/numberformatter.md): Writes other numbers in a locale, with `useNumberFormat` for text outside JSX.
 - [`LocaleProvider`](./localeprovider.md): Sets the locale numbers and sizes are written in.
+- [`acceptsFile`](./acceptsfile.md): Checks a file against an `accept` list, as `Dropzone` does.
 
 ---
 

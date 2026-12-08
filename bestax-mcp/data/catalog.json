@@ -222,7 +222,9 @@
         "StatusRegion",
         "Theme",
         "Valid value constants",
+        "acceptsFile",
         "classNames",
+        "filesFromTransfer",
         "useBulmaClasses",
         "useClipboard",
         "useControlled",
@@ -2036,6 +2038,18 @@
       "exampleCount": 0
     },
     {
+      "name": "acceptsFile",
+      "kind": "helper",
+      "category": "helpers",
+      "purpose": "acceptsFile checks a file against an accept list of extensions, MIME types and wildcards, the way Dropzone checks each file a pick, drop or paste brings.",
+      "slug": "helpers/acceptsfile",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { acceptsFile } from '@allxsmith/bestax-bulma';",
+      "compound": false,
+      "propCount": 0,
+      "exampleCount": 1
+    },
+    {
       "name": "classNames",
       "kind": "helper",
       "category": "helpers",
@@ -2046,6 +2060,18 @@
       "compound": false,
       "propCount": 0,
       "exampleCount": 12
+    },
+    {
+      "name": "filesFromTransfer",
+      "kind": "helper",
+      "category": "helpers",
+      "purpose": "filesFromTransfer reads the files a drop or a paste brings, in order, marking each that is really a folder, the way Dropzone reads them.",
+      "slug": "helpers/filesfromtransfer",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { useState } from 'react';\nimport {\n  Paragraph,\n  TextArea,\n  filesFromTransfer,\n} from '@allxsmith/bestax-bulma';\n\nexport function MessageBox() {\n  const [attached, setAttached] = useState<File[]>([]);\n  const take = (data: DataTransfer) => {\n    const files = filesFromTransfer(data)\n      .filter(item => !item.isFolder)\n      .map(item => item.file);\n    setAttached(list => [...list, ...files]);\n  };\n\n  return (\n    <>\n      <TextArea\n        aria-label=\"Message\"\n        onPaste={event => {\n          // Text pastes as usual.\n          if (event.clipboardData.files.length === 0) return;\n          event.preventDefault();\n          take(event.clipboardData);\n        }}\n        onDragOver={event => event.preventDefault()}\n        onDrop={event => {\n          event.preventDefault();\n          take(event.dataTransfer);\n        }}\n      />\n      <Paragraph>{attached.map(file => file.name).join(', ')}</Paragraph>\n    </>\n  );\n}",
+      "compound": false,
+      "propCount": 0,
+      "exampleCount": 0
     },
     {
       "name": "useBulmaClasses",
@@ -4731,6 +4757,7 @@
       "purpose": "`useScrollSpy` is what picks the current section, and it returns its id, or `null`.",
       "section": "The useScrollSpy Hook"
     },
+    "useState": { "component": "filesFromTransfer", "purpose": "" },
     "useTour": {
       "component": "Tour",
       "purpose": "`useTour()` hands a component inside a step the current step's index as `value`, the `total`, and Next's, Back's and Skip's actions as `next`, `back` and…",
