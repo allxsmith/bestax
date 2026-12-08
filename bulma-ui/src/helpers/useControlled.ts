@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 /**
  * Holds a component's state when the caller doesn't: the `value` / `defaultValue` pair of its props, or `open` / `defaultOpen`, controlled when the caller passes the value and uncontrolled when it passes only the default.
@@ -13,9 +13,9 @@ import { useCallback, useState } from 'react';
  * it, with the same value, so a controlling caller hears about the change and
  * an uncontrolled one shows it.
  *
- * The setter takes the next value, not an updater function, and keeps its
- * identity from render to render while the value stays controlled or
- * uncontrolled, so it's safe in a dependency array.
+ * The setter takes the next value and is a new function on each render. A
+ * value that is itself a function is called the way `useState` calls one, as
+ * an initializer and as an updater, so hold a function in an object.
  *
  * @function
  * @param controlled - The caller's value, or `undefined` to hold one here.
@@ -33,15 +33,10 @@ export function useControlled<T>(
   controlled: T | undefined,
   initial: T
 ): readonly [value: T, setValue: (next: T) => void] {
-  // Wrapped, so a value that is itself a function is held as a value rather
-  // than called as an initializer or an updater.
-  const [own, setOwn] = useState<T>(() => initial);
+  const [own, setOwn] = useState(initial);
   const isControlled = controlled !== undefined;
-  const set = useCallback(
-    (next: T) => {
-      if (!isControlled) setOwn(() => next);
-    },
-    [isControlled]
-  );
+  const set = (next: T) => {
+    if (!isControlled) setOwn(next);
+  };
   return [isControlled ? controlled : own, set] as const;
 }
