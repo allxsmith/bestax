@@ -2,7 +2,7 @@
 title: AI kit
 sidebar_label: AI kit
 sidebar_position: 9
-description: The AI kit, @allxsmith/bestax-ai, is a package for building the interface of an AI app with bestax-bulma, with Markdown for a model's reply as it streams in, and useChat and useConvos for the chat behind it.
+description: The AI kit, @allxsmith/bestax-ai, is a package for building the interface of an AI app with bestax-bulma, with ChatEntry for each message, Markdown for a model's reply as it streams in, and useChat and useConvos for the chat behind it.
 ---
 
 # AI kit
@@ -10,8 +10,9 @@ description: The AI kit, @allxsmith/bestax-ai, is a package for building the int
 The **AI kit** is a package of its own, `@allxsmith/bestax-ai`, for building the interface of an
 AI app with bestax-bulma. Its pieces arrive one at a time. [`Markdown`](../../api/ai/markdown.md)
 renders a model's reply as it streams in, as React elements, never as HTML, with its code in
-bestax-bulma's `CodeBlock` and its tables in `Table`. [`useChat`](../../api/ai/usechat.md) and
-[`useConvos`](../../api/ai/useconvos.md) hold the chat behind it and the list of conversations.
+bestax-bulma's `CodeBlock` and its tables in `Table`. [`ChatEntry`](../../api/ai/chatentry.md)
+draws each message, a user's in a bubble and a reply as prose. [`useChat`](../../api/ai/usechat.md)
+and [`useConvos`](../../api/ai/useconvos.md) hold the chat behind it and the list of conversations.
 [The AI kit overview](../../api/ai/overview.md) lists what's there so far and links the plan for
 what comes next.
 
@@ -69,12 +70,41 @@ pnpm add @allxsmith/bestax-ai
 </PackageManagerTabs>
 
 The kit takes React, React DOM and bestax-bulma as peers, the copies your app already has, and
-installs nothing else. It has no stylesheet of its own to import either: it renders bestax-bulma's
-components, so the bestax-bulma stylesheet your app loads styles it.
+installs nothing else.
 
 ```tsx
 import { Markdown, useChat, useConvos } from '@allxsmith/bestax-ai';
 ```
+
+### Stylesheet
+
+The kit has a stylesheet of its own, for what its components draw beyond bestax-bulma's. It holds
+none of Bulma: it reads Bulma's `--bulma-*` variables, so it follows dark mode, `Theme` and your
+Bulma theme the way bestax-bulma does. Import it after bestax-bulma's stylesheet:
+
+```tsx
+import '@allxsmith/bestax-bulma/bestax.css';
+import '@allxsmith/bestax-ai/bestax-ai.css';
+```
+
+An app whose [`ConfigProvider`](../../api/helpers/config.md) sets `classPrefix="bestax-"` imports
+the prefixed build of each instead, with every class prefixed:
+
+```tsx
+import '@allxsmith/bestax-bulma/versions/bestax-prefixed.css';
+import '@allxsmith/bestax-ai/versions/bestax-ai-prefixed.css';
+```
+
+An app that builds Bulma from Sass can build the kit's stylesheet the same way, from the Sass the
+package ships. That Sass loads Bulma's, so the app lists `bulma` and `sass` itself, as
+[the Modular guide's Option C](../getting-started/modular.md#option-c--hand-rolled-modular-scss-advanced)
+does. `@use` it after your Bulma, whose class prefix it takes:
+
+```scss
+@use '@allxsmith/bestax-ai/scss';
+```
+
+`Markdown` renders the same with the stylesheet or without it.
 
 ---
 
@@ -113,12 +143,40 @@ in a chat:
 
 ---
 
+## Showing a Message
+
+[`ChatEntry`](../../api/ai/chatentry.md) draws one message: a user's in a bubble at the inline end,
+and an assistant's as prose across the width, with an avatar, a time and actions if you give them.
+It takes what a message holds as props, so a message from `useChat` maps onto it in a line or two:
+its `role` is `sender`, its `status` is `status`, and its `createdAt` is `time`. It draws with the
+kit's [stylesheet](#stylesheet).
+
+```tsx live
+<>
+  <ChatEntry sender="user">Can I swap the main course?</ChatEntry>
+  <ChatEntry sender="assistant" status="streaming">
+    <Markdown
+      topHeadingAs="h3"
+      content="Yes. The **mushroom risotto** can take its place, and"
+      isStreaming
+    />
+  </ChatEntry>
+</>
+```
+
+A message still on its way says so, a failed one says what went wrong and offers Retry through
+`onRetry`, and each one is named for a screen reader by who sent it.
+[ChatEntry's Status section](../../api/ai/chatentry.md#status) shows each status, and
+[its Accessibility section](../../api/ai/chatentry.md#accessibility) covers the rest.
+
+---
+
 ## Holding a Conversation
 
 [`useChat`](../../api/ai/usechat.md) holds a chat with a model: the messages and their branches,
 the reply as it streams in, and the tool calls waiting on the user. It renders nothing. It hands
-you plain data and functions, so the markup is yours, and each part of a reply's text can go
-straight to `Markdown` while it's still arriving.
+you plain data and functions, so the markup is yours: each message can go to a `ChatEntry`, and
+each part of a reply's text straight to `Markdown` while it's still arriving.
 
 This one answers from a script, with `scriptedAdapter`, so it runs in the page with no server and
 no key:
@@ -126,7 +184,7 @@ no key:
 ```tsx live
 function example() {
   const [draft, setDraft] = useState('How do I search as someone types?');
-  const { messages, status, send } = useChat({
+  const { messages, status, send, regenerate } = useChat({
     adapter: scriptedAdapter({
       reply:
         () => `Debounce the search: wait until the typing stops, then run it.
@@ -140,28 +198,27 @@ function example() {
   return (
     <Box>
       <Block role="log" aria-busy={busy}>
-        {messages.map(message =>
-          message.role === 'user' ? (
-            <Paragraph key={message.id}>
-              <strong>You:</strong>{' '}
-              {message.parts
-                .map(part => (part.type === 'text' ? part.text : ''))
-                .join('')}
-            </Paragraph>
-          ) : (
-            <Block key={message.id}>
-              {message.parts.map(part =>
-                part.type === 'text' ? (
-                  <Markdown
-                    key={part.id}
-                    content={part.text}
-                    isStreaming={part.state === 'streaming'}
-                  />
-                ) : null
-              )}
-            </Block>
-          )
-        )}
+        {messages.map(message => (
+          <ChatEntry
+            key={message.id}
+            sender={message.role}
+            status={message.status}
+            time={message.createdAt}
+            error={message.error?.message}
+            onRetry={() => void regenerate(message.id)}
+          >
+            {message.parts.map(part =>
+              part.type === 'text' ? (
+                <Markdown
+                  key={part.id}
+                  content={part.text}
+                  isStreaming={part.state === 'streaming'}
+                  topHeadingAs="h3"
+                />
+              ) : null
+            )}
+          </ChatEntry>
+        ))}
       </Block>
       <form
         onSubmit={event => {
@@ -283,6 +340,7 @@ CodeBlock works on its own as well, such as for a change a model suggests:
 ## API Pages
 
 - [AI kit overview](../../api/ai/overview.md): what the kit is, and the decisions it's built to.
+- [`ChatEntry`](../../api/ai/chatentry.md): one message in a chat, a user's or a reply.
 - [`Markdown`](../../api/ai/markdown.md): renders a reply as it streams in.
 - [`useChat`](../../api/ai/usechat.md): holds a chat with a model through your own server route.
 - [`useConvos`](../../api/ai/useconvos.md): holds the list of conversations for a sidebar.

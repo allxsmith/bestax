@@ -64,6 +64,7 @@ const TAKES_NO_BACKGROUND = new Map([
     'it takes bgColor instead, and the type forbids backgroundColor',
   ]),
   ['Markdown', 'it takes bgColor instead, and the type omits backgroundColor'],
+  ['ChatEntry', 'it takes bgColor instead, and the type omits backgroundColor'],
 ]);
 
 /** A chart's label and data, which every chart needs before it renders. */
@@ -90,6 +91,7 @@ const RENDER_WITH = {
   Cascader: () => ({ data: [] }),
   CodeBlock: () => ({ code: 'a' }),
   Markdown: () => ({ content: 'a' }),
+  ChatEntry: () => ({ sender: 'user' }),
   AreaChart: ROWS_CHART,
   BarChart: ROWS_CHART,
   ComposedChart: ROWS_CHART,

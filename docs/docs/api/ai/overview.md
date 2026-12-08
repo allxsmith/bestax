@@ -19,6 +19,8 @@ Its pieces arrive one at a time, and each one gets its page in this section.
 [The AI kit's tracker](https://github.com/allxsmith/bestax/issues/2459) holds the plan and the
 order.
 
+- [`ChatEntry`](./chatentry.md) renders one message in a chat, a user's in a bubble and an
+  assistant's as prose, with who sent it, an avatar, a time, its status and its actions.
 - [`Markdown`](./markdown.md) renders markdown, such as a model's reply, as it streams in.
 - [`useChat`](./usechat.md) holds a chat and streams each reply from your own server route, through
   an adapter for Anthropic's Messages API, OpenAI-compatible chat completions, the Vercel AI SDK's
@@ -35,6 +37,14 @@ your app already has.
 
 ```tsx
 import { Markdown, useChat, anthropicAdapter } from '@allxsmith/bestax-ai';
+```
+
+The kit's stylesheet loads after bestax-bulma's.
+[The AI kit guide](../../guides/library/ai.md#stylesheet) has its prefixed build and its Sass.
+
+```tsx
+import '@allxsmith/bestax-bulma/bestax.css';
+import '@allxsmith/bestax-ai/bestax-ai.css';
 ```
 
 ---

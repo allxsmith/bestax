@@ -16,6 +16,9 @@ an agent is doing, in Bulma's look.
 Its components arrive one at a time, and [the AI kit's tracker](https://github.com/allxsmith/bestax/issues/2459)
 holds the plan. So far:
 
+- **[`ChatEntry`](https://bestax.io/docs/api/ai/chatentry)** renders one message in a chat, a
+  user's in a bubble and an assistant's as prose, with who sent it, an avatar, a time, its status
+  and its actions.
 - **[`Markdown`](https://bestax.io/docs/api/ai/markdown)** renders markdown, such as a model's
   reply, as it streams in: CommonMark with GitHub's tables, strikethrough, task lists and bare-URL
   links, code in bestax-bulma's `CodeBlock`, and half-written markup held back until it's whole.
@@ -25,25 +28,41 @@ holds the plan. So far:
 - **[`useConvos`](https://bestax.io/docs/api/ai/useconvos)** holds the list of conversations.
 
 ```tsx
-import { Markdown, useChat, anthropicAdapter } from '@allxsmith/bestax-ai';
+import {
+  ChatEntry,
+  Markdown,
+  useChat,
+  anthropicAdapter,
+} from '@allxsmith/bestax-ai';
 
 function Chat() {
   const { messages, send } = useChat({
     adapter: anthropicAdapter({ url: '/api/chat' }),
   });
-  // Call `send` from your form, and render each reply's text as markdown.
-  return messages.map(message =>
-    message.parts.map(part =>
-      part.type === 'text' ? (
-        <Markdown
-          key={part.id}
-          content={part.text}
-          isStreaming={part.state === 'streaming'}
-        />
-      ) : null
-    )
-  );
+  // Call `send` from your form, and render each message in a ChatEntry, with
+  // its text as markdown.
+  return messages.map(message => (
+    <ChatEntry key={message.id} sender={message.role} status={message.status}>
+      {message.parts.map(part =>
+        part.type === 'text' ? (
+          <Markdown
+            key={part.id}
+            content={part.text}
+            isStreaming={part.state === 'streaming'}
+          />
+        ) : null
+      )}
+    </ChatEntry>
+  ));
 }
+```
+
+The kit's stylesheet loads after bestax-bulma's. With `classPrefix="bestax-"`, load
+`versions/bestax-ai-prefixed.css` beside bestax-bulma's prefixed build instead.
+
+```tsx
+import '@allxsmith/bestax-bulma/bestax.css';
+import '@allxsmith/bestax-ai/bestax-ai.css';
 ```
 
 ## Design
@@ -54,11 +73,13 @@ function Chat() {
 - **Your keys stay on your server.** An adapter takes your own route's URL, never a provider's API
   key, and tool calls wait for the user's decision unless you say they needn't.
 - **bestax-bulma underneath.** The components build on bestax-bulma's and follow its conventions,
-  so they take Bulma's colors, dark mode and your `ConfigProvider` class prefix.
+  so they take Bulma's colors, dark mode and your `ConfigProvider` class prefix. The kit's own
+  stylesheet reads Bulma's `--bulma-*` variables and holds none of Bulma.
 
 ## Documentation
 
 - [AI kit overview](https://bestax.io/docs/api/ai/overview)
+- [ChatEntry](https://bestax.io/docs/api/ai/chatentry)
 - [Markdown](https://bestax.io/docs/api/ai/markdown)
 - [useChat](https://bestax.io/docs/api/ai/usechat), with a server route for each provider
 - [useConvos](https://bestax.io/docs/api/ai/useconvos)

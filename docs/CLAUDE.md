@@ -177,6 +177,13 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   An example that imports a prefixed build opens with the library stylesheets it imports in place
   of the template's `bestax.css` (`librarySheetsIn` in `sandbox/projects.mjs`, which says how that
   differs from the page's preview).
+  A package's stylesheet comes along for an example that imports it, as in an app, or that draws
+  with it: an example that uses an AI kit export other than those its `needsNoStylesheet` lists
+  imports `bestax-ai.css` after the library's, from the package the sandbox installs, in both
+  services (`packageSheetsFor` in `sandbox/packages.mjs`). The stylesheet shipped before any of those
+  exports, so a release that has one has the stylesheet too, and a sandbox never imports a file the
+  release it installs lacks. A new export of the kit that draws nothing with the stylesheet, such
+  as a hook, goes on that list.
   Nothing is published ahead of time and a fence needs no marker. A component that exists only
   in this site goes in `DOCS_ONLY_NAMES` in `src/theme/CodeBlock/sandbox/scope-names.mjs` and
   gets its value in the `pick` call in `src/theme/CodeBlock/scope.js`: an example using one
