@@ -49,12 +49,20 @@ export interface FileAddress {
   scheme: string;
   /**
    * Whether it's on the page's own site for certain: a path rooted at the
-   * site, or a `blob:` or `data:` URL, which the page made or holds. An
-   * absolute `http` or `https` URL isn't, even on the same site, since the
-   * server can't tell the page's site.
+   * site, unless a `<base>` element moves it to another, or a `blob:` or
+   * `data:` URL, which the page made or holds. An absolute `http` or `https`
+   * URL isn't, even on the same site, since the server can't tell the page's
+   * site.
    */
   isLocal: boolean;
 }
+
+/**
+ * The page's own origin, which a `<base>` element doesn't move, or nothing on
+ * the server, which has no page.
+ */
+export const pageOrigin = (): string | undefined =>
+  typeof location !== 'undefined' ? location.origin : undefined;
 
 /**
  * The address a file's link or thumbnail may use, or `null`.
@@ -67,8 +75,16 @@ export interface FileAddress {
  * the browser. One that resolves to another site, such as `//host` or
  * `/\host`, is refused, and so is a path relative to the page (`files/x`),
  * which would resolve against a different page on the server.
+ *
+ * `page` is the base URL a rooted path resolves against, and `origin` the
+ * page's own origin, which it's on the page's site when it matches. Left out,
+ * as on the server, it's the base URL's.
  */
-export function fileAddress(raw: string, page: string): FileAddress | null {
+export function fileAddress(
+  raw: string,
+  page: string,
+  origin?: string
+): FileAddress | null {
   let url: URL;
   let base: URL | undefined;
   try {
@@ -97,6 +113,8 @@ export function fileAddress(raw: string, page: string): FileAddress | null {
   return {
     href,
     scheme,
-    isLocal: !!base || scheme === 'blob' || scheme === 'data',
+    isLocal: base
+      ? url.origin === (origin ?? base.origin)
+      : scheme === 'blob' || scheme === 'data',
   };
 }

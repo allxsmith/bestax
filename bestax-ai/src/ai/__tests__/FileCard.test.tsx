@@ -230,6 +230,14 @@ describe('FileCard', () => {
       expect(click.defaultPrevented).toBe(true);
     });
 
+    it('keeps the button while the file uploads, so it can be looked at before it’s sent', () => {
+      renderCard({ isUploading: true, onOpen: () => {} });
+      expect(screen.queryByRole('link')).toBeNull();
+      expect(
+        screen.getByRole('button', { name: 'report.pdf' })
+      ).toBeInTheDocument();
+    });
+
     it('makes the name a button that calls onOpen when there’s no link', async () => {
       const user = userEvent.setup();
       const onOpen = vi.fn();
@@ -345,6 +353,8 @@ describe('FileCard', () => {
       });
       const message = screen.getByText('The file is over 20 MB.');
       expect(message).toHaveClass('help', 'is-danger', 'file-card-error');
+      // A div, so an error of block content nests in it.
+      expect(message.tagName).toBe('DIV');
       expect(container.firstChild).toHaveClass('is-danger');
       expect(container.firstChild).not.toHaveClass('is-uploading');
       expect(screen.queryByRole('progressbar')).toBeNull();
@@ -514,6 +524,26 @@ describe('FileCard', () => {
       ).toBeEmptyDOMElement();
     });
 
+    it('takes a rooted path a <base> moves to another site as on another site', () => {
+      const base = document.createElement('base');
+      base.href = 'http://cdn.example/';
+      document.head.appendChild(base);
+      try {
+        const { container } = renderCard({
+          file: { ...PHOTO, url: '/img/beach.png' },
+          download: true,
+        });
+        // Plain http from another site, so no thumbnail, and no download a
+        // browser would ignore.
+        expect(container.querySelector('img')).toBeNull();
+        const link = screen.getByRole('link');
+        expect(link).toHaveAttribute('href', '/img/beach.png');
+        expect(link).not.toHaveAttribute('download');
+      } finally {
+        base.remove();
+      }
+    });
+
     it('loads no thumbnail over plain http from another site, and does from the page’s own', () => {
       const { container, rerender } = renderCard({
         file: { ...PHOTO, url: 'http://files.example/beach.png' },
@@ -579,7 +609,29 @@ describe('FileCard', () => {
         expect(revoked).toEqual([made[0], made[1]]);
         expect(container.querySelector('img')).toBeNull();
 
+        // Turned back on, the card never renders the URL it revoked.
+        const seen = new MutationObserver(() => {});
+        seen.observe(container, {
+          subtree: true,
+          childList: true,
+          attributes: true,
+          attributeOldValue: true,
+        });
         rerender(<FileCard file={second} />);
+        const records = seen.takeRecords();
+        seen.disconnect();
+        expect(container.querySelector('img')).toHaveAttribute('src', made[2]);
+        expect(
+          records.some(
+            record =>
+              record.oldValue === made[1] ||
+              Array.from(record.addedNodes).some(
+                node =>
+                  node instanceof Element &&
+                  node.querySelector('img')?.getAttribute('src') === made[1]
+              )
+          )
+        ).toBe(false);
         unmount();
         expect(revoked).toEqual(made);
       });

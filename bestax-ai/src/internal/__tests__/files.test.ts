@@ -82,6 +82,18 @@ describe('fileAddress', () => {
     expect(fileAddress(raw, PAGE)).toBeNull();
   });
 
+  it('says a rooted path is on the page’s site only when the base URL is', () => {
+    // A `<base>` on another site moves where a rooted path goes.
+    expect(
+      fileAddress('/files/a.png', 'http://cdn.example/', 'https://chat.example')
+    ).toEqual({ href: '/files/a.png', scheme: 'http', isLocal: false });
+    expect(fileAddress('/files/a.png', PAGE, 'https://chat.example')).toEqual({
+      href: '/files/a.png',
+      scheme: 'https',
+      isLocal: true,
+    });
+  });
+
   it('renders a path rooted at the site as the path', () => {
     expect(fileAddress('/files/report.pdf?v=2#page=3', PAGE)).toEqual({
       href: '/files/report.pdf?v=2#page=3',
