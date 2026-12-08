@@ -36,9 +36,12 @@ test:conformance`. It downloads the spec's examples, which are CC BY-SA, at a pi
 
 A component is the same artifacts as a bulma-ui component: the component, its tests, its story, its
 API page in `docs/docs/api/ai/`, and its export. Then `pnpm gen` writes the page's overview, import
-and props regions from the TSDoc, as it does for bulma-ui. `docs/docs/api/ai/overview.md` is
-written by hand and holds the AI category's place in the API sidebar, which Docusaurus draws only
-around a page.
+and props regions from the TSDoc, as it does for bulma-ui, and carries every page in
+`docs/docs/api/ai/` into bestax-mcp's index and the skill catalog, each under the AI kit's own
+package, so a change to a page or its TSDoc commits what `pnpm gen` rewrites there too.
+`docs/docs/api/ai/overview.md` is written by hand and holds the AI category's place in the API
+sidebar, which Docusaurus draws only around a page. It documents no export, so neither catalog
+lists it (`CATALOG_EXCLUDED_PAGES` in `scripts/lib/api-catalog.mjs`).
 
 ## The chat engine's two rules
 
@@ -260,4 +263,4 @@ release comes with the first `feat(bestax-ai)` commit. Until a tag exists, seman
 the whole history of main, so the config's catch-alls, which come before its own rules on purpose,
 keep any other commit there from releasing it (`scripts/release-rules-ai.test.mjs`), and its release
 notes, which the CHANGELOG and the GitHub release carry, list only commits scoped `bestax-ai`
-(`scripts/release-notes-ai.test.mjs`).
+(`scripts/release-notes.test.mjs`).

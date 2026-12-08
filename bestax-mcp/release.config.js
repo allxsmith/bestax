@@ -113,15 +113,24 @@ export default {
         ],
       },
     ],
-    // The notes list the feat, fix and perf commits since the last
-    // bestax-mcp tag whatever their scope, so a release the rules above take
-    // from bulma-ui or bestax-charts lists that package's commits. Left that
-    // way: they are what the new index documents. A breaking one lands under
-    // BREAKING CHANGES in a patch, and that heading then describes the
-    // library or the charts, not this server.
     [
       '@semantic-release/release-notes-generator',
-      { preset: 'angular', parserOpts },
+      {
+        preset: 'angular',
+        parserOpts,
+        // The notes, and the CHANGELOG.md written from them, list this
+        // package's commits and those of the packages its index documents,
+        // and nothing else (#2601). So a release the rules above take from
+        // bulma-ui or bestax-charts lists that package's commits: they are
+        // what the new index documents. A breaking one lands under BREAKING
+        // CHANGES in a patch, and that heading then describes the library or
+        // the charts, not this server. `skip` is the writer's own filter, so
+        // the preset still decides how each commit kept is written.
+        writerOpts: {
+          skip: commit =>
+            !['bestax-mcp', 'bulma-ui', 'bestax-charts'].includes(commit.scope),
+        },
+      },
     ],
     [
       '@semantic-release/changelog',

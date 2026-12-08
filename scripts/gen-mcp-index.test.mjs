@@ -22,6 +22,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import {
   absoluteLinks,
+  assertImportsExported,
   build,
   bulmaClassTable,
   helperImport,
@@ -32,6 +33,7 @@ import {
   ownClassesOf,
   proseComponentInfo,
   readSkills,
+  relatedComponents,
   reportFailure,
   sectionPurpose,
   standaloneTables,
@@ -85,11 +87,12 @@ test('each record imports from its own package, a chart from the charts (#2454)'
     components.get('BarChart').import,
     "import { BarChart } from '@allxsmith/bestax-charts';"
   );
+  const packageOf = {
+    charts: '@allxsmith/bestax-charts',
+    ai: '@allxsmith/bestax-ai',
+  };
   for (const [name, record] of components) {
-    const pkg =
-      record.category === 'charts'
-        ? '@allxsmith/bestax-charts'
-        : '@allxsmith/bestax-bulma';
+    const pkg = packageOf[record.category] ?? '@allxsmith/bestax-bulma';
     assert.equal(record.package, pkg, name);
     assert.ok(
       record.import.includes(`from '${pkg}'`),
@@ -99,9 +102,75 @@ test('each record imports from its own package, a chart from the charts (#2454)'
   for (const entry of catalog.components) {
     assert.equal(entry.package, components.get(entry.name).package, entry.name);
   }
-  // The AI kit is still left out (CATALOG_EXCLUDED_CATEGORIES), and the guard
-  // above still holds each of its exports to its page.
-  assert.ok(!catalog.categories.some(c => c.id === 'ai'));
+});
+
+test("the AI kit's pages reach the index, its hooks as the library's are (#2605)", () => {
+  const ai = catalog.categories.find(c => c.id === 'ai');
+  assert.equal(ai?.label, 'AI kit');
+  assert.deepEqual(ai.components, ['Markdown', 'useChat', 'useConvos']);
+  // Markdown is a component with a props table, read from bestax-ai's source.
+  const markdown = components.get('Markdown');
+  assert.equal(markdown.kind, 'component');
+  assert.equal(markdown.sourceFile, 'bestax-ai/src/ai/Markdown.tsx');
+  assert.equal(
+    markdown.import,
+    "import { Markdown } from '@allxsmith/bestax-ai';"
+  );
+  // Its root is a Content, whose variables style it.
+  assert.equal(markdown.cssVarsFrom, 'Content');
+  // The hooks' pages are written by hand, so each is a helper: its import is
+  // the page's own, from the AI kit, and its API block is its answer to a
+  // props table.
+  for (const name of ['useChat', 'useConvos']) {
+    const record = components.get(name);
+    assert.equal(record.kind, 'helper', name);
+    assert.deepEqual(record.parts, [], name);
+    assert.match(record.api ?? '', /### Options/, name);
+    assert.match(record.api ?? '', /### Returns/, name);
+    assert.ok(record.doc?.startsWith(`# ${name}`), name);
+  }
+  assert.match(
+    components.get('useChat').import,
+    /^import \{\n {2}useChat,\n {2}anthropicAdapter,\n[\s\S]*\} from '@allxsmith\/bestax-ai';$/
+  );
+  // What the import gives beside the hook is documented with it, an adapter
+  // in the section that lists the adapters where an example there builds it.
+  for (const name of ['openAIAdapter', 'sseAdapter']) {
+    assert.equal(catalog.documentedWith[name]?.section, 'Adapters', name);
+  }
+  assert.deepEqual(catalog.documentedWith.anthropicAdapter, {
+    component: 'useChat',
+    purpose:
+      'Each adapter is a request builder and a parser for one wire format, ' +
+      'over one shared reader of server-sent events.',
+    section: 'Adapters',
+  });
+  // The overview documents no export, so it is no record (CATALOG_EXCLUDED_PAGES),
+  // and the hooks' links to it name nothing.
+  assert.ok(!components.has('AI kit'));
+  assert.deepEqual(components.get('useChat').related, ['useConvos']);
+  assert.deepEqual(components.get('useConvos').related, ['useChat']);
+});
+
+test('a related link to a page the index leaves out names nothing', () => {
+  const { lines, sections } = sectionSpans(
+    [
+      '## Related Components',
+      '',
+      '- [`useConvos`](./useconvos.md): The list.',
+      '- [AI kit](./overview.md): What the kit holds.',
+      '- [Card](../components/card.md): A card.',
+    ].join('\n')
+  );
+  const pageByPath = new Map([
+    ['ai/useconvos.md', 'useConvos'],
+    ['ai/overview.md', 'AI kit'],
+    ['components/card.md', 'Card'],
+  ]);
+  assert.deepEqual(
+    relatedComponents(lines, sections[0], pageByPath, 'ai/usechat.md'),
+    ['Card', 'useConvos']
+  );
 });
 
 test('the catalog says what an app adds for each package, and stamps only the library', async () => {
@@ -110,9 +179,13 @@ test('the catalog says what an app adds for each package, and stamps only the li
   );
   assert.deepEqual(
     catalog.packages.map(p => p.name),
-    ['@allxsmith/bestax-bulma', '@allxsmith/bestax-charts']
+    [
+      '@allxsmith/bestax-bulma',
+      '@allxsmith/bestax-charts',
+      '@allxsmith/bestax-ai',
+    ]
   );
-  const [library, charts] = catalog.packages;
+  const [library, charts, ai] = catalog.packages;
   assert.deepEqual(library.install, [{ name: '@allxsmith/bestax-bulma' }]);
   assert.deepEqual(charts.install, [
     { name: '@allxsmith/bestax-charts' },
@@ -135,6 +208,17 @@ test('the catalog says what an app adds for each package, and stamps only the li
     }
   );
   assert.equal(charts.homepage, manifest.homepage);
+  // The AI kit's peers are all ones an app using the library has, so it adds
+  // the package alone, and needs the library at the release it names.
+  const aiManifest = JSON.parse(
+    await readFile(join(REPO, 'bestax-ai', 'package.json'), 'utf8')
+  );
+  assert.deepEqual(ai.install, [{ name: '@allxsmith/bestax-ai' }]);
+  assert.deepEqual(
+    ai.needs.map(need => need.name),
+    Object.keys(aiManifest.peerDependencies)
+  );
+  assert.equal(ai.homepage, aiManifest.homepage);
   // Only the library's version is stamped: a chart record carries its
   // package's name and peers, which a charts release does not change.
   assert.equal(catalog.generatedFrom.package, '@allxsmith/bestax-bulma');
@@ -709,6 +793,69 @@ test("a prose page's import comes from its Import section", () => {
     helperImport('useThing', [], undefined, 'helpers/x.md'),
     "import { useThing } from '@allxsmith/bestax-bulma';"
   );
+  // A page of another package imports from that one: the AI kit's hooks.
+  const { lines, sections } = sectionSpans(
+    "---\ntitle: useThing\n---\n\n## Import\n\n```tsx\nimport { useThing, helper } from '@allxsmith/bestax-ai';\n```\n"
+  );
+  const section = sections.find(s => s.heading === 'Import');
+  assert.equal(
+    helperImport('useThing', lines, section, 'ai/x.md', '@allxsmith/bestax-ai'),
+    "import { useThing, helper } from '@allxsmith/bestax-ai';"
+  );
+  // Read for the library, the same block names another documented package,
+  // so the page and its category disagree, and the build stops rather than
+  // make up an import from the library.
+  assert.throws(
+    () => helperImport('useThing', lines, section, 'ai/x.md'),
+    /ai\/x\.md: its ## Import block imports from @allxsmith\/bestax-ai, and the index takes the page's category as @allxsmith\/bestax-bulma's/
+  );
+  assert.equal(
+    helperImport('useThing', [], undefined, 'ai/x.md', '@allxsmith/bestax-ai'),
+    "import { useThing } from '@allxsmith/bestax-ai';"
+  );
+  assert.throws(
+    () =>
+      helperImport(
+        'Some page',
+        [],
+        undefined,
+        'ai/x.md',
+        '@allxsmith/bestax-ai'
+      ),
+    /importing from @allxsmith\/bestax-ai to show instead/
+  );
+});
+
+test('a name an import line gives that its package does not export stops the build', () => {
+  const record = {
+    package: '@allxsmith/bestax-ai',
+    import:
+      "import {\n  useChat,\n  sseAdaptor,\n} from '@allxsmith/bestax-ai';",
+  };
+  assert.throws(
+    () =>
+      assertImportsExported(
+        record,
+        new Set(['useChat', 'sseAdapter']),
+        'ai/usechat.md'
+      ),
+    /ai\/usechat\.md: its import line gives sseAdaptor, which @allxsmith\/bestax-ai does not export/
+  );
+  assert.doesNotThrow(() =>
+    assertImportsExported(
+      { ...record, import: "import { useChat } from '@allxsmith/bestax-ai';" },
+      new Set(['useChat']),
+      'ai/usechat.md'
+    )
+  );
+  // Every record's import line in the real index holds only exports.
+  for (const [name, record] of components) {
+    const pkg = API_PACKAGES.find(p => p.name === record.package);
+    assert.doesNotThrow(
+      () => assertImportsExported(record, barrelExports(pkg), name),
+      name
+    );
+  }
 });
 
 test('usage examples are harvested with their headings', () => {
@@ -1518,6 +1665,19 @@ test('every component the barrel exports is a catalog entry or documented with o
     name => /^[A-Z]/.test(name) && !known.has(name.toLowerCase())
   );
   assert.deepEqual(unanswered, []);
+  // Every export of a package beside the library, its functions and
+  // constants too, since each is one an agent builds with: the AI kit's
+  // adapters and ChatError are documented with useChat (#2605).
+  for (const pkg of API_PACKAGES.filter(p => p !== API_PACKAGES[0])) {
+    const exports = [...barrelExports(pkg)];
+    assert.ok(exports.length, `${pkg.dir} exports nothing`);
+    assert.deepEqual(
+      exports.filter(name => !known.has(name.toLowerCase())),
+      [],
+      pkg.dir
+    );
+  }
+  assert.equal(catalog.documentedWith.ChatError?.component, 'useChat');
 });
 
 test('a base its component does not render stops the build', () => {
