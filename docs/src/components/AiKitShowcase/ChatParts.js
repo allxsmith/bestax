@@ -145,7 +145,12 @@ export function DemoThread({ busy, turn, empty, children }) {
       atBottom.current = true;
     }
     const node = ref.current;
-    if (node && atBottom.current) node.scrollTop = node.scrollHeight;
+    if (node && atBottom.current) {
+      node.scrollTop = node.scrollHeight;
+      // A shorter thread clamps the position lower. Record it, or the scroll
+      // event it fires reads as the reader scrolling up and stops following.
+      lastTop.current = node.scrollTop;
+    }
   });
 
   return (
