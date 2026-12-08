@@ -36,6 +36,7 @@
   "scripts/lib/props-extract.mjs": { "lines": 98, "branches": 90, "functions": 98 },
   "scripts/lib/release-config.mjs": { "lines": 77, "branches": 64, "functions": 100 },
   "scripts/lib/release-parser.mjs": { "lines": 100, "branches": 100, "functions": 100 },
+  "scripts/lib/scss-partials.mjs": { "lines": 100, "branches": 100, "functions": 100 },
   "scripts/lib/scss-vars.mjs": { "lines": 98, "branches": 92, "functions": 94 },
   "scripts/lib/shell-words.mjs": { "lines": 100, "branches": 100, "functions": 100 },
   "scripts/lib/skills.mjs": { "lines": 100, "branches": 84, "functions": 100 },

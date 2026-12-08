@@ -7,9 +7,9 @@
  *   SCSS_SOURCES       component -> the SCSS partial(s) registering its CSS
  *                      variables, discovered by matching the component's root
  *                      class (from `usePrefixedClassNames`) against every
- *                      partial in bulma's sass tree, bulma-ui/src/scss and
- *                      bestax-ai/src/scss (REPO_SCSS), for every package in
- *                      API_PACKAGES.
+ *                      partial in bulma's sass tree and in PARTIAL_FOLDERS
+ *                      (bestax-bulma's extras and the AI kit's), for every
+ *                      package in API_PACKAGES.
  *   IMPORT_COMPANIONS  pages whose `## Import` deliberately imports more than
  *                      the page's own component, read from the page itself.
  *
@@ -45,6 +45,7 @@ import { GENERATED_EXEMPT } from './lib/api-sources.mjs';
 import { frontmatterTitle } from './lib/api-page.mjs';
 import { mdFiles } from './lib/api-catalog.mjs';
 import { byCodePoint } from './lib/skills.mjs';
+import { componentPartials } from './lib/scss-partials.mjs';
 
 const require = createRequire(import.meta.url);
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -53,17 +54,11 @@ const API_DIR = join(REPO, 'docs', 'docs', 'api');
 const OUT = join(HERE, 'lib', 'api-sources.mjs');
 
 /**
- * The repo's own Sass: each package that ships a stylesheet of its own, with
- * the folders under it that hold a partial per component. The charts ship
- * none.
+ * Every SCSS partial that could register component variables: Bulma's own,
+ * and the repo's (`componentPartials`), each with its source. `root` is the
+ * repo's, unless a test reads a fixture tree.
  */
-const REPO_SCSS = [
-  ['bulma-ui/src/scss', ['components', 'elements', 'form', 'layout']],
-  ['bestax-ai/src/scss', ['ai']],
-];
-
-/** Every SCSS partial that could register component variables. */
-export async function candidatePartials() {
+export async function candidatePartials(root = REPO) {
   const out = [];
   let bulmaRoot;
   try {
@@ -96,20 +91,8 @@ export async function candidatePartials() {
       }
     }
   }
-  for (const [root, dirs] of REPO_SCSS) {
-    for (const dir of dirs) {
-      const d = join(REPO, root, dir);
-      if (!existsSync(d)) continue;
-      for (const f of (await readdir(d)).sort(byCodePoint)) {
-        if (f.endsWith('.scss') && f !== '_index.scss') {
-          out.push({
-            pkg: 'repo',
-            path: `${root}/${dir}/${f}`,
-            full: join(d, f),
-          });
-        }
-      }
-    }
+  for (const { rel, full } of componentPartials({ root })) {
+    out.push({ pkg: 'repo', path: rel, full });
   }
   return Promise.all(
     out.map(async c => ({ ...c, src: await readFile(c.full, 'utf8') }))
