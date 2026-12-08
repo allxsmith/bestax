@@ -1,9 +1,9 @@
 /**
  * The partials every reader of a component's Sass walks (#2614): the API
  * pages' CSS variables, check:conformance's Sass rules and the theming
- * skill's inventory. The AI kit has no component with a partial yet, so its
- * folder is held to the walk with a fixture partial, and with the empty
- * `_index.scss` it ships today.
+ * skill's inventory. The AI kit's folder is held to the walk with a fixture
+ * partial, so the test doesn't turn on which kit components have one, and
+ * with a folder that holds only its `_index.scss`.
  */
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -46,7 +46,7 @@ describe('componentPartials', () => {
     );
   });
 
-  it('finds no partial in a folder holding only its _index.scss, as the AI kit does today', () => {
+  it('finds no partial in folders that hold only their _index.scss', () => {
     fixtureTree();
     assert.deepEqual(componentPartials({ root }), []);
   });
