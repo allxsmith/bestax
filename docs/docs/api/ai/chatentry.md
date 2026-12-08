@@ -409,5 +409,6 @@ below it, so a heading in a reply sits inside its message.
 | `--bulma-chat-entry-failed-color`      | `$chat-entry-failed-color`      | `var(--bulma-danger-on-scheme)` |
 | `--bulma-chat-entry-dot-size`          | `$chat-entry-dot-size`          | `0.5em`                         |
 | `--bulma-chat-entry-dot-duration`      | `$chat-entry-dot-duration`      | `1.4s`                          |
+| `--bulma-chat-entry-dot-still-opacity` | `$chat-entry-dot-still-opacity` | `0.6`                           |
 
 <!-- /bestax:generated cssvars -->
