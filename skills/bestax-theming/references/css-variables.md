@@ -1496,6 +1496,22 @@ whatever these say.
 `--bulma-composer-focus-shadow`, `--bulma-composer-gap`, `--bulma-composer-hover-border-color`,
 `--bulma-composer-padding`, `--bulma-composer-radius`, `--bulma-composer-spacing`
 
+### FileCard
+
+Declared on the root, `.file-card`. The card's surface, border and text come from Bulma's scheme
+tokens, so it follows dark mode with no override. A card with an error takes
+`--bulma-file-card-danger-border-color` on its `.is-danger` class, and a card whose name opens the
+file draws `--bulma-file-card-hover-border-color` while the pointer is over it. In forced colors the
+hover border takes the system highlight color whatever these say.
+
+`--bulma-file-card-background`, `--bulma-file-card-border-color`, `--bulma-file-card-border-width`,
+`--bulma-file-card-danger-border-color`, `--bulma-file-card-gap`,
+`--bulma-file-card-hover-border-color`, `--bulma-file-card-max-width`,
+`--bulma-file-card-meta-color`, `--bulma-file-card-meta-font-size`, `--bulma-file-card-name-color`,
+`--bulma-file-card-name-weight`, `--bulma-file-card-padding`, `--bulma-file-card-preview-background`,
+`--bulma-file-card-preview-color`, `--bulma-file-card-preview-radius`,
+`--bulma-file-card-preview-size`, `--bulma-file-card-radius`, `--bulma-file-card-spacing`
+
 ## The scroll lock's offsets: read them, don't set them
 
 An overlay that locks the page's scrolling, such as a Modal, a Sidebar with its overlay or a

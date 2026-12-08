@@ -211,20 +211,24 @@ export const Failed: Story = {
 };
 
 /**
- * A file the card downloads rather than opens. A `data:` URL always
- * downloads, since a browser won't open one in a tab.
+ * A file the card downloads rather than opens, from a path on the site. A
+ * `data:` URL always downloads, since a browser won't open one in a tab. An
+ * absolute URL opens in a new tab whatever `download` says, as a browser
+ * opens a file on another site.
  */
 export const Download: Story = {
   render: args => (
     <Group gap="2" flexWrap="wrap">
-      <FileCard {...args} download />
+      <FileCard {...args} file={PHOTO} download />
       <FileCard {...args} file={NOTES} />
+      <FileCard {...args} download />
     </Group>
   ),
   play: async ({ canvasElement }) => {
     const links = within(canvasElement).getAllByRole('link');
-    await expect(links[0]).toHaveAttribute('download', 'quarterly-report.pdf');
+    await expect(links[0]).toHaveAttribute('download', 'fjord.jpg');
     await expect(links[1]).toHaveAttribute('download', 'meeting-notes.md');
+    await expect(links[2]).not.toHaveAttribute('download');
   },
 };
 

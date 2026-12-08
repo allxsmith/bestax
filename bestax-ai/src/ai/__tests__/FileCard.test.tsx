@@ -144,15 +144,17 @@ describe('FileCard', () => {
   });
 
   describe('downloads', () => {
+    const STORED = { ...REPORT, url: '/files/report.pdf' };
+
     it('downloads under its name, or the name given, and says so', () => {
-      const { rerender } = renderCard({ download: true });
+      const { rerender } = renderCard({ file: STORED, download: true });
       const link = screen.getByRole('link', {
         name: /^report\.pdf ?\(download\)$/,
       });
       expect(link).toHaveAttribute('download', 'report.pdf');
       rerender(
         <FileCard
-          file={REPORT}
+          file={STORED}
           download="q3-report.pdf"
           labels={{ download: '(herunterladen)' }}
         />
@@ -176,6 +178,32 @@ describe('FileCard', () => {
         <FileCard file={{ mediaType: 'text/plain', url }} download={false} />
       );
       expect(screen.getByRole('link')).toHaveAttribute('download', '');
+    });
+
+    it('downloads a blob: URL the page made', () => {
+      renderCard({
+        file: { ...REPORT, url: 'blob:https://chat.example/1b4e' },
+        download: true,
+      });
+      expect(screen.getByRole('link')).toHaveAttribute(
+        'download',
+        'report.pdf'
+      );
+    });
+
+    it('opens an absolute URL whatever download says, and says it opens a new tab', () => {
+      // A browser ignores `download` on another site, and the server can't
+      // tell whether an absolute URL is on the page's own.
+      const { rerender } = renderCard({ download: true });
+      const link = screen.getByRole('link', {
+        name: /^report\.pdf ?\(opens in a new tab\)$/,
+      });
+      expect(link).not.toHaveAttribute('download');
+      expect(link).toHaveAttribute('target', '_blank');
+      rerender(<FileCard file={REPORT} download linkTarget="_self" />);
+      expect(
+        screen.getByRole('link', { name: 'report.pdf' })
+      ).not.toHaveAttribute('download');
     });
 
     it('says a link opens in a new tab in the words given', () => {
@@ -387,6 +415,41 @@ describe('FileCard', () => {
       }
     });
 
+    it('announces an error again when its words change, and not when an element is rendered again', async () => {
+      vi.useFakeTimers();
+      try {
+        const { rerender } = renderCard({ isUploading: true });
+        const region = screen.getByRole('status');
+        rerender(<FileCard file={REPORT} error="File too large" />);
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(2000);
+        });
+        rerender(<FileCard file={REPORT} error="Network error" />);
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(200);
+        });
+        expect(region).toHaveTextContent('report.pdf: Network error');
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(2000);
+        });
+        rerender(<FileCard file={REPORT} error={<b>Offline</b>} />);
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(200);
+        });
+        expect(region).toHaveTextContent('report.pdf: Offline');
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(2000);
+        });
+        rerender(<FileCard file={REPORT} error={<b>Offline</b>} />);
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(200);
+        });
+        expect(region.textContent).toBe('');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it('doesn’t announce the error a card mounts with', async () => {
       vi.useFakeTimers();
       try {
@@ -437,14 +500,38 @@ describe('FileCard', () => {
       expect(container.querySelector('img')).not.toBeNull();
     });
 
-    it('draws the icon given in place of the document icon', () => {
-      const { container } = renderCard({
+    it('draws the icon given in place of the document icon, or none for null', () => {
+      const { container, rerender } = renderCard({
         icon: <span className="my-icon" aria-hidden="true" />,
       });
       expect(
         container.querySelector('.file-card-preview .my-icon')
       ).not.toBeNull();
       expect(container.querySelector('.file-card-preview svg')).toBeNull();
+      rerender(<FileCard file={REPORT} icon={null} />);
+      expect(
+        container.querySelector('.file-card-preview')
+      ).toBeEmptyDOMElement();
+    });
+
+    it('loads no thumbnail over plain http from another site, and does from the page’s own', () => {
+      const { container, rerender } = renderCard({
+        file: { ...PHOTO, url: 'http://files.example/beach.png' },
+      });
+      expect(container.querySelector('img')).toBeNull();
+      // Still a link, which takes a click.
+      expect(screen.getByRole('link')).toHaveAttribute(
+        'href',
+        'http://files.example/beach.png'
+      );
+      rerender(<FileCard file={{ ...PHOTO, url: '/files/beach.png' }} />);
+      expect(container.querySelector('img')).toHaveAttribute(
+        'src',
+        '/files/beach.png'
+      );
+      const data = 'data:image/png;base64,iVBORw0KGgo=';
+      rerender(<FileCard file={{ ...PHOTO, url: data }} />);
+      expect(container.querySelector('img')).toHaveAttribute('src', data);
     });
 
     describe('of a File', () => {

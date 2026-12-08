@@ -51,14 +51,16 @@ describe('isImageType', () => {
 
 describe('fileAddress', () => {
   it.each([
-    ['https://files.example/report.pdf', 'https'],
-    ['http://localhost:9000/report.pdf', 'http'],
-    ['blob:https://chat.example/1b4e28ba-2fa1', 'blob'],
-    ['data:application/pdf;base64,JVBERi0=', 'data'],
-    ['HTTPS://Files.Example/a%20b.pdf', 'https'],
-  ])('takes %s', (raw, scheme) => {
+    ['https://files.example/report.pdf', 'https', false],
+    ['http://localhost:9000/report.pdf', 'http', false],
+    // On the page's own site, but the server can't tell.
+    ['https://chat.example/files/report.pdf', 'https', false],
+    ['blob:https://chat.example/1b4e28ba-2fa1', 'blob', true],
+    ['data:application/pdf;base64,JVBERi0=', 'data', true],
+    ['HTTPS://Files.Example/a%20b.pdf', 'https', false],
+  ])('takes %s', (raw, scheme, isLocal) => {
     const address = fileAddress(raw, PAGE);
-    expect(address).toEqual({ href: new URL(raw).href, scheme });
+    expect(address).toEqual({ href: new URL(raw).href, scheme, isLocal });
   });
 
   it('renders what the parser read, not what was written', () => {
@@ -84,11 +86,13 @@ describe('fileAddress', () => {
     expect(fileAddress('/files/report.pdf?v=2#page=3', PAGE)).toEqual({
       href: '/files/report.pdf?v=2#page=3',
       scheme: 'https',
+      isLocal: true,
     });
     // The parser skips what an address starts with, and reads `\` as `/`.
     expect(fileAddress(' \\files\\a.pdf', PAGE)).toEqual({
       href: '/files/a.pdf',
       scheme: 'https',
+      isLocal: true,
     });
   });
 
