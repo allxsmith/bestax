@@ -53,7 +53,7 @@ a new tab.
     name: 'security.txt',
     size: 781,
     mediaType: 'text/plain',
-    url: '/.well-known/security.txt',
+    url: 'https://bestax.io/.well-known/security.txt',
   }}
 />
 ```
