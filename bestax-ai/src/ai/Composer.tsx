@@ -234,8 +234,10 @@ export interface ComposerProps
   /** Translations for the text the composer adds. */
   labels?: ComposerLabels;
   /**
-   * Disables the text box and the buttons, and takes no files. A disabled
-   * `<fieldset>` around it does the same.
+   * Disables the text box and the buttons, dims the box, hides the remove
+   * buttons and takes no files. A disabled `<fieldset>` around it disables
+   * the text box and the buttons too, and the composer then takes no files,
+   * but only `disabled` dims the box and hides the remove buttons.
    */
   disabled?: boolean | undefined;
   /** Text color helper. */
@@ -261,7 +263,6 @@ interface Announcement {
   text: string;
 }
 
-const noFiles: File[] = [];
 const noRefusals: Refusal[] = [];
 const noAnnouncements: Announcement[] = [];
 
@@ -271,6 +272,25 @@ const describeAnnouncement = (announcement: Announcement) => announcement.text;
 const carriesFiles = (
   data: DataTransfer | null | undefined
 ): data is DataTransfer => !!data && Array.from(data.types).includes('Files');
+
+/**
+ * The file a line of pasted text names, as a file manager writes it: a name,
+ * a path, or a `file://` URL.
+ */
+const namedFile = (line: string): string => {
+  let path = line;
+  if (/^file:\/\//i.test(path)) {
+    path = path.slice('file://'.length);
+    try {
+      path = decodeURIComponent(path);
+    } catch {
+      // Not percent-encoded after all: it's read as it is.
+    }
+  }
+  return path.slice(
+    Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1
+  );
+};
 
 /** The same file: one object, or one picked again with the same details. */
 const sameFile = (a: File, b: File): boolean =>
@@ -388,10 +408,7 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
     ref
   ) {
     const [text, setOwnText] = useControlled(value, defaultValue ?? '');
-    const [files, setOwnFiles] = useControlled(
-      filesProp,
-      defaultFiles ?? noFiles
-    );
+    const [files, setOwnFiles] = useControlled(filesProp, defaultFiles ?? []);
     const [refusals, setRefusals] = useState<Refusal[]>(noRefusals);
     const [announcements, setAnnouncements] =
       useState<Announcement[]>(noAnnouncements);
@@ -404,8 +421,9 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
     // How deep the drag is in the composer's elements: each one it enters
     // and leaves fires its own events.
     const dragDepthRef = useRef(0);
-    // The attachment a removal took out, whose neighbour takes focus.
-    const removedRef = useRef<number | null>(null);
+    // The attachment a removal took out, and where it was: once it's gone
+    // from the list, its neighbour takes focus.
+    const removedRef = useRef<{ file: File; index: number } | null>(null);
     const announcedRef = useRef(0);
 
     const formatSize = useFileSizeFormat();
@@ -461,6 +479,7 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
 
     /** Checks the files a pick, paste or drop brings, and attaches those that pass. */
     const take = (incoming: Incoming[]) => {
+      removedRef.current = null;
       const room = (maxFiles ?? Infinity) - files.length;
       const added: File[] = [];
       const refused: Refusal[] = [];
@@ -500,7 +519,7 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
 
     const remove = (index: number) => {
       const file = files[index];
-      removedRef.current = index;
+      removedRef.current = { file, index };
       // A refusal may be about room the removal has just made.
       setRefusals(noRefusals);
       setFiles(files.filter((_, i) => i !== index));
@@ -509,18 +528,19 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
 
     // After a removal, focus goes to the remove button that took the
     // removed one's place, else the one before, else the text box: the
-    // button that had it has gone.
+    // button that had it has gone. It waits for the file to leave the list,
+    // which an app holding `files` may do a while after the click.
     useEffect(() => {
-      const index = removedRef.current;
-      if (index === null) return;
+      const removed = removedRef.current;
+      if (!removed || files.includes(removed.file)) return;
       removedRef.current = null;
       const buttons =
         listRef.current?.querySelectorAll<HTMLButtonElement>(
           `.${prefixedClassNames(classPrefix, 'file-card-remove')}`
         ) ?? [];
-      const next = buttons[Math.min(index, buttons.length - 1)];
+      const next = buttons[Math.min(removed.index, buttons.length - 1)];
       (next ?? textareaRef.current)?.focus();
-    });
+    }, [files, classPrefix]);
 
     /**
      * Sends the draft, from Enter or the Send button, and empties the
@@ -532,10 +552,14 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
         | React.KeyboardEvent<HTMLTextAreaElement>
     ) => {
       if (!canSend) return;
+      removedRef.current = null;
       onSubmit?.({ text, files: files.slice() }, event);
-      if (event.nativeEvent.defaultPrevented) return;
+      // A key the browser won't let be cancelled still records the call.
+      if (event.isDefaultPrevented() || event.nativeEvent.defaultPrevented) {
+        return;
+      }
       setText('');
-      if (files.length > 0) setFiles(noFiles);
+      if (files.length > 0) setFiles([]);
       setRefusals(noRefusals);
     };
 
@@ -572,10 +596,10 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
       const names = incoming.map(({ file }) => file.name);
       const pasted = event.clipboardData
         .getData('text/plain')
-        .split(/\r?\n/)
+        .split(/\r\n|\r|\n/)
         .map(line => line.trim())
         .filter(Boolean);
-      if (pasted.some(line => !names.includes(line))) return;
+      if (pasted.some(line => !names.includes(namedFile(line)))) return;
       event.preventDefault();
       take(incoming);
     };
@@ -698,7 +722,7 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
             disabled={disabled}
             enterKeyHint={submitKey === 'enter' ? 'send' : undefined}
             aria-label={
-              ariaLabel ??
+              ariaLabel ||
               (ariaLabelledBy ? undefined : labels?.message || 'Message')
             }
             aria-labelledby={ariaLabelledBy}

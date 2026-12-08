@@ -150,6 +150,11 @@ describe('Composer', () => {
       expect(textbox()).not.toHaveAttribute('aria-label');
     });
 
+    it('keeps its name for an empty aria-label, as an empty label keeps the English', () => {
+      render(<Composer aria-label="" />);
+      expect(textbox()).toHaveAccessibleName('Message');
+    });
+
     it('forwards its ref to the textarea', () => {
       const ref = createRef<HTMLTextAreaElement>();
       render(<Composer ref={ref} />);
@@ -313,6 +318,15 @@ describe('Composer', () => {
       expect(onSubmit).toHaveBeenCalledTimes(1);
       expect(textbox()).toHaveValue('Keep me');
       expect(attached()).toEqual(['report.pdf']);
+    });
+
+    it('keeps it for a key the browser won’t let be cancelled', () => {
+      renderComposer({
+        defaultValue: 'Keep me',
+        onSubmit: (_, event) => event.preventDefault(),
+      });
+      fireEvent.keyDown(textbox(), { key: 'Enter', cancelable: false });
+      expect(textbox()).toHaveValue('Keep me');
     });
 
     it('keeps it too when the app prevents the native event', async () => {
@@ -535,6 +549,21 @@ describe('Composer', () => {
       expect(onFilesChange).toHaveBeenLastCalledWith([]);
     });
 
+    it('hands the app a list of its own after a send, which changing leaves the next composer alone', async () => {
+      const lists: File[][] = [];
+      const { unmount } = renderComposer({
+        defaultFiles: [pdf()],
+        onFilesChange: next => lists.push(next),
+      });
+      await userEvent.click(submitButton());
+      const last = lists[lists.length - 1];
+      expect(last).toEqual([]);
+      last.push(png());
+      unmount();
+      renderComposer();
+      expect(attached()).toEqual([]);
+    });
+
     it('holds the files it’s given, when controlled', () => {
       const onFilesChange = vi.fn();
       const report = pdf();
@@ -683,6 +712,36 @@ describe('Composer', () => {
         expect(spoken()).toBe('a.pdf removed');
       });
 
+      it('moves focus once an app holding the files drops the file, a while after the click', async () => {
+        const a = pdf('a.pdf');
+        const b = pdf('b.pdf');
+        let dropLater: (() => void) | undefined;
+        function Chat() {
+          const [files, setFiles] = useState([a, b]);
+          return (
+            <Composer
+              files={files}
+              onFilesChange={next => {
+                // A new list that still holds the file, while it cancels
+                // the file's upload first, say.
+                setFiles(current => [...current]);
+                dropLater = () => setFiles(next);
+              }}
+            />
+          );
+        }
+        render(<Chat />);
+        const removeA = screen.getByRole('button', { name: 'Remove a.pdf' });
+        await userEvent.click(removeA);
+        // The announcement renders first, with the file still there.
+        expect(removeA).toHaveFocus();
+        act(() => dropLater?.());
+        expect(attached()).toEqual(['b.pdf']);
+        expect(
+          screen.getByRole('button', { name: 'Remove b.pdf' })
+        ).toHaveFocus();
+      });
+
       it('moves focus to the one before when the last goes, then to the text box', async () => {
         const { container } = renderComposer();
         pick(container, [pdf('a.pdf'), pdf('b.pdf')]);
@@ -747,6 +806,38 @@ describe('Composer', () => {
           false
         );
         expect(attached()).toEqual(['report.pdf', 'photo.png']);
+      });
+
+      it.each([
+        ['on lines ended by a lone CR', 'report.pdf\rphoto.png'],
+        ['as paths', '/Users/sam/Desktop/report.pdf\n/Users/sam/photo.png'],
+        ['as Windows paths', 'C:\\Users\\sam\\report.pdf\r\nC:\\photo.png'],
+        [
+          'as file:// URLs',
+          'file:///home/sam/report.pdf\nfile:///home/sam/photo.png',
+        ],
+      ])('attaches files a file manager names %s', (_, text) => {
+        renderComposer();
+        const clipboard = {
+          ...transfer([pdf(), png()]),
+          types: ['text/plain', 'Files'],
+          getData: () => text,
+        };
+        expect(fireEvent.paste(textbox(), { clipboardData: clipboard })).toBe(
+          false
+        );
+        expect(attached()).toEqual(['report.pdf', 'photo.png']);
+      });
+
+      it('reads a file:// URL’s encoded name, and one that isn’t encoded as it is', () => {
+        renderComposer();
+        const clipboard = {
+          ...transfer([pdf('Q1 plan.pdf'), pdf('100%.pdf')]),
+          types: ['text/plain', 'Files'],
+          getData: () => 'file:///tmp/Q1%20plan.pdf\nfile:///tmp/100%.pdf',
+        };
+        fireEvent.paste(textbox(), { clipboardData: clipboard });
+        expect(attached()).toEqual(['Q1 plan.pdf', '100%.pdf']);
       });
 
       it('leaves a paste with no files to the browser', () => {
