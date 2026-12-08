@@ -69,12 +69,39 @@ pnpm add @allxsmith/bestax-ai
 </PackageManagerTabs>
 
 The kit takes React, React DOM and bestax-bulma as peers, the copies your app already has, and
-installs nothing else. It has no stylesheet of its own to import either: it renders bestax-bulma's
-components, so the bestax-bulma stylesheet your app loads styles it.
+installs nothing else.
 
 ```tsx
 import { Markdown, useChat, useConvos } from '@allxsmith/bestax-ai';
 ```
+
+### Stylesheet
+
+The kit has a stylesheet of its own, for what its components draw beyond bestax-bulma's. It holds
+none of Bulma: it reads Bulma's `--bulma-*` variables, so it follows dark mode, `Theme` and your
+Bulma theme the way bestax-bulma does. Import it after bestax-bulma's stylesheet:
+
+```tsx
+import '@allxsmith/bestax-bulma/bestax.css';
+import '@allxsmith/bestax-ai/bestax-ai.css';
+```
+
+An app whose [`ConfigProvider`](../../api/helpers/config.md) sets `classPrefix="bestax-"` imports
+the prefixed build of each instead, with every class prefixed:
+
+```tsx
+import '@allxsmith/bestax-bulma/versions/bestax-prefixed.css';
+import '@allxsmith/bestax-ai/versions/bestax-ai-prefixed.css';
+```
+
+An app that builds Bulma from Sass can build the kit's stylesheet the same way, from the Sass the
+package ships. `@use` it after your Bulma, whose class prefix it takes:
+
+```scss
+@use '@allxsmith/bestax-ai/scss';
+```
+
+`Markdown` renders the same with the stylesheet or without it.
 
 ---
 
