@@ -1,0 +1,190 @@
+// Composer Component Styles
+// The box where a message is written: the attached files, a borderless text
+// box that grows with its text, and a row with the file button, the toolbar
+// and the submit button. The box shows the field's border and focus ring the
+// way Bulma draws an input's, as Taginput's box does, on Bulma's scheme and
+// focus tokens, so dark mode and a theme follow them.
+
+@use 'bulma/sass/utilities/initial-variables' as iv;
+@use 'bulma/sass/utilities/css-variables' as cv;
+@use '@allxsmith/bestax-bulma/scss/mixins' as *;
+
+// Composer-specific SCSS variables
+$composer-background: cv.getVar('scheme-main') !default;
+$composer-border-color: cv.getVar('border') !default;
+$composer-border-width: cv.getVar('control-border-width') !default;
+$composer-hover-border-color: cv.getVar('border-hover') !default;
+$composer-focus-border-color: hsl(
+  cv.getVar('focus-h'),
+  cv.getVar('focus-s'),
+  cv.getVar('focus-l')
+) !default;
+$composer-focus-shadow: cv.getVar('focus-shadow-size')
+  hsla(
+    cv.getVar('focus-h'),
+    cv.getVar('focus-s'),
+    cv.getVar('focus-l'),
+    cv.getVar('focus-shadow-alpha')
+  ) !default;
+$composer-radius: cv.getVar('radius-large') !default;
+$composer-padding: 0.5rem !default;
+// Between the attachments, the text box and the row under it.
+$composer-gap: 0.5rem !default;
+// The border while files are dragged over it, as Dropzone draws its own.
+$composer-dragover-border-color: cv.getVar('primary') !default;
+// What covers the box while files are dragged over it, and its words.
+$composer-drop-background: hsla(
+  cv.getVar('scheme-h'),
+  cv.getVar('scheme-s'),
+  cv.getVar('scheme-main-l'),
+  0.9
+) !default;
+$composer-drop-color: cv.getVar('text-strong') !default;
+$composer-drop-weight: cv.getVar('weight-semibold') !default;
+$composer-disabled-background: cv.getVar('background') !default;
+$composer-disabled-border-color: cv.getVar('background') !default;
+// Between the box and the refusals under it.
+$composer-spacing: 0.25rem !default;
+
+// Register CSS custom properties
+.#{iv.$class-prefix}composer {
+  @include cv.register-vars(
+    (
+      'composer-background': #{$composer-background},
+      'composer-border-color': #{$composer-border-color},
+      'composer-border-width': #{$composer-border-width},
+      'composer-hover-border-color': #{$composer-hover-border-color},
+      'composer-focus-border-color': #{$composer-focus-border-color},
+      'composer-focus-shadow': #{$composer-focus-shadow},
+      'composer-radius': #{$composer-radius},
+      'composer-padding': #{$composer-padding},
+      'composer-gap': #{$composer-gap},
+      'composer-dragover-border-color': #{$composer-dragover-border-color},
+      'composer-drop-background': #{$composer-drop-background},
+      'composer-drop-color': #{$composer-drop-color},
+      'composer-drop-weight': #{$composer-drop-weight},
+      'composer-disabled-background': #{$composer-disabled-background},
+      'composer-disabled-border-color': #{$composer-disabled-border-color},
+      'composer-spacing': #{$composer-spacing},
+    )
+  );
+}
+
+.#{iv.$class-prefix}composer-box {
+  background-color: cv.getVar('composer-background');
+  border: cv.getVar('composer-border-width') solid
+    cv.getVar('composer-border-color');
+  border-radius: cv.getVar('composer-radius');
+  display: flex;
+  flex-direction: column;
+  gap: cv.getVar('composer-gap');
+  padding: cv.getVar('composer-padding');
+  // The drop overlay covers the box from here.
+  position: relative;
+  @include extras-transition(border-color, box-shadow);
+
+  &:hover {
+    border-color: cv.getVar('composer-hover-border-color');
+  }
+
+  &:focus-within {
+    border-color: cv.getVar('composer-focus-border-color');
+    box-shadow: cv.getVar('composer-focus-shadow');
+  }
+}
+
+.#{iv.$class-prefix}composer.#{iv.$class-prefix}is-disabled
+  .#{iv.$class-prefix}composer-box {
+  background-color: cv.getVar('composer-disabled-background');
+  border-color: cv.getVar('composer-disabled-border-color');
+  box-shadow: none;
+}
+
+.#{iv.$class-prefix}composer.#{iv.$class-prefix}is-dragover
+  .#{iv.$class-prefix}composer-box {
+  border-color: cv.getVar('composer-dragover-border-color');
+  border-style: dashed;
+}
+
+.#{iv.$class-prefix}composer-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: cv.getVar('composer-gap');
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+// A card shrinks to the row on a narrow screen rather than overflow it.
+.#{iv.$class-prefix}composer-attachment {
+  min-inline-size: 0;
+}
+
+// The text box draws no border, fill or ring of its own: the box around it
+// does. Three classes, to outrank Bulma's textarea rules, its focused and
+// disabled ones included, whichever stylesheet loads first.
+.#{iv.$class-prefix}composer
+  .#{iv.$class-prefix}composer-input.#{iv.$class-prefix}textarea {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.#{iv.$class-prefix}composer-footer {
+  align-items: center;
+  display: flex;
+  gap: cv.getVar('composer-gap');
+}
+
+.#{iv.$class-prefix}composer-toolbar {
+  align-items: center;
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: cv.getVar('composer-gap');
+  min-inline-size: 0;
+}
+
+// The submit button stays at the row's end, with or without a toolbar.
+.#{iv.$class-prefix}composer-submit {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.#{iv.$class-prefix}composer-attach {
+  flex: none;
+}
+
+.#{iv.$class-prefix}composer-drop {
+  align-items: center;
+  background-color: cv.getVar('composer-drop-background');
+  border-radius: inherit;
+  color: cv.getVar('composer-drop-color');
+  display: none;
+  font-weight: cv.getVar('composer-drop-weight');
+  inset: 0;
+  justify-content: center;
+  // The drag goes on to what's under it, so leaving the box is still seen.
+  pointer-events: none;
+  position: absolute;
+}
+
+.#{iv.$class-prefix}composer.#{iv.$class-prefix}is-dragover
+  .#{iv.$class-prefix}composer-drop {
+  display: flex;
+}
+
+.#{iv.$class-prefix}composer-rejections {
+  margin-block-start: cv.getVar('composer-spacing');
+}
+
+// Forced colors (Windows' contrast themes) paints every border in one system
+// color and drops the focus ring, a shadow, so while focus is in the box its
+// border takes the Highlight color, as Taginput's does. A file dragged over
+// it dashes the border, which still shows.
+@media (forced-colors: active) {
+  .#{iv.$class-prefix}composer:not(.#{iv.$class-prefix}is-disabled)
+    .#{iv.$class-prefix}composer-box:focus-within {
+    border-color: Highlight;
+  }
+}

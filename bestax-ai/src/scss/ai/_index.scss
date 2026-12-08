@@ -2,4 +2,5 @@
 // `@use` a partial, the way each folder of bestax-bulma's Sass registers its
 // own. A partial left off this list ships nothing.
 
+@use 'composer';
 @use 'filecard';
