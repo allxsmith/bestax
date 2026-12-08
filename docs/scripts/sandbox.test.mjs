@@ -300,11 +300,14 @@ describe('packageSheetsFor', () => {
       packageSheetsFor({ [AI]: ['ChatEntry'] }, [`${AI}/nothing.css`]),
       [PLAIN]
     );
-    // Importing a sheet doesn't load it for an example that draws nothing with it.
+    // One the example imports loads as it would in an app, whatever it uses.
     assert.deepEqual(
-      packageSheetsFor({ [AI]: ['Markdown'] }, [`${AI}/bestax-ai.css`]),
-      []
+      packageSheetsFor({ [AI]: ['Markdown'] }, [
+        `${AI}/versions/bestax-ai-prefixed.css`,
+      ]),
+      [PREFIXED]
     );
+    assert.deepEqual(packageSheetsFor({}, [`${AI}/bestax-ai.css`]), [PLAIN]);
   });
 });
 

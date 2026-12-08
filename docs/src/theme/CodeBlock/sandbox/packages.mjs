@@ -6,9 +6,10 @@
  *
  * `stylesheets` lists the stylesheets a package exports, by the path it
  * exports each under, its plain build first, each the file of that name under
- * its `dist/`. A sandbox imports the plain one after the library's, or the
- * ones the example imports itself, for an example that draws with them: one
- * that uses an export `needsNoStylesheet` doesn't list (`packageSheetsFor`).
+ * its `dist/`. A sandbox imports the ones an example imports itself, as an
+ * app would, and the plain one for an example that draws with it without
+ * importing any: one that uses an export `needsNoStylesheet` doesn't list
+ * (`packageSheetsFor`).
  *
  * `peerNames` lists names from one of those peers that the live scope holds
  * bare as well, for an example to use as an app does once it imports them
@@ -148,10 +149,10 @@ export function packagesFor(sources, packages = EXTRA_PACKAGES) {
 
 /**
  * The stylesheets of the packages beside the library that a sandbox imports
- * for an example, in the order of `packages`: for each package with
- * `stylesheets` whose exports the example uses one of beyond those
- * `needsNoStylesheet` lists, the package's stylesheets the example imports
- * itself, such as its prefixed build, or else its plain one.
+ * for an example, in the order of `packages`: each package's stylesheets the
+ * example imports itself, such as its prefixed build, as an app with the
+ * example would, and otherwise its plain one when the example uses one of its
+ * exports beyond those `needsNoStylesheet` lists.
  *
  * @param {Record<string, string[]>} packageImports The names the example
  *   imports from each package (`packageImports` from `toExampleModule`).
@@ -167,17 +168,14 @@ export function packageSheetsFor(
 ) {
   return packages.flatMap(
     ({ name, stylesheets: sheets = [], needsNoStylesheet = [] }) => {
-      const draws = (packageImports[name] ?? []).some(
-        used => !needsNoStylesheet.includes(used)
-      );
-      if (sheets.length === 0 || !draws) return [];
       const own = sheets.filter(sheet =>
         stylesheets.includes(`${name}/${sheet}`)
       );
-      return (own.length > 0 ? own : sheets.slice(0, 1)).map(sheet => ({
-        name,
-        sheet,
-      }));
+      const draws = (packageImports[name] ?? []).some(
+        used => !needsNoStylesheet.includes(used)
+      );
+      const loaded = own.length > 0 || !draws ? own : sheets.slice(0, 1);
+      return loaded.map(sheet => ({ name, sheet }));
     }
   );
 }
