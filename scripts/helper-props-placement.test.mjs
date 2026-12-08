@@ -63,6 +63,7 @@ const TAKES_NO_BACKGROUND = new Map([
     part,
     'it takes bgColor instead, and the type forbids backgroundColor',
   ]),
+  ['FileCard', 'it takes bgColor instead, and the type omits backgroundColor'],
   ['Markdown', 'it takes bgColor instead, and the type omits backgroundColor'],
 ]);
 
@@ -89,6 +90,7 @@ const RENDER_WITH = {
   TreeSelect: () => ({ data: [] }),
   Cascader: () => ({ data: [] }),
   CodeBlock: () => ({ code: 'a' }),
+  FileCard: () => ({ file: { name: 'a.pdf' } }),
   Markdown: () => ({ content: 'a' }),
   AreaChart: ROWS_CHART,
   BarChart: ROWS_CHART,
