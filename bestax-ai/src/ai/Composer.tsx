@@ -97,7 +97,7 @@ export type ComposerFileCardProps = Omit<FileCardProps, 'file' | 'onRemove'>;
 /**
  * Props for the Composer component.
  *
- * @helperProps Helper props go on the `.composer` root `<form>`, with `className` and `style`. The other attributes go on the `<textarea>`.
+ * @helperProps Helper props go on the `.composer` root `<div>`, with `className` and `style`. The other attributes go on the `<textarea>`.
  * @extraProp {string} [placeholder] - Shown in the empty text box, such as "Ask anything". It doesn't name the box: `labels.message` does.
  * @extraProp {React.Ref<HTMLTextAreaElement>} [ref] - Forwarded to the `<textarea>`, so `ref.current.focus()` puts the cursor in it.
  */
@@ -136,16 +136,25 @@ export interface ComposerProps
   onFilesChange?: ((files: File[]) => void) | undefined;
   /**
    * Called when the user sends, with Enter or the Send button, with the text
-   * and the files. `useChat`'s `send` takes it as it is. Then the composer
-   * empties itself, through `onChange` and `onFilesChange` when you hold
-   * them; call `event.preventDefault()` to keep what was written, such as
-   * when the app can't send it yet. A message with no text and no files
-   * isn't sent, and nor is one written while `isStreaming` is set.
+   * and the files, and the key or click that sent them. `useChat`'s `send`
+   * takes it as it is. Then the composer empties itself, through `onChange`
+   * and `onFilesChange` when you hold them; call `event.preventDefault()` to
+   * keep what was written, such as when the app can't send it yet. A message
+   * with no text and no files isn't sent, and nor is one written while
+   * `isStreaming` is set.
+   *
+   * The draft is gone once this returns, so a send that's refused after it,
+   * such as `useChat` refusing a file its adapter can't carry, loses it. Give
+   * the composer the same limits, the adapter's `accept` list joined with
+   * commas, and `maxSize` when there's no `upload`, so it refuses that file
+   * itself while the draft is still in the box.
    */
   onSubmit?:
     | ((
         submission: ComposerSubmission,
-        event: React.FormEvent<HTMLFormElement>
+        event:
+          | React.MouseEvent<HTMLButtonElement>
+          | React.KeyboardEvent<HTMLTextAreaElement>
       ) => void)
     | undefined;
   /**
@@ -186,9 +195,11 @@ export interface ComposerProps
   toolbar?: React.ReactNode;
   /**
    * Takes files: a button that opens the file picker, a paste that carries
-   * files, and files dropped anywhere on the composer. A paste with files
-   * attaches them rather than pasting text. Turn it off for a chat that
-   * takes no files.
+   * files, and files dropped anywhere on the composer. A paste that also
+   * carries text pastes the text and attaches nothing, since a spreadsheet
+   * or a document puts a picture of what was copied beside its text, unless
+   * the text is only the files' names, as a file manager writes it. Turn it
+   * off for a chat that takes no files.
    * @defaultValue true
    */
   allowFiles?: boolean;
@@ -319,8 +330,8 @@ const stopGlyph = glyph(
  * `onSubmit` gets the text and the files, which is what `useChat`'s `send`
  * takes, so the two work together without either needing the other.
  *
- * Its root is a `<form>`, so place it outside any form of your own: a form
- * inside another isn't valid HTML.
+ * It isn't a form: its buttons never submit one, so it can sit inside a form
+ * of yours, and a button in `toolbar` doesn't send the message.
  *
  * Its look comes from the AI kit's stylesheet, so load
  * `@allxsmith/bestax-ai/bestax-ai.css` after bestax-bulma's.
@@ -386,11 +397,9 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
       useState<Announcement[]>(noAnnouncements);
     const [dragging, setDragging] = useState(false);
 
-    const formRef = useRef<HTMLFormElement>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const setTextareaRef = useMergedRef(textareaRef, ref);
     const inputRef = useRef<HTMLInputElement>(null);
-    const submitRef = useRef<HTMLButtonElement>(null);
     const listRef = useRef<HTMLUListElement>(null);
     // How deep the drag is in the composer's elements: each one it enters
     // and leaves fires its own events.
@@ -492,6 +501,8 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
     const remove = (index: number) => {
       const file = files[index];
       removedRef.current = index;
+      // A refusal may be about room the removal has just made.
+      setRefusals(noRefusals);
       setFiles(files.filter((_, i) => i !== index));
       announce([labels?.removed?.(file) || `${file.name} removed`]);
     };
@@ -511,16 +522,18 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
       (next ?? textareaRef.current)?.focus();
     });
 
-    const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-      if (!canSend) {
-        event.preventDefault();
-        return;
-      }
+    /**
+     * Sends the draft, from Enter or the Send button, and empties the
+     * composer unless `onSubmit` kept it.
+     */
+    const send = (
+      event:
+        | React.MouseEvent<HTMLButtonElement>
+        | React.KeyboardEvent<HTMLTextAreaElement>
+    ) => {
+      if (!canSend) return;
       onSubmit?.({ text, files: files.slice() }, event);
-      const kept =
-        event.isDefaultPrevented() || event.nativeEvent.defaultPrevented;
-      event.preventDefault();
-      if (kept) return;
+      if (event.nativeEvent.defaultPrevented) return;
       setText('');
       if (files.length > 0) setFiles(noFiles);
       setRefusals(noRefusals);
@@ -542,15 +555,11 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
       }
       const mod = event.ctrlKey || event.metaKey;
       if (submitKey === 'mod+enter' && !mod) return;
+      // With nothing to send, or a reply still on its way, it does nothing,
+      // and in no case adds a line. `send` reads the key before this
+      // cancels it, so `onSubmit` can keep the draft by cancelling it first.
+      send(event);
       event.preventDefault();
-      // Nothing to send, or a reply still on its way: the Enter does nothing.
-      if (!canSend) return;
-      const form = formRef.current as HTMLFormElement;
-      // Through the form, so a send from the keyboard runs the same checks
-      // and handler as the button. A browser without requestSubmit (Safari
-      // before 16) clicks the button, which submits.
-      if (typeof form.requestSubmit === 'function') form.requestSubmit();
-      else submitRef.current?.click();
     };
 
     const handlePaste = (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
@@ -558,6 +567,15 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
       if (event.defaultPrevented || !takesFiles()) return;
       const incoming = filesFromTransfer(event.clipboardData);
       if (incoming.length === 0) return;
+      // Text beside the files is what was copied, with a picture of it from
+      // a spreadsheet or a document, unless it only names the files.
+      const names = incoming.map(({ file }) => file.name);
+      const pasted = event.clipboardData
+        .getData('text/plain')
+        .split(/\r?\n/)
+        .map(line => line.trim())
+        .filter(Boolean);
+      if (pasted.some(line => !names.includes(line))) return;
       event.preventDefault();
       take(incoming);
     };
@@ -574,7 +592,7 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
     // While files are dragged over the composer it's the drop target: the
     // drag is cancelled, which keeps the browser from opening a dropped file
     // in the tab. Disabled, it refuses the drop the same way.
-    const handleDragEnter = (event: React.DragEvent<HTMLFormElement>) => {
+    const handleDragEnter = (event: React.DragEvent<HTMLDivElement>) => {
       if (!carriesFiles(event.dataTransfer)) return;
       event.preventDefault();
       if (!takesFiles()) return;
@@ -582,19 +600,19 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
       setDragging(true);
     };
 
-    const handleDragOver = (event: React.DragEvent<HTMLFormElement>) => {
+    const handleDragOver = (event: React.DragEvent<HTMLDivElement>) => {
       if (!carriesFiles(event.dataTransfer)) return;
       event.preventDefault();
       event.dataTransfer.dropEffect = takesFiles() ? 'copy' : 'none';
     };
 
-    const handleDragLeave = (event: React.DragEvent<HTMLFormElement>) => {
+    const handleDragLeave = (event: React.DragEvent<HTMLDivElement>) => {
       if (!carriesFiles(event.dataTransfer)) return;
       dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
       if (dragDepthRef.current === 0) setDragging(false);
     };
 
-    const handleDrop = (event: React.DragEvent<HTMLFormElement>) => {
+    const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
       if (!carriesFiles(event.dataTransfer)) return;
       event.preventDefault();
       dragDepthRef.current = 0;
@@ -633,11 +651,9 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
     const stopLabel = labels?.stop || 'Stop';
 
     return (
-      <form
-        ref={formRef}
+      <div
         className={classNames(rootClasses, bulmaHelperClasses, className)}
         style={mergeBulmaStyles(bulmaHelperStyles, style)}
-        onSubmit={handleSubmit}
         onDragEnter={handleDragEnter}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
@@ -718,13 +734,11 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
               <div className={pcn('composer-toolbar')}>{toolbar}</div>
             )}
             <IconButton
-              ref={submitRef}
               className={pcn('composer-submit', {
                 'is-disabled': !stopping && !canSend,
               })}
               color="primary"
               isRounded
-              type={stopping ? 'button' : 'submit'}
               icon={stopping ? stopGlyph : sendGlyph}
               aria-label={stopping ? stopLabel : sendLabel}
               // Unavailable rather than disabled, so a button that had
@@ -732,7 +746,7 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
               // text box is empty and Stop turns back into Send.
               aria-disabled={!stopping && !canSend ? true : undefined}
               isDisabled={disabled}
-              onClick={stopping ? () => onStop?.() : undefined}
+              onClick={event => (stopping ? onStop?.() : send(event))}
             />
           </div>
           <div className={pcn('composer-drop')} aria-hidden="true">
@@ -749,7 +763,7 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
           </div>
         )}
         <StatusRegion items={announcements} describe={describeAnnouncement} />
-      </form>
+      </div>
     );
   }
 );

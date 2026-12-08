@@ -3,7 +3,7 @@ import { renderToString } from 'react-dom/server';
 import { Composer } from '../Composer';
 
 describe('Composer on the server', () => {
-  it('renders the form, the text box, its bounds and both buttons', () => {
+  it('renders the root, the text box, its bounds and both buttons', () => {
     const html = renderToString(
       <Composer
         defaultValue="Hello"
@@ -11,7 +11,8 @@ describe('Composer on the server', () => {
         toolbar={<span>Tools</span>}
       />
     );
-    expect(html).toContain('<form class="composer"');
+    expect(html).toContain('<div class="composer"');
+    expect(html).not.toContain('<form');
     expect(html).toMatch(
       /<textarea[^>]*class="textarea has-auto-size composer-input"/
     );

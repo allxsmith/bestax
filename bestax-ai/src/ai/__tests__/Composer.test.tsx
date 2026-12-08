@@ -1,4 +1,5 @@
 import React, { createRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
@@ -37,6 +38,8 @@ const transfer = (
 ) => ({
   types: ['Files'],
   files,
+  // A browser's paste carries no text with files it copied alone.
+  getData: () => '',
   ...(items
     ? {
         items: files.map(f => ({
@@ -53,7 +56,7 @@ const transfer = (
 const dragging = { types: ['Files'], items: [{ kind: 'file', type: '' }] };
 
 const rootOf = (container: HTMLElement) =>
-  container.querySelector('form') as HTMLFormElement;
+  container.querySelector('.composer') as HTMLElement;
 const boxOf = (container: HTMLElement) =>
   container.querySelector('.composer-box') as HTMLElement;
 const inputOf = (container: HTMLElement) =>
@@ -98,7 +101,7 @@ const spoken = () => {
   act(() => {
     vi.advanceTimersByTime(100);
   });
-  const region = document.querySelector('form > [role="status"]');
+  const region = document.querySelector('.composer > [role="status"]');
   return Array.from(region?.children ?? [], said => said.textContent).join(' ');
 };
 
@@ -202,7 +205,7 @@ describe('Composer', () => {
       expect(onSubmit).toHaveBeenCalledTimes(1);
       const [submission, event] = onSubmit.mock.calls[0];
       expect(submission).toEqual({ text: 'Hello', files: [] });
-      expect(event.type).toBe('submit');
+      expect(event.type).toBe('click');
       expect(textbox()).toHaveValue('');
       expect(onChange).toHaveBeenLastCalledWith('');
     });
@@ -285,7 +288,7 @@ describe('Composer', () => {
       renderComposer({ onSubmit });
       const send = submitButton();
       expect(send).toHaveAccessibleName('Send');
-      expect(send).toHaveAttribute('type', 'submit');
+      expect(send).toHaveAttribute('type', 'button');
       expect(send).toHaveAttribute('aria-disabled', 'true');
       expect(send).toHaveClass('is-disabled', 'composer-submit');
       // Unavailable, not disabled, so it stays in the tab order.
@@ -323,26 +326,41 @@ describe('Composer', () => {
       expect(textbox()).toHaveValue('Keep me');
     });
 
-    it('never submits the page, whatever onSubmit does', () => {
-      const { container } = renderComposer({ defaultValue: 'Hi' });
-      expect(fireEvent.submit(rootOf(container))).toBe(false);
-      expect(fireEvent.submit(rootOf(container))).toBe(false);
+    it('is no form, so a toolbar button doesn’t send, and a form around it isn’t submitted', async () => {
+      const onSubmit = vi.fn();
+      const onFormSubmit = vi.fn((event: React.FormEvent) =>
+        event.preventDefault()
+      );
+      const { container } = render(
+        <form onSubmit={onFormSubmit}>
+          <Composer
+            defaultValue="Hi"
+            onSubmit={onSubmit}
+            toolbar={<button>Search the web</button>}
+          />
+        </form>
+      );
+      expect(container.querySelectorAll('form')).toHaveLength(1);
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Search the web' })
+      );
+      expect(onSubmit).not.toHaveBeenCalled();
+      expect(textbox()).toHaveValue('Hi');
+      // That button is the app's, a submit button in the app's form.
+      expect(onFormSubmit).toHaveBeenCalledTimes(1);
+      await userEvent.click(submitButton());
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Attach files' })
+      );
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+      expect(onFormSubmit).toHaveBeenCalledTimes(1);
+      expect(submitButton()).toHaveAttribute('type', 'button');
     });
 
     it('works with nothing listening', async () => {
       renderComposer();
       await userEvent.type(textbox(), 'Hi{Enter}');
       expect(textbox()).toHaveValue('');
-    });
-
-    it('sends through the button where the browser has no requestSubmit', () => {
-      const onSubmit = vi.fn();
-      const { container } = renderComposer({ onSubmit, defaultValue: 'Hi' });
-      Object.defineProperty(rootOf(container), 'requestSubmit', {
-        value: undefined,
-      });
-      fireEvent.keyDown(textbox(), { key: 'Enter' });
-      expect(onSubmit).toHaveBeenCalledTimes(1);
     });
 
     it('hands useChat’s send what it takes', async () => {
@@ -362,7 +380,6 @@ describe('Composer', () => {
       renderComposer({ isStreaming: true, onStop, onSubmit });
       const stop = submitButton();
       expect(stop).toHaveAccessibleName('Stop');
-      expect(stop).toHaveAttribute('type', 'button');
       expect(stop).not.toHaveAttribute('aria-disabled');
       await userEvent.click(stop);
       expect(onStop).toHaveBeenCalledTimes(1);
@@ -385,6 +402,29 @@ describe('Composer', () => {
       expect(send).toHaveAttribute('aria-disabled', 'true');
       await userEvent.click(send);
       expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it('doesn’t send what was written meanwhile when Stop ends the reply at once', async () => {
+      const onSubmit = vi.fn();
+      function Chat() {
+        const [streaming, setStreaming] = useState(true);
+        return (
+          <Composer
+            isStreaming={streaming}
+            onSubmit={onSubmit}
+            // As useChat's stop does, the status changes before the click
+            // is over, so the button is Send by the time it would act.
+            // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- the test needs the change committed inside the click
+            onStop={() => flushSync(() => setStreaming(false))}
+          />
+        );
+      }
+      render(<Chat />);
+      await userEvent.type(textbox(), 'Next question');
+      await userEvent.click(submitButton());
+      expect(submitButton()).toHaveAccessibleName('Send');
+      expect(onSubmit).not.toHaveBeenCalled();
+      expect(textbox()).toHaveValue('Next question');
     });
 
     it('keeps focus on the one button as it turns from Send to Stop and back', async () => {
@@ -596,6 +636,17 @@ describe('Composer', () => {
         ]);
       });
 
+      it('clears the refusals when a file is removed, since that may make room', async () => {
+        const { container } = renderComposer({ maxFiles: 1 });
+        pick(container, [pdf('a.pdf'), pdf('b.pdf')]);
+        expect(refusals(container)).toEqual(['b.pdf: only one file']);
+        await userEvent.click(
+          screen.getByRole('button', { name: 'Remove a.pdf' })
+        );
+        expect(refusals(container)).toEqual([]);
+        expect(textbox()).not.toHaveAttribute('aria-describedby');
+      });
+
       it('clears the refusals once a message is sent, or the next files arrive', async () => {
         const { container } = renderComposer({ accept: '.pdf' });
         pick(container, [png()]);
@@ -669,6 +720,33 @@ describe('Composer', () => {
         });
         expect(allowed).toBe(false);
         expect(attached()).toEqual(['image.png']);
+      });
+
+      it('pastes the text, and attaches nothing, when files come with text, as from a spreadsheet', () => {
+        renderComposer();
+        const clipboard = {
+          ...transfer([png('image.png')]),
+          types: ['text/plain', 'text/html', 'Files'],
+          getData: (type: string) =>
+            type === 'text/plain' ? 'Q1\t1200\nQ2\t1350' : '',
+        };
+        expect(fireEvent.paste(textbox(), { clipboardData: clipboard })).toBe(
+          true
+        );
+        expect(attached()).toEqual([]);
+      });
+
+      it('attaches files whose text only names them, as a file manager writes it', () => {
+        renderComposer();
+        const clipboard = {
+          ...transfer([pdf(), png()]),
+          types: ['text/plain', 'Files'],
+          getData: () => 'report.pdf\r\nphoto.png\n',
+        };
+        expect(fireEvent.paste(textbox(), { clipboardData: clipboard })).toBe(
+          false
+        );
+        expect(attached()).toEqual(['report.pdf', 'photo.png']);
       });
 
       it('leaves a paste with no files to the browser', () => {
@@ -881,7 +959,6 @@ describe('Composer', () => {
       expect(rootOf(container)).not.toHaveClass('is-dragover');
       expect(drop(container, [png()])).toBe(false);
       expect(attached()).toEqual(['report.pdf']);
-      expect(fireEvent.submit(rootOf(container))).toBe(false);
     });
 
     it('takes no files in a disabled fieldset either', () => {
@@ -987,7 +1064,7 @@ describe('Composer', () => {
           />
         </ConfigProvider>
       );
-      const root = rootOf(container);
+      const root = container.firstChild as HTMLElement;
       expect(root).toHaveClass('bestax-composer');
       expect(root).not.toHaveClass('composer');
       for (const part of [
