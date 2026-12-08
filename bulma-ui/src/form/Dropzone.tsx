@@ -15,10 +15,15 @@ import { useMergedRef } from '../helpers/mergeRefs';
 import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useConfig } from '../helpers/Config';
 import {
+  useFileSizeFormat,
   useScopedNumberFormat,
-  NumberFormatFunction,
 } from '../helpers/localeFormat';
 import { StatusRegion } from '../helpers/statusRegion';
+import {
+  acceptTokens,
+  acceptsTokens,
+  filesFromTransfer,
+} from '../helpers/fileChecks';
 import { warnOnce } from '../helpers/devWarnings';
 import { Delete } from '../elements/Delete';
 import {
@@ -165,7 +170,7 @@ export interface DropzoneProps
 /** A file on its way in, and whether it's really a folder. */
 interface Incoming {
   file: File;
-  folder: boolean;
+  isFolder: boolean;
 }
 
 /** A refusal, with whether the file was a folder, which the default message says. */
@@ -185,55 +190,9 @@ const noAnnouncements: Announcement[] = [];
 
 const describeAnnouncement = (announcement: Announcement) => announcement.text;
 
-/**
- * The tokens of an `accept` attribute that HTML recognizes, lowercased: an
- * extension (`.pdf`), a wildcard (`image/*`) or a MIME type. Others are
- * ignored, as browsers ignore them.
- */
-const acceptTokens = (accept: string | undefined): string[] =>
-  (accept ?? '')
-    .split(',')
-    .map(token => token.trim().toLowerCase())
-    .filter(
-      token => token.length > 1 && (token[0] === '.' || token.includes('/'))
-    );
-
-/** Whether `accept`'s tokens take a file with this name and type. */
-const accepts = (tokens: string[], name: string, type: string): boolean => {
-  if (tokens.length === 0) return true;
-  const lowerName = name.toLowerCase();
-  const lowerType = type.toLowerCase();
-  return tokens.some(token =>
-    token[0] === '.'
-      ? lowerName.endsWith(token)
-      : token.endsWith('/*')
-        ? lowerType.startsWith(token.slice(0, -1))
-        : lowerType === token
-  );
-};
-
 /** Whether a drag or a clipboard carries files. */
 const carriesFiles = (data: DataTransfer | null): data is DataTransfer =>
   !!data && Array.from(data.types ?? []).includes('Files');
-
-/** The files a drop or a paste brings, with folders marked. */
-const incomingFrom = (data: DataTransfer | null): Incoming[] => {
-  if (!data) return [];
-  const items = Array.from(data.items ?? []).filter(
-    item => item.kind === 'file'
-  );
-  if (items.length === 0) {
-    return Array.from(data.files ?? [], file => ({ file, folder: false }));
-  }
-  const incoming: Incoming[] = [];
-  for (const item of items) {
-    const file = item.getAsFile();
-    if (!file) continue;
-    const entry = item.webkitGetAsEntry?.();
-    incoming.push({ file, folder: !!entry?.isDirectory });
-  }
-  return incoming;
-};
 
 /** The same file: one object, or one picked again with the same details. */
 const sameFile = (a: File, b: File): boolean =>
@@ -257,39 +216,6 @@ const writeFiles = (input: HTMLInputElement, files: readonly File[]) => {
   const transfer = new DataTransfer();
   for (const file of files) transfer.items.add(file);
   input.files = transfer.files;
-};
-
-/** The units a file size is written in, largest first. */
-const sizeUnits = [
-  ['gigabyte', 1e9, 'GB'],
-  ['megabyte', 1e6, 'MB'],
-  ['kilobyte', 1e3, 'kB'],
-] as const;
-
-/**
- * A file size for display, in decimal units ("1.2 MB"), in the locale of a
- * `LocaleProvider` around it, or as English writes it outside one.
- */
-const formatFileSize = (
-  bytes: number,
-  formatNumber: NumberFormatFunction | null
-): string => {
-  for (const [unit, factor, symbol] of sizeUnits) {
-    if (bytes >= factor) {
-      const value = bytes / factor;
-      return formatNumber
-        ? formatNumber(value, {
-            style: 'unit',
-            unit,
-            unitDisplay: 'short',
-            maximumFractionDigits: 1,
-          })
-        : `${Math.round(value * 10) / 10} ${symbol}`;
-    }
-  }
-  return formatNumber
-    ? formatNumber(bytes, { style: 'unit', unit: 'byte', unitDisplay: 'long' })
-    : `${bytes} ${bytes === 1 ? 'byte' : 'bytes'}`;
 };
 
 /** A word for each kind of file `accept` names: "PDF", "image". */
@@ -415,7 +341,7 @@ export const Dropzone = forwardRef<HTMLInputElement, DropzoneProps>(
 
     const formatNumber = useScopedNumberFormat();
     const tokens = acceptTokens(accept);
-    const sizeText = (bytes: number) => formatFileSize(bytes, formatNumber);
+    const sizeText = useFileSizeFormat();
     const countText = (count: number) =>
       formatNumber ? formatNumber(count) : String(count);
 
@@ -479,9 +405,9 @@ export const Dropzone = forwardRef<HTMLInputElement, DropzoneProps>(
       const room = multiple ? (maxFiles ?? Infinity) - kept.length : 1;
       const added: File[] = [];
       const refused: Refusal[] = [];
-      for (const { file, folder } of incoming) {
+      for (const { file, isFolder: folder } of incoming) {
         const code: DropzoneRejectionCode | null =
-          folder || !accepts(tokens, file.name, file.type)
+          folder || !acceptsTokens(tokens, file.name, file.type)
             ? 'file-invalid-type'
             : maxSize !== undefined && file.size > maxSize
               ? 'file-too-large'
@@ -540,7 +466,7 @@ export const Dropzone = forwardRef<HTMLInputElement, DropzoneProps>(
       if (picked.length === 0) commit(base);
       else
         take(
-          picked.map(file => ({ file, folder: false })),
+          picked.map(file => ({ file, isFolder: false })),
           base
         );
     };
@@ -573,7 +499,7 @@ export const Dropzone = forwardRef<HTMLInputElement, DropzoneProps>(
         (types.length > 0 &&
           tokens.length > 0 &&
           !tokens.some(token => token[0] === '.') &&
-          types.every(type => type !== '' && !accepts(tokens, '', type)));
+          types.every(type => type !== '' && !acceptsTokens(tokens, '', type)));
       setDrag(refused ? 'reject' : 'over');
     };
 
@@ -587,13 +513,13 @@ export const Dropzone = forwardRef<HTMLInputElement, DropzoneProps>(
       setDrag(null);
       if (!carriesFiles(event.dataTransfer)) return;
       event.preventDefault();
-      if (!disabled) take(incomingFrom(event.dataTransfer));
+      if (!disabled) take(filesFromTransfer(event.dataTransfer));
     };
 
     const handlePaste = (event: React.ClipboardEvent<HTMLInputElement>) => {
       onPaste?.(event);
       if (!allowPaste || disabled) return;
-      const incoming = incomingFrom(event.clipboardData);
+      const incoming = filesFromTransfer(event.clipboardData);
       if (incoming.length === 0) return;
       event.preventDefault();
       take(incoming);

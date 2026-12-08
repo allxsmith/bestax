@@ -346,6 +346,7 @@ export const SCSS_SOURCES = {
   Stack: [{ pkg: 'repo', path: 'bulma-ui/src/scss/layout/_stack.scss' }],
   Stat: [{ pkg: 'repo', path: 'bulma-ui/src/scss/elements/_stat.scss' }],
   Stats: [],
+  StatusRegion: [],
   Steps: [{ pkg: 'repo', path: 'bulma-ui/src/scss/components/_steps.scss' }],
   Strong: [{ pkg: 'bulma', path: 'sass/base/generic.scss' }],
   SubTitle: [{ pkg: 'bulma', path: 'sass/elements/title.scss' }],
