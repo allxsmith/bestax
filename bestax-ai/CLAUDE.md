@@ -179,10 +179,26 @@ The kit ships a stylesheet of its own, and nothing of it goes into bestax-bulma'
   both after the library's (`bulma-ui/.storybook/preview.ts`).
 - `scripts/bestax-ai-stylesheet.test.mjs` holds the exports map, the tarball and `sideEffects` to
   the builds, and checks that the prefixed build is the plain one with every class prefixed, on the
-  built sheets and on a fixture partial run through the same build.
-- bestax-bulma's other checks on its partials (`check:conformance`'s scss rules,
-  `bulma-ui/src/__tests__/scss-prefix.test.ts`) and the API pages' CSS variables, which
-  `scripts/gen-api-sources.mjs` finds, read `bulma-ui/src/scss` only (#2614).
+  built sheets, on a fixture partial run through the same build, and on each partial in
+  `src/scss/ai` built alone, so a class left without the prefix names its partial.
+- The tools that read bestax-bulma's partials read these too: `PARTIAL_FOLDERS` in
+  `scripts/lib/scss-partials.mjs` lists `src/scss/ai` beside bestax-bulma's folders, and each tool
+  reports a partial by its path from the repo (`bestax-ai/src/scss/ai/_codeblock.scss`). So a
+  partial here passes when it does what one of bestax-bulma's does:
+  - Run `pnpm gen:api-sources`, then `pnpm gen`. The first claims the partial for the component
+    whose root class it registers its variables on, in `SCSS_SOURCES`, and the second writes that
+    component's CSS & Sass Variables section and its variables in the MCP index. `pnpm gen` doesn't
+    run the first, and without it the entry stays `[]` and the section never appears.
+  - `check:conformance --only=scss-conformance`: the partial is `@use`d in
+    `src/scss/ai/_index.scss`, every top-level class is written `.#{iv.$class-prefix}…`, no
+    declaration holds a literal color, a variable it reads that's named after its file
+    (`codeblock-*` in `_codeblock.scss`) is registered in it unless Bulma registers it, and every
+    variable it registers reaches its component's API page and the MCP index (the orphan rule,
+    which reads the MCP data).
+  - `check:conformance --only=skills-sync`: each variable it registers is named in the theming
+    skill's `references/css-variables.md`, under its component in "AI kit component variables",
+    and a component with a color modifier class of its own (`is-${color}`) has a row in
+    `references/themeable-components.md`'s table that names `@allxsmith/bestax-ai` in its notes.
 - `Markdown` keeps its two inline rules, so it renders the same without the stylesheet.
 
 ## Model output renders as React elements, never HTML

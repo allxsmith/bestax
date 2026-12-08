@@ -3,6 +3,8 @@
 This is the self-contained inventory of the color/size/variant props that matter for theming in
 `@allxsmith/bestax-bulma`. All values are source-verified. Components import from the package root:
 `import { Button, Notification, Tag, Box, Message, Input, Title, SubTitle } from '@allxsmith/bestax-bulma'`.
+A row whose notes name `@allxsmith/bestax-ai` is an AI kit component, which imports from that
+package instead.
 
 ## Two kinds of color props
 

@@ -16,12 +16,25 @@
  * to render rows from a claimed partial) have to agree on the same candidate
  * list, or a claimed file renders zero rows on the page that claims it.
  */
-import { readFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 
-import { resolveScssHits, sourceNames } from './gen-api-sources.mjs';
+import {
+  candidatePartials,
+  resolveScssHits,
+  sourceNames,
+} from './gen-api-sources.mjs';
+import { PARTIAL_FOLDERS } from './lib/scss-partials.mjs';
 import { SCSS_SOURCES } from './lib/api-sources.mjs';
 import { byCodePoint } from './lib/skills.mjs';
 import { varRootCandidates } from './lib/props-extract.mjs';
@@ -210,4 +223,67 @@ test('SCSS_SOURCES is keyed by the components of every package', () => {
   // The charts ship no stylesheet, so their entries are empty, and the
   // committed map holds one.
   assert.deepEqual(SCSS_SOURCES.BarChart, []);
+});
+
+// --- the AI kit's partials (#2614) ----------------------------------------
+
+/**
+ * A partial written the way the AI kit's are: bestax-bulma's Sass loaded by
+ * its package path, and the variables registered on the component's class.
+ */
+const KIT_PARTIAL = [
+  "@use 'bulma/sass/utilities/initial-variables' as iv;",
+  "@use 'bulma/sass/utilities/css-variables' as cv;",
+  "@use '@allxsmith/bestax-bulma/scss/mixins' as *;",
+  '',
+  '$chat-fixture-gap: 0.5rem !default;',
+  '',
+  '.#{iv.$class-prefix}chat-fixture {',
+  "  @include cv.register-vars(('chat-fixture-gap': #{$chat-fixture-gap}));",
+  "  gap: cv.getVar('chat-fixture-gap');",
+  '  &:focus-visible {',
+  '    @include extras-focus-outline;',
+  '  }',
+  '}',
+  '',
+].join('\n');
+
+test("an AI kit component's partial is a candidate, by its path from the repo, and claimed", async () => {
+  const root = mkdtempSync(join(tmpdir(), 'gen-api-sources-'));
+  try {
+    for (const folder of PARTIAL_FOLDERS) {
+      mkdirSync(join(root, folder), { recursive: true });
+      writeFileSync(join(root, folder, '_index.scss'), '');
+    }
+    const rel = 'bestax-ai/src/scss/ai/_chatfixture.scss';
+    writeFileSync(join(root, rel), KIT_PARTIAL);
+
+    const partials = await candidatePartials(root);
+    const kit = partials.filter(p => p.pkg === 'repo');
+    assert.deepEqual(
+      kit.map(({ pkg, path }) => ({ pkg, path })),
+      [{ pkg: 'repo', path: rel }]
+    );
+    // Bulma's own partials are read as before.
+    assert.ok(partials.some(p => p.path === 'sass/elements/button.scss'));
+
+    const hits = resolveScssHits(
+      [{ root: 'chat-fixture', prefix: 'chat-fixture' }],
+      partials
+    );
+    assert.deepEqual(
+      hits.map(h => h.path),
+      [rel]
+    );
+    assert.deepEqual(
+      componentVars(hits[0].src, 'chat-fixture', 'chat-fixture').map(r => [
+        r.cssVar,
+        r.sassVar,
+        r.value,
+      ]),
+      [['--bulma-chat-fixture-gap', '$chat-fixture-gap', '0.5rem']]
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
