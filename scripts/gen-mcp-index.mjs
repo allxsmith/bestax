@@ -35,14 +35,15 @@
  * Completeness guard: cross-checks every package's barrel (`API_PACKAGES`) and
  * FAILS if an exported component has no API page — a component an agent cannot
  * look up is a component it will reinvent. The index itself leaves out the
- * categories in `CATALOG_EXCLUDED_CATEGORIES` (scripts/lib/api-catalog.mjs).
+ * pages in `CATALOG_EXCLUDED_PAGES` (scripts/lib/api-catalog.mjs).
  *
- * It documents the library and the packages beside it, such as the charts.
- * Each record names its own package, which its import line imports from, and
- * the catalog says what an app adds to use each package (`installOf`). Only
- * the library's version is stamped (`generatedFrom`): the release job
- * restamps the index before the packages beside it release, so a version of
- * theirs here would be one release behind on main (bestax-mcp/CLAUDE.md).
+ * It documents the library and the packages beside it, the charts and the AI
+ * kit. Each record names its own package, which its import line imports from,
+ * a hook's page as much as a component's, and the catalog says what an app
+ * adds to use each package (`installOf`). Only the library's version is
+ * stamped (`generatedFrom`): the release job restamps the index before some
+ * of the packages beside it release, so a version of theirs here could be one
+ * release behind on main (bestax-mcp/CLAUDE.md).
  *
  * Regenerate with `pnpm gen:mcp` (or `pnpm gen`, which runs all three).
  */
@@ -68,7 +69,9 @@ import {
   skillSlug,
 } from './lib/skills.mjs';
 import {
+  CATALOG_EXCLUDED_PAGES,
   catalogCategories,
+  categoryPackages,
   clipAtWord,
   firstProseLine,
   mdFiles,
@@ -134,8 +137,8 @@ const { sections } = await importStripped(
 );
 
 /**
- * The library, whose version the index is stamped with, and whose name a page
- * written as prose (`helpers/`) imports from.
+ * The library, whose version the index is stamped with, and whose stylesheet
+ * `ownClasses` reads.
  */
 const PACKAGE = LIBRARY.name;
 /** A name a page can document as a component: an exported identifier, capitalised. */
@@ -233,8 +236,12 @@ function usageExamples(lines, section) {
   return out;
 }
 
-/** Component names linked from `## Related Components`, resolved via the page index. */
-function relatedComponents(lines, section, pageByPath, relPath) {
+/**
+ * Component names linked from `## Related Components`, resolved via the page
+ * index. A link to a page the index leaves out (`CATALOG_EXCLUDED_PAGES`, the
+ * AI kit's overview) names nothing an answer could hand on, so it is skipped.
+ */
+export function relatedComponents(lines, section, pageByPath, relPath) {
   if (!section) return [];
   const dir = relPath.split('/').slice(0, -1);
   const names = new Set();
@@ -250,7 +257,9 @@ function relatedComponents(lines, section, pageByPath, relPath) {
       if (seg === '..') parts.pop();
       else parts.push(seg);
     }
-    const title = pageByPath.get(parts.join('/'));
+    const target = parts.join('/');
+    if (CATALOG_EXCLUDED_PAGES.has(target)) continue;
+    const title = pageByPath.get(target);
     const name = title ?? m[1].replace(/[`*]/g, '').trim();
     if (name) names.add(name);
   }
@@ -259,27 +268,43 @@ function relatedComponents(lines, section, pageByPath, relPath) {
 
 /**
  * The import a page written as prose shows under `## Import`: its first code
- * block, when that block imports from the library.
+ * block, when that block imports from `pkg`, the package of the page's
+ * category (the library's for `helpers/`, the AI kit's for `useChat`).
  *
  * Built from the title instead, the constants page printed
  * `import { Valid value constants } from …`, which is not code (#935), and the
  * pages that pair a component with its hooks (`ConfigProvider, useConfig`) lost
  * the hooks. The title stands in only when it is an identifier, and a page with
  * neither stops the build rather than ship an import that cannot compile.
+ *
+ * A block that imports from another package the index documents stops the
+ * build too: the page and its category disagree on where it comes from, and
+ * the title's import from `pkg` would be made up.
  */
-export function helperImport(name, lines, section, relPath) {
+export function helperImport(name, lines, section, relPath, pkg = PACKAGE) {
   const body = section ? sectionBody(lines, section) : '';
   const block = body.match(
     /^(`{3,}|~{3,})[ \t]*[jt]sx?\b[^\n]*\n([\s\S]*?)\n\1/m
   );
   const code = block?.[2].trim();
-  if (code && code.includes(`from '${PACKAGE}'`)) return code;
+  if (code && code.includes(`from '${pkg}'`)) return code;
+  const other = API_PACKAGES.find(
+    p => p.name !== pkg && code?.includes(`from '${p.name}'`)
+  );
+  if (other) {
+    throw new Error(
+      `[gen-mcp-index] ${relPath}: its ## Import block imports from ` +
+        `${other.name}, and the index takes the page's category as ${pkg}'s. ` +
+        `Move the page to the folder of the package that exports it, or the ` +
+        `module to the folder its page sits in.`
+    );
+  }
   if (/^[A-Za-z_$][\w$]*$/.test(name)) {
-    return `import { ${name} } from '${PACKAGE}';`;
+    return `import { ${name} } from '${pkg}';`;
   }
   throw new Error(
     `[gen-mcp-index] ${relPath}: "${name}" is not an identifier, and the page ` +
-      `has no ## Import code block importing from ${PACKAGE} to show instead.`
+      `has no ## Import code block importing from ${pkg} to show instead.`
   );
 }
 
@@ -667,6 +692,24 @@ export function standaloneTables(
     });
   }
   return out;
+}
+
+/**
+ * Stop the build on a name a record's import line gives that its package does
+ * not export, `exported` being the package's value exports. The index hands
+ * each such name out as documented with the record (`documentedWith`), so a
+ * typo or a rename left in a hand-written `## Import` block would send an
+ * agent to an import that cannot compile.
+ */
+export function assertImportsExported(record, exported, relPath) {
+  const missing = importedNames(record.import).filter(id => !exported.has(id));
+  if (missing.length) {
+    throw new Error(
+      `[gen-mcp-index] ${relPath}: its import line gives ${missing.join(', ')}, ` +
+        `which ${record.package} does not export. Fix the page's ## Import ` +
+        `block, since the index hands each name out as documented there.`
+    );
+  }
 }
 
 /** The identifiers an import line gives, in its order. */
@@ -1136,10 +1179,13 @@ export async function bulmaClassTable(records) {
 export async function build() {
   // Category dirs in display order, each with its titled pages. The
   // completeness guard reads the same list, so a page it counts as
-  // documented is a page this index serves, in every category the index
-  // does not leave out.
+  // documented is a page this index serves, unless it is one of the pages
+  // the index leaves out (CATALOG_EXCLUDED_PAGES).
   const allCategories = await readApiPages(API_DIR);
   const categories = catalogCategories(allCategories);
+  // Each category's package, for a page written as prose, whose hook or
+  // utility is read from no barrel: `useChat` is the AI kit's.
+  const packageOf = await categoryPackages();
 
   // Page path -> frontmatter title, for resolving Related Components links.
   const pageByPath = new Map();
@@ -1167,9 +1213,15 @@ export async function build() {
   const exportedBy = new Map(
     API_PACKAGES.map(pkg => [pkg.name, exportedModules(pkg)])
   );
+  // And the values each exports, which every name an import line gives must
+  // be: the index hands each one out as documented with its page.
+  const valuesOf = new Map(
+    API_PACKAGES.map(pkg => [pkg.name, barrelExports(pkg)])
+  );
 
   for (const { dir, label, pages } of categories) {
     const members = [];
+    const pagePackage = (packageOf.get(dir) ?? LIBRARY).name;
     for (const { src, fm, relPath, slug } of pages) {
       const name = fm.title;
 
@@ -1183,6 +1235,8 @@ export async function build() {
       // `helpers/` pages are prose rather than generated tables, and most of
       // them document hooks and utilities with an `## API` signature block and
       // no props at all. Those ship as prose, with the signature on its own.
+      // The AI kit's hooks (`ai/usechat.md`, `ai/useconvos.md`) are written
+      // the same way, so they ship the same way, as the library's hooks do.
       //
       // The rest document components (Theme, ConfigProvider, Portal,
       // ClientOnly), and those get the props table every other component
@@ -1231,9 +1285,16 @@ export async function build() {
         record = {
           ...common,
           summary: purpose,
-          // A page written as prose is the library's, as its import is.
-          package: PACKAGE,
-          import: helperImport(name, lines, find(/^Import$/i), relPath),
+          // A page written as prose is its category's package's, as its
+          // import is: the library's for `helpers/`, the AI kit's for `ai/`.
+          package: pagePackage,
+          import: helperImport(
+            name,
+            lines,
+            find(/^Import$/i),
+            relPath,
+            pagePackage
+          ),
           // The signature block alone: what a hook takes and returns, at a
           // fraction of the page. It is the hook's answer to a props table.
           api: api ? sectionBody(lines, api) : null,
@@ -1278,7 +1339,13 @@ export async function build() {
           // is generated from the generated pages only, so it would drop the
           // hook a provider pairs with (`ConfigProvider, useConfig`).
           import: proseOnly
-            ? helperImport(name, lines, find(/^Import$/i), relPath)
+            ? helperImport(
+                name,
+                lines,
+                find(/^Import$/i),
+                relPath,
+                info.package
+              )
             : `import { ${(IMPORT_COMPANIONS[name] ?? [name]).join(
                 ', '
               )} } from '${info.package}';`,
@@ -1308,6 +1375,7 @@ export async function build() {
 
       record = awayFromPage(record, relPath);
       components.set(name, record);
+      assertImportsExported(record, valuesOf.get(record.package), relPath);
       for (const id of importedNames(record.import)) {
         if (titles.has(id) || imported.has(id)) continue;
         const section = importSection(lines, record.examples, id);
@@ -1378,7 +1446,7 @@ export async function build() {
       // exported by a name of its own resolves as a library part's does.
       new Set(
         API_PACKAGES.filter(pkg => documented.has(pkg.name)).flatMap(pkg => [
-          ...barrelExports(pkg),
+          ...valuesOf.get(pkg.name),
         ])
       ),
       imported

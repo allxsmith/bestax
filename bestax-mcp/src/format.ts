@@ -21,6 +21,7 @@ import type {
   PropRow,
   Skill,
 } from './data.js';
+import { reflowTables } from './helper-props.js';
 
 /** Escape a cell for a markdown table — the parser splits on pipes first. */
 const cell = (text: string) =>
@@ -485,10 +486,16 @@ export const referenceOf = (record: ComponentRecord): string =>
  * (#933). The pointers carry the page size because useBulmaClasses' page runs
  * to tens of thousands of characters, and a caller deciding whether to fetch
  * it should know that first.
+ *
+ * The signature block's tables lose their column padding, as a skill
+ * section's do: `useChat`'s options and returns are a hook's prop table, and
+ * the padding was half its answer.
  */
 export function renderHelperApi(record: ComponentRecord): string {
   const out: string[] = [];
-  if (record.api) out.push('## API', attributedLinks(record.api));
+  if (record.api) {
+    out.push('## API', attributedLinks(reflowTables(record.api)));
+  }
   const next = [
     `pass \`include: ["reference"]\` to \`get_component\` for its whole ` +
       `documentation page (${referenceOf(record).length.toLocaleString(
