@@ -41,6 +41,8 @@ $composer-drop-background: hsla(
 ) !default;
 $composer-drop-color: cv.getVar('text-strong') !default;
 $composer-drop-weight: cv.getVar('weight-semibold') !default;
+// Above what the box holds, such as a Select's arrow, which Bulma lifts to 4.
+$composer-drop-z-index: 5 !default;
 $composer-disabled-background: cv.getVar('background') !default;
 $composer-disabled-border-color: cv.getVar('background') !default;
 // Between the box and the refusals under it.
@@ -63,6 +65,7 @@ $composer-spacing: 0.25rem !default;
       'composer-drop-background': #{$composer-drop-background},
       'composer-drop-color': #{$composer-drop-color},
       'composer-drop-weight': #{$composer-drop-weight},
+      'composer-drop-z-index': #{$composer-drop-z-index},
       'composer-disabled-background': #{$composer-disabled-background},
       'composer-disabled-border-color': #{$composer-disabled-border-color},
       'composer-spacing': #{$composer-spacing},
@@ -181,6 +184,7 @@ $composer-spacing: 0.25rem !default;
   // The drag goes on to what's under it, so leaving the box is still seen.
   pointer-events: none;
   position: absolute;
+  z-index: cv.getVar('composer-drop-z-index');
 }
 
 .#{iv.$class-prefix}composer.#{iv.$class-prefix}is-dragover
