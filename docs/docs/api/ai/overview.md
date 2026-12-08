@@ -37,14 +37,6 @@ your app already has.
 import { Markdown, useChat, anthropicAdapter } from '@allxsmith/bestax-ai';
 ```
 
-The kit's stylesheet loads after bestax-bulma's.
-[The AI kit guide](../../guides/library/ai.md#stylesheet) has its prefixed build and its Sass.
-
-```tsx
-import '@allxsmith/bestax-bulma/bestax.css';
-import '@allxsmith/bestax-ai/bestax-ai.css';
-```
-
 ---
 
 ## What It Holds To
