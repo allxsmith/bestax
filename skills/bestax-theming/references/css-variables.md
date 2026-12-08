@@ -1478,6 +1478,25 @@ its class (mind the class prefix), and never on a wrapping `Theme`, whose value 
 Each kit component's variables are listed under its name in this section, and on its API page
 under **CSS & Sass Variables**.
 
+### ChatEntry
+
+Declared on the message, `.chat-entry`. A bubble defaults to Bulma's `--bulma-background` and
+`--bulma-text`, the name, time and status words to `--bulma-text-strong` and `--bulma-text-weak`,
+and a failed message's words to `--bulma-danger-on-scheme`, so a theme that changes those changes
+the message too. Keep the bubble's text at 4.5:1 on its background in both schemes. In forced
+colors the bubble keeps a border in the system's text color, whatever these say.
+`--bulma-chat-entry-spacing` spaces a message from the next, Bulma's block spacing by default, and
+`--bulma-chat-entry-part-spacing` its name, status and actions from what it says.
+
+`--bulma-chat-entry-actions-gap`, `--bulma-chat-entry-bubble-background`,
+`--bulma-chat-entry-bubble-color`, `--bulma-chat-entry-bubble-max-width`,
+`--bulma-chat-entry-bubble-padding`, `--bulma-chat-entry-bubble-radius`,
+`--bulma-chat-entry-dot-duration`, `--bulma-chat-entry-dot-size`,
+`--bulma-chat-entry-failed-color`, `--bulma-chat-entry-gap`, `--bulma-chat-entry-meta-color`,
+`--bulma-chat-entry-meta-gap`, `--bulma-chat-entry-meta-size`, `--bulma-chat-entry-name-color`,
+`--bulma-chat-entry-name-weight`, `--bulma-chat-entry-part-spacing`,
+`--bulma-chat-entry-spacing`
+
 ## The scroll lock's offsets: read them, don't set them
 
 An overlay that locks the page's scrolling, such as a Modal, a Sidebar with its overlay or a

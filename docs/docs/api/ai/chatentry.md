@@ -394,6 +394,9 @@ below it, so a heading in a reply sits inside its message.
 | -------------------------------------- | ------------------------------- | ------------------------------- |
 | `--bulma-chat-entry-spacing`           | `$chat-entry-spacing`           | `var(--bulma-block-spacing)`    |
 | `--bulma-chat-entry-gap`               | `$chat-entry-gap`               | `0.75rem`                       |
+| `--bulma-chat-entry-part-spacing`      | `$chat-entry-part-spacing`      | `0.25rem`                       |
+| `--bulma-chat-entry-meta-gap`          | `$chat-entry-meta-gap`          | `0.5em`                         |
+| `--bulma-chat-entry-actions-gap`       | `$chat-entry-actions-gap`       | `0.25rem`                       |
 | `--bulma-chat-entry-bubble-background` | `$chat-entry-bubble-background` | `var(--bulma-background)`       |
 | `--bulma-chat-entry-bubble-color`      | `$chat-entry-bubble-color`      | `var(--bulma-text)`             |
 | `--bulma-chat-entry-bubble-radius`     | `$chat-entry-bubble-radius`     | `var(--bulma-radius-large)`     |
