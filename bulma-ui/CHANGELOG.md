@@ -1,3 +1,11 @@
+# [5.87.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.86.0...@allxsmith/bestax-bulma@5.87.0) (2026-12-08)
+
+
+### Features
+
+* **bulma-ui:** export acceptsFile and filesFromTransfer, the checks Dropzone runs on its files ([422348a](https://github.com/allxsmith/bestax/commit/422348ab02829493029cdd71630fe9d0a1517343)), closes [#2615](https://github.com/allxsmith/bestax/issues/2615)
+* **bulma-ui:** export the helpers the AI kit's components build on ([9e9a4af](https://github.com/allxsmith/bestax/commit/9e9a4af0bd0f4d2bb861cde9b7b33e1db63c74df)), closes [#2615](https://github.com/allxsmith/bestax/issues/2615)
+
 # [5.86.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.85.1...@allxsmith/bestax-bulma@5.86.0) (2026-12-07)
 
 

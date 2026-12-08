@@ -142,6 +142,64 @@ test('a package beside the library heads its section with its import and install
   assert.match(markdown, /unless its section names another package\./);
 });
 
+// The AI kit's peers are all ones an app using the library has, so its line
+// names the package alone, and its section lists hooks beside Markdown (#2605).
+const ai = {
+  name: '@allxsmith/bestax-ai',
+  install: [{ name: '@allxsmith/bestax-ai' }],
+  needs: [
+    { name: '@allxsmith/bestax-bulma', range: '^5.85.0' },
+    { name: 'react', range: '^18.0.0 || ^19.0.0' },
+  ],
+};
+
+test('a third package joins the intro in words, and heads its own section', () => {
+  const { markdown, total } = renderCatalog(
+    [
+      {
+        dir: 'components',
+        label: 'Components',
+        pages: [page('components/card.md', 'Card', 'A card.')],
+      },
+      {
+        dir: 'charts',
+        label: 'Charts',
+        pages: [page('charts/barchart.md', 'BarChart', 'Bars.')],
+      },
+      {
+        dir: 'ai',
+        label: 'AI kit',
+        pages: [
+          page('ai/markdown.md', 'Markdown', 'Renders markdown.'),
+          page('ai/usechat.md', 'useChat', 'Holds a chat.'),
+        ],
+      },
+    ],
+    new Map([
+      ['charts', charts],
+      ['ai', ai],
+    ])
+  );
+  assert.equal(total, 4);
+  assert.match(
+    markdown,
+    /`@allxsmith\/bestax-bulma`, `@allxsmith\/bestax-charts` and `@allxsmith\/bestax-ai`, so you/
+  );
+  assert.ok(
+    markdown.includes(
+      '## AI kit\n\nFrom `@allxsmith/bestax-ai`, a package of its own: ' +
+        'install it with `npm install @allxsmith/bestax-ai`, beside ' +
+        '`@allxsmith/bestax-bulma` ^5.85.0, and import from ' +
+        '`@allxsmith/bestax-ai`.\n\n- [Markdown]'
+    ),
+    markdown
+  );
+  assert.match(
+    markdown,
+    /- \[useChat\]\(https:\/\/bestax\.io\/docs\/api\/ai\/usechat\) — Holds a chat\./
+  );
+});
+
 test('the package line says only what the package has', () => {
   assert.equal(
     packageLine({ name: 'x', install: [{ name: 'x' }], needs: [] }),
@@ -154,15 +212,22 @@ test('the real catalog covers every export and is a prettier fixpoint', async ()
   const { text, total, missing } = await build();
   assert.deepEqual(missing, []);
   assert.ok(total >= 80, `only ${total} components`);
-  // The charts are listed under their own package, and the AI kit is left
-  // out (CATALOG_EXCLUDED_CATEGORIES).
+  // The charts and the AI kit are each listed under their own package
+  // (#2454, #2605), the AI kit's overview aside (CATALOG_EXCLUDED_PAGES).
   assert.match(
     text,
     /^## Charts\n\nFrom `@allxsmith\/bestax-charts`, a package of its own: install it with `npm install @allxsmith\/bestax-charts recharts react-is@\d+`/m
   );
   assert.ok(text.includes('- [BarChart]'), 'the catalog lists no BarChart');
-  assert.ok(!/^## AI$/m.test(text), 'the catalog has an AI section');
-  assert.equal((text.match(/^From `/gm) || []).length, 1, 'one package line');
+  assert.match(
+    text,
+    /^## AI kit\n\nFrom `@allxsmith\/bestax-ai`, a package of its own: install it with `npm install @allxsmith\/bestax-ai`, beside `@allxsmith\/bestax-bulma` \^\d+\.\d+\.\d+, and import from `@allxsmith\/bestax-ai`\.$/m
+  );
+  for (const name of ['Markdown', 'useChat', 'useConvos']) {
+    assert.ok(text.includes(`- [${name}](`), `the catalog lists no ${name}`);
+  }
+  assert.ok(!text.includes('- [AI kit]'), 'the catalog lists the overview');
+  assert.equal((text.match(/^From `/gm) || []).length, 2, 'two package lines');
   assert.equal(
     (text.match(/^- \[/gm) || []).length,
     total,

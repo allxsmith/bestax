@@ -174,15 +174,26 @@ const BASELINE = join(HERE, 'conformance-baseline.json');
 // lists them.
 const HOME_EXEMPT = new Set(['Avatars', 'Collapses', 'FloatButtons', 'Stats']);
 
+// API pages, by path under docs/docs/api, that document no export and so get
+// no pill: the AI kit's overview, which the AI kit card as a whole stands for.
+const HOME_EXEMPT_PAGES = new Set(['ai/overview.md']);
+
 // API categories whose pages no homepage surface lists, by category rather
 // than by name. Form controls are grouped and helpers are reference pages.
-// The charts and the AI kit are packages of their own, and the homepage cards
-// list bestax-bulma's components.
-const HOME_EXEMPT_CATEGORIES = new Set(['ai', 'charts', 'form', 'helpers']);
+// The charts and the AI kit each have a card of their own, which lists their
+// pages as the library's cards list its components.
+const HOME_EXEMPT_CATEGORIES = new Set(['form', 'helpers']);
 
-/** Whether the titled API page `title` in `cat` needs a homepage card. */
-export function needsHomepageCard(cat, title) {
-  return !HOME_EXEMPT_CATEGORIES.has(cat) && !HOME_EXEMPT.has(title);
+/**
+ * Whether the titled API page `title` in `cat`, at `relPath` under
+ * docs/docs/api, needs a homepage card.
+ */
+export function needsHomepageCard(cat, title, relPath) {
+  return (
+    !HOME_EXEMPT_CATEGORIES.has(cat) &&
+    !HOME_EXEMPT.has(title) &&
+    !HOME_EXEMPT_PAGES.has(relPath)
+  );
 }
 
 // Legacy API pages missing `## Accessibility`. New pages must have it.
@@ -335,15 +346,17 @@ async function checkListingsSync() {
   }
 
   for (const [cat, comps] of byCat) {
-    for (const { title } of comps) {
-      if (needsHomepageCard(cat, title) && !homeNames.has(title)) {
+    for (const { title, relPath } of comps) {
+      if (needsHomepageCard(cat, title, relPath) && !homeNames.has(title)) {
         violations.push(
           `${title} (${cat}) is not on any homepage surface. Add it to ` +
-            `docs/src/data/componentCategories.js (stock Bulma / gap element) ` +
+            `docs/src/data/componentCategories.js (stock Bulma / gap element, ` +
+            `or a chart or AI kit page, on its package's card) ` +
             `OR docs/src/components/EnhancedAddons/index.js + a matching icon ` +
             `in icons.js (a "Beyond Bulma" extra) — one surface, not both. ` +
-            `Plural group containers are exempt via HOME_EXEMPT in ` +
-            `scripts/check-conformance.mjs.`
+            `Plural group containers are exempt via HOME_EXEMPT, and a page ` +
+            `that documents no export, such as the AI kit's overview, via ` +
+            `HOME_EXEMPT_PAGES, both in scripts/check-conformance.mjs.`
         );
       }
       // Category guide page: components and form have per-component sections.

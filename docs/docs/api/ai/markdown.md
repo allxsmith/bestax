@@ -150,6 +150,67 @@ createServer((req, res) => res.end('ok')).listen(3000);
 />
 ```
 
+### Long Code Blocks
+
+`maxHeight` with `isCollapsible` in `codeBlockProps` cuts each block taller than that height off
+there, under a "Show more" button of its own, as
+[CodeBlock's Show More section](../components/codeblock.md#show-more) describes, and `defaultOpen`
+starts each one in full. A block still streaming in starts the same way, collapsed unless
+`defaultOpen` is set: its code fills the height and the rest arrives out of view below the cut, so
+the code in view stays put, and focus stays where it is, as the block crosses the height and as
+the reply ends. `open` and `onOpenChange` aren't among the props, since one value can't hold every
+block's state. To hold a block's state yourself, render it through
+[`components.pre`](#your-own-components).
+
+```tsx live
+function example() {
+  const reply = `Here's a retry that waits longer each time:
+
+~~~ts
+export async function retry<T>(
+  run: () => Promise<T>,
+  attempts = 3,
+  delay = 250
+): Promise<T> {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      return await run();
+    } catch (error) {
+      lastError = error;
+      if (attempt < attempts) {
+        await new Promise(resolve => setTimeout(resolve, delay * attempt));
+      }
+    }
+  }
+  throw lastError;
+}
+~~~
+
+Raise the attempts for a flaky network.`;
+  const [length, setLength] = useState(reply.length);
+
+  useEffect(() => {
+    if (length >= reply.length) return;
+    const timer = setTimeout(() => setLength(n => n + 6), 40);
+    return () => clearTimeout(timer);
+  }, [length, reply.length]);
+
+  return (
+    <>
+      <Button size="small" mb="3" onClick={() => setLength(0)}>
+        Stream it again
+      </Button>
+      <Markdown
+        content={reply.slice(0, length)}
+        isStreaming={length < reply.length}
+        codeBlockProps={{ maxHeight: '10rem', isCollapsible: true }}
+      />
+    </>
+  );
+}
+```
+
 ### Links
 
 Links open in a new tab, with visually hidden text that says so, and every link gets
@@ -315,6 +376,11 @@ text only, and never hands a string to the browser's HTML parser.
 - **Busy while streaming:** the root carries `aria-busy` while `isStreaming` is set, so a screen
   reader doesn't read each change, and an open code block is busy too. Announcing when a reply
   starts and ends is the chat thread's job.
+- **Long code:** with `isCollapsible` in `codeBlockProps`, each block's "Show more" button is
+  CodeBlock's, a real button with `aria-expanded`, as
+  [CodeBlock's Accessibility section](../components/codeblock.md#accessibility) describes. A block
+  still streaming in is collapsed from the start, so crossing `maxHeight` leaves the code in view,
+  and focus, where they are.
 - **Links are underlined,** with Bulma's `is-underlined` helper, so a link in a sentence is told
   apart from the words around it by more than its color
   ([WCAG 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html)). A build without
@@ -366,7 +432,7 @@ text only, and never hands a string to the browser's HTML parser.
 | `topHeadingAs`     | `'h1'` \| `'h2'` \| `'h3'` \| `'h4'` \| `'h5'` \| `'h6'`                                                          | `'h2'`                        | The element a top-level `#` heading renders as, which shifts every level with it: with `'h3'`, `##` is an `h4`. A level past `h6` stays `h6`. Headings get no ids, so a reply can't take one the page uses.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `components`       | `MarkdownComponents`                                                                                              | —                             | Components to render elements with in place of Markdown's own, by the element's name, such as `a` for links or `pre` for code blocks. Each gets the element's props plus `isPending`. Pass an object that stays the same from render to render, defined at module scope or in a `useMemo`, or one whose components do: a new component each render remounts what it renders.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `highlighter`      | `{ tokenize: CodeBlockTokenize; load?: (language: string) => Promise<unknown> }` \| `CodeBlockTokenize` \| `null` | —                             | The highlighter for code blocks, as CodeBlock's `highlighter` takes it. Left out, it's the `ConfigProvider`'s `codeHighlighter`, and `null` renders code plain. Pass one that stays the same from render to render, or every block renders again on each update.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `codeBlockProps`   | `MarkdownCodeBlockProps`                                                                                          | —                             | Props for every code block, such as `showLineNumbers` or `maxHeight`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `codeBlockProps`   | `MarkdownCodeBlockProps`                                                                                          | —                             | Props for every code block, such as `showLineNumbers` or `maxHeight`. With `isCollapsible` as well, each block taller than `maxHeight` is cut off there under a "Show more" button of its own, as CodeBlock's `isCollapsible` describes, and `defaultOpen` starts each one in full. A block still streaming in starts collapsed too, unless `defaultOpen` is set: its code fills the height and the rest arrives out of view below the cut, so the code in view stays put, and focus stays where it is, as the block crosses `maxHeight` and as the reply ends.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `linkTarget`       | `'_blank'` \| `'_self'`                                                                                           | `'_blank'`                    | Where links open. A new tab, the default, adds visually hidden text that says so. Every link gets `rel="noopener noreferrer"` either way, so the page it opens can't reach back to the chat or learn its address.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `allowedProtocols` | `string[]`                                                                                                        | `['http', 'https', 'mailto']` | The schemes a link may use, such as `['https', 'mailto', 'tel']`. `javascript`, `vbscript`, `data`, `file` and `blob` are refused whatever this says, and an image takes `https` only.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `allowUrl`         | `(url: URL, kind: MarkdownUrlKind) => boolean`                                                                    | —                             | Decides whether an address may be a link's `href` or an image's `src`, after the scheme checks pass, given the URL the element will use. It can only narrow them, except that a relative address is dropped unless it returns `true`: a reply shouldn't link into the app's own pages unasked. Only an address rooted at the site (`/docs`), or only a fragment (`#top`), can be admitted. A path relative to the page (`docs/x`, `../x`) is refused, and so is a query on its own (`?page=2`), which the browser resolves against whatever page it's on when the link is followed, as is one that resolves to another site, such as `//host`, before it's asked. A relative address reaches it resolved against the page's base URL: the document's `baseURI`, which a `<base>` element moves. To admit only your own site's addresses, check the `origin` as well as the `pathname`, since an absolute address elsewhere can have the same path. On the server, which has no base URL, a relative address resolves against a placeholder origin, so there a check that can't know the page's should refuse relative addresses, or the app renders the reply on the client. Otherwise, with `showImages`, a root-relative image on an `http` page can be in the server's HTML and load over `http` before hydration takes it out. A check that runs on both must still check an absolute address's `origin`, since an image in the server's HTML loads before the page hydrates. A refused address renders the link's text, or the image's description, as plain text. Pass one that stays the same from render to render. |
@@ -388,7 +454,7 @@ text only, and never hands a string to the browser's HTML parser.
 - `CodeBlockTokenizeResult`: What a highlighter's `tokenize` returns for the code it was given. Its fields:
   - `lines`: `CodeBlockToken[][]` — **Required.** The tokens of each line of the code, one array per line and in order, so there are as many as the code has lines. A line's tokens together hold its text, without the newline that ends it. A result with a different number of lines renders that code plain.
   - `state`: `unknown` — Where the grammar stopped at the end of the code, such as inside a block comment. CodeBlock hands it back with the lines that follow, so as the code grows, while it streams in, only the new lines are tokenized. Return one, `null` included, whenever lines tokenized from it come out as they would inside the whole code, such as when no line depends on the ones before it. Left out, CodeBlock tokenizes the whole code each time it changes.
-- `MarkdownCodeBlockProps`: `Pick<CodeBlockProps, | 'showLanguage' | 'showLineNumbers' | 'showWrapToggle' | 'showCopyButton' | 'defaultWrap' | 'maxHeight' | 'size' | 'labels'>` — The CodeBlock props Markdown passes to every code block it renders.
+- `MarkdownCodeBlockProps`: `Pick<CodeBlockProps, | 'showLanguage' | 'showLineNumbers' | 'showWrapToggle' | 'showCopyButton' | 'defaultWrap' | 'maxHeight' | 'isCollapsible' | 'defaultOpen' | 'size' | 'labels'>` — The CodeBlock props Markdown passes to every code block it renders. Each block holds its own state, so `open`, `onOpenChange`, `wrap` and `onWrapChange` aren't among them: one value can't hold every block's. To hold a block's state yourself, render it through `components.pre`. A block's state stays with its place in the reply, so a Markdown whose `content` is replaced by another reply keeps it for the block now in that place: give that Markdown a new `key` to start its blocks afresh.
 - `MarkdownComponents`: Components that render elements in place of the ones Markdown uses, by the element's name. Each gets the props Markdown would give the element, its `children` included, plus `isPending`. Its fields:
   - `a`: `MarkdownPart<React.ComponentPropsWithoutRef<'a'>>` — A link, with its checked `href`, `rel` and `target`.
   - `blockquote`: `MarkdownPart<React.ComponentPropsWithoutRef<'blockquote'>>` — A block quote.

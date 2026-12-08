@@ -1,8 +1,8 @@
 # bestax-mcp
 
 The first-party MCP server for `@allxsmith/bestax-bulma` and the packages
-beside it that its index documents, such as the charts
-(`@allxsmith/bestax-charts`). Published unscoped as `bestax-mcp`, alongside
+beside it that its index documents, the charts (`@allxsmith/bestax-charts`)
+and the AI kit (`@allxsmith/bestax-ai`). Published unscoped as `bestax-mcp`, alongside
 `create-bestax` and `bestax-migrate`.
 
 It answers questions about the library — components, props, examples, CSS
@@ -64,19 +64,31 @@ hand-written `## Usage` / `## Accessibility` sections of the API pages.
   than merely an optimisation.
 - **Each record names its package.** `package` is the one whose barrel exports
   the component (`API_PACKAGES` in `scripts/lib/api-packages.mjs`), and its
-  `import` line names it, so a chart's reads `@allxsmith/bestax-charts`. The
-  catalog's `packages` says what an app that uses the library adds to use each
+  `import` line names it, so a chart's reads `@allxsmith/bestax-charts`. A page
+  written as prose, a hook's, takes its category's package (`categoryPackages`),
+  so `useChat`'s reads `@allxsmith/bestax-ai`. The AI kit's hooks are helper
+  records, as the library's are: their pages are written by hand, and their
+  `## API` block, options and returns, is their answer to a props table, which
+  `renderHelperApi` serves with the tables' column padding taken out. A prose
+  page whose `## Import` block imports from another package the index
+  documents stops the build, as does a name an import line gives that its
+  package doesn't export (`assertImportsExported`), since the index hands each
+  such name out as documented with the page. The catalog's `packages` says what an app that uses the library adds to use each
   one, read from the manifests by `installOf`: the package, its peers the app
   lacks (`recharts`) and theirs (`react-is`). The command pins `react-is` to
   the newest React major the charts take and names the others, since an
   unpinned one is the newest and misreads an older React's elements with no
   error at install. `list_components` heads a category of another package with
-  that command, and `get_component` adds the peers' ranges under the import. The categories the index leaves out are
-  `CATALOG_EXCLUDED_CATEGORIES` in `scripts/lib/api-catalog.mjs`.
+  that command, and `get_component` adds the peers' ranges under the import.
+  The pages the index leaves out are `CATALOG_EXCLUDED_PAGES` in
+  `scripts/lib/api-catalog.mjs`: the AI kit's overview, which documents no
+  export, and which a hook's related links don't name either. The AI kit adds
+  no peer an app using the library lacks, so its command is the package alone,
+  and its `homepage`, the overview, is the install line's setup link.
 - **Only the library's version is stamped.** `generatedFrom` pins bestax-bulma,
-  and nothing pins the charts' release. A record carries its package's name and
-  the peers to install, which a release does not change, so the index has no
-  charts version to keep current.
+  and nothing pins the charts' release or the AI kit's. A record carries its
+  package's name and the peers to install, which a release does not change, so
+  the index has no version of theirs to keep current.
 - **`ownClasses` is the library's alone.** It names the root classes bestax's
   stylesheet adds to Bulma's, and that stylesheet is the library's. A chart's
   `.chart` figure is styled by nothing, so a lookup calls it a class no
@@ -141,9 +153,11 @@ the API pages and the skill catalog.
   component's record, by the part's `component`, so `Stats.Stat.Label` is
   `Stat.Label` (#1480). A sweep in `src/__tests__/server.test.ts` fails on a
   name from the catalog, a record, `lookup_bulma_classes` or the `index.ts` of
-  the library or the charts that `get_props` refuses (#1150, #1174). It reads
-  those barrels from `bulma-ui/src` and `bestax-charts/src`, so `turbo.json`
-  lists both packages' source among this package's test inputs.
+  the library, the charts or the AI kit that `get_props` refuses (#1150,
+  #1174). Of the first two it takes the capitalised names, and of the AI kit
+  every value, its adapters too, which the useChat page's import line gives
+  (#2605). It reads those barrels from each package's `src`, so `turbo.json`
+  lists each one's source among this package's test inputs.
 
 ## Dependencies
 
@@ -168,9 +182,10 @@ instead, npm may hoist this
 dependency's copy to the project's top-level `node_modules`, and when the
 project has no copy of its own the probe reports that one.
 
-`@allxsmith/bestax-charts` is not declared. The server reads nothing of it at
-run time, and an app adds it only when it draws a chart, with the command the
-index gives, so `npx bestax-mcp` does not pull Recharts in for everyone.
+`@allxsmith/bestax-charts` and `@allxsmith/bestax-ai` are not declared. The
+server reads nothing of either at run time, and an app adds one only when it
+draws a chart or builds a chat, with the command the index gives, so
+`npx bestax-mcp` does not pull Recharts in for everyone.
 
 ## Tests
 
@@ -193,7 +208,8 @@ workspace's own library is ahead. The index itself stays the committed one.
 
 Released by semantic-release, keyed off the `bestax-mcp` commit scope (`release.config.js`, tag
 `bestax-mcp@x.y.z`), and patched with every bulma-ui and bestax-charts release so the index ships
-with both (VERSIONING.md, "bestax-mcp releases with the packages it documents"). It publishes with
+with both (VERSIONING.md, "bestax-mcp releases with the packages it documents"). A bestax-ai release
+patches nothing here, so the AI kit's records ship with this package's next release. It publishes with
 `pnpm publish`, like every package here (#532) — the command, its flags, and the
 ways that publish fails quietly are documented in `VERSIONING.md` and
 `scripts/lib/pnpm-publish.mjs`.

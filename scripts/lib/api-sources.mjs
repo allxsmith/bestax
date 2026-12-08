@@ -442,6 +442,7 @@ export const RENDERS_ELEMENT_OF = {
   IconButton: 'Button', // renders `.button.icon-button` through Button
   Lightbox: 'Modal', // its viewer is a `.modal.lightbox`
   LinkButton: 'Button', // renders `.button.link-button` through Button
+  Markdown: 'Content', // the AI kit's; its root is a `.content`, through Content
   PinInput: 'Input', // each of its boxes is an `.input.pin-input-box`
   RadioCard: 'Card', // its label is a `.card.radio-card`
   TableOfContents: 'Menu', // its nav is a `.menu.table-of-contents`
