@@ -189,12 +189,16 @@ function useTimeText(
   const { locale } = useLocale();
   const hydrated = useIsHydrated();
   const formatKey = JSON.stringify(format ?? DEFAULT_TIME_FORMAT);
+  const hasTime = time !== undefined;
+  // Made only for a message with a time, so options Intl refuses throw where
+  // they're used, and not in every message the app passes them to.
   const formatter = useMemo(
-    () => new Intl.DateTimeFormat(locale, JSON.parse(formatKey)),
-    [locale, formatKey]
+    () =>
+      hasTime ? new Intl.DateTimeFormat(locale, JSON.parse(formatKey)) : null,
+    [hasTime, locale, formatKey]
   );
-  if (time === undefined) return null;
-  const date = new Date(time);
+  if (!formatter) return null;
+  const date = new Date(time as Date | number);
   if (Number.isNaN(date.getTime())) return null;
   return {
     dateTime: date.toISOString(),
@@ -314,7 +318,7 @@ export const ChatEntry = forwardRef<HTMLElement, ChatEntryProps>(
     const Heading = validChatEntryHeadings.includes(nameAs) ? nameAs : 'h2';
     const heading = (
       <Heading id={nameId} className={nameClass}>
-        {name ?? words[sender] ?? words.assistant}
+        {has(name) ? name : (words[sender] ?? words.assistant)}
       </Heading>
     );
     const timeElement = timeText && (

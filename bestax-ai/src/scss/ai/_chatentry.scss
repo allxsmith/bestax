@@ -10,6 +10,9 @@
 // ChatEntry-specific SCSS variables
 $chat-entry-spacing: cv.getVar('block-spacing') !default;
 $chat-entry-gap: 0.75rem !default;
+$chat-entry-part-spacing: 0.25rem !default;
+$chat-entry-meta-gap: 0.5em !default;
+$chat-entry-actions-gap: 0.25rem !default;
 $chat-entry-bubble-background: cv.getVar('background') !default;
 $chat-entry-bubble-color: cv.getVar('text') !default;
 $chat-entry-bubble-radius: cv.getVar('radius-large') !default;
@@ -28,6 +31,9 @@ $chat-entry-dot-duration: 1.4s !default;
     (
       'chat-entry-spacing': #{$chat-entry-spacing},
       'chat-entry-gap': #{$chat-entry-gap},
+      'chat-entry-part-spacing': #{$chat-entry-part-spacing},
+      'chat-entry-meta-gap': #{$chat-entry-meta-gap},
+      'chat-entry-actions-gap': #{$chat-entry-actions-gap},
       'chat-entry-bubble-background': #{$chat-entry-bubble-background},
       'chat-entry-bubble-color': #{$chat-entry-bubble-color},
       'chat-entry-bubble-radius': #{$chat-entry-bubble-radius},
@@ -87,18 +93,21 @@ $chat-entry-dot-duration: 1.4s !default;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.5em;
-  margin-bottom: 0.25rem;
+  gap: cv.getVar('chat-entry-meta-gap');
+  margin-bottom: cv.getVar('chat-entry-part-spacing');
 }
 
 .#{iv.$class-prefix}chat-entry-name {
   color: cv.getVar('chat-entry-name-color');
-  font-size: 1em;
+  font-size: inherit;
   font-weight: cv.getVar('chat-entry-name-weight');
   margin: 0;
 }
 
 .#{iv.$class-prefix}chat-entry-time {
+  // A page rendered on the server writes the time once it hydrates, so its
+  // line is kept from the start and nothing moves when it fills.
+  min-height: 1lh;
   color: cv.getVar('chat-entry-meta-color');
   font-size: cv.getVar('chat-entry-meta-size');
 }
@@ -132,8 +141,8 @@ $chat-entry-dot-duration: 1.4s !default;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5em;
-  margin-top: 0.25rem;
+  gap: cv.getVar('chat-entry-meta-gap');
+  margin-top: cv.getVar('chat-entry-part-spacing');
   color: cv.getVar('chat-entry-meta-color');
   font-size: cv.getVar('chat-entry-meta-size');
 
@@ -148,8 +157,8 @@ $chat-entry-dot-duration: 1.4s !default;
   display: inline-flex;
   align-items: center;
   gap: calc(#{cv.getVar('chat-entry-dot-size')} / 2);
-  margin-top: 0.25rem;
-  padding-block: 0.5em;
+  margin-top: cv.getVar('chat-entry-part-spacing');
+  padding-block: cv.getVar('chat-entry-dot-size');
   color: cv.getVar('chat-entry-meta-color');
 }
 
@@ -199,8 +208,8 @@ $chat-entry-dot-duration: 1.4s !default;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem;
-  margin-top: 0.25rem;
+  gap: cv.getVar('chat-entry-actions-gap');
+  margin-top: cv.getVar('chat-entry-part-spacing');
 }
 
 // A system message: small, centered, and in the weak text color.

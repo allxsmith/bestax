@@ -48,6 +48,16 @@ describe('ChatEntry', () => {
       ).toBeInTheDocument();
     });
 
+    it('names a message after its sender when its name is empty', () => {
+      for (const name of ['', null, false]) {
+        const { unmount } = renderEntry({ sender: 'user', name });
+        expect(
+          screen.getByRole('article', { name: 'You' })
+        ).toBeInTheDocument();
+        unmount();
+      }
+    });
+
     it('hides the name visually unless showName is set, and reads it either way', () => {
       const { rerender } = renderEntry();
       expect(screen.getByRole('heading')).toHaveClass(
@@ -288,6 +298,22 @@ describe('ChatEntry', () => {
         </LocaleProvider>
       );
       expect(container.querySelector('time')).toHaveTextContent('Mar 4, 2026');
+    });
+
+    it('makes no formatter for a message with no time, so options Intl refuses throw only where used', () => {
+      const refused = { timeStyle: 'short', hour: '2-digit' } as const;
+      expect(() =>
+        renderEntry({ sender: 'system', timeFormat: refused })
+      ).not.toThrow();
+      const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+      expect(() =>
+        render(
+          <ChatEntry sender="user" time={SENT} timeFormat={refused}>
+            Hi
+          </ChatEntry>
+        )
+      ).toThrow(TypeError);
+      errors.mockRestore();
     });
 
     it('leaves the time out when there is none, or it is not a date', () => {
