@@ -196,7 +196,9 @@ A `data:` URL always downloads, since a browser won't open one in a tab.
 
 `onOpen` is called when the card is opened. With a link it's called first, and
 `event.preventDefault()` keeps the link from being followed, such as to show an image in a
-[`Lightbox`](../components/lightbox.md). Without a URL, the name becomes a button that calls it.
+[`Lightbox`](../components/lightbox.md). Without a URL, the name becomes a button that calls it,
+and it stays one while the file uploads or has an error, so a file the user attached can be looked
+at before it's sent.
 
 ```tsx live
 function example() {
@@ -322,9 +324,13 @@ so the card checks it before it becomes a link's `href` or a thumbnail's `src`:
   so turn `showThumbnail` off for a file whose URL you didn't choose, such as a file part in a reply,
   as [In a Message](#in-a-message) does. It never loads over plain `http` from another site, which
   anyone on the network can read.
-- **`download` takes an address on your site for certain:** a rooted path, or a `blob:` or `data:`
-  URL. An absolute URL opens in a new tab, as a browser opens a file on another site whatever
-  `download` says, so what the link announces is what it does.
+- **`download` takes an address on your site for certain:** a rooted path, unless a `<base>` element
+  moves it to another site, or a `blob:` or `data:` URL. An absolute URL opens in a new tab, as a
+  browser opens a file on another site whatever `download` says, so what the link announces is what
+  it does.
+- **A `data:` URL downloads whatever it holds,** under the name the file part gives, as a link to a
+  file on another site does. In a reply, the name and the media type are what your route sent, and
+  the card shows them as they are.
 
 ---
 
@@ -377,7 +383,7 @@ so the card checks it before it becomes a link's `href` or a thumbnail's `src`:
 | `className`     | `string`                                                                       | —          | Additional CSS classes to apply.                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `file`          | `File` \| `{ name?: string; size?: number; mediaType?: string; url?: string }` | —          | **Required.** The file: a `File` the user picked, dropped or pasted, or one that's stored, with its name, size, media type and URL, such as a message's file part. A `File` gets no link, and an image's thumbnail is read from it in the browser, so the server's HTML has none.                                                                                                                                                                 |
 | `onRemove`      | `(event: React.MouseEvent<HTMLButtonElement>) => void`                         | —          | Shows a remove button, named for the file ("Remove report.pdf"), which calls this. The card doesn't move focus when it's removed: the list it's in does, as the composer does, since a removed button takes focus with it.                                                                                                                                                                                                                        |
-| `onOpen`        | `(event: React.MouseEvent<HTMLElement>) => void`                               | —          | Called when the card is opened. With a link it's called first, and `event.preventDefault()` keeps the link from being followed, such as to show an image in a `Lightbox`. Without one, the file's name becomes a button that calls it.                                                                                                                                                                                                            |
+| `onOpen`        | `(event: React.MouseEvent<HTMLElement>) => void`                               | —          | Called when the card is opened. With a link it's called first, and `event.preventDefault()` keeps the link from being followed, such as to show an image in a `Lightbox`. Without one, the file's name becomes a button that calls it, while the file uploads or has an error too, so a file the user attached can be looked at before it's sent.                                                                                                 |
 | `isUploading`   | `boolean`                                                                      | `false`    | Shows the file as uploading: a progress bar named for the file, and no link yet.                                                                                                                                                                                                                                                                                                                                                                  |
 | `progress`      | `number`                                                                       | —          | How much of the upload is done, from 0 to 100, while `isUploading` is set. Left out, the bar is indeterminate.                                                                                                                                                                                                                                                                                                                                    |
 | `error`         | `React.ReactNode`                                                              | —          | What went wrong, such as a failed upload, which the card shows in words in place of its progress bar, with Bulma's danger color. It's announced once when it arrives while the card is on screen, and again when its text changes, if it's a string. `true` shows `labels.failed`. A card with an error has no link.                                                                                                                              |
