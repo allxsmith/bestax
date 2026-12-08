@@ -312,8 +312,9 @@ locale.
 - **Attachments** are a list named "Attachments", each a `FileCard` with a remove button named for
   the file. Removing one moves focus to the next card's remove button, else the one before, else
   the text box, since the button that had it has gone. An app holding `files` may drop the file a
-  while after the click, and if the user has focused or pressed anything else by then, even text
-  that takes no focus, focus stays where it is.
+  while after the click. If the user has focused or pressed something else by then that's still on
+  the page, even text that takes no focus, focus stays there. A confirm dialog the app showed for
+  the removal, gone by then, doesn't count, so focus still goes to the neighbour.
 - **Announcements:** attaching and removing a file, and each refusal, are announced once through a
   polite status region, in words `labels.added`, `labels.removed` and `labels.rejected` replace.
 - **Refusals** show in words under the box, not only in color, and describe the text box through
