@@ -163,6 +163,16 @@ Centered; a collection of items → Card grid. For mixed requests, pick the domi
   `label` is required, since it names the chart and the data table screen readers read. A chart
   is as wide as its container and 300px tall unless `width` and `height` say otherwise, so the
   `Column` or `Box` it sits in sets its width.
+- **A chat with a model (an assistant panel, a support chat) runs on the AI kit,
+  `@allxsmith/bestax-ai`**, not a streaming hook or a markdown renderer written by hand: `useChat`
+  holds the messages and streams each reply from your own server route, `Markdown` renders a reply
+  as it streams (`<Markdown content={text} isStreaming={busy} />`), and `useConvos` holds a
+  sidebar's conversations. They're in the bestax-custom-component skill's catalog, under AI kit.
+  Install it with `npm install @allxsmith/bestax-ai` (with a bestax-bulma recent enough for its
+  peer range) and import from `@allxsmith/bestax-ai`. The
+  API key stays on the server: the adapter (`anthropicAdapter()`, `openAIAdapter()` and the rest)
+  takes your route's URL, never a key, and the route calls the provider. Build what that section
+  doesn't list from bestax-bulma's parts.
 - **A file browser, a checkbox tree (permissions, filters) or an outline you browse is
   `TreeView`**, with `<TreeView.Item value="…" label="…" icon="folder">` items nested inside each
   other: `<TreeView aria-label="Files" selectionMode="single">` with `selected`/`onSelectedChange`

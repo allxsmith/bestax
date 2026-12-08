@@ -30,18 +30,33 @@ export function reflowTables(md: string): string {
   // Fenced code is left exactly as written. Today's document happens to contain no table
   // inside a fence, so this changes nothing — but "pure whitespace, nothing lost" has to be
   // a property of the function rather than of the content it currently gets handed, and a
-  // docs example that renders a markdown table is an ordinary thing to add.
-  let inFence = false;
+  // docs example that renders a markdown table is an ordinary thing to add. A fence closes
+  // only on a run of its own character at least as long as the one that opened it, as
+  // CommonMark has it, so a ```` fence that shows a ``` example stays shut around it: a
+  // hook's API block, which `renderHelperApi` serves through here too, can hold either.
+  let fence: { char: string; length: number } | null = null;
   return md
     .split('\n')
     .map(line => {
       const t = line.trim();
-      if (t.startsWith('```') || t.startsWith('~~~')) {
-        inFence = !inFence;
+      const marker = t.match(/^(`{3,}|~{3,})/)?.[1];
+      if (fence) {
+        if (
+          marker?.[0] === fence.char &&
+          marker.length >= fence.length &&
+          t === marker
+        ) {
+          fence = null;
+        }
         return line;
       }
-      if (inFence) return line;
+      if (marker) {
+        fence = { char: marker[0], length: marker.length };
+        return line;
+      }
       if (!t.startsWith('|') || !t.endsWith('|')) return line;
+      // A row indented under a list item keeps its indent, or it leaves the list.
+      const indent = line.slice(0, line.length - line.trimStart().length);
       // Split on unescaped pipes only. A `\|` inside a cell is markdown's escape for a
       // literal pipe — the natural way to write a value union like `` `a` \| `b` `` — and
       // splitting on it would invent a column, which is exactly the information loss this
@@ -50,9 +65,9 @@ export function reflowTables(md: string): string {
       const cells = t.slice(1, -1).split(/(?<!\\)\|/);
       // A separator row (`| --- | --- |`) collapses to the shortest legal form.
       if (cells.every(c => /^\s*:?-+:?\s*$/.test(c))) {
-        return `|${cells.map(c => (c.includes(':') ? c.trim() : '---')).join('|')}|`;
+        return `${indent}|${cells.map(c => (c.includes(':') ? c.trim() : '---')).join('|')}|`;
       }
-      return `|${cells.map(c => ` ${c.trim()} `).join('|')}|`;
+      return `${indent}|${cells.map(c => ` ${c.trim()} `).join('|')}|`;
     })
     .join('\n');
 }

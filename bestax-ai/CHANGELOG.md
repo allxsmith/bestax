@@ -1,3 +1,10 @@
+# [1.2.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-ai@1.1.0...@allxsmith/bestax-ai@1.2.0) (2026-12-08)
+
+
+### Features
+
+* **bestax-ai:** let Markdown's codeBlockProps collapse long code blocks ([5eaab67](https://github.com/allxsmith/bestax/commit/5eaab67c540f340eb4fd125cb406117945760708)), closes [#2603](https://github.com/allxsmith/bestax/issues/2603)
+
 # [1.1.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-ai@1.0.0...@allxsmith/bestax-ai@1.1.0) (2026-12-03)
 
 

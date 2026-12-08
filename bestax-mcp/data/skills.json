@@ -2,7 +2,7 @@
   "skills": [
     {
       "name": "bestax-custom-component",
-      "description": "Build a custom React component in the bestax/Bulma style. In an app using @allxsmith/bestax-bulma — compose existing components, helper props, public hooks (useBulmaClasses, usePrefixedClassNames), and --bulma-* CSS variables. In the bestax monorepo — the full component pipeline (SCSS partial, stories, tests, docs, wiring). Use when creating a component beyond stock Bulma or extending one, and before drawing a chart by hand.",
+      "description": "Build a custom React component in the bestax/Bulma style. In an app using @allxsmith/bestax-bulma — compose existing components, helper props, public hooks (useBulmaClasses, usePrefixedClassNames), and --bulma-* CSS variables. In the bestax monorepo — the full component pipeline (SCSS partial, stories, tests, docs, wiring). Use when creating a component beyond stock Bulma or extending one, and before drawing a chart or building a chat interface by hand.",
       "promptName": "custom-component",
       "dir": "bestax-custom-component",
       "references": [

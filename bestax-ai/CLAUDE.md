@@ -35,10 +35,15 @@ test:conformance`. It downloads the spec's examples, which are CC BY-SA, at a pi
   the test leg that runs this package's suite.
 
 A component is the same artifacts as a bulma-ui component: the component, its tests, its story, its
-API page in `docs/docs/api/ai/`, and its export. Then `pnpm gen` writes the page's overview, import
-and props regions from the TSDoc, as it does for bulma-ui. `docs/docs/api/ai/overview.md` is
-written by hand and holds the AI category's place in the API sidebar, which Docusaurus draws only
-around a page.
+API page in `docs/docs/api/ai/`, its pill on the homepage's AI kit card
+in `docs/src/data/componentCategories.js` (`check:conformance` fails while its page has no pill on
+the homepage), and its export. Then `pnpm gen` writes the page's overview, import and props regions
+from the TSDoc, as it does for bulma-ui, and carries every page in `docs/docs/api/ai/` into
+bestax-mcp's index and the skill catalog, each under the AI kit's own package, so a change to a page
+or its TSDoc commits what `pnpm gen` rewrites there too. `docs/docs/api/ai/overview.md` is written
+by hand and holds the AI category's place in the API sidebar, which Docusaurus draws only around a
+page. It documents no export, so neither catalog lists it (`CATALOG_EXCLUDED_PAGES` in
+`scripts/lib/api-catalog.mjs`).
 
 ## The chat engine's two rules
 

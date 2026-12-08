@@ -5,7 +5,8 @@ The `bestax` plugin helps coding agents build with
 installs the bestax [Agent Skills](https://bestax.io/docs/skills/intro) and the
 [bestax-mcp](https://bestax.io/docs/guides/llms#mcp-server) server, which
 answers questions about components, props, examples and CSS variables, the
-charts of `@allxsmith/bestax-charts` included.
+charts of `@allxsmith/bestax-charts` and the AI kit of `@allxsmith/bestax-ai`
+included.
 
 This repository is generated from
 [allxsmith/bestax](https://github.com/allxsmith/bestax) each time the skills or
@@ -81,10 +82,10 @@ or `grok plugin update bestax`.
 - **The skills** are Markdown instructions your agent reads when a task calls
   for them. They run nothing on their own. Some suggest commands for your
   agent to run, such as `npm create bestax`, `pnpm dlx bestax-migrate` or
-  installing an icon package or the charts package, and those download
-  packages from npm when your agent runs them. The server's answers about a
-  chart give the command that installs the charts package, which it does not
-  run either.
+  installing an icon package, the charts package or the AI kit, and those
+  download packages from npm when your agent runs them. The server's answers
+  about a chart or a piece of the AI kit give the command that installs its
+  package, which it does not run either.
 - **The MCP server** comes from npm, at the exact version shown below. The
   first time your agent starts it, npx downloads that version and its
   dependencies from your npm registry (registry.npmjs.org unless you changed
