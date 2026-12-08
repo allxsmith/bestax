@@ -183,7 +183,7 @@ The kit ships a stylesheet of its own, and nothing of it goes into bestax-bulma'
   `src/scss/ai` built alone, so a class left without the prefix names its partial.
 - The tools that read bestax-bulma's partials read these too: `PARTIAL_FOLDERS` in
   `scripts/lib/scss-partials.mjs` lists `src/scss/ai` beside bestax-bulma's folders, and each tool
-  reports a partial by its path from the repo (`bestax-ai/src/scss/ai/_chatmessage.scss`). So a
+  reports a partial by its path from the repo (`bestax-ai/src/scss/ai/_filecard.scss`). So a
   partial here passes when it does what one of bestax-bulma's does:
   - Run `pnpm gen:api-sources`, then `pnpm gen`. The first claims the partial for the component
     whose root class it registers its variables on, in `SCSS_SOURCES`, and the second writes that
@@ -192,7 +192,7 @@ The kit ships a stylesheet of its own, and nothing of it goes into bestax-bulma'
   - `check:conformance --only=scss-conformance`: the partial is `@use`d in
     `src/scss/ai/_index.scss`, every top-level class is written `.#{iv.$class-prefix}…`, no
     declaration holds a literal color, a variable it reads that's named after its file
-    (`chatmessage-*` in `_chatmessage.scss`) is registered in it unless Bulma registers it, and
+    (`filecard-*` in `_filecard.scss`) is registered in it unless Bulma registers it, and
     every variable it registers reaches its component's API page and the MCP index (the orphan
     rule, which reads the MCP data).
   - `check:conformance --only=skills-sync`: each variable it registers is named in the theming
