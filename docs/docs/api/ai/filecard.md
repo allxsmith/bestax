@@ -388,3 +388,34 @@ so the card checks it before it becomes a link's `href` or a thumbnail's `src`:
   - `unnamed`: `string` — What the card calls a file that has no name. Default `'File'`.
 
 <!-- /bestax:generated props -->
+
+---
+
+## CSS & Sass Variables
+
+<!-- bestax:generated cssvars -->
+
+`FileCard` registers these variables on its own `.file-card` element. Override them there (or via `className`) — a value set on an ancestor is only inherited, and loses to the component-level declaration. See [Theme](../helpers/theme.md).
+
+| CSS Variable                            | Sass Variable                    | Default                             |
+| --------------------------------------- | -------------------------------- | ----------------------------------- |
+| `--bulma-file-card-background`          | `$file-card-background`          | `var(--bulma-scheme-main)`          |
+| `--bulma-file-card-border-color`        | `$file-card-border-color`        | `var(--bulma-border)`               |
+| `--bulma-file-card-border-width`        | `$file-card-border-width`        | `var(--bulma-control-border-width)` |
+| `--bulma-file-card-hover-border-color`  | `$file-card-hover-border-color`  | `var(--bulma-border-hover)`         |
+| `--bulma-file-card-danger-border-color` | `$file-card-danger-border-color` | `var(--bulma-danger)`               |
+| `--bulma-file-card-radius`              | `$file-card-radius`              | `var(--bulma-radius)`               |
+| `--bulma-file-card-padding`             | `$file-card-padding`             | `0.5em 0.75em`                      |
+| `--bulma-file-card-gap`                 | `$file-card-gap`                 | `0.75em`                            |
+| `--bulma-file-card-max-width`           | `$file-card-max-width`           | `18rem`                             |
+| `--bulma-file-card-preview-size`        | `$file-card-preview-size`        | `2.5rem`                            |
+| `--bulma-file-card-preview-radius`      | `$file-card-preview-radius`      | `var(--bulma-radius-small)`         |
+| `--bulma-file-card-preview-background`  | `$file-card-preview-background`  | `var(--bulma-background)`           |
+| `--bulma-file-card-preview-color`       | `$file-card-preview-color`       | `var(--bulma-text-weak)`            |
+| `--bulma-file-card-name-color`          | `$file-card-name-color`          | `var(--bulma-text-strong)`          |
+| `--bulma-file-card-name-weight`         | `$file-card-name-weight`         | `var(--bulma-weight-medium)`        |
+| `--bulma-file-card-meta-color`          | `$file-card-meta-color`          | `var(--bulma-text-weak)`            |
+| `--bulma-file-card-meta-font-size`      | `$file-card-meta-font-size`      | `var(--bulma-size-small)`           |
+| `--bulma-file-card-spacing`             | `$file-card-spacing`             | `0.25rem`                           |
+
+<!-- /bestax:generated cssvars -->

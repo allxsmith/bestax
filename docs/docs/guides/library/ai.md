@@ -2,7 +2,7 @@
 title: AI kit
 sidebar_label: AI kit
 sidebar_position: 9
-description: The AI kit, @allxsmith/bestax-ai, is a package for building the interface of an AI app with bestax-bulma, with Markdown for a model's reply as it streams in, FileCard for a file in a chat, and useChat and useConvos for the chat behind it.
+description: The AI kit, @allxsmith/bestax-ai, is a package for building the interface of an AI app with bestax-bulma, with Markdown for a model's reply as it streams in, FileCard for a file in a chat, Composer for writing a message, and useChat and useConvos for the chat behind it.
 ---
 
 # AI kit
@@ -10,8 +10,9 @@ description: The AI kit, @allxsmith/bestax-ai, is a package for building the int
 The **AI kit** is a package of its own, `@allxsmith/bestax-ai`, for building the interface of an
 AI app with bestax-bulma. Its pieces arrive one at a time. [`Markdown`](../../api/ai/markdown.md)
 renders a model's reply as it streams in, as React elements, never as HTML, with its code in
-bestax-bulma's `CodeBlock` and its tables in `Table`, and [`FileCard`](../../api/ai/filecard.md)
-shows a file the user attached or a reply carries. [`useChat`](../../api/ai/usechat.md) and
+bestax-bulma's `CodeBlock` and its tables in `Table`, [`FileCard`](../../api/ai/filecard.md)
+shows a file the user attached or a reply carries, and [`Composer`](../../api/ai/composer.md) is
+the box a message is written in. [`useChat`](../../api/ai/usechat.md) and
 [`useConvos`](../../api/ai/useconvos.md) hold the chat behind it and the list of conversations.
 [The AI kit overview](../../api/ai/overview.md) lists what's there so far and links the plan for
 what comes next.
@@ -285,6 +286,61 @@ makes for a file when you pass no `upload`, downloads rather than opens.
 
 ---
 
+## Writing a Message
+
+[`Composer`](../../api/ai/composer.md) is the box where someone writes a message and sends it. It
+grows with the text, sends on Enter and adds a line on Shift+Enter, and its one submit button is
+Send, or Stop while a reply streams. Files come from its paper clip, a paste or a drop anywhere on
+it, each a `FileCard` with a remove button. `onSubmit` gets the text and the files, which is what
+`useChat`'s `send` takes:
+
+```tsx live
+function example() {
+  const { messages, status, send, stop } = useChat({
+    adapter: scriptedAdapter({
+      reply: () =>
+        'Debounce the search: wait until the typing stops, then run it, so a **quick** typist sends one request rather than ten.',
+      delay: 60,
+    }),
+  });
+  const busy = status === 'submitted' || status === 'streaming';
+
+  return (
+    <Box>
+      <Block role="log" aria-busy={busy}>
+        {messages.map(message =>
+          message.parts.map(part =>
+            part.type !== 'text' ? null : message.role === 'user' ? (
+              <Paragraph key={part.id}>
+                <strong>You:</strong> {part.text}
+              </Paragraph>
+            ) : (
+              <Markdown
+                key={part.id}
+                content={part.text}
+                isStreaming={part.state === 'streaming'}
+              />
+            )
+          )
+        )}
+      </Block>
+      <Composer
+        placeholder="How do I search as someone types?"
+        onSubmit={send}
+        isStreaming={busy}
+        onStop={stop}
+      />
+    </Box>
+  );
+}
+```
+
+`accept`, `maxSize` and `maxFiles` check each file by the rules `Dropzone` uses, `toolbar` holds
+your own controls beside the buttons, such as a menu of models, and `submitKey="mod+enter"` sends
+on Ctrl or ⌘ with Enter instead. [Composer's page](../../api/ai/composer.md) shows each.
+
+---
+
 ## The Pieces in bestax-bulma
 
 Some of what an AI interface needs isn't specific to AI, so it lives in bestax-bulma, where any
@@ -293,8 +349,9 @@ app can use it.
 ### A Composer That Grows
 
 `TextArea` takes `hasAutoSize`, which grows the field with its text from `minRows` up to
-`maxRows`, then scrolls, so a composer can start at one line. Here it's paired with `Markdown`,
-which renders what you type.
+`maxRows`, then scrolls, so a composer can start at one line, as
+[`Composer`](../../api/ai/composer.md) does. Here it's paired with `Markdown`, which renders what
+you type.
 
 ```tsx live
 function example() {
@@ -356,6 +413,8 @@ CodeBlock works on its own as well, such as for a change a model suggests:
 - [AI kit overview](../../api/ai/overview.md): what the kit is, and the decisions it's built to.
 - [`Markdown`](../../api/ai/markdown.md): renders a reply as it streams in.
 - [`FileCard`](../../api/ai/filecard.md): a file in a chat, in the composer or in a message.
+- [`Composer`](../../api/ai/composer.md): the box a message is written in, with send, stop and
+  attachments.
 - [`useChat`](../../api/ai/usechat.md): holds a chat with a model through your own server route.
 - [`useConvos`](../../api/ai/useconvos.md): holds the list of conversations for a sidebar.
 - [`TextArea`](../../api/form/textarea.md): the field a composer builds on.

@@ -167,6 +167,7 @@ export const SCSS_SOURCES = {
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_command.scss' },
   ],
   ComposedChart: [],
+  Composer: [{ pkg: 'repo', path: 'bestax-ai/src/scss/ai/_composer.scss' }],
   Config: [],
   Container: [],
   Content: [{ pkg: 'bulma', path: 'sass/elements/content.scss' }],
@@ -233,7 +234,7 @@ export const SCSS_SOURCES = {
   Fieldset: [{ pkg: 'repo', path: 'bulma-ui/src/scss/form/_fieldset.scss' }],
   Figure: [],
   File: [{ pkg: 'bulma', path: 'sass/form/file.scss' }],
-  FileCard: [],
+  FileCard: [{ pkg: 'repo', path: 'bestax-ai/src/scss/ai/_filecard.scss' }],
   Flex: [],
   FloatButton: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_floatbutton.scss' },
