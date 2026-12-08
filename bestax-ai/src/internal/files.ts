@@ -72,8 +72,10 @@ export const pageOrigin = (): string | undefined =>
  * drops the tabs, line breaks and control characters that would otherwise
  * hide a scheme such as `javascript:`, and what renders is what it read. A
  * rooted path renders as the path, which reads the same on the server and in
- * the browser. One that resolves to another site, such as `//host` or
- * `/\host`, is refused, and so is a path relative to the page (`files/x`),
+ * the browser. An address that names a host with no scheme, such as `//host`
+ * or `/\host`, is refused, even the page's own, since it reads as the page's
+ * site in one place and as another in the other; so is one whose path
+ * resolves to another host, and a path relative to the page (`files/x`),
  * which would resolve against a different page on the server.
  *
  * `page` is the base URL a rooted path resolves against, and `origin` the
@@ -90,11 +92,16 @@ export function fileAddress(
   try {
     url = new URL(raw);
   } catch {
-    // The parser skips the spaces and control characters an address starts
-    // with, so this does too.
+    // The parser drops every tab and line break, and skips the spaces and
+    // control characters an address starts with, so this does too.
+    const read = raw.replace(/[\t\n\r]/g, '');
     let first = 0;
-    while (first < raw.length && raw.charCodeAt(first) <= 0x20) first += 1;
-    if (raw[first] !== '/' && raw[first] !== '\\') return null;
+    while (first < read.length && read.charCodeAt(first) <= 0x20) first += 1;
+    const slash = (at: number) => read[at] === '/' || read[at] === '\\';
+    // A rooted path, and not a host written with no scheme (`//host`,
+    // `\\host`): that's the page's own site in the browser and another on
+    // the server, so the two would render it differently.
+    if (!slash(first) || slash(first + 1)) return null;
     base = new URL(page);
     try {
       url = new URL(raw, base);
@@ -107,8 +114,14 @@ export function fileAddress(
   if (!FILE_SCHEMES.has(scheme)) return null;
   const href = base ? url.pathname + url.search + url.hash : url.href;
   // What renders must come back as the URL every check saw. Dot segments can
-  // leave a path that starts `//`, which a browser reads as another host.
-  const back = base ? new URL(href, base) : new URL(href);
+  // leave a path that starts `//`, which a browser reads as another host, and
+  // whose host the parser may refuse (`/.//[`), so a throw is a refusal too.
+  let back: URL;
+  try {
+    back = base ? new URL(href, base) : new URL(href);
+  } catch {
+    return null;
+  }
   if (back.href !== url.href) return null;
   return {
     href,

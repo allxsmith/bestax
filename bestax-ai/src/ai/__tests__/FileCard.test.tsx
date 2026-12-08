@@ -136,6 +136,26 @@ describe('FileCard', () => {
       );
     });
 
+    it('renders a URL whose path leaves a host the parser refuses, with no link', () => {
+      // The round trip of `/.//[` reads `//[`, which threw out of the render.
+      const { container } = renderCard({
+        file: { ...PHOTO, url: '/.//[' },
+        showThumbnail: false,
+      });
+      expect(screen.queryByRole('link')).toBeNull();
+      expect(container.querySelector('img')).toBeNull();
+      expect(container.querySelector('.file-card-name')).toHaveTextContent(
+        'beach.png'
+      );
+    });
+
+    it('takes the page’s own site written with no scheme as no link, as the server does', () => {
+      renderCard({
+        file: { ...REPORT, url: `//${window.location.host}/files/report.pdf` },
+      });
+      expect(screen.queryByRole('link')).toBeNull();
+    });
+
     it('has no link for a file with no URL', () => {
       renderCard({ file: { name: 'report.pdf' } });
       expect(screen.queryByRole('link')).toBeNull();
