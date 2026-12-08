@@ -161,6 +161,14 @@ describe('fileAddress', () => {
     expect(fileAddress(raw, PAGE, 'https://chat.example')).toBeNull();
   });
 
+  it('refuses a rooted path when the page’s base URL has an opaque path', () => {
+    // A page whose base URL is a `blob:` document's, where a rooted path
+    // can't resolve, so the parser throws.
+    expect(
+      fileAddress('/files/a.png', 'blob:https://chat.example/1234')
+    ).toBeNull();
+  });
+
   it('still takes a rooted path the same on the server and in the browser', () => {
     for (const page of ['https://localhost/', PAGE]) {
       expect(fileAddress('/files/a.png', page)?.href).toBe('/files/a.png');

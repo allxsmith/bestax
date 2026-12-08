@@ -103,12 +103,14 @@ export function fileAddress(
     // the server, so the two would render it differently.
     if (!slash(first) || slash(first + 1)) return null;
     base = new URL(page);
+    // A path rooted with one slash keeps the base URL's host. A base URL
+    // with an opaque path, such as a `blob:` document's, takes no path, and
+    // the parser throws.
     try {
       url = new URL(raw, base);
     } catch {
       return null;
     }
-    if (url.origin !== base.origin) return null;
   }
   const scheme = url.protocol.slice(0, -1).toLowerCase();
   if (!FILE_SCHEMES.has(scheme)) return null;
