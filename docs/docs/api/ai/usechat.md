@@ -30,8 +30,24 @@ adapter takes your route's URL, never an API key: the key stays on your server.
 ## Import
 
 ```tsx
-import { useChat, anthropicAdapter } from '@allxsmith/bestax-ai';
+import {
+  useChat,
+  anthropicAdapter,
+  openAIAdapter,
+  aiSdkAdapter,
+  textAdapter,
+  sseAdapter,
+  scriptedAdapter,
+  createScriptedResponse,
+  ChatError,
+  ANTHROPIC_BLOCK,
+} from '@allxsmith/bestax-ai';
 ```
+
+A chat needs `useChat` and the [adapter](#adapters) for the wire format your route sends. The rest
+are for a chat with [no server](#testing-without-a-key), an adapter of your own
+([`ChatError`](#errors)), and the blocks only Anthropic's API sends
+([`ANTHROPIC_BLOCK`](#with-server-tools)).
 
 ---
 
@@ -141,11 +157,14 @@ and `fetch`.
 The fields of the hook's `body` option go beside those in every request. System messages stay in
 the browser: your server sets the system prompt.
 
-`openAIAdapter` takes `reasoningField` for a provider that streams reasoning in a field of its own,
-such as DeepSeek's `reasoning_content`. `sseAdapter` takes `parse`, which turns each event into
-text, or into updates in the hook's own terms, for a route with events of its own shape.
+`url` points one at a route of your own. `openAIAdapter` takes `reasoningField` for a provider
+that streams reasoning in a field of its own, such as DeepSeek's `reasoning_content`. `sseAdapter`
+takes `parse`, which turns each event into text, or into updates in the hook's own terms, for a
+route with events of its own shape.
 
 ```tsx
+const claude = anthropicAdapter({ url: '/api/claude' });
+
 const deepseek = openAIAdapter({ reasoningField: 'reasoning_content' });
 
 const events = sseAdapter({
@@ -563,6 +582,11 @@ export async function POST(request: Request) {
 
 `isConversation` and `blocks` are from the route above. The route parses and writes each event again,
 rather than passing the bytes on, but the events, signatures included, are the API's own.
+
+A block the hook has no part of its own for, such as web search's results, arrives in the reply as
+a `data` part whose `name` is `ANTHROPIC_BLOCK` (`'anthropic-block'`), with the block as its
+`data`, and goes back to the API in its place with the next request. Nothing shows it unless you
+render those parts yourself, by that name.
 
 ### OpenAI-Compatible
 
