@@ -23,8 +23,9 @@ import { useMemo } from 'react';
  * @returns A callback ref to put on the element.
  *
  * @example
- * const ref = mergeRefs(measureRef, (node: HTMLDivElement | null) => {
- *   if (node) observer.observe(node);
+ * const ref = mergeRefs(measureRef, (node: HTMLDivElement) => {
+ *   observer.observe(node);
+ *   return () => observer.unobserve(node);
  * });
  */
 export function mergeRefs<T>(
