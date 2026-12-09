@@ -78,7 +78,7 @@
           "name": "autoScroll",
           "type": "boolean",
           "default": "true",
-          "description": "Follows new content down while you're at the bottom, starts at the bottom, and goes back to it when a question is sent. Scroll up and it stays where you left it, scroll back to the bottom and it follows again. Off, it only moves when you scroll it or use the jump button. Give the thread the conversation's id as its `key`, so opening another conversation starts it afresh, at its bottom.",
+          "description": "Follows new content down while you're at the bottom, starts at the bottom, and goes back to it when a question arrives with its reply. Scroll up and it stays where you left it, scroll back to the bottom and it follows again. Off, it only moves when you scroll it or use the jump button. Give the thread the conversation's id as its `key`, so opening another conversation starts it afresh, at its bottom.",
           "required": false,
           "inherited": false,
           "deprecated": false
