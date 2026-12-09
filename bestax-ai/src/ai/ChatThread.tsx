@@ -86,11 +86,11 @@ export interface ChatThreadProps
   isStreaming?: boolean;
   /**
    * Follows new content down while you're at the bottom, starts at the
-   * bottom, and goes back to it when a question is sent. Scroll up and it
-   * stays where you left it, scroll back to the bottom and it follows again.
-   * Off, it only moves when you scroll it or use the jump button. Give the
-   * thread the conversation's id as its `key`, so opening another
-   * conversation starts it afresh, at its bottom.
+   * bottom, and goes back to it when a question arrives with its reply.
+   * Scroll up and it stays where you left it, scroll back to the bottom and
+   * it follows again. Off, it only moves when you scroll it or use the jump
+   * button. Give the thread the conversation's id as its `key`, so opening
+   * another conversation starts it afresh, at its bottom.
    */
   autoScroll?: boolean;
   /**
@@ -406,7 +406,15 @@ export const ChatThread = forwardRef<HTMLDivElement, ChatThreadProps>(
         if (state.seen.has(child)) kept = index;
       });
       const added = state.mounted ? children.slice(kept + 1) : [];
-      if (!state.mounted) state.unanchored = isStreaming;
+      // A reply on its way as the thread mounts shows as a message that's
+      // busy, as ChatEntry and Markdown mark one. With none, the reply hasn't
+      // shown yet, as while a file uploads, and the question still to come is
+      // its own.
+      if (!state.mounted) {
+        state.unanchored =
+          isStreaming &&
+          children.some(child => child.getAttribute('aria-busy') === 'true');
+      }
       state.seen = new Set(children);
       state.mounted = true;
       if (!isStreaming) {

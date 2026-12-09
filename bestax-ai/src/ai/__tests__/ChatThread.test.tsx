@@ -137,6 +137,8 @@ afterEach(() => {
 interface Message {
   id: string;
   height?: number;
+  /** Marked busy, as a reply still arriving is. */
+  busy?: boolean;
 }
 
 const messages = (count: number, prefix = 'm'): Message[] =>
@@ -148,7 +150,11 @@ const Thread = ({
 }: { items: Message[] } & Partial<ChatThreadProps>) => (
   <ChatThread {...props}>
     {items.map(item => (
-      <p key={item.id} data-height={item.height ?? DEFAULT_HEIGHT}>
+      <p
+        key={item.id}
+        data-height={item.height ?? DEFAULT_HEIGHT}
+        aria-busy={item.busy || undefined}
+      >
         {item.id}
       </p>
     ))}
@@ -941,6 +947,26 @@ describe('ChatThread', () => {
       expect(viewport.scrollTop).toBe(bottomOf(viewport));
     });
 
+    it('leaves a reader where they are when history loads above a streaming reply', () => {
+      const first = [...messages(10), { id: 'q1' }, { id: 'r1' }];
+      const { container, rerender } = render(
+        <Thread items={messages(10)} keepQuestionInView={false} />
+      );
+      const viewport = viewportOf(container);
+      rerender(<Thread items={first} keepQuestionInView={false} isStreaming />);
+      readerScroll(viewport, 0);
+      // Older history, loaded at the top while the reply streams.
+      rerender(
+        <Thread
+          items={[...messages(2, 'older'), ...first]}
+          keepQuestionInView={false}
+          isStreaming
+        />
+      );
+      resize();
+      expect(viewport.scrollTop).toBe(0);
+    });
+
     it('never scrolls up to a question taller than the thread', () => {
       const { container, rerender } = render(<Thread items={history} />);
       const viewport = viewportOf(container);
@@ -1053,33 +1079,26 @@ describe('ChatThread', () => {
       expect(status()).toHaveTextContent('Reply started');
     });
 
-    it('takes messages loaded above a streaming reply as no new question', () => {
+    it('takes messages loaded above a streaming reply as no new reply to announce', () => {
       vi.useFakeTimers();
-      const first = [...messages(10), { id: 'q1' }, { id: 'r1' }];
-      const { container, rerender } = render(
-        <Thread items={messages(10)} keepQuestionInView={false} />
-      );
-      const viewport = viewportOf(container);
-      rerender(<Thread items={first} keepQuestionInView={false} isStreaming />);
+      const first = [...messages(2), { id: 'q1' }, { id: 'r1' }];
+      const { rerender } = render(<Thread items={messages(2)} />);
+      rerender(<Thread items={first} isStreaming />);
       wait();
+      expect(status()).toHaveTextContent('Reply started');
       act(() => vi.advanceTimersByTime(2000));
-      readerScroll(viewport, 0);
+      expect(status()).toHaveTextContent('');
       // Older history, loaded at the top while the reply streams.
       rerender(
-        <Thread
-          items={[...messages(2, 'older'), ...first]}
-          keepQuestionInView={false}
-          isStreaming
-        />
+        <Thread items={[...messages(2, 'older'), ...first]} isStreaming />
       );
       wait();
       expect(status()).toHaveTextContent('');
-      expect(viewport.scrollTop).toBe(0);
     });
 
     it('announces the end and the start when a question replaces a reply that was streaming as it mounted', () => {
       vi.useFakeTimers();
-      const first = [...messages(2), { id: 'q1' }, { id: 'r1' }];
+      const first = [...messages(2), { id: 'q1' }, { id: 'r1', busy: true }];
       const { rerender } = render(<Thread items={first} isStreaming />);
       wait();
       act(() => vi.advanceTimersByTime(2000));
@@ -1090,6 +1109,22 @@ describe('ChatThread', () => {
       wait();
       expect(status()).toHaveTextContent('Reply finished');
       expect(status()).toHaveTextContent('Reply started');
+    });
+
+    it('keeps the count for a question that shows after a reply began as the thread mounted, as during an upload', () => {
+      vi.useFakeTimers();
+      // Mounted while a file uploads: nothing shown is busy yet.
+      const { rerender } = render(<Thread items={messages(2)} isStreaming />);
+      wait();
+      act(() => vi.advanceTimersByTime(2000));
+      rerender(
+        <Thread
+          items={[...messages(2), { id: 'q1' }, { id: 'r1', busy: true }]}
+          isStreaming
+        />
+      );
+      wait();
+      expect(status()).toHaveTextContent('');
     });
 
     it('keeps the count for a question that shows after its reply began, as after an upload', () => {
