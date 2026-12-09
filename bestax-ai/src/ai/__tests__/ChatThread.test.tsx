@@ -889,6 +889,21 @@ describe('ChatThread', () => {
       expect(viewport.scrollTop).toBe(10);
     });
 
+    it('leaves a reader scrolled away where they are when a reply shows after its question', () => {
+      const { container, rerender } = render(<Thread items={messages(10)} />);
+      const viewport = viewportOf(container);
+      readerScroll(viewport, 20);
+      // The app shows the question before the reply is on its way.
+      const asked = [...messages(10), { id: 'question', height: 60 }];
+      rerender(<Thread items={asked} />);
+      rerender(<Thread items={asked} isStreaming />);
+      rerender(
+        <Thread items={[...asked, { id: 'reply', height: 600 }]} isStreaming />
+      );
+      resize();
+      expect(viewport.scrollTop).toBe(20);
+    });
+
     it('follows a question sent while another reply streams', () => {
       const { container, rerender } = render(<Thread items={history} />);
       const viewport = viewportOf(container);
@@ -1060,6 +1075,37 @@ describe('ChatThread', () => {
       wait();
       expect(status()).toHaveTextContent('');
       expect(viewport.scrollTop).toBe(0);
+    });
+
+    it('announces the end and the start when a question replaces a reply that was streaming as it mounted', () => {
+      vi.useFakeTimers();
+      const first = [...messages(2), { id: 'q1' }, { id: 'r1' }];
+      const { rerender } = render(<Thread items={first} isStreaming />);
+      wait();
+      act(() => vi.advanceTimersByTime(2000));
+      expect(status()).toHaveTextContent('');
+      rerender(
+        <Thread items={[...first, { id: 'q2' }, { id: 'r2' }]} isStreaming />
+      );
+      wait();
+      expect(status()).toHaveTextContent('Reply finished');
+      expect(status()).toHaveTextContent('Reply started');
+    });
+
+    it('keeps the count for a question that shows after its reply began, as after an upload', () => {
+      vi.useFakeTimers();
+      const { rerender } = render(<Thread items={messages(2)} />);
+      rerender(<Thread items={messages(2)} isStreaming />);
+      wait();
+      act(() => vi.advanceTimersByTime(2000));
+      rerender(
+        <Thread
+          items={[...messages(2), { id: 'q1' }, { id: 'r1' }]}
+          isStreaming
+        />
+      );
+      wait();
+      expect(status()).toHaveTextContent('');
     });
 
     it('announces a reply that was streaming when it mounted', () => {

@@ -77,9 +77,9 @@ export interface ChatThreadProps
    * the user's approval, which they can then read. The thread is
    * `aria-busy`, so a screen reader doesn't read the reply as it changes,
    * and it announces once when this turns on and once when it turns off.
-   * A question that arrives while it's on, as `keepQuestionInView` says
-   * which, takes the thread to the bottom, as a sent message would, while
-   * `autoScroll` is set. A reply that goes on with no new message, as after
+   * A question that arrives with its reply while it's on, as
+   * `keepQuestionInView` says which, takes the thread to the bottom, as a
+   * sent message would, while `autoScroll` is set. A reply that goes on with no new message, as after
    * an approval, carries on from where the reader is: following it down
    * from the bottom, where the approval was, or staying put above it.
    */
@@ -99,11 +99,13 @@ export interface ChatThreadProps
    * question is the first message added at the end while a reply is on its
    * way and the reply has none yet, or the first of several added there at
    * once, as `useChat` adds a question with its reply, including one sent
-   * while another reply streams. Each new question takes the thread back to
-   * the bottom. Messages loaded above aren't one, and a question rendered
-   * before `isStreaming` is set isn't one either: the reply is kept in view
-   * in its place. Scroll to the bottom, or use the jump
-   * button, and it follows to the end of that reply.
+   * while another reply streams. A question that arrives with its reply
+   * takes the thread back to the bottom while `autoScroll` is set, and from
+   * there it follows until that question would leave the top. Messages
+   * loaded above aren't one, and a question rendered before `isStreaming` is
+   * set isn't one either: the reply is kept in view in its place, and a
+   * reader scrolled away stays where they are. Scroll to the bottom, or use
+   * the jump button, and it follows to the end of that reply.
    */
   keepQuestionInView?: boolean;
   /**
@@ -281,6 +283,9 @@ export const ChatThread = forwardRef<HTMLDivElement, ChatThreadProps>(
       question: null as Element | null,
       // The messages as of the last render, to tell which are new.
       seen: new Set<Element>(),
+      // A reply was already on its way when the thread mounted, so its
+      // question, which it doesn't know, may be answered by another.
+      unanchored: false,
       mounted: false,
     });
     const [away, setAway] = useState(false);
@@ -381,12 +386,14 @@ export const ChatThread = forwardRef<HTMLDivElement, ChatThreadProps>(
     // Finds the question of the reply in flight among the messages each
     // render adds: the first new one while the reply has no question yet, or
     // the first of several that arrive at once, a question and its reply, as
-    // `useChat` adds them, even while another reply streams. A new question
-    // takes the thread to the bottom, as a sent message would. Messages there
-    // on mount aren't new, so a thread that mounts mid-reply follows it to
-    // the bottom, and one added while no reply is on its way is no question.
-    // It runs after every render, since only the rendered messages say what
-    // came in, and it moves the count only for a question it hasn't seen.
+    // `useChat` adds them, even while another reply streams. A question that
+    // arrives with its reply takes the thread to the bottom, as a sent
+    // message would. One that arrives alone only anchors the reply, since it
+    // may be the reply to a question shown before `isStreaming` was set, and
+    // the reader stays where they are. Messages there on mount aren't new,
+    // so a thread that mounts mid-reply follows it to the bottom, and one
+    // added while no reply is on its way is no question. It runs after every
+    // render, since only the rendered messages say what came in.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- each render's messages are what it reads
     useClientLayoutEffect(() => {
       const state = scrollRef.current;
@@ -399,19 +406,25 @@ export const ChatThread = forwardRef<HTMLDivElement, ChatThreadProps>(
         if (state.seen.has(child)) kept = index;
       });
       const added = state.mounted ? children.slice(kept + 1) : [];
+      if (!state.mounted) state.unanchored = isStreaming;
       state.seen = new Set(children);
       state.mounted = true;
       if (!isStreaming) {
         state.question = null;
+        state.unanchored = false;
       } else if (added.length > 0 && (!state.question || added.length > 1)) {
+        const withReply = added.length > 1;
         // A question that replaces a reply still on its way, with no idle
         // render between, ends that reply and starts another, for the
-        // status region too.
-        if (state.question) {
+        // status region too: one with a question, or one that was on its way
+        // when the thread mounted. A question that shows after its reply
+        // began, as after an upload, is that reply's own.
+        if (withReply && (state.question || state.unanchored)) {
           setReplies(current => ({ ...current, count: current.count + 1 }));
         }
         state.question = added[0];
-        state.following = true;
+        state.unanchored = false;
+        if (withReply) state.following = true;
         follow();
       }
     });
