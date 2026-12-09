@@ -12,6 +12,8 @@
  * - The focus ring the thread takes from ScrollArea is drawn just inside its
  *   edge, where a panel that clips its overflow can't cut it off.
  *
+ * Each is read from a rule in no at-rule, so it holds at every width.
+ *
  * It needs the kit built, and asserts that rather than skipping.
  */
 import assert from 'node:assert/strict';
@@ -29,38 +31,75 @@ const SHEETS = {
 };
 
 /**
- * Each style rule in a built sheet, as its selector and its declarations,
- * whatever at-rule it sits in.
+ * Each style rule in a built sheet: its selector, its declarations, and the
+ * at-rules it sits in, outermost first, as written.
  *
  * @param {string} css
- * @returns {{ selector: string, declarations: Record<string, string> }[]}
+ * @returns {{ context: string[], selector: string, declarations: Record<string, string> }[]}
  */
 function rulesOf(css) {
   const rules = [];
-  const body = css.replace(/\/\*[\s\S]*?\*\//g, '');
-  for (const match of body.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    const declarations = {};
-    for (const declaration of match[2].split(';')) {
-      const at = declaration.indexOf(':');
-      if (at < 0) continue;
-      declarations[declaration.slice(0, at).trim()] = declaration
-        .slice(at + 1)
-        .trim();
+  // What each open brace opened: an at-rule's head, or a style rule.
+  const open = [];
+  let buffer = '';
+  for (const char of css.replace(/\/\*[\s\S]*?\*\//g, '')) {
+    if (char === '{') {
+      const head = buffer.trim().replace(/\s+/g, ' ');
+      buffer = '';
+      if (head.startsWith('@')) {
+        open.push(head);
+      } else {
+        const rule = {
+          context: open.filter(entry => typeof entry === 'string'),
+          selector: head,
+          declarations: {},
+        };
+        rules.push(rule);
+        open.push(rule);
+      }
+    } else if (char === '}') {
+      const closed = open.pop();
+      if (closed && typeof closed !== 'string') {
+        for (const declaration of buffer.split(';')) {
+          const at = declaration.indexOf(':');
+          if (at < 0) continue;
+          closed.declarations[declaration.slice(0, at).trim()] = declaration
+            .slice(at + 1)
+            .trim();
+        }
+      }
+      buffer = '';
+    } else {
+      buffer += char;
     }
-    rules.push({
-      selector: match[1].trim().replace(/\s+/g, ' '),
-      declarations,
-    });
   }
   return rules;
 }
 
-/** The declarations of the rule whose selector is `selector`, merged. */
+/**
+ * The declarations of the rule whose selector is `selector`, merged, from
+ * rules in no at-rule, so they apply at every width and in every mode.
+ */
 function declarationsOf(css, selector) {
-  const found = rulesOf(css).filter(rule => rule.selector === selector);
-  assert.ok(found.length > 0, `no rule for ${selector}`);
+  const found = rulesOf(css).filter(
+    rule => rule.selector === selector && rule.context.length === 0
+  );
+  assert.ok(found.length > 0, `no rule for ${selector} outside an at-rule`);
   return Object.assign({}, ...found.map(rule => rule.declarations));
 }
+
+it('reads a rule inside an at-rule as conditional', () => {
+  const css = '@media (min-width:768px){.a{isolation:isolate}}.b{z-index:1}';
+  assert.deepEqual(
+    rulesOf(css).map(({ context, selector }) => [context, selector]),
+    [
+      [['@media (min-width:768px)'], '.a'],
+      [[], '.b'],
+    ]
+  );
+  assert.throws(() => declarationsOf(css, '.a'), /outside an at-rule/);
+  assert.equal(declarationsOf(css, '.b')['z-index'], '1');
+});
 
 describe("ChatThread's styles, in the kit's built sheets", () => {
   for (const [name, { file, prefix }] of Object.entries(SHEETS)) {
