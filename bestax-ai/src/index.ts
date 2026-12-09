@@ -2,6 +2,7 @@
 // bestax-bulma. Everything exported here is public.
 
 export * from './ai/ChatEntry';
+export * from './ai/ChatThread';
 export * from './ai/Composer';
 export * from './ai/FileCard';
 export * from './ai/Markdown';

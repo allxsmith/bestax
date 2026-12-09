@@ -323,6 +323,8 @@ below it, so a heading in a reply sits inside its message.
 
 ## Related Components
 
+- [`ChatThread`](./chatthread.md): The log the messages sit in, which follows a reply as it streams
+  in.
 - [`Markdown`](./markdown.md): Renders a reply's text inside a message as it streams in.
 - [`useChat`](./usechat.md): Holds the chat whose messages map onto ChatEntry.
 - [`Avatar`](../components/avatar.md): A picture or initials beside a message.

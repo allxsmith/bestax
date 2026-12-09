@@ -21,6 +21,8 @@ order.
 
 - [`ChatEntry`](./chatentry.md) renders one message in a chat, a user's in a bubble and an
   assistant's as prose, with who sent it, an avatar, a time, its status and its actions.
+- [`ChatThread`](./chatthread.md) lays out a conversation's messages, and follows a reply as it
+  streams in.
 - [`Composer`](./composer.md) is the box where a message is written and sent, with its
   attachments, and stopped while the reply streams.
 - [`FileCard`](./filecard.md) shows a file in a chat, as an attachment in the composer or in a sent
@@ -65,5 +67,5 @@ the whole kit, for what's here and what's still to come.
   adapter takes a provider's API key. [`useChat`](./usechat.md#server-routes) shows the route for
   each provider.
 - **Accessible by default.** A reply is busy while it streams rather than read token by token, and
-  the thread to come will announce when a reply starts and when it's done. Every disclosure will be
-  a real button, and motion will follow the reader's reduced-motion setting.
+  [`ChatThread`](./chatthread.md#accessibility) announces when a reply starts and when it's done.
+  Every disclosure will be a real button, and motion follows the reader's reduced-motion setting.

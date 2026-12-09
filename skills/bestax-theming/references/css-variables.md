@@ -1499,6 +1499,21 @@ for reduced motion, the dots hold still at `--bulma-chat-entry-dot-still-opacity
 `--bulma-chat-entry-name-weight`, `--bulma-chat-entry-part-spacing`,
 `--bulma-chat-entry-spacing`
 
+### ChatThread
+
+Declared on `.chat-thread`, so set them there, through `className` or `style`. The gap is the
+space between messages by default, since the messages sit in a Stack that zeroes their own top and
+bottom margins. A helper margin on a message, such as `mb="6"`, is `!important` and adds to it. The
+scroll padding is where a question stops while its reply streams, and where focus or a link puts a
+message. Give it a length or a percentage of the thread's height: a `calc()` that mixes the two
+still moves the browser's scrolling, but the question stops at the top as if it were `0`.
+The jump button floats `jump-offset` above the bottom, and its shadow gives way to Bulma's focus
+ring.
+
+`--bulma-chat-thread-gap`, `--bulma-chat-thread-jump-offset`, `--bulma-chat-thread-jump-shadow`,
+`--bulma-chat-thread-jump-z-index`, `--bulma-chat-thread-padding`,
+`--bulma-chat-thread-scroll-padding`
+
 ### Composer
 
 Declared on the root, `.composer`. They draw the box around the attachments, the text box and the
