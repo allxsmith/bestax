@@ -8,7 +8,7 @@
 // · 0 = none. Row order is fixed (see the header comment on `categories`); the display
 // order is the order of `libs`, and `libs[].idx` is each library's position in a row.
 
-export const lastReviewed = '2026-11-10';
+export const lastReviewed = '2026-12-08';
 
 // ---------------------------------------------------------------------------
 // Link resolvers — bestax links are internal (validated by the production build's
@@ -190,6 +190,14 @@ const BESTAX = {
   // The November 2026 edition credits Affix around a Button, which
   // FloatButton replaced.
   'Affix + Button': 'components/floatbutton',
+  // The companion packages: the charts have a guide page, the AI kit its own
+  // API pages.
+  '@allxsmith/bestax-charts': '/docs/guides/library/charts',
+  'RadialBarChart (DORA metrics demo)':
+    '/docs/guides/library/charts/gallery/devops-delivery#dora-metrics',
+  ChatEntry: 'ai/chatentry',
+  FileCard: 'ai/filecard',
+  Markdown: 'ai/markdown',
 };
 const bestaxHref = name => {
   const v = BESTAX[name];
@@ -225,6 +233,7 @@ const MANTINE = {
   clsx: 'https://github.com/lukeed/clsx',
   '@mantine/charts': 'charts/getting-started',
   GaugeChart: 'charts/gauge-chart',
+  QRCode: 'core/qr-code',
   // Renamed Typography in Mantine 9; older edition snapshots still use it.
   TypographyStylesProvider: 'core/typography',
   RangeSlider: 'core/range-slider',
@@ -311,6 +320,7 @@ const MUI = {
     'https://mui.com/x/react-date-pickers/date-calendar/#month-and-year-calendar',
   EventCalendar: 'x/react-scheduler',
   ChatBox: 'x/react-chat',
+  ChatMessageContent: 'x/react-chat/basics/messages',
   '@mui/x-charts': 'x/react-charts',
   Gauge: 'x/react-charts/gauge',
   CardMedia: 'material-ui/api/card-media',
@@ -525,6 +535,9 @@ const ANTD = {
   '@ant-design/charts':
     'https://ant-design-charts.antgroup.com/en/components/plots/overview',
   Gauge: 'https://ant-design-charts.antgroup.com/en/examples/statistics/gauge/',
+  XMarkdown: 'https://x.ant.design/x-markdowns/introduce',
+  FileCard: 'https://x.ant.design/components/file-card/',
+  QRCode: 'qr-code/',
 };
 const antdHref = name => {
   const v = ANTD[name];
@@ -772,6 +785,17 @@ export const categories = [
         'FileUpload.Trigger',
         0,
         '~Upload',
+      ],
+      [
+        'Download trigger',
+        0,
+        'DownloadTrigger',
+        0,
+        0,
+        0,
+        'DownloadTrigger',
+        0,
+        0,
       ],
       [
         'Toggle button',
@@ -1113,6 +1137,7 @@ export const categories = [
         0,
         'ColorPicker',
       ],
+      ['Color wheel (hue ring)', 0, 'ColorWheel', 0, 0, 0, 0, 0, 0],
       [
         'File input',
         'File',
@@ -1638,6 +1663,7 @@ export const categories = [
         'AvatarGroup',
         'Avatar.Group',
       ],
+      ['Persona (avatar, name and status)', 0, 'Persona', 0, 0, 0, 0, 0, 0],
       [
         'Badge (corner indicator)',
         'Badge',
@@ -1767,7 +1793,7 @@ export const categories = [
       [
         'Stat (label and figure)',
         'Stat / Stats',
-        0,
+        'Stat',
         0,
         0,
         0,
@@ -1808,6 +1834,18 @@ export const categories = [
         0,
         'Image.PreviewGroup',
       ],
+      [
+        'Compare slider (before and after)',
+        0,
+        'CompareSlider',
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+      ],
+      ['QR code', 0, 'QRCode', 0, 0, 0, 'QrCode', 0, 'QRCode'],
       [
         'Background image',
         0,
@@ -1867,7 +1905,7 @@ export const categories = [
       ['Marquee / ticker', 0, 'Marquee', 0, 0, 0, 'Marquee', 0, 0],
       [
         'Charts',
-        0,
+        '@allxsmith/bestax-charts',
         '@mantine/charts',
         0,
         '@mui/x-charts',
@@ -2096,7 +2134,17 @@ export const categories = [
         0,
         '~Progress',
       ],
-      ['Gauge', 0, 'GaugeChart', 0, 'Gauge', 0, 0, 0, 'Gauge'],
+      [
+        'Gauge',
+        '~RadialBarChart (DORA metrics demo)',
+        'GaugeChart',
+        0,
+        'Gauge',
+        0,
+        0,
+        0,
+        'Gauge',
+      ],
       [
         'Skeleton',
         'Skeleton',
@@ -2284,7 +2332,7 @@ export const categories = [
       ],
       [
         'Chat / conversation UI',
-        0,
+        'ChatEntry',
         0,
         0,
         'ChatBox',
@@ -2292,6 +2340,28 @@ export const categories = [
         0,
         'Message',
         'Bubble / Sender',
+      ],
+      [
+        'Markdown renderer (streaming)',
+        'Markdown',
+        0,
+        0,
+        '~ChatMessageContent',
+        0,
+        0,
+        0,
+        'XMarkdown',
+      ],
+      [
+        'File card (chat attachment)',
+        'FileCard',
+        0,
+        0,
+        '~ChatMessageContent',
+        0,
+        0,
+        'Attachment',
+        'FileCard',
       ],
     ],
   },
@@ -2387,6 +2457,7 @@ export const categories = [
         0,
         0,
       ],
+      ['Tilt (3D pointer effect)', 0, 'Tilt', 0, 0, 0, 0, 0, 0],
       [
         'Visually hidden (a11y)',
         '~visibility="sr-only"',
