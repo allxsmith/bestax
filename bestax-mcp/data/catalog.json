@@ -164,6 +164,7 @@
       "label": "AI kit",
       "components": [
         "ChatEntry",
+        "ChatThread",
         "Composer",
         "FileCard",
         "Markdown",
@@ -510,6 +511,18 @@
       "compound": false,
       "propCount": 18,
       "exampleCount": 9
+    },
+    {
+      "name": "ChatThread",
+      "kind": "component",
+      "category": "ai",
+      "purpose": "The `ChatThread` component renders a conversation's messages as a log that follows a reply as it streams in.",
+      "slug": "ai/chatthread",
+      "package": "@allxsmith/bestax-ai",
+      "import": "import { ChatThread } from '@allxsmith/bestax-ai';",
+      "compound": false,
+      "propCount": 10,
+      "exampleCount": 5
     },
     {
       "name": "Checkbox",
@@ -2513,6 +2526,12 @@
     "--bulma-chat-entry-name-weight": ["ChatEntry"],
     "--bulma-chat-entry-part-spacing": ["ChatEntry"],
     "--bulma-chat-entry-spacing": ["ChatEntry"],
+    "--bulma-chat-thread-gap": ["ChatThread"],
+    "--bulma-chat-thread-jump-offset": ["ChatThread"],
+    "--bulma-chat-thread-jump-shadow": ["ChatThread"],
+    "--bulma-chat-thread-jump-z-index": ["ChatThread"],
+    "--bulma-chat-thread-padding": ["ChatThread"],
+    "--bulma-chat-thread-scroll-padding": ["ChatThread"],
     "--bulma-checkbox-active-color": ["Checkbox"],
     "--bulma-checkbox-background": ["Checkbox"],
     "--bulma-checkbox-border-color": ["Checkbox"],
