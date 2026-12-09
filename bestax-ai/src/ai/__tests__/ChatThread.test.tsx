@@ -1038,6 +1038,30 @@ describe('ChatThread', () => {
       expect(status()).toHaveTextContent('Reply started');
     });
 
+    it('takes messages loaded above a streaming reply as no new question', () => {
+      vi.useFakeTimers();
+      const first = [...messages(10), { id: 'q1' }, { id: 'r1' }];
+      const { container, rerender } = render(
+        <Thread items={messages(10)} keepQuestionInView={false} />
+      );
+      const viewport = viewportOf(container);
+      rerender(<Thread items={first} keepQuestionInView={false} isStreaming />);
+      wait();
+      act(() => vi.advanceTimersByTime(2000));
+      readerScroll(viewport, 0);
+      // Older history, loaded at the top while the reply streams.
+      rerender(
+        <Thread
+          items={[...messages(2, 'older'), ...first]}
+          keepQuestionInView={false}
+          isStreaming
+        />
+      );
+      wait();
+      expect(status()).toHaveTextContent('');
+      expect(viewport.scrollTop).toBe(0);
+    });
+
     it('announces a reply that was streaming when it mounted', () => {
       vi.useFakeTimers();
       render(<Thread items={messages(2)} isStreaming />);

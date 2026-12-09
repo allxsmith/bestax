@@ -96,12 +96,13 @@ export interface ChatThreadProps
   /**
    * While a reply streams, stops following it once the question would
    * scroll out of the top, so you read a long reply from its start. The
-   * question is the first message added while a reply is on its way and the
-   * reply has none yet, or the first of several added at once, as `useChat`
-   * adds a question with its reply, including one sent while another reply
-   * streams. Each new question takes the thread back to the bottom. A
-   * question rendered before `isStreaming` is set isn't one, and the reply
-   * is kept in view in its place. Scroll to the bottom, or use the jump
+   * question is the first message added at the end while a reply is on its
+   * way and the reply has none yet, or the first of several added there at
+   * once, as `useChat` adds a question with its reply, including one sent
+   * while another reply streams. Each new question takes the thread back to
+   * the bottom. Messages loaded above aren't one, and a question rendered
+   * before `isStreaming` is set isn't one either: the reply is kept in view
+   * in its place. Scroll to the bottom, or use the jump
    * button, and it follows to the end of that reply.
    */
   keepQuestionInView?: boolean;
@@ -390,9 +391,14 @@ export const ChatThread = forwardRef<HTMLDivElement, ChatThreadProps>(
     useClientLayoutEffect(() => {
       const state = scrollRef.current;
       const children = Array.from(logRef.current!.children);
-      const added = state.mounted
-        ? children.filter(child => !state.seen.has(child))
-        : [];
+      // Only what comes after the last message already there: a question and
+      // its reply are appended, and history loaded above, or an earlier
+      // branch swapped in, is no question.
+      let kept = -1;
+      children.forEach((child, index) => {
+        if (state.seen.has(child)) kept = index;
+      });
+      const added = state.mounted ? children.slice(kept + 1) : [];
       state.seen = new Set(children);
       state.mounted = true;
       if (!isStreaming) {
