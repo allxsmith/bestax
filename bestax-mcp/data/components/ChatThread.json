@@ -27,9 +27,16 @@
     }
   ],
   "accessibility": "- **A log:** the messages are a `role=\"log\"`, which a screen reader knows as a list of messages that\n  grows at the end. It has `aria-relevant=\"additions\"`, so a new message or block is read, rather\n  than every change to the text of one already there.\n- **Busy while a reply streams:** the log is `aria-busy` while `isStreaming` is set, so a screen\n  reader doesn't read the reply word by word.\n- **Announced twice:** the thread says \"Reply started\" when `isStreaming` turns on and \"Reply\n  finished\" when it turns off, once each, in a visually hidden polite status region. `labels`\n  changes the words, and can say how the reply ended.\n- **A region you can scroll by keyboard:** while the messages overflow, the thread is a region you\n  can tab to and scroll with the arrow keys, named \"Conversation\" (`aria-label`). It's a\n  [`ScrollArea`](https://bestax.io/docs/api/components/scrollarea), whose Accessibility section has the rest.\n- **The jump button:** a real button, named \"Jump to latest\", with its arrow hidden from screen\n  readers. It comes after the messages in the tab order. When it goes, as you reach the bottom,\n  with focus on it, focus moves to the thread rather than to the page, and the thread stays a tab\n  stop until focus leaves it.\n- **Reduced motion:** the jump button scrolls at once, not smoothly, when the reader asks for reduced\n  motion. Following a reply is always instant, so nothing animates.\n- **Order:** the messages are in the page in the order they were sent, so reading and tabbing go\n  oldest to newest.",
-  "related": ["Markdown", "ScrollArea", "Stack", "useBulmaClasses", "useChat"],
+  "related": [
+    "ChatEntry",
+    "Markdown",
+    "ScrollArea",
+    "Stack",
+    "useBulmaClasses",
+    "useChat"
+  ],
   "storybook": "https://bestax.io/storybook/?path=/story/ai-chatthread--default",
-  "summary": "The `ChatThread` component renders a conversation's messages as a log that follows a reply as it streams in. It takes any children: a message component, `Markdown`, or elements of your own. While you're at the bottom, it follows new content down, and once you scroll up it stays where you left it, with a button to jump back to the latest. While a reply streams, it stops following before the question scrolls out of the top. The messages are a `role=\"log\"` that's `aria-busy` while `isStreaming` is set, and the thread announces once when a reply starts and once when it's done, rather than as each word arrives. The jump button scrolls at once when the user asks for reduced motion.",
+  "summary": "The `ChatThread` component renders a conversation's messages as a log that follows a reply as it streams in. It takes any children: `ChatEntry`, `Markdown`, or elements of your own. While you're at the bottom, it follows new content down, and once you scroll up it stays where you left it, with a button to jump back to the latest. While a reply streams, it stops following before the question scrolls out of the top. The messages are a `role=\"log\"` that's `aria-busy` while `isStreaming` is set, and the thread announces once when a reply starts and once when it's done, rather than as each word arrives. The jump button scrolls at once when the user asks for reduced motion.",
   "package": "@allxsmith/bestax-ai",
   "import": "import { ChatThread } from '@allxsmith/bestax-ai';",
   "sourceFile": "bestax-ai/src/ai/ChatThread.tsx",
@@ -37,7 +44,7 @@
   "parts": [
     {
       "path": "ChatThread",
-      "summary": "The `ChatThread` component renders a conversation's messages as a log that follows a reply as it streams in. It takes any children: a message component, `Markdown`, or elements of your own. While you're at the bottom, it follows new content down, and once you scroll up it stays where you left it, with a button to jump back to the latest. While a reply streams, it stops following before the question scrolls out of the top. The messages are a `role=\"log\"` that's `aria-busy` while `isStreaming` is set, and the thread announces once when a reply starts and once when it's done, rather than as each word arrives. The jump button scrolls at once when the user asks for reduced motion.",
+      "summary": "The `ChatThread` component renders a conversation's messages as a log that follows a reply as it streams in. It takes any children: `ChatEntry`, `Markdown`, or elements of your own. While you're at the bottom, it follows new content down, and once you scroll up it stays where you left it, with a button to jump back to the latest. While a reply streams, it stops following before the question scrolls out of the top. The messages are a `role=\"log\"` that's `aria-busy` while `isStreaming` is set, and the thread announces once when a reply starts and once when it's done, rather than as each word arrives. The jump button scrolls at once when the user asks for reduced motion.",
       "component": null,
       "props": [
         {
@@ -53,7 +60,7 @@
           "name": "children",
           "type": "React.ReactNode",
           "default": null,
-          "description": "The messages, oldest first, each one child: a message component, `Markdown`, or elements of your own. The thread spaces them, and reads each child as a message, so a message that renders as several siblings counts as several.",
+          "description": "The messages, oldest first, each one child: `ChatEntry`, `Markdown`, or elements of your own. The thread spaces them, and reads each child as a message, so a message that renders as several siblings counts as several.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -62,7 +69,7 @@
           "name": "isStreaming",
           "type": "boolean",
           "default": "false",
-          "description": "Set while a reply is on its way. With `useChat`, that's while `status` is `submitted` or `streaming`, so it's off while a tool call waits for the user's approval, which they can then read. The thread is `aria-busy`, so a screen reader doesn't read the reply as it changes, and it announces once when this turns on and once when it turns off. Turning on with a new message, the question, takes the thread to the bottom, as a sent message would, while `autoScroll` is set. Turning on with none, as a reply goes on after an approval, carries on from where the reader is: following it down from the bottom, where the approval was, or staying put above it.",
+          "description": "Set while a reply is on its way. With `useChat`, that's while `status` is `submitted` or `streaming`, so it's off while a tool call waits for the user's approval, which they can then read. The thread is `aria-busy`, so a screen reader doesn't read the reply as it changes, and it announces once when this turns on and once when it turns off. A question that arrives while it's on, as `keepQuestionInView` says which, takes the thread to the bottom, as a sent message would, while `autoScroll` is set. A reply that goes on with no new message, as after an approval, carries on from where the reader is: following it down from the bottom, where the approval was, or staying put above it.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -80,7 +87,7 @@
           "name": "keepQuestionInView",
           "type": "boolean",
           "default": "true",
-          "description": "While a reply streams, stops following it once the question would scroll out of the top, so you read a long reply from its start. The question is the first message added since the thread last had no reply on its way: render the question and its reply in the same update that sets `isStreaming`, as `useChat` does, or the reply is kept in view in its place. Scroll to the bottom, or use the jump button, and it follows to the end of that reply.",
+          "description": "While a reply streams, stops following it once the question would scroll out of the top, so you read a long reply from its start. The question is the first message added while a reply is on its way and the reply has none yet, or the first of several added at once, as `useChat` adds a question with its reply, including one sent while another reply streams. Each new question takes the thread back to the bottom. A question rendered before `isStreaming` is set isn't one, and the reply is kept in view in its place. Scroll to the bottom, or use the jump button, and it follows to the end of that reply.",
           "required": false,
           "inherited": false,
           "deprecated": false
