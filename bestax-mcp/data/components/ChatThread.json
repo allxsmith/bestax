@@ -69,7 +69,7 @@
           "name": "isStreaming",
           "type": "boolean",
           "default": "false",
-          "description": "Set while a reply is on its way. With `useChat`, that's while `status` is `submitted` or `streaming`, so it's off while a tool call waits for the user's approval, which they can then read. The thread is `aria-busy`, so a screen reader doesn't read the reply as it changes, and it announces once when this turns on and once when it turns off. A question that arrives while it's on, as `keepQuestionInView` says which, takes the thread to the bottom, as a sent message would, while `autoScroll` is set. A reply that goes on with no new message, as after an approval, carries on from where the reader is: following it down from the bottom, where the approval was, or staying put above it.",
+          "description": "Set while a reply is on its way. With `useChat`, that's while `status` is `submitted` or `streaming`, so it's off while a tool call waits for the user's approval, which they can then read. The thread is `aria-busy`, so a screen reader doesn't read the reply as it changes, and it announces once when this turns on and once when it turns off. A question that arrives with its reply while it's on, as `keepQuestionInView` says which, takes the thread to the bottom, as a sent message would, while `autoScroll` is set. A reply that goes on with no new message, as after an approval, carries on from where the reader is: following it down from the bottom, where the approval was, or staying put above it.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -87,7 +87,7 @@
           "name": "keepQuestionInView",
           "type": "boolean",
           "default": "true",
-          "description": "While a reply streams, stops following it once the question would scroll out of the top, so you read a long reply from its start. The question is the first message added at the end while a reply is on its way and the reply has none yet, or the first of several added there at once, as `useChat` adds a question with its reply, including one sent while another reply streams. Each new question takes the thread back to the bottom. Messages loaded above aren't one, and a question rendered before `isStreaming` is set isn't one either: the reply is kept in view in its place. Scroll to the bottom, or use the jump button, and it follows to the end of that reply.",
+          "description": "While a reply streams, stops following it once the question would scroll out of the top, so you read a long reply from its start. The question is the first message added at the end while a reply is on its way and the reply has none yet, or the first of several added there at once, as `useChat` adds a question with its reply, including one sent while another reply streams. A question that arrives with its reply takes the thread back to the bottom while `autoScroll` is set, and from there it follows until that question would leave the top. Messages loaded above aren't one, and a question rendered before `isStreaming` is set isn't one either: the reply is kept in view in its place, and a reader scrolled away stays where they are. Scroll to the bottom, or use the jump button, and it follows to the end of that reply.",
           "required": false,
           "inherited": false,
           "deprecated": false
