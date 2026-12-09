@@ -122,6 +122,14 @@ describe("ChatThread's styles, in the kit's built sheets", () => {
         `.${p}chat-thread>.${p}scroll-area.${p}chat-thread-scroll`
       );
       assert.equal(frame.isolation, 'isolate');
+      // Nor does any rule for the frame, at some width or in some mode, take
+      // the isolation away again.
+      for (const rule of rulesOf(css)) {
+        if (rule.selector.includes(`.${p}chat-thread-scroll`)) {
+          const value = rule.declarations.isolation;
+          assert.ok(value === undefined || value === 'isolate', rule.selector);
+        }
+      }
       const jump = declarationsOf(css, `.${p}button.${p}chat-thread-jump`);
       assert.equal(jump.position, 'absolute');
       assert.equal(jump['z-index'], 'var(--bulma-chat-thread-jump-z-index)');
