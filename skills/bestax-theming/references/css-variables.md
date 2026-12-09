@@ -1501,9 +1501,12 @@ for reduced motion, the dots hold still at `--bulma-chat-entry-dot-still-opacity
 
 ### ChatThread
 
-Declared on `.chat-thread`, so set them there, through `className` or `style`. The gap is the only
-space between messages, since the messages sit in a Stack that zeroes their own margins. The scroll
-padding is where a question stops while its reply streams, and where focus or a link puts a message.
+Declared on `.chat-thread`, so set them there, through `className` or `style`. The gap is the
+space between messages by default, since the messages sit in a Stack that zeroes their own top and
+bottom margins. A helper margin on a message, such as `mb="6"`, is `!important` and adds to it. The
+scroll padding is where a question stops while its reply streams, and where focus or a link puts a
+message. Give it a length or a percentage of the thread's height: a `calc()` that mixes the two
+still moves the browser's scrolling, but the question stops at the top as if it were `0`.
 The jump button floats `jump-offset` above the bottom, and its shadow gives way to Bulma's focus
 ring.
 
