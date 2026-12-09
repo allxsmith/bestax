@@ -219,7 +219,8 @@ approval was, it follows the rest of the reply down.
 ### Spacing
 
 The messages sit in a [`Stack`](../layout/stack.md), so their own top and bottom margins are zeroed
-and the thread's gap, `--bulma-chat-thread-gap`, is the only space between them. The thread's other
+and the thread's gap, `--bulma-chat-thread-gap`, is the space between them by default. A helper
+margin on a message, such as `mb="2"`, is `!important` and adds to it. The thread's other
 variables, under [CSS & Sass Variables](#css--sass-variables), set the space around the messages,
 where a question stops, and the jump button's place and shadow.
 
