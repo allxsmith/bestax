@@ -21,9 +21,11 @@ order.
 
 - [`ChatEntry`](./chatentry.md) renders one message in a chat, a user's in a bubble and an
   assistant's as prose, with who sent it, an avatar, a time, its status and its actions.
-- [`Markdown`](./markdown.md) renders markdown, such as a model's reply, as it streams in.
+- [`Composer`](./composer.md) is the box where a message is written and sent, with its
+  attachments, and stopped while the reply streams.
 - [`FileCard`](./filecard.md) shows a file in a chat, as an attachment in the composer or in a sent
   message.
+- [`Markdown`](./markdown.md) renders markdown, such as a model's reply, as it streams in.
 - [`useChat`](./usechat.md) holds a chat and streams each reply from your own server route, through
   an adapter for Anthropic's Messages API, OpenAI-compatible chat completions, the Vercel AI SDK's
   stream, or plain text.
