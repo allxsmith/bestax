@@ -15,13 +15,15 @@ $chat-thread-gap: cv.getVar('block-spacing') !default;
 // The space around the messages, inside the part that scrolls.
 $chat-thread-padding: calc(#{cv.getVar('block-spacing')} * 0.5) !default;
 // How far below the top a reply's question stops when the thread stops
-// following the reply, and where a link or focus puts a message.
+// following the reply, and where a link or focus puts a message: a length,
+// or a percentage of the thread's height. A calc() that mixes the two moves
+// the browser's scrolling but not where the question stops.
 $chat-thread-scroll-padding: $chat-thread-padding !default;
 // How far the jump button floats above the thread's bottom.
 $chat-thread-jump-offset: $chat-thread-padding !default;
 // The jump button's shadow lifts it off the messages under it.
 $chat-thread-jump-shadow: cv.getVar('shadow') !default;
-// Over anything in a message that sets a z-index of its own.
+// Over the messages, which the thread stacks on their own beneath it.
 $chat-thread-jump-z-index: 1 !default;
 
 .#{iv.$class-prefix}chat-thread {
@@ -51,10 +53,13 @@ $chat-thread-jump-z-index: 1 !default;
 
 // The ScrollArea takes the thread's height, and none of the bottom margin
 // ScrollArea gives itself before a sibling, which here is the status region.
+// It stacks the messages on their own, so one that sets a z-index of its own
+// stays under the jump button, which comes after it.
 .#{iv.$class-prefix}chat-thread
   > .#{iv.$class-prefix}scroll-area.#{iv.$class-prefix}chat-thread-scroll {
   flex: 1 1 auto;
   margin-bottom: 0;
+  isolation: isolate;
 }
 
 .#{iv.$class-prefix}chat-thread-scroll
