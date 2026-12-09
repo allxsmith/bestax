@@ -165,7 +165,7 @@ const meta: Meta<typeof ChatThread> = {
     autoScroll: {
       control: 'boolean',
       description:
-        'Follows new content down while at the bottom, and goes back to the bottom when a reply starts',
+        'Follows new content down while at the bottom, and goes back to the bottom when a question is sent',
     },
     keepQuestionInView: {
       control: 'boolean',

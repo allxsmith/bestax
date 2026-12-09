@@ -400,6 +400,16 @@ describe('ChatThread', () => {
       expect(viewport.scrollTop).toBe(0);
     });
 
+    it('stops following on a scroll up of a few pixels, near the bottom', () => {
+      const { container, rerender } = render(<Thread items={messages(10)} />);
+      const viewport = viewportOf(container);
+      readerScroll(viewport, bottomOf(viewport) - 3);
+      rerender(<Thread items={messages(11)} />);
+      resize();
+      expect(viewport.scrollTop).toBe(197);
+      expect(jumpButton()).toBeInTheDocument();
+    });
+
     it('follows again once the reader scrolls back to the bottom', () => {
       const { container, rerender } = render(<Thread items={messages(10)} />);
       const viewport = viewportOf(container);
@@ -899,6 +909,23 @@ describe('ChatThread', () => {
       expect(viewport.scrollTop).toBe(QUESTION_TOP + 660);
     });
 
+    it('keeps following when the question is remounted under a new key mid-reply', () => {
+      const { container, rerender } = render(<Thread items={history} />);
+      const viewport = viewportOf(container);
+      rerender(<Thread items={turn(20)} isStreaming />);
+      expect(viewport.scrollTop).toBe(80);
+      // The question's element is replaced, as when its id changes.
+      const rekeyed = (reply: number) => [
+        ...history,
+        { id: 'question-from-server', height: 60 },
+        { id: 'reply', height: reply },
+      ];
+      rerender(<Thread items={rekeyed(20)} isStreaming />);
+      rerender(<Thread items={rekeyed(200)} isStreaming />);
+      resize();
+      expect(viewport.scrollTop).toBe(bottomOf(viewport));
+    });
+
     it('never scrolls up to a question taller than the thread', () => {
       const { container, rerender } = render(<Thread items={history} />);
       const viewport = viewportOf(container);
@@ -990,6 +1017,22 @@ describe('ChatThread', () => {
       act(() => vi.advanceTimersByTime(2000));
       rerender(<Thread items={messages(3)} />);
       rerender(<Thread items={messages(4)} isStreaming />);
+      wait();
+      expect(status()).toHaveTextContent('Reply finished');
+      expect(status()).toHaveTextContent('Reply started');
+    });
+
+    it('announces the end and the start when a question replaces a reply still streaming', () => {
+      vi.useFakeTimers();
+      const first = [...messages(2), { id: 'q1' }, { id: 'r1' }];
+      const { rerender } = render(<Thread items={messages(2)} />);
+      rerender(<Thread items={first} isStreaming />);
+      wait();
+      act(() => vi.advanceTimersByTime(2000));
+      expect(status()).toHaveTextContent('');
+      rerender(
+        <Thread items={[...first, { id: 'q2' }, { id: 'r2' }]} isStreaming />
+      );
       wait();
       expect(status()).toHaveTextContent('Reply finished');
       expect(status()).toHaveTextContent('Reply started');

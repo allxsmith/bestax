@@ -283,6 +283,18 @@ export const ChatThread = forwardRef<HTMLDivElement, ChatThreadProps>(
       mounted: false,
     });
     const [away, setAway] = useState(false);
+    // How many replies have started, which names each one's announcements.
+    // It moves in the same render as `isStreaming`, and when a question
+    // replaces a reply still on its way.
+    const [replies, setReplies] = useState({
+      streaming: isStreaming,
+      count: isStreaming ? 1 : 0,
+    });
+    let { count } = replies;
+    if (replies.streaming !== isStreaming) {
+      if (isStreaming) count += 1;
+      setReplies({ streaming: isStreaming, count });
+    }
 
     useClientLayoutEffect(() => {
       latestRef.current = {
@@ -348,7 +360,9 @@ export const ChatThread = forwardRef<HTMLDivElement, ChatThreadProps>(
         let top = bottom;
         if (latestRef.current.keepQuestionInView && streaming) {
           const { question } = state;
-          if (question && question !== state.pastQuestion) {
+          // A question that has left the page, such as one remounted under
+          // a new key, holds nothing.
+          if (question?.isConnected && question !== state.pastQuestion) {
             const questionTop = questionTopIn(scroller, question);
             if (questionTop < bottom) {
               // Never upward: a question taller than the thread is read
@@ -370,6 +384,9 @@ export const ChatThread = forwardRef<HTMLDivElement, ChatThreadProps>(
     // takes the thread to the bottom, as a sent message would. Messages there
     // on mount aren't new, so a thread that mounts mid-reply follows it to
     // the bottom, and one added while no reply is on its way is no question.
+    // It runs after every render, since only the rendered messages say what
+    // came in, and it moves the count only for a question it hasn't seen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- each render's messages are what it reads
     useClientLayoutEffect(() => {
       const state = scrollRef.current;
       const children = Array.from(logRef.current!.children);
@@ -381,6 +398,12 @@ export const ChatThread = forwardRef<HTMLDivElement, ChatThreadProps>(
       if (!isStreaming) {
         state.question = null;
       } else if (added.length > 0 && (!state.question || added.length > 1)) {
+        // A question that replaces a reply still on its way, with no idle
+        // render between, ends that reply and starts another, for the
+        // status region too.
+        if (state.question) {
+          setReplies(current => ({ ...current, count: current.count + 1 }));
+        }
         state.question = added[0];
         state.following = true;
         follow();
@@ -412,18 +435,20 @@ export const ChatThread = forwardRef<HTMLDivElement, ChatThreadProps>(
       if (state.target !== null && Math.abs(top - state.target) < 1) {
         // The thread's own scroll has landed.
         state.target = null;
+      } else if (top < state.lastTop - 0.5 && fromBottom(scroller) > 1) {
+        // The reader scrolled up, by any amount, which stops the follow and
+        // any jump. Content that shrinks under a reader at the bottom moves
+        // them up too, to the new bottom, which isn't one.
+        state.following = false;
+        state.target = null;
       } else if (fromBottom(scroller) <= NEAR_BOTTOM) {
         // The reader is at the bottom, so it follows again, to the end of
         // the reply when they're past its question.
         state.following = true;
         const { question } = state;
-        if (question && questionTopIn(scroller, question) < top) {
+        if (question?.isConnected && questionTopIn(scroller, question) < top) {
           state.pastQuestion = question;
         }
-      } else if (top < state.lastTop - 0.5) {
-        // The reader scrolled up, which stops the follow and any jump.
-        state.following = false;
-        state.target = null;
       }
       state.lastTop = top;
       updateAway();
@@ -446,16 +471,7 @@ export const ChatThread = forwardRef<HTMLDivElement, ChatThreadProps>(
     // drops one that goes before then, so a start that ends that soon is
     // dropped for the end. The last reply's end stays while the next one
     // streams, so a reply that starts that soon after one ends doesn't drop
-    // that end. The count moves in the same render as `isStreaming`.
-    const [replies, setReplies] = useState({
-      streaming: isStreaming,
-      count: isStreaming ? 1 : 0,
-    });
-    let { count } = replies;
-    if (replies.streaming !== isStreaming) {
-      if (isStreaming) count += 1;
-      setReplies({ streaming: isStreaming, count });
-    }
+    // that end.
     const announcements = useMemo(() => {
       const ended = isStreaming ? count - 1 : count;
       return [
