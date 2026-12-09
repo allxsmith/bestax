@@ -1,4 +1,5 @@
-import { createRef } from 'react';
+import { createRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { hydrateRoot } from 'react-dom/client';
@@ -301,6 +302,52 @@ describe('ChatThread', () => {
       expect(onScroll).toHaveBeenCalledTimes(1);
       expect(onScroll.mock.calls[0][0].target).toBe(viewportOf(container));
     });
+
+    it('carries on safely when its onScroll takes the thread away', () => {
+      // The reader's scroll closes the thread, not its own scroll on mount.
+      let closeOnScroll = false;
+      function Host() {
+        const [shown, setShown] = useState(true);
+        return shown ? (
+          <Thread
+            items={messages(10)}
+            onScroll={() => {
+              // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- an app that closes the thread at once, before the handler goes on
+              if (closeOnScroll) flushSync(() => setShown(false));
+            }}
+          />
+        ) : (
+          <p>Closed</p>
+        );
+      }
+      const { container } = render(<Host />);
+      const viewport = viewportOf(container);
+      // An error in an event handler is reported to the window, not thrown.
+      const errors: unknown[] = [];
+      const report = (event: ErrorEvent) => {
+        errors.push(event.error);
+        event.preventDefault();
+      };
+      window.addEventListener('error', report);
+      closeOnScroll = true;
+      try {
+        readerScroll(viewport, 20);
+      } finally {
+        window.removeEventListener('error', report);
+      }
+      expect(errors).toEqual([]);
+      expect(screen.getByText('Closed')).toBeInTheDocument();
+    });
+
+    it('takes the flex container helpers on its root, a flex column', () => {
+      const { container } = render(
+        <Thread items={messages(2)} alignItems="center" />
+      );
+      expect(container.firstElementChild).toHaveClass(
+        'chat-thread',
+        'is-align-items-center'
+      );
+    });
   });
 
   describe('following the conversation', () => {
@@ -398,6 +445,27 @@ describe('ChatThread', () => {
       expect(viewport.scrollTop).toBe(0);
       expect(scrollTo).not.toHaveBeenCalled();
       expect(jumpButton()).toBeInTheDocument();
+    });
+
+    it('goes to the bottom, past the question, when autoScroll turns on mid-reply', () => {
+      const long = [
+        ...messages(6),
+        { id: 'question', height: 60 },
+        { id: 'reply', height: 600 },
+      ];
+      const { container, rerender } = render(
+        <Thread items={messages(6)} autoScroll={false} />
+      );
+      const viewport = viewportOf(container);
+      rerender(<Thread items={long} autoScroll={false} isStreaming />);
+      resize();
+      expect(viewport.scrollTop).toBe(0);
+      rerender(<Thread items={long} isStreaming />);
+      expect(viewport.scrollTop).toBe(bottomOf(viewport));
+      long[long.length - 1] = { id: 'reply', height: 700 };
+      rerender(<Thread items={[...long]} isStreaming />);
+      resize();
+      expect(viewport.scrollTop).toBe(bottomOf(viewport));
     });
 
     it('goes to the bottom when autoScroll turns on', () => {
@@ -609,6 +677,37 @@ describe('ChatThread', () => {
       expect(viewport.scrollTop).toBe(QUESTION_TOP - 12);
     });
 
+    it('reads a percentage scroll padding against the thread, and a mixed calc() as none', () => {
+      const { container, rerender } = render(<Thread items={history} />);
+      const viewport = viewportOf(container);
+      const computed = window.getComputedStyle;
+      let padding = '10%';
+      vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) =>
+        el === viewport
+          ? ({ scrollPaddingTop: padding } as CSSStyleDeclaration)
+          : computed(el, pseudo)
+      );
+      rerender(<Thread items={turn(600)} isStreaming />);
+      resize();
+      // 10% of the thread's 300px.
+      expect(viewport.scrollTop).toBe(QUESTION_TOP - 30);
+      rerender(<Thread items={history} />);
+      setTop(viewport, 0);
+      padding = 'calc(10% + 4px)';
+      rerender(
+        <Thread
+          items={[
+            ...history,
+            { id: 'q2', height: 60 },
+            { id: 'r2', height: 600 },
+          ]}
+          isStreaming
+        />
+      );
+      resize();
+      expect(viewport.scrollTop).toBe(QUESTION_TOP);
+    });
+
     it('follows to the end once the reader scrolls past the question to the bottom', () => {
       const { container, rerender } = render(<Thread items={history} />);
       const viewport = viewportOf(container);
@@ -746,6 +845,60 @@ describe('ChatThread', () => {
       expect(viewport.scrollTop).toBe(bottomOf(viewport));
     });
 
+    it('follows a question that arrives after its reply started, as after an upload', () => {
+      const { container, rerender } = render(<Thread items={messages(10)} />);
+      const viewport = viewportOf(container);
+      readerScroll(viewport, 20);
+      // Sent with a file: the reply is on its way before the question shows.
+      rerender(<Thread items={messages(10)} isStreaming />);
+      expect(viewport.scrollTop).toBe(20);
+      const asked = [
+        ...messages(10),
+        { id: 'question', height: 60 },
+        { id: 'reply', height: 20 },
+      ];
+      rerender(<Thread items={asked} isStreaming />);
+      expect(viewport.scrollTop).toBe(bottomOf(viewport));
+      asked[asked.length - 1] = { id: 'reply', height: 600 };
+      rerender(<Thread items={[...asked]} isStreaming />);
+      resize();
+      expect(viewport.scrollTop).toBe(500);
+    });
+
+    it('takes a reply that shows after its question as the reply, not a new question', () => {
+      const { container, rerender } = render(<Thread items={history} />);
+      const viewport = viewportOf(container);
+      const asked = [...history, { id: 'question', height: 60 }];
+      rerender(<Thread items={asked} isStreaming />);
+      expect(viewport.scrollTop).toBe(60);
+      readerScroll(viewport, 10);
+      rerender(
+        <Thread items={[...asked, { id: 'reply', height: 600 }]} isStreaming />
+      );
+      resize();
+      expect(viewport.scrollTop).toBe(10);
+    });
+
+    it('follows a question sent while another reply streams', () => {
+      const { container, rerender } = render(<Thread items={history} />);
+      const viewport = viewportOf(container);
+      rerender(<Thread items={turn(600)} isStreaming />);
+      resize();
+      expect(viewport.scrollTop).toBe(QUESTION_TOP);
+      // useChat settles that reply and sends the next with no idle render.
+      const next = [
+        ...turn(600),
+        { id: 'question 2', height: 40 },
+        { id: 'reply 2', height: 10 },
+      ];
+      rerender(<Thread items={next} isStreaming />);
+      expect(viewport.scrollTop).toBe(bottomOf(viewport));
+      next[next.length - 1] = { id: 'reply 2', height: 500 };
+      rerender(<Thread items={[...next]} isStreaming />);
+      resize();
+      expect(viewport.scrollTop).toBe(QUESTION_TOP + 660);
+    });
+
     it('never scrolls up to a question taller than the thread', () => {
       const { container, rerender } = render(<Thread items={history} />);
       const viewport = viewportOf(container);
@@ -827,6 +980,19 @@ describe('ChatThread', () => {
       rerender(<Thread items={messages(2)} />);
       wait();
       expect(status()).toHaveTextContent(/^Reply finished$/);
+    });
+
+    it('keeps the end of a reply to announce when the next one starts at once', () => {
+      vi.useFakeTimers();
+      const { rerender } = render(<Thread items={messages(2)} />);
+      rerender(<Thread items={messages(3)} isStreaming />);
+      wait();
+      act(() => vi.advanceTimersByTime(2000));
+      rerender(<Thread items={messages(3)} />);
+      rerender(<Thread items={messages(4)} isStreaming />);
+      wait();
+      expect(status()).toHaveTextContent('Reply finished');
+      expect(status()).toHaveTextContent('Reply started');
     });
 
     it('announces a reply that was streaming when it mounted', () => {
