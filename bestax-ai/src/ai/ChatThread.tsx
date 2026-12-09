@@ -79,9 +79,13 @@ export interface ChatThreadProps
    * and it announces once when this turns on and once when it turns off.
    * A question that arrives with its reply while it's on, as
    * `keepQuestionInView` says which, takes the thread to the bottom, as a
-   * sent message would, while `autoScroll` is set. A reply that goes on with no new message, as after
-   * an approval, carries on from where the reader is: following it down
-   * from the bottom, where the approval was, or staying put above it.
+   * sent message would, while `autoScroll` is set, and a question that
+   * replaces a reply still on its way announces that reply's end and the
+   * new start. A reply already on its way as the thread mounts counts only
+   * when its message is `aria-busy`, as ChatEntry and Markdown mark one
+   * still arriving. A reply that goes on with no new message, as after an
+   * approval, carries on from where the reader is: following it down from
+   * the bottom, where the approval was, or staying put above it.
    */
   isStreaming?: boolean;
   /**
