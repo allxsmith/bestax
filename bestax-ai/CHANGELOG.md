@@ -1,3 +1,32 @@
+# [1.4.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-ai@1.3.0...@allxsmith/bestax-ai@1.4.0) (2026-12-08)
+
+
+### Bug Fixes
+
+* **bestax-ai:** keep FileCard's thumbnails off plain http, and download only what's on the site ([734e835](https://github.com/allxsmith/bestax/commit/734e835c76cc9ed13aff66051536315523f426a2))
+* **bestax-ai:** read the page's origin once FileCard has hydrated, as the server rendered it ([fe0f552](https://github.com/allxsmith/bestax/commit/fe0f552e64576b0d1d7e10242b80ace6ec3d47d3))
+* **bestax-ai:** refuse a scheme-less host in a file's URL, and a path that throws on its way back ([f5b873d](https://github.com/allxsmith/bestax/commit/f5b873ddff3c8c5e7b3cd95f24687301a7986114)), closes [#2633](https://github.com/allxsmith/bestax/issues/2633)
+* **bestax-ai:** take a rooted path a <base> moves elsewhere as elsewhere, and render no revoked URL ([c6a19ec](https://github.com/allxsmith/bestax/commit/c6a19ec5702a8d072fe87ce12faaea8dbb88ce6f))
+* **bestax-ai:** write FileCard's link target out for _self too ([2b5844e](https://github.com/allxsmith/bestax/commit/2b5844efa44f3769e520b3e137e171614ee7b564))
+
+
+### Features
+
+* **bestax-ai:** add FileCard, a file in a chat ([ad0db39](https://github.com/allxsmith/bestax/commit/ad0db396c6765e99e76cfae60223a274c90451bb)), closes [#2610](https://github.com/allxsmith/bestax/issues/2610)
+
+# [1.3.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-ai@1.2.0...@allxsmith/bestax-ai@1.3.0) (2026-12-08)
+
+
+### Bug Fixes
+
+* **bestax-ai:** let a reply's table scroll in a ChatEntry, and keep a shown name's look ([b3acc12](https://github.com/allxsmith/bestax/commit/b3acc125bd8a3517cdeb4b19c46860feb41e305c))
+* **bestax-ai:** name an empty-named ChatEntry after its sender, and keep its time's line ([38d14e3](https://github.com/allxsmith/bestax/commit/38d14e3f158a3abfd7480bb2407cc414966667e3))
+
+
+### Features
+
+* **bestax-ai:** add ChatEntry, one message in a chat ([bc0ae33](https://github.com/allxsmith/bestax/commit/bc0ae33ef163830aa687aeebd6733cec2c9ac02f)), closes [#2608](https://github.com/allxsmith/bestax/issues/2608)
+
 # [1.2.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-ai@1.1.0...@allxsmith/bestax-ai@1.2.0) (2026-12-08)
 
 

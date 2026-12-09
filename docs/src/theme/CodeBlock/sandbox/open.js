@@ -12,7 +12,7 @@ import tsconfigNode from '!!raw-loader!@site/../create-bestax/templates/vite-ts/
 import viteConfig from '!!raw-loader!@site/../create-bestax/templates/vite-ts/vite.config.ts';
 import { docsOnlyNames, packageExports, reactScopeNames } from '../scope';
 import { toExampleModule } from './example.mjs';
-import { EXTRA_PACKAGES, packagesFor } from './packages.mjs';
+import { EXTRA_PACKAGES, packageSheetsFor, packagesFor } from './packages.mjs';
 import { importedStylesheets } from './moduleLines.mjs';
 import {
   codesandboxFiles,
@@ -72,11 +72,13 @@ function prepare({ code, sourceUrl, bestaxVersion, packageVersions }) {
   });
   if (!example) return null;
   const pageTitle = document.title.split(' | ')[0].trim() || 'bestax';
+  const stylesheets = importedStylesheets(code);
   return {
     app: example.source,
     icons: iconLibrariesIn(code),
-    sheets: librarySheetsIn(importedStylesheets(code)),
+    sheets: librarySheetsIn(stylesheets),
     packages: packagesFor(example.packages),
+    packageSheets: packageSheetsFor(example.packageImports, stylesheets),
     template: TEMPLATE,
     versions: sandboxVersions(
       bestaxVersion,

@@ -287,3 +287,22 @@ test("an AI kit component's partial is a candidate, by its path from the repo, a
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+// --- ChatEntry, on the real tree -----------------------------------------
+
+test("the AI kit's partials are candidates, and ChatEntry claims its own", async () => {
+  const CHAT_ENTRY = 'bestax-ai/src/scss/ai/_chatentry.scss';
+  const partials = await candidatePartials();
+  const paths = partials.map(p => p.path);
+  assert.ok(paths.includes(CHAT_ENTRY), `${CHAT_ENTRY} is not a candidate`);
+  assert.ok(!paths.includes('bestax-ai/src/scss/ai/_index.scss'));
+  const hits = resolveScssHits(
+    varRootCandidates('ChatEntry', 'chat-entry', 'chat-entry'),
+    partials
+  );
+  assert.deepEqual(
+    hits.map(h => h.path),
+    [CHAT_ENTRY]
+  );
+  assert.deepEqual(SCSS_SOURCES.ChatEntry, [{ pkg: 'repo', path: CHAT_ENTRY }]);
+});

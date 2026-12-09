@@ -132,6 +132,7 @@ export const SCSS_SOURCES = {
   ],
   Cell: [],
   Center: [],
+  ChatEntry: [{ pkg: 'repo', path: 'bestax-ai/src/scss/ai/_chatentry.scss' }],
   Checkbox: [{ pkg: 'repo', path: 'bulma-ui/src/scss/form/_checkbox.scss' }],
   CheckboxCard: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/form/_checkboxcard.scss' },

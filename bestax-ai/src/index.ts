@@ -1,6 +1,7 @@
 // @allxsmith/bestax-ai: components for AI app interfaces, built on
 // bestax-bulma. Everything exported here is public.
 
+export * from './ai/ChatEntry';
 export * from './ai/Composer';
 export * from './ai/FileCard';
 export * from './ai/Markdown';
