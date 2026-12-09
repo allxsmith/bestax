@@ -1,3 +1,21 @@
+# [1.5.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-ai@1.4.0...@allxsmith/bestax-ai@1.5.0) (2026-12-09)
+
+
+### Bug Fixes
+
+* **bestax-ai:** give Composer's buttons bestax's focus outline ([fcda397](https://github.com/allxsmith/bestax/commit/fcda397b71cc4dc7ee2b4b0a37d456848e180693))
+* **bestax-ai:** hand focus on after a removal the app confirmed, and to the right neighbour ([c404f8e](https://github.com/allxsmith/bestax/commit/c404f8e4a977b5c56096c85bbb97ca57df7dd785))
+* **bestax-ai:** keep Composer's drop overlay above what the box holds ([1a3acb3](https://github.com/allxsmith/bestax/commit/1a3acb38c0bba0279e949312182fc503878c4a9c))
+* **bestax-ai:** keep Composer's focus and draft in the cases round two found ([cc0e498](https://github.com/allxsmith/bestax/commit/cc0e4987bfaa5e4ee384e6f4782320277ee2f152))
+* **bestax-ai:** leave focus where it is when a delayed removal lands ([b9b367b](https://github.com/allxsmith/bestax/commit/b9b367b793f4051bfd2eee61cf459c578075e1e3))
+* **bestax-ai:** send from Composer's own button, never a form's submit ([cccbfaf](https://github.com/allxsmith/bestax/commit/cccbfafcff13a56d9cf7ba649d7c4659023bc00d))
+* **bestax-ai:** tell a user who moved on from one who lost focus with the removal ([c7550fe](https://github.com/allxsmith/bestax/commit/c7550fed27b4b7fbdb9a25a0b4292e5329baba9a))
+
+
+### Features
+
+* **bestax-ai:** add Composer, the box a message is written and sent in ([8ddd970](https://github.com/allxsmith/bestax/commit/8ddd97075c7170d9b84697fb94405a6f7dc35e0e)), closes [#2611](https://github.com/allxsmith/bestax/issues/2611)
+
 # [1.4.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-ai@1.3.0...@allxsmith/bestax-ai@1.4.0) (2026-12-08)
 
 
