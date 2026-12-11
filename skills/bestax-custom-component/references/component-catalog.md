@@ -136,7 +136,7 @@ component is guaranteed to appear (the generator fails if one lacks an API page)
 From `@allxsmith/bestax-charts`, a package of its own: install it with `npm install @allxsmith/bestax-charts recharts react-is@19` (`react-is` at your `react`'s major, `react-is@18` with `react` 18), beside `@allxsmith/bestax-bulma` ^5.83.0, and import from `@allxsmith/bestax-charts`.
 
 - [AreaChart](https://bestax.io/docs/api/charts/areachart) — The `AreaChart` component draws values as filled areas across the categories, one over another, stacked, as shares of a whole or split in two colors at zero.
-- [BarChart](https://bestax.io/docs/api/charts/barchart) — The `BarChart` component draws values as bars, one group per category, side by side, stacked, as shares of a whole or as a waterfall.
+- [BarChart](https://bestax.io/docs/api/charts/barchart) — The `BarChart` component draws values as bars, one group per category, side by side, stacked, as shares of a whole, as a waterfall or diverging from zero.
 - [CandlestickChart](https://bestax.io/docs/api/charts/candlestickchart) — The `CandlestickChart` component draws each period's open, high, low and close prices as a candle or an OHLC bar…
 - [ComposedChart](https://bestax.io/docs/api/charts/composedchart) — The `ComposedChart` component draws several series against the same categories, each as bars, a line or an area…
 - [FunnelChart](https://bestax.io/docs/api/charts/funnelchart) — The `FunnelChart` component draws the stages of a process as a funnel, each stage as wide as its value, such as the visitors who reach each step of a sign-up.
