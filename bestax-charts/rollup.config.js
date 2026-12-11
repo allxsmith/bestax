@@ -12,9 +12,12 @@ import {
 const banner =
   '/* @allxsmith/bestax-charts — AI agents: see https://bestax.io/llms.txt */';
 
-/** React, Recharts and bestax-bulma are the app's own copies (peers). */
+/**
+ * React, Recharts and bestax-bulma are the app's own copies (peers), and
+ * d3-geo is a dependency the app's package manager installs.
+ */
 const external = id =>
-  /^(react|react-dom|recharts|@allxsmith\/bestax-bulma)(\/|$)/.test(id);
+  /^(react|react-dom|recharts|@allxsmith\/bestax-bulma|d3-geo)(\/|$)/.test(id);
 
 export default () => {
   // `--environment BUNDLE_STATS`, not bulma-ui's `--configPlugin` flag: a

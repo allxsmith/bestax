@@ -68,6 +68,35 @@ const roomAcross = (
     : chartWidth - plot.x;
 };
 
+/** How far a tooltip a chart places itself sits from the point it's for. */
+export const TOOLTIP_OFFSET = 10;
+
+/**
+ * Where a chart that places its own tooltip puts the box's top left corner,
+ * for a box of `box`'s size about `anchor`, inside an area of `area`'s size:
+ * below and after the anchor, as Recharts places one, or before or above it
+ * where there's no room after or below. Where there's room on neither side,
+ * it's against the area's far edge, or its start for a box bigger than the
+ * area.
+ */
+export function placeTooltip(
+  anchor: { x: number; y: number },
+  box: { width: number; height: number },
+  area: { width: number; height: number }
+) {
+  const place = (at: number, size: number, room: number) => {
+    const after = at + TOOLTIP_OFFSET;
+    if (after + size <= room) return after;
+    const before = at - TOOLTIP_OFFSET - size;
+    if (before >= 0) return before;
+    return Math.max(0, room - size);
+  };
+  return {
+    x: place(anchor.x, box.width, area.width),
+    y: place(anchor.y, box.height, area.height),
+  };
+}
+
 /**
  * The tooltip's content: a small Bulma `box` with a heading and a line per
  * value, which follows `Theme` and dark mode like any other box. Recharts
