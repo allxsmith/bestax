@@ -166,14 +166,14 @@ function example() {
   // Each region's people in thousands, in the order of `groups`, from the
   // smallest share over 65 to the largest.
   const regions: [string, ...number[]][] = [
-    ['Corvale', 253, 551, 462, 224],
-    ['Eastholm', 149, 249, 274, 158],
-    ['Aldmere', 141, 192, 252, 155],
-    ['Dunrick', 124, 166, 241, 159],
-    ['Graymarch', 113, 145, 221, 151],
-    ['Brindle', 83, 103, 177, 127],
-    ['Fennick', 62, 74, 141, 113],
-    ['Highwold', 51, 61, 122, 106],
+    ['Corvale', 257, 511, 498, 224],
+    ['Eastholm', 153, 224, 295, 158],
+    ['Aldmere', 145, 172, 268, 155],
+    ['Dunrick', 127, 148, 256, 159],
+    ['Graymarch', 116, 129, 234, 151],
+    ['Brindle', 85, 91, 187, 127],
+    ['Fennick', 64, 66, 147, 113],
+    ['Highwold', 53, 55, 126, 106],
   ];
 
   return (
@@ -296,7 +296,12 @@ function example() {
           )
         ),
       }}
-      labels={{ value: 'People', total: 'People' }}
+      labels={{
+        source: 'Origin',
+        target: 'Destination',
+        value: 'People',
+        total: 'People',
+      }}
       valueFormatter={value => people.format(value)}
       height={380}
     />
@@ -356,8 +361,9 @@ Ten thousand households counted in $10,000 bins of yearly income, with the media
 marked. Incomes are skewed: most households bunch up below the middle of the range, and a long tail
 earns far more, which pulls the mean well above the median. That gap is why a census reports the
 median. A reference line on a bar chart of bins stands at a bin rather than a dollar amount, so each
-line marks the bin that holds its value, and its label gives the value. The last bin is open, every
-household at $200,000 and over, so it stands well above the thin tail of bins just before it.
+line marks the bin that holds its value, and its label gives the value. The value axis runs on past
+its last tick, so the labels sit clear of the tallest bars. The last bin is open, every household at
+$200,000 and over, so it stands well above the thin tail of bins just before it.
 
 ```tsx live
 function example() {
@@ -434,6 +440,8 @@ function example() {
       ]}
       xAxisLabel="Yearly household income"
       yAxisLabel="Households"
+      // Room above the tallest bars, and above the last tick, for the labels.
+      yAxisProps={{ domain: [0, 1500], ticks: [0, 300, 600, 900, 1200] }}
       chartProps={{ barCategoryGap: 0 }}
       barProps={{ stroke: 'var(--bulma-scheme-main)' }}
       height={340}
