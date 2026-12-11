@@ -126,6 +126,7 @@ const categories = [
       { name: 'AreaChart', link: '/docs/api/charts/areachart' },
       { name: 'BarChart', link: '/docs/api/charts/barchart' },
       { name: 'CandlestickChart', link: '/docs/api/charts/candlestickchart' },
+      { name: 'ChoroplethChart', link: '/docs/api/charts/choroplethchart' },
       { name: 'ComposedChart', link: '/docs/api/charts/composedchart' },
       { name: 'FunnelChart', link: '/docs/api/charts/funnelchart' },
       { name: 'Heatmap', link: '/docs/api/charts/heatmap' },
