@@ -41,7 +41,7 @@ list first; if a component fits, use it instead of hand-writing markup.
 - Raw `*Base` form exports (`InputBase`, `SelectBase`, `TextAreaBase`, …) are
   escape-hatch variants of the convenience wrappers above them; see the Form docs.
 
-168 documented components. Generated from the API docs — every exported
+169 documented components. Generated from the API docs — every exported
 component is guaranteed to appear (the generator fails if one lacks an API page).
 
 ## Elements
@@ -138,6 +138,7 @@ From `@allxsmith/bestax-charts`, a package of its own: install it with `npm inst
 - [AreaChart](https://bestax.io/docs/api/charts/areachart) — The `AreaChart` component draws values as filled areas across the categories, one over another, stacked, as shares of a whole or split in two colors at zero.
 - [BarChart](https://bestax.io/docs/api/charts/barchart) — The `BarChart` component draws values as bars, one group per category, side by side, stacked, as shares of a whole or as a waterfall.
 - [CandlestickChart](https://bestax.io/docs/api/charts/candlestickchart) — The `CandlestickChart` component draws each period's open, high, low and close prices as a candle or an OHLC bar…
+- [ChoroplethChart](https://bestax.io/docs/api/charts/choroplethchart) — The `ChoroplethChart` component draws a map whose regions are colored by value, such as population by state, from the GeoJSON shapes your app passes in.
 - [ComposedChart](https://bestax.io/docs/api/charts/composedchart) — The `ComposedChart` component draws several series against the same categories, each as bars, a line or an area…
 - [FunnelChart](https://bestax.io/docs/api/charts/funnelchart) — The `FunnelChart` component draws the stages of a process as a funnel, each stage as wide as its value, such as the visitors who reach each step of a sign-up.
 - [Heatmap](https://bestax.io/docs/api/charts/heatmap) — The `Heatmap` component draws a grid of cells colored by value, a column per x category and a row per y category…
