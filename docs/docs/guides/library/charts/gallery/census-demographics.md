@@ -115,9 +115,9 @@ function example() {
       820_000 + 4_000 * (70 - t) + 380_000 * Math.exp(-(((t - 16) / 9) ** 2))
     ),
     // The working-age group grows as the boom grows up, then levels off.
-    working: Math.round(2_200_000 + 1_400_000 * (1 - Math.exp(-t / 25))),
+    working: Math.round(2_250_000 + 1_400_000 * (1 - Math.exp(-t / 25))),
     // The group over 65 grows to five times its size, faster each decade.
-    older: Math.round(250_000 * 5 ** (t / 70)),
+    older: Math.round(239_000 * 5 ** (t / 70)),
   }));
 
   return (
@@ -251,11 +251,10 @@ function example() {
 
 A year of moves between five of the regions, each a link as wide as the people who made it. A
 Sankey draws flows that only run forward, so a region can't send people to a node that sends people
-back to it: each region is listed twice instead, where people moved from on the left and where they
-moved to on the right, which is how a Sankey draws moves both ways. The big flows stand out at once:
-people move to Corvale from every region, and more move out of Corvale to Aldmere, next door, than
-the other way. Hover a region on the left for everyone who left it, and on the right for everyone
-who arrived.
+back to it: each region is listed twice instead, "From" on the left and "To" on the right, which is
+how a Sankey draws moves both ways. The big flows stand out at once: people move to Corvale from
+every region, and more move out of Corvale to Aldmere, next door, than the other way. Hover a region
+on the left for everyone who left it, and on the right for everyone who arrived.
 
 ```tsx live
 function example() {
@@ -266,6 +265,12 @@ function example() {
     { name: 'Aldmere', color: 'success' },
     { name: 'Dunrick', color: 'warning' },
     { name: 'Graymarch', color: 'primary' },
+  ];
+  // Each region twice, so a flow can run both ways between two of them:
+  // where people moved from, then where they moved to.
+  const nodes = [
+    ...regions.map(region => ({ ...region, name: `From ${region.name}` })),
+    ...regions.map(region => ({ ...region, name: `To ${region.name}` })),
   ];
   // The people who moved from each region (a row) to each of the others (a
   // column) in the year, both in the order of `regions`.
@@ -282,9 +287,7 @@ function example() {
       label="Moves between five regions in a year"
       description="Corvale gains people from every region but Aldmere, which gains more from Corvale than it sends there."
       data={{
-        // Each region twice: where people moved from, then where they moved
-        // to.
-        nodes: [...regions, ...regions],
+        nodes,
         links: moves.flatMap((row, from) =>
           row.flatMap((value, to) =>
             from === to
@@ -293,7 +296,7 @@ function example() {
           )
         ),
       }}
-      labels={{ source: 'Moved from', target: 'Moved to', value: 'People' }}
+      labels={{ value: 'People', total: 'People' }}
       valueFormatter={value => people.format(value)}
       height={380}
     />
@@ -354,7 +357,7 @@ marked. Incomes are skewed: most households bunch up below the middle of the ran
 earns far more, which pulls the mean well above the median. That gap is why a census reports the
 median. A reference line on a bar chart of bins stands at a bin rather than a dollar amount, so each
 line marks the bin that holds its value, and its label gives the value. The last bin is open, every
-household at $200,000 and over, so it stands taller than the bins before it.
+household at $200,000 and over, so it stands well above the thin tail of bins just before it.
 
 ```tsx live
 function example() {
