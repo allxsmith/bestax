@@ -1,0 +1,363 @@
+{
+  "name": "ChoroplethChart",
+  "kind": "component",
+  "category": "charts",
+  "slug": "charts/choroplethchart",
+  "docsUrl": "https://bestax.io/docs/api/charts/choroplethchart",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "function example() {\n  // Your app serves its own shapes. This site serves these, Natural\n  // Earth's public-domain outlines, for its examples. Until they arrive,\n  // the chart draws its legend and data table, and the map comes in with\n  // them.\n  const [states, setStates] = useState({ features: [] });\n  useEffect(() => {\n    fetch('/geo/us-states.json')\n      .then(response => response.json())\n      .then(setStates);\n  }, []);\n  // Made-up signups, in thousands, for each state by its postal code.\n  const codes =\n    'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN ' +\n    'MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA ' +\n    'WV WI WY';\n  const signups = codes\n    .split(' ')\n    .map((state, i) => ({ state, signups: ((i * 37) % 90) + 5 }));\n\n  return (\n    <ChoroplethChart\n      label=\"Signups by state\"\n      shapes={states}\n      shapeKey={{ name: 'properties.name' }}\n      projection=\"albersUsa\"\n      data={signups}\n      dataKey={{ region: 'state', value: 'signups' }}\n      valueLabel=\"Signups\"\n      unit=\"k\"\n      height={360}\n    />\n  );\n}"
+    },
+    {
+      "title": "Matching Regions",
+      "code": "function example() {\n  // Your app serves its own shapes. This site serves these, Natural\n  // Earth's public-domain outlines, for its examples.\n  const [states, setStates] = useState({ features: [] });\n  useEffect(() => {\n    fetch('/geo/us-states.json')\n      .then(response => response.json())\n      .then(setStates);\n  }, []);\n  // Made-up stores open in each state, by its name.\n  const stores = [\n    { state: 'California', stores: 42 },\n    { state: 'Texas', stores: 35 },\n    { state: 'Florida', stores: 28 },\n    { state: 'New York', stores: 24 },\n    { state: 'Illinois', stores: 15 },\n    { state: 'Ohio', stores: 12 },\n    { state: 'Georgia', stores: 11 },\n    { state: 'Washington', stores: 9 },\n    { state: 'Colorado', stores: 7 },\n    { state: 'Arizona', stores: 6 },\n  ];\n\n  return (\n    <ChoroplethChart\n      label=\"Stores by state\"\n      shapes={states}\n      shapeKey={{ region: 'properties.name' }}\n      projection=\"albersUsa\"\n      data={stores}\n      dataKey={{ region: 'state', value: 'stores' }}\n      regionLabel=\"State\"\n      valueLabel=\"Stores\"\n      height={360}\n    />\n  );\n}"
+    },
+    {
+      "title": "Projections",
+      "code": "function example() {\n  // Your app serves its own shapes. This site serves these, Natural\n  // Earth's public-domain outlines, for its examples.\n  const [world, setWorld] = useState({ features: [] });\n  useEffect(() => {\n    fetch('/geo/world.json')\n      .then(response => response.json())\n      .then(setWorld);\n  }, []);\n  // Made-up visitors from each country, in thousands, by its ISO code.\n  const visitors = [\n    { country: 'USA', visitors: 182 },\n    { country: 'IND', visitors: 96 },\n    { country: 'BRA', visitors: 64 },\n    { country: 'GBR', visitors: 58 },\n    { country: 'DEU', visitors: 51 },\n    { country: 'CAN', visitors: 44 },\n    { country: 'FRA', visitors: 39 },\n    { country: 'JPN', visitors: 33 },\n    { country: 'AUS', visitors: 27 },\n    { country: 'MEX', visitors: 22 },\n    { country: 'NGA', visitors: 18 },\n    { country: 'IDN', visitors: 15 },\n    { country: 'ZAF', visitors: 9 },\n    { country: 'ARG', visitors: 7 },\n  ];\n\n  return (\n    <ChoroplethChart\n      label=\"Visitors by country\"\n      shapes={world}\n      shapeKey={{ name: 'properties.name' }}\n      data={visitors}\n      dataKey={{ region: 'country', value: 'visitors' }}\n      regionLabel=\"Country\"\n      valueLabel=\"Visitors\"\n      unit=\"k\"\n      height={340}\n    />\n  );\n}"
+    },
+    {
+      "title": "Diverging Scale",
+      "code": "function example() {\n  // Your app serves its own shapes. This site serves these, Natural\n  // Earth's public-domain outlines, for its examples.\n  const [states, setStates] = useState({ features: [] });\n  useEffect(() => {\n    fetch('/geo/us-states.json')\n      .then(response => response.json())\n      .then(setStates);\n  }, []);\n  // Made-up change in signups from last year, in percent.\n  const codes =\n    'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN ' +\n    'MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA ' +\n    'WV WI WY';\n  const change = codes\n    .split(' ')\n    .map((state, i) => ({ state, change: ((i * 29) % 61) - 30 }));\n\n  return (\n    <ChoroplethChart\n      label=\"Change in signups from last year\"\n      shapes={states}\n      shapeKey={{ name: 'properties.name' }}\n      projection=\"albersUsa\"\n      data={change}\n      dataKey={{ region: 'state', value: 'change' }}\n      colorScale=\"diverging\"\n      valueLabel=\"Change\"\n      unit=\"%\"\n      height={360}\n    />\n  );\n}"
+    },
+    {
+      "title": "The Scale's Domain",
+      "code": "function example() {\n  // Your app serves its own shapes. This site serves these, Natural\n  // Earth's public-domain outlines, for its examples.\n  const [world, setWorld] = useState({ features: [] });\n  useEffect(() => {\n    fetch('/geo/world.json')\n      .then(response => response.json())\n      .then(setWorld);\n  }, []);\n  // Made-up share of people in each country who've used the app.\n  const reach = [\n    { country: 'CAN', reach: 64 },\n    { country: 'USA', reach: 58 },\n    { country: 'MEX', reach: 31 },\n    { country: 'BRA', reach: 27 },\n    { country: 'ARG', reach: 22 },\n    { country: 'COL', reach: 18 },\n    { country: 'PER', reach: 12 },\n    { country: 'CHL', reach: 35 },\n  ];\n\n  return (\n    <ChoroplethChart\n      label=\"Reach by country\"\n      shapes={world}\n      shapeKey={{ name: 'properties.name' }}\n      data={reach}\n      dataKey={{ region: 'country', value: 'reach' }}\n      domain={[0, 100]}\n      valueLabel=\"Reach\"\n      unit=\"%\"\n      height={340}\n    />\n  );\n}"
+    },
+    {
+      "title": "Regions with No Data",
+      "code": "function example() {\n  // Your app serves its own shapes. This site serves these, Natural\n  // Earth's public-domain outlines, for its examples.\n  const [states, setStates] = useState({ features: [] });\n  useEffect(() => {\n    fetch('/geo/us-states.json')\n      .then(response => response.json())\n      .then(setStates);\n  }, []);\n  // Made-up survey replies from the states that have sent theirs in.\n  const replies = [\n    { state: 'WA', replies: 420 },\n    { state: 'OR', replies: 260 },\n    { state: 'CA', replies: 910 },\n    { state: 'NV', replies: 140 },\n    { state: 'ID', replies: 95 },\n    { state: 'UT', replies: null },\n    { state: 'AZ', replies: 310 },\n  ];\n\n  return (\n    <ChoroplethChart\n      label=\"Survey replies in the West\"\n      shapes={states}\n      shapeKey={{ name: 'properties.name' }}\n      projection=\"albersUsa\"\n      data={replies}\n      dataKey={{ region: 'state', value: 'replies' }}\n      valueLabel=\"Replies\"\n      labels={{ empty: 'Not in yet' }}\n      height={360}\n    />\n  );\n}"
+    },
+    {
+      "title": "Colors",
+      "code": "function example() {\n  // Your app serves its own shapes. This site serves these, Natural\n  // Earth's public-domain outlines, for its examples.\n  const [states, setStates] = useState({ features: [] });\n  useEffect(() => {\n    fetch('/geo/us-states.json')\n      .then(response => response.json())\n      .then(setStates);\n  }, []);\n  // Made-up days a year over 90°F.\n  const codes =\n    'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN ' +\n    'MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA ' +\n    'WV WI WY';\n  const hotDays = codes\n    .split(' ')\n    .map((state, i) => ({ state, days: (i * 13) % 60 }));\n\n  return (\n    <ChoroplethChart\n      label=\"Hot days by state\"\n      shapes={states}\n      shapeKey={{ name: 'properties.name' }}\n      projection=\"albersUsa\"\n      data={hotDays}\n      dataKey={{ region: 'state', value: 'days' }}\n      lowColor=\"warning\"\n      highColor=\"danger\"\n      valueLabel=\"Days over 90°F\"\n      height={360}\n    />\n  );\n}"
+    },
+    {
+      "title": "Legend",
+      "code": "function example() {\n  // Your app serves its own shapes. This site serves these, Natural\n  // Earth's public-domain outlines, for its examples.\n  const [world, setWorld] = useState({ features: [] });\n  useEffect(() => {\n    fetch('/geo/world.json')\n      .then(response => response.json())\n      .then(setWorld);\n  }, []);\n  // Made-up orders shipped to each country.\n  const orders = [\n    { country: 'FRA', orders: 1200 },\n    { country: 'DEU', orders: 1850 },\n    { country: 'ESP', orders: 640 },\n    { country: 'ITA', orders: 910 },\n    { country: 'POL', orders: 380 },\n    { country: 'SWE', orders: 290 },\n    { country: 'NOR', orders: 160 },\n    { country: 'GBR', orders: 1410 },\n  ];\n\n  return (\n    <ChoroplethChart\n      label=\"Orders by country\"\n      shapes={world}\n      shapeKey={{ name: 'properties.name' }}\n      data={orders}\n      dataKey={{ region: 'country', value: 'orders' }}\n      valueLabel=\"Orders\"\n      legendPosition=\"top\"\n      height={340}\n    />\n  );\n}"
+    },
+    {
+      "title": "Flat Shapes",
+      "code": "function example() {\n  // Each district is a box, from its corner at x, y, w wide and h tall.\n  const district = (\n    name: string,\n    x: number,\n    y: number,\n    w: number,\n    h: number\n  ) => ({\n    type: 'Feature',\n    id: name,\n    geometry: {\n      type: 'Polygon',\n      coordinates: [\n        [\n          [x, y],\n          [x, y + h],\n          [x + w, y + h],\n          [x + w, y],\n          [x, y],\n        ],\n      ],\n    },\n  });\n  const town = {\n    type: 'FeatureCollection',\n    features: [\n      district('Harbor', 0, 0, 3, 2),\n      district('Old Town', 3, 0, 2, 2),\n      district('Hillside', 0, 2, 2, 2),\n      district('Market', 2, 2, 3, 1),\n      district('Parkview', 2, 3, 3, 1),\n    ],\n  };\n  // Made-up calls to the town's help line this month.\n  const calls = [\n    { district: 'Harbor', calls: 42 },\n    { district: 'Old Town', calls: 87 },\n    { district: 'Hillside', calls: 15 },\n    { district: 'Market', calls: 64 },\n    { district: 'Parkview', calls: 29 },\n  ];\n\n  return (\n    <ChoroplethChart\n      label=\"Help line calls by district\"\n      shapes={town}\n      projection=\"identity\"\n      data={calls}\n      dataKey={{ region: 'district', value: 'calls' }}\n      regionLabel=\"District\"\n      valueLabel=\"Calls\"\n      showTable\n      height={260}\n    />\n  );\n}"
+    },
+    {
+      "title": "Formatting Values",
+      "code": "function example() {\n  // Your app serves its own shapes. This site serves these, Natural\n  // Earth's public-domain outlines, for its examples.\n  const [world, setWorld] = useState({ features: [] });\n  useEffect(() => {\n    fetch('/geo/world.json')\n      .then(response => response.json())\n      .then(setWorld);\n  }, []);\n\n  return (\n    <LocaleProvider locale=\"de-DE\">\n      <ChoroplethChart\n        label=\"Umsatz nach Land\"\n        shapes={world}\n        data={[\n          { land: 'DEU', umsatz: 1250.5 },\n          { land: 'AUT', umsatz: 480.25 },\n          { land: 'CHE', umsatz: 620.75 },\n          { land: 'FRA', umsatz: 310 },\n        ]}\n        dataKey={{ region: 'land', value: 'umsatz' }}\n        regionLabel=\"Land\"\n        valueLabel=\"Umsatz\"\n        unit=\" €\"\n        labels={{ empty: 'Keine Daten' }}\n        height={300}\n      />\n    </LocaleProvider>\n  );\n}"
+    },
+    {
+      "title": "Size",
+      "code": "function example() {\n  // Your app serves its own shapes. This site serves these, Natural\n  // Earth's public-domain outlines, for its examples.\n  const [states, setStates] = useState({ features: [] });\n  useEffect(() => {\n    fetch('/geo/us-states.json')\n      .then(response => response.json())\n      .then(setStates);\n  }, []);\n\n  return (\n    <ChoroplethChart\n      label=\"Three states\"\n      shapes={states}\n      projection=\"albersUsa\"\n      data={[\n        { state: 'OH', value: 3 },\n        { state: 'IA', value: 1 },\n        { state: 'TX', value: 2 },\n      ]}\n      dataKey={{ region: 'state', value: 'value' }}\n      width={320}\n      height={200}\n    />\n  );\n}"
+    }
+  ],
+  "accessibility": "- The chart is a `<figure>` named by `label`, which also captions the data table. The map's\n  `<svg>` is a group with the same name and `description`, through `aria-labelledby` and\n  `aria-describedby`.\n- Each region is an image named by its name and its value, such as \"Ohio: 12\", or \"Utah: No\n  data\" for a region with no value, so a screen reader reads each region as it reaches it.\n- A data table of the regions renders beside the drawing, visually hidden with Bulma's\n  `is-sr-only`, so a screen reader can read every value at once\n  ([WAI: complex images](https://www.w3.org/WAI/tutorials/images/complex/)). It lists the regions\n  in the order the data names them, then the ones on the map it leaves out, and a row whose region\n  isn't on the map as well. `showTable` puts it on screen, in Bulma's `table-container`, which\n  scrolls a table wider than the chart sideways inside itself.\n- The map is one tab stop: its first region the first time Tab reaches it, and the region the\n  keyboard was last on after that. The arrow keys move focus to the next region or the one\n  before, in the data table's order, and stop at its ends; Home and End go to the first and the\n  last. The focused region is ringed, in two colors, dark and light in either color mode, so the\n  ring shows on any fill, and the tooltip, beside the middle of its largest shape, shows its name\n  and value. Escape hides the tooltip until the pointer or the keyboard reaches another region,\n  and an Escape with no tooltip to hide goes on to what's around the chart, such as a `Modal`. A\n  click that focuses a region leaves the ring off until a key moves it. The pointer takes over\n  from the keyboard while it's on a region, the arrow keys then go on from that region, and the\n  ring goes back to the keyboard's region when the pointer leaves the map.\n- The legend is a key to the colors, so it's `aria-hidden`; a screen reader reads each value\n  from the regions' names and the data table instead.\n- Values are told by color alone in the drawing, so the tooltip, the regions' names and the data\n  table give each one. A region with no value has a fill of its own, not a color on the scale,\n  so it isn't mistaken for a low value.\n- Browsers leave an `<svg>` in its own colors in forced colors mode, so the regions keep the\n  scale's colors there too, and the tooltip and the data table read as they do elsewhere.",
+  "related": ["Heatmap", "LocaleProvider", "Table", "useBulmaClasses"],
+  "storybook": "https://bestax.io/storybook/?path=/docs/charts-choroplethchart--docs",
+  "summary": "The `ChoroplethChart` component draws a map whose regions are colored by value, such as population by state, from the GeoJSON shapes your app passes in. Recharts draws no maps, so the chart draws its own: `d3-geo` lays the shapes flat, and the regions are colored on a sequential or diverging scale mixed from Bulma colors, so they follow `Theme` and dark mode, with a legend of the scale, a tooltip in a Bulma box, and a data table that screen readers read. Each region is named by its name and its value, and the arrow keys move from region to region.",
+  "package": "@allxsmith/bestax-charts",
+  "import": "import { ChoroplethChart } from '@allxsmith/bestax-charts';",
+  "sourceFile": "bestax-charts/src/charts/ChoroplethChart.tsx",
+  "rootClass": null,
+  "parts": [
+    {
+      "path": "ChoroplethChart",
+      "summary": "The `ChoroplethChart` component draws a map whose regions are colored by value, such as population by state, from the GeoJSON shapes your app passes in. Recharts draws no maps, so the chart draws its own: `d3-geo` lays the shapes flat, and the regions are colored on a sequential or diverging scale mixed from Bulma colors, so they follow `Theme` and dark mode, with a legend of the scale, a tooltip in a Bulma box, and a data table that screen readers read. Each region is named by its name and its value, and the arrow keys move from region to region.",
+      "component": null,
+      "props": [
+        {
+          "name": "shapes",
+          "type": "{ type?: string; features: readonly GeoFeature[] }",
+          "default": null,
+          "description": "The map's shapes, as a GeoJSON `FeatureCollection` your app loads itself, such as a file of state or country outlines: the package ships no geography. Each feature's `geometry` is its outline, in longitude and latitude unless `projection` is `identity`, and `shapeKey` names the keys that hold its region and its name. A TopoJSON file becomes one with `topojson-client`'s `feature()`. The chart lays the map out again when the `features` array changes, so keep the same one from render to render, in state or memoized, rather than building it in the render.",
+          "required": true,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "data",
+          "type": "readonly ChartRow[]",
+          "default": null,
+          "description": "The values to color the regions by: a row per region, with the keys `dataKey` names for its region and its value. A region no row names, or whose row's value isn't a number, is drawn in a neutral fill and called empty in the tooltip and the data table. When two rows name the same region, the first is used, and a row whose region no shape has is still listed in the data table.",
+          "required": true,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "dataKey",
+          "type": "{ region: string; value: string }",
+          "default": null,
+          "description": "The keys of each row that hold its region and its value. A key with dots or brackets, such as `stats.people`, reads a nested value, as Recharts does, unless a row has that key itself.",
+          "required": true,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "shapeKey",
+          "type": "{ region?: string; name?: string }",
+          "default": null,
+          "description": "The keys of each shape that hold its region, matched against the rows of `data`, and its name. Without one, a shape's region is its `id`, and it's named by it.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "projection",
+          "type": "'equalEarth' | 'naturalEarth' | 'mercator' | 'equirectangular' | 'albersUsa' | 'identity'",
+          "default": "'equalEarth'",
+          "description": "How the round earth is laid flat. `equalEarth` keeps each region's area true, which a map colored by value wants, and `naturalEarth` and `equirectangular` are other world maps. `mercator` keeps shapes true at the cost of area, which grows toward the poles. These four are centered on the middle of the shapes' longitudes. `albersUsa` is the United States, with Alaska and Hawaii set in below, and draws nothing outside them. `identity` draws coordinates that are already flat, such as projected map data or regions you lay out yourself, with y running up. Whichever it is, the map is fitted to the chart and keeps its proportions.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "colorScale",
+          "type": "'sequential' | 'diverging'",
+          "default": "'sequential'",
+          "description": "How the colors run. `sequential` runs from a faint tint of `highColor` at the scale's low end to `highColor` at its high end, for values that run one way, such as populations. `diverging` runs from `lowColor` at the low end, through the page's background at its middle, to `highColor` at the high end, for values on either side of a middle, such as a change from last year.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "highColor",
+          "type": "ChartColor",
+          "default": "'primary' on a sequential scale, 'info' on a diverging one",
+          "description": "The color of the scale's high end: a Bulma name, which follows `Theme` and dark mode, or a CSS color. The colors between are mixed from it by the browser with `color-mix()`, which takes a color and not a `url()` pattern.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "lowColor",
+          "type": "ChartColor",
+          "default": "'danger' on a diverging scale",
+          "description": "The color of the scale's low end, a Bulma name or a CSS color, as `highColor` takes. A sequential scale runs from this color, rather than from a tint of `highColor`, when it's given.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "domain",
+          "type": "[number, number] | [number, number, number]",
+          "default": null,
+          "description": "The values at the scale's ends: `[low, high]`, or `[low, middle, high]` on a diverging scale, whose middle is otherwise halfway between. A value past an end takes that end's color. Without one, a sequential scale spans the lowest value the map draws to the highest, and a diverging one is centered on zero and reaches the value farthest from it. A row whose region isn't on the map, such as a country's total beside its states, doesn't stretch the scale.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "hasLegend",
+          "type": "boolean",
+          "default": "true",
+          "description": "Shows a legend of the color scale: a strip of its colors with the values at its ends (and its middle, on a diverging scale), and a swatch of the neutral fill when a region has no value. A map with no values and no `domain` has no strip, since it has no span to show. The legend is a key to the colors, so screen readers skip it and read each value from the data table.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "legendPosition",
+          "type": "'top' | 'bottom'",
+          "default": "'bottom'",
+          "description": "Where the legend sits.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "regionLabel",
+          "type": "string",
+          "default": null,
+          "description": "What the regions are, such as \"State\". It heads the data table's first column, which uses `dataKey.region` without one.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "valueLabel",
+          "type": "string",
+          "default": null,
+          "description": "What the values are, such as \"Population\". It titles the legend, and heads the value in the tooltip and the data table, which use `dataKey.value` without one.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "labels",
+          "type": "{ empty?: string }",
+          "default": null,
+          "description": "The text the chart writes itself, in the tooltip, the table, the legend and the regions' names, to translate.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "valueFormatter",
+          "type": "ChartValueFormatter",
+          "default": null,
+          "description": "Writes each value in the tooltip, the legend, the data table and the regions' accessible names. Without one, values are written as `useNumberFormat` writes a number, in the `LocaleProvider`'s locale.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "hasTooltip",
+          "type": "boolean",
+          "default": "true",
+          "description": "Shows a tooltip with the region's name and value under the pointer, or on the region the keyboard is on. It stays inside the chart, and wraps its lines on a narrow one.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "width",
+          "type": "ChartSize",
+          "default": "'100%'",
+          "description": "The chart's width, in pixels or as a percentage of its container. The map is as wide as this, and as tall as its shape needs at that width, up to `height`. It's drawn on the server as well as in the browser.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "height",
+          "type": "number",
+          "default": "300",
+          "description": "The most the map is tall, in pixels. Unlike the other charts' `height`, which is the chart's fixed size, this is a cap: the map is as tall as its shape needs at the chart's width, so the legend sits right under it, and past this height it narrows to keep its proportions, centered. Since a map's height follows its width, it takes no percentage.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes to apply.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "default": null,
+          "description": "What the chart shows, such as \"Monthly sales\". It names the chart for assistive tech, and captions its data table. Shown above the chart with `showLabel`.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "default": null,
+          "description": "A sentence or two on what the chart says, such as the trend it shows. A screen reader reads it with the chart's name. Not shown on screen.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "showLabel",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows `label` above the chart as its caption.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "showTable",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows the chart's data table below it. The table is always there for screen readers, which read the numbers from it; this puts it on screen as well, in Bulma's `table-container`, which scrolls a table wider than the chart sideways inside itself. In a flex layout, such as a Bulma `Column`, the flex item around the chart needs `min-width: 0` for that, or it grows to the table's width.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "default": null,
+          "description": "Written after every value, such as `%` or ` kg`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLElement>",
+          "default": null,
+          "description": "Ref forwarded to the root `<figure>`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "catchAll": "All standard HTML attributes and Bulma helper props",
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "ChartColor",
+          "kind": "alias",
+          "definition": "Bulma color | `${(typeof paletteColors)[number]}-${(typeof validColorShades)[number]}` | (string & {})",
+          "summary": "A color for a series, a slice or a mark. A Bulma color name such as `primary` or `grey-light`, a shade of one of Bulma's six palette colors such as `primary-60` or `info-dark`, or any CSS color, such as `#3e8ed0`, `var(--brand)` or `url(#stripes)` for a pattern the chart's children define. A Bulma name draws with Bulma's own CSS variable, so it follows `Theme` and dark mode.",
+          "valuesRef": "helpers/valid-values"
+        },
+        {
+          "name": "ChartRow",
+          "kind": "alias",
+          "definition": "Record<string, any>",
+          "summary": "One row of a chart's `data`: an object whose keys the chart's `dataKey` and series name."
+        },
+        {
+          "name": "ChartSize",
+          "kind": "alias",
+          "definition": "number | `${number}%`",
+          "summary": "A chart's width or height: pixels, or a percentage of its container."
+        },
+        {
+          "name": "ChartValueFormatter",
+          "kind": "alias",
+          "definition": "(value: number) => string",
+          "summary": "Writes a value for the axes, the tooltip, the labels and the data table."
+        },
+        {
+          "name": "GeoFeature",
+          "kind": "interface",
+          "summary": "A GeoJSON feature: one shape on a map, with its outline and its properties.",
+          "fields": [
+            {
+              "name": "type",
+              "type": "string",
+              "default": null,
+              "description": "`Feature`, as GeoJSON has it.",
+              "required": false
+            },
+            {
+              "name": "id",
+              "type": "string | number",
+              "default": null,
+              "description": "The shape's id, which a map chart matches against its data by default.",
+              "required": false
+            },
+            {
+              "name": "properties",
+              "type": "Record<string, any> | null",
+              "default": null,
+              "description": "What the shape carries besides its outline, such as its name or a code.",
+              "required": false
+            },
+            {
+              "name": "geometry",
+              "type": "{ type: string; coordinates?: unknown; geometries?: unknown } | null",
+              "default": null,
+              "description": "The shape's outline, or `null` for a shape with none.",
+              "required": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "cssVars": [],
+  "theming": "The regions are parted by `--bulma-chart-stroke-color`, a region with no value is filled with\n`--bulma-chart-grid-color`, and the ring around the region under the pointer or the keyboard is\ndrawn in `--bulma-chart-label-color` with a line of `--bulma-chart-stroke-color` inside it. The\nscale fades to `--bulma-scheme-main`, the page's own background. The\n[BarChart's Theming section](https://bestax.io/docs/api/charts/barchart#theming) lists the other variables the charts draw\nwith.\n\n```css\n:root {\n  --bulma-chart-stroke-color: var(--bulma-scheme-main); /* between regions */\n  --bulma-chart-grid-color: var(--bulma-border); /* regions with no value */\n  --bulma-chart-label-color: var(--bulma-text-strong); /* the ring */\n}\n```"
+}

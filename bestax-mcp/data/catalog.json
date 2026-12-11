@@ -146,6 +146,7 @@
         "AreaChart",
         "BarChart",
         "CandlestickChart",
+        "ChoroplethChart",
         "ComposedChart",
         "FunnelChart",
         "Heatmap",
@@ -559,6 +560,18 @@
       "compound": true,
       "propCount": 22,
       "exampleCount": 6
+    },
+    {
+      "name": "ChoroplethChart",
+      "kind": "component",
+      "category": "charts",
+      "purpose": "The `ChoroplethChart` component draws a map whose regions are colored by value, such as population by state, from the GeoJSON shapes your app passes in.",
+      "slug": "charts/choroplethchart",
+      "package": "@allxsmith/bestax-charts",
+      "import": "import { ChoroplethChart } from '@allxsmith/bestax-charts';",
+      "compound": false,
+      "propCount": 24,
+      "exampleCount": 11
     },
     {
       "name": "ClientOnly",
