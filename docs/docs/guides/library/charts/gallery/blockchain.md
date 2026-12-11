@@ -46,15 +46,19 @@ function example() {
     timeZone: 'UTC',
   });
 
-  // The team's tokens unlock evenly from month 12 to month 48, and the
-  // stakers' are paid out at a rate that halves every 24 months. Each month
-  // counts whole tokens, so its three parts add up to the supply exactly.
+  // The team's tokens unlock evenly over three years once a year's lock
+  // ends, and the stakers' are paid out at a rate that halves every 24
+  // months. Each month counts whole tokens, so its three parts add up to the
+  // supply exactly.
+  const lockMonths = 12;
+  const unlockMonths = 36;
   const supply = 1e9;
   const atLaunch = 0.2 * supply;
   const team = 0.3 * supply;
   const stakers = 0.5 * supply;
   const months = Array.from({ length: 121 }, (_, month) => {
-    const unlocked = team * Math.min(1, Math.max(0, month - 12) / 36);
+    const unlocked =
+      team * Math.min(1, Math.max(0, month - lockMonths) / unlockMonths);
     const paid = stakers * (1 - 0.5 ** (month / 24));
     const circulating = Math.round(atLaunch + unlocked + paid);
     const locked = Math.round(team - unlocked);
@@ -82,8 +86,8 @@ function example() {
         { name: 'unreleased', label: 'Unreleased rewards', color: 'grey-dark' },
       ]}
       referenceLines={[
-        { x: months[12].month, label: 'Lock ends' },
-        { x: months[48].month, label: 'Team fully out' },
+        { x: months[lockMonths].month, label: 'Lock ends' },
+        { x: months[lockMonths + unlockMonths].month, label: 'Team fully out' },
       ]}
       valueFormatter={value => compact.format(value)}
       yAxisProps={{ domain: [0, supply] }}
@@ -299,15 +303,16 @@ function example() {
     maximumFractionDigits: 1,
   });
 
-  // The circulating supply two years after launch, 550 million tokens.
+  // The circulating supply two years after launch, 550 million tokens. The
+  // team and its backers have sold some of what's unlocked since.
   const holdings = [
     {
       name: 'Exchanges',
       color: 'link',
       children: [
-        { name: 'Exchange A', value: 82e6 },
-        { name: 'Exchange B', value: 51e6 },
-        { name: 'Exchange C', value: 28e6 },
+        { name: 'Exchange A', value: 90e6 },
+        { name: 'Exchange B', value: 55e6 },
+        { name: 'Exchange C', value: 30e6 },
         { name: 'Smaller exchanges', value: 16e6 },
       ],
     },
@@ -324,16 +329,16 @@ function example() {
       name: 'Team and backers',
       color: 'warning',
       children: [
-        { name: 'Team', value: 60e6 },
-        { name: 'Backers', value: 40e6 },
+        { name: 'Team', value: 35e6 },
+        { name: 'Backers', value: 25e6 },
       ],
     },
     {
       name: 'Everyone else',
       color: 'grey',
       children: [
-        { name: 'Large holders', value: 52e6 },
-        { name: 'Small holders', value: 36e6 },
+        { name: 'Large holders', value: 64e6 },
+        { name: 'Small holders', value: 50e6 },
       ],
     },
   ];
@@ -484,9 +489,10 @@ function example() {
 The chain's latest blocks, each bar the transactions one block carried, against the most a block can
 hold, drawn as a reference line. A bar per block shows the load the way the chain takes it, one
 block at a time. Most blocks have room to spare, but while a busy token launch is on, a run of them
-is pinned at the limit: more wanted in than fit, so the rest waited for a later block, and the
-senders in a hurry bid their fees up to get in sooner. The `description` gives the count of full
-blocks, worked out from the rows, for a screen reader.
+is pinned at the limit: more wanted in than fit, so the rest waited for a later block, and the run
+of full blocks outlasts the launch while that backlog clears. Meanwhile the senders in a hurry bid
+their fees up to get in sooner. The `description` gives the count of full blocks, worked out from
+the rows, for a screen reader.
 
 ```tsx live
 function example() {
@@ -507,22 +513,23 @@ function example() {
   const number = new Intl.NumberFormat('en-US');
 
   // A block holds at most 1,500 transactions. Most of the time about 950
-  // want in, give or take, and during the launch about twice that.
+  // new ones want in, give or take, and during the launch about twice that.
+  // Each block takes what's waiting, up to the limit, and the rest wait on.
   const limit = 1_500;
+  let waiting = 0;
   const blocks = Array.from({ length: 100 }, (_, i) => {
     const launch = i >= 58 && i < 74;
-    const wanted = (launch ? 1_900 : 950) * (0.7 + random() * 0.5);
-    return {
-      block: number.format(4_812_301 + i),
-      transactions: Math.min(limit, Math.round(wanted)),
-    };
+    waiting += Math.round((launch ? 1_900 : 950) * (0.7 + random() * 0.5));
+    const transactions = Math.min(limit, waiting);
+    waiting -= transactions;
+    return { block: number.format(4_812_301 + i), transactions };
   });
   const full = blocks.filter(block => block.transactions === limit).length;
 
   return (
     <BarChart
-      label="Transactions in each of the last 100 blocks"
-      description={`${full} of the last 100 blocks were full.`}
+      label={`Transactions in each of the last ${blocks.length} blocks`}
+      description={`${full} of the last ${blocks.length} blocks ${full === 1 ? 'was' : 'were'} full.`}
       data={blocks}
       dataKey="block"
       series={[{ name: 'transactions', label: 'Transactions', color: 'link' }]}
