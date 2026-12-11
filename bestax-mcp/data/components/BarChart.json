@@ -18,6 +18,14 @@
       "code": "function example() {\n  const cashFlow = [\n    { item: 'Opening', amount: 1000, standalone: true },\n    { item: 'Sales', amount: 600 },\n    { item: 'Services', amount: 250 },\n    { item: 'Payroll', amount: -700, color: 'danger' },\n    { item: 'Closing', amount: 1150, standalone: true, color: 'success' },\n  ];\n\n  return (\n    <BarChart\n      label=\"Cash flow\"\n      type=\"waterfall\"\n      data={cashFlow}\n      dataKey=\"item\"\n      series={[{ name: 'amount', label: 'Amount', color: 'info' }]}\n      showLabels\n    />\n  );\n}"
     },
     {
+      "title": "Diverging",
+      "code": "function example() {\n  const answers = [\n    { statement: 'Easy to use', sd: 6, d: 12, n: 18, a: 40, sa: 24 },\n    { statement: 'Worth the price', sd: 14, d: 26, n: 22, a: 26, sa: 12 },\n    { statement: 'Would recommend', sd: 8, d: 14, n: 20, a: 34, sa: 24 },\n  ];\n\n  return (\n    <BarChart\n      label=\"How people rated the product\"\n      type=\"diverging\"\n      orientation=\"vertical\"\n      grid=\"vertical\"\n      data={answers}\n      dataKey=\"statement\"\n      series={[\n        { name: 'sd', label: 'Strongly disagree', color: 'danger' },\n        { name: 'd', label: 'Disagree', color: 'danger-70' },\n        { name: 'n', label: 'Neutral', color: 'grey-lighter' },\n        { name: 'a', label: 'Agree', color: 'success-70' },\n        { name: 'sa', label: 'Strongly agree', color: 'success' },\n      ]}\n      unit=\"%\"\n      showLabels\n      hasLegend\n      yAxisProps={{ width: 120 }}\n      height={240}\n    />\n  );\n}"
+    },
+    {
+      "title": "Diverging Percent",
+      "code": "function example() {\n  const counts = [\n    { team: 'Design', sd: 2, d: 5, n: 8, a: 14, sa: 6 },\n    { team: 'Engineering', sd: 9, d: 18, n: 15, a: 30, sa: 12 },\n    { team: 'Sales', sd: 4, d: 6, n: 3, a: 9, sa: 8 },\n  ];\n\n  return (\n    <BarChart\n      label=\"Answers by team, as shares\"\n      type=\"diverging-percent\"\n      orientation=\"vertical\"\n      grid=\"vertical\"\n      data={counts}\n      dataKey=\"team\"\n      series={[\n        { name: 'sd', label: 'Strongly disagree', color: 'danger' },\n        { name: 'd', label: 'Disagree', color: 'danger-70' },\n        { name: 'n', label: 'Neutral', color: 'grey-lighter' },\n        { name: 'a', label: 'Agree', color: 'success-70' },\n        { name: 'sa', label: 'Strongly agree', color: 'success' },\n      ]}\n      showLabels\n      hasLegend\n      yAxisProps={{ width: 100 }}\n      height={220}\n    />\n  );\n}"
+    },
+    {
       "title": "Vertical",
       "code": "function example() {\n  const languages = [\n    { name: 'TypeScript', repos: 820 },\n    { name: 'JavaScript', repos: 760 },\n    { name: 'Python', repos: 640 },\n    { name: 'Go', repos: 310 },\n  ];\n\n  return (\n    <BarChart\n      label=\"Repositories by language\"\n      orientation=\"vertical\"\n      grid=\"vertical\"\n      data={languages}\n      dataKey=\"name\"\n      series={[{ name: 'repos', label: 'Repositories', color: 'link' }]}\n      showLabels\n      height={240}\n    />\n  );\n}"
     },
@@ -58,7 +66,7 @@
       "code": "<BarChart\n  label=\"Two months\"\n  data={[\n    { month: 'Jan', sales: 1200 },\n    { month: 'Feb', sales: 1900 },\n  ]}\n  dataKey=\"month\"\n  series={[{ name: 'sales', label: 'Sales' }]}\n  width={320}\n  height={180}\n/>"
     }
   ],
-  "accessibility": "- The chart is a `<figure>` named by `label`, which also captions the data table. The drawing's\n  `<svg>` takes the same name and `description` through `aria-labelledby` and\n  `aria-describedby`, rather than a `<title>`, which a browser would show as a tooltip over the\n  whole drawing.\n- A data table of every category and series renders beside the drawing, visually hidden with\n  Bulma's `is-sr-only`, so a screen reader reads the numbers the bars show\n  ([WAI: complex images](https://www.w3.org/WAI/tutorials/images/complex/)). Its first column is\n  a row header. A waterfall's table adds the running total each bar reaches. `showTable` puts it on\n  screen, in Bulma's `table-container`, which scrolls a table wider than the chart sideways inside\n  itself. While it does, the container is a region a keyboard can reach and scroll, named by the\n  table's caption.\n- The drawing is a tab stop. Once it has focus, the left and right arrow keys move through the\n  categories and the tooltip shows each one's values (Recharts' keyboard layer).\n  With `orientation=\"vertical\"`, where the categories run down the side, the down and right\n  arrow keys step to the category below and the up and left keys to the one above, the other way\n  round on a `reversed` category axis.\n- Each legend entry is a `button` with `aria-pressed`. A hidden series' swatch is drawn hollow and\n  its label greyed, so its state isn't told by color alone.\n- The swatches in the legend and tooltip are `aria-hidden`; each entry's text says which series\n  it is.\n- Series colors are told apart by color alone in the drawing. When that matters, write the values\n  on the bars with `showLabels`, or tell series apart with a pattern fill (see Recharts Props and\n  Children). A value with no room for its label is left out of the drawing, and the data table\n  gives it, as the tooltip does when the chart has one.",
+  "accessibility": "- The chart is a `<figure>` named by `label`, which also captions the data table. The drawing's\n  `<svg>` takes the same name and `description` through `aria-labelledby` and\n  `aria-describedby`, rather than a `<title>`, which a browser would show as a tooltip over the\n  whole drawing.\n- A data table of every category and series renders beside the drawing, visually hidden with\n  Bulma's `is-sr-only`, so a screen reader reads the numbers the bars show\n  ([WAI: complex images](https://www.w3.org/WAI/tutorials/images/complex/)). Its first column is\n  a row header. A waterfall's table adds the running total each bar reaches, and a diverging\n  chart's keeps its series in the scale's order with the values the data holds. `showTable` puts\n  it on screen, in Bulma's `table-container`, which scrolls a table wider than the chart sideways\n  inside itself. While it does, the container is a region a keyboard can reach and scroll, named\n  by the table's caption.\n- The drawing is a tab stop. Once it has focus, the left and right arrow keys move through the\n  categories and the tooltip shows each one's values (Recharts' keyboard layer).\n  With `orientation=\"vertical\"`, where the categories run down the side, the down and right\n  arrow keys step to the category below and the up and left keys to the one above, the other way\n  round on a `reversed` category axis.\n- Each legend entry is a `button` with `aria-pressed`. A hidden series' swatch is drawn hollow and\n  its label greyed, so its state isn't told by color alone.\n- The swatches in the legend and tooltip are `aria-hidden`; each entry's text says which series\n  it is.\n- Series colors are told apart by color alone in the drawing. When that matters, write the values\n  on the bars with `showLabels`, or tell series apart with a pattern fill (see Recharts Props and\n  Children). A value with no room for its label is left out of the drawing, and the data table\n  gives it, as the tooltip does when the chart has one.",
   "related": [
     "LocaleProvider",
     "Progress",
@@ -67,7 +75,7 @@
     "useBulmaClasses"
   ],
   "storybook": "https://bestax.io/storybook/?path=/docs/charts-barchart--docs",
-  "summary": "The `BarChart` component draws values as bars, one group per category, side by side, stacked, as shares of a whole or as a waterfall. It wraps Recharts' `BarChart` with Bulma colors, a legend that hides and shows series, a tooltip in a Bulma box, and a data table that screen readers read. The arrow keys move through the categories once the chart has focus.",
+  "summary": "The `BarChart` component draws values as bars, one group per category, side by side, stacked, as shares of a whole, as a waterfall or diverging from zero. It wraps Recharts' `BarChart` with Bulma colors, a legend that hides and shows series, a tooltip in a Bulma box, and a data table that screen readers read. The arrow keys move through the categories once the chart has focus.",
   "package": "@allxsmith/bestax-charts",
   "import": "import { BarChart } from '@allxsmith/bestax-charts';",
   "sourceFile": "bestax-charts/src/charts/BarChart.tsx",
@@ -75,7 +83,7 @@
   "parts": [
     {
       "path": "BarChart",
-      "summary": "The `BarChart` component draws values as bars, one group per category, side by side, stacked, as shares of a whole or as a waterfall. It wraps Recharts' `BarChart` with Bulma colors, a legend that hides and shows series, a tooltip in a Bulma box, and a data table that screen readers read. The arrow keys move through the categories once the chart has focus.",
+      "summary": "The `BarChart` component draws values as bars, one group per category, side by side, stacked, as shares of a whole, as a waterfall or diverging from zero. It wraps Recharts' `BarChart` with Bulma colors, a legend that hides and shows series, a tooltip in a Bulma box, and a data table that screen readers read. The arrow keys move through the categories once the chart has focus.",
       "component": null,
       "props": [
         {
@@ -89,9 +97,9 @@
         },
         {
           "name": "type",
-          "type": "'default' | 'stacked' | 'percent' | 'waterfall'",
+          "type": "'default' | 'stacked' | 'percent' | 'waterfall' | 'diverging' | 'diverging-percent'",
           "default": "'default'",
-          "description": "How the series share a category. `default` draws them side by side, `stacked` one on another, and `percent` stacked to the same height, each bar a share of its category's total. `waterfall` draws the first series as steps, each bar starting where the last ended; a row with `standalone: true` starts from zero instead, for a total, and a row's own `color` key colors its bar and its swatch in the tooltip.",
+          "description": "How the series share a category. `default` draws them side by side, `stacked` one on another, and `percent` stacked to the same height, each bar a share of its category's total. `waterfall` draws the first series as steps, each bar starting where the last ended; a row with `standalone: true` starts from zero instead, for a total, and a row's own `color` key colors its bar and its swatch in the tooltip. `diverging` draws each category as one bar across zero, such as survey answers from disagree to agree. Give the series in scale order, each value a size: a series' place in the scale sets its side, not the sign of its values. The first half run below zero, or left of it with `orientation=\"vertical\"`, and the second half above it, or right, each side stacked out from zero starting with the series nearest the middle. With an odd number of series, the middle one straddles zero, half on each side. The value axis writes a value's distance from zero, though it still runs negative on the first half's side, so a reference line there takes a negative `y`. The legend, the tooltip, the data table and the labels keep the series' order and the data's own values. A series keeps its side while the legend hides another, and the rest close up toward zero. `diverging-percent` draws the same with each bar a share of its category's total, so every bar spans 100%, while the tooltip, the table and the labels still give the data's own values, as `percent` does.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -101,6 +109,15 @@
           "type": "Partial<Omit<BarProps, 'ref'>>",
           "default": null,
           "description": "Props passed to every Recharts `Bar`, after the chart's own, such as `radius`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "hasRightYAxis",
+          "type": "boolean",
+          "default": "false",
+          "description": "Draws a second value axis on the right, for the series and the reference lines whose `yAxisId` is `right`. Ignored with `orientation=\"vertical\"`, and on a diverging chart, whose series all run out from the one zero.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -227,15 +244,6 @@
           "type": "Partial<YAxisProps>",
           "default": null,
           "description": "Props passed to Recharts' `YAxis`, after the chart's own.",
-          "required": false,
-          "inherited": true,
-          "deprecated": false
-        },
-        {
-          "name": "hasRightYAxis",
-          "type": "boolean",
-          "default": "false",
-          "description": "Draws a second value axis on the right, for the series and the reference lines whose `yAxisId` is `right`. Ignored with `orientation=\"vertical\"`.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -462,14 +470,14 @@
               "name": "stackId",
               "type": "string",
               "default": null,
-              "description": "Bars with the same `stackId` stack into one bar per category, so a default chart can stack some series and not others. With `stacked` and `percent`, a series without one stacks with the rest.",
+              "description": "Bars with the same `stackId` stack into one bar per category, so a default chart can stack some series and not others. With `stacked` and `percent`, a series without one stacks with the rest. A diverging chart draws every series in its one bar, whatever its `stackId`.",
               "required": false
             },
             {
               "name": "yAxisId",
               "type": "'left' | 'right'",
               "default": "'left'",
-              "description": "Which value axis it's drawn against. `right` needs `hasRightYAxis`; without it, and in a vertical chart, the series is drawn against the left axis.",
+              "description": "Which value axis it's drawn against. `right` needs `hasRightYAxis`; without it, in a vertical chart and in a diverging one, the series is drawn against the left axis and its values written in the left's format.",
               "required": false
             },
             {
