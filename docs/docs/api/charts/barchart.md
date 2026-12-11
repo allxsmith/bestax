@@ -175,11 +175,11 @@ function example() {
       data={answers}
       dataKey="statement"
       series={[
-        { name: 'sd', label: 'Strongly disagree', color: 'danger' },
-        { name: 'd', label: 'Disagree', color: 'danger-70' },
+        { name: 'sd', label: 'Strongly disagree', color: 'danger-50' },
+        { name: 'd', label: 'Disagree', color: 'danger-75' },
         { name: 'n', label: 'Neutral', color: 'grey-lighter' },
-        { name: 'a', label: 'Agree', color: 'success-70' },
-        { name: 'sa', label: 'Strongly agree', color: 'success' },
+        { name: 'a', label: 'Agree', color: 'success-75' },
+        { name: 'sa', label: 'Strongly agree', color: 'success-50' },
       ]}
       unit="%"
       showLabels
@@ -223,11 +223,11 @@ function example() {
       data={counts}
       dataKey="team"
       series={[
-        { name: 'sd', label: 'Strongly disagree', color: 'danger' },
-        { name: 'd', label: 'Disagree', color: 'danger-70' },
+        { name: 'sd', label: 'Strongly disagree', color: 'danger-50' },
+        { name: 'd', label: 'Disagree', color: 'danger-75' },
         { name: 'n', label: 'Neutral', color: 'grey-lighter' },
-        { name: 'a', label: 'Agree', color: 'success-70' },
-        { name: 'sa', label: 'Strongly agree', color: 'success' },
+        { name: 'a', label: 'Agree', color: 'success-75' },
+        { name: 'sa', label: 'Strongly agree', color: 'success-50' },
       ]}
       showLabels
       hasLegend
