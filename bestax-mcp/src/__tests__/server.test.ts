@@ -3193,12 +3193,13 @@ describe('the charts', () => {
     const out = text(await call('get_css_variables', { query: 'chart-grid' }));
     expect(out).not.toContain('No CSS variable matches');
     expect(out).not.toContain('| CSS Variable |');
-    // BarChart's section lists it with the others, and Heatmap's for its
-    // empty cells' hatching.
+    // BarChart's section lists it with the others, Heatmap's for its empty
+    // cells' hatching, and ChoroplethChart's for its regions with no value.
     expect(out).toBe(
-      '`BarChart` and `Heatmap` read CSS variables that no stylesheet ' +
-        'registers, from the Theming sections on their pages, which mention ' +
-        '"chart-grid". Pass one as `component` to see its section.'
+      '`BarChart`, `ChoroplethChart` and `Heatmap` read CSS variables that ' +
+        'no stylesheet registers, from the Theming sections on their pages, ' +
+        'which mention "chart-grid". Pass one as `component` to see its ' +
+        'section.'
     );
     // One component, where only one section mentions it.
     expect(text(await call('get_css_variables', { query: 'chart-axis' }))).toBe(
