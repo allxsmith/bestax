@@ -16,7 +16,7 @@ chain.
 :::note
 
 The token, the chain, the wallets and every number on this page are made up to show the charts.
-They're not market data or advice.
+They're not market data or financial advice.
 
 :::
 
@@ -79,7 +79,7 @@ function example() {
           label: 'Locked (team and backers)',
           color: 'warning',
         },
-        { name: 'unreleased', label: 'Unreleased rewards', color: 'grey' },
+        { name: 'unreleased', label: 'Unreleased rewards', color: 'grey-dark' },
       ]}
       referenceLines={[
         { x: months[12].month, label: 'Lock ends' },
@@ -284,12 +284,13 @@ function example() {
 
 ### Where the Tokens Sit
 
-Token A's circulating supply two years after launch, the tokens the supply schedule above has out
-by then, by the kind of wallet that holds them: exchanges, staking, the team and its backers, and
-everyone else. The team's locked tokens aren't in it, since they can't move yet. A treemap shows a whole split at two levels at once, so it says both how much the
-exchanges hold between them and which one holds the most, and each kind of wallet draws in its own
-color. The tooltip and the data table give each tile's tokens and its share of them all, and a tile
-too small for its name, as on a narrow screen, leaves the name to them.
+Token A's circulating supply two years after launch, the tokens the supply schedule above has out by
+then, by the kind of wallet that holds them: exchanges, staking, the team and its backers, and
+everyone else. The team's locked tokens aren't in it, since they can't move yet. A treemap shows a
+whole split at two levels at once, so it says both how much the exchanges hold between them and
+which one holds the most, and each kind of wallet draws in its own color. The tooltip and the data
+table give each tile's tokens and its share of them all, and a tile too small for its name, as on a
+narrow screen, leaves the name to them.
 
 ```tsx live
 function example() {
@@ -448,7 +449,7 @@ function example() {
     const wave = day >= airdrop ? 60_000 * 0.55 ** (day - airdrop) : 0;
     const stayed = day > airdrop ? 5_000 : 0;
     return {
-      date: dateOf.format(Date.UTC(2026, 0, 5 + day)),
+      date: dateOf.format(Date.UTC(2027, 0, 4 + day)),
       returning: Math.round(
         (40_000 + day * 120 + stayed) * weekend * (0.94 + random() * 0.12)
       ),
@@ -480,10 +481,10 @@ function example() {
 
 ### Transactions per Block
 
-The chain's latest blocks, each bar the transactions one block carried, against the most a
-block can hold, drawn as a reference line. A bar per block shows the load the way the chain takes
-it, one block at a time. Most blocks have room to spare, but while a busy token launch is on, a run
-of them is pinned at the limit: more wanted in than fit, so the rest waited for a later block, and the
+The chain's latest blocks, each bar the transactions one block carried, against the most a block can
+hold, drawn as a reference line. A bar per block shows the load the way the chain takes it, one
+block at a time. Most blocks have room to spare, but while a busy token launch is on, a run of them
+is pinned at the limit: more wanted in than fit, so the rest waited for a later block, and the
 senders in a hurry bid their fees up to get in sooner. The `description` gives the count of full
 blocks, worked out from the rows, for a screen reader.
 
