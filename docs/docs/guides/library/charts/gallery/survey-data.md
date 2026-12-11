@@ -21,7 +21,7 @@ it works out a number, a score, a share or an interval, it does it in code you c
 Two years of a made-up meal-kit service's quarterly survey, which asks customers how likely they
 are, from 0 to 10, to recommend it. A 9 or 10 is a promoter, a 7 or 8 a passive and anything lower
 a detractor, and the score is the promoters' share less the detractors', from -100 to 100. Each
-quarter's answers become shares, and `type="percent"` stacks the three groups to the same height,
+quarter's answers become shares, and `type="percent"` stacks the groups to the same height,
 so the bars compare the mix whatever the number who answered, and the tooltip gives each group's
 share. The score is the number people ask for, so the example works it out and writes the latest
 one in the chart's caption, shown with `showLabel`. A price rise in the third quarter of the first
@@ -36,7 +36,7 @@ function example() {
     { quarter: 'Q2 2024', detractors: 112, passives: 148, promoters: 205 },
     { quarter: 'Q3 2024', detractors: 160, passives: 140, promoters: 170 },
     { quarter: 'Q4 2024', detractors: 140, passives: 150, promoters: 185 },
-    { quarter: 'Q1 2025', detractors: 118, passives: 152, promoters: 214 },
+    { quarter: 'Q1 2025', detractors: 122, passives: 156, promoters: 206 },
     { quarter: 'Q2 2025', detractors: 102, passives: 150, promoters: 236 },
     { quarter: 'Q3 2025', detractors: 96, passives: 146, promoters: 252 },
     { quarter: 'Q4 2025', detractors: 90, passives: 148, promoters: 262 },
@@ -91,11 +91,11 @@ One question from a made-up grocery app's survey, "How often do you shop with th
 answers split by the age of the person answering. Each row of the heatmap is an age group and each
 cell the share of that group who gave that answer, so a row adds up to 100% and reads as that
 group's own spread of answers. The shading runs from faint for few to strong for many, so the
-habit moving from daily to never as the groups get older shows as a diagonal band. `domain` runs
-the scale from 0% to 50%, round ends for its legend, and `showLabels` writes each share in its
-cell, where it fits. A stacked bar per group would show the same numbers,
-but the heatmap keeps every answer in a column of its own, which makes one answer easy to follow
-down the groups.
+habit fading from daily to rarely as the groups get older shows as a diagonal band, and the oldest
+are the likeliest to say never. `domain` runs the scale from 0% to 50%, round ends for its legend,
+and `showLabels` writes each share in its cell, where it fits. A stacked bar per group would show
+the same numbers, but the heatmap keeps every answer in a column of its own, which makes one answer
+easy to follow down the groups.
 
 ```tsx live
 function example() {
@@ -175,8 +175,9 @@ rim for the areas' names on a narrow screen.
 ```tsx live
 function example() {
   // The average score each kind of guest gives each area, from 1 to 5.
-  // The spokes run clockwise from the top. The longest names sit at the
-  // top and the bottom, where they have the chart's width to spread into.
+  // The spokes run clockwise from the top. The shortest names sit on the
+  // spokes straight out to the sides, where a name meets the chart's edge
+  // first, and the longest at the top.
   const areas = [
     { area: 'Cleanliness', business: 4.3, families: 4.0 },
     { area: 'Check-in', business: 4.4, families: 3.8 },
@@ -282,9 +283,10 @@ function example() {
 A made-up staff survey sent to 1,200 people on a Monday and open for four weeks, with a reminder
 email each Monday after. The line is the share who have answered so far, and a reference line marks
 the 60% the team hoped for. Each email brings a jump that fades over the next few days, and the
-weekends barely move it, so the reminders are what carry the rate up to the target, and vertical
-reference lines mark the days they went out. A line suits a running total that only climbs: the
-gap to the target says how far it has to go, and the slope how fast it's getting there.
+weekends barely move it, so the rate climbs a step for each email and reaches the target late in
+the third week. Vertical reference lines mark the days the reminders went out. A line suits a
+running total that only climbs: the gap to the target says how far it has to go, and the slope how
+fast it's getting there.
 
 ```tsx live
 function example() {
@@ -376,8 +378,10 @@ function example() {
     { name: 'Bridge', color: 'warning', first: 130 },
     { name: 'Sun', color: 'danger', first: 90 },
   ];
-  // Each round, the design with the fewest votes drops out, and its
-  // ballots move to their next choice still in, or run out of choices.
+  // The count's rounds, as the town published them: the design that
+  // dropped out each round, the one with the fewest votes then, and how
+  // many of its ballots moved to each design still in. The rest ranked
+  // nothing still in, and the code below counts them as exhausted.
   const dropouts: { out: string; to: Record<string, number> }[] = [
     { out: 'Sun', to: { Oak: 30, River: 25, Bridge: 20, Heron: 10 } },
     { out: 'Bridge', to: { River: 60, Oak: 45, Heron: 30 } },
@@ -448,9 +452,11 @@ A made-up city's monthly poll on closing its main street to cars at weekends, as
 500 to 800 residents each wave, with a band for the 95% interval around each wave's share in favor.
 The margin of error is half that band, 1.96 standard errors, and a reference line marks half the
 residents. A tracked answer is easy to over-read: from the third wave the estimate sits above 50%,
-but until the band clears the line, the true share could still be under half.
-A line chart's `bands` draw the interval from two keys of each row, and the tooltip and the data
-table give its bounds.
+but until the band clears the line, the true share could still be under half. The band is drawn as
+the Statistics page's [Confidence Intervals](./statistics-estimates.md#confidence-intervals) draws
+one, with a line chart's `bands`, and the tooltip and the data table give its bounds. What this
+example adds is the line at half, which turns the band into an answer to the question a poll is
+asked: can it call a majority yet?
 
 ```tsx live
 function example() {
