@@ -80,5 +80,29 @@ const config: StorybookConfig = {
       },
     });
   },
+  // The sidebar's order. Storybook 11 reads it here, not from the preview's
+  // `parameters.options.storySort`.
+  storySorts: [
+    {
+      order: [
+        'Quick Start',
+        'Elements',
+        'Components',
+        // bestax-charts' and bestax-ai's stories, loaded beside the
+        // library's by `stories` above.
+        'Charts',
+        'AI',
+        'Form',
+        'Columns',
+        'Grid',
+        'Layout',
+        'Helpers',
+        'Skills',
+        // The Skills section opens on its Overview, then lists the
+        // skills in the default order.
+        ['Overview', '*'],
+      ],
+    },
+  ],
 };
 export default config;
