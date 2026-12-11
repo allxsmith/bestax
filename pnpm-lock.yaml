@@ -431,6 +431,9 @@ importers:
       prettier:
         specifier: 3.10.1
         version: 3.10.1
+      react-docgen:
+        specifier: ^8.0.4
+        version: 8.0.4
       rimraf:
         specifier: ^6.1.4
         version: 6.1.4
@@ -14634,23 +14637,19 @@ snapshots:
       '@types/babel__generator': 7.27.0
       '@types/babel__template': 7.4.4
       '@types/babel__traverse': 7.28.0
-    optional: true
 
   '@types/babel__generator@7.27.0':
     dependencies:
       '@babel/types': 7.29.15
-    optional: true
 
   '@types/babel__template@7.4.4':
     dependencies:
       '@babel/parser': 7.29.15
       '@babel/types': 7.29.15
-    optional: true
 
   '@types/babel__traverse@7.28.0':
     dependencies:
       '@babel/types': 7.29.15
-    optional: true
 
   '@types/body-parser@1.19.6':
     dependencies:
@@ -14705,8 +14704,7 @@ snapshots:
 
   '@types/deep-eql@4.0.2': {}
 
-  '@types/doctrine@0.0.9':
-    optional: true
+  '@types/doctrine@0.0.9': {}
 
   '@types/esrecurse@4.3.1': {}
 
@@ -14841,8 +14839,7 @@ snapshots:
 
   '@types/resolve@1.20.2': {}
 
-  '@types/resolve@1.20.6':
-    optional: true
+  '@types/resolve@1.20.6': {}
 
   '@types/retry@0.12.2': {}
 
@@ -16279,7 +16276,6 @@ snapshots:
   doctrine@3.0.0:
     dependencies:
       esutils: 2.0.3
-    optional: true
 
   docusaurus-plugin-llms@0.6.2(@docusaurus/core@3.10.2(@mdx-js/react@3.1.1(@types/react@19.3.3)(react@19.3.1))(esbuild@0.28.2)(postcss@8.5.32)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)):
     dependencies:
@@ -19747,7 +19743,6 @@ snapshots:
       strip-indent: 4.1.1
     transitivePeerDependencies:
       - supports-color
-    optional: true
 
   react-dom@19.3.1(react@19.3.1):
     dependencies:
@@ -20805,8 +20800,7 @@ snapshots:
     dependencies:
       min-indent: 1.0.1
 
-  strip-indent@4.1.1:
-    optional: true
+  strip-indent@4.1.1: {}
 
   strip-json-comments@2.0.1: {}
 
