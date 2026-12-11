@@ -29,7 +29,7 @@ They're not market data or advice.
 Ten years of how a billion Token A get let out, a month at a time. A fifth circulates from launch.
 Three tenths go to the team and early backers, locked for a year and then released in equal parts
 over the next three. The other half pays the stakers, a little each month at a rate that halves
-every two years, so it's never quite all out. Stacked areas suit a fixed whole split three ways: the
+every two years, so it's never quite all out. Stacked areas suit a fixed whole split into parts: the
 top edge stays at the billion, and the bands show what's out, what's promised and what's still to
 come at any month. Reference lines mark the end of the team's lock and the month its last tokens
 come out.
@@ -47,7 +47,8 @@ function example() {
   });
 
   // The team's tokens unlock evenly from month 12 to month 48, and the
-  // stakers' are paid out at a rate that halves every 24 months.
+  // stakers' are paid out at a rate that halves every 24 months. Each month
+  // counts whole tokens, so its three parts add up to the supply exactly.
   const supply = 1e9;
   const atLaunch = 0.2 * supply;
   const team = 0.3 * supply;
@@ -55,11 +56,13 @@ function example() {
   const months = Array.from({ length: 121 }, (_, month) => {
     const unlocked = team * Math.min(1, Math.max(0, month - 12) / 36);
     const paid = stakers * (1 - 0.5 ** (month / 24));
+    const circulating = Math.round(atLaunch + unlocked + paid);
+    const locked = Math.round(team - unlocked);
     return {
       month: monthOf.format(Date.UTC(2026, month, 1)),
-      circulating: atLaunch + unlocked + paid,
-      locked: team - unlocked,
-      unreleased: stakers - paid,
+      circulating,
+      locked,
+      unreleased: supply - circulating - locked,
     };
   });
 
@@ -99,13 +102,13 @@ function example() {
 
 ### Token Price
 
-Ninety days of Token A as daily candles, with the tokens traded in a pane under them. A candle
-shows a day's open, high, low and close at once, hollow for a day that closed up and filled for one
-that closed down, and a token that swings this much in a day needs all four: the wicks show how far
-it ran before it settled. A token trades around the clock, weekends too, so each candle is a day in
-UTC and opens right where the last one closed, with none of the gaps a stock's nights leave. On the
-day the team's first tokens unlock, the price falls on three times the usual volume, and a
-reference line marks the day.
+Three months of daily candles for Token A, with the tokens traded each day in a pane under them. A
+candle shows a day's open, high, low and close at once, hollow for a day that closed up and filled
+for one that closed down, and for a token that swings this much in a day the wicks matter most: they
+show how far it ran before it settled. A token trades around the clock, weekends too, so each candle
+is a day in UTC and opens right where the last one closed, with none of the gaps a stock's nights
+leave. On the day the team's first tokens unlock, a year after launch, the price falls on several
+times the usual volume, and a reference line marks the day.
 
 ```tsx live
 function example() {
@@ -138,8 +141,9 @@ function example() {
   });
 
   // Each day opens at the last close and moves up to 5% either way, with a
-  // small upward drift, and a bigger move trades more tokens. Unlock day
-  // falls a further 12% on three times the volume.
+  // small upward drift, and a bigger move trades more tokens. Unlock day,
+  // the first day of 2027, falls a further 12% and trades three times what
+  // a move that size would.
   const unlockDay = 60;
   let close = 2.4;
   const days = Array.from({ length: 90 }, (_, i) => {
@@ -148,7 +152,7 @@ function example() {
     close = open * (1 + 0.002 + (random() - 0.5) * 0.1 - (unlock ? 0.12 : 0));
     const move = Math.abs(close - open) / open;
     return {
-      date: dayName.format(Date.UTC(2026, 6, 1 + i)),
+      date: dayName.format(Date.UTC(2026, 10, 2 + i)),
       open,
       high: Math.max(open, close) * (1 + random() * 0.03),
       low: Math.min(open, close) * (1 - random() * 0.03),
@@ -184,8 +188,8 @@ function example() {
 
 ### Staking Rewards
 
-A year of rewards on 10,000 Token A staked with one validator, added up day by day, beside what
-the advertised 5% a year would have paid. A running total suits rewards that come in small and
+A year of rewards on a stake of Token A with one validator, added up day by day, beside what the
+advertised 5% a year would have paid. A running total suits rewards that come in small and
 daily: each day's amount is too small to see, but the total shows the year's pace, and a day that
 went wrong stays in it. The day's rate wanders around the advertised one, so the two lines run
 close until September, when the validator goes offline for three days. It earns nothing while it's
@@ -280,8 +284,9 @@ function example() {
 
 ### Where the Tokens Sit
 
-Every Token A minted so far, by the kind of wallet that holds it: exchanges, staking, the team, and
-everyone else. A treemap shows a whole split at two levels at once, so it says both how much the
+Token A's circulating supply two years after launch, the tokens the supply schedule above has out
+by then, by the kind of wallet that holds them: exchanges, staking, the team and its backers, and
+everyone else. The team's locked tokens aren't in it, since they can't move yet. A treemap shows a whole split at two levels at once, so it says both how much the
 exchanges hold between them and which one holds the most, and each kind of wallet draws in its own
 color. The tooltip and the data table give each tile's tokens and its share of them all, and a tile
 too small for its name, as on a narrow screen, leaves the name to them.
@@ -293,47 +298,48 @@ function example() {
     maximumFractionDigits: 1,
   });
 
+  // The circulating supply two years after launch, 550 million tokens.
   const holdings = [
     {
       name: 'Exchanges',
       color: 'link',
       children: [
-        { name: 'Exchange A', value: 64e6 },
-        { name: 'Exchange B', value: 38e6 },
-        { name: 'Exchange C', value: 21e6 },
-        { name: 'Smaller exchanges', value: 12e6 },
+        { name: 'Exchange A', value: 82e6 },
+        { name: 'Exchange B', value: 51e6 },
+        { name: 'Exchange C', value: 28e6 },
+        { name: 'Smaller exchanges', value: 16e6 },
       ],
     },
     {
       name: 'Staking',
       color: 'success',
       children: [
-        { name: 'Staking pool A', value: 72e6 },
-        { name: 'Staking pool B', value: 41e6 },
-        { name: 'Solo stakers', value: 26e6 },
+        { name: 'Staking pool A', value: 96e6 },
+        { name: 'Staking pool B', value: 55e6 },
+        { name: 'Solo stakers', value: 34e6 },
       ],
     },
     {
-      name: 'The team',
+      name: 'Team and backers',
       color: 'warning',
       children: [
-        { name: 'Still locked', value: 48e6 },
-        { name: 'Treasury', value: 30e6 },
+        { name: 'Team', value: 60e6 },
+        { name: 'Backers', value: 40e6 },
       ],
     },
     {
       name: 'Everyone else',
       color: 'grey',
       children: [
-        { name: 'Large holders', value: 55e6 },
-        { name: 'Small holders', value: 38e6 },
+        { name: 'Large holders', value: 52e6 },
+        { name: 'Small holders', value: 36e6 },
       ],
     },
   ];
 
   return (
     <Treemap
-      label="Where Token A sits, by kind of wallet"
+      label="Where Token A's circulating supply sits, two years after launch"
       data={holdings}
       valueFormatter={value => compact.format(value)}
       unit=" Token A"
@@ -434,12 +440,13 @@ function example() {
 
   // About 5,000 new addresses a day and a returning crowd that grows by
   // 120 a day, both quieter at the weekend. The airdrop brings 60,000 new
-  // addresses that fall away by almost half each day, and 5,000 that stay.
+  // addresses that fall away by almost half each day, and 5,000 of them come
+  // back from the next day on.
   const airdrop = 100;
   const days = Array.from({ length: 182 }, (_, day) => {
     const weekend = day % 7 >= 5 ? 0.85 : 1;
     const wave = day >= airdrop ? 60_000 * 0.55 ** (day - airdrop) : 0;
-    const stayed = day >= airdrop ? 5_000 : 0;
+    const stayed = day > airdrop ? 5_000 : 0;
     return {
       date: dateOf.format(Date.UTC(2026, 0, 5 + day)),
       returning: Math.round(
@@ -473,7 +480,7 @@ function example() {
 
 ### Transactions per Block
 
-The last 100 blocks of the chain, each bar the transactions one block carried, against the most a
+The chain's latest blocks, each bar the transactions one block carried, against the most a
 block can hold, drawn as a reference line. A bar per block shows the load the way the chain takes
 it, one block at a time. Most blocks have room to spare, but while a busy token launch is on, a run
 of them is pinned at the limit: more wanted in than fit, so the rest waited for a later block, and the
