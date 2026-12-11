@@ -112,6 +112,11 @@ const RENDER_WITH = {
     ...CHART(),
     dataKey: { x: 'x', open: 'o', high: 'h', low: 'l', close: 'c' },
   }),
+  ChoroplethChart: () => ({
+    ...CHART(),
+    shapes: { features: [] },
+    dataKey: { region: 'r', value: 'v' },
+  }),
 };
 
 /** Parts a server render cannot open, with why. */
