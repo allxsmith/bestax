@@ -19,6 +19,12 @@ holds the plan. So far:
 - **[`ChatEntry`](https://bestax.io/docs/api/ai/chatentry)** renders one message in a chat, a
   user's in a bubble and an assistant's as prose, with who sent it, an avatar, a time, its status
   and its actions.
+- **[`ChatThread`](https://bestax.io/docs/api/ai/chatthread)** lays out a conversation's
+  messages as a log that follows a reply as it streams in, stops before the question scrolls out of
+  view, and jumps back to the latest.
+- **[`Composer`](https://bestax.io/docs/api/ai/composer)** is the box where a message is written
+  and sent: it grows with the text, sends on Enter, stops a reply while one streams, and takes
+  files from its file button, a paste or a drop.
 - **[`Markdown`](https://bestax.io/docs/api/ai/markdown)** renders markdown, such as a model's
   reply, as it streams in: CommonMark with GitHub's tables, strikethrough, task lists and bare-URL
   links, code in bestax-bulma's `CodeBlock`, and half-written markup held back until it's whole.
@@ -80,6 +86,8 @@ import '@allxsmith/bestax-ai/bestax-ai.css';
 
 - [AI kit overview](https://bestax.io/docs/api/ai/overview)
 - [ChatEntry](https://bestax.io/docs/api/ai/chatentry)
+- [ChatThread](https://bestax.io/docs/api/ai/chatthread)
+- [Composer](https://bestax.io/docs/api/ai/composer)
 - [Markdown](https://bestax.io/docs/api/ai/markdown)
 - [useChat](https://bestax.io/docs/api/ai/usechat), with a server route for each provider
 - [useConvos](https://bestax.io/docs/api/ai/useconvos)

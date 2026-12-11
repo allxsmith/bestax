@@ -147,6 +147,8 @@ const categories = [
       'The interface of an AI app: a reply rendered as it streams, and the chat and conversations behind it, through your own server route.',
     items: [
       { name: 'ChatEntry', link: '/docs/api/ai/chatentry' },
+      { name: 'ChatThread', link: '/docs/api/ai/chatthread' },
+      { name: 'Composer', link: '/docs/api/ai/composer' },
       { name: 'FileCard', link: '/docs/api/ai/filecard' },
       { name: 'Markdown', link: '/docs/api/ai/markdown' },
       { name: 'useChat', link: '/docs/api/ai/usechat' },

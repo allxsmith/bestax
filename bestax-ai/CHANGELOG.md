@@ -1,3 +1,42 @@
+# [1.6.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-ai@1.5.0...@allxsmith/bestax-ai@1.6.0) (2026-12-09)
+
+
+### Bug Fixes
+
+* **bestax-ai:** count a reply in flight at mount only when one shows, and pass React 18's leg ([b5d66f2](https://github.com/allxsmith/bestax/commit/b5d66f23ed0f767e8d61f7d8eeca7aba1bff080c)), closes [#2609](https://github.com/allxsmith/bestax/issues/2609)
+* **bestax-ai:** draw the thread's focus ring just inside its edge ([50d8da9](https://github.com/allxsmith/bestax/commit/50d8da9d66c43352d4f52b1f2437c6b849c3e806)), closes [#2609](https://github.com/allxsmith/bestax/issues/2609)
+* **bestax-ai:** follow a reply to its end once the reader is past its question at the bottom ([4e56952](https://github.com/allxsmith/bestax/commit/4e56952ce62e474419db37376e2ea412ae4d5438)), closes [#2609](https://github.com/allxsmith/bestax/issues/2609)
+* **bestax-ai:** follow each new question in ChatThread, and keep a reply's end to announce ([238b934](https://github.com/allxsmith/bestax/commit/238b9341c7466acde96e8aee7490fac4f7527445)), closes [#2609](https://github.com/allxsmith/bestax/issues/2609)
+* **bestax-ai:** keep a reader's scroll up that lands before the thread's own scroll reports ([e44d583](https://github.com/allxsmith/bestax/commit/e44d583a2c33b326c6513126398a9533752df6fa)), closes [#2609](https://github.com/allxsmith/bestax/issues/2609)
+* **bestax-ai:** keep ChatThread's messages under its jump button ([40c8f65](https://github.com/allxsmith/bestax/commit/40c8f65c240b7676f293b190527bda8160182d77)), closes [#2609](https://github.com/allxsmith/bestax/issues/2609)
+* **bestax-ai:** let a reply go on after an approval, and name the thread with aria-label ([e8fefc1](https://github.com/allxsmith/bestax/commit/e8fefc1da46731056384e6aa23f65ed0eb5c747f)), closes [#2609](https://github.com/allxsmith/bestax/issues/2609)
+* **bestax-ai:** stop ChatThread following on any scroll up, and announce a replaced reply ([46c6dfe](https://github.com/allxsmith/bestax/commit/46c6dfe564a37db0333ce97f41bf3cbf4a89863c)), closes [#2609](https://github.com/allxsmith/bestax/issues/2609)
+* **bestax-ai:** take a reader back to the bottom only for a question that comes with its reply ([faf7ee1](https://github.com/allxsmith/bestax/commit/faf7ee1c058e707dc7d67a171238c0c275b0f54c)), closes [#2609](https://github.com/allxsmith/bestax/issues/2609)
+* **bestax-ai:** take only messages appended at the end as a reply's question ([42f2d12](https://github.com/allxsmith/bestax/commit/42f2d1210d7d76a0909ceca53b719d7a726115a7)), closes [#2609](https://github.com/allxsmith/bestax/issues/2609)
+
+
+### Features
+
+* **bestax-ai:** add ChatThread, the chat log that follows a streaming reply ([ca05221](https://github.com/allxsmith/bestax/commit/ca052211b3fe06d9b7f1c62750d1b787645d1e05)), closes [#2615](https://github.com/allxsmith/bestax/issues/2615) [#2609](https://github.com/allxsmith/bestax/issues/2609)
+
+# [1.5.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-ai@1.4.0...@allxsmith/bestax-ai@1.5.0) (2026-12-09)
+
+
+### Bug Fixes
+
+* **bestax-ai:** give Composer's buttons bestax's focus outline ([fcda397](https://github.com/allxsmith/bestax/commit/fcda397b71cc4dc7ee2b4b0a37d456848e180693))
+* **bestax-ai:** hand focus on after a removal the app confirmed, and to the right neighbour ([c404f8e](https://github.com/allxsmith/bestax/commit/c404f8e4a977b5c56096c85bbb97ca57df7dd785))
+* **bestax-ai:** keep Composer's drop overlay above what the box holds ([1a3acb3](https://github.com/allxsmith/bestax/commit/1a3acb38c0bba0279e949312182fc503878c4a9c))
+* **bestax-ai:** keep Composer's focus and draft in the cases round two found ([cc0e498](https://github.com/allxsmith/bestax/commit/cc0e4987bfaa5e4ee384e6f4782320277ee2f152))
+* **bestax-ai:** leave focus where it is when a delayed removal lands ([b9b367b](https://github.com/allxsmith/bestax/commit/b9b367b793f4051bfd2eee61cf459c578075e1e3))
+* **bestax-ai:** send from Composer's own button, never a form's submit ([cccbfaf](https://github.com/allxsmith/bestax/commit/cccbfafcff13a56d9cf7ba649d7c4659023bc00d))
+* **bestax-ai:** tell a user who moved on from one who lost focus with the removal ([c7550fe](https://github.com/allxsmith/bestax/commit/c7550fed27b4b7fbdb9a25a0b4292e5329baba9a))
+
+
+### Features
+
+* **bestax-ai:** add Composer, the box a message is written and sent in ([8ddd970](https://github.com/allxsmith/bestax/commit/8ddd97075c7170d9b84697fb94405a6f7dc35e0e)), closes [#2611](https://github.com/allxsmith/bestax/issues/2611)
+
 # [1.4.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-ai@1.3.0...@allxsmith/bestax-ai@1.4.0) (2026-12-08)
 
 

@@ -133,6 +133,7 @@ export const SCSS_SOURCES = {
   Cell: [],
   Center: [],
   ChatEntry: [{ pkg: 'repo', path: 'bestax-ai/src/scss/ai/_chatentry.scss' }],
+  ChatThread: [{ pkg: 'repo', path: 'bestax-ai/src/scss/ai/_chatthread.scss' }],
   Checkbox: [{ pkg: 'repo', path: 'bulma-ui/src/scss/form/_checkbox.scss' }],
   CheckboxCard: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/form/_checkboxcard.scss' },
@@ -168,6 +169,7 @@ export const SCSS_SOURCES = {
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_command.scss' },
   ],
   ComposedChart: [],
+  Composer: [{ pkg: 'repo', path: 'bestax-ai/src/scss/ai/_composer.scss' }],
   Config: [],
   Container: [],
   Content: [{ pkg: 'bulma', path: 'sass/elements/content.scss' }],

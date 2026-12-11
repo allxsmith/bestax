@@ -1499,6 +1499,39 @@ for reduced motion, the dots hold still at `--bulma-chat-entry-dot-still-opacity
 `--bulma-chat-entry-name-weight`, `--bulma-chat-entry-part-spacing`,
 `--bulma-chat-entry-spacing`
 
+### ChatThread
+
+Declared on `.chat-thread`, so set them there, through `className` or `style`. The gap is the
+space between messages by default, since the messages sit in a Stack that zeroes their own top and
+bottom margins. A helper margin on a message, such as `mb="6"`, is `!important` and adds to it. The
+scroll padding is where a question stops while its reply streams, and where focus or a link puts a
+message. Give it a length or a percentage of the thread's height: a `calc()` that mixes the two
+still moves the browser's scrolling, but the question stops at the top as if it were `0`.
+The jump button floats `jump-offset` above the bottom, and its shadow gives way to Bulma's focus
+ring.
+
+`--bulma-chat-thread-gap`, `--bulma-chat-thread-jump-offset`, `--bulma-chat-thread-jump-shadow`,
+`--bulma-chat-thread-jump-z-index`, `--bulma-chat-thread-padding`,
+`--bulma-chat-thread-scroll-padding`
+
+### Composer
+
+Declared on the root, `.composer`. They draw the box around the attachments, the text box and the
+row of buttons: its fill, border and radius from Bulma's scheme tokens, so it follows dark mode
+with no override, and its focus border and ring from Bulma's `--bulma-focus-*` tokens, the way
+Bulma draws a focused input's. The text box inside is Bulma's `.textarea` with no border, fill or
+ring of its own, and the buttons are Bulma's `.button`s. While files are dragged over it the border
+is dashed in `--bulma-composer-dragover-border-color`, as Dropzone's is, and the words over it take
+the drop variables. In forced colors the focused box's border takes the system highlight color
+whatever these say.
+
+`--bulma-composer-background`, `--bulma-composer-border-color`, `--bulma-composer-border-width`,
+`--bulma-composer-disabled-background`, `--bulma-composer-disabled-border-color`,
+`--bulma-composer-drop-background`, `--bulma-composer-drop-color`, `--bulma-composer-drop-weight`,
+`--bulma-composer-drop-z-index`, `--bulma-composer-dragover-border-color`, `--bulma-composer-focus-border-color`,
+`--bulma-composer-focus-shadow`, `--bulma-composer-gap`, `--bulma-composer-hover-border-color`,
+`--bulma-composer-padding`, `--bulma-composer-radius`, `--bulma-composer-spacing`
+
 ### FileCard
 
 Declared on the root, `.file-card`. The card's surface, border and text come from Bulma's scheme
