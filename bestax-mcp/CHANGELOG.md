@@ -1,3 +1,20 @@
+## [1.20.4](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.20.3...bestax-mcp@1.20.4) (2026-12-12)
+
+
+### Bug Fixes
+
+* **bestax-charts:** anchor a collection's tooltip on its largest part ([fda64e0](https://github.com/allxsmith/bestax/commit/fda64e0829b3c0fac18c3ec0ae4e3c0ed6207bf6))
+* **bestax-charts:** hide a map's tooltip with Escape wherever focus is ([9c1d4af](https://github.com/allxsmith/bestax/commit/9c1d4af7db1b48a9b6ed591f53d251428b10137e))
+* **bestax-charts:** keep the focus ring on the focused region while another is hovered ([4b0d286](https://github.com/allxsmith/bestax/commit/4b0d2868ff70088c4c28672562ad1d6e22a61e09))
+* **bestax-charts:** leave the legend's empty swatch off for a blank label ([b305c67](https://github.com/allxsmith/bestax/commit/b305c673fe875303b2651d18866861589da2a5b5))
+* **bestax-charts:** skip a map shape whose outline has no coordinates ([e43b9c4](https://github.com/allxsmith/bestax/commit/e43b9c40867a7a6782c5c4ba14d1b4b31fca7b71))
+* **bestax-charts:** skip a map shape with a part d3-geo can't read, at any depth ([c8756e9](https://github.com/allxsmith/bestax/commit/c8756e97f8b6361e67b85769d321527755987521))
+
+
+### Features
+
+* **bestax-charts:** add ChoroplethChart, a map colored by region ([477de77](https://github.com/allxsmith/bestax/commit/477de7739cbdd32e84ece60c79164b7388176e04)), closes [#2635](https://github.com/allxsmith/bestax/issues/2635)
+
 ## [1.20.3](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.20.2...bestax-mcp@1.20.3) (2026-12-12)
 
 
