@@ -2,7 +2,7 @@
 title: Census and Demographics
 sidebar_label: Census and Demographics
 sidebar_position: 6.5
-description: A population pyramid, population over time, age by region, urban and rural by region, migration flows, household size, household income spread and income by percentile.
+description: A population pyramid, population over time, age by region, a map of the share over 65, urban and rural by region, migration flows, household size, household income spread and income by percentile.
 ---
 
 # Census and Demographics
@@ -202,6 +202,111 @@ function example() {
 ---
 
 ## Where People Live
+
+### Share over 65 by Region
+
+The regions on a map of the country, each shaded by the share of its people who are 65 and over,
+worked out from the same counts as [Age by Region](#age-by-region). The bars there rank the
+regions, and the map shows where they are: the share is lowest in Corvale, the capital, on the
+south coast, higher in the regions around it, and higher again in the ones beyond them, most of all
+in Highwold, in the north. A map like this shows a share or a rate rather than a count, since a
+count would mostly say which regions have the most people. The country is made up, so its regions
+are shapes laid out by hand on a flat grid, which
+[`projection="identity"`](../../../../api/charts/choroplethchart.md#flat-shapes) draws as they are.
+A real country's map passes its outlines in as GeoJSON instead. The scale runs to `warning`, the
+color the page's other charts give the group over 65. Hover a region, or tab to the map and use the
+arrow keys, for its share.
+
+```tsx live
+function example() {
+  const percent = new Intl.NumberFormat('en-US', {
+    style: 'percent',
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  // The country's regions, laid out by hand: each one's outline as x, y
+  // pairs in order round it, x running east and y north. Neighbors share the
+  // points on the border between them, so their outlines meet.
+  const outlines: Record<string, number[]> = {
+    Graymarch: [12, 44, 16, 6, 50, 18, 95, 12, 80, 66, 100, 120, 8, 132, 0, 92],
+    Aldmere: [
+      95, 12, 120, 0, 158, 10, 190, 6, 200, 60, 182, 116, 140, 128, 100, 120,
+      80, 66,
+    ],
+    Corvale: [
+      190, 6, 212, 26, 236, 8, 280, 4, 262, 64, 272, 118, 235, 124, 182, 116,
+      200, 60,
+    ],
+    Eastholm: [
+      280, 4, 310, 0, 340, 14, 372, 10, 395, 38, 412, 84, 392, 126, 310, 130,
+      272, 118, 262, 64,
+    ],
+    Fennick: [
+      8, 132, 100, 120, 140, 128, 128, 170, 150, 214, 60, 236, 14, 220, 28, 178,
+    ],
+    Dunrick: [
+      140, 128, 182, 116, 235, 124, 272, 118, 310, 130, 322, 176, 300, 220, 150,
+      214, 128, 170,
+    ],
+    Brindle: [
+      310, 130, 392, 126, 420, 160, 404, 190, 385, 210, 340, 248, 300, 220, 322,
+      176,
+    ],
+    Highwold: [
+      60, 236, 150, 214, 300, 220, 340, 248, 326, 282, 282, 292, 252, 322, 196,
+      312, 150, 326, 112, 296, 78, 270,
+    ],
+  };
+  // The outlines as GeoJSON, held in state so they're built once, since the
+  // chart lays the map out again whenever its shapes change.
+  const [country] = useState(() => ({
+    type: 'FeatureCollection',
+    features: Object.entries(outlines).map(([name, outline]) => {
+      const ring: number[][] = [];
+      for (let i = 0; i < outline.length; i += 2) {
+        ring.push([outline[i], outline[i + 1]]);
+      }
+      // GeoJSON closes a ring by repeating its first point.
+      return {
+        type: 'Feature',
+        id: name,
+        geometry: { type: 'Polygon', coordinates: [[...ring, ring[0]]] },
+      };
+    }),
+  }));
+  // Each region's people, and its people 65 and over, in thousands, from
+  // the youngest region to the oldest.
+  const counts = [
+    { region: 'Corvale', people: 1_490, older: 224 },
+    { region: 'Eastholm', people: 830, older: 158 },
+    { region: 'Aldmere', people: 740, older: 155 },
+    { region: 'Dunrick', people: 690, older: 159 },
+    { region: 'Graymarch', people: 630, older: 151 },
+    { region: 'Brindle', people: 490, older: 127 },
+    { region: 'Fennick', people: 390, older: 113 },
+    { region: 'Highwold', people: 340, older: 106 },
+  ];
+
+  return (
+    <ChoroplethChart
+      label="Share of people 65 and over by region"
+      description="The share is lowest in Corvale, the capital, on the south coast, at 15.0%, higher in the regions around it, and highest in Highwold, in the north, at 31.2%."
+      shapes={country}
+      projection="identity"
+      data={counts.map(({ region, people, older }) => ({
+        region,
+        share: older / people,
+      }))}
+      dataKey={{ region: 'region', value: 'share' }}
+      highColor="warning"
+      valueFormatter={value => percent.format(value)}
+      regionLabel="Region"
+      valueLabel="Share 65 and over"
+      height={360}
+    />
+  );
+}
+```
 
 ### Urban and Rural by Region
 
