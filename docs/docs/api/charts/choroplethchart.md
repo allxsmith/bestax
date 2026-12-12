@@ -622,9 +622,10 @@ with.
   ring shows on any fill, and the tooltip, beside the middle of its largest shape, shows its name
   and value. Escape hides the tooltip until the pointer or the keyboard reaches another region,
   and an Escape with no tooltip to hide goes on to what's around the chart, such as a `Modal`. A
-  click that focuses a region leaves the ring off until a key moves it. The pointer takes over
-  from the keyboard while it's on a region, the arrow keys then go on from that region, and the
-  ring goes back to the keyboard's region when the pointer leaves the map.
+  click that focuses a region leaves the ring off until a key moves it. The pointer rings the
+  region under it too, and the focused region keeps its ring, so the focus stays in sight. The
+  tooltip follows the pointer while it's on a region, the arrow keys then go on from that region,
+  and the tooltip goes back to the focused region when the pointer leaves the map.
 - The legend is a key to the colors, so it's `aria-hidden`; a screen reader reads each value
   from the regions' names and the data table instead.
 - Values are told by color alone in the drawing, so the tooltip, the regions' names and the data
