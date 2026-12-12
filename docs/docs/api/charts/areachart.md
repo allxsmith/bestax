@@ -682,6 +682,7 @@ back to `--bulma-scheme-main`, the page's background.
 - In the gallery, Statistics (Distributions and Relationships): [Normal Curve with a Shaded Tail](../../guides/library/charts/gallery/statistics-distributions.md#normal-curve-with-a-shaded-tail)
 - In the gallery, Statistics (Estimates and Quality): [A/B Test Posteriors](../../guides/library/charts/gallery/statistics-estimates.md#ab-test-posteriors)
 - In the gallery, Census and Demographics: [Population over Time](../../guides/library/charts/gallery/census-demographics.md#population-over-time)
+- In the gallery, Blockchain: [Supply Schedule](../../guides/library/charts/gallery/blockchain.md#supply-schedule), [Active Addresses](../../guides/library/charts/gallery/blockchain.md#active-addresses)
 - In the gallery, Product Analytics: [Plan Mix over Time](../../guides/library/charts/gallery/product-analytics.md#plan-mix-over-time)
 - [Recharts: AreaChart](https://recharts.github.io/en-US/api/AreaChart/)
 - [Storybook: AreaChart Stories](https://bestax.io/storybook/?path=/docs/charts-areachart--docs)

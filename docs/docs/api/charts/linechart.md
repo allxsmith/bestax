@@ -696,6 +696,7 @@ back to `--bulma-scheme-main`, the page's background.
 - In the gallery, Survey Data: [Response Rate](../../guides/library/charts/gallery/survey-data.md#response-rate), [Margin of Error](../../guides/library/charts/gallery/survey-data.md#margin-of-error)
 - In the gallery, Census and Demographics: [Income by Percentile](../../guides/library/charts/gallery/census-demographics.md#income-by-percentile)
 - In the gallery, Economics: [The Yield Curve](../../guides/library/charts/gallery/economics.md#the-yield-curve), [Interest Rate Path](../../guides/library/charts/gallery/economics.md#interest-rate-path), [Unemployment by Group](../../guides/library/charts/gallery/economics.md#unemployment-by-group)
+- In the gallery, Blockchain: [Staking Rewards](../../guides/library/charts/gallery/blockchain.md#staking-rewards)
 - In the gallery, Product Analytics: [Daily, Weekly and Monthly Actives](../../guides/library/charts/gallery/product-analytics.md#daily-weekly-and-monthly-actives), [Stickiness](../../guides/library/charts/gallery/product-analytics.md#stickiness)
 - [Recharts: LineChart](https://recharts.github.io/en-US/api/LineChart/)
 - [Storybook: LineChart Stories](https://bestax.io/storybook/?path=/docs/charts-linechart--docs)
