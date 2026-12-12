@@ -8,8 +8,10 @@ import {
   geoMercator,
   geoNaturalEarth1,
   geoPath,
+  geoStream,
   type GeoGeometryObjects,
   type GeoProjection,
+  type GeoStream,
 } from 'd3-geo';
 
 /** How a map chart lays the round earth flat. */
@@ -167,11 +169,35 @@ const projectionFor = (name: ChartProjection, collection: GeoGeometry) => {
   return projection.rotate([-middleLongitude(collection), 0]);
 };
 
+/** A stream that draws nothing, for `readable` to walk a geometry into. */
+const NOTHING: GeoStream = {
+  point() {},
+  lineStart() {},
+  lineEnd() {},
+  polygonStart() {},
+  polygonEnd() {},
+};
+
+/**
+ * Whether d3-geo can read `geometry`. It walks the coordinates without
+ * checking them, so a part with none, at any depth (a collection's member, a
+ * multipolygon's polygon, a ring or a point), makes it throw. Walking the
+ * geometry once into a stream that draws nothing finds that first.
+ */
+const readable = (geometry: GeoGeometry): boolean => {
+  try {
+    geoStream(geometry as unknown as GeoGeometryObjects, NOTHING);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 /**
  * Lays a map's geometries flat with the projection `name` names, fitted to a
  * box `MAP_WIDTH` wide and as tall as the shapes are, and draws each as an
  * SVG path, wound for the sphere first (`windForSphere`). A geometry that's
- * `null`, one with no array of coordinates, or one the projection draws
+ * `null`, one d3-geo can't read (`readable`), or one the projection draws
  * nothing of, gets an empty path, and a map with nothing to draw has no box.
  */
 export function layoutMap(
@@ -181,11 +207,7 @@ export function layoutMap(
   const geometries = given.map(geometry => {
     // One d3-geo can't read, such as a polygon whose coordinates are
     // missing, draws nothing, as a `null` one does, rather than throw.
-    const points =
-      geometry?.type === 'GeometryCollection'
-        ? geometry.geometries
-        : geometry?.coordinates;
-    if (!geometry || !Array.isArray(points)) return null;
+    if (!geometry || !readable(geometry)) return null;
     // Flat coordinates have no sphere to wind round.
     return name === 'identity' ? geometry : windForSphere(geometry);
   });

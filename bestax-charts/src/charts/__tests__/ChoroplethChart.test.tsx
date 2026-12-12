@@ -519,6 +519,45 @@ describe('ChoroplethChart', () => {
       }
     });
 
+    it('skips a shape with a part that has no coordinates, at any depth', () => {
+      const square = [
+        [
+          [0, 0],
+          [0, 1],
+          [1, 1],
+          [1, 0],
+          [0, 0],
+        ],
+      ];
+      const broken = [
+        // A collection's member with none.
+        {
+          type: 'GeometryCollection',
+          geometries: [
+            { type: 'Polygon', coordinates: square },
+            { type: 'Polygon', coordinates: null },
+          ],
+        },
+        // A multipolygon's polygon, a ring and a point with none.
+        { type: 'MultiPolygon', coordinates: [square, null] },
+        { type: 'Polygon', coordinates: [null] },
+        { type: 'Polygon', coordinates: [[[0, 0], null, [1, 1], [0, 0]]] },
+      ];
+      for (const projection of ['equalEarth', 'identity'] as const) {
+        for (const geometry of broken) {
+          const { container, unmount } = renderChart({
+            shapes: {
+              features: [...districts.features, { id: 'X', geometry }],
+            },
+            projection,
+          });
+          expect(regions(container)).toHaveLength(4);
+          expect(tableRows().map(row => row[0])).not.toContain('X');
+          unmount();
+        }
+      }
+    });
+
     it('lays out each of the projections', () => {
       const { rerender } = renderChart();
       const box = () =>
