@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { ConfigProvider, LocaleProvider } from '@allxsmith/bestax-bulma';
 import { ChoroplethChart, type GeoFeatureCollection } from './ChoroplethChart';
+import type { ChartSize } from '../types';
 // Natural Earth's state and country outlines, in the public domain
 // (naturalearthdata.com), cut down to an id and a name each. The docs site
 // serves the same files.
@@ -51,6 +52,15 @@ const district = (id: string, x: number, y: number, w: number, h: number) => ({
     ],
   },
 });
+/**
+ * The width as the chart takes it. The width control is a text box, so a
+ * width typed in pixels comes as text, such as `'480'`, which CSS takes as
+ * no width at all: it's passed on as the number it says, and a percentage
+ * as it's written.
+ */
+const widthOf = (width: ChartSize | undefined) =>
+  typeof width === 'string' && !width.endsWith('%') ? Number(width) : width;
+
 const town: GeoFeatureCollection = {
   type: 'FeatureCollection',
   features: [
@@ -86,6 +96,9 @@ const meta: Meta<typeof ChoroplethChart> = {
     unit: 'k',
     height: 360,
   },
+  render: ({ width, ...args }) => (
+    <ChoroplethChart {...args} width={widthOf(width)} />
+  ),
   argTypes: {
     label: {
       control: 'text',
@@ -319,7 +332,14 @@ export const WithoutTooltip: Story = { args: { hasTooltip: false } };
 
 export const WithTable: Story = { args: { showTable: true, showLabel: true } };
 
-export const FixedSize: Story = { args: { width: 480, height: 300 } };
+export const FixedSize: Story = {
+  // The width as its control sends one typed in: pixels, as text.
+  args: { width: '480' as unknown as ChartSize, height: 300 },
+  play: async ({ canvasElement }) => {
+    const map = canvasElement.querySelector<HTMLElement>('.chart-map')!;
+    await expect(map.style.width).toBe('480px');
+  },
+};
 
 export const Formatted: Story = {
   args: {
@@ -329,17 +349,17 @@ export const Formatted: Story = {
     unit: ' Tsd.',
     labels: { empty: 'Keine Daten' },
   },
-  render: args => (
+  render: ({ width, ...args }) => (
     <LocaleProvider locale="de-DE">
-      <ChoroplethChart {...args} />
+      <ChoroplethChart {...args} width={widthOf(width)} />
     </LocaleProvider>
   ),
 };
 
 export const ClassPrefix: Story = {
-  render: args => (
+  render: ({ width, ...args }) => (
     <ConfigProvider classPrefix="bestax-">
-      <ChoroplethChart {...args} />
+      <ChoroplethChart {...args} width={widthOf(width)} />
     </ConfigProvider>
   ),
 };
