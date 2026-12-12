@@ -71,9 +71,17 @@ const renderChart = (props: Partial<ChoroplethChartProps> = {}) =>
 const regions = (container: HTMLElement) =>
   Array.from(container.querySelectorAll<SVGPathElement>('path.chart-region'));
 
-/** The ring around the region the tooltip is for: its outer path, or none. */
+/** The first ring drawn around a region: its outer path, or none. */
 const ringOf = (container: HTMLElement) =>
   container.querySelector<SVGPathElement>('svg g[pointer-events="none"] path');
+
+/** Each ring drawn, in the order drawn, as the outline it's around. */
+const ringsOf = (container: HTMLElement) =>
+  Array.from(
+    container.querySelectorAll(
+      'svg g[pointer-events="none"] > path:first-child'
+    )
+  ).map(ring => ring.getAttribute('d'));
 
 const legendOf = (container: HTMLElement) =>
   container.querySelector<HTMLElement>('.chart-scale');
@@ -991,22 +999,27 @@ describe('ChoroplethChart', () => {
       expect(tooltip(container)).toHaveTextContent('West');
     });
 
-    it('hands the ring back to the region the keyboard is on when it leaves', async () => {
+    it("rings the region under it beside the keyboard's, which keeps its ring", async () => {
       const { container } = renderChart();
       const drawn = regions(container);
       await press(drawn[0]);
       fireEvent.mouseMove(drawn[2]);
       await act(async () => {});
-      expect(ringOf(container)).toHaveAttribute(
-        'd',
-        drawn[2].getAttribute('d')
-      );
+      // The focused region's ring stays, drawn last, over the pointer's.
+      expect(ringsOf(container)).toEqual([
+        drawn[2].getAttribute('d'),
+        drawn[0].getAttribute('d'),
+      ]);
+      expect(tooltip(container)).toHaveTextContent('South');
+      // The pointer on the focused region rings it once.
+      fireEvent.mouseMove(drawn[0]);
+      await act(async () => {});
+      expect(ringsOf(container)).toEqual([drawn[0].getAttribute('d')]);
+      // The tooltip goes back to the keyboard's region when it leaves.
+      fireEvent.mouseMove(drawn[2]);
       fireEvent.mouseLeave(drawn[2]);
       await act(async () => {});
-      expect(ringOf(container)).toHaveAttribute(
-        'd',
-        drawn[0].getAttribute('d')
-      );
+      expect(ringsOf(container)).toEqual([drawn[0].getAttribute('d')]);
       expect(tooltip(container)).toHaveTextContent('North');
     });
 

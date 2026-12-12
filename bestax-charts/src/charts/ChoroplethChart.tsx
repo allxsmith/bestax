@@ -468,9 +468,9 @@ export const ChoroplethChart = forwardRef<HTMLElement, ChoroplethChartProps>(
 
     // The region under the pointer, and the one the keyboard is on, each by
     // its key, so a change to the data's order keeps them. The keyboard's
-    // shows from a focus that wasn't a click, and while the pointer is on
-    // another region, that one shows instead. Escape hides the tooltip until
-    // the pointer or the keyboard moves to another region.
+    // is ringed from a focus that wasn't a click, and keeps its ring while
+    // the pointer rings another, whose tooltip shows instead. Escape hides
+    // the tooltip until the pointer or the keyboard moves to another region.
     const [hoveredKey, setHoveredKey] = useState<string | null>(null);
     const [cursorKey, setCursorKey] = useState<string | null>(null);
     const [keyboard, setKeyboard] = useState(false);
@@ -496,8 +496,13 @@ export const ChoroplethChart = forwardRef<HTMLElement, ChoroplethChartProps>(
     const tabStop = Math.max(cursorAt, 0);
     const hoveredRegion = hoveredAt < 0 ? null : hoveredAt;
     const keyRegion = keyboard && cursorAt >= 0 ? cursorAt : null;
-    const ringed = hoveredRegion ?? keyRegion;
-    const shown = hasTooltip && dismissedKey === null ? ringed : null;
+    const pointed = hoveredRegion ?? keyRegion;
+    const shown = hasTooltip && dismissedKey === null ? pointed : null;
+    // The keyboard's ring is its focus indicator, so the pointer's is drawn
+    // beside it rather than in its place, and under it, where they meet.
+    const ringed = [...new Set([hoveredRegion, keyRegion])].flatMap(at =>
+      at === null ? [] : [drawn[at]]
+    );
 
     // Places the tooltip inside the chart: by the pointer, or by the middle
     // of the region the keyboard is on.
@@ -607,7 +612,6 @@ export const ChoroplethChart = forwardRef<HTMLElement, ChoroplethChartProps>(
     ) : null;
 
     const box = layout.box;
-    const ring = ringed === null ? null : drawn[ringed];
     const tip = shown === null ? null : drawn[shown];
 
     return (
@@ -720,10 +724,15 @@ export const ChoroplethChart = forwardRef<HTMLElement, ChoroplethChartProps>(
                   onMouseLeave={() => hover(null)}
                 />
               ))}
-              {ring ? (
+              {ringed.map(ring => (
                 // Two rings, dark and light in either scheme, so one shows on
                 // any fill, drawn above the regions around it.
-                <g pointerEvents="none" fill="none" aria-hidden="true">
+                <g
+                  key={ring.key}
+                  pointerEvents="none"
+                  fill="none"
+                  aria-hidden="true"
+                >
                   <path
                     d={ring.path}
                     stroke={chartTokens.label}
@@ -739,7 +748,7 @@ export const ChoroplethChart = forwardRef<HTMLElement, ChoroplethChartProps>(
                     vectorEffect="non-scaling-stroke"
                   />
                 </g>
-              ) : null}
+              ))}
             </svg>
             {tip ? (
               <div
