@@ -23,7 +23,10 @@ interface ScaleLegendProps {
   scale: ColorScale;
   format: ChartFormat;
   title: string | undefined;
-  /** The swatch for a mark with no value, when the chart has one to show. */
+  /**
+   * The swatch for a mark with no value, when the chart has one to show. A
+   * blank label leaves it off.
+   */
   empty: ScaleLegendEmpty | undefined;
   position: 'top' | 'bottom';
 }
@@ -72,9 +75,12 @@ export function ScaleLegend({
   scale,
   format,
   title,
-  empty,
+  empty: given,
   position,
 }: ScaleLegendProps) {
+  // A swatch with no label is a key to nothing, so a blank one, such as a
+  // label translated as `''`, leaves it off.
+  const empty = given?.label ? given : undefined;
   const legendClass = usePrefixedClassNames(
     'chart-scale',
     'is-flex',

@@ -431,6 +431,24 @@ describe('Heatmap', () => {
       expect(legend).toHaveTextContent('No data');
     });
 
+    it('leaves the empty swatch off when labels.empty is blank', () => {
+      const { container, rerender } = renderChart({ labels: { empty: '' } });
+      // The strip, and no swatch beside it.
+      expect(legendOf(container)!.querySelectorAll('svg')).toHaveLength(1);
+      // A grid with no values has nothing else to show, so no legend.
+      rerender(
+        <Heatmap
+          label="Pages by hour"
+          data={[{ day: 'Mon', hour: '9:00', count: null }]}
+          dataKey={dataKey}
+          labels={{ empty: '' }}
+          width={600}
+          height={300}
+        />
+      );
+      expect(legendOf(container)).toBeNull();
+    });
+
     it('titles the legend with valueLabel, and puts it on top', () => {
       const { container } = renderChart({
         valueLabel: 'Pages',
