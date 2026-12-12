@@ -649,6 +649,7 @@ with.
 ## Additional Resources
 
 - [Charts guide](../../guides/library/charts/index.md)
+- In the gallery, Census and Demographics: [Share over 65 by Region](../../guides/library/charts/gallery/census-demographics.md#share-over-65-by-region)
 - [d3-geo](https://d3js.org/d3-geo), which lays the map flat
 - [Natural Earth](https://www.naturalearthdata.com), the public-domain outlines the examples use
 - [Storybook: ChoroplethChart Stories](https://bestax.io/storybook/?path=/docs/charts-choroplethchart--docs)
