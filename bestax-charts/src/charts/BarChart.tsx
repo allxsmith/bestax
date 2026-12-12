@@ -37,9 +37,17 @@ export interface BarChartSeries extends CartesianChartSeries {
   /**
    * Bars with the same `stackId` stack into one bar per category, so a
    * default chart can stack some series and not others. With `stacked` and
-   * `percent`, a series without one stacks with the rest.
+   * `percent`, a series without one stacks with the rest. A diverging chart
+   * draws every series in its one bar, whatever its `stackId`.
    */
   stackId?: string | undefined;
+  /**
+   * Which value axis it's drawn against. `right` needs `hasRightYAxis`;
+   * without it, in a vertical chart and in a diverging one, the series is
+   * drawn against the left axis and its values written in the left's format.
+   * @defaultValue 'left'
+   */
+  yAxisId?: 'left' | 'right' | undefined;
 }
 
 /** The text a BarChart writes in its data table and tooltip. */
@@ -68,11 +76,40 @@ export interface BarChartProps extends CartesianChartProps {
    * as steps, each bar starting where the last ended; a row with
    * `standalone: true` starts from zero instead, for a total, and a row's own
    * `color` key colors its bar and its swatch in the tooltip.
+   *
+   * `diverging` draws each category as one bar across zero, such as survey
+   * answers from disagree to agree. Give the series in scale order, each
+   * value a size: a series' place in the scale sets its side, not the sign
+   * of its values. The first half run below zero, or left of it with
+   * `orientation="vertical"`, and the second half above it, or right, each
+   * side stacked out from zero starting with the series nearest the middle.
+   * With an odd number of series, the middle one straddles zero, half on each
+   * side. The value axis writes a value's distance from zero, though it still
+   * runs negative on the first half's side, so a reference line there takes a
+   * negative `y`. The legend, the tooltip, the data table and the labels keep
+   * the series' order and the data's own values. A series keeps its side
+   * while the legend hides another, and the rest close up toward zero.
+   * `diverging-percent` draws the same with each bar a share of its
+   * category's total, so every bar spans 100%, while the tooltip, the table
+   * and the labels still give the data's own values, as `percent` does.
    * @defaultValue 'default'
    */
-  type?: 'default' | 'stacked' | 'percent' | 'waterfall' | undefined;
+  type?:
+    | 'default'
+    | 'stacked'
+    | 'percent'
+    | 'waterfall'
+    | 'diverging'
+    | 'diverging-percent'
+    | undefined;
   /** Props passed to every Recharts `Bar`, after the chart's own, such as `radius`. */
   barProps?: Partial<Omit<BarProps, 'ref'>> | undefined;
+  /**
+   * Draws a second value axis on the right, for the series and the reference
+   * lines whose `yAxisId` is `right`. Ignored with `orientation="vertical"`,
+   * and on a diverging chart, whose series all run out from the one zero.
+   */
+  hasRightYAxis?: boolean;
   /**
    * Writes each bar's value on the chart: beside the bar, or inside it when
    * the bar is stacked, by `type` or by a `stackId`, a stack of one included.
@@ -106,8 +143,63 @@ const waterfallRows = (data: readonly ChartRow[], name: string): ChartRow[] => {
   });
 };
 
+/** The key a diverging chart stores the span of the series at `index` under. */
+const divergingKey = (index: number) => `__bestaxDiverging${index}`;
+
+/** The stack every series of a diverging chart joins, so they share a bar. */
+const DIVERGING_STACK = '__bestaxDiverging';
+
 /**
- * The `BarChart` component draws values as bars, one group per category, side by side, stacked, as shares of a whole or as a waterfall.
+ * Each row with every series' span across zero added, from the zero side
+ * out, under `divergingKey`: the first half of the series below zero, the
+ * one nearest the middle against it, the second half above it the same way,
+ * and an odd middle series across it, half on each side. A value is drawn by
+ * its size, one that isn't a finite number takes no room, as a missing one
+ * doesn't, and nor does a hidden series, so the rest close up toward zero. With `percent`, each span is a share of the row's shown total.
+ * Recharts draws a span of two numbers where it lies, even in a stack, so
+ * the bars share one place in the category without stacking on each other.
+ */
+const divergingRows = (
+  data: readonly ChartRow[],
+  series: readonly BarChartSeries[],
+  hidden: readonly string[],
+  percent: boolean
+): ChartRow[] => {
+  const count = series.length;
+  const half = Math.floor(count / 2);
+  return data.map(row => {
+    const sizes = series.map(item => {
+      const size = Math.abs(Number(readKey(row, item.name)));
+      return hidden.includes(item.name) || !Number.isFinite(size) ? 0 : size;
+    });
+    const total = sizes.reduce((sum, size) => sum + size, 0);
+    const unit = percent ? (total ? 1 / total : 0) : 1;
+    // The middle series, with an odd count, reaches half its size each way.
+    const middle = count % 2 ? sizes[half] / 2 : 0;
+    const spans: ChartRow = {};
+    if (count % 2) spans[divergingKey(half)] = [-middle * unit, middle * unit];
+    let below = -middle;
+    for (let index = half - 1; index >= 0; index -= 1) {
+      spans[divergingKey(index)] = [
+        below * unit,
+        (below - sizes[index]) * unit,
+      ];
+      below -= sizes[index];
+    }
+    let above = middle;
+    for (let index = count - half; index < count; index += 1) {
+      spans[divergingKey(index)] = [
+        above * unit,
+        (above + sizes[index]) * unit,
+      ];
+      above += sizes[index];
+    }
+    return { ...row, ...spans };
+  });
+};
+
+/**
+ * The `BarChart` component draws values as bars, one group per category, side by side, stacked, as shares of a whole, as a waterfall or diverging from zero.
  *
  * It wraps Recharts' `BarChart` with Bulma colors, a legend that hides and
  * shows series, a tooltip in a Bulma box, and a data table that screen
@@ -175,12 +267,16 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
     },
     ref
   ) => {
+    const diverging = type === 'diverging' || type === 'diverging-percent';
+    const percent = type === 'percent' || type === 'diverging-percent';
+    // A diverging chart's series all run out from one zero, on one axis.
+    const rightAxis = hasRightYAxis && !diverging;
     const { format, rightFormat, formatOf } = useCartesianFormat({
       valueFormatter,
       unit,
       rightValueFormatter,
       rightUnit,
-      hasRightYAxis,
+      hasRightYAxis: rightAxis,
       orientation,
     });
     const formatPercent = usePercentFormat();
@@ -193,7 +289,11 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
     const waterfall = type === 'waterfall';
     const drawn = waterfall ? series.slice(0, 1) : series;
     const rows: readonly ChartRow[] =
-      waterfall && drawn[0] ? waterfallRows(data, drawn[0].name) : data;
+      waterfall && drawn[0]
+        ? waterfallRows(data, drawn[0].name)
+        : diverging
+          ? divergingRows(data, drawn, hidden, percent)
+          : data;
     const vertical = orientation === 'vertical';
     const labelPosition = vertical ? 'right' : 'top';
     const totalLabel = labels?.total ?? 'Total';
@@ -247,10 +347,12 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
             );
           }
         : rowsTooltip(drawn, colors, hidden, formatOf);
-    const stackId = (item: BarChartSeries) =>
-      type === 'stacked' || type === 'percent'
+    const stackId = (item: BarChartSeries) => {
+      if (diverging) return DIVERGING_STACK;
+      return type === 'stacked' || type === 'percent'
         ? (item.stackId ?? 'stack')
         : item.stackId;
+    };
     // The stack a series' bars join, as the Bar below is given it: the one
     // barProps names for every series, where it names one, or else by `type`
     // or the series' own `stackId`. A waterfall's steps stack on nothing.
@@ -332,31 +434,36 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
               yAxisLabel,
               xAxisProps,
               yAxisProps,
-              hasRightYAxis,
+              hasRightYAxis: rightAxis,
               rightYAxisLabel,
               rightYAxisProps,
               referenceLines,
               hasTooltip,
               tooltipProps,
-              formatValueTick: value =>
-                type === 'percent'
-                  ? formatPercent(Number(value))
-                  : format(value),
+              formatValueTick: value => {
+                // A diverging chart's axis reads a distance from zero.
+                const tick = diverging ? Math.abs(Number(value)) : value;
+                return percent ? formatPercent(Number(tick)) : format(tick);
+              },
               formatRightTick: value =>
-                type === 'percent'
-                  ? formatPercent(Number(value))
-                  : rightFormat(value),
+                percent ? formatPercent(Number(value)) : rightFormat(value),
               tooltipContent,
               cursor: 'band',
             })}
             {drawn.map((item, index) => (
               <Bar
                 key={item.name}
-                dataKey={waterfall ? WATERFALL_KEY : item.name}
+                dataKey={
+                  waterfall
+                    ? WATERFALL_KEY
+                    : diverging
+                      ? divergingKey(index)
+                      : item.name
+                }
                 name={seriesLabel(item)}
                 fill={colors[index]}
                 stackId={stackId(item)}
-                yAxisId={seriesAxisId(item, hasRightYAxis, orientation)}
+                yAxisId={seriesAxisId(item, rightAxis, orientation)}
                 hide={hidden.includes(item.name)}
                 {...barProps}
               >
