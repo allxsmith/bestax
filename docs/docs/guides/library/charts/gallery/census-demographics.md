@@ -20,12 +20,13 @@ formula or from seeded random numbers, so change one and the chart redraws with 
 ### Population Pyramid
 
 Everyone in the country by sex and five-year age band, men to the left of zero and women to the
-right. A pyramid is a stacked bar chart on its side: `orientation="vertical"` puts the ages down the
-side, the men are counted as negative numbers so their bars run left, and `stackOffset: 'sign'` in
-`chartProps` stacks each side out from zero rather than one on the other. `reversed` in
-`yAxisProps` puts the youngest at the bottom, where a pyramid has them. The `valueFormatter` writes
-each count without its sign, so the tooltip and the data table read as people on both sides, and a
-`tickFormatter` in `xAxisProps` does the same for the axis in shorter numbers. The base narrows
+right. A pyramid is a bar chart on its side that diverges from zero: `orientation="vertical"` puts
+the ages down the side, and [`type="diverging"`](../../../../api/charts/barchart.md#diverging) runs
+the first series, the men, left of zero and the second, the women, right, from counts that are all
+positive. The tooltip and the data table give those counts as they are. The axis still runs
+negative on the left, so the `tickFormatter` in `xAxisProps`, which writes its ticks in shorter
+numbers, drops the sign the way the chart's own ticks do. `reversed` in `yAxisProps` puts the
+youngest at the bottom, where a pyramid has them. The base narrows
 because births have fallen for decades, a baby boom bulges from 55 to 64, and from 60 up the women's
 side is wider, more so with each band, since women live longer. The top band is open, everyone 85
 and over, which is why the women's bar there is wider than the one under it.
@@ -57,8 +58,7 @@ function example() {
     const to = i === 17 ? 100 : from + 4;
     return {
       age: i === 17 ? '85+' : `${from}–${to}`,
-      // The men are negative, so their bars run left of zero.
-      men: -count(from, to, 0.51, 80),
+      men: count(from, to, 0.51, 80),
       women: count(from, to, 0.49, 85),
     };
   });
@@ -67,7 +67,7 @@ function example() {
     <BarChart
       label="Population by age and sex"
       description="Men to the left, women to the right. The base narrows as births have fallen, a baby boom bulges from 55 to 64, and from 60 up there are more women than men."
-      type="stacked"
+      type="diverging"
       orientation="vertical"
       data={bands}
       dataKey="age"
@@ -75,8 +75,8 @@ function example() {
         { name: 'men', label: 'Men', color: 'link' },
         { name: 'women', label: 'Women', color: 'warning' },
       ]}
-      chartProps={{ stackOffset: 'sign', barCategoryGap: 1 }}
-      valueFormatter={value => people.format(Math.abs(value))}
+      chartProps={{ barCategoryGap: 1 }}
+      valueFormatter={value => people.format(value)}
       xAxisProps={{
         domain: [-250_000, 250_000],
         ticks: [-200_000, -100_000, 0, 100_000, 200_000],
