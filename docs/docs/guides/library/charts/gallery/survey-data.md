@@ -2,7 +2,7 @@
 title: Survey Data
 sidebar_label: Survey Data
 sidebar_position: 6
-description: Net Promoter Score, answers by group, satisfaction by area, top themes, a response rate, ranked-choice rounds and the margin of error.
+description: Likert answers, Net Promoter Score, answers by group, satisfaction by area, top themes, a response rate, ranked-choice rounds and the margin of error.
 ---
 
 # Survey Data
@@ -15,6 +15,76 @@ it works out a number, a score, a share or an interval, it does it in code you c
 ---
 
 ## Answers
+
+### Likert Answers
+
+Five statements from a made-up company's staff survey, each answered on a scale from strongly
+disagree to strongly agree. A diverging bar is the usual way to draw answers like these: each
+statement is one bar across zero, disagreement to the left and agreement to the right, so which way
+it leans, and how far, shows before you read a number. `type="diverging"` takes the answers in the
+scale's order, stacks each side out from the middle and sets the neutral answer across zero, half
+on each side, while the legend, the tooltip and the data table keep the scale's order. Not everyone
+answers every statement, so the example turns each one's counts into shares of the people who
+answered it, then sorts the statements from the most agreed with down. That leaves workload at the
+bottom, the one statement more people disagree with than agree with. `xAxisProps` runs the value
+axis to 100% each way, which puts zero in the middle. To keep the counts as they came in, pass them
+with `type="diverging-percent"` and no `valueFormatter`: each bar is then its statement's split of
+the answers shown, and the tooltip gives the counts.
+
+```tsx live
+function example() {
+  // How many staff gave each answer to each statement, from
+  // strongly disagree to strongly agree, in the order the survey
+  // asked them. Some people skip a statement, so the totals differ.
+  const answers: [string, number[]][] = [
+    ["I know what's expected of me", [22, 48, 110, 420, 380]],
+    ['I have the tools I need', [60, 150, 210, 380, 160]],
+    ['My manager listens to me', [45, 95, 170, 400, 260]],
+    ['My workload is manageable', [140, 260, 230, 240, 90]],
+    ['I see a future for myself here', [90, 170, 260, 300, 130]],
+  ];
+  const percent = new Intl.NumberFormat('en-US', {
+    style: 'percent',
+    maximumFractionDigits: 0,
+  });
+
+  // Each answer as a share of the people who answered the
+  // statement, and the statements from the most agreed with down.
+  const shares = answers
+    .map(([statement, counts]) => {
+      const answered = counts.reduce((sum, count) => sum + count, 0);
+      const [sd, d, n, a, sa] = counts.map(count => count / answered);
+      return { statement, sd, d, n, a, sa, agree: a + sa };
+    })
+    .sort((x, y) => y.agree - x.agree);
+  const most = shares[0];
+  const least = shares[shares.length - 1];
+
+  return (
+    <BarChart
+      label="How staff answered each statement"
+      description={`Most agree with “${most.statement}”, ${percent.format(most.agree)}, and fewest with “${least.statement}”, ${percent.format(least.agree)}.`}
+      type="diverging"
+      orientation="vertical"
+      grid="vertical"
+      data={shares}
+      dataKey="statement"
+      series={[
+        { name: 'sd', label: 'Strongly disagree', color: 'danger-50' },
+        { name: 'd', label: 'Disagree', color: 'danger-75' },
+        { name: 'n', label: 'Neutral', color: 'grey-lighter' },
+        { name: 'a', label: 'Agree', color: 'success-75' },
+        { name: 'sa', label: 'Strongly agree', color: 'success-50' },
+      ]}
+      valueFormatter={value => percent.format(value)}
+      xAxisProps={{ domain: [-1, 1], tickCount: 5 }}
+      yAxisProps={{ width: 120 }}
+      hasLegend
+      height={320}
+    />
+  );
+}
+```
 
 ### Net Promoter Score
 
