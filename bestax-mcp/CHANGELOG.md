@@ -1,3 +1,10 @@
+## [1.20.3](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.20.2...bestax-mcp@1.20.3) (2026-12-12)
+
+
+### Features
+
+* **bestax-charts:** draw BarChart's series diverging from zero, in scale order ([774da01](https://github.com/allxsmith/bestax/commit/774da01d4101cf7318ee539555532acc4631e6f5)), closes [#2651](https://github.com/allxsmith/bestax/issues/2651)
+
 ## [1.20.2](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.20.1...bestax-mcp@1.20.2) (2026-12-12)
 
 
