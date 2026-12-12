@@ -376,6 +376,7 @@ variables the charts draw with.
 - In the gallery, Business Finance: [Income Statement Flow](../../guides/library/charts/gallery/business-finance.md#income-statement-flow)
 - In the gallery, Engineering and DevOps (Reliability): [Request Flow Through Services](../../guides/library/charts/gallery/devops-reliability.md#request-flow-through-services)
 - In the gallery, Survey Data: [Ranked-Choice Rounds](../../guides/library/charts/gallery/survey-data.md#ranked-choice-rounds)
+- In the gallery, Census and Demographics: [Migration Flows](../../guides/library/charts/gallery/census-demographics.md#migration-flows)
 - [Recharts: Sankey](https://recharts.github.io/en-US/api/Sankey/)
 - [Storybook: Sankey Stories](https://bestax.io/storybook/?path=/docs/charts-sankey--docs)
 
