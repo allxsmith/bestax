@@ -377,6 +377,7 @@ variables the charts draw with.
 
 - [Charts guide](../../guides/library/charts/index.md)
 - In the gallery, Personal Finance (Budgeting and Debt): [Spending Breakdown](../../guides/library/charts/gallery/personal-finance-budgeting.md#spending-breakdown)
+- In the gallery, Census and Demographics: [Urban and Rural by Region](../../guides/library/charts/gallery/census-demographics.md#urban-and-rural-by-region)
 - [Recharts: SunburstChart](https://recharts.github.io/en-US/api/SunburstChart/)
 - [Storybook: SunburstChart Stories](https://bestax.io/storybook/?path=/docs/charts-sunburstchart--docs)
 
