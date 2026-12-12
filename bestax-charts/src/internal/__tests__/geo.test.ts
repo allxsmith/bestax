@@ -176,12 +176,21 @@ describe('layoutMap', () => {
       type: 'MultiPolygon',
       coordinates: [square(9, 0).coordinates, big.coordinates],
     };
-    const layout = layoutMap([multi, null], 'identity');
+    // The same parts as a collection, one of them in a collection of its
+    // own, with a member that's nothing.
+    const parts = {
+      type: 'GeometryCollection',
+      geometries: [square(9, 0), collection(big), null],
+    };
+    const layout = layoutMap([multi, null, parts], 'identity');
     // Ten units across, a hundred map units to each.
     expect(layout.middles[0]!.x).toBeCloseTo(200, 5);
     expect(layout.middles[0]!.y).toBeCloseTo(200, 5);
     expect(layout.areas[0]).toBeCloseTo(170000, 0);
     expect(layout.middles[1]).toBeNull();
+    expect(layout.middles[2]!.x).toBeCloseTo(200, 5);
+    expect(layout.middles[2]!.y).toBeCloseTo(200, 5);
+    expect(layout.areas[2]).toBeCloseTo(170000, 0);
     // A shape the projection leaves off has neither.
     const off = layoutMap([square(-83, 39), square(-67, 18)], 'albersUsa');
     expect(off.middles[1]).toBeNull();

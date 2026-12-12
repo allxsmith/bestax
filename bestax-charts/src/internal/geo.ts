@@ -231,14 +231,27 @@ export function layoutMap(
     geometry && box ? (path(geometry as GeoGeometryObjects) ?? '') : ''
   );
   // A geometry's parts, each as GeoJSON a path measures: a multipolygon's
-  // polygons, or the geometry itself.
-  const partsOf = (geometry: GeoGeometry): GeoGeometryObjects[] =>
-    geometry.type === 'MultiPolygon' && Array.isArray(geometry.coordinates)
-      ? geometry.coordinates.map(
-          coordinates =>
-            ({ type: 'Polygon', coordinates }) as unknown as GeoGeometryObjects
-        )
-      : [geometry as unknown as GeoGeometryObjects];
+  // polygons, the parts of a collection's members, or the geometry itself.
+  const partsOf = (geometry: GeoGeometry): GeoGeometryObjects[] => {
+    if (
+      geometry.type === 'MultiPolygon' &&
+      Array.isArray(geometry.coordinates)
+    ) {
+      return geometry.coordinates.map(
+        coordinates =>
+          ({ type: 'Polygon', coordinates }) as unknown as GeoGeometryObjects
+      );
+    }
+    if (
+      geometry.type === 'GeometryCollection' &&
+      Array.isArray(geometry.geometries)
+    ) {
+      return geometry.geometries.flatMap(part =>
+        part && typeof part === 'object' ? partsOf(part) : []
+      );
+    }
+    return [geometry as unknown as GeoGeometryObjects];
+  };
   const measures = geometries.map((geometry, index) => {
     if (!geometry || !paths[index]) return { middle: null, area: 0 };
     let largest: GeoGeometryObjects | undefined;
