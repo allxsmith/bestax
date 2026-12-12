@@ -526,6 +526,7 @@ in the package; [BarChart's Theming section](./barchart.md#theming) lists them.
 - In the gallery, Engineering and DevOps (Reliability): [Load Test Saturation](../../guides/library/charts/gallery/devops-reliability.md#load-test-saturation)
 - In the gallery, Engineering and DevOps (Delivery): [Code Hotspots](../../guides/library/charts/gallery/devops-delivery.md#code-hotspots)
 - In the gallery, Statistics (Distributions and Relationships): [Q-Q Plot](../../guides/library/charts/gallery/statistics-distributions.md#q-q-plot), [Regression with a Fitted Line](../../guides/library/charts/gallery/statistics-distributions.md#regression-with-a-fitted-line), [Residuals](../../guides/library/charts/gallery/statistics-distributions.md#residuals), [Bubble Scatter](../../guides/library/charts/gallery/statistics-distributions.md#bubble-scatter)
+- In the gallery, Economics: [Unemployment Against Inflation](../../guides/library/charts/gallery/economics.md#unemployment-against-inflation)
 - [Recharts: ScatterChart](https://recharts.github.io/en-US/api/ScatterChart/)
 - [Storybook: ScatterChart Stories](https://bestax.io/storybook/?path=/docs/charts-scatterchart--docs)
 
