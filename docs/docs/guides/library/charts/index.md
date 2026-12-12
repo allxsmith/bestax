@@ -246,8 +246,8 @@ draws no Recharts chart, so it takes none of these.
 
 ### BarChart
 
-Values as bars, one group per category: side by side, stacked, as shares of a whole or as a
-waterfall. [View full documentation.](../../../api/charts/barchart.md)
+Values as bars, one group per category: side by side, stacked, as shares of a whole, as a
+waterfall or diverging from zero. [View full documentation.](../../../api/charts/barchart.md)
 
 ```tsx live
 function example() {
