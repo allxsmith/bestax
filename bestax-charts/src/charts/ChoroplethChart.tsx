@@ -533,6 +533,23 @@ export const ChoroplethChart = forwardRef<HTMLElement, ChoroplethChartProps>(
     };
     useBrowserLayoutEffect(placeTip);
 
+    // Escape hides the tooltip wherever focus is, as the other charts'
+    // tooltips do, so one the pointer opened goes too. It's taken only
+    // while it hides something, and not after something else has taken it,
+    // so the next Escape still reaches what's around the chart, such as a
+    // Modal, which hears it on `window`, after `document`.
+    const tipKey = shown === null ? null : drawn[shown].key;
+    useEffect(() => {
+      if (tipKey === null) return undefined;
+      const onEscape = (event: KeyboardEvent) => {
+        if (event.key !== 'Escape' || event.defaultPrevented) return;
+        event.preventDefault();
+        setDismissedKey(tipKey);
+      };
+      document.addEventListener('keydown', onEscape);
+      return () => document.removeEventListener('keydown', onEscape);
+    }, [tipKey]);
+
     // A move over the region the tooltip is already for only moves the
     // tooltip; one onto another region draws the chart again.
     const hover = (
@@ -561,14 +578,6 @@ export const ChoroplethChart = forwardRef<HTMLElement, ChoroplethChartProps>(
       // A key is the keyboard, whatever a press released off the map left.
       pressedRef.current = false;
       if (event.altKey || event.metaKey || event.ctrlKey || count === 0) {
-        return;
-      }
-      if (event.key === 'Escape') {
-        // Taken only while it hides something, so an Escape with nothing to
-        // hide still reaches what's around the chart, such as a Modal.
-        if (shown === null) return;
-        event.preventDefault();
-        setDismissedKey(drawn[shown].key);
         return;
       }
       const from = hoveredRegion ?? tabStop;

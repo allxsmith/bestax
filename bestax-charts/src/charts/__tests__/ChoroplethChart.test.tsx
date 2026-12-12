@@ -1040,6 +1040,38 @@ describe('ChoroplethChart', () => {
       expect(tooltip(container)).toHaveTextContent('North');
     });
 
+    it('hides its tooltip with Escape wherever focus is, unless something took the key', async () => {
+      const { container } = render(
+        <>
+          <button type="button">Plain</button>
+          <button type="button" onKeyDown={event => event.preventDefault()}>
+            Taker
+          </button>
+          <ChoroplethChart
+            label="Riders by district"
+            shapes={districts}
+            data={riders}
+            dataKey={dataKey}
+          />
+        </>
+      );
+      const [plain, taker] = screen.getAllByRole('button');
+      fireEvent.mouseMove(regions(container)[0]);
+      await act(async () => {});
+      // An Escape a button on the page took leaves the tooltip be.
+      act(() => taker.focus());
+      fireEvent.keyDown(taker, { key: 'Escape' });
+      await act(async () => {});
+      expect(tooltip(container)).not.toBeNull();
+      // One nothing took hides it, and is taken, so a Modal waits for the
+      // next one.
+      act(() => plain.focus());
+      expect(fireEvent.keyDown(plain, { key: 'Escape' })).toBe(false);
+      await act(async () => {});
+      expect(tooltip(container)).toBeNull();
+      expect(fireEvent.keyDown(plain, { key: 'Escape' })).toBe(true);
+    });
+
     it('hides the tooltip when it leaves the map', async () => {
       const { container } = renderChart();
       fireEvent.mouseMove(regions(container)[0]);
