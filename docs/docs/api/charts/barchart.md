@@ -652,6 +652,7 @@ stylesheet of its own.
 - In the gallery, Statistics (Distributions and Relationships): [Histogram](../../guides/library/charts/gallery/statistics-distributions.md#histogram)
 - In the gallery, Survey Data: [Net Promoter Score](../../guides/library/charts/gallery/survey-data.md#net-promoter-score), [Top Themes](../../guides/library/charts/gallery/survey-data.md#top-themes)
 - In the gallery, Census and Demographics: [Population Pyramid](../../guides/library/charts/gallery/census-demographics.md#population-pyramid), [Age by Region](../../guides/library/charts/gallery/census-demographics.md#age-by-region), [Household Income Spread](../../guides/library/charts/gallery/census-demographics.md#household-income-spread)
+- In the gallery, Economics: [GDP Growth with Recessions](../../guides/library/charts/gallery/economics.md#gdp-growth-with-recessions), [Trade Balance](../../guides/library/charts/gallery/economics.md#trade-balance)
 - In the gallery, Product Analytics: [Feature Usage](../../guides/library/charts/gallery/product-analytics.md#feature-usage), [Session Length](../../guides/library/charts/gallery/product-analytics.md#session-length)
 - [Recharts: BarChart](https://recharts.github.io/en-US/api/BarChart/)
 - [Storybook: BarChart Stories](https://bestax.io/storybook/?path=/docs/charts-barchart--docs)
