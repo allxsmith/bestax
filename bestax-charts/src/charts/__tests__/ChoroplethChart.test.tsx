@@ -493,6 +493,24 @@ describe('ChoroplethChart', () => {
       expect(tableRows()).toContainEqual(['X', '3']);
     });
 
+    it('skips a shape whose outline has no coordinates, as one with none', () => {
+      for (const projection of ['equalEarth', 'identity'] as const) {
+        const { container, unmount } = renderChart({
+          shapes: {
+            features: [
+              ...districts.features,
+              { id: 'X', geometry: { type: 'Polygon', coordinates: null } },
+              { id: 'Y', geometry: { type: 'GeometryCollection' } },
+            ],
+          },
+          projection,
+        });
+        expect(regions(container)).toHaveLength(4);
+        expect(tableRows().map(row => row[0])).not.toContain('X');
+        unmount();
+      }
+    });
+
     it('lays out each of the projections', () => {
       const { rerender } = renderChart();
       const box = () =>

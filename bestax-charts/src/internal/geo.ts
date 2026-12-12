@@ -171,18 +171,24 @@ const projectionFor = (name: ChartProjection, collection: GeoGeometry) => {
  * Lays a map's geometries flat with the projection `name` names, fitted to a
  * box `MAP_WIDTH` wide and as tall as the shapes are, and draws each as an
  * SVG path, wound for the sphere first (`windForSphere`). A geometry that's
- * `null`, or one the projection draws nothing of, gets an empty path, and a
- * map with nothing to draw has no box.
+ * `null`, one with no array of coordinates, or one the projection draws
+ * nothing of, gets an empty path, and a map with nothing to draw has no box.
  */
 export function layoutMap(
   given: readonly (GeoGeometry | null)[],
   name: ChartProjection
 ): MapLayout {
-  // Flat coordinates have no sphere to wind round.
-  const geometries =
-    name === 'identity'
-      ? given
-      : given.map(geometry => geometry && windForSphere(geometry));
+  const geometries = given.map(geometry => {
+    // One d3-geo can't read, such as a polygon whose coordinates are
+    // missing, draws nothing, as a `null` one does, rather than throw.
+    const points =
+      geometry?.type === 'GeometryCollection'
+        ? geometry.geometries
+        : geometry?.coordinates;
+    if (!geometry || !Array.isArray(points)) return null;
+    // Flat coordinates have no sphere to wind round.
+    return name === 'identity' ? geometry : windForSphere(geometry);
+  });
   const drawable = geometries.filter(
     (geometry): geometry is GeoGeometry => geometry !== null
   );
