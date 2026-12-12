@@ -34,6 +34,29 @@ const budget = [
   { item: 'Closing', amount: 950, standalone: true, color: 'success' },
 ];
 
+// Survey answers, in percent, in the scale's order.
+const answers = [
+  { statement: 'Easy to use', sd: 6, d: 12, n: 18, a: 40, sa: 24 },
+  { statement: 'Worth the price', sd: 14, d: 26, n: 22, a: 26, sa: 12 },
+  { statement: 'Would recommend', sd: 8, d: 14, n: 20, a: 34, sa: 24 },
+  { statement: 'Support was helpful', sd: 10, d: 16, n: 30, a: 28, sa: 16 },
+];
+
+// The same five answers as counts, a different number of people per team.
+const answerCounts = [
+  { team: 'Design', sd: 2, d: 5, n: 8, a: 14, sa: 6 },
+  { team: 'Engineering', sd: 9, d: 18, n: 15, a: 30, sa: 12 },
+  { team: 'Sales', sd: 4, d: 6, n: 3, a: 9, sa: 8 },
+];
+
+const likertScale = [
+  { name: 'sd', label: 'Strongly disagree', color: 'danger-50' },
+  { name: 'd', label: 'Disagree', color: 'danger-75' },
+  { name: 'n', label: 'Neutral', color: 'grey-lighter' },
+  { name: 'a', label: 'Agree', color: 'success-75' },
+  { name: 'sa', label: 'Strongly agree', color: 'success-50' },
+];
+
 const COLORS = [
   'primary',
   'link',
@@ -51,7 +74,7 @@ const meta: Meta<typeof BarChart> = {
     docs: {
       description: {
         component:
-          'Values drawn as bars, one group per category: side by side, stacked, as shares of a whole or as a waterfall. A figure named by its label, with a legend of toggle buttons, a tooltip in a Bulma box and a data table screen readers read.',
+          'Values drawn as bars, one group per category: side by side, stacked, as shares of a whole, as a waterfall or diverging from zero. A figure named by its label, with a legend of toggle buttons, a tooltip in a Bulma box and a data table screen readers read.',
       },
     },
   },
@@ -93,7 +116,14 @@ const meta: Meta<typeof BarChart> = {
     },
     type: {
       control: 'inline-radio',
-      options: ['default', 'stacked', 'percent', 'waterfall'],
+      options: [
+        'default',
+        'stacked',
+        'percent',
+        'waterfall',
+        'diverging',
+        'diverging-percent',
+      ],
       description: 'How the series share a category',
     },
     orientation: {
@@ -256,6 +286,64 @@ export const Waterfall: Story = {
     series: [{ name: 'amount', label: 'Amount', color: 'info' }],
     hasLegend: false,
     showLabels: true,
+  },
+};
+
+export const Diverging: Story = {
+  args: {
+    label: 'How people rated the product',
+    type: 'diverging',
+    orientation: 'vertical',
+    grid: 'vertical',
+    data: answers,
+    dataKey: 'statement',
+    series: likertScale,
+    unit: '%',
+    showLabels: true,
+    yAxisProps: { width: 140 },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const table = canvas.getByRole('table', {
+      name: 'How people rated the product',
+    });
+    await expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map(cell => cell.textContent)
+    ).toEqual([
+      'statement',
+      'Strongly disagree',
+      'Disagree',
+      'Neutral',
+      'Agree',
+      'Strongly agree',
+    ]);
+  },
+};
+
+export const DivergingPercent: Story = {
+  args: {
+    label: 'Answers by team, as shares',
+    type: 'diverging-percent',
+    orientation: 'vertical',
+    grid: 'vertical',
+    data: answerCounts,
+    dataKey: 'team',
+    series: likertScale,
+    showLabels: true,
+    yAxisProps: { width: 100 },
+  },
+};
+
+export const DivergingColumns: Story = {
+  args: {
+    label: 'Money in and out',
+    type: 'diverging',
+    series: [
+      { name: 'retail', label: 'Spent', color: 'danger' },
+      { name: 'online', label: 'Earned', color: 'success' },
+    ],
   },
 };
 

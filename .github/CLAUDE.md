@@ -694,17 +694,14 @@ The agent adds these to every block job's list, each on port 443 (`addImplicitEn
 
 - **The meta list.** GitHub's `actions` domains as StepSecurity's `/github/meta` serves them at
   startup, minus any ending in `githubusercontent.com`, which is why a job that needs
-  `objects.githubusercontent.com` still lists it. It has included `github.com`, `*.github.com`
-  (which covers `api.github.com`), `ghcr.io`, `*.githubapp.com`, and the exact entries
-  `productionresultssa0.blob.core.windows.net` up to `productionresultssa<N>.blob.core.windows.net`,
-  N being wherever the list stops at the time. The agent resolves each of those at startup, as it
-  does any exact entry (below), and admits the address it gets on 443 when the firewall goes up,
-  before the job looks anything up. They are shared storage front-end addresses, so other storage
-  accounts served from them get through too ("Addresses, not names", below). And each one is a
-  further entry that reverts the firewall if it fails to resolve at startup. The list is
-  StepSecurity's, not ours, and can change with no diff here: a run's `Post Harden runner` log
-  shows what that run fetched (`fetched GitHub meta domains`), and
-  `curl -s https://agent.api.stepsecurity.io/v1/github/meta` what it would fetch now.
+  `objects.githubusercontent.com` still lists it, and minus the `productionresultssa<N>` storage
+  hosts, which the built-in wildcard below admits on demand (`apiclient.go` in the agent the pin
+  installs). It has included `github.com`, `*.github.com` (which covers `api.github.com`),
+  `ghcr.io` and `*.githubapp.com`. The agent resolves each exact entry at startup (below), and
+  one that fails to resolve reverts the firewall. The list is StepSecurity's, not ours, and can
+  change with no diff here: a run's `Post Harden runner` log shows what that run fetched
+  (`fetched GitHub meta domains`), and `curl -s https://agent.api.stepsecurity.io/v1/github/meta`
+  what it would fetch now.
 - **The built-in entries,** present even when that fetch fails: `codeload.github.com`,
   `*.actions.githubusercontent.com`, `actions-results-receiver-production.githubapp.com` and
   `productionresultssa*.blob.core.windows.net`. They carry the Actions cache and the runner

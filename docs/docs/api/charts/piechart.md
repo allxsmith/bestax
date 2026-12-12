@@ -434,6 +434,7 @@ it follows `Theme` and dark mode with nothing set. A pie uses these, and the
 - In the gallery, Personal Finance (Budgeting and Debt): [Budget by Needs, Wants and Savings](../../guides/library/charts/gallery/personal-finance-budgeting.md#budget-by-needs-wants-and-savings)
 - In the gallery, Markets and Investing: [Allocation](../../guides/library/charts/gallery/markets.md#allocation)
 - In the gallery, Census and Demographics: [Household Size](../../guides/library/charts/gallery/census-demographics.md#household-size)
+- In the gallery, Product Analytics: [Where Signups Come From](../../guides/library/charts/gallery/product-analytics.md#where-signups-come-from)
 - [Recharts: PieChart](https://recharts.github.io/en-US/api/PieChart/)
 - [Recharts: Pie](https://recharts.github.io/en-US/api/Pie/)
 - [Storybook: PieChart Stories](https://bestax.io/storybook/?path=/docs/charts-piechart--docs)

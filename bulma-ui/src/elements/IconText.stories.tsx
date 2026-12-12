@@ -27,9 +27,8 @@ const meta: Meta<typeof IconText> = {
     textSize: { control: 'select', options: validTextSizes },
     iconProps: {
       control: 'object',
-      defaultValue: { name: 'fas fa-star' },
     },
-    children: { control: 'text', defaultValue: 'Text' },
+    children: { control: 'text' },
     items: { control: 'object' },
   },
   parameters: {

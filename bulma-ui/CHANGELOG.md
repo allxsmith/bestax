@@ -1,3 +1,10 @@
+## [5.87.1](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.87.0...@allxsmith/bestax-bulma@5.87.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **bulma-ui:** accept material-symbols 0.50 in the peer range ([75d3e03](https://github.com/allxsmith/bestax/commit/75d3e0328630b5162619ccbd986b249e98d77dcb))
+
 # [5.87.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.86.0...@allxsmith/bestax-bulma@5.87.0) (2026-12-08)
 
 

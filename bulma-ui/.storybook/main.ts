@@ -46,6 +46,17 @@ const config: StorybookConfig = {
     options: {},
   },
 
+  // Keep react-docgen, Storybook 10's docgen, over Storybook 11's server-side
+  // default, which documents this library worse: a component built with
+  // `withSubComponents` loses its description, since its doc comment is on
+  // the base component and not on the export, and each props table also
+  // lists every inherited helper prop. `react-docgen` is a devDependency for
+  // this. Storybook 12 removes the option, so the move to server docgen has
+  // to come before that major.
+  features: {
+    docgenServer: false,
+  },
+
   viteFinal: async config => {
     return mergeConfig(config, {
       resolve: {
@@ -80,5 +91,29 @@ const config: StorybookConfig = {
       },
     });
   },
+  // The sidebar's order. Storybook 11 reads it here, not from the preview's
+  // `parameters.options.storySort`.
+  storySorts: [
+    {
+      order: [
+        'Quick Start',
+        'Elements',
+        'Components',
+        // bestax-charts' and bestax-ai's stories, loaded beside the
+        // library's by `stories` above.
+        'Charts',
+        'AI',
+        'Form',
+        'Columns',
+        'Grid',
+        'Layout',
+        'Helpers',
+        'Skills',
+        // The Skills section opens on its Overview, then lists the
+        // skills in the default order.
+        ['Overview', '*'],
+      ],
+    },
+  ],
 };
 export default config;
