@@ -199,8 +199,10 @@ export interface ChoroplethChartProps extends Omit<ChartBaseProps, 'children'> {
   valueFormatter?: ChartValueFormatter | undefined;
   /**
    * Shows a tooltip with the region's name and value under the pointer, or
-   * on the region the keyboard is on. It stays inside the chart, and wraps
-   * its lines on a narrow one.
+   * on the region the keyboard is on. It stays inside the map, and wraps its
+   * lines on a narrow one, but a map shorter than the tooltip, such as a
+   * strip a few pixels tall, has it start at the map's top and run past its
+   * bottom.
    * @defaultValue true
    */
   hasTooltip?: boolean;
