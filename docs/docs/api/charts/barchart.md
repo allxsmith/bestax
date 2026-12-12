@@ -650,6 +650,7 @@ stylesheet of its own.
 - In the gallery, Business Finance: [Revenue Bridge](../../guides/library/charts/gallery/business-finance.md#revenue-bridge), [Recurring Revenue Movements](../../guides/library/charts/gallery/business-finance.md#recurring-revenue-movements), [Budget Against Actual](../../guides/library/charts/gallery/business-finance.md#budget-against-actual), [Cash Flow](../../guides/library/charts/gallery/business-finance.md#cash-flow)
 - In the gallery, Engineering and DevOps (Delivery): [DORA Metrics](../../guides/library/charts/gallery/devops-delivery.md#dora-metrics), [CI Pipeline Time by Stage](../../guides/library/charts/gallery/devops-delivery.md#ci-pipeline-time-by-stage), [Pull Request Cycle Time](../../guides/library/charts/gallery/devops-delivery.md#pull-request-cycle-time)
 - In the gallery, Statistics (Distributions and Relationships): [Histogram](../../guides/library/charts/gallery/statistics-distributions.md#histogram)
+- In the gallery, Survey Data: [Net Promoter Score](../../guides/library/charts/gallery/survey-data.md#net-promoter-score), [Top Themes](../../guides/library/charts/gallery/survey-data.md#top-themes)
 - In the gallery, Product Analytics: [Feature Usage](../../guides/library/charts/gallery/product-analytics.md#feature-usage), [Session Length](../../guides/library/charts/gallery/product-analytics.md#session-length)
 - [Recharts: BarChart](https://recharts.github.io/en-US/api/BarChart/)
 - [Storybook: BarChart Stories](https://bestax.io/storybook/?path=/docs/charts-barchart--docs)
