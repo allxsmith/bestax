@@ -493,6 +493,7 @@ variables the charts draw with.
 - In the gallery, Engineering and DevOps (Delivery): [Flaky Tests](../../guides/library/charts/gallery/devops-delivery.md#flaky-tests)
 - In the gallery, Statistics (Distributions and Relationships): [Correlation Matrix](../../guides/library/charts/gallery/statistics-distributions.md#correlation-matrix)
 - In the gallery, Survey Data: [Answers by Group](../../guides/library/charts/gallery/survey-data.md#answers-by-group)
+- In the gallery, Product Analytics: [Retention Cohorts](../../guides/library/charts/gallery/product-analytics.md#retention-cohorts)
 - [Recharts: ScatterChart](https://recharts.github.io/en-US/api/ScatterChart/)
 - [Storybook: Heatmap Stories](https://bestax.io/storybook/?path=/docs/charts-heatmap--docs)
 

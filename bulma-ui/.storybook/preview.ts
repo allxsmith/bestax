@@ -52,28 +52,6 @@ const preview: Preview = {
         date: /Date$/i,
       },
     },
-    options: {
-      storySort: {
-        order: [
-          'Quick Start',
-          'Elements',
-          'Components',
-          // bestax-charts' and bestax-ai's stories, which main.ts loads
-          // beside the library's.
-          'Charts',
-          'AI',
-          'Form',
-          'Columns',
-          'Grid',
-          'Layout',
-          'Helpers',
-          'Skills',
-          // The Skills section opens on its Overview, then lists the
-          // skills in the default order.
-          ['Overview', '*'],
-        ],
-      },
-    },
     sidebar: {
       collapsedRoots: [
         'Quick Start',

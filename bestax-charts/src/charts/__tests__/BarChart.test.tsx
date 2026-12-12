@@ -376,6 +376,322 @@ describe('BarChart', () => {
     });
   });
 
+  describe('a diverging stack', () => {
+    const answers = [
+      { statement: 'Easy to use', sd: 10, d: 20, n: 15, a: 35, sa: 20 },
+      { statement: 'Worth the price', sd: 25, d: 30, n: 20, a: 15, sa: 10 },
+    ];
+    // Five answers in scale order, each in a color of its own.
+    const scale: BarChartProps['series'] = [
+      { name: 'sd', label: 'Strongly disagree', color: 'danger' },
+      { name: 'd', label: 'Disagree', color: 'danger-light' },
+      { name: 'n', label: 'Neutral', color: 'grey-lighter' },
+      { name: 'a', label: 'Agree', color: 'success-light' },
+      { name: 'sa', label: 'Strongly agree', color: 'success' },
+    ];
+    const fills: Record<string, string> = {
+      sd: 'var(--bulma-danger)',
+      d: 'var(--bulma-danger-light)',
+      n: 'var(--bulma-grey-lighter)',
+      a: 'var(--bulma-success-light)',
+      sa: 'var(--bulma-success)',
+    };
+    const likert = (props: Partial<BarChartProps> = {}) =>
+      renderChart({
+        label: 'Answers',
+        type: 'diverging',
+        orientation: 'vertical',
+        data: answers,
+        dataKey: 'statement',
+        series: scale,
+        ...props,
+      });
+
+    /**
+     * Where each bar of the series `name` lies along the value axis, one per
+     * category it's drawn in: its low and high ends, in pixels.
+     */
+    const spans = (container: HTMLElement, name: string, vertical = true) =>
+      Array.from(
+        container.querySelectorAll<SVGPathElement>(
+          `.recharts-bar-rectangle path[fill="${fills[name]}"]`
+        )
+      ).map(path => {
+        const start = Number(path.getAttribute(vertical ? 'x' : 'y'));
+        const end =
+          start + Number(path.getAttribute(vertical ? 'width' : 'height'));
+        return [Math.min(start, end), Math.max(start, end)] as const;
+      });
+
+    /** The value axis' tick text, in the order it's drawn. */
+    const valueTicks = (container: HTMLElement, vertical = true) =>
+      Array.from(
+        container.querySelectorAll(
+          `.recharts-${vertical ? 'x' : 'y'}Axis-tick-labels .recharts-cartesian-axis-tick-value`
+        )
+      );
+
+    /** Where zero lies along the value axis, in pixels, from its tick. */
+    const zeroAt = (container: HTMLElement, vertical = true) => {
+      const tick = valueTicks(container, vertical).find(
+        text => text.textContent === '0'
+      );
+      return Number(tick?.getAttribute(vertical ? 'x' : 'y'));
+    };
+
+    const length = ([low, high]: readonly [number, number]) => high - low;
+
+    it('stacks the first half left of zero and the second half right, each from the middle out', () => {
+      const { container } = likert({
+        series: scale.filter(item => item.name !== 'n'),
+      });
+      const zero = zeroAt(container);
+      const [sd, d, a, sa] = ['sd', 'd', 'a', 'sa'].map(
+        name => spans(container, name)[0]
+      );
+      // Disagree lies against zero, Strongly disagree outside it.
+      expect(d[1]).toBeCloseTo(zero, 3);
+      expect(sd[1]).toBeCloseTo(d[0], 3);
+      expect(a[0]).toBeCloseTo(zero, 3);
+      expect(sa[0]).toBeCloseTo(a[1], 3);
+      // Each bar is as long as its value, on the one scale.
+      expect(length(d) / length(sd)).toBeCloseTo(2, 3);
+      expect(length(a) / length(sa)).toBeCloseTo(35 / 20, 3);
+      // One bar to a category: every series' bars share its place.
+      const places = Array.from(
+        container.querySelectorAll('.recharts-bar-rectangle path')
+      ).map(path => path.getAttribute('y'));
+      expect(new Set(places).size).toBe(answers.length);
+    });
+
+    it('lays an odd middle series across zero, half on each side, as one bar', () => {
+      const { container } = likert();
+      const zero = zeroAt(container);
+      const neutral = spans(container, 'n');
+      expect(neutral).toHaveLength(answers.length);
+      const [n] = neutral;
+      expect((n[0] + n[1]) / 2).toBeCloseTo(zero, 3);
+      const [d] = spans(container, 'd');
+      const [a] = spans(container, 'a');
+      expect(d[1]).toBeCloseTo(n[0], 3);
+      expect(a[0]).toBeCloseTo(n[1], 3);
+      expect(length(n) / length(d)).toBeCloseTo(15 / 20, 3);
+    });
+
+    it('runs the first half below zero and the second half above it when horizontal', () => {
+      const { container } = likert({ orientation: 'horizontal' });
+      const zero = zeroAt(container, false);
+      const [n] = spans(container, 'n', false);
+      const [d] = spans(container, 'd', false);
+      const [sa] = spans(container, 'sa', false);
+      expect((n[0] + n[1]) / 2).toBeCloseTo(zero, 3);
+      // Down the page is below zero.
+      expect(d[0]).toBeCloseTo(n[1], 3);
+      expect(sa[1]).toBeLessThan(n[0]);
+    });
+
+    it('keeps the series’ order and the data’s own values in the legend, the tooltip and the table', async () => {
+      const { container } = likert({ hasLegend: true });
+      expect(
+        screen.getAllByRole('button').map(button => button.textContent)
+      ).toEqual(scale.map(item => item.label));
+      expect(
+        screen.getAllByRole('columnheader').map(cell => cell.textContent)
+      ).toEqual(['statement', ...scale.map(item => item.label)]);
+      expect(
+        within(screen.getAllByRole('row')[2])
+          .getAllByRole('cell')
+          .map(cell => cell.textContent)
+      ).toEqual(['25', '30', '20', '15', '10']);
+      // The arrow keys step down the statements, and the tooltip reads each.
+      await focusCategory(container, 1);
+      expect(tooltip(container)).toHaveTextContent(
+        'Worth the priceStrongly disagree25Disagree30Neutral20Agree15Strongly agree10'
+      );
+    });
+
+    it('writes the value axis as each tick’s distance from zero', () => {
+      const { container } = likert({ unit: '%' });
+      const ticks = valueTicks(container).map(text => text.textContent);
+      expect(ticks).toEqual(['70%', '35%', '0%', '35%', '70%']);
+    });
+
+    it('draws a reference line with a negative y on the first half’s side', () => {
+      const { container } = likert({
+        referenceLines: [
+          { y: -20, label: 'Below' },
+          { y: 20, label: 'Above' },
+        ],
+      });
+      const zero = zeroAt(container);
+      const [below, above] = Array.from(
+        container.querySelectorAll('.recharts-reference-line line')
+      ).map(line => Number(line.getAttribute('x1')));
+      expect(below).toBeLessThan(zero);
+      expect(above).toBeGreaterThan(zero);
+      expect(zero - below).toBeCloseTo(above - zero, 3);
+    });
+
+    it('draws a value by its size, so its place in the scale alone sets its side', () => {
+      const { container } = likert({
+        data: answers.map(row => ({ ...row, sd: -row.sd, d: -row.d })),
+      });
+      const zero = zeroAt(container);
+      const [sd] = spans(container, 'sd');
+      const [d] = spans(container, 'd');
+      const [n] = spans(container, 'n');
+      expect(d[1]).toBeCloseTo(n[0], 3);
+      expect(sd[1]).toBeCloseTo(d[0], 3);
+      expect(sd[0]).toBeLessThan(zero);
+      expect(length(d) / length(sd)).toBeCloseTo(2, 3);
+      // The table writes the values as the data holds them.
+      expect(
+        within(screen.getAllByRole('row')[1])
+          .getAllByRole('cell')
+          .map(cell => cell.textContent)
+      ).toEqual(['-10', '-20', '15', '35', '20']);
+    });
+
+    it('leaves a gap for a series a row holds no value for', () => {
+      const { container } = likert({
+        data: [{ ...answers[0], d: null }],
+      });
+      expect(spans(container, 'd')).toHaveLength(0);
+      const [sd] = spans(container, 'sd');
+      const [n] = spans(container, 'n');
+      expect(sd[1]).toBeCloseTo(n[0], 3);
+      expect(
+        within(screen.getAllByRole('row')[1])
+          .getAllByRole('cell')
+          .map(cell => cell.textContent)
+      ).toEqual(['10', '', '15', '35', '20']);
+    });
+
+    it('gives a value that isn’t a finite number no room, as it gives a missing one', () => {
+      const { container } = likert({
+        type: 'diverging-percent',
+        data: [{ ...answers[0], sa: Infinity }, answers[1]],
+      });
+      // The other answers still share their bar, and every bar is whole.
+      expect(spans(container, 'sa')).toHaveLength(1);
+      const whole = (index: number) =>
+        ['sd', 'd', 'n', 'a']
+          .map(name => length(spans(container, name)[index]))
+          .reduce((sum, size) => sum + size, 0);
+      const [sa] = spans(container, 'sa');
+      expect(whole(0)).toBeCloseTo(whole(1) + length(sa), 3);
+    });
+
+    it('keeps each series on its side while the legend hides another, closing the rest up toward zero', async () => {
+      const user = userEvent.setup();
+      const { container } = likert({ hasLegend: true });
+      await user.click(screen.getByRole('button', { name: 'Neutral' }));
+      const zero = zeroAt(container);
+      expect(spans(container, 'n')).toHaveLength(0);
+      expect(spans(container, 'd')[0][1]).toBeCloseTo(zero, 3);
+      expect(spans(container, 'a')[0][0]).toBeCloseTo(zero, 3);
+
+      await user.click(screen.getByRole('button', { name: 'Neutral' }));
+      await user.click(
+        screen.getByRole('button', { name: 'Strongly disagree' })
+      );
+      await user.click(screen.getByRole('button', { name: 'Disagree' }));
+      // Neutral still straddles zero with the left side hidden.
+      const [n] = spans(container, 'n');
+      expect((n[0] + n[1]) / 2).toBeCloseTo(zeroAt(container), 3);
+    });
+
+    it('draws each bar as a share of its category’s total with diverging-percent', async () => {
+      const { container } = likert({
+        type: 'diverging-percent',
+        data: [answers[0], { ...answers[1], sd: 5, d: 6, n: 4, a: 3, sa: 2 }],
+      });
+      const whole = (index: number) =>
+        ['sd', 'd', 'n', 'a', 'sa']
+          .map(name => length(spans(container, name)[index]))
+          .reduce((sum, size) => sum + size, 0);
+      expect(whole(0)).toBeCloseTo(whole(1), 3);
+      const ticks = valueTicks(container).map(text => text.textContent);
+      expect(ticks).toContain('0%');
+      expect(ticks.every(tick => /^\d+%$/.test(tick ?? ''))).toBe(true);
+      // The tooltip and the table read the counts the data holds.
+      await focusCategory(container, 1);
+      expect(tooltip(container)).toHaveTextContent('Strongly disagree5');
+      expect(
+        within(screen.getAllByRole('row')[2])
+          .getAllByRole('cell')
+          .map(cell => cell.textContent)
+      ).toEqual(['5', '6', '4', '3', '2']);
+    });
+
+    it('takes a share of the shown series alone, once the legend hides one', async () => {
+      const user = userEvent.setup();
+      const { container } = likert({
+        type: 'diverging-percent',
+        hasLegend: true,
+      });
+      // Strongly agree is a different share of each statement's answers, so
+      // the bars would differ in length were it still counted.
+      const whole = (index: number) =>
+        ['sd', 'd', 'n', 'a']
+          .map(name => length(spans(container, name)[index]))
+          .reduce((sum, size) => sum + size, 0);
+      await user.click(screen.getByRole('button', { name: 'Strongly agree' }));
+      expect(spans(container, 'sa')).toHaveLength(0);
+      expect(whole(0)).toBeCloseTo(whole(1), 3);
+    });
+
+    it('writes each value inside its own bar with showLabels, the middle one once across zero', () => {
+      const { container } = likert({
+        data: [answers[0]],
+        showLabels: true,
+        width: 800,
+      });
+      const labels = Array.from(
+        container.querySelectorAll<SVGTextElement>('.recharts-label-list text')
+      );
+      expect(labels.map(text => text.textContent)).toEqual([
+        '10',
+        '20',
+        '15',
+        '35',
+        '20',
+      ]);
+      expect(Number(labels[2].getAttribute('x'))).toBeCloseTo(
+        zeroAt(container),
+        3
+      );
+      // Each label sits in the middle of its own bar.
+      const [d] = spans(container, 'd');
+      expect(Number(labels[1].getAttribute('x'))).toBeCloseTo(
+        (d[0] + d[1]) / 2,
+        3
+      );
+    });
+
+    it('draws every series in its one bar and against one axis, whatever its stackId or yAxisId', () => {
+      const { container } = likert({
+        series: scale.map((item, index) => ({
+          ...item,
+          stackId: `own-${index}`,
+          yAxisId: index === 4 ? 'right' : 'left',
+        })),
+        hasRightYAxis: true,
+        orientation: 'horizontal',
+        rightValueFormatter: value => `R${String(value)}`,
+      });
+      expect(container.querySelectorAll('.recharts-yAxis')).toHaveLength(1);
+      const places = Array.from(
+        container.querySelectorAll('.recharts-bar-rectangle path')
+      ).map(path => path.getAttribute('x'));
+      expect(new Set(places).size).toBe(answers.length);
+      const [a] = spans(container, 'a', false);
+      const [sa] = spans(container, 'sa', false);
+      expect(sa[1]).toBeCloseTo(a[0], 3);
+      expect(container).not.toHaveTextContent('R10');
+    });
+  });
+
   describe('axes, grid and marks', () => {
     it('draws horizontal grid lines by default, and the others on request', () => {
       const { container, rerender } = renderChart();
