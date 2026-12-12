@@ -38,7 +38,7 @@
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
-    "@eslint-react/eslint-plugin": "^5.30.7",
+    "@eslint-react/eslint-plugin": "^5.30.8",
     "@eslint/js": "^10.0.1",
     "@semantic-release/changelog": "^7.0.0",
     "@semantic-release/exec": "^7.1.0",
@@ -51,16 +51,16 @@
     "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-prettier": "^5.5.7",
     "fast-check": "^4.11.0",
-    "globals": "^17.14.0",
+    "globals": "^17.15.0",
     "husky": "^9.1.7",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "semantic-release": "^25.0.9",
-    "turbo": "^2.11.13",
+    "turbo": "^2.11.14",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2",
-    "wrangler": "^4.169.1"
+    "wrangler": "^4.171.1"
   },
   "keywords": [
     "react",

@@ -1,3 +1,10 @@
+## [4.7.9](https://github.com/allxsmith/bestax/compare/create-bestax@4.7.8...create-bestax@4.7.9) (2026-12-12)
+
+
+### Bug Fixes
+
+* **create-bestax:** pin material-symbols to the newest range bestax-bulma accepts ([0500e6e](https://github.com/allxsmith/bestax/commit/0500e6eab9385ce4a798967836f93cb664c992ca))
+
 ## [4.7.8](https://github.com/allxsmith/bestax/compare/create-bestax@4.7.7...create-bestax@4.7.8) (2026-12-01)
 
 

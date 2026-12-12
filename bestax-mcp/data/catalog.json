@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "generatedFrom": {
     "package": "@allxsmith/bestax-bulma",
-    "version": "5.87.0"
+    "version": "5.87.1"
   },
   "packages": [
     {
@@ -348,13 +348,13 @@
       "name": "BarChart",
       "kind": "component",
       "category": "charts",
-      "purpose": "The `BarChart` component draws values as bars, one group per category, side by side, stacked, as shares of a whole or as a waterfall.",
+      "purpose": "The `BarChart` component draws values as bars, one group per category, side by side, stacked, as shares of a whole, as a waterfall or diverging from zero.",
       "slug": "charts/barchart",
       "package": "@allxsmith/bestax-charts",
       "import": "import { BarChart } from '@allxsmith/bestax-charts';",
       "compound": false,
       "propCount": 40,
-      "exampleCount": 13
+      "exampleCount": 15
     },
     {
       "name": "Block",
