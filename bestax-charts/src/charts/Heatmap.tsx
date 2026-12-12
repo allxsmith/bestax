@@ -26,12 +26,12 @@ import {
   colorScale,
   type Band,
   type ChartCategory,
-  type ColorScale,
   type Grid,
   type GridCell,
 } from '../internal/grid';
 import { ChartTooltip, type ChartTooltipRow } from '../internal/ChartTooltip';
 import type { ChartTableData } from '../internal/ChartTable';
+import { ScaleLegend } from '../internal/ScaleLegend';
 import { LABEL_FONT_SIZE, fitsInRect } from '../internal/tree';
 import type { ChartBaseProps, ChartRow, ChartValueFormatter } from '../types';
 
@@ -214,11 +214,6 @@ const X_KEY = 'bestaxX';
 const Y_KEY = 'bestaxY';
 const CELL_KEY = 'bestaxCell';
 
-/** How many pieces the legend's strip of colors is drawn in. */
-const STRIP_STEPS = 40;
-const STRIP_WIDTH = 200;
-const STRIP_HEIGHT = 12;
-
 /** Whether an event's target is the chart's drawing, the focusable `<svg>`. */
 const isSurface = (target: EventTarget) =>
   target instanceof SVGSVGElement &&
@@ -397,116 +392,6 @@ function HeatmapCells({
         </ZIndexLayer>
       ) : null}
     </g>
-  );
-}
-
-interface HeatmapLegendProps {
-  scale: ColorScale;
-  format: ChartFormat;
-  title: string | undefined;
-  /** What an empty cell is called, when the grid has one to show a swatch for. */
-  emptyLabel: string | undefined;
-  position: 'top' | 'bottom';
-}
-
-/**
- * The color scale's legend: its title, a strip of its colors with the values
- * at its ends and its middle, and a hatched swatch for an empty cell.
- */
-function HeatmapLegend({
-  scale,
-  format,
-  title,
-  emptyLabel,
-  position,
-}: HeatmapLegendProps) {
-  const legendClass = usePrefixedClassNames(
-    'chart-scale',
-    'is-flex',
-    'is-flex-wrap-wrap',
-    'is-justify-content-center',
-    'is-align-items-center',
-    'is-gap-2',
-    'is-size-7',
-    position === 'top' ? 'mb-2' : 'mt-2'
-  );
-  const emptyClass = usePrefixedClassNames(
-    'is-flex',
-    'is-align-items-center',
-    'is-gap-1'
-  );
-  const [from, ...rest] = scale.stops;
-  const to = rest[rest.length - 1];
-  const ticks: {
-    value: number;
-    x: number;
-    anchor: 'start' | 'middle' | 'end';
-  }[] = [
-    { value: from, x: 0, anchor: 'start' },
-    ...(scale.stops.length === 3
-      ? [{ value: rest[0], x: STRIP_WIDTH / 2, anchor: 'middle' as const }]
-      : []),
-    { value: to, x: STRIP_WIDTH, anchor: 'end' },
-  ];
-  const step = STRIP_WIDTH / STRIP_STEPS;
-  // A grid with no values has no span to show, only its empty cells.
-  if (!scale.isKnown && !emptyLabel) return null;
-  return (
-    <div className={legendClass} aria-hidden="true">
-      {scale.isKnown && title ? <span>{title}</span> : null}
-      {scale.isKnown ? (
-        <svg
-          focusable="false"
-          width={STRIP_WIDTH}
-          height={STRIP_HEIGHT + 18}
-          viewBox={`0 0 ${STRIP_WIDTH} ${STRIP_HEIGHT + 18}`}
-        >
-          {Array.from({ length: STRIP_STEPS }, (_, index) => (
-            <rect
-              key={index}
-              x={index * step}
-              y={0}
-              // A hair wider than its step, so no seam shows between pieces.
-              width={step + 0.5}
-              height={STRIP_HEIGHT}
-              fill={scale.colorOf(scale.valueAt((index + 0.5) / STRIP_STEPS))}
-            />
-          ))}
-          {ticks.map(tick => (
-            <text
-              key={tick.anchor}
-              x={tick.x}
-              y={STRIP_HEIGHT + 14}
-              textAnchor={tick.anchor}
-              fill={chartTokens.text}
-              fontSize={12}
-            >
-              {format(tick.value)}
-            </text>
-          ))}
-        </svg>
-      ) : null}
-      {emptyLabel ? (
-        <span className={emptyClass}>
-          <svg focusable="false" width="12" height="12" viewBox="0 0 12 12">
-            <rect
-              x="0.5"
-              y="0.5"
-              width="11"
-              height="11"
-              fill="none"
-              stroke={chartTokens.grid}
-            />
-            <path
-              d="M-3 6 L6 -3 M0 12 L12 0 M6 15 L15 6"
-              stroke={chartTokens.grid}
-              strokeWidth="1.5"
-            />
-          </svg>
-          <span>{emptyLabel}</span>
-        </span>
-      ) : null}
-    </div>
   );
 }
 
@@ -737,11 +622,11 @@ export const Heatmap = forwardRef<HTMLElement, HeatmapProps>(
       [CELL_KEY]: cell,
     }));
     const legend = hasLegend ? (
-      <HeatmapLegend
+      <ScaleLegend
         scale={scale}
         format={format}
         title={valueLabel}
-        emptyLabel={grid.hasEmpty ? emptyText : undefined}
+        empty={grid.hasEmpty ? { label: emptyText } : undefined}
         position={legendPosition}
       />
     ) : null;

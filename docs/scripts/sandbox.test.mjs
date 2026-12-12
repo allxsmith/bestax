@@ -566,6 +566,37 @@ describe('toExampleModule', () => {
     );
   });
 
+  it("points the site's map files at the docs site, where a string opens one", () => {
+    const code = [
+      'function Example() {',
+      '  const [states, setStates] = useState({ features: [] });',
+      '  useEffect(() => {',
+      "    fetch('/geo/us-states.json').then(r => r.json()).then(setStates);",
+      '  }, []);',
+      '  return (',
+      '    <Block>',
+      '      <p>Maps live in /geo/ on the site.</p>',
+      '      <ChoroplethChart shapes={states} />',
+      '    </Block>',
+      '  );',
+      '}',
+    ].join('\n');
+    const { source } = toExampleModule(code, {
+      ...OPTIONS,
+      sourceUrl: 'https://bestax.io/docs/api/charts/choroplethchart',
+    });
+    assert.match(
+      source,
+      /fetch\('https:\/\/bestax\.io\/geo\/us-states\.json'\)/
+    );
+    // Text that only mentions the folder is left alone.
+    assert.match(source, /Maps live in \/geo\/ on the site\./);
+    assert.equal(
+      withSiteImages('`/geo/${name}.json`', 'https://preview.bestax.io/docs/x'),
+      '`https://preview.bestax.io/geo/${name}.json`'
+    );
+  });
+
   it('returns null for an example that uses a docs-only component', () => {
     assert.equal(convert('<ProfileCard name="Ada" />'), null);
   });

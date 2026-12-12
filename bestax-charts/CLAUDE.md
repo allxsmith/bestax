@@ -8,7 +8,9 @@ stylesheet.
 
 - `src/charts/` — one component per chart, with its story (`<Name>.stories.tsx`) beside it and
   its tests in `__tests__/`. A chart Recharts has at the top level keeps Recharts' own name, and
-  one it lacks, such as `CandlestickChart`, is built from its parts
+  one it lacks, such as `CandlestickChart`, is built from its parts. `ChoroplethChart` draws a map,
+  which Recharts has nothing for, so it draws its own SVG inside `ChartFrame`, with `d3-geo`'s
+  projections (`src/internal/geo.ts`), the shared tooltip and the color scale `Heatmap` uses
 - `src/internal/` — what the charts share and the package does not export: the `<figure>` frame,
   legend, tooltip and data table, colors, number formatting, and each family's helpers
 - `src/types.ts` — the public props every chart builds on (`ChartBaseProps`, `ChartLegendProps`,
@@ -72,6 +74,14 @@ releases with the packages it documents"). Its peer
 range on `@allxsmith/bestax-bulma` is written by hand rather than `workspace:`, so raise its floor
 in the same change that starts using a newer bestax-bulma export. Recharts is a peer with one caret
 arm per major, as bulma-ui's peer ranges are (`bulma-ui/CLAUDE.md`).
+
+`d3-geo`, which `ChoroplethChart` lays its maps out with, is a dependency rather than a peer, and
+it ships only as an ES module, so the CommonJS build `require`s an ES module. Jest needs `umd` in
+`customExportConditions` to load the package, whichever chart a test imports, and Node needs
+20.19 or 22.12 to `require` it; the Charts guide says both. Alex took that on 2026-12-10 over
+d3-geo 2.x, which still ships CommonJS but gets no more releases, so don't move it back to 2.x,
+and don't bundle it into the build without his yes, since that puts its code in what the package
+ships (#2516).
 
 Recharts 3 marks `Cell` deprecated, to be removed in 4.0, and the charts still color some of their
 marks one by one with it. A 4.x arm on the peer range means moving them to Recharts' `shape` prop

@@ -61,6 +61,29 @@ with Bulma's classes and CSS variables.
 import { BarChart } from '@allxsmith/bestax-charts';
 ```
 
+### Jest and CommonJS
+
+The package depends on [d3-geo](https://d3js.org/d3-geo), which lays out `ChoroplethChart`'s maps
+and ships only as an ES module. A bundler, Vite, Vitest and Node's own `import` take it as it is.
+Two setups need a word:
+
+- **Jest** loads the package's CommonJS build, and won't run an ES module from it, whichever chart
+  a test imports. d3-geo and the d3 packages it uses also ship a CommonJS build, under the `umd`
+  export condition, so add that condition after your test environment's own:
+
+  ```js
+  // jest.config.js, with the jsdom environment
+  module.exports = {
+    testEnvironment: 'jsdom',
+    testEnvironmentOptions: { customExportConditions: ['browser', 'umd'] },
+  };
+  ```
+
+  With the `node` environment, the list is `['node', 'node-addons', 'umd']`.
+
+- **`require()` in Node** loads the CommonJS build too, which needs a Node that can `require` an ES
+  module: 20.19 or later on Node 20, or 22.12 or later.
+
 ---
 
 ## Data and Series
@@ -81,6 +104,8 @@ kind:
   that hold its period, its open, high, low and close, and its volume if you have one.
 - **Cells**, for `Heatmap`: a row of `data` per cell, and `dataKey` names the keys that hold its
   column, its row and its value.
+- **Regions**, for `ChoroplethChart`: the map's `shapes` as GeoJSON your app loads, and a row of
+  `data` per region, whose `dataKey` names the keys that hold its region and its value.
 
 Every chart takes a `label`, which names it. It's required, because it's what a screen reader
 announces, and `showLabel` puts it on screen as a caption.
@@ -174,7 +199,8 @@ A chart is a picture of numbers, so bestax-charts makes sure the numbers are the
   such as a Bulma `Column`, the flex item around the chart needs `min-width: 0` for that.
 - Recharts' keyboard layer stays on: the drawing is a tab stop, and the arrow keys move the
   tooltip through the data. `Heatmap` keeps a keyboard layer of its own, whose arrow keys move
-  through its cells in two directions. Each chart's API page says what the keys reach for that
+  through its cells in two directions, and `ChoroplethChart`'s move focus from region to region,
+  each named by its name and its value. Each chart's API page says what the keys reach for that
   chart.
 - The legend's entries are toggle buttons (`aria-pressed`) that hide and show series, and a
   hidden one's entry shows a hollow swatch and greyed text, so its state isn't told by color
@@ -200,7 +226,9 @@ with bands, a `height` whose plot holds it.
 
 Recharts draws in the browser. A server render, or a page a static site generator writes, holds
 each chart's figure, caption, legend and data table, so the numbers are in the HTML from the
-start, and the drawing appears once the page hydrates.
+start, and the drawing appears once the page hydrates. `ChoroplethChart` draws its map itself, so
+the map is in the server's HTML too. Its height follows its shape at the chart's width, and its
+`height` is the most it may be, rather than a fixed size.
 
 ---
 
@@ -209,7 +237,8 @@ start, and the drawing appears once the page hydrates.
 Each chart passes props through to the Recharts parts it draws, after its own: `chartProps` to the
 Recharts chart itself, and props named for each part, such as `xAxisProps`, `tooltipProps` and
 `barProps`. Anything you pass as `children` is drawn inside the Recharts chart, such as a `Brush`,
-a `ReferenceArea`, or SVG `<defs>` for a pattern a color names with `url(#id)`.
+a `ReferenceArea`, or SVG `<defs>` for a pattern a color names with `url(#id)`. `ChoroplethChart`
+draws no Recharts chart, so it takes none of these.
 
 ---
 
@@ -653,6 +682,47 @@ function example() {
       valueLabel="Deploys"
       showLabels
       height={260}
+    />
+  );
+}
+```
+
+### ChoroplethChart
+
+A map whose regions are colored by value, on the same sequential or diverging scale as `Heatmap`.
+Your app passes in the map's shapes as GeoJSON, and the package ships no geography. These are
+Natural Earth's state outlines, which are in the public domain and which this site serves for its
+examples. The signups are made up. [View full documentation.](../../../api/charts/choroplethchart.md)
+
+```tsx live
+function example() {
+  // Your app serves its own shapes. This site serves these, Natural
+  // Earth's public-domain outlines, for its examples.
+  const [states, setStates] = useState({ features: [] });
+  useEffect(() => {
+    fetch('/geo/us-states.json')
+      .then(response => response.json())
+      .then(setStates);
+  }, []);
+  const codes =
+    'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN ' +
+    'MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA ' +
+    'WV WI WY';
+  const signups = codes
+    .split(' ')
+    .map((state, i) => ({ state, signups: ((i * 37) % 90) + 5 }));
+
+  return (
+    <ChoroplethChart
+      label="Signups by state"
+      shapes={states}
+      shapeKey={{ name: 'properties.name' }}
+      projection="albersUsa"
+      data={signups}
+      dataKey={{ region: 'state', value: 'signups' }}
+      valueLabel="Signups"
+      unit="k"
+      height={320}
     />
   );
 }

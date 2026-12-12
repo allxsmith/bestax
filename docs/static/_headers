@@ -33,6 +33,10 @@
 /img/*
   Cross-Origin-Resource-Policy: cross-origin
 
+# The map files live examples fetch (site-images.mjs), the same way.
+/geo/*
+  Cross-Origin-Resource-Policy: cross-origin
+
 # HTML and everything else unhashed: always revalidate.
 /*
   Cache-Control: public, max-age=0, must-revalidate

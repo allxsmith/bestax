@@ -139,6 +139,7 @@ export const SCSS_SOURCES = {
     { pkg: 'repo', path: 'bulma-ui/src/scss/form/_checkboxcard.scss' },
   ],
   Checkboxes: [],
+  ChoroplethChart: [],
   ClientOnly: [],
   Code: [{ pkg: 'bulma', path: 'sass/base/generic.scss' }],
   CodeBlock: [

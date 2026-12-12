@@ -18,7 +18,10 @@ npm install @allxsmith/bestax-charts recharts react-is
 ```
 
 It needs `@allxsmith/bestax-bulma` and its stylesheet, as any bestax app has. Install `react-is`
-at the same major as your `react`.
+at the same major as your `react`. It depends on [d3-geo](https://d3js.org/d3-geo), which ships
+only as an ES module, so Jest needs one line of config to load the package, and `require()` needs
+Node 20.19 or 22.12 or later; the
+[Charts guide](https://bestax.io/docs/guides/library/charts#jest-and-commonjs) gives both.
 
 ```tsx
 import { BarChart } from '@allxsmith/bestax-charts';
@@ -48,7 +51,9 @@ export function Sales() {
 
 `AreaChart`, `BarChart`, `ComposedChart`, `FunnelChart`, `LineChart`, `PieChart`, `RadarChart`, `RadialBarChart`, `Sankey`, `ScatterChart`, `SunburstChart` and `Treemap`, each named after the
 Recharts chart it wraps, plus `CandlestickChart`, which Recharts has no chart for, built on its
-`BarChart`, and `Heatmap`, which draws its own cells since Recharts has no heatmap.
+`BarChart`, `Heatmap`, which draws its own cells since Recharts has no heatmap, and
+`ChoroplethChart`, a map colored by region, which draws the GeoJSON shapes your app passes in with
+[d3-geo](https://d3js.org/d3-geo), since Recharts draws no maps.
 
 ## What it adds to Recharts
 
@@ -59,7 +64,8 @@ Recharts chart it wraps, plus `CandlestickChart`, which Recharts has no chart fo
   follow `Theme` and dark mode. No stylesheet to import.
 - **Accessible by default.** Each chart is a `<figure>` named by its required `label`, with a data
   table of every value beside the drawing, visually hidden unless `showTable`. Recharts' keyboard
-  layer stays on (`Heatmap`'s own moves through its cells in two directions), and the legend's
+  layer stays on (`Heatmap`'s own moves through its cells in two directions, and
+  `ChoroplethChart`'s from region to region, each named by its name and value), and the legend's
   entries are toggle buttons.
 - **Numbers in your locale.** Values follow bestax-bulma's `LocaleProvider`, or your
   `valueFormatter`.

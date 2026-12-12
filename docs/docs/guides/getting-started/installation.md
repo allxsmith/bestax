@@ -404,6 +404,9 @@ import '@testing-library/jest-dom';
 jest.mock('@allxsmith/bestax-bulma/bestax.css', () => ({}));
 ```
 
+With bestax-charts as well, Jest needs one more line in its config, which the
+[Charts guide](/docs/guides/library/charts#jest-and-commonjs) gives.
+
 ---
 
 ## Verification

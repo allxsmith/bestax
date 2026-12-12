@@ -13,7 +13,7 @@ import {
   resolveColor,
 } from '../colors';
 import { ChartTable } from '../ChartTable';
-import { ChartTooltip } from '../ChartTooltip';
+import { ChartTooltip, placeTooltip } from '../ChartTooltip';
 import { Swatch } from '../Swatch';
 import { useBandRanges } from '../bands';
 import {
@@ -94,6 +94,31 @@ describe('ChartTooltip', () => {
     expect(
       container.querySelector<HTMLElement>('.chart-tooltip')!.style.maxWidth
     ).toBe('');
+  });
+});
+
+describe('placeTooltip', () => {
+  const area = { width: 400, height: 300 };
+  const box = { width: 100, height: 50 };
+
+  it('puts the box below and after the anchor, by the offset', () => {
+    expect(placeTooltip({ x: 40, y: 20 }, box, area)).toEqual({ x: 50, y: 30 });
+  });
+
+  it('puts it before and above where there is no room after and below', () => {
+    expect(placeTooltip({ x: 350, y: 280 }, box, area)).toEqual({
+      x: 240,
+      y: 220,
+    });
+  });
+
+  it('puts it against the far edge where there is room on neither side, or the start for a box too big', () => {
+    expect(
+      placeTooltip({ x: 60, y: 30 }, { width: 380, height: 280 }, area)
+    ).toEqual({ x: 20, y: 20 });
+    expect(
+      placeTooltip({ x: 60, y: 30 }, { width: 500, height: 400 }, area)
+    ).toEqual({ x: 0, y: 0 });
   });
 });
 
