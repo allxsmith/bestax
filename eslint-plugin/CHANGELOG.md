@@ -1,3 +1,15 @@
+# [1.4.0](https://github.com/allxsmith/bestax/compare/@allxsmith/eslint-plugin-bestax@1.3.7...@allxsmith/eslint-plugin-bestax@1.4.0) (2026-12-13)
+
+
+### Bug Fixes
+
+* **eslint-plugin:** resolve a required name only through its top-level binding ([447636a](https://github.com/allxsmith/bestax/commit/447636ae830976efb35ecd80e41b08a71d599f8e))
+
+
+### Features
+
+* **eslint-plugin:** check helper props on the charts' and the AI kit's elements ([38c8e00](https://github.com/allxsmith/bestax/commit/38c8e00c543eb5c31dbe9c3b2784eadbb8e9b4be)), closes [#2618](https://github.com/allxsmith/bestax/issues/2618)
+
 ## [1.3.7](https://github.com/allxsmith/bestax/compare/@allxsmith/eslint-plugin-bestax@1.3.6...@allxsmith/eslint-plugin-bestax@1.3.7) (2026-11-21)
 
 
