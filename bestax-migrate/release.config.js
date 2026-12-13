@@ -47,8 +47,8 @@ export default {
           // the catch-alls above hold.)
           { scope: '!(bestax-migrate)', release: false },
 
-          // bestax-migrate releases. A breaking change is a "BREAKING CHANGE:"
-          // footer or a `!` before the colon, which parserOpts reads.
+          // bestax-migrate releases. A breaking change is a breaking footer, in
+          // either spelling, or a `!` before the colon, which parserOpts reads.
           { breaking: true, scope: 'bestax-migrate', release: 'major' },
           { type: 'feat', scope: 'bestax-migrate', release: 'minor' },
           { type: 'fix', scope: 'bestax-migrate', release: 'patch' },
