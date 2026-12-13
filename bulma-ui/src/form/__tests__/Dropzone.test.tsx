@@ -858,6 +858,8 @@ describe('Dropzone', () => {
       [250_000, '250 kB'],
       [1_200_000, '1.2 MB'],
       [3_400_000_000, '3.4 GB'],
+      [999_949, '999.9 kB'],
+      [999_950, '1 MB'],
     ])('writes %d bytes as %s', (size, text) => {
       const { container } = render(<Dropzone />);
       drop(inputOf(container), [pdf('a.pdf', size)]);
