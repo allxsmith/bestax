@@ -5,11 +5,33 @@ import {
   useXAxisScale,
   useYAxisDomain,
   useYAxisScale,
+  type BarProps,
   type LabelListProps,
   type LabelProps,
 } from 'recharts';
+import { chartTokens, readableTextOn, type ChartColor } from './colors';
 import type { ChartFormat } from './format';
 import { LABEL_FONT_SIZE, LABEL_PADDING, fitsInRect, textWidth } from './tree';
+
+/**
+ * The color a bar's value label is written in. Inside its bar, as a stacked
+ * bar's is, it's a color readable on `color`, the series' color the bar is
+ * drawn in, as Treemap picks its names' color: the chart's text color on a
+ * CSS color, which it can't read. So is it where `barProps` paints the bars
+ * itself, with a `fill`, a `fillOpacity` or an `opacity` of its own, since
+ * the label would then be picked for a bar that isn't drawn. Beside its bar,
+ * on the page, it's the axis ticks' text color.
+ */
+export const barLabelFill = (
+  inside: boolean,
+  color: ChartColor,
+  barProps: Partial<Omit<BarProps, 'ref'>> | undefined
+) => {
+  const painted =
+    barProps !== undefined &&
+    ('fill' in barProps || 'fillOpacity' in barProps || 'opacity' in barProps);
+  return inside && !painted ? readableTextOn(color) : chartTokens.text;
+};
 
 /** What a bar's value label needs to know to tell whether it fits. */
 export interface BarLabelFit {
