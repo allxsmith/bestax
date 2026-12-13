@@ -119,7 +119,7 @@ function useControlled<T>(
 | `value`    | `T`                 | The caller's value when it passes one, else the value the hook holds.                                                                             |
 | `setValue` | `(next: T) => void` | Sets the value the hook holds, and does nothing while the caller controls it. It reports nothing, so call the component's own callback beside it. |
 
-The setter takes the next value and is a new function on each render. A value that is itself a function is called the way `useState` calls one, as an initializer and as an updater, so hold a function in an object.
+The setter takes the next value. It's the same function from render to render while the value stays controlled, or stays uncontrolled, so it can go in a dependency array. A value that is itself a function is called the way `useState` calls one, as an initializer and as an updater, so hold a function in an object.
 
 ---
 
