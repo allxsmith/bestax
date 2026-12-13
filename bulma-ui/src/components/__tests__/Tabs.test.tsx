@@ -287,6 +287,37 @@ describe('Tabs', () => {
         'is-active'
       );
     });
+
+    it('follows value while it is given, and its own state, as it last held it, once it goes', () => {
+      const handleChange = vi.fn();
+      const ui = (value?: number) => (
+        <Tabs value={value} onChange={handleChange}>
+          <Tabs.List>
+            <Tabs.Tab index={0}>First</Tabs.Tab>
+            <Tabs.Tab index={1}>Second</Tabs.Tab>
+            <Tabs.Tab index={2}>Third</Tabs.Tab>
+          </Tabs.List>
+        </Tabs>
+      );
+      const active = () =>
+        screen
+          .getAllByRole('tab')
+          .filter(tab => tab.getAttribute('aria-selected') === 'true')
+          .map(tab => tab.textContent);
+      const { rerender } = render(ui());
+      fireEvent.click(screen.getByText('Second').closest('a')!);
+      expect(active()).toEqual(['Second']);
+
+      rerender(ui(2));
+      expect(active()).toEqual(['Third']);
+      // Held by the caller, so a press only reports.
+      fireEvent.click(screen.getByText('First').closest('a')!);
+      expect(handleChange).toHaveBeenLastCalledWith(0);
+      expect(active()).toEqual(['Third']);
+
+      rerender(ui());
+      expect(active()).toEqual(['Second']);
+    });
   });
 
   describe('Tabs.List', () => {
