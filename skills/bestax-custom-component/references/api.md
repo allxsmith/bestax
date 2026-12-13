@@ -408,3 +408,12 @@ bestax-bulma.
 - `cv.getVar("name")` — emits `var(--bulma-name)`; use for both Bulma vars (`"primary"`,
   `"radius"`, `"scheme-main"`, `"text"`) and your own registered vars.
 - `cv.register-vars((...))` — declares `--bulma-*` custom properties on the current selector.
+
+## SCSS mixins — from bestax-bulma
+
+bestax-bulma's own `extras-*` mixins, such as `extras-sr-only` and `extras-focus-outline`, load from
+`@use '@allxsmith/bestax-bulma/scss/mixins-only' as *;`, which writes no CSS of its own, so your
+stylesheet gets only what the mixins you include write. A mixin that runs one of the library's
+keyframes, such as `extras-loading-animation` (`extras-spin`), needs `bestax.css` or `extras.css` on
+the page. An older bestax-bulma has no `mixins-only`: load `scss/mixins` there, which has the same
+mixins and also writes the library's `extras-*` keyframes.
