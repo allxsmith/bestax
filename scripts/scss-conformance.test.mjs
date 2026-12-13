@@ -16,6 +16,7 @@
  * names their variables in a section of their own. A fixture kit partial
  * holds the rules to the kit's paths here, whichever partials the kit has.
  */
+import { readFileSync } from 'node:fs';
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 
@@ -28,6 +29,8 @@ import {
   themingVarViolations,
   unregisteredVarViolations,
 } from './check-conformance.mjs';
+import { componentPartials } from './lib/scss-partials.mjs';
+import { registerVarsEntries } from './lib/scss-vars.mjs';
 
 const REL = 'bulma-ui/src/scss/elements/_zzz.scss';
 const KEYS = ['zzz-gap', 'zzz-color'];
@@ -180,6 +183,90 @@ test('a variable outside the namespace, or in a comment, is nobody’s business'
     ),
     []
   );
+});
+
+// A component named in two words drops the hyphen from its file name and keeps
+// it in its variables (#2624).
+const TWO_WORDS = 'bulma-ui/src/scss/components/_treeview.scss';
+
+test("a two-word partial's own variable nobody registers is a violation", () => {
+  const v = unregisteredVarViolations(
+    TWO_WORDS,
+    'treeview',
+    consuming('tree-view-indent'),
+    new Set(),
+    new Set()
+  );
+  assert.equal(v.length, 1);
+  assert.match(v[0], /_treeview\.scss:2 /);
+  assert.match(v[0], /tree-view-indent/);
+  assert.deepEqual(
+    unregisteredVarViolations(
+      TWO_WORDS,
+      'treeview',
+      consuming('tree-view-indent'),
+      new Set(['tree-view-indent']),
+      new Set()
+    ),
+    []
+  );
+});
+
+test("another two-word component's variable is not the partial's own", () => {
+  // TreeSelect shares TreeView's first word, and its variables are its own
+  // partial's to register. A longer last word names another component too,
+  // as `avatars-*` is _avatars.scss's beside _avatar.scss.
+  for (const key of ['tree-select-gap', 'tree-gap', 'tree-views-gap']) {
+    assert.deepEqual(
+      unregisteredVarViolations(
+        TWO_WORDS,
+        'treeview',
+        consuming(key),
+        new Set(),
+        new Set()
+      ),
+      [],
+      key
+    );
+  }
+});
+
+test("rule 4 reads every real partial's own variables as its own", async () => {
+  // The fixtures above hold the rule's logic; this holds it to the partials
+  // there are. Each one that reads a variable it registers must have rule 4
+  // take at least one of them for its own. One that has none checked is a
+  // partial whose own variables the rule can't see, as every two-word
+  // partial's were before #2624.
+  const bulma = await bulmaKeys();
+  let met = 0;
+  for (const { file, rel, full } of componentPartials()) {
+    const src = readFileSync(full, 'utf8');
+    const lines = src.split(/\r?\n/);
+    const registered = new Set(registerVarsEntries(src).map(e => e.key));
+    // Read as rule 4 reads it, with `//` comments left out.
+    const code = lines.map(line => line.replace(/\/\/.*$/, '')).join('\n');
+    const read = [...code.matchAll(/cv\.getVar\(\s*['"]([a-z0-9-]+)['"]/g)]
+      .map(m => m[1])
+      .filter(key => registered.has(key) && !bulma.has(key));
+    if (!read.length) continue;
+    met++;
+    // With its registrations taken away, rule 4 reports what it sees as own.
+    const own = unregisteredVarViolations(
+      rel,
+      file.replace(/^_/, '').replace(/\.scss$/, ''),
+      lines,
+      new Set(),
+      bulma
+    ).map(v => v.match(/cv\.getVar\('([a-z0-9-]+)'\)/)[1]);
+    assert.ok(
+      own.some(key => registered.has(key)),
+      `${rel} registers and reads ${[...new Set(read)].join(', ')}, but rule 4 ` +
+        "takes none of them for the partial's own, so it would miss one left " +
+        'unregistered. Name them after the file, or teach inNamespace in ' +
+        'scripts/check-conformance.mjs how this partial names them.'
+    );
+  }
+  assert.ok(met > 0, 'no partial reads a variable it registers');
 });
 
 test('the Bulma keys rule 4 exempts are the ones Bulma registers, and no wider', async () => {
