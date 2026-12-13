@@ -5,7 +5,6 @@ import React, {
   useEffect,
   useId,
   useRef,
-  useState,
 } from 'react';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
@@ -18,6 +17,7 @@ import { isGiven } from '../helpers/isGiven';
 import { iconNode } from '../helpers/iconNode';
 import { moveFocusOut } from '../helpers/moveFocusOut';
 import { useClientLayoutEffect } from '../helpers/useClientLayoutEffect';
+import { useControlled } from '../helpers/useControlled';
 import { warnOnce } from '../helpers/devWarnings';
 import { MenuRailContext, type MenuRail } from '../helpers/menuRail';
 import {
@@ -522,9 +522,7 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
 
   // The caller owns the state when `open` is set, and the section does
   // otherwise, as with Collapse. The button reports in both modes.
-  const isControlled = controlledOpen !== undefined;
-  const [internalOpen, setInternalOpen] = useState(defaultOpen);
-  const isOpen = controlledOpen ?? internalOpen;
+  const [isOpen, setOwnOpen] = useControlled(controlledOpen, defaultOpen);
   const expanded = rail?.pending ? undefined : isOpen && !railCollapsed;
 
   const handleClick = () => {
@@ -533,7 +531,7 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
     // In the rail an open section only needs the column back.
     if (next === isOpen) return;
     onOpenChange?.(next);
-    if (!isControlled) setInternalOpen(next);
+    setOwnOpen(next);
   };
 
   // An app holding `open` can close a section while focus is on one of its

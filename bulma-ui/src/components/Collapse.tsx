@@ -11,6 +11,7 @@ import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { warnOnce } from '../helpers/devWarnings';
 import { inertProps } from '../helpers/inertProps';
 import { usePrefersReducedMotion } from '../helpers/usePrefersReducedMotion';
+import { useControlled } from '../helpers/useControlled';
 import { CollapsesItemContext } from './collapsesContext';
 
 /**
@@ -126,8 +127,8 @@ export const Collapse: React.FC<CollapseProps> = ({
   const isControlled = controlledOpen !== undefined;
   const group = useContext(CollapsesItemContext);
   const groupItem = isControlled ? null : group;
-  const [internalOpen, setInternalOpen] = useState(defaultOpen);
-  const isOpen = controlledOpen ?? groupItem?.open ?? internalOpen;
+  const [ownOpen, setOwnOpen] = useControlled(controlledOpen, defaultOpen);
+  const isOpen = groupItem ? groupItem.open : ownOpen;
 
   // A group owns the state of the items it manages, so these props do
   // nothing there. That is easy to miss, so development says which ones and
@@ -228,13 +229,21 @@ export const Collapse: React.FC<CollapseProps> = ({
       groupItem.setOpen(next);
       return;
     }
-    setInternalOpen(next);
+    setOwnOpen(next);
     if (next) {
       onOpen?.();
     } else {
       onClose?.();
     }
-  }, [isOpen, isControlled, groupItem, onOpenChange, onOpen, onClose]);
+  }, [
+    isOpen,
+    isControlled,
+    groupItem,
+    setOwnOpen,
+    onOpenChange,
+    onOpen,
+    onClose,
+  ]);
 
   // Handle keyboard interaction
   const handleKeyDown = useCallback(
