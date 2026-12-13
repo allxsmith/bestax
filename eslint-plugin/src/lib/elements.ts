@@ -670,10 +670,10 @@ export function bindsToImportAt(
  * Whether a rule judges a helper prop on an element, from
  * `HELPER_PROPS_LEFT_OUT`.
  *
- * The value tables are keyed by prop, and on a chart or an AI kit element a
- * prop its type leaves out is not one they describe: `Markdown` takes
- * `bgColor` and omits `backgroundColor`, and a chart declares no `bgColor`. So
- * a rule judges a helper prop only where this says yes.
+ * On a chart or an AI kit element the type is the contract (#2618), so a rule
+ * judges a helper prop there only where its type takes it. `Markdown` takes
+ * `bgColor` and omits `backgroundColor`, which it still forwards to the helper
+ * hook, and a chart declares no `bgColor` at all, so neither is judged.
  *
  * An element the table doesn't name is judged on every helper prop. That is
  * every library element, which forwards an omitted helper prop such as

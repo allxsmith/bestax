@@ -148,8 +148,8 @@ const rule: Rule.RuleModule = {
           const prop: string = attr.name.name;
           const valid = own?.get(prop) ?? HELPER_VALUES.get(prop);
           if (!valid) continue;
-          // A prop a chart's or an AI kit element's type leaves out is not
-          // one the tables describe there.
+          // On a chart or an AI kit element the type is the contract, so a
+          // prop its type leaves out isn't judged, forwarded or not.
           if (!takesHelperProp(element, prop)) continue;
           // `true`, bare or explicit, matches no tuple of strings. Same
           // argument as the numeric case, one type further out.
