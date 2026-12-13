@@ -657,11 +657,14 @@ export function bindsToImportAt(
     if (!variable) return true;
     // An import binding, or the `const { Box } = require(…)` form, which is
     // the same binding by another spelling. Anything else is a local that
-    // shadows ours.
+    // shadows ours. So is a require of ours inside a function: the name
+    // table holds only the program's top-level bindings, so the name it
+    // gives is the outer binding's, not this one's.
+    const topLevel = variable.scope?.block?.type === 'Program';
     return (variable.defs ?? []).some(
       (d: any) =>
         d.type === 'ImportBinding' ||
-        (d.type === 'Variable' && isBestaxRequire(d.node))
+        (d.type === 'Variable' && topLevel && isBestaxRequire(d.node))
     );
   };
 }

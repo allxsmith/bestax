@@ -99,6 +99,20 @@ ruleTester.run('no-inert-flex-props', rule, {
       'const x = <Markdown content="x" display="flex" justifyContent="center" />;\n',
     `import { BarChart } from '${CHARTS}';\n` +
       'const x = <BarChart data={d} dataKey="k" display="flex" alignItems="end" />;\n',
+    // A require of ours inside a function binds a name the table doesn't
+    // hold: the table's name is the top-level binding's, here `BarChart`, and
+    // this `Panel` is a `ChatThread`, a flex container by its own styles.
+    `const { BarChart: Panel } = require('${CHARTS}');\n` +
+      'function View() {\n' +
+      `  const { ChatThread: Panel } = require('${AI}');\n` +
+      '  return <Panel alignItems="center" />;\n' +
+      '}\n',
+    // The library alone had the same gap.
+    "const { Box: Panel } = require('@allxsmith/bestax-bulma');\n" +
+      'function View() {\n' +
+      "  const { Stack: Panel } = require('@allxsmith/bestax-bulma');\n" +
+      '  return <Panel alignItems="center" />;\n' +
+      '}\n',
   ],
   invalid: [
     {
