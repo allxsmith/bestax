@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { onMediaQueryChange } from '../../helpers/mediaQuery';
 
 export interface NativeMobileDetect {
   isCoarsePointer: boolean;
@@ -42,18 +43,8 @@ export function useNativeMobilePicker(
     };
 
     update();
-    const subscribe = (mql: MediaQueryList, fn: () => void) => {
-      if (mql.addEventListener) {
-        // eslint-disable-next-line @eslint-react/web-api-no-leaked-event-listener -- cleanup returned below and run in the effect teardown
-        mql.addEventListener('change', fn);
-        return () => mql.removeEventListener('change', fn);
-      }
-      // Older Safari fallback
-      mql.addListener(fn);
-      return () => mql.removeListener(fn);
-    };
-    const unsubCoarse = subscribe(coarse, update);
-    const unsubSmall = subscribe(small, update);
+    const unsubCoarse = onMediaQueryChange(coarse, update);
+    const unsubSmall = onMediaQueryChange(small, update);
     return () => {
       unsubCoarse();
       unsubSmall();
