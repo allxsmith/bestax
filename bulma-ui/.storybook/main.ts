@@ -7,13 +7,11 @@ import type { RollupLog } from 'rollup'; // Import RollupLog type
 
 const require = createRequire(import.meta.url);
 
+/** This folder, `.storybook`. */
+const CONFIG_DIR = dirname(fileURLToPath(import.meta.url));
+
 /** The library's source entry, which its package name resolves to in here. */
-const LIBRARY_SOURCE = join(
-  dirname(fileURLToPath(import.meta.url)),
-  '..',
-  'src',
-  'index.ts'
-);
+const LIBRARY_SOURCE = join(CONFIG_DIR, '..', 'src', 'index.ts');
 
 /**
  * This function is used to resolve the absolute path of a package.
@@ -46,16 +44,13 @@ const config: StorybookConfig = {
     options: {},
   },
 
-  // Keep react-docgen, Storybook 10's docgen, over Storybook 11's server-side
-  // default, which documents this library worse: a component built with
-  // `withSubComponents` loses its description, since its doc comment is on
-  // the base component and not on the export, and each props table also
-  // lists every inherited helper prop. `react-docgen` is a devDependency for
-  // this. Storybook 12 removes the option, so the move to server docgen has
-  // to come before that major.
-  features: {
-    docgenServer: false,
-  },
+  // The docs pages read Storybook's server-side docgen as `docgen.mjs`
+  // adjusts it for this library, which its own comment lists. It goes after
+  // React's provider, so it wraps React's.
+  experimental_docgenProvider: async (existing = []) => [
+    ...existing,
+    { moduleSpecifier: join(CONFIG_DIR, 'docgen.mjs') },
+  ],
 
   viteFinal: async config => {
     return mergeConfig(config, {
