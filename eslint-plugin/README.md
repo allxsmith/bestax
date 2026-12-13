@@ -9,7 +9,10 @@
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/14361/badge)](https://www.bestpractices.dev/projects/14361)
 [![Security policy](https://img.shields.io/badge/security-policy-blue.svg)](https://github.com/allxsmith/bestax/blob/main/SECURITY.md)
 
-ESLint rules for [`@allxsmith/bestax-bulma`](https://www.npmjs.com/package/@allxsmith/bestax-bulma).
+ESLint rules for [`@allxsmith/bestax-bulma`](https://www.npmjs.com/package/@allxsmith/bestax-bulma),
+and for the packages built on it whose components take its helper props:
+[`@allxsmith/bestax-charts`](https://www.npmjs.com/package/@allxsmith/bestax-charts) and
+[`@allxsmith/bestax-ai`](https://www.npmjs.com/package/@allxsmith/bestax-ai).
 
 Every rule here reports code that does not do what it looks like it does. The
 library's helper props validate by membership and emit nothing for a value they
@@ -120,8 +123,11 @@ Opt-in — these report code that works, and buy explicitness instead:
 The rules that judge bestax elements resolve them through the import and
 through scope, so neither your own `<Box>` nor a local shadowing the imported
 one is linted against Bulma's rules, and each skips a value it cannot read as a
-literal. `no-bulma-component-class` reads plain HTML elements as well, and
-leaves custom elements and anything inside `<svg>` alone.
+literal. On a chart or an AI kit component they judge only the props its type
+takes: `Markdown` takes `bgColor` and leaves `backgroundColor` out, so a
+`backgroundColor` on it is left alone. `no-bulma-component-class` reads plain
+HTML elements as well, and leaves custom elements and anything inside `<svg>`
+alone.
 
 A spread is handled by what it can change: `no-color-as-surface` and
 `no-inert-flex-props` go silent, since a spread may carry the prop that makes
@@ -137,6 +143,7 @@ code renders.
 ```jsx
 <Box textAlign="center" />   // ✗ not a value textAlign accepts. Did you mean `centered`?
 <Box textAlign="centered" /> // ✓
+<BarChart data={data} m="7" /> // ✗ a chart's helper props are the library's
 ```
 
 The valid values come from the library's own exported tuples at lint time, by
@@ -233,6 +240,7 @@ is the one place that judges that.
 <Box flexGrow="1" />                           // ✓ child props always apply
 <Stack alignItems="center" />                  // ✓ Stack, Group, Center and Flex are flex containers
 <Stack display="block" alignItems="center" />  // ✗ unless display makes them something else
+<Markdown content={reply} justifyContent="center" /> // ✗ the AI kit's Markdown too
 ```
 
 ## Links

@@ -7,7 +7,9 @@ sidebar_position: 12
 # ESLint Plugin
 
 `@allxsmith/eslint-plugin-bestax` reports bestax-bulma code that does not do
-what it looks like it does.
+what it looks like it does. It reads the charts in `@allxsmith/bestax-charts`
+and the AI kit's components in `@allxsmith/bestax-ai` too, since they take the
+same helper props.
 
 The helper props validate by membership: `useBulmaClasses` checks a value
 against the list it accepts and emits nothing when it does not match. There is
@@ -125,10 +127,13 @@ export default [
 
 The rules that judge bestax elements resolve them through the import, and
 through scope, so neither your own `<Box>` nor a local that shadows the
-imported one is linted against Bulma's rules. `no-bulma-component-class` reads
-plain HTML elements as well, and leaves custom elements and anything inside
-`<svg>` alone. The rules that judge a prop's value skip one they
-cannot read as a literal: a variable, or a template with an interpolation.
+imported one is linted against Bulma's rules. On a chart or an AI kit
+component they judge only the props its type takes: `Markdown` takes `bgColor`
+and leaves `backgroundColor` out, so a `backgroundColor` on it is left alone.
+`no-bulma-component-class` reads plain HTML elements as well, and leaves custom
+elements and anything inside `<svg>` alone. The rules that judge a prop's value
+skip one they cannot read as a literal: a variable, or a template with an
+interpolation.
 
 A spread is treated by what it can change. `no-color-as-surface` and
 `no-inert-flex-props` go silent, because a spread may carry the very prop that
@@ -160,6 +165,7 @@ Reports helper values the library will drop.
 <Box textColor="blue" />     // ✗ not a Bulma colour
 <Box float="center" />       // ✗ float pulls left or right
 <Box shadow />               // ✗ reads as a boolean; the value is `shadowless`
+<BarChart data={data} m="7" />  // ✗ a chart takes the same scale
 ```
 
 The valid values are read from the library's own exported tuples at lint time,
@@ -348,10 +354,12 @@ The flex _container_ props emit nothing unless a `display` prop is `flex` or
 <Box displayTablet="flex" alignItems="center" />// ✓ a responsive band counts
 <Stack alignItems="center" />                  // ✓ a flex container already
 <Stack display="block" alignItems="center" />  // ✗ display makes it a block
+<Markdown content={reply} justifyContent="center" />  // ✗ the same on the AI kit's
 ```
 
-`Stack`, `Group`, `Center` and `Flex` are flex containers by their own styles, so
-their container props apply with no `display` prop. The rule reports them only where
+`Stack`, `Group`, `Center` and `Flex` are flex containers by their own styles, and
+so is the AI kit's `ChatThread`, so their container props apply with no `display`
+prop. The rule reports them only where
 a `display` of `block`, `grid` or another of the library's non-flex values turns that
 off at every width: with a `viewport` prop or a viewport `display*` prop beside it, the
 library may render no display class at all, so it says nothing.

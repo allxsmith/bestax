@@ -23,6 +23,7 @@ import {
   exportedModules,
   extractComponent,
   extractHelperProps,
+  helperPropNames,
   helperPropsNoteOf,
   locateExport,
   overrides,
@@ -423,6 +424,39 @@ test('`@flexContainer` on a base marks the part a flex container, and only then'
   ]) {
     assert.equal(table(component, path).flexContainer, undefined, path);
   }
+});
+
+test('each part says which helper props its type leaves out', () => {
+  // The ESLint plugin judges a helper prop on a chart or an AI kit element
+  // only where its type takes it, from this. A part read as leaving one out
+  // that it takes would have the rules go silent there.
+  const all = helperPropNames();
+  assert.ok(all.includes('m') && all.includes('backgroundColor'));
+  // The color helpers a component declares for itself count too.
+  assert.ok(all.includes('bgColor') && all.includes('textColor'));
+  assert.ok(!all.includes('className'), 'a DOM attribute is no helper prop');
+  const leftOut = (component, path = component) =>
+    table(component, path).helperPropsLeftOut;
+  // An interface that extends the helper props, less what it omits, and
+  // declares the color helpers.
+  assert.deepEqual(leftOut('Box'), ['backgroundColor']);
+  // A polymorphic component's type is generic, and read with the default
+  // `as`. Read off the generic type, every helper prop came out as left out.
+  assert.ok(!leftOut('Avatar').includes('m'));
+  // A prop typed `never` is forbidden, not taken.
+  assert.ok(leftOut('Button').includes('backgroundColor'));
+  assert.ok(!leftOut('Button').includes('m'));
+  // The other packages: a chart takes the inherited ones and declares no
+  // color helper, and the AI kit omits two and declares both.
+  assert.deepEqual(leftOut('BarChart'), ['bgColor', 'textColor']);
+  assert.deepEqual(leftOut('Markdown'), ['backgroundColor', 'color']);
+  // A part typed as its element's attributes takes none but the DOM's own
+  // `color`, a sub with that type inline included, and a part that names no
+  // props takes none.
+  const allBut = name => all.filter(n => n !== name);
+  assert.deepEqual(leftOut('Modal', 'Modal.Card.Head'), allBut('color'));
+  assert.deepEqual(leftOut('Navbar', 'Navbar.Divider'), allBut('color'));
+  assert.deepEqual(leftOut('Dropdown', 'Dropdown.Divider'), all);
 });
 
 test('a union element base names every element, not the first', () => {

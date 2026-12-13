@@ -16,6 +16,7 @@ import {
   collect,
   flexContainerViolations,
   guardViolations,
+  helperPropsViolations,
   render,
   replacementFrom,
 } from './gen-eslint-meta.mjs';
@@ -376,6 +377,179 @@ describe('collect', () => {
       }),
     });
     assert.deepEqual([...flexContainers].sort(), ['Card.Content', 'Content']);
+  });
+
+  it("reads every package's elements, and what the others' types leave out", () => {
+    // The charts and the AI kit take the library's helper props, so their
+    // elements are read too, and a rule that keys on the tables knows them.
+    const byPackage = {
+      '@allxsmith/bestax-bulma': ['Box', 'Card', 'Content'],
+      '@allxsmith/bestax-charts': ['BarChart'],
+      '@allxsmith/bestax-ai': ['Markdown'],
+    };
+    const packageOf = name =>
+      Object.keys(byPackage).find(pkg => byPackage[pkg].includes(name));
+    const leftOut = { Box: ['backgroundColor'], Markdown: ['color', 'm'] };
+    const { elements, helperPropsLeftOut, inheritsHelpers } = collect({
+      exportedModules: pkg =>
+        new Map(byPackage[pkg.name].map(name => [name, {}])),
+      extractComponent: name => ({
+        package: packageOf(name),
+        tables: [
+          {
+            path: name,
+            catchAll: { helpers: true },
+            ...(leftOut[name] ? { helperPropsLeftOut: leftOut[name] } : {}),
+            rows: [
+              ...(name === 'Box'
+                ? [
+                    {
+                      name: 'isFullWidth',
+                      deprecated: true,
+                      deprecationNote: 'Use `isFullwidth` instead.',
+                    },
+                    { name: 'isFullwidth', description: 'Full width.' },
+                  ]
+                : []),
+              ...(['Box', 'Card', 'Content'].includes(name)
+                ? aliasRows(name)
+                : []),
+            ],
+          },
+        ],
+      }),
+    });
+    assert.deepEqual([...elements].sort(), [
+      'BarChart',
+      'Box',
+      'Card',
+      'Content',
+      'Markdown',
+    ]);
+    // A part that leaves nothing out has no entry, and neither has a library
+    // element, which the rules judge on every helper prop whatever its type.
+    assert.deepEqual([...helperPropsLeftOut], [['Markdown', ['color', 'm']]]);
+    assert.deepEqual([...inheritsHelpers].sort(), ['BarChart', 'Markdown']);
+  });
+
+  it('notes the elements whose props type takes the helper props type', () => {
+    const { inheritsHelpers } = collect({
+      exportedModules: () =>
+        new Map(['Box', 'Card', 'Content'].map(n => [n, {}])),
+      extractComponent: name => ({
+        tables: [
+          {
+            path: name,
+            catchAll: { helpers: name !== 'Card' },
+            rows: [
+              ...(name === 'Box'
+                ? [
+                    {
+                      name: 'isFullWidth',
+                      deprecated: true,
+                      deprecationNote: 'Use `isFullwidth` instead.',
+                    },
+                    { name: 'isFullwidth', description: 'Full width.' },
+                  ]
+                : []),
+              ...aliasRows(name),
+            ],
+          },
+        ],
+      }),
+    });
+    assert.deepEqual([...inheritsHelpers].sort(), ['Box', 'Content']);
+  });
+});
+
+describe('the helper props table', () => {
+  it('renders the packages, the helper props and the table', () => {
+    const out = render({
+      deprecated: new Map(),
+      textAlias: new Set(),
+      packages: ['@allxsmith/bestax-bulma', '@allxsmith/bestax-charts'],
+      helperProps: ['p', 'm'],
+      helperPropsLeftOut: new Map([
+        ['Markdown', ['m', 'color']],
+        ['BarChart', ['textColor', 'bgColor']],
+      ]),
+    });
+    assert.match(
+      out,
+      /PACKAGES: readonly string\[\] = \[\n {2}"@allxsmith\/bestax-bulma",\n {2}"@allxsmith\/bestax-charts",\n\];/
+    );
+    assert.match(
+      out,
+      /HELPER_PROPS: readonly string\[\] = \[\n {2}"m",\n {2}"p",\n\];/
+    );
+    // Sorted by element, and each list sorted.
+    assert.match(
+      out,
+      /\["BarChart", \["bgColor","textColor"\]\],\n {4}\["Markdown", \["color","m"\]\],/
+    );
+  });
+
+  it('refuses a table whose anchors lost the helper props, naming them', () => {
+    const fine = new Map([
+      ['BarChart', ['bgColor', 'textColor']],
+      ['Markdown', ['backgroundColor', 'color']],
+    ]);
+    assert.deepEqual(helperPropsViolations(fine), []);
+    const one = helperPropsViolations(
+      new Map([...fine, ['BarChart', ['bgColor', 'm', 'p']]])
+    );
+    assert.equal(one.length, 1);
+    assert.match(one[0], /^BarChart: read as leaving out the helper props/);
+    assert.match(one[0], /go silent on it\./);
+    const two = helperPropsViolations(
+      new Map([
+        ['BarChart', ['m']],
+        ['Markdown', ['m']],
+      ])
+    );
+    assert.match(two[0], /^BarChart, Markdown: read as leaving out/);
+    assert.match(two[0], /go silent on them\./);
+  });
+
+  it('refuses an anchor that is no longer an element', () => {
+    // An anchor missing from the table takes every helper prop, so leaving
+    // out `m` can't catch a rename. The element list does.
+    const fine = new Map([['Markdown', ['backgroundColor', 'color']]]);
+    assert.deepEqual(
+      helperPropsViolations(fine, {
+        elements: new Set(['BarChart', 'Markdown']),
+      }),
+      []
+    );
+    const [gone, ...rest] = helperPropsViolations(fine, {
+      elements: new Set(['BarChart', 'MarkdownView']),
+    });
+    assert.deepEqual(rest, []);
+    assert.match(gone, /^Markdown: no longer an element the packages export/);
+  });
+
+  it('refuses an element that takes the helper props type and was read as taking none', () => {
+    // `bgColor` is a color helper a component declares for itself, so a part
+    // can leave it out with the helper props type read in full.
+    const helperProps = ['bgColor', 'color', 'm', 'p'];
+    const leftOut = new Map([
+      // Typed as its element's attributes: takes none, and says so.
+      ['Modal.Card.Head', ['m', 'p']],
+      // Takes the helper props type, less one.
+      ['Box', ['color']],
+      // Takes it, and was read as taking none: an unreadable type.
+      ['Broken', ['color', 'm', 'p']],
+    ]);
+    const inheritsHelpers = new Set(['Box', 'Broken', 'Ok']);
+    const [only, ...rest] = helperPropsViolations(leftOut, {
+      inheritsHelpers,
+      helperProps,
+    });
+    assert.deepEqual(rest, []);
+    assert.match(only, /^Broken: the props type takes the helper props/);
+    assert.match(only, /go silent on it\.$/);
+    // Without the names to read against, nothing is judged missing.
+    assert.deepEqual(helperPropsViolations(leftOut, { inheritsHelpers }), []);
   });
 });
 
