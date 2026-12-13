@@ -75,10 +75,13 @@ A box that only takes drops leaves keyboard and screen reader users out. Give it
 - `.pdf` matches a name that ends in `.pdf`, in any case: `report.PDF` too.
 - `image/*` matches any type that starts with `image/`.
 - `application/pdf` matches that type exactly, in any case.
-- Tokens are separated by commas, and spaces around them don't count. A token that's none of the above, such as `pdf` without its dot, is ignored, as browsers ignore one.
+- `*/*` matches every file, whatever its type.
+- Tokens are separated by commas, and spaces around them don't count. A token that's none of the above, such as `pdf` without its dot, `not/a/type`, or `image/png;image/jpeg` written with a semicolon for a comma, is ignored, as browsers ignore one.
 - An `accept` that's empty, missing, or made only of ignored tokens takes every file.
 
-The type is the one the browser reports, which it guesses from the file's extension; a file it can't place has an empty type, so only an extension token matches it. Nothing here reads the file's contents, so a server that relies on a file's type checks it again.
+The type is the one the browser reports, which it guesses from the file's extension; a file it can't place has an empty type, so only an extension token matches it. Nothing here reads the file's contents.
+
+The check is a convenience for the person choosing files, not a safeguard: a renamed file passes it, and a malformed `accept` takes every file. Your server still validates every upload.
 
 ---
 
