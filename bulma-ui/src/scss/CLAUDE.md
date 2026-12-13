@@ -13,8 +13,15 @@ colors, `_modal.scss` keeps a modal card's edge there). The `_index.scss` files 
 - `components/`, `form/`, `elements/`, `layout/`, `helpers/` — one `_foo.scss` partial per extra,
   **registered in that folder's `_index.scss`** (an unregistered partial silently ships nothing)
 - `_variables.scss` — `$extras-*` tokens derived from Bulma's HSL channel vars (`--bulma-primary-h/s/l`)
-- `_mixins.scss` — shared mixins: `extras-transition`, `extras-focus-outline` (a11y), `extras-sr-only`.
-  It loads no Bulma module, since tests compile it with only this folder on the load path
+- `_mixins-only.scss` — the shared mixins and breakpoints: `extras-transition`,
+  `extras-focus-outline` (a11y), `extras-sr-only` and the rest. It writes no CSS, so Sass outside
+  this folder that wants a mixin, such as an app's own, loads
+  `@allxsmith/bestax-bulma/scss/mixins-only` and carries none of the library's keyframes. A new
+  mixin goes here
+- `_mixins.scss` — forwards `mixins-only` and writes the `extras-*` keyframes, so Sass that loads
+  `mixins` gets both. The partials here load it (`@use '../mixins' as *`), which puts the keyframes
+  in every build, and a new keyframe goes here. Neither module loads a Bulma module, since tests
+  compile them with only this folder on the load path
 - `_color-classes.scss` — `extras-color-classes`, the modifier class of each color in Bulma's
   `$colors`, as a list for a `:not()` that skips an element carrying another color; it reads
   Bulma's `$colors`, which is why it isn't in `_mixins.scss`
