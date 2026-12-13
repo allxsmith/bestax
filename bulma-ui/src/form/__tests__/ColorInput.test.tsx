@@ -578,6 +578,37 @@ describe('ColorInput', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
       expect(field()).toHaveValue('');
     });
+
+    it('follows value while it is given, and its own color, as it last held it, once it goes', () => {
+      const { onChange, rerender } = setup({
+        defaultValue: '#ff0000',
+        format: 'hex',
+      });
+      const commit = (text: string) => {
+        fireEvent.change(field(), { target: { value: text } });
+        fireEvent.keyDown(field(), { key: 'Enter' });
+      };
+      commit('#00d1b2');
+      expect(field()).toHaveValue('#00d1b2');
+
+      const ui = (value?: string) => (
+        <ColorInput
+          label="Brand color"
+          value={value}
+          format="hex"
+          onChange={onChange}
+        />
+      );
+      rerender(ui('#1e6b99'));
+      expect(field()).toHaveValue('#1e6b99');
+      // Held by the caller, so a typed color only reports.
+      commit('#ffdd57');
+      expect(onChange).toHaveBeenLastCalledWith('#ffdd57');
+      expect(field()).toHaveValue('#1e6b99');
+
+      rerender(ui());
+      expect(field()).toHaveValue('#00d1b2');
+    });
   });
 
   describe('Field and Control', () => {

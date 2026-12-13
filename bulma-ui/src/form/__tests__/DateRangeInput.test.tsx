@@ -356,6 +356,37 @@ describe('DateRangeInput', () => {
       expect(endInput()).toHaveValue('2024-06-12');
     });
 
+    it('follows value while it is given, and its own range, as it last held it, once it goes', () => {
+      const onChange = vi.fn();
+      const { rerender } = render(
+        <DateRangeInput defaultValue={[june(1), june(2)]} onChange={onChange} />
+      );
+      const pick = (from: number, to: number) => {
+        if (!document.querySelector('[role="gridcell"]')) {
+          fireEvent.click(startInput());
+        }
+        fireEvent.click(cell(from));
+        fireEvent.click(cell(to));
+      };
+      pick(10, 13);
+      expect(startInput()).toHaveValue('2024-06-10');
+      expect(endInput()).toHaveValue('2024-06-13');
+
+      rerender(
+        <DateRangeInput value={[june(20), june(21)]} onChange={onChange} />
+      );
+      expect(startInput()).toHaveValue('2024-06-20');
+      expect(endInput()).toHaveValue('2024-06-21');
+      // Held by the caller, so a pick only reports.
+      pick(4, 5);
+      expect(onChange).toHaveBeenLastCalledWith([june(4), june(5)]);
+      expect(startInput()).toHaveValue('2024-06-20');
+
+      rerender(<DateRangeInput onChange={onChange} />);
+      expect(startInput()).toHaveValue('2024-06-10');
+      expect(endInput()).toHaveValue('2024-06-13');
+    });
+
     it('reports a pick under control and waits for the range back', () => {
       const onChange = vi.fn();
       const { rerender } = render(
