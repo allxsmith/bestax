@@ -308,7 +308,7 @@
           "name": "accept",
           "type": "string",
           "default": null,
-          "description": "File types it takes, as the native attribute writes them (`.pdf`, `image/*`, `application/pdf`). The picker offers them, and Dropzone checks every pick, drop and paste against them by the same rules, since browsers don't check a dropped file. It goes by a file's name and type, not its contents.",
+          "description": "File types it takes, as the native attribute writes them (`.pdf`, `image/*`, `application/pdf`). The picker offers them, and Dropzone checks every pick, drop and paste against them by the same rules, since browsers don't check a dropped file. It goes by a file's name and type, not its contents, so the check is a convenience for the user, not a safeguard: the server still validates every upload.",
           "required": false,
           "inherited": false,
           "deprecated": false

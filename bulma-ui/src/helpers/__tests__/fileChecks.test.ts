@@ -16,12 +16,26 @@ describe('acceptsFile', () => {
     ['application/pdf', 'report.pdf', 'application/x-pdf', false],
     [' .csv , text/plain ', 'data.csv', '', true],
     [' .csv , text/plain ', 'notes', 'text/plain', true],
+    ['*/*', 'report.pdf', 'application/pdf', true],
+    ['*/*', 'anything.bin', '', true],
+    ['.png, */*', 'report.pdf', 'application/pdf', true],
   ])('with accept %j, takes %s (%s): %s', (accept, name, type, taken) => {
     expect(acceptsFile(accept, file(name, type))).toBe(taken);
   });
 
   it('takes every file when accept names nothing', () => {
-    for (const accept of [undefined, '', ' , ', 'pdf, .']) {
+    for (const accept of [
+      undefined,
+      '',
+      ' , ',
+      'pdf, .',
+      'not/a/type',
+      'image/, /pdf, /',
+      'text/plain;charset=utf-8',
+      'a b/c',
+      '*/pdf',
+      'image/png;image/jpeg',
+    ]) {
       expect(acceptsFile(accept, file('anything.bin'))).toBe(true);
     }
   });
@@ -29,6 +43,9 @@ describe('acceptsFile', () => {
   it('ignores a token that is no extension, type or wildcard', () => {
     expect(acceptsFile('pdf, .png', file('report.pdf'))).toBe(false);
     expect(acceptsFile('pdf, .png', file('photo.png'))).toBe(true);
+    const pdf = file('report.pdf', 'application/pdf');
+    expect(acceptsFile('not/a/type, .png', pdf)).toBe(false);
+    expect(acceptsFile('not/a/type, application/pdf', pdf)).toBe(true);
   });
 
   it('takes any object with a name and a type', () => {
