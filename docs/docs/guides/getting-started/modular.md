@@ -274,6 +274,7 @@ Others draw on a stock Bulma component without adjusting it.
 
 - `@use '@allxsmith/bestax-bulma/scss/bestax'` — SCSS source for the full combined bundle (Bulma + all extras). Use this instead of `bestax.css` when you want a single SCSS entry point that participates in your Sass build.
 - `@use '@allxsmith/bestax-bulma/scss'` — extras only (equivalent to `extras.css` but from source).
+- `@use '@allxsmith/bestax-bulma/scss/mixins-only' as *` — bestax's `extras-*` mixins, such as `extras-sr-only` and `extras-focus-outline`, for your own Sass. It writes no CSS of its own.
   :::
 
 #### Complete example
