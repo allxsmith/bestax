@@ -8,6 +8,7 @@ import React, {
 } from 'react';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { useMergedRef } from '../helpers/mergeRefs';
+import { useControlled } from '../helpers/useControlled';
 import { BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useFieldHelperClasses } from '../helpers/useFieldHelperClasses';
 import { Icon } from '../elements/Icon';
@@ -217,9 +218,10 @@ export const ColorInputBase = forwardRef<HTMLInputElement, ColorInputBaseProps>(
       rest: cleanRest,
     } = useFieldHelperClasses(rest);
 
-    const isControlled = controlledValue !== undefined;
-    const [internalValue, setInternalValue] = useState(defaultValue ?? '');
-    const value = isControlled ? controlledValue : internalValue;
+    const [value, setOwnValue] = useControlled(
+      controlledValue,
+      defaultValue ?? ''
+    );
     // What's been typed and not yet committed, or null while the field
     // shows the value.
     const [draft, setDraft] = useState<string | null>(null);
@@ -254,7 +256,7 @@ export const ColorInputBase = forwardRef<HTMLInputElement, ColorInputBaseProps>(
     }, [open]);
 
     const setValue = (next: string, end = true) => {
-      if (!isControlled) setInternalValue(next);
+      setOwnValue(next);
       if (next !== value) onChange?.(next);
       if (end) onChangeEnd?.(next);
     };

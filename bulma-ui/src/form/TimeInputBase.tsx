@@ -9,6 +9,7 @@ import React, {
 } from 'react';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { useMergedRef } from '../helpers/mergeRefs';
+import { useControlled } from '../helpers/useControlled';
 import { BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useFieldHelperClasses } from '../helpers/useFieldHelperClasses';
 import {
@@ -347,11 +348,10 @@ export const TimeInputBase = forwardRef<HTMLInputElement, TimeInputBaseProps>(
     const effectiveAudioTick = audioTick || (haptics && !hasVibrate);
     const t = mergeLabels(labels);
 
-    const isControlled = controlledValue !== undefined;
-    const [internalValue, setInternalValue] = useState<Date | null>(
+    const [value, setOwnValue] = useControlled<Date | null>(
+      controlledValue,
       defaultValue ?? null
     );
-    const value = isControlled ? (controlledValue ?? null) : internalValue;
 
     const defaultFormat: DateFormatOption =
       format ??
@@ -467,10 +467,10 @@ export const TimeInputBase = forwardRef<HTMLInputElement, TimeInputBaseProps>(
 
     const commitValue = useCallback(
       (next: Date | null) => {
-        if (!isControlled) setInternalValue(next);
+        setOwnValue(next);
         onChange?.(next);
       },
-      [isControlled, onChange]
+      [setOwnValue, onChange]
     );
 
     // An empty field starts from today, at the whole minute or second the
