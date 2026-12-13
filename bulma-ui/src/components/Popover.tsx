@@ -14,6 +14,7 @@ import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { withSubComponents } from '../helpers/withSubComponents';
 import { PopupPortal } from '../helpers/portal';
 import { useIsHydrated } from '../helpers/useIsHydrated';
+import { useControlled } from '../helpers/useControlled';
 import { focusTabStop, useFocusTrap } from '../helpers/useFocusTrap';
 import {
   anchoredStyle,
@@ -224,16 +225,14 @@ const PopoverComponent: React.FC<PopoverProps> = ({
   const panelId = `${baseId}-panel`;
   const titleId = `${baseId}-title`;
 
-  const isControlled = controlledOpen !== undefined;
-  const [internalOpen, setInternalOpen] = useState(defaultOpen);
-  const isOpen = controlledOpen ?? internalOpen;
+  const [isOpen, setOwnOpen] = useControlled(controlledOpen, defaultOpen);
 
   const requestOpen = useCallback(
     (next: boolean) => {
       onOpenChange?.(next);
-      if (!isControlled) setInternalOpen(next);
+      setOwnOpen(next);
     },
-    [isControlled, onOpenChange]
+    [setOwnOpen, onOpenChange]
   );
   const close = useCallback(() => requestOpen(false), [requestOpen]);
 
