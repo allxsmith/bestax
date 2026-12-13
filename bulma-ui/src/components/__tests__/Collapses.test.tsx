@@ -260,6 +260,54 @@ describe('Collapses', () => {
       fireEvent.click(trigger('A'));
       expect(onChange).toHaveBeenLastCalledWith(2);
     });
+
+    it('follows value while it is given, and its own state, as it last held it, once it goes', () => {
+      const onChange = vi.fn();
+      const ui = (value?: number | null) => (
+        <Collapses defaultValue={0} value={value} onChange={onChange}>
+          {threeItems}
+        </Collapses>
+      );
+      const { rerender } = render(ui());
+      fireEvent.click(trigger('B'));
+      expect(openNames()).toEqual(['B']);
+
+      rerender(ui(2));
+      expect(openNames()).toEqual(['C']);
+      // Held by the caller, so a press only reports.
+      fireEvent.click(trigger('A'));
+      expect(onChange).toHaveBeenLastCalledWith(0);
+      expect(openNames()).toEqual(['C']);
+
+      rerender(ui());
+      expect(openNames()).toEqual(['B']);
+    });
+
+    it('does the same in multiple mode', () => {
+      const onChange = vi.fn();
+      const ui = (value?: number[]) => (
+        <Collapses
+          multiple
+          defaultValue={[0]}
+          value={value}
+          onChange={onChange}
+        >
+          {threeItems}
+        </Collapses>
+      );
+      const { rerender } = render(ui());
+      fireEvent.click(trigger('C'));
+      expect(openNames()).toEqual(['A', 'C']);
+
+      rerender(ui([1]));
+      expect(openNames()).toEqual(['B']);
+      fireEvent.click(trigger('A'));
+      expect(onChange).toHaveBeenLastCalledWith([0, 1]);
+      expect(openNames()).toEqual(['B']);
+
+      rerender(ui());
+      expect(openNames()).toEqual(['A', 'C']);
+    });
   });
 
   describe('items', () => {
@@ -289,6 +337,26 @@ describe('Collapses', () => {
       expect(ownToggle).toHaveBeenCalledWith(false);
       expect(onChange).not.toHaveBeenCalled();
       expect(isOpen('Own')).toBe(true);
+    });
+
+    it('hands an item back to the group once its own open goes', () => {
+      const onChange = vi.fn();
+      const ui = (open?: boolean) => (
+        <Collapses defaultValue={1} onChange={onChange}>
+          <Collapse trigger="A">Panel A</Collapse>
+          <Collapse trigger="Own" open={open}>
+            Own panel
+          </Collapse>
+        </Collapses>
+      );
+      const { rerender } = render(ui(false));
+      expect(openNames()).toEqual([]);
+
+      rerender(ui());
+      expect(openNames()).toEqual(['Own']);
+      fireEvent.click(trigger('A'));
+      expect(onChange).toHaveBeenLastCalledWith(0);
+      expect(openNames()).toEqual(['A']);
     });
 
     it("fires an item's onOpenChange, but not its onOpen or onClose", () => {
