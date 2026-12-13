@@ -47,8 +47,8 @@ export default {
           // the catch-alls above hold.)
           { scope: '!(eslint-plugin)', release: false },
 
-          // eslint-plugin releases. A breaking change is a "BREAKING CHANGE:"
-          // footer or a `!` before the colon, which parserOpts reads.
+          // eslint-plugin releases. A breaking change is a breaking footer, in
+          // either spelling, or a `!` before the colon, which parserOpts reads.
           { breaking: true, scope: 'eslint-plugin', release: 'major' },
           { type: 'feat', scope: 'eslint-plugin', release: 'minor' },
           { type: 'fix', scope: 'eslint-plugin', release: 'patch' },

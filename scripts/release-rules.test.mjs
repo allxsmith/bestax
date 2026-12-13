@@ -3,13 +3,13 @@
  * bestax-mcp's to bulma-ui's (#932) and bestax-charts' (#2454).
  *
  * A package releases on the commits scoped to it, a breaking change written
- * `feat(x)!:` among them, since every config reads that header
- * (scripts/lib/release-parser.mjs) and its notes write it. A commit no rule
- * claims falls back to the analyzer's defaults, which release every package at
- * once: a git `Revert "…"` as a patch, an unscoped commit of a releasing type
- * by its type, an unscoped breaking change as a major. Each config holds those
- * with catch-alls that release nothing, and they only work ahead of the
- * package's own rules.
+ * `feat(x)!:` or with a hyphenated `BREAKING-CHANGE:` footer among them, since
+ * every config reads both (scripts/lib/release-parser.mjs) and its notes
+ * write them. A commit no rule claims falls back to the analyzer's defaults,
+ * which release every package at once: a git `Revert "…"` as a patch, an
+ * unscoped commit of a releasing type by its type, an unscoped breaking change
+ * as a major. Each config holds those with catch-alls that release nothing,
+ * and they only work ahead of the package's own rules.
  *
  * bestax-mcp ships an index of the library and the charts, which the release
  * job regenerates after bulma-ui's release and before bestax-mcp's. That only
@@ -87,6 +87,9 @@ const INDEXED = [
 ];
 
 const BREAKING = '\n\nBREAKING CHANGE: a prop was renamed';
+
+/** The same footer spelled with a hyphen, as Conventional Commits allows. */
+const HYPHENATED = '\n\nBREAKING-CHANGE: a prop was renamed';
 
 /** The release type a package's rules give these commits, or null. */
 async function release(options, ...messages) {
@@ -257,6 +260,33 @@ test.each(PACKAGES)(
   }
 );
 
+test.each(PACKAGES)(
+  'a BREAKING-CHANGE: footer is a major of %s when it names it, and nothing else',
+  async (dir, rules) => {
+    for (const type of TYPES) {
+      for (const scope of [...SCOPES, '']) {
+        const head = scope ? `${type}(${scope})` : type;
+        // The hyphenated footer reads as the spaced one does.
+        for (const footer of [BREAKING, HYPHENATED]) {
+          const message = `${head}: change something${footer}`;
+          // bestax-mcp patches on every release of a package it indexes.
+          const indexed =
+            dir === 'bestax-mcp' && INDEXED.some(([s]) => s === scope);
+          const expected = scope === dir ? 'major' : indexed ? 'patch' : null;
+          assert.equal(
+            await release(rules, message),
+            expected,
+            `${JSON.stringify(message)} should give ${dir} ${expected}. ` +
+              'Conventional Commits takes either spelling of the footer, once ' +
+              'the noteKeywords in scripts/lib/release-parser.mjs reach ' +
+              `${dir}'s analyzer.`
+          );
+        }
+      }
+    }
+  }
+);
+
 test.each(PACKAGES)('an unscoped commit releases no %s', async (dir, rules) => {
   for (const type of TYPES) {
     for (const footer of ['', BREAKING]) {
@@ -360,31 +390,56 @@ test.each(PACKAGES)(
   }
 );
 
+/** The notes a package's notes generator writes for these commits. */
+async function notesOf(dir, ...messages) {
+  return generateNotes(await pluginOptions(dir, NOTES), {
+    cwd: join(REPO, dir),
+    commits: messages.map((message, i) => ({
+      message,
+      hash: String(i).repeat(40),
+    })),
+    lastRelease: {},
+    nextRelease: { version: '2.0.0', gitTag: `${dir}@2.0.0` },
+    options: { repositoryUrl: 'https://github.com/allxsmith/bestax.git' },
+  });
+}
+
+/** One `###` section of the notes, or '' when they have none by that title. */
+const section = (notes, title) =>
+  notes.split(`### ${title}`)[1]?.split('###')[0] ?? '';
+
 test.each(PACKAGES)(
   "%s's notes write its own type(scope)!: commit as a breaking change",
   async dir => {
-    const options = await pluginOptions(dir, NOTES);
-    const notes = await generateNotes(options, {
-      cwd: join(REPO, dir),
-      commits: [
-        { message: `feat(${dir})!: require Node 22`, hash: 'a'.repeat(40) },
-        {
-          message: `fix(${dir})!: drop a prop${BREAKING}`,
-          hash: 'b'.repeat(40),
-        },
-      ],
-      lastRelease: {},
-      nextRelease: { version: '2.0.0', gitTag: `${dir}@2.0.0` },
-      options: { repositoryUrl: 'https://github.com/allxsmith/bestax.git' },
-    });
-    const section = title => notes.split(`### ${title}`)[1]?.split('###')[0];
+    const notes = await notesOf(
+      dir,
+      `feat(${dir})!: require Node 22`,
+      `fix(${dir})!: drop a prop${BREAKING}`
+    );
     // The `!` header is grouped by its type like a plain one.
-    assert.match(section('Features') ?? '', /require Node 22/, notes);
-    assert.match(section('Bug Fixes') ?? '', /drop a prop/, notes);
+    assert.match(section(notes, 'Features'), /require Node 22/, notes);
+    assert.match(section(notes, 'Bug Fixes'), /drop a prop/, notes);
     // With no footer, the subject is the breaking note; with one, the footer.
-    const breaking = section('BREAKING CHANGES') ?? '';
+    const breaking = section(notes, 'BREAKING CHANGES');
     assert.match(breaking, /require Node 22/, notes);
     assert.match(breaking, /a prop was renamed/, notes);
+  }
+);
+
+test.each(PACKAGES)(
+  "%s's notes write a BREAKING-CHANGE: footer as a breaking change",
+  async dir => {
+    const notes = await notesOf(
+      dir,
+      `feat(${dir}): rename a prop${HYPHENATED}`
+    );
+    assert.match(section(notes, 'Features'), /rename a prop/, notes);
+    assert.match(
+      section(notes, 'BREAKING CHANGES'),
+      /a prop was renamed/,
+      `${dir}'s notes generator should write the hyphenated footer as the ` +
+        'breaking note, from the noteKeywords in scripts/lib/release-parser.mjs.'
+    );
   }
 );
 

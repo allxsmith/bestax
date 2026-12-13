@@ -47,8 +47,8 @@ export default {
           // not match an unscoped commit, which the catch-alls above hold.)
           { scope: '!(create-bestax)', release: false },
 
-          // create-bestax releases. A breaking change is a "BREAKING CHANGE:"
-          // footer or a `!` before the colon, which parserOpts reads.
+          // create-bestax releases. A breaking change is a breaking footer, in
+          // either spelling, or a `!` before the colon, which parserOpts reads.
           { breaking: true, scope: 'create-bestax', release: 'major' },
           { type: 'feat', scope: 'create-bestax', release: 'minor' },
           { type: 'fix', scope: 'create-bestax', release: 'patch' },

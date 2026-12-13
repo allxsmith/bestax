@@ -51,8 +51,8 @@ export default {
           // which the catch-alls above hold.)
           { scope: '!(bestax-mcp|bulma-ui|bestax-charts)', release: false },
 
-          // bestax-mcp releases. A breaking change is a "BREAKING CHANGE:"
-          // footer or a `!` before the colon, which parserOpts reads.
+          // bestax-mcp releases. A breaking change is a breaking footer, in
+          // either spelling, or a `!` before the colon, which parserOpts reads.
           { breaking: true, scope: 'bestax-mcp', release: 'major' },
           { type: 'feat', scope: 'bestax-mcp', release: 'minor' },
           { type: 'fix', scope: 'bestax-mcp', release: 'patch' },
@@ -60,10 +60,10 @@ export default {
           { type: 'refactor', scope: 'bestax-mcp', release: 'patch' },
           { type: 'style', scope: 'bestax-mcp', release: 'patch' },
 
-          // Types that release nothing, in any scope, unless a
-          // "BREAKING CHANGE:" footer brings in a breaking rule: the
-          // bestax-mcp `major` above ends the walk before these, and the
-          // breaking rules of the groups below come after them.
+          // Types that release nothing, in any scope, unless a breaking
+          // change brings in a breaking rule: the bestax-mcp `major` above
+          // ends the walk before these, and the breaking rules of the groups
+          // below come after them.
           { type: 'docs', release: false },
           { type: 'test', release: false },
           { type: 'chore', release: false },
