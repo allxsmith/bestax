@@ -27,7 +27,9 @@
  * library, `FLEX_CONTAINER_ELEMENTS`, rather than listed here.
  *
  * Silence beats a guess: an element carrying a spread, or a `display*` whose
- * value the rule cannot read, is left alone.
+ * value the rule cannot read, is left alone. So is a container prop a chart's
+ * or an AI kit element's type leaves out (`takesHelperProp`), since the gate
+ * above is the helper props' and the type says it doesn't take that one.
  */
 import type { Rule } from 'eslint';
 import { validDisplays } from '@allxsmith/bestax-bulma/constants';
@@ -43,6 +45,7 @@ import {
   hasSpread,
   literalValue,
   elementOf,
+  takesHelperProp,
   withImports,
 } from '../lib/elements.js';
 
@@ -94,8 +97,9 @@ const rule: Rule.RuleModule = {
         if (hasSpread(opening)) return;
 
         const attrs = winningAttributes(opening);
-        const containerProps = attrs.filter((a: { name: { name: string } }) =>
-          CONTAINER.has(a.name.name)
+        const containerProps = attrs.filter(
+          (a: { name: { name: string } }) =>
+            CONTAINER.has(a.name.name) && takesHelperProp(element, a.name.name)
         );
         if (!containerProps.length) return;
 

@@ -25,10 +25,14 @@
  * It is deliberately not a substitute for typechecking, and the overlap on
  * `.tsx` is expected rather than a defect.
  *
- * The table is keyed by prop rather than by element. The facts about a
- * particular element the rule needs are `ELEMENT_VALUES`, for a prop an
- * element declares with narrower values (`Columns`' whole-step `gap`), and
- * `DEPRECATED_VARIABLE_ROUTE`: on `Theme`, a `radius` or `columnGap` string
+ * The table is keyed by prop rather than by element, and on a chart or an AI
+ * kit element a prop is judged only where its type takes it
+ * (`takesHelperProp`): `Markdown` takes `bgColor` and omits `backgroundColor`,
+ * so only the first is judged there.
+ * The other facts about a particular element the rule needs are
+ * `ELEMENT_VALUES`, for a prop an element declares with narrower values
+ * (`Columns`' whole-step `gap`), and `DEPRECATED_VARIABLE_ROUTE`: on
+ * `Theme`, a `radius` or `columnGap` string
  * outside the tuple still sets a variable through a deprecated route, so that
  * report says so rather than claiming nothing renders. A near miss of a valid value still gets the suggestion
  * there, because it is most likely that value mistyped, and pointing it at
@@ -47,6 +51,7 @@ import {
   literalValue,
   numericValue,
   elementOf,
+  takesHelperProp,
   valuesThatRender,
   withImports,
 } from '../lib/elements.js';
@@ -143,6 +148,9 @@ const rule: Rule.RuleModule = {
           const prop: string = attr.name.name;
           const valid = own?.get(prop) ?? HELPER_VALUES.get(prop);
           if (!valid) continue;
+          // On a chart or an AI kit element the type is the contract, so a
+          // prop its type leaves out isn't judged, forwarded or not.
+          if (!takesHelperProp(element, prop)) continue;
           // `true`, bare or explicit, matches no tuple of strings. Same
           // argument as the numeric case, one type further out.
           if (isTrueValue(attr)) {

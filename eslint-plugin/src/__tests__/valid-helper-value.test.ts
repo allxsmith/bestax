@@ -9,6 +9,12 @@
 import rule from '../rules/valid-helper-value.js';
 import { imported, ruleTester } from './helpers.js';
 
+/** A fixture importing from a package other than the library. */
+const from = (pkg: string, names: string, jsx: string): string =>
+  `import { ${names} } from '${pkg}';\nconst x = ${jsx};\n`;
+const CHARTS = '@allxsmith/bestax-charts';
+const AI = '@allxsmith/bestax-ai';
+
 const VALID_GAPS =
   '`0`, `0.5`, `1`, `1.5`, `2`, `2.5`, `3`, `3.5`, `4`, `4.5`, `5`, `5.5`, `6`, `6.5`, `7`, `7.5`, `8`';
 const SUGGEST_125 = '`1.5` or `0.5` or `2.5`';
@@ -96,8 +102,55 @@ ruleTester.run('valid-helper-value', rule, {
     imported('Theme', '<Theme radius="radiusless">x</Theme>'),
     // Not our element at all, whatever it is called.
     "const Theme = 'div';\nconst x = <Theme radius='6px'>y</Theme>;\n",
+    // The charts and the AI kit take the same helper props, and a right value
+    // is right there too.
+    from(CHARTS, 'BarChart', '<BarChart data={d} dataKey="k" m="4" />'),
+    from(AI, 'Markdown', '<Markdown content="x" bgColor="primary" />'),
+    // On a chart or an AI kit element, a prop its type leaves out isn't
+    // judged: Markdown takes `bgColor` and omits `backgroundColor`, and a
+    // chart declares no `bgColor`.
+    from(AI, 'Markdown', '<Markdown content="x" backgroundColor="bogus" />'),
+    from(CHARTS, 'BarChart', '<BarChart data={d} dataKey="k" bgColor="x" />'),
+    // Recharts has a BarChart of its own, and it isn't ours.
+    from('recharts', 'BarChart', '<BarChart data={d} m="7" />'),
   ],
   invalid: [
+    {
+      // The charts' helper props are the library's, so a value Bulma doesn't
+      // have renders nothing on a chart either.
+      code: from(CHARTS, 'BarChart', '<BarChart data={d} dataKey="k" m="7" />'),
+      errors: [
+        {
+          message:
+            '`m="7"` is not a value m accepts, so nothing renders. Valid values: `0`, `1`, `2`, `3`, `4`, `5`, `6`, `auto`.',
+        },
+      ],
+    },
+    {
+      // Aliased and namespaced, from either package.
+      code:
+        from(
+          CHARTS,
+          'LineChart as Trend',
+          '<Trend data={d} dataKey="k" p="9" />'
+        ) +
+        `import * as Ai from '${AI}';\nconst y = <Ai.Markdown content="x" textSize="0" />;\n`,
+      errors: [{ messageId: 'invalid' }, { messageId: 'invalid' }],
+    },
+    {
+      // A library element is judged on every helper prop, whatever its type
+      // takes: Box omits `backgroundColor` and still hands it to the helper
+      // hook, so a misspelt one renders nothing.
+      code: imported('Box', '<Box backgroundColor="primay" />'),
+      errors: [{ messageId: 'invalidWithSuggestion' }],
+    },
+    {
+      // Required the CommonJS way.
+      code:
+        `const { Markdown } = require('${AI}');\n` +
+        'const x = <Markdown content="x" bgColor="blue" />;\n',
+      errors: [{ messageId: 'invalid' }],
+    },
     {
       // The CSS spelling, not Bulma's. The single most likely typo.
       code: imported('Box', '<Box textAlign="center" />'),

@@ -33,7 +33,7 @@ export const API_PACKAGES = [
 
 /**
  * The library, `@allxsmith/bestax-bulma`. A reader that serves the library
- * alone, as the ESLint plugin's metadata does, defaults to it.
+ * alone defaults to it.
  */
 export const LIBRARY = API_PACKAGES[0];
 
