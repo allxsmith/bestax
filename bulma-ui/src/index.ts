@@ -171,7 +171,11 @@ export { ColorInput } from './form/ColorInput';
 export type { ColorInputProps } from './form/ColorInput';
 
 // Form contexts and shared types
-export { useInsideField, useInsideControl } from './form/FormContext';
+export {
+  useInsideField,
+  useInsideControl,
+  useFieldsetDisabled,
+} from './form/FormContext';
 export type { FormFieldProps } from './form/fieldProps';
 
 export * from './grid/Cell';

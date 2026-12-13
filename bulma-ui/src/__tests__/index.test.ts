@@ -307,6 +307,7 @@ const PUBLIC_EXPORTS = [
   'useConfig',
   'useControlled',
   'useDataTable',
+  'useFieldsetDisabled',
   'useFileSizeFormat',
   'useFlexboxClasses',
   'useFocusTrap',

@@ -57,8 +57,9 @@ export interface FieldsetProps
    * widgets the browser doesn't reach, such as `Rate`'s stars and the time
    * wheels, and gives them their disabled look. An input's own `disabled`
    * still wins when you set it, though the browser keeps its native parts
-   * disabled whatever it says. Links and `LinkButton`s stay operable, as in
-   * plain HTML.
+   * disabled whatever it says. A component of your own reads it with
+   * `useFieldsetDisabled`. Links and `LinkButton`s stay operable, as in plain
+   * HTML.
    */
   disabled?: boolean | undefined;
   /**
@@ -139,8 +140,9 @@ export const Fieldset = forwardRef<HTMLFieldSetElement, FieldsetProps>(
     const legendClass = usePrefixedClassNames('fieldset-legend');
 
     // The legend's controls take the state from outside, as the browser
-    // leaves the first legend's controls enabled, and the content takes this
-    // Fieldset's on top of it, as a disabled one disables those inside it.
+    // leaves the first legend's controls enabled, and the content and the
+    // message take this Fieldset's on top of it, as a disabled one disables
+    // those inside it.
     const outerDisabled = useFieldsetDisabled(undefined);
     const groupDisabled = !!disabled || outerDisabled;
 
@@ -181,8 +183,8 @@ export const Fieldset = forwardRef<HTMLFieldSetElement, FieldsetProps>(
                     ) : null}
                     <FieldsetDisabledProvider value={groupDisabled}>
                       {children}
+                      {messageEl}
                     </FieldsetDisabledProvider>
-                    {messageEl}
                   </fieldset>
                 </FieldLabelForReportProvider>
               </FieldLabelForProvider>

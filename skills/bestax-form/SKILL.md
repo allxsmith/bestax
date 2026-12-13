@@ -100,7 +100,9 @@ still carries its own error.
 ```
 
 Prefer it to a hand-written `<fieldset disabled>`, which the browser applies to native controls
-only: a `Rate` inside one keeps taking input while its value is dropped from the form.
+only: a `Rate` inside one keeps taking input while its value is dropped from the form. A control of
+your own follows a disabled `Fieldset` through `useFieldsetDisabled(disabled)` (the
+bestax-custom-component skill's API reference has it).
 
 ## Component inventory
 

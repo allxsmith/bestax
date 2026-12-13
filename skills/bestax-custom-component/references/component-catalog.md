@@ -41,7 +41,7 @@ list first; if a component fits, use it instead of hand-writing markup.
 - Raw `*Base` form exports (`InputBase`, `SelectBase`, `TextAreaBase`, …) are
   escape-hatch variants of the convenience wrappers above them; see the Form docs.
 
-169 documented components. Generated from the API docs — every exported
+170 documented components. Generated from the API docs — every exported
 component is guaranteed to appear (the generator fails if one lacks an API page).
 
 ## Elements
@@ -238,6 +238,7 @@ From `@allxsmith/bestax-ai`, a package of its own: install it with `npm install 
 - [useBulmaClasses](https://bestax.io/docs/api/helpers/usebulmaclasses) — `useBulmaClasses` is a custom React hook that generates Bulma helper class strings from a set of props.
 - [useClipboard](https://bestax.io/docs/api/helpers/useclipboard) — `useClipboard` copies text to the clipboard through the Clipboard API, falling back to the copy command where that's missing or refused…
 - [useControlled](https://bestax.io/docs/api/helpers/usecontrolled) — `useControlled` holds a component's state when the caller doesn't: the `value` / `defaultValue` pair of its props, or `open` / `defaultOpen`…
+- [useFieldsetDisabled](https://bestax.io/docs/api/helpers/usefieldsetdisabled) — `useFieldsetDisabled` works out a control's `disabled`: its own `disabled` prop when the caller set one, otherwise whether a disabled `Fieldset` holds it.
 - [useFileSizeFormat](https://bestax.io/docs/api/helpers/usefilesizeformat) — `useFileSizeFormat` returns a function that writes a file size for display, the way `Dropzone` writes one: in decimal units, to one decimal place ("1.2 MB"…
 - [useFocusTrap](https://bestax.io/docs/api/helpers/usefocustrap) — `useFocusTrap` keeps keyboard focus inside a container while it is active: focus moves in when the trap turns on…
 - [useMergedRef](https://bestax.io/docs/api/helpers/usemergedref) — `useMergedRef` gives an element one ref that hands it to up to three refs, such as a component's own ref and the one forwarded to it…
