@@ -7,8 +7,26 @@
  * flex CHILD props, which always emit, and flagging an element whose display
  * it simply cannot see.
  */
+import { vi } from 'vitest';
 import rule from '../rules/no-inert-flex-props.js';
 import { imported, ruleTester } from './helpers.js';
+
+// No chart or AI kit element leaves a container prop out of its type today,
+// so one that does is made up here, to hold the rule to the table.
+vi.mock('../generated/metadata.js', async importOriginal => {
+  const real =
+    await importOriginal<typeof import('../generated/metadata.js')>();
+  return {
+    ...real,
+    HELPER_PROPS_LEFT_OUT: new Map([
+      ...real.HELPER_PROPS_LEFT_OUT,
+      ['Thread.Part', ['alignItems']],
+    ]),
+  };
+});
+
+const AI = '@allxsmith/bestax-ai';
+const CHARTS = '@allxsmith/bestax-charts';
 
 ruleTester.run('no-inert-flex-props', rule, {
   valid: [
@@ -75,6 +93,12 @@ ruleTester.run('no-inert-flex-props', rule, {
       'Stack',
       '<Stack displayMobile="block" displayTablet="block" displayDesktop="block" displayWidescreen="block" displayFullhd="block" alignItems="center" />'
     ),
+    // The AI kit's and the charts' elements take the same gate, and a flex
+    // display opens it there too.
+    `import { Markdown } from '${AI}';\n` +
+      'const x = <Markdown content="x" display="flex" justifyContent="center" />;\n',
+    `import { BarChart } from '${CHARTS}';\n` +
+      'const x = <BarChart data={d} dataKey="k" display="flex" alignItems="end" />;\n',
   ],
   invalid: [
     {
@@ -155,6 +179,42 @@ ruleTester.run('no-inert-flex-props', rule, {
         "<Flex display={'inline'} flexDirection='column' />"
       ),
       errors: [{ messageId: 'notFlex' }],
+    },
+    {
+      // The AI kit's Markdown takes the helper props, flex ones included, and
+      // with no flex display they emit nothing there either.
+      code:
+        `import { Markdown } from '${AI}';\n` +
+        'const x = <Markdown content="x" justifyContent="center" />;\n',
+      errors: [
+        {
+          message:
+            '`justifyContent` emits no class here: it applies only when a `display` prop is `flex` or `inline-flex`. Add `display="flex"`, or drop `justifyContent`.',
+        },
+      ],
+    },
+    {
+      // And a chart, through a namespace.
+      code:
+        `import * as C from '${CHARTS}';\n` +
+        'const x = <C.PieChart data={d} alignItems="center" />;\n',
+      errors: [{ messageId: 'inert' }],
+    },
+    {
+      // A container prop an AI kit element's type leaves out isn't judged.
+      code:
+        `import { Thread } from '${AI}';\n` +
+        'const x = <Thread.Part alignItems="center" justifyContent="end" />;\n',
+      errors: [{ messageId: 'inert', data: { prop: 'justifyContent' } }],
+    },
+    {
+      // A library element is judged on every container prop, whatever its
+      // type takes: Center's leaves `flexDirection` out.
+      code: imported(
+        'Center',
+        '<Center display="block" flexDirection="column" alignItems="center" />'
+      ),
+      errors: [{ messageId: 'notFlex' }, { messageId: 'notFlex' }],
     },
   ],
 });

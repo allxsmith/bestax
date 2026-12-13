@@ -1,6 +1,8 @@
 # eslint-plugin
 
-ESLint rules for `@allxsmith/bestax-bulma`, published as
+ESLint rules for `@allxsmith/bestax-bulma`, and for the packages built on it
+whose components take its helper props (`API_PACKAGES` in
+`scripts/lib/api-packages.mjs`: the charts and the AI kit), published as
 `@allxsmith/eslint-plugin-bestax`. Flat config only, ESM only.
 
 ## What belongs here
@@ -91,7 +93,7 @@ color="primary" />` became `<Box color="bogus" textColor="primary" />`,
   Do not quietly "fix" it to a peer dependency.
 
 - **`src/generated/` is generated.** `pnpm gen:eslint-meta` writes it from the
-  library's TSDoc via `scripts/gen-eslint-meta.mjs`; `gen:eslint-meta:check`
+  packages' source via `scripts/gen-eslint-meta.mjs`; `gen:eslint-meta:check`
   regenerates and diffs, and runs in CI as well as `pnpm all`. Never
   hand-edit it, and never
   hand-maintain a second copy of what it holds.
@@ -107,9 +109,23 @@ color="primary" />` became `<Box color="bogus" textColor="primary" />`,
 
 ## Component metadata
 
-What the rules need to know about the components is read from the library
-rather than restated:
+What the rules need to know about the components is read from the packages'
+source rather than restated:
 
+- Which packages an element is resolved from (`PACKAGES`), the names in
+  `API_PACKAGES`. No two of them export the same name, which props-extract's
+  `exportOwners` enforces, so an element's name never says which package it
+  came from.
+- Which helper props each chart's and AI kit element's type leaves out
+  (`HELPER_PROPS_LEFT_OUT`), read with the checker, so `valid-helper-value` and
+  `no-inert-flex-props` judge a prop there only where the type takes it
+  (`takesHelperProp`). The helper props are `BulmaClassesProps`' members plus
+  the color helpers a component declares for itself (`DECLARED_HELPER_PROPS` in
+  props-extract), and the elements test holds every prop a rule judges to that
+  list (`HELPER_PROPS`). Library elements are left out of the table on purpose:
+  one that omits a helper prop from its type, such as `Box`'s
+  `backgroundColor`, still forwards it to the helper hook, so the rules judge
+  every helper prop on them.
 - Deprecated props and their replacements. The replacement is not a separate
   field — it is parsed out of the note, which the library phrases `Use \`X\`
   instead`. That is where the autofix comes from.
@@ -128,9 +144,9 @@ rather than restated:
   Group, Center and Flex by name, so removing or moving the tag off
   `LayoutOwnProps` fails `gen:eslint-meta` rather than emptying the set.
 
-Each is keyed by the JSX element name as written, so a compound part is
-`"Navbar.Brand"`. That distinction is load-bearing: `<Buttons>` takes a text
-alias, `<Buttons.Button>` takes a real variant.
+Each table about elements is keyed by the JSX element name as written, so a
+compound part is `"Navbar.Brand"`. That distinction is load-bearing: `<Buttons>`
+takes a text alias, `<Buttons.Button>` takes a real variant.
 
 The generator refuses to write an empty table, and separately fails if a named
 anchor stops matching, so rewording one component's TSDoc cannot quietly drop

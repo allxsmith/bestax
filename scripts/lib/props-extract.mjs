@@ -25,8 +25,8 @@
  *
  * Every package in `API_PACKAGES` (api-packages.mjs) is read the same way, and
  * a component's result names the package it comes from. The readers that take
- * a package default to the library, so a caller that serves the library alone,
- * as the ESLint plugin's metadata does, never meets a chart.
+ * a package default to the library, so a caller that serves the library alone
+ * never meets a chart.
  */
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
@@ -2220,7 +2220,8 @@ export function typeNotes(ts, checker, nodes, opts) {
  *   type text, and `deprecated` / `deprecationNote` / `valuesRef` as their own
  *   row fields. A row carries `required` in both modes. Defaults to `true` so
  *   the docs generator's output is unaffected.
- * @returns {{name, package, tsdoc, rootClass, varPrefix, tables: [{path, rows, catchAll: {text, helpers, helperPropsNote?}|null, extraProps, flexContainer?}]}}
+ * @returns {{name, package, tsdoc, rootClass, varPrefix, tables: [{path, rows, catchAll: {text, helpers, helperPropsNote?}|null, extraProps, flexContainer?, helperPropsLeftOut}]}}
+ *   `helperPropsLeftOut` names the helper props the part's type doesn't take.
  *   `package` is the name the component's package publishes under, which
  *   its import line names.
  */
@@ -2372,6 +2373,12 @@ export function extractComponent(
           rows: [],
           listOnly: true,
           ...(ifaceName ? {} : { noProps: true }),
+          helperPropsLeftOut: helperPropsLeftOut(
+            ts,
+            checker,
+            inits.get(impl),
+            null
+          ),
           summary:
             jsdocText(ts, inits.get(impl)) ||
             jsdocText(ts, componentFunction(ts, inits.get(impl))),
@@ -2709,6 +2716,7 @@ export function extractComponent(
       rows,
       extraProps,
       ...(flexContainer ? { flexContainer: true } : {}),
+      helperPropsLeftOut: helperPropsLeftOut(ts, checker, implInit, propsType),
       catchAll: catchAll && {
         ...catchAll,
         ...(helperPropsNote ? { helperPropsNote } : {}),
@@ -2762,6 +2770,90 @@ export function extractComponent(
 export const HELPER_PROPS_TYPE = 'BulmaClassesProps';
 
 /**
+ * The helper props type's declaration in the library. Throws when the
+ * library's barrel exports no such interface, since both readers of it would
+ * otherwise go on with nothing.
+ */
+function helperPropsDecl(type = HELPER_PROPS_TYPE) {
+  const { ts, program, checker } = createProgram();
+  const where =
+    exportedModules().get(type) ??
+    starExportedModule(ts, program, checker, type);
+  const sf = where && sourceFileFor(program, LIBRARY, where.cat, where.mod);
+  const decl = sf?.statements.find(
+    s => ts.isInterfaceDeclaration(s) && s.name.text === type
+  );
+  if (!decl) {
+    throw new Error(
+      `bulma-ui/src/index.ts exports no ${type} interface, which the helper ` +
+        `props are read from.`
+    );
+  }
+  return decl;
+}
+
+/**
+ * The color helpers a component declares for itself rather than inheriting
+ * with `BulmaClassesProps`, and hands to the helpers as `color` and
+ * `backgroundColor`.
+ */
+export const DECLARED_HELPER_PROPS = ['bgColor', 'textColor'];
+
+const helperNamesCache = new Map();
+
+/**
+ * Every helper prop's name, sorted: the members of `BulmaClassesProps` as the
+ * checker reads them through the interfaces it extends, breakpoint variants
+ * included, and `DECLARED_HELPER_PROPS`.
+ *
+ * @param {string} [type] The interface to read, a test seam.
+ * @returns {string[]}
+ */
+export function helperPropNames(type = HELPER_PROPS_TYPE) {
+  if (helperNamesCache.has(type)) return helperNamesCache.get(type);
+  const { checker } = createProgram();
+  const decl = helperPropsDecl(type);
+  const names = [
+    ...checker
+      .getDeclaredTypeOfSymbol(checker.getSymbolAtLocation(decl.name))
+      .getProperties()
+      .map(p => p.name),
+    ...DECLARED_HELPER_PROPS,
+  ].sort();
+  helperNamesCache.set(type, names);
+  return names;
+}
+
+/**
+ * The helper props a part's props type leaves out, sorted: the ones it omits,
+ * the ones it forbids by typing them `never` or `undefined` (`Button`'s
+ * `backgroundColor`), and, on a part whose type doesn't take the helper props
+ * type at all, each one its other props don't name.
+ *
+ * Read off the type the implementation's first parameter has, rather than off
+ * the declared props type, because a polymorphic component's declared type is
+ * generic: with its `as` unresolved the checker can't see what `Omit` leaves
+ * of it, and every helper prop read as left out. The parameter is the type with
+ * the default `as`, which is the one the component itself sees. A part with
+ * no such parameter falls back to `fallback`, and with neither it takes none.
+ * Of a union, a prop any branch takes is taken.
+ */
+function helperPropsLeftOut(ts, checker, init, fallback) {
+  const param = componentFunction(ts, init)?.parameters?.[0];
+  const type = param ? checker.getTypeAtLocation(param) : fallback;
+  const branches = !type ? [] : type.isUnion() ? type.types : [type];
+  const forbidden = ts.TypeFlags.Never | ts.TypeFlags.Undefined;
+  const takes = name =>
+    branches.some(branch => {
+      const prop = branch.getProperty(name);
+      return (
+        Boolean(prop) && !(checker.getTypeOfSymbol(prop).flags & forbidden)
+      );
+    });
+  return helperPropNames().filter(name => !takes(name));
+}
+
+/**
  * The helper props every component takes, `BulmaClassesProps`, as rows with
  * each one's TSDoc, read through the interfaces it extends. A component's
  * table sums them up in its catch-all row, so nothing else lists them one by
@@ -2778,19 +2870,7 @@ export function extractHelperProps({
   type = HELPER_PROPS_TYPE,
 } = {}) {
   const { ts, program, checker } = createProgram();
-  const where =
-    exportedModules().get(type) ??
-    starExportedModule(ts, program, checker, type);
-  const sf = where && sourceFileFor(program, LIBRARY, where.cat, where.mod);
-  const decl = sf?.statements.find(
-    s => ts.isInterfaceDeclaration(s) && s.name.text === type
-  );
-  if (!decl) {
-    throw new Error(
-      `bulma-ui/src/index.ts exports no ${type} interface, which the helper ` +
-        `props are read from.`
-    );
-  }
+  const decl = helperPropsDecl(type);
   const aliases = new Map(
     [...allAliases(ts, program)]
       .filter(([, a]) => a.expansion.length <= ALIAS_INLINE_MAX)

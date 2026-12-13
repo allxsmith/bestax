@@ -1,10 +1,20 @@
 #!/usr/bin/env node
 /**
- * Write the ESLint plugin's component metadata from the library's own TSDoc.
+ * Write the ESLint plugin's component metadata from the source of the
+ * packages the API reference documents (`API_PACKAGES`): the library, the
+ * charts and the AI kit.
  *
- * Several of the plugin's rules need to know things only the library knows,
+ * Several of the plugin's rules need to know things only those packages know,
  * and each goes stale the moment a prop is renamed:
  *
+ *   every rule            which packages an element is resolved from, the
+ *                         names in `API_PACKAGES`.
+ *   valid-helper-value,   which helper props each chart and AI kit element's
+ *   no-inert-flex-props   type takes, read with the checker, so a prop its
+ *                         type omits (`Markdown`'s `backgroundColor`) is not
+ *                         judged there. The library's elements are left out
+ *                         of that table, so the rules judge every helper prop
+ *                         on them, as they always have.
  *   no-deprecated-props   which props carry `@deprecated`, and what replaces
  *                         them. The replacement is not a separate field — it
  *                         is in the note, phrased "Use `X` instead", which is
@@ -45,7 +55,13 @@ import { createRequire } from 'node:module';
 import { writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { exportedModules, extractComponent } from './lib/props-extract.mjs';
+import { API_PACKAGES, LIBRARY } from './lib/api-packages.mjs';
+import {
+  DECLARED_HELPER_PROPS,
+  exportedModules,
+  extractComponent,
+  helperPropNames,
+} from './lib/props-extract.mjs';
 
 const require = createRequire(import.meta.url);
 const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -130,6 +146,81 @@ export function flexContainerViolations(flexContainers) {
           'same change.',
       ]
     : [];
+}
+
+/**
+ * Elements that must take the helper props, one from each package the table
+ * covers: a chart (`BarChart`), and the AI kit, whose components omit two of
+ * them (`Markdown`). A reading that broke on one would leave every helper prop
+ * out there, and the rules would go silent on it.
+ */
+const HELPER_PROPS_ANCHORS = ['BarChart', 'Markdown'];
+
+/**
+ * What would make the helper props table wrong to write: an anchor that is no
+ * longer an element, or that leaves out the margin prop, which every one of
+ * them takes, and an element whose
+ * props type takes the helper props type yet was read as taking none of
+ * them. That is the shape of a type the checker couldn't read, such as an
+ * implementation whose props parameter has no type and so reads as `{}`.
+ * Either would have the rules go silent on an element that takes them.
+ *
+ * @param {Map<string, string[]>} helperPropsLeftOut element path → the helper
+ *   props its type leaves out.
+ * @param {object} [opts]
+ * @param {Set<string>} [opts.elements] every element path read, to hold the
+ *   anchors to; without it they are not looked for.
+ * @param {Set<string>} [opts.inheritsHelpers] element paths whose props type
+ *   takes the helper props type, whole or in part.
+ * @param {string[]} [opts.helperProps] every helper prop's name. Those the
+ *   helper props type has are the ones a part that takes it can't leave out
+ *   all of.
+ */
+export function helperPropsViolations(
+  helperPropsLeftOut,
+  { elements, inheritsHelpers = new Set(), helperProps = [] } = {}
+) {
+  const inherited = helperProps.filter(
+    name => !DECLARED_HELPER_PROPS.includes(name)
+  );
+  const violations = [];
+  const gone = HELPER_PROPS_ANCHORS.filter(n => elements && !elements.has(n));
+  if (gone.length) {
+    violations.push(
+      `${gone.join(', ')}: no longer an element the packages export, so ` +
+        'nothing holds the helper props table to that package. Update ' +
+        'HELPER_PROPS_ANCHORS here in the same change.'
+    );
+  }
+  const missing = HELPER_PROPS_ANCHORS.filter(n =>
+    helperPropsLeftOut.get(n)?.includes('m')
+  );
+  if (missing.length) {
+    violations.push(
+      `${missing.join(', ')}: read as leaving out the helper props, so ` +
+        `valid-helper-value and no-inert-flex-props would go silent on ${
+          missing.length === 1 ? 'it' : 'them'
+        }. If that is right, update HELPER_PROPS_ANCHORS here in the same ` +
+        'change.'
+    );
+  }
+  const unread = [...inheritsHelpers]
+    .filter(
+      path =>
+        inherited.length > 0 &&
+        inherited.every(name => helperPropsLeftOut.get(path)?.includes(name))
+    )
+    .sort();
+  if (unread.length) {
+    violations.push(
+      `${unread.join(', ')}: the props type takes the helper props, and was ` +
+        'read as taking none of them. The type read is the one the ' +
+        "implementation's props parameter has, so give that parameter the " +
+        'props type, or valid-helper-value and no-inert-flex-props go silent ' +
+        `on ${unread.length === 1 ? 'it' : 'them'}.`
+    );
+  }
+  return violations;
 }
 
 /**
@@ -409,7 +500,7 @@ export function classTableViolations(classes, exported) {
 }
 
 /**
- * Read the library and build the tables, refusing to return a bad one.
+ * Read every package and build the tables, refusing to return a bad one.
  *
  * The extractor is a parameter with the real one as its default, which is the
  * only way a test reaches the `throw` below. Everything else here is pure or
@@ -425,7 +516,13 @@ export function classTableViolations(classes, exported) {
 export function collect(deps = {}) {
   const readModules = deps.exportedModules ?? exportedModules;
   const readComponent = deps.extractComponent ?? extractComponent;
-  const names = [...readModules().keys()].filter(n => /^[A-Z]/.test(n)).sort();
+  // No two packages export the same name (props-extract's `exportOwners`
+  // refuses one), so the element names stay unqualified.
+  const names = [
+    ...new Set(API_PACKAGES.flatMap(pkg => [...readModules(pkg).keys()])),
+  ]
+    .filter(n => /^[A-Z]/.test(n))
+    .sort();
 
   /** element path → prop → { replacement, note } */
   const deprecated = new Map();
@@ -435,11 +532,25 @@ export function collect(deps = {}) {
   const textAlias = new Set();
   /** element paths that are flex containers by their own CSS */
   const flexContainers = new Set();
+  /**
+   * element path → the helper props its type leaves out, where it does, for
+   * the elements outside the library
+   */
+  const helperPropsLeftOut = new Map();
+  /** of those, the paths whose props type takes the helper props type */
+  const inheritsHelpers = new Set();
 
   for (const name of names) {
     const info = readComponent(name, { markdown: false });
+    // The rules judge every helper prop on a library element, whatever its
+    // type takes, as they did before they read the other packages.
+    const typed = info.package !== LIBRARY.name;
     for (const table of info.tables ?? []) {
       if (table.flexContainer) flexContainers.add(table.path);
+      if (typed && table.helperPropsLeftOut?.length) {
+        helperPropsLeftOut.set(table.path, table.helperPropsLeftOut);
+      }
+      if (typed && table.catchAll?.helpers) inheritsHelpers.add(table.path);
       // Every element's own prop names, so a replacement or a rewrite target
       // can be checked against what the element actually declares.
       knownProps.set(table.path, new Set((table.rows ?? []).map(r => r.name)));
@@ -476,6 +587,8 @@ export function collect(deps = {}) {
     deprecated,
     textAlias,
     flexContainers,
+    helperPropsLeftOut,
+    inheritsHelpers,
     elements: new Set(knownProps.keys()),
   };
 }
@@ -485,6 +598,9 @@ export function render({
   textAlias,
   flexContainers = new Set(),
   classes = [],
+  packages = API_PACKAGES.map(pkg => pkg.name),
+  helperProps = [],
+  helperPropsLeftOut = new Map(),
 }) {
   const entries = [...deprecated.entries()].sort(([a], [b]) =>
     a < b ? -1 : a > b ? 1 : 0
@@ -502,9 +618,47 @@ export function render({
     return `  ${JSON.stringify(element)}: {\n${inner}\n  },`;
   });
 
-  return `// Generated by scripts/gen-eslint-meta.mjs from the library's TSDoc and
-// bestax-migrate's bulma-classes table.
+  return `// Generated by scripts/gen-eslint-meta.mjs from the source of the packages
+// the API reference documents and bestax-migrate's bulma-classes table.
 // Do not edit by hand — run \`pnpm gen:eslint-meta\`. CI fails on a stale one.
+
+/**
+ * The packages an element is resolved from, by the name each publishes under:
+ * the library, and the packages built on it that take its helper props. No
+ * two of them export the same name.
+ */
+export const PACKAGES: readonly string[] = [
+${packages.map(n => `  ${JSON.stringify(n)},`).join('\n')}
+];
+
+/**
+ * Every helper prop: the members of the library's \`BulmaClassesProps\`, and
+ * the color helpers components declare for themselves.
+ */
+export const HELPER_PROPS: readonly string[] = [
+${[...helperProps]
+  .sort()
+  .map(n => `  ${JSON.stringify(n)},`)
+  .join('\n')}
+];
+
+/**
+ * The helper props a chart's or an AI kit element's type leaves out, for the
+ * ones that leave any out, keyed by the JSX element name as written. A prop is
+ * left out when the type doesn't take it or forbids it with \`never\`. An
+ * element missing here, every library element among them, is judged on every
+ * helper prop.
+ */
+export const HELPER_PROPS_LEFT_OUT: ReadonlyMap<string, readonly string[]> =
+  new Map<string, readonly string[]>([
+${[...helperPropsLeftOut.entries()]
+  .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+  .map(
+    ([element, leftOut]) =>
+      `    [${JSON.stringify(element)}, ${JSON.stringify([...leftOut].sort())}],`
+  )
+  .join('\n')}
+  ]);
 
 /** What a deprecated prop should become, and why it was deprecated. */
 export interface Deprecation {
@@ -637,9 +791,18 @@ export async function build(deps = {}) {
   const unknown = [
     ...unknownComponents(classes, tables.elements),
     ...flexContainerViolations(tables.flexContainers),
+    ...helperPropsViolations(tables.helperPropsLeftOut, {
+      elements: tables.elements,
+      inheritsHelpers: tables.inheritsHelpers,
+      helperProps: helperPropNames(),
+    }),
   ];
   if (unknown.length) throw new Error(unknown.join('\n'));
-  const out = render({ ...tables, classes: classes.entries });
+  const out = render({
+    ...tables,
+    classes: classes.entries,
+    helperProps: helperPropNames(),
+  });
   const prettier = require('prettier');
   const config = await prettier.resolveConfig(OUT);
   return prettier.format(out, { ...config, filepath: OUT });

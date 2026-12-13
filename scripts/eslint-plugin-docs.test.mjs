@@ -14,7 +14,8 @@
  * does cover is every example a reader would copy.
  *
  * The fences carry no imports, so one is synthesised from the capitalised tag
- * roots on the line. That is also why each line is linted on its own: a fence
+ * roots on the line, from the package that exports each (the library for a
+ * name none does). That is also why each line is linted on its own: a fence
  * is a list of independent examples, not a program.
  *
  * The second pass is about everyone else's examples: every jsx and tsx
@@ -31,6 +32,11 @@ import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { describe, it } from 'vitest';
 import { fenceSpans, splitLines } from './lib/api-page.mjs';
+import {
+  API_PACKAGES,
+  LIBRARY as LIBRARY_PACKAGE,
+} from './lib/api-packages.mjs';
+import { barrelExports } from './lib/props-extract.mjs';
 
 const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
 const PLUGIN = join(REPO, 'eslint-plugin');
@@ -108,9 +114,38 @@ function tagRoots(code) {
   return [...roots];
 }
 
+/**
+ * The names each package built on the library exports, by the name it
+ * publishes under, read from its barrel. The rules resolve those packages'
+ * elements as well as the library's, and the docs' live scope binds them.
+ */
+function packageExports() {
+  return API_PACKAGES.filter(pkg => pkg !== LIBRARY_PACKAGE).map(pkg => [
+    pkg.name,
+    barrelExports(pkg),
+  ]);
+}
+
+/**
+ * One import per package for `names`, all on one line: each name from the
+ * package in `exports` that exports it, and a name none of them does from
+ * `fallback`, or not at all without one.
+ */
+function importsFor(names, exports, fallback) {
+  const byPackage = new Map();
+  for (const name of names) {
+    const pkg = exports.find(([, has]) => has.has(name))?.[0] ?? fallback;
+    if (pkg) byPackage.set(pkg, [...(byPackage.get(pkg) ?? []), name]);
+  }
+  return [...byPackage]
+    .map(([pkg, bound]) => `import { ${bound.join(', ')} } from '${pkg}';`)
+    .join(' ');
+}
+
 describe('the plugin documents what it does', async () => {
   const { Linter, plugin } = await loadPlugin();
   const linter = new Linter();
+  const exports = packageExports();
   const config = [
     {
       files: ['**/*.jsx'],
@@ -159,9 +194,8 @@ describe('the plugin documents what it does', async () => {
 
     for (const { code, reports, rule, line } of examples) {
       it(`${label}: ${line}`, () => {
-        const roots = tagRoots(code);
         const source =
-          `import { ${roots.join(', ')} } from '@allxsmith/bestax-bulma';\n` +
+          `${importsFor(tagRoots(code), exports, LIBRARY)}\n` +
           `const x = ${code.replace(/;\s*$/, '')};\n`;
         const messages = linter
           .verify(source, config, 'example.jsx')
@@ -226,8 +260,9 @@ describe('the plugin documents what it does', async () => {
  * synthesised, but only for names the fence uses and does not bind itself:
  * a fence that declares its own `Box`, or imports `Button` from another
  * library (a migration guide's "before"), keeps its own meaning. And only for
- * names the library really exports, read from the build the plugin resolves,
- * so an app's `<App>` or a router's `<Route>` is not linted as Bulma's.
+ * names a bestax package really exports, the library's read from the build
+ * the plugin resolves and the charts' and the AI kit's from their barrels, so
+ * an app's `<App>` or a router's `<Route>` is not linted as Bulma's.
  *
  * Two readings keep that exemption from hiding the library itself. A subpath
  * of the package (`@allxsmith/bestax-bulma/elements/Box`) is read as the
@@ -235,7 +270,8 @@ describe('the plugin documents what it does', async () => {
  * would count as bound elsewhere. And a `live` fence is read the way the site
  * runs it. `transformCode` in `docs/src/theme/CodeBlock/index.js` drops a
  * live fence's `import` and `export default` lines and binds every tag from
- * the library, so an import there binds nothing on the page. The gate drops
+ * the library, the charts and the AI kit (`scope.js` beside it), so an import
+ * there binds nothing on the page. The gate drops
  * the same lines, so a fence those drops leave broken on the page does not
  * parse here either.
  *
@@ -343,6 +379,7 @@ async function loadExampleLinter() {
   const tsParser = pluginRequire('@typescript-eslint/parser');
   // The same build the rules read their value tuples from.
   const libraryExports = new Set(Object.keys(pluginRequire(LIBRARY)));
+  const exports = [[LIBRARY, libraryExports], ...packageExports()];
   const config = [
     { files: ['**/*.tsx'], languageOptions: { parser: tsParser } },
     plugin.configs.recommended,
@@ -357,7 +394,7 @@ async function loadExampleLinter() {
       // `through` rather than resolving to a global of the same name.
       lib: [],
     });
-  return { linter: new Linter(), config, parse, libraryExports };
+  return { linter: new Linter(), config, parse, libraryExports, exports };
 }
 
 /**
@@ -376,13 +413,9 @@ function lintSnippet(code, head, tail, tools) {
     return { parseError: err };
   }
   const unbound = new Set(
-    scopeManager.globalScope.through
-      .map(ref => ref.identifier.name)
-      .filter(name => tools.libraryExports.has(name))
+    scopeManager.globalScope.through.map(ref => ref.identifier.name)
   );
-  const imports = unbound.size
-    ? `import { ${[...unbound].join(', ')} } from '${LIBRARY}';`
-    : '';
+  const imports = importsFor(unbound, tools.exports, null);
   const messages = tools.linter.verify(
     imports + body,
     tools.config,
@@ -488,6 +521,17 @@ describe('the docs and skills examples pass the recommended rules', async () => 
     assert.ok(
       tools.libraryExports.has('Box') && tools.libraryExports.has('Columns'),
       `the library exports read from ${LIBRARY} look wrong`
+    );
+  });
+
+  it("reaches the charts' and the AI kit's elements too", () => {
+    assert.deepEqual(
+      rules(lint('<BarChart data={data} m="7" />\n<Markdown content="x" />')),
+      ['1 @allxsmith/bestax/valid-helper-value']
+    );
+    assert.deepEqual(
+      rules(lint('<Markdown content="x" justifyContent="center" />')),
+      ['1 @allxsmith/bestax/no-inert-flex-props']
     );
   });
 

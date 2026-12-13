@@ -1,5 +1,6 @@
 /**
- * ESLint rules for `@allxsmith/bestax-bulma`.
+ * ESLint rules for `@allxsmith/bestax-bulma`, and for the charts and the AI kit
+ * built on it.
  *
  * Flat config only (ESLint 10): import the plugin and spread its recommended
  * config, or register it under a name of your choosing and turn on the rules

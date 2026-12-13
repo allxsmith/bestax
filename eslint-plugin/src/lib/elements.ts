@@ -1,11 +1,15 @@
 /**
- * Resolving a JSX element back to the library export it came from.
+ * Resolving a JSX element back to the bestax export it came from.
  *
  * Every rule here must answer "is this one of ours?" before reporting, and
  * must answer it by following the import rather than by trusting the tag name
  * — a project with its own `<Box>` must not be linted against Bulma's.
  *
- * Four import shapes reach the same canonical name:
+ * Ours means imported from one of `PACKAGES`: the library, or a package built
+ * on it that takes its helper props (the charts, the AI kit). No two of them
+ * export the same name, so the canonical name says nothing about the package.
+ *
+ * Four import shapes reach the same canonical name, from any of them:
  *
  *   import { Box }          → <Box>                  → "Box"
  *   import { Box as MyBox } → <MyBox>                → "Box"
@@ -13,12 +17,15 @@
  *   import { Navbar }       → <Navbar.Brand>         → "Navbar.Brand"
  *                             <B.Navbar.Brand>       → "Navbar.Brand"
  *
- * The canonical name is the JSX path as the library documents it, which is
- * what `DEPRECATED_PROPS` and `TEXT_ALIAS_COLOR_ELEMENTS` are keyed by.
+ * The canonical name is the JSX path as the package documents it, which is
+ * what `DEPRECATED_PROPS`, `HELPER_PROPS_LEFT_OUT` and the other generated
+ * tables are keyed by.
  */
 import type { Rule } from 'eslint';
+import { HELPER_PROPS_LEFT_OUT, PACKAGES } from '../generated/metadata.js';
 
-export const PACKAGE = '@allxsmith/bestax-bulma';
+/** The packages an element is resolved from. */
+const BESTAX_PACKAGES: ReadonlySet<unknown> = new Set(PACKAGES);
 
 /** Marker for a namespace binding, which contributes no name segment. */
 const NAMESPACE = Symbol('namespace');
@@ -41,9 +48,9 @@ export const emptyImports = (): ImportedNames => ({
    for what is a handful of well-known shapes, so these walk `any` and check
    `type` explicitly instead. */
 
-/** Record the library's bindings from one import declaration. */
+/** Record a bestax package's bindings from one import declaration. */
 export function collectImport(node: any, into: ImportedNames): void {
-  if (node?.source?.value !== PACKAGE) return;
+  if (!BESTAX_PACKAGES.has(node?.source?.value)) return;
   for (const spec of node.specifiers ?? []) {
     if (spec.type === 'ImportSpecifier') {
       into.named.set(spec.local.name, spec.imported.name);
@@ -55,7 +62,7 @@ export function collectImport(node: any, into: ImportedNames): void {
 }
 
 /**
- * Record the library's bindings from a CommonJS `require`.
+ * Record a bestax package's bindings from a CommonJS `require`.
  *
  * The preset matches `.cjs`, and flat config parses those as `sourceType:
  * 'commonjs'` where `import` is a syntax error — so without this every rule
@@ -110,12 +117,12 @@ function requires(
   );
 }
 
-export function isLibraryRequire(declarator: any): boolean {
-  return requires(declarator, specifier => specifier === PACKAGE);
+export function isBestaxRequire(declarator: any): boolean {
+  return requires(declarator, specifier => BESTAX_PACKAGES.has(specifier));
 }
 
 export function collectRequire(node: any, into: ImportedNames): void {
-  if (!isLibraryRequire(node)) return;
+  if (!isBestaxRequire(node)) return;
   const id = node.id;
   if (id?.type === 'Identifier') {
     into.namespaces.add(id.name);
@@ -132,8 +139,8 @@ export function collectRequire(node: any, into: ImportedNames): void {
 }
 
 /**
- * The canonical library name for a JSX element, or null when the element did
- * not come from the library. Returns null rather than guessing.
+ * The canonical name for a JSX element, or null when the element did not come
+ * from a bestax package. Returns null rather than guessing.
  *
  * `bindsToImport` decides whether the root identifier really resolves to the
  * import rather than to a local that shadows it. Both tables here key on
@@ -654,14 +661,32 @@ export function bindsToImportAt(
     return (variable.defs ?? []).some(
       (d: any) =>
         d.type === 'ImportBinding' ||
-        (d.type === 'Variable' && isLibraryRequire(d.node))
+        (d.type === 'Variable' && isBestaxRequire(d.node))
     );
   };
 }
 
 /**
- * The library name for a JSX opening element, scope-checked. This is what the
- * rules call; `resolveElement` is the name-table half of it.
+ * Whether a rule judges a helper prop on an element, from
+ * `HELPER_PROPS_LEFT_OUT`.
+ *
+ * The value tables are keyed by prop, and on a chart or an AI kit element a
+ * prop its type leaves out is not one they describe: `Markdown` takes
+ * `bgColor` and omits `backgroundColor`, and a chart declares no `bgColor`. So
+ * a rule judges a helper prop only where this says yes.
+ *
+ * An element the table doesn't name is judged on every helper prop. That is
+ * every library element, which forwards an omitted helper prop such as
+ * `Box`'s `backgroundColor` to the helper hook all the same, and an element
+ * that takes them all.
+ */
+export function takesHelperProp(element: string, prop: string): boolean {
+  return !HELPER_PROPS_LEFT_OUT.get(element)?.includes(prop);
+}
+
+/**
+ * The canonical name for a JSX opening element, scope-checked. This is what
+ * the rules call; `resolveElement` is the name-table half of it.
  */
 export function elementOf(
   context: Rule.RuleContext,
