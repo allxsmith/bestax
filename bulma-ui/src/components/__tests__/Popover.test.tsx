@@ -212,6 +212,25 @@ describe('Popover', () => {
       expect(panel()).toBeNull();
     });
 
+    it('follows `open` while it is given, and its own state, as it last held it, once it goes', () => {
+      const onOpenChange = vi.fn();
+      const { rerender } = render(
+        <FilterPopover onOpenChange={onOpenChange} />
+      );
+      openWith();
+      expect(panel()).toBeInTheDocument();
+
+      rerender(<FilterPopover open={false} onOpenChange={onOpenChange} />);
+      expect(panel()).toBeNull();
+      // Held by the caller, so a press only reports.
+      openWith();
+      expect(onOpenChange).toHaveBeenLastCalledWith(true);
+      expect(panel()).toBeNull();
+
+      rerender(<FilterPopover onOpenChange={onOpenChange} />);
+      expect(panel()).toBeInTheDocument();
+    });
+
     it('lets the trigger drive a controlled popover through onOpenChange', () => {
       const Controlled = () => {
         const [open, setOpen] = useState(false);
