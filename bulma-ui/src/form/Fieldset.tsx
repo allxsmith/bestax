@@ -139,8 +139,9 @@ export const Fieldset = forwardRef<HTMLFieldSetElement, FieldsetProps>(
     const legendClass = usePrefixedClassNames('fieldset-legend');
 
     // The legend's controls take the state from outside, as the browser
-    // leaves the first legend's controls enabled, and the content takes this
-    // Fieldset's on top of it, as a disabled one disables those inside it.
+    // leaves the first legend's controls enabled, and the content and the
+    // message take this Fieldset's on top of it, as a disabled one disables
+    // those inside it.
     const outerDisabled = useFieldsetDisabled(undefined);
     const groupDisabled = !!disabled || outerDisabled;
 
@@ -181,8 +182,8 @@ export const Fieldset = forwardRef<HTMLFieldSetElement, FieldsetProps>(
                     ) : null}
                     <FieldsetDisabledProvider value={groupDisabled}>
                       {children}
+                      {messageEl}
                     </FieldsetDisabledProvider>
-                    {messageEl}
                   </fieldset>
                 </FieldLabelForReportProvider>
               </FieldLabelForProvider>

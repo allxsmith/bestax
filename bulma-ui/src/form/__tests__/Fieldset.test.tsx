@@ -550,6 +550,17 @@ describe('Fieldset disabled', () => {
     );
   });
 
+  it('disables the controls in its message, as the browser does', () => {
+    render(
+      <Fieldset disabled message={<Checkbox>Send me a copy</Checkbox>}>
+        <Checkbox>Inside</Checkbox>
+      </Fieldset>
+    );
+    expect(
+      screen.getByRole('checkbox', { name: 'Send me a copy' })
+    ).toHaveAttribute('disabled');
+  });
+
   it('disables what is inside a Fieldset that sits in a disabled one', () => {
     render(
       <Fieldset disabled legend="Outer">
