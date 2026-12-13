@@ -9,6 +9,7 @@ import React, {
 } from 'react';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { useMergedRef } from '../helpers/mergeRefs';
+import { useControlled } from '../helpers/useControlled';
 import { BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useFieldHelperClasses } from '../helpers/useFieldHelperClasses';
 import {
@@ -403,11 +404,10 @@ export const DateRangeInputBase = forwardRef<
   const t = mergeLabels(labels);
   const resolvedFormat = format ?? DEFAULT_DATE_FORMAT;
 
-  const isControlled = controlledValue !== undefined;
-  const [internalValue, setInternalValue] = useState<DateRangeValue>(
+  const [range, setOwnRange] = useControlled<DateRangeValue>(
+    controlledValue,
     defaultValue ?? EMPTY_RANGE
   );
-  const range = isControlled ? controlledValue : internalValue;
   const [start, end] = range;
 
   // Nothing before year 1 is in range, as in HTML's date inputs.
@@ -576,10 +576,10 @@ export const DateRangeInputBase = forwardRef<
 
   const commitRange = useCallback(
     (next: DateRangeValue) => {
-      if (!isControlled) setInternalValue(next);
+      setOwnRange(next);
       onChange?.(next);
     },
-    [isControlled, onChange]
+    [setOwnRange, onChange]
   );
 
   const constraints = useMemo(

@@ -960,6 +960,33 @@ describe('DateTimeInputBase remaining branches', () => {
     expect(input.value).toBe('2024-06-07 13:45');
   });
 
+  it('follows value while it is given, and its own state, as it last held it, once it goes', () => {
+    const handler = vi.fn();
+    const { getByRole, getAllByRole, rerender } = render(
+      <DateTimeInputBase defaultValue={dt()} onChange={handler} />
+    );
+    const input = getByRole('combobox') as HTMLInputElement;
+    fireEvent.click(input);
+    fireEvent.click(getByRole('button', { name: /Time/ }));
+    fireEvent.keyDown(getAllByRole('spinbutton')[0], { key: 'ArrowUp' });
+    expect(input.value).toBe('2024-06-07 14:45');
+
+    rerender(
+      <DateTimeInputBase
+        value={new Date(2024, 5, 7, 9, 15)}
+        onChange={handler}
+      />
+    );
+    expect(input.value).toBe('2024-06-07 09:15');
+    // Held by the caller, so turning a wheel only reports.
+    fireEvent.keyDown(getAllByRole('spinbutton')[0], { key: 'ArrowUp' });
+    expect((handler.mock.lastCall![0] as Date).getHours()).toBe(10);
+    expect(input.value).toBe('2024-06-07 09:15');
+
+    rerender(<DateTimeInputBase onChange={handler} />);
+    expect(input.value).toBe('2024-06-07 14:45');
+  });
+
   it('clicking inside the time card does not collapse the wheels', () => {
     const { getByRole, getAllByRole, container } = render(
       <DateTimeInput defaultValue={dt()} />

@@ -1488,6 +1488,38 @@ describe('Menu.Section', () => {
     expect(heading()).toHaveAttribute('aria-expanded', 'false');
   });
 
+  it('follows open while it is given, and its own state, as it last held it, once it goes', async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    const ui = (open?: boolean) => (
+      <Menu>
+        <Menu.Section
+          label="Components"
+          open={open}
+          onOpenChange={onOpenChange}
+        >
+          <Menu.List>
+            <Menu.Item href="/button">Button</Menu.Item>
+          </Menu.List>
+        </Menu.Section>
+      </Menu>
+    );
+    const { rerender } = render(ui());
+    await user.click(heading());
+    expect(heading()).toHaveAttribute('aria-expanded', 'true');
+
+    rerender(ui(false));
+    expect(heading()).toHaveAttribute('aria-expanded', 'false');
+    // Held by the caller, so a press only reports.
+    await user.click(heading());
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    expect(heading()).toHaveAttribute('aria-expanded', 'false');
+
+    rerender(ui());
+    expect(heading()).toHaveAttribute('aria-expanded', 'true');
+    expect(regionOf(heading())).not.toHaveAttribute('hidden');
+  });
+
   it('lets open and onOpenChange drive it together', async () => {
     const user = userEvent.setup();
     const Controlled = () => {

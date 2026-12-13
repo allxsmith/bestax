@@ -58,7 +58,7 @@ export interface DropzoneRejection {
  *
  * @helperProps Helper props go on the `.dropzone` root `<div>`, with
  * `className`. The other attributes go on the `<input>`.
- * @extraProp {string} [accept] - File types it takes, as the native attribute writes them (`.pdf`, `image/*`, `application/pdf`). The picker offers them, and Dropzone checks every pick, drop and paste against them by the same rules, since browsers don't check a dropped file. It goes by a file's name and type, not its contents.
+ * @extraProp {string} [accept] - File types it takes, as the native attribute writes them (`.pdf`, `image/*`, `application/pdf`). The picker offers them, and Dropzone checks every pick, drop and paste against them by the same rules, since browsers don't check a dropped file. It goes by a file's name and type, not its contents, so the check is a convenience for the user, not a safeguard: the server still validates every upload.
  * @extraProp {boolean} [multiple=false] - Takes several files, and each pick, drop or paste adds to the list. Without it, a new file replaces the one chosen.
  * @extraProp {string} [name] - The files' name in the form's data. The input holds the chosen files, so a plain form submit, `FormData` and React 19 actions all carry them.
  * @extraProp {boolean} [required=false] - The browser's own check: a form won't submit with no file chosen.

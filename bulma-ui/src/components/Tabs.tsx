@@ -12,6 +12,7 @@ import { withSubComponents } from '../helpers/withSubComponents';
 import { isElementOf } from '../helpers/elementType';
 import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { warnDeprecatedColorProp } from '../helpers/colorDeprecations';
+import { useControlled } from '../helpers/useControlled';
 import { Icon } from '../elements/Icon';
 
 // ---------------------------------------------------------------------------
@@ -247,18 +248,14 @@ const TabsComponent: React.FC<TabsProps> = ({
   const { bulmaHelperClasses, rest } = useBulmaClasses({ ...props });
 
   // Controlled vs uncontrolled state
-  const isControlled = value !== undefined;
-  const [internalTab, setInternalTab] = useState(defaultValue);
-  const activeTab = isControlled ? value : internalTab;
+  const [activeTab, setOwnTab] = useControlled(value, defaultValue);
 
   const setActiveTab = useCallback(
     (index: number) => {
-      if (!isControlled) {
-        setInternalTab(index);
-      }
+      setOwnTab(index);
       onChange?.(index);
     },
-    [isControlled, onChange]
+    [setOwnTab, onChange]
   );
 
   const baseId = useId();

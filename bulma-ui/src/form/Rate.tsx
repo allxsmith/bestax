@@ -5,6 +5,7 @@ import {
   usePrefixedClassNames,
 } from '../helpers/classNames';
 import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
+import { useControlled } from '../helpers/useControlled';
 import { Icon } from '../elements/Icon';
 import { useClassPrefix, useIconLibrary } from '../helpers/Config';
 import { useScopedNumberFormat } from '../helpers/localeFormat';
@@ -282,15 +283,15 @@ export const Rate = forwardRef<HTMLDivElement, RateProps>(
     const { bulmaHelperClasses, rest } = useBulmaClasses(props);
     const formatNumber = useScopedNumberFormat();
     const starBaseId = useId();
-    const [internalValue, setInternalValue] = useState(defaultValue);
+    const [currentValue, setOwnValue] = useControlled(
+      controlledValue,
+      defaultValue
+    );
     const [hoverValue, setHoverValue] = useState<number | null>(null);
 
     const defaultIconLibrary = useIconLibrary();
     const resolvedLibrary = iconLibraryProp || defaultIconLibrary || 'fa';
 
-    // Determine if controlled
-    const isControlled = controlledValue !== undefined;
-    const currentValue = isControlled ? controlledValue : internalValue;
     const displayValue = hoverValue !== null ? hoverValue : currentValue;
 
     // Update value
@@ -301,12 +302,10 @@ export const Rate = forwardRef<HTMLDivElement, RateProps>(
         // Allow clicking same value to deselect (set to 0)
         const finalValue = newValue === currentValue ? 0 : newValue;
 
-        if (!isControlled) {
-          setInternalValue(finalValue);
-        }
+        setOwnValue(finalValue);
         onChange?.(finalValue);
       },
-      [isControlled, currentValue, disabled, onChange]
+      [setOwnValue, currentValue, disabled, onChange]
     );
 
     // Handle click with precision support
@@ -385,13 +384,11 @@ export const Rate = forwardRef<HTMLDivElement, RateProps>(
         newValue = Math.round(newValue * 1000) / 1000;
 
         if (newValue !== currentValue) {
-          if (!isControlled) {
-            setInternalValue(newValue);
-          }
+          setOwnValue(newValue);
           onChange?.(newValue);
         }
       },
-      [currentValue, max, precision, disabled, isControlled, onChange]
+      [currentValue, max, precision, disabled, setOwnValue, onChange]
     );
 
     // Get text for current value

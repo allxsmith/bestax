@@ -15,7 +15,7 @@ import {
   bandsOf,
   bandUpperLabel,
 } from './bands';
-import { chartTokens, colorAt, resolveColor } from './colors';
+import { chartTokens, defaultColor, resolveColor } from './colors';
 import { ChartTooltip, type ChartTooltipRow } from './ChartTooltip';
 import { useChartFormat, type ChartFormat } from './format';
 import type { ChartTableData } from './ChartTable';
@@ -32,9 +32,16 @@ import type {
 /** The style of tick text on every axis. */
 export const tickStyle = { fill: chartTokens.text, fontSize: 12 } as const;
 
+/**
+ * The colors of `series` as `ChartColor`s, in order, defaults filled in: what
+ * a label picks a color readable on, where `seriesColors` gives what's drawn.
+ */
+export const seriesColorNames = (series: CartesianChartSeries[]) =>
+  series.map((item, index) => item.color ?? defaultColor(index));
+
 /** The CSS colors of `series`, in order, defaults filled in. */
 export const seriesColors = (series: CartesianChartSeries[]) =>
-  series.map((item, index) => colorAt(item.color, index));
+  seriesColorNames(series).map(resolveColor);
 
 /**
  * The value axis a series or a reference line is drawn against: `right` only

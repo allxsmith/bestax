@@ -71,6 +71,8 @@ Inside a `LocaleProvider` with a `locale`, the number and the unit are written a
 - A kilobyte is 1000 bytes, not 1024, and sizes go up to gigabytes: 3,400,000,000 bytes is "3.4 GB".
 - Kilobytes and up are rounded to one decimal place, and a whole number drops it: "1 kB", "1.3 kB".
 - Under a kilobyte it writes bytes, with "byte" for one: "1 byte", "999 bytes".
+- A size is rounded before its unit is settled, so one that rounds to 1000 of a unit is written as 1 of the next, up to gigabytes: 999,950 bytes is "1 MB", not "1000 kB".
+- `NaN`, `Infinity` and a size below zero write an empty string, since no file has one.
 - Outside a `LocaleProvider`, or inside one that gives only a `dir`, it writes English, the same on the server as in the browser. `useNumberFormat` writes in the runtime's locale there instead, so it can differ between the two.
 
 ---

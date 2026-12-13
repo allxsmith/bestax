@@ -163,7 +163,7 @@ describe('Checkboxes', () => {
   });
 
   describe('controlled mode', () => {
-    it('does not call setInternalValue when value is controlled (suppresses setInternal branch)', () => {
+    it('reports a click from the value the caller holds', () => {
       const handleChange = vi.fn();
       const { getByLabelText } = render(
         <Checkboxes name="tags" value={['a']} onChange={handleChange}>
@@ -172,14 +172,12 @@ describe('Checkboxes', () => {
         </Checkboxes>
       );
       const b = getByLabelText('B') as HTMLInputElement;
-      // Click B to trigger the group onChange path with isControlled=true.
       b.click();
       expect(handleChange).toHaveBeenCalledWith(['a', 'b']);
     });
 
-    it('uncontrolled defaultValue without onChange triggers internal update branch only', () => {
-      // Group is "active" (defaultValue is set) but no onChange — exercises the
-      // !isControlled branch followed by the optional-chain miss on onChange.
+    it('changes a value it holds with no onChange to call', () => {
+      // The group manages its checkboxes, since defaultValue is set.
       const { getByLabelText } = render(
         <Checkboxes name="tags" defaultValue={['a']}>
           <Checkbox value="a">A</Checkbox>
@@ -189,6 +187,37 @@ describe('Checkboxes', () => {
       const b = getByLabelText('B') as HTMLInputElement;
       b.click();
       expect(b.checked).toBe(true);
+    });
+
+    it('follows value while it is given, and its own state, as it last held it, once it goes', () => {
+      const handleChange = vi.fn();
+      const ui = (value?: string[]) => (
+        <Checkboxes
+          name="tags"
+          defaultValue={['a']}
+          value={value}
+          onChange={handleChange}
+        >
+          <Checkbox value="a">A</Checkbox>
+          <Checkbox value="b">B</Checkbox>
+          <Checkbox value="c">C</Checkbox>
+        </Checkboxes>
+      );
+      const { getByLabelText, rerender } = render(ui());
+      const box = (label: string) => getByLabelText(label) as HTMLInputElement;
+      const checked = () => ['A', 'B', 'C'].map(label => box(label).checked);
+      box('B').click();
+      expect(checked()).toEqual([true, true, false]);
+
+      rerender(ui(['c']));
+      expect(checked()).toEqual([false, false, true]);
+      // Held by the caller, so a click only reports.
+      box('A').click();
+      expect(handleChange).toHaveBeenLastCalledWith(['c', 'a']);
+      expect(checked()).toEqual([false, false, true]);
+
+      rerender(ui());
+      expect(checked()).toEqual([true, true, false]);
     });
   });
 });

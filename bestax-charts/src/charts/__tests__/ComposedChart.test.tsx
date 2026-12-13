@@ -956,6 +956,120 @@ describe('ComposedChart', () => {
     });
   });
 
+  describe('value label colors', () => {
+    /** The chart's text color, which the axis ticks take. */
+    const textColor = 'var(--bulma-chart-text-color, var(--bulma-text-weak))';
+    /** Each series' labels' colors, a list per series, in order. */
+    const labelFills = (container: HTMLElement) =>
+      Array.from(container.querySelectorAll('.recharts-label-list')).map(list =>
+        Array.from(list.querySelectorAll('text')).map(text =>
+          text.getAttribute('fill')
+        )
+      );
+    const months = [
+      { month: 'Jan', dark: 30, light: 30, danger: 30, trend: 80 },
+      { month: 'Feb', dark: 25, light: 25, danger: 25, trend: 70 },
+    ];
+    // A dark grey and a light grey stacked, a palette color in no stack, and
+    // a line.
+    const mixed: ComposedChartProps['series'] = [
+      {
+        name: 'dark',
+        label: 'Dark',
+        color: 'grey-dark',
+        type: 'bar',
+        stackId: 'greys',
+      },
+      {
+        name: 'light',
+        label: 'Light',
+        color: 'grey-light',
+        type: 'bar',
+        stackId: 'greys',
+      },
+      { name: 'danger', label: 'Danger', color: 'danger', type: 'bar' },
+      { name: 'trend', label: 'Trend', color: 'link', type: 'line' },
+    ];
+    const chart = (props: Partial<ComposedChartProps> = {}) => (
+      <ComposedChart
+        label="Months"
+        data={months}
+        dataKey="month"
+        series={mixed}
+        showLabels
+        width={800}
+        height={300}
+        {...props}
+      />
+    );
+
+    it.each(['horizontal', 'vertical'] as const)(
+      'writes a stacked bar’s labels, laid out %s, in a color readable on its series’, and the rest in the text color',
+      orientation => {
+        const { container } = render(chart({ orientation }));
+        // A dark fill takes light text and a light fill dark text. A bar in
+        // no stack and a line write beside their marks.
+        expect(labelFills(container)).toEqual([
+          ['var(--bulma-white)', 'var(--bulma-white)'],
+          ['var(--bulma-black)', 'var(--bulma-black)'],
+          [textColor, textColor],
+          [textColor, textColor],
+        ]);
+      }
+    );
+
+    it('colors them by the stack barProps names, a palette color by its invert and a default by its own', () => {
+      const { container } = render(
+        chart({
+          series: [
+            { name: 'danger', label: 'Danger', color: 'danger', type: 'bar' },
+            { name: 'dark', label: 'No color', type: 'bar' },
+          ],
+          barProps: { stackId: 'all' },
+        })
+      );
+      // The second series names no color, so it takes the second default,
+      // link.
+      expect(labelFills(container)).toEqual([
+        ['var(--bulma-danger-invert)', 'var(--bulma-danger-invert)'],
+        ['var(--bulma-link-invert)', 'var(--bulma-link-invert)'],
+      ]);
+    });
+
+    it('keeps the chart’s text color inside a bar of a CSS color, or one barProps paints', () => {
+      const { container, rerender } = render(
+        chart({
+          series: [
+            {
+              name: 'dark',
+              label: 'Dark',
+              color: '#363636',
+              type: 'bar',
+              stackId: 'all',
+            },
+            {
+              name: 'light',
+              label: 'Light',
+              color: 'var(--bulma-grey-light)',
+              type: 'bar',
+              stackId: 'all',
+            },
+          ],
+        })
+      );
+      expect(labelFills(container)).toEqual([
+        [textColor, textColor],
+        [textColor, textColor],
+      ]);
+      for (const paint of [{ fill: '#ffdd57' }, { fillOpacity: 0.3 }]) {
+        rerender(chart({ barProps: paint }));
+        expect(labelFills(container)).toEqual(
+          mixed.map(() => [textColor, textColor])
+        );
+      }
+    });
+  });
+
   describe('sizing and rendering', () => {
     it('follows its container with a percentage width', () => {
       const { container } = render(

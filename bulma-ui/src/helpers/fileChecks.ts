@@ -3,19 +3,38 @@
 // `acceptsFile` and `filesFromTransfer` are public, exported from
 // src/index.ts. The rest is INTERNAL, deliberately not exported.
 
+// A MIME type with no parameters, lowercased: a type and a subtype, each made
+// of the characters an HTTP token allows, with one slash between them. A
+// wildcard (`image/*`, `*/*`) has this form too, since `*` is one of them.
+const MIME_TYPE = /^[!#$%&'*+.^_`|~0-9a-z-]+\/[!#$%&'*+.^_`|~0-9a-z-]+$/;
+
+// A `*` type stands for any type only in `*/*`: `*/pdf` names no type a file
+// has, so it's ignored rather than kept to match nothing.
+const isTypeToken = (token: string): boolean =>
+  MIME_TYPE.test(token) && (!token.startsWith('*/') || token === '*/*');
+
 /**
  * The tokens of an `accept` attribute that HTML recognizes, lowercased: an
- * extension (`.pdf`), a wildcard (`image/*`) or a MIME type. Others are
- * ignored, as browsers ignore them. INTERNAL: Dropzone also reads them to
- * name the kinds of file it takes.
+ * extension (`.pdf`), a wildcard (`image/*`) or a MIME type with no
+ * parameters. Others, such as `pdf` or `not/a/type`, are ignored, as browsers
+ * ignore them. INTERNAL: Dropzone also reads them to name the kinds of file
+ * it takes.
  */
 export const acceptTokens = (accept: string | undefined): string[] =>
   (accept ?? '')
     .split(',')
     .map(token => token.trim().toLowerCase())
     .filter(
-      token => token.length > 1 && (token[0] === '.' || token.includes('/'))
+      token => (token.length > 1 && token[0] === '.') || isTypeToken(token)
     );
+
+/** Whether one of `acceptTokens`' tokens takes a file. */
+const tokenTakes = (token: string, name: string, type: string): boolean => {
+  if (token[0] === '.') return name.endsWith(token);
+  if (token === '*/*') return true;
+  if (token.endsWith('/*')) return type.startsWith(token.slice(0, -1));
+  return type === token;
+};
 
 /** Whether `accept`'s tokens take a file with this name and type. INTERNAL. */
 export const acceptsTokens = (
@@ -26,13 +45,7 @@ export const acceptsTokens = (
   if (tokens.length === 0) return true;
   const lowerName = name.toLowerCase();
   const lowerType = type.toLowerCase();
-  return tokens.some(token =>
-    token[0] === '.'
-      ? lowerName.endsWith(token)
-      : token.endsWith('/*')
-        ? lowerType.startsWith(token.slice(0, -1))
-        : lowerType === token
-  );
+  return tokens.some(token => tokenTakes(token, lowerName, lowerType));
 };
 
 /**
@@ -40,15 +53,18 @@ export const acceptsTokens = (
  *
  * `accept` is written as a file input's `accept` attribute is: a comma-
  * separated list of extensions (`.pdf`), MIME types (`application/pdf`) and
- * wildcards (`image/*`), compared without regard to case. A token that's none
- * of those is ignored, as browsers ignore one, and an `accept` that's empty,
- * missing or all such tokens takes every file. The file is anything with a
- * `name` and a `type`, such as a `File`.
+ * wildcards (`image/*`), compared without regard to case, and the wildcard
+ * with `*` for both its type and its subtype takes every file. A token that's
+ * none of those, such as `pdf` or `not/a/type`, is ignored, as browsers
+ * ignore one, and an `accept` that's empty, missing or all such tokens takes
+ * every file. The file is anything with a `name` and a `type`, such as a
+ * `File`.
  *
  * A file picker filters by `accept` itself, but a drop or a paste brings
  * whatever the user had, so check those. The type is what the browser
  * reports, which it guesses from the extension, and nothing here reads the
- * file's contents: a server that relies on a file's type checks it again.
+ * file's contents. The check is a convenience for the person choosing files,
+ * not a safeguard, so the server still validates every upload.
  *
  * @function
  * @param accept - The list of extensions, MIME types and wildcards to take.

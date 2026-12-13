@@ -5,12 +5,12 @@ import React, {
   useId,
   useMemo,
   useRef,
-  useState,
 } from 'react';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { PopupPortal } from '../helpers/portal';
 import { useIsHydrated } from '../helpers/useIsHydrated';
+import { useControlled } from '../helpers/useControlled';
 import {
   anchoredStyle,
   marginGap,
@@ -195,16 +195,14 @@ export const HoverCard: React.FC<HoverCardProps> = ({
   const cardRef = useRef<HTMLDivElement>(null);
   const cardId = `${useId()}-card`;
 
-  const isControlled = controlledOpen !== undefined;
-  const [internalOpen, setInternalOpen] = useState(defaultOpen);
-  const isOpen = controlledOpen ?? internalOpen;
+  const [isOpen, setOwnOpen] = useControlled(controlledOpen, defaultOpen);
 
   const requestOpen = useCallback(
     (next: boolean) => {
       onOpenChange?.(next);
-      if (!isControlled) setInternalOpen(next);
+      setOwnOpen(next);
     },
-    [isControlled, onOpenChange]
+    [setOwnOpen, onOpenChange]
   );
 
   // A portaled card has no server markup, so it only exists from the commit

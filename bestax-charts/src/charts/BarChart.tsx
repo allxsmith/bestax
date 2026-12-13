@@ -15,13 +15,17 @@ import {
   rowsTable,
   rowsTooltip,
   seriesAxisId,
-  seriesColors,
+  seriesColorNames,
   seriesLabel,
   tickStyle,
   useCartesianFormat,
   verticalKeys,
 } from '../internal/cartesian';
-import { FittedLabelList, type BarLabelFit } from '../internal/barLabels';
+import {
+  FittedLabelList,
+  barLabelFill,
+  type BarLabelFit,
+} from '../internal/barLabels';
 import { ChartTooltip } from '../internal/ChartTooltip';
 import { resolveColor, type ChartColor } from '../internal/colors';
 import { usePercentFormat } from '../internal/format';
@@ -113,6 +117,17 @@ export interface BarChartProps extends CartesianChartProps {
   /**
    * Writes each bar's value on the chart: beside the bar, or inside it when
    * the bar is stacked, by `type` or by a `stackId`, a stack of one included.
+   * A label beside a bar takes the chart's text color,
+   * `--bulma-chart-text-color`. One inside a bar takes a color readable on
+   * its series' Bulma color in light and dark mode, as Treemap's names do:
+   * the color's `-invert`, or black or white on a grey. On a CSS color, or
+   * where `barProps` paints the bars with a `fill`, `fillOpacity` or
+   * `opacity` of its own, the chart can't tell which text reads, so a label
+   * inside the bar takes the chart's text color: check that it reads, and
+   * where a `shape` or a stylesheet repaints the bars, which the chart can't
+   * see. So a series whose Bulma color is given as a CSS color, such as
+   * `var(--bulma-danger)`, draws the same bars with its labels in the chart's
+   * text color.
    * A value with no room is left out, so that neighboring labels don't run
    * together on a narrow chart: one wider than its bar's share of the
    * category axis, or than the bar it's written in. The data table still
@@ -285,7 +300,10 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
       defaultHiddenSeries,
       onHiddenSeriesChange,
     });
-    const colors = seriesColors(series);
+    // Each series' color as given, which its labels are picked to read on,
+    // and as drawn.
+    const colorNames = seriesColorNames(series);
+    const colors = colorNames.map(resolveColor);
     const waterfall = type === 'waterfall';
     const drawn = waterfall ? series.slice(0, 1) : series;
     const rows: readonly ChartRow[] =
@@ -474,7 +492,8 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
                   : null}
                 {showLabels ? (
                   // A stacked bar's label goes inside its own slice, since
-                  // above it would sit on the slice stacked on top.
+                  // above it would sit on the slice stacked on top, and so
+                  // takes a color readable on the slice's.
                   <FittedLabelList
                     dataKey={item.name}
                     position={stacked(item) ? 'center' : labelPosition}
@@ -485,6 +504,11 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
                       inside: stacked(item),
                     }}
                     {...tickStyle}
+                    fill={barLabelFill(
+                      stacked(item),
+                      colorNames[index],
+                      barProps
+                    )}
                   />
                 ) : null}
               </Bar>

@@ -72,7 +72,7 @@ function JumpToEnd() {
 
 It's `false` on the server and on the first render in the browser, so the markup a server renders and the first render that hydrates it agree. It reads the preference in an effect straight after, and the component renders again if it's on. So motion that starts from script as the component mounts, such as an autoplay or a typing effect, starts in an effect that lists the hook's value among its dependencies: when the value turns `true`, the effect's cleanup stops the motion, and the effect runs again without it.
 
-It follows a change the user makes while the page is open. Where the browser has no `matchMedia`, it stays `false`.
+It follows a change the user makes while the page is open. In a browser whose media queries have no `addEventListener`, it listens through the older `addListener`. A `matchMedia` with neither, such as a bare mock in a test, is read once and not followed. Where the browser has no `matchMedia`, it stays `false`.
 
 ---
 

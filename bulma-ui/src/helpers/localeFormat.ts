@@ -239,39 +239,50 @@ export function useScopedNumberFormat(): NumberFormatFunction | null {
 }
 
 /**
- * The units a file size is written in, largest first: the unit as `Intl`
- * names it, its size in bytes, and its symbol in English.
+ * The units a file size of a kilobyte or more is written in, smallest first:
+ * the unit as `Intl` names it, its size in bytes, and its symbol in English.
  */
 const SIZE_UNITS = [
-  ['gigabyte', 1e9, 'GB'],
-  ['megabyte', 1e6, 'MB'],
   ['kilobyte', 1e3, 'kB'],
+  ['megabyte', 1e6, 'MB'],
+  ['gigabyte', 1e9, 'GB'],
 ] as const;
 
 /**
  * A file size for display, in decimal units, with `format` when there is
- * one, else as English writes it.
+ * one, else as English writes it. `NaN`, `Infinity` and a size below zero
+ * write an empty string.
  */
 function formatFileSize(
   bytes: number,
   format: NumberFormatFunction | null
 ): string {
-  for (const [unit, factor, symbol] of SIZE_UNITS) {
-    if (bytes >= factor) {
-      const value = bytes / factor;
-      return format
-        ? format(value, {
-            style: 'unit',
-            unit,
-            unitDisplay: 'short',
-            maximumFractionDigits: 1,
-          })
-        : `${Math.round(value * 10) / 10} ${symbol}`;
-    }
+  if (!(bytes >= 0 && bytes < Infinity)) return '';
+  if (bytes < 1000) {
+    // `+ 0` writes -0 as 0.
+    const count = bytes + 0;
+    return format
+      ? format(count, { style: 'unit', unit: 'byte', unitDisplay: 'long' })
+      : `${count} ${count === 1 ? 'byte' : 'bytes'}`;
   }
+  // Rounded to one decimal place before the unit is settled: a size moves up
+  // a unit while it rounds to 1000 or more of the one it's in, up to the
+  // gigabyte, so 999,950 bytes is "1 MB" rather than "1000 kB".
+  let unit = -1;
+  let value: number;
+  do {
+    unit++;
+    value = Math.round((bytes / SIZE_UNITS[unit][1]) * 10) / 10;
+  } while (value >= 1000 && unit < SIZE_UNITS.length - 1);
+  const [name, , symbol] = SIZE_UNITS[unit];
   return format
-    ? format(bytes, { style: 'unit', unit: 'byte', unitDisplay: 'long' })
-    : `${bytes} ${bytes === 1 ? 'byte' : 'bytes'}`;
+    ? format(value, {
+        style: 'unit',
+        unit: name,
+        unitDisplay: 'short',
+        maximumFractionDigits: 1,
+      })
+    : `${value} ${symbol}`;
 }
 
 /**
@@ -284,6 +295,11 @@ function formatFileSize(
  * runtime's locale as `useNumberFormat` writes. A kilobyte is 1000 bytes, not
  * 1024, and the largest unit is the gigabyte. It takes a count of bytes, such
  * as a `File`'s `size`.
+ *
+ * A size is rounded before its unit is settled, so one that rounds to 1000
+ * of a unit is written as 1 of the next, up to the gigabyte: 999,950 bytes
+ * is "1 MB", not "1000 kB". `NaN`, `Infinity` and a size below zero write an
+ * empty string, since no file has one.
  *
  * The function is the same from one render to the next for the same locale,
  * so it's safe in a dependency array.

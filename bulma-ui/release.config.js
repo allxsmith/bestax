@@ -45,8 +45,8 @@ export default {
           // unscoped commit, which the catch-alls above hold.)
           { scope: '!(bulma-ui)', release: false },
 
-          // bulma-ui releases. A breaking change is a "BREAKING CHANGE:" footer
-          // or a `!` before the colon, which parserOpts reads.
+          // bulma-ui releases. A breaking change is a breaking footer, in
+          // either spelling, or a `!` before the colon, which parserOpts reads.
           { breaking: true, scope: 'bulma-ui', release: 'major' },
           { type: 'feat', scope: 'bulma-ui', release: 'minor' },
           { type: 'fix', scope: 'bulma-ui', release: 'patch' },

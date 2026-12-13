@@ -14,6 +14,7 @@ import { withSubComponents } from '../helpers/withSubComponents';
 import { warnOnce } from '../helpers/devWarnings';
 import { useClientLayoutEffect } from '../helpers/useClientLayoutEffect';
 import { useMergedRef } from '../helpers/mergeRefs';
+import { useControlled } from '../helpers/useControlled';
 
 // Spelled out so the API page can list the values. The tests hold it to
 // ToggleButton's, since the checked segment fills the way a pressed toggle
@@ -222,14 +223,15 @@ const SegmentedControlRoot = forwardRef<HTMLDivElement, SegmentedControlProps>(
   ) {
     const { bulmaHelperClasses, rest } = useBulmaClasses({ ...props });
 
-    // Controlled vs uncontrolled, as in Tabs and Collapses.
-    const isControlled = value !== undefined;
-    const [internalValue, setInternalValue] = useState(defaultValue);
-    const checked = isControlled ? (value ?? undefined) : internalValue;
+    const [held, setOwnValue] = useControlled<string | null | undefined>(
+      value,
+      defaultValue
+    );
+    const checked = held ?? undefined;
 
     const select = (next: string) => {
       if (next === checked) return;
-      if (!isControlled) setInternalValue(next);
+      setOwnValue(next);
       onChange?.(next);
     };
 

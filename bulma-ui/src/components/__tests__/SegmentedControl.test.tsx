@@ -826,6 +826,26 @@ describe('SegmentedControl', () => {
       render(<Alignment value="right" defaultValue="left" />);
       expect(checkedStates()).toEqual(['false', 'false', 'true', 'false']);
     });
+
+    it('follows value while it is given, and its own state, as it last held it, once it goes', async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      const { rerender } = render(
+        <Alignment defaultValue="left" onChange={onChange} />
+      );
+      await user.click(radio('Center'));
+      expect(checkedStates()).toEqual(['false', 'true', 'false', 'false']);
+
+      rerender(<Alignment value="right" onChange={onChange} />);
+      expect(checkedStates()).toEqual(['false', 'false', 'true', 'false']);
+      // Held by the caller, so a press only reports.
+      await user.click(radio('Justify'));
+      expect(onChange).toHaveBeenLastCalledWith('justify');
+      expect(checkedStates()).toEqual(['false', 'false', 'true', 'false']);
+
+      rerender(<Alignment onChange={onChange} />);
+      expect(checkedStates()).toEqual(['false', 'true', 'false', 'false']);
+    });
   });
 
   describe('onClick', () => {

@@ -9,6 +9,7 @@ import {
 } from 'react';
 import type React from 'react';
 import { useClientLayoutEffect } from './useClientLayoutEffect';
+import { useControlled } from './useControlled';
 import { getActiveElementInTree, isEventInside } from './shadowDom';
 
 /** What an item tells the engine about itself. */
@@ -185,9 +186,8 @@ export function useComboboxEngine({
   // option, and scrolling would move the list out from under it.
   const scrollToHighlightRef = useRef(false);
 
-  const isControlled = controlledOpen !== undefined;
-  const [internalOpen, setInternalOpen] = useState(defaultOpen);
-  const open = inline || (controlledOpen ?? internalOpen);
+  const [heldOpen, setOwnOpen] = useControlled(controlledOpen, defaultOpen);
+  const open = inline || heldOpen;
 
   const [highlighted, setHighlighted] = useState<string | null>(null);
   const [typed, setTyped] = useState(false);
@@ -229,9 +229,9 @@ export function useComboboxEngine({
       if (inline || next === open) return;
       landingRef.current = next ? landing : null;
       onOpenChange?.(next);
-      if (!isControlled) setInternalOpen(next);
+      setOwnOpen(next);
     },
-    [inline, open, onOpenChange, isControlled]
+    [inline, open, onOpenChange, setOwnOpen]
   );
   const close = useCallback(() => requestOpen(false), [requestOpen]);
 

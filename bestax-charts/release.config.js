@@ -47,8 +47,8 @@ export default {
           // the catch-alls above hold.)
           { scope: '!(bestax-charts)', release: false },
 
-          // bestax-charts releases. A breaking change is a "BREAKING CHANGE:"
-          // footer or a `!` before the colon, which parserOpts reads.
+          // bestax-charts releases. A breaking change is a breaking footer, in
+          // either spelling, or a `!` before the colon, which parserOpts reads.
           { breaking: true, scope: 'bestax-charts', release: 'major' },
           { type: 'feat', scope: 'bestax-charts', release: 'minor' },
           { type: 'fix', scope: 'bestax-charts', release: 'patch' },

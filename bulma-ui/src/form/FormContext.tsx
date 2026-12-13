@@ -27,13 +27,40 @@ export const ControlProvider = ControlContext.Provider;
 const FieldsetDisabledContext = createContext(false);
 
 /**
- * An input's `disabled`: its own prop when the caller set one, otherwise
- * whether a disabled `Fieldset` holds it. A `<fieldset disabled>` disables the
- * native controls inside on its own, and this carries the same state to what
- * the browser doesn't reach, such as Rate's stars, the time wheels, and the
- * `is-disabled` classes. The content of a Fieldset's legend reads the state
- * from outside that Fieldset, as the browser leaves the first legend's
- * controls enabled. Internal; not part of the public API.
+ * Works out a control's `disabled`: its own `disabled` prop when the caller set one, otherwise whether a disabled `Fieldset` holds it.
+ *
+ * A disabled `Fieldset` renders a `<fieldset disabled>`, and the browser
+ * disables the native controls inside it on its own. This carries the same
+ * state to what the browser doesn't reach: a widget that isn't a form
+ * control, such as `Rate`'s stars and the time wheels, the `is-disabled`
+ * classes that give a control its disabled look, and parts a disabled
+ * control stops showing, such as a remove button. The library's form inputs
+ * read it, so a component of yours that takes `disabled` and reads it follows
+ * a disabled `Fieldset` the way they do.
+ *
+ * The prop wins whenever it isn't `undefined`, `false` included, so
+ * `disabled={false}` keeps a control enabled inside a disabled Fieldset,
+ * though the browser still disables any native control in it. Left
+ * `undefined`, it's `true` inside a disabled Fieldset, its `message` and a
+ * Fieldset inside a disabled one included, and `false` anywhere else. The
+ * content of a Fieldset's `legend` reads the state from outside that
+ * Fieldset, since the browser leaves the controls in a fieldset's first
+ * legend enabled.
+ *
+ * It reads only bestax's `Fieldset`. A plain `<fieldset disabled>` tells it
+ * nothing. A control with a native form element of its own, such as a
+ * textarea, can ask that element when an event arrives, with
+ * `element.matches(':disabled')`, which matches only a form element.
+ *
+ * @function
+ * @param disabled - The control's own `disabled` prop, or `undefined` when the caller didn't set one.
+ * @returns Whether the control is disabled.
+ *
+ * @example
+ * function TopicTags({ disabled: disabledProp, topics, onRemove }: TopicTagsProps) {
+ *   const disabled = useFieldsetDisabled(disabledProp);
+ *   // Hide each tag's remove button while disabled.
+ * }
  */
 export const useFieldsetDisabled = (disabled: boolean | undefined): boolean => {
   const inherited = useContext(FieldsetDisabledContext);

@@ -664,12 +664,25 @@ export function orphanPartialViolations(rel, keys, claimed, documentedKeys) {
 }
 
 /**
+ * Whether `key` is in the namespace of the partial called `name`: its leading
+ * words, joined, spell the name, and at least one word follows them. A
+ * component named in two words keeps the hyphen in its classes and variables
+ * and drops it from its file, so `_codeblock.scss` owns `code-block-*`, as
+ * `_collapse.scss` owns `collapse-*` (#2624).
+ */
+function inNamespace(key, name) {
+  const spelled = name.replaceAll('-', '');
+  const words = key.split('-');
+  return words.some((_, i) => i > 0 && words.slice(0, i).join('') === spelled);
+}
+
+/**
  * Rule 4 of the partial walk: a variable in a partial's own namespace (its
- * file name, `_collapse.scss` owning `collapse-*`) that it consumes through
- * `cv.getVar` must be registered there, or nothing makes it themable. A key
- * Bulma registers itself is themable already: a partial that extends a stock
- * component shares that component's namespace without owning its variables,
- * as `_file.scss` reads Bulma's `file-radius`.
+ * file name, read by inNamespace) that it consumes through `cv.getVar` must be
+ * registered there, or nothing makes it themable. A key Bulma registers
+ * itself is themable already: a partial that extends a stock component shares
+ * that component's namespace without owning its variables, as `_file.scss`
+ * reads Bulma's `file-radius`.
  *
  * Pure and fixture-driven, like orphanPartialViolations, so both halves of
  * the rule are held by a test and not only by today's partials.
@@ -693,7 +706,7 @@ export function unregisteredVarViolations(
     for (const m of code.matchAll(/cv\.getVar\(\s*['"]([a-z0-9-]+)['"]/g)) {
       const key = m[1];
       if (
-        key.startsWith(`${partialName}-`) &&
+        inNamespace(key, partialName) &&
         !registered.has(key) &&
         !bulmaKeys.has(key)
       ) {

@@ -343,8 +343,9 @@ reads a file's contents, so a server checks the type again. For a file input, us
 `useControlled(value, defaultValue)` (`helpers/useControlled.ts`) returns `[current, setOwn]`: the
 caller's value whenever it isn't `undefined` (so `null` is controlled), else one it holds, starting
 at the default. `setOwn` changes only the held one and reports nothing, so call your `onChange` (or
-`onOpenChange`) beside it. That's how a prop pair like `open` / `defaultOpen` / `onOpenChange` works
-both ways.
+`onOpenChange`) beside it. It's the same function while the value stays controlled, or stays
+uncontrolled, so it can go in a dependency array. That's how a prop pair like `open` /
+`defaultOpen` / `onOpenChange` works both ways.
 
 `useMergedRef(ownRef, forwardedRef)` (`helpers/mergeRefs.ts`) returns one callback ref that hands
 the element to up to three refs, the same one while they stay the same; put it on the element when
@@ -355,6 +356,42 @@ call, so use it outside a render, or inside a `useMemo` of your own to merge mor
 reduced motion. Read it for motion that runs in script, such as `scrollIntoView({ behavior })` or a
 typing effect; CSS motion takes the media query in the stylesheet. It's `false` on the server and the
 first render, then reads the preference.
+
+## Following a disabled `Fieldset`: `useFieldsetDisabled`
+
+`useFieldsetDisabled(disabled)` (`form/FormContext.tsx`) is the component's own `disabled` prop
+whenever it isn't `undefined` (so `false` wins), else whether a disabled `Fieldset` holds the
+component. The browser disables native controls in a disabled fieldset on its own; use what the hook
+returns for the rest, as the library's form inputs do: the disabled look, a widget that isn't a form
+control (take it out of the tab order and set `aria-disabled`), and parts a disabled control stops
+showing, such as a remove button. Take `disabled` with no default of your own, or `false` wins over
+the Fieldset. Content in a Fieldset's `legend` reads the state from outside it, as the browser leaves
+the legend's controls enabled. A plain `<fieldset disabled>` tells it nothing.
+
+```tsx
+function TopicTags({
+  topics,
+  onRemove,
+  disabled: disabledProp,
+}: TopicTagsProps) {
+  const disabled = useFieldsetDisabled(disabledProp);
+  return (
+    <Tags>
+      {topics.map(topic => (
+        <Tag key={topic} color="primary">
+          {topic}
+          {disabled ? null : (
+            <Delete
+              ariaLabel={`Remove ${topic}`}
+              onClick={() => onRemove(topic)}
+            />
+          )}
+        </Tag>
+      ))}
+    </Tags>
+  );
+}
+```
 
 ## SCSS utilities — from the `bulma` package
 
@@ -371,3 +408,12 @@ bestax-bulma.
 - `cv.getVar("name")` — emits `var(--bulma-name)`; use for both Bulma vars (`"primary"`,
   `"radius"`, `"scheme-main"`, `"text"`) and your own registered vars.
 - `cv.register-vars((...))` — declares `--bulma-*` custom properties on the current selector.
+
+## SCSS mixins — from bestax-bulma
+
+bestax-bulma's own `extras-*` mixins, such as `extras-sr-only` and `extras-focus-outline`, load from
+`@use '@allxsmith/bestax-bulma/scss/mixins-only' as *;`, which writes no CSS of its own, so your
+stylesheet gets only what the mixins you include write. A mixin that runs one of the library's
+keyframes, such as `extras-loading-animation` (`extras-spin`), needs `bestax.css` or `extras.css` on
+the page. An older bestax-bulma has no `mixins-only`: load `scss/mixins` there, which has the same
+mixins and also writes the library's `extras-*` keyframes.

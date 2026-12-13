@@ -109,6 +109,35 @@ describe('Collapse', () => {
       // Should still be closed because it's controlled
       expect(container.querySelector('.collapse')).not.toHaveClass('is-active');
     });
+
+    it('follows open while it is given, and its own state, as it last held it, once it goes', () => {
+      const onOpenChange = vi.fn();
+      const ui = (open?: boolean) => (
+        <Collapse
+          trigger={<span>Toggle</span>}
+          open={open}
+          onOpenChange={onOpenChange}
+        >
+          Content
+        </Collapse>
+      );
+      const { container, rerender } = render(ui());
+      const collapse = () => container.querySelector('.collapse');
+      const trigger = container.querySelector('.collapse-trigger')!;
+      fireEvent.click(trigger);
+      expect(collapse()).toHaveClass('is-active');
+
+      rerender(ui(false));
+      expect(collapse()).not.toHaveClass('is-active');
+      // Held by the caller, so a press only reports.
+      fireEvent.click(trigger);
+      expect(onOpenChange).toHaveBeenLastCalledWith(true);
+      expect(collapse()).not.toHaveClass('is-active');
+
+      rerender(ui());
+      expect(collapse()).toHaveClass('is-active');
+      expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    });
   });
 
   describe('callbacks', () => {

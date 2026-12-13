@@ -712,6 +712,27 @@ describe('Combobox', () => {
       expect(listbox()).toBeInTheDocument();
     });
 
+    it('follows open while it is given, and its own state, as it last held it, once it goes', () => {
+      const onOpenChange = vi.fn();
+      const { rerender } = render(
+        <CountrySelect onOpenChange={onOpenChange} />
+      );
+      key('ArrowDown');
+      expect(listbox()).toBeInTheDocument();
+
+      rerender(<CountrySelect open={false} onOpenChange={onOpenChange} />);
+      expect(screen.queryByRole('listbox')).toBeNull();
+      // Held by the caller, so a key only reports.
+      onOpenChange.mockClear();
+      key('ArrowDown');
+      expect(onOpenChange).toHaveBeenLastCalledWith(true);
+      expect(screen.queryByRole('listbox')).toBeNull();
+
+      rerender(<CountrySelect onOpenChange={onOpenChange} />);
+      expect(listbox()).toBeInTheDocument();
+      expect(field()).toHaveAttribute('aria-expanded', 'true');
+    });
+
     it("doesn't report a state it's already in", () => {
       const onOpenChange = vi.fn();
       render(<CountrySelect onOpenChange={onOpenChange} />);

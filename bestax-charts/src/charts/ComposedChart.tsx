@@ -17,13 +17,18 @@ import {
   rowsTable,
   rowsTooltip,
   seriesAxisId,
-  seriesColors,
+  seriesColorNames,
   seriesLabel,
   tickStyle,
   useCartesianFormat,
   verticalKeys,
 } from '../internal/cartesian';
-import { FittedLabelList, type BarLabelFit } from '../internal/barLabels';
+import {
+  FittedLabelList,
+  barLabelFill,
+  type BarLabelFit,
+} from '../internal/barLabels';
+import { resolveColor } from '../internal/colors';
 import {
   activePointDot,
   pointDot,
@@ -100,10 +105,20 @@ export interface ComposedChartProps extends CartesianChartProps {
   /**
    * Writes each value on the chart: beside its bar or point, or inside a
    * stacked bar, whether a series' own `stackId` or one in `barProps` stacks
-   * it. A value with no room is left out, so that neighboring labels don't
-   * run together on a narrow chart: one wider than the step from its point
-   * to the next along the category axis, than its bar's share of the band,
-   * or than the stacked bar it's written in. The data table still gives
+   * it. A label beside a bar or a point takes the chart's text color,
+   * `--bulma-chart-text-color`. One inside a stacked bar takes a color
+   * readable on its series' Bulma color in light and dark mode, as Treemap's
+   * names do: the color's `-invert`, or black or white on a grey. On a CSS
+   * color, or where `barProps` paints the bars with a `fill`, `fillOpacity`
+   * or `opacity` of its own, the chart can't tell which text reads, so a
+   * label inside the bar takes the chart's text color: check that it reads,
+   * and where a `shape` or a stylesheet repaints the bars, which the chart
+   * can't see. So a series whose Bulma color is given as a CSS color, such as
+   * `var(--bulma-danger)`, draws the same bars with its labels in the chart's
+   * text color. A value with no room is left out, so that neighboring labels
+   * don't run together on a narrow chart: one wider than the step from its
+   * point to the next along the category axis, than its bar's share of the
+   * band, or than the stacked bar it's written in. The data table still gives
    * every value, and so does the tooltip where the chart has one.
    */
   showLabels?: boolean;
@@ -205,7 +220,10 @@ export const ComposedChart = forwardRef<HTMLElement, ComposedChartProps>(
       defaultHiddenSeries,
       onHiddenSeriesChange,
     });
-    const colors = seriesColors(series);
+    // Each series' color as given, which its labels are picked to read on,
+    // and as drawn.
+    const colorNames = seriesColorNames(series);
+    const colors = colorNames.map(resolveColor);
     const vertical = orientation === 'vertical';
     // The axis the categories run along, which the labels measure against.
     const axisId = categoryAxisId(orientation, xAxisProps, yAxisProps);
@@ -317,7 +335,8 @@ export const ComposedChart = forwardRef<HTMLElement, ComposedChartProps>(
                   >
                     {showLabels ? (
                       // A stacked bar's label goes inside its own slice,
-                      // since above it would sit on the slice stacked on top.
+                      // since above it would sit on the slice stacked on top,
+                      // and so takes a color readable on the slice's.
                       <FittedLabelList
                         dataKey={item.name}
                         position={
@@ -334,6 +353,11 @@ export const ComposedChart = forwardRef<HTMLElement, ComposedChartProps>(
                           inside: stackedBar(item),
                         }}
                         {...tickStyle}
+                        fill={barLabelFill(
+                          stackedBar(item),
+                          colorNames[index],
+                          barProps
+                        )}
                       />
                     ) : null}
                   </Bar>

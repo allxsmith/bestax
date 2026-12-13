@@ -19,6 +19,21 @@ function mockMatchMedia(matches: boolean) {
   return { mql, listeners };
 }
 
+/** A `matchMedia` whose list has only the older `addListener`. */
+function mockLegacyMatchMedia(matches: boolean) {
+  const listeners: Listener[] = [];
+  const mql = {
+    matches,
+    media: '(prefers-reduced-motion: reduce)',
+    addListener: vi.fn((cb: Listener) => {
+      listeners.push(cb);
+    }),
+    removeListener: vi.fn(),
+  };
+  window.matchMedia = vi.fn().mockReturnValue(mql);
+  return { mql, listeners };
+}
+
 function Probe() {
   return <p>{usePrefersReducedMotion() ? 'reduce' : 'motion'}</p>;
 }
@@ -61,6 +76,31 @@ describe('usePrefersReducedMotion', () => {
       'change',
       mql.addEventListener.mock.calls[0][1]
     );
+  });
+
+  it('falls back to addListener where a media query has no addEventListener', () => {
+    const { mql, listeners } = mockLegacyMatchMedia(false);
+    const { unmount } = render(<Probe />);
+    expect(screen.getByText('motion')).toBeInTheDocument();
+    expect(mql.addListener).toHaveBeenCalledTimes(1);
+
+    act(() => listeners.forEach(listener => listener({ matches: true })));
+    expect(screen.getByText('reduce')).toBeInTheDocument();
+
+    unmount();
+    expect(mql.removeListener).toHaveBeenCalledWith(
+      mql.addListener.mock.calls[0][0]
+    );
+  });
+
+  it('reads a media query it has no way to follow once', () => {
+    window.matchMedia = vi.fn().mockReturnValue({
+      matches: true,
+      media: '(prefers-reduced-motion: reduce)',
+    });
+    const { unmount } = render(<Probe />);
+    expect(screen.getByText('reduce')).toBeInTheDocument();
+    expect(() => unmount()).not.toThrow();
   });
 
   it('stays false where matchMedia is missing', () => {

@@ -252,6 +252,7 @@
         "useBulmaClasses",
         "useClipboard",
         "useControlled",
+        "useFieldsetDisabled",
         "useFileSizeFormat",
         "useFocusTrap",
         "useMergedRef",
@@ -2228,6 +2229,18 @@
       "compound": false,
       "propCount": 0,
       "exampleCount": 2
+    },
+    {
+      "name": "useFieldsetDisabled",
+      "kind": "helper",
+      "category": "helpers",
+      "purpose": "useFieldsetDisabled works out a control's disabled state from its own disabled prop and a disabled Fieldset around it, so a component of your own follows a…",
+      "slug": "helpers/usefieldsetdisabled",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { useFieldsetDisabled } from '@allxsmith/bestax-bulma';",
+      "compound": false,
+      "propCount": 0,
+      "exampleCount": 1
     },
     {
       "name": "useFileSizeFormat",

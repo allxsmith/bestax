@@ -359,6 +359,49 @@ describe('useFileSizeFormat', () => {
     expect(seen(bytes)).toBe(text);
   });
 
+  it.each([
+    [999_949, '999.9 kB'],
+    [999_950, '1 MB'],
+    [999_949_999, '999.9 MB'],
+    [999_999_999, '1 GB'],
+    [999_999_999_999, '1000 GB'],
+    [1_234_500_000_000, '1234.5 GB'],
+  ])('rounds %d bytes before it picks the unit, writing %s', (bytes, text) => {
+    render(<Probe />);
+    expect(seen(bytes)).toBe(text);
+  });
+
+  it.each([NaN, -5, -0.4, Infinity, -Infinity])(
+    'writes %d as an empty string',
+    bytes => {
+      render(<Probe />);
+      expect(seen(bytes)).toBe('');
+    }
+  );
+
+  it('writes -0 as 0', () => {
+    render(<Probe />);
+    expect(seen(-0)).toBe('0 bytes');
+    render(
+      <LocaleProvider locale="de">
+        <Probe />
+      </LocaleProvider>
+    );
+    expect(plain(seen(-0))).toBe('0 Byte');
+  });
+
+  it("moves up a unit in the provider's locale too", () => {
+    render(
+      <LocaleProvider locale="de">
+        <Probe />
+      </LocaleProvider>
+    );
+    expect(plain(seen(999_950))).toBe('1 MB');
+    expect(plain(seen(999_999_999))).toBe('1 GB');
+    expect(seen(NaN)).toBe('');
+    expect(seen(-5)).toBe('');
+  });
+
   it('writes English inside a provider that gives no locale', () => {
     render(
       <LocaleProvider dir="rtl">

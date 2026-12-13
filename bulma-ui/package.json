@@ -78,7 +78,6 @@
     "material-symbols": "^0.50.0",
     "playwright": "^1.65.2",
     "prettier": "^3.10.2",
-    "react-docgen": "^8.0.4",
     "rimraf": "^6.1.4",
     "rollup": "^4.70.0",
     "rollup-plugin-scss": "^4.0.1",

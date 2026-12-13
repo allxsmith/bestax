@@ -108,6 +108,29 @@ describe('Numberinput', () => {
       const input = screen.getByRole('spinbutton');
       expect(input).toHaveValue(6);
     });
+
+    it('follows value while it is given, and its own state, as it last held it, once it goes', async () => {
+      const handleChange = vi.fn();
+      const { rerender } = render(
+        <Numberinput defaultValue={5} onChange={handleChange} />
+      );
+      const input = screen.getByRole('spinbutton');
+      const increase = () => screen.getByRole('button', { name: /increase/i });
+      await userEvent.click(increase());
+      expect(input).toHaveValue(6);
+
+      rerender(<Numberinput value={10} onChange={handleChange} />);
+      expect(input).toHaveValue(10);
+      // Held by the caller, so a press or typing only reports.
+      await userEvent.click(increase());
+      expect(handleChange).toHaveBeenLastCalledWith(11);
+      fireEvent.change(input, { target: { value: '3' } });
+      expect(handleChange).toHaveBeenLastCalledWith(3);
+      expect(input).toHaveValue(10);
+
+      rerender(<Numberinput onChange={handleChange} />);
+      expect(input).toHaveValue(6);
+    });
   });
 
   describe('Min/Max Constraints', () => {

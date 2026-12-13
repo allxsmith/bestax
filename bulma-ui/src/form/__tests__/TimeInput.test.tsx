@@ -1431,6 +1431,27 @@ describe('TimeInputBase remaining branches', () => {
     expect(input.value).toBe('10:00');
   });
 
+  it('follows value while it is given, and its own state, as it last held it, once it goes', () => {
+    const handler = vi.fn();
+    const { getByRole, getAllByRole, rerender } = render(
+      <TimeInputBase defaultValue={at(10, 0)} onChange={handler} />
+    );
+    const input = getByRole('combobox') as HTMLInputElement;
+    fireEvent.click(input);
+    fireEvent.keyDown(getAllByRole('spinbutton')[0], { key: 'ArrowUp' });
+    expect(input.value).toBe('11:00');
+
+    rerender(<TimeInputBase value={at(15, 30)} onChange={handler} />);
+    expect(input.value).toBe('15:30');
+    // Held by the caller, so turning a wheel only reports.
+    fireEvent.keyDown(getAllByRole('spinbutton')[0], { key: 'ArrowUp' });
+    expect((handler.mock.lastCall![0] as Date).getHours()).toBe(16);
+    expect(input.value).toBe('15:30');
+
+    rerender(<TimeInputBase onChange={handler} />);
+    expect(input.value).toBe('11:00');
+  });
+
   it('derives the popover id from the id prop', () => {
     const { getByRole } = render(<TimeInputBase id="shift-start" />);
     fireEvent.click(getByRole('combobox'));

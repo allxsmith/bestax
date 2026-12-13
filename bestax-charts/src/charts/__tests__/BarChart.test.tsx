@@ -669,6 +669,29 @@ describe('BarChart', () => {
       );
     });
 
+    it.each(['diverging', 'diverging-percent'] as const)(
+      'writes a %s bar’s labels in a color readable on each answer’s',
+      type => {
+        const { container } = likert({
+          type,
+          data: [answers[0]],
+          showLabels: true,
+          width: 800,
+        });
+        expect(
+          Array.from(
+            container.querySelectorAll('.recharts-label-list text')
+          ).map(text => text.getAttribute('fill'))
+        ).toEqual([
+          'var(--bulma-danger-invert)',
+          'var(--bulma-danger-light-invert)',
+          'var(--bulma-black)',
+          'var(--bulma-success-light-invert)',
+          'var(--bulma-success-invert)',
+        ]);
+      }
+    );
+
     it('draws every series in its one bar and against one axis, whatever its stackId or yAxisId', () => {
       const { container } = likert({
         series: scale.map((item, index) => ({
@@ -1210,6 +1233,185 @@ describe('BarChart', () => {
         />
       );
       expect(labelTexts(container)).toEqual(['1', '2', '3']);
+    });
+  });
+
+  describe('value label colors', () => {
+    /** The chart's text color, which the axis ticks take. */
+    const textColor = 'var(--bulma-chart-text-color, var(--bulma-text-weak))';
+    /** Each series' labels' colors, a list per series, in order. */
+    const labelFills = (container: HTMLElement) =>
+      Array.from(container.querySelectorAll('.recharts-label-list')).map(list =>
+        Array.from(list.querySelectorAll('text')).map(text =>
+          text.getAttribute('fill')
+        )
+      );
+    const quarters = [
+      { q: 'Q1', dark: 30, light: 30, danger: 30, none: 30 },
+      { q: 'Q2', dark: 25, light: 25, danger: 25, none: 25 },
+    ];
+    // A dark grey, a light grey, a palette color, and one that names none
+    // and so takes the fourth default, success.
+    const tones: BarChartProps['series'] = [
+      { name: 'dark', label: 'Dark', color: 'grey-dark' },
+      { name: 'light', label: 'Light', color: 'grey-light' },
+      { name: 'danger', label: 'Danger', color: 'danger' },
+      { name: 'none', label: 'None' },
+    ];
+    const readable = [
+      'var(--bulma-white)',
+      'var(--bulma-black)',
+      'var(--bulma-danger-invert)',
+      'var(--bulma-success-invert)',
+    ];
+    const toneChart = (props: Partial<BarChartProps> = {}) =>
+      renderChart({
+        data: quarters,
+        dataKey: 'q',
+        series: tones,
+        showLabels: true,
+        ...props,
+      });
+
+    it.each([
+      ['stacked', 'horizontal'],
+      ['percent', 'horizontal'],
+      ['stacked', 'vertical'],
+      ['percent', 'vertical'],
+    ] as const)(
+      'writes a %s bar’s labels, laid out %s, in a color readable on each series’ own',
+      (type, orientation) => {
+        const { container } = toneChart({ type, orientation });
+        // A dark fill takes light text, a light fill dark text, and a
+        // palette color its own invert.
+        expect(labelFills(container)).toEqual(
+          readable.map(fill => [fill, fill])
+        );
+      }
+    );
+
+    it('writes the labels beside unstacked bars in the chart’s text color', () => {
+      const { container, rerender } = toneChart();
+      const beside = tones.map(() => [textColor, textColor]);
+      expect(labelFills(container)).toEqual(beside);
+      rerender(
+        <BarChart
+          label="Quarters"
+          data={quarters}
+          dataKey="q"
+          series={tones}
+          showLabels
+          orientation="vertical"
+          width={600}
+          height={300}
+        />
+      );
+      expect(labelFills(container)).toEqual(beside);
+    });
+
+    it('colors the labels inside the series a stackId stacks, and leaves the rest beside', () => {
+      const { container } = toneChart({
+        series: tones.map((item, index) =>
+          index < 2 ? { ...item, stackId: 'greys' } : item
+        ),
+        width: 800,
+      });
+      expect(labelFills(container)).toEqual([
+        [readable[0], readable[0]],
+        [readable[1], readable[1]],
+        [textColor, textColor],
+        [textColor, textColor],
+      ]);
+    });
+
+    it('colors them by the stack barProps names, and leaves them beside when it names none', () => {
+      const { container, rerender } = toneChart({
+        barProps: { stackId: 'all' },
+      });
+      expect(labelFills(container)).toEqual(readable.map(fill => [fill, fill]));
+      rerender(
+        <BarChart
+          label="Quarters"
+          data={quarters}
+          dataKey="q"
+          series={tones}
+          showLabels
+          type="stacked"
+          barProps={{ stackId: undefined }}
+          width={600}
+          height={300}
+        />
+      );
+      expect(labelFills(container)).toEqual(
+        tones.map(() => [textColor, textColor])
+      );
+    });
+
+    it('keeps the chart’s text color inside a bar of a CSS color', () => {
+      const { container } = toneChart({
+        type: 'stacked',
+        series: [
+          { name: 'dark', label: 'Dark', color: '#363636' },
+          { name: 'light', label: 'Light', color: 'var(--bulma-grey-light)' },
+        ],
+      });
+      expect(labelFills(container)).toEqual([
+        [textColor, textColor],
+        [textColor, textColor],
+      ]);
+    });
+
+    it.each([
+      ['a fill', { fill: '#ffdd57' }],
+      ['a fill that’s also a Bulma name', { fill: 'light' }],
+      ['an undefined fill', { fill: undefined }],
+      [
+        'a Recharts fill object',
+        {
+          fill: {
+            color: '#ffdd57',
+            definition: ({ id }: { id: string }) => <linearGradient id={id} />,
+          },
+        },
+      ],
+      ['a fillOpacity', { fillOpacity: 0.3 }],
+      ['an opacity', { opacity: 0.5 }],
+    ] as const)(
+      'keeps the chart’s text color inside a bar barProps paints with %s',
+      (_, paint) => {
+        const { container } = toneChart({
+          type: 'stacked',
+          barProps: paint as BarChartProps['barProps'],
+        });
+        expect(labelFills(container)).toEqual(
+          tones.map(() => [textColor, textColor])
+        );
+      }
+    );
+
+    it('picks the readable color under barProps that leave the bars’ paint alone', () => {
+      const { container } = toneChart({
+        type: 'stacked',
+        barProps: { radius: 2, className: 'my-bar' },
+      });
+      expect(labelFills(container)).toEqual(readable.map(fill => [fill, fill]));
+    });
+
+    it('writes a waterfall’s labels, beside its steps, in the chart’s text color', () => {
+      const { container } = renderChart({
+        type: 'waterfall',
+        data: [
+          { step: 'Open', amount: 100, standalone: true },
+          { step: 'In', amount: 40, color: 'grey-dark' },
+          { step: 'Out', amount: -30 },
+        ],
+        dataKey: 'step',
+        series: [{ name: 'amount', label: 'Amount', color: 'grey-light' }],
+        showLabels: true,
+      });
+      expect(labelFills(container)).toEqual([
+        [textColor, textColor, textColor],
+      ]);
     });
   });
 
