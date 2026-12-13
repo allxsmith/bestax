@@ -48,9 +48,10 @@ Notes:
 - **A breaking change is a `BREAKING CHANGE:` footer or a `!` before the colon**
   (`feat(bulma-ui)!: …`), and either cuts a major of the package the scope names, on any type.
   With a `!` and no footer, the subject is the breaking note. The angular preset reads only the
-  plain header, so every config hands its analyzer and its notes generator the `parserOpts` in
+  plain header and the footer spelled with a space, so every config hands its analyzer and its
+  notes generator the `parserOpts` in
   [`scripts/lib/release-parser.mjs`](./scripts/lib/release-parser.mjs), which read the `!` form
-  too.
+  too, and the `BREAKING-CHANGE:` footer Conventional Commits also allows.
 - Commits of a scope-gated type (`feat`, `fix`, `perf`, `refactor`, `style`, `revert`) **must**
   carry a scope of `bulma-ui`, `docs`, `create-bestax`, `bestax-migrate`, `bestax-mcp`,
   `eslint-plugin`, `bestax-charts`, or `bestax-ai`, enforced by commitlint
