@@ -494,6 +494,24 @@ describe('Dropzone', () => {
       expect(namesIn(input)).toEqual(['anything.bin']);
     });
 
+    it('takes every file with accept */*', () => {
+      const { container } = render(<Dropzone multiple accept="*/*" />);
+      const input = inputOf(container);
+      drop(input, [pdf('a.pdf'), file('anything.bin', ''), png()]);
+      expect(namesIn(input)).toEqual(['a.pdf', 'anything.bin', 'photo.png']);
+      expect(refusals(container)).toEqual([]);
+    });
+
+    it('ignores a token that is no extension, MIME type or wildcard', () => {
+      const { container } = render(
+        <Dropzone multiple accept="not/a/type, image/, /pdf, .pdf" />
+      );
+      const input = inputOf(container);
+      drop(input, [pdf('a.pdf'), png()]);
+      expect(namesIn(input)).toEqual(['a.pdf']);
+      expect(refusals(container)).toEqual(['photo.png: only PDF files']);
+    });
+
     it.each([
       ['application/pdf', 'PDF'],
       ['image/svg+xml', 'SVG'],
@@ -675,6 +693,12 @@ describe('Dropzone', () => {
       over(input, ['application/pdf', 'text/plain']);
       expect(rootOf(container)).toHaveClass('is-drag-reject');
       over(input, ['application/pdf', 'image/png']);
+      expect(rootOf(container)).toHaveClass('is-dragover');
+    });
+
+    it('takes a drag of any type with accept */*', () => {
+      const { container } = render(<Dropzone multiple accept="*/*" />);
+      over(inputOf(container), ['application/pdf', 'text/plain']);
       expect(rootOf(container)).toHaveClass('is-dragover');
     });
 
