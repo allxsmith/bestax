@@ -2,12 +2,12 @@ import React, { forwardRef, useId } from 'react';
 import {
   classNames,
   useBulmaClasses,
+  useControlled,
   usePrefixedClassNames,
   type BulmaClassesProps,
 } from '@allxsmith/bestax-bulma';
 import { ChartLegend, type ChartLegendItem } from './ChartLegend';
 import { ChartTable, type ChartTableData } from './ChartTable';
-import { useControlled } from './useControlled';
 import type { ChartLegendProps, ChartSize } from '../types';
 
 /**
