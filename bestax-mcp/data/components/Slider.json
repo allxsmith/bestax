@@ -364,9 +364,9 @@
         },
         {
           "name": "ref",
-          "type": "React.Ref<HTMLElement>",
+          "type": "React.Ref<HTMLInputElement>",
           "default": null,
-          "description": "Ref forwarded to the input element.",
+          "description": "Ref forwarded to the `<input>`, the low thumb's in range mode.",
           "required": false,
           "inherited": false,
           "deprecated": false
