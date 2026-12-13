@@ -1,5 +1,6 @@
 // INTERNAL: deliberately not exported from src/index.ts.
 import { useState } from 'react';
+import { onMediaQueryChange } from './mediaQuery';
 import { useClientLayoutEffect } from './useClientLayoutEffect';
 
 /**
@@ -32,7 +33,9 @@ const VIEWPORT_INDEX = {
  * when that isn't known (on the server, before the first layout effect, and
  * whenever `enabled` is off, so a caller that needs no answer subscribes to
  * nothing). It's read in a layout effect, so the first paint after hydration
- * already has it.
+ * already has it. It follows the window through the older `addListener`
+ * where a media query has no `addEventListener`, and where a list has
+ * neither, such as a bare test mock's, it keeps its first reading.
  *
  * @function useBulmaViewport
  * @param enabled - Whether the caller needs the viewport at all.
@@ -49,9 +52,8 @@ export function useBulmaViewport(enabled: boolean): number {
       setViewport(index < 0 ? MOBILE : index);
     };
     update();
-    lists.forEach(list => list.addEventListener('change', update));
-    return () =>
-      lists.forEach(list => list.removeEventListener('change', update));
+    const stops = lists.map(list => onMediaQueryChange(list, update));
+    return () => stops.forEach(stop => stop());
   }, [enabled]);
 
   return enabled ? viewport : -1;
@@ -62,7 +64,10 @@ export function useBulmaViewport(enabled: boolean): number {
  * width, through the one media query Bulma's mixin for it opens with, so a
  * caller re-renders only when the window crosses that breakpoint. `null`
  * until it's known: on the server, and before the first layout effect. Where
- * `matchMedia` isn't there, it's `true`, the wide layout a server renders.
+ * `matchMedia` isn't there, it's `true`, the wide layout a server renders. It
+ * follows the window through the older `addListener` where a media query has
+ * no `addEventListener`, and where a list has neither, such as a bare test
+ * mock's, it keeps its first reading.
  *
  * @function useBulmaBreakpoint
  * @param breakpoint - The breakpoint: `tablet`, `desktop` or `widescreen`.
@@ -77,8 +82,7 @@ export function useBulmaBreakpoint(
     const list = breakpointList(breakpoint, window);
     const update = () => setAtOrPast(list ? list.matches : true);
     update();
-    list?.addEventListener('change', update);
-    return () => list?.removeEventListener('change', update);
+    return list ? onMediaQueryChange(list, update) : undefined;
   }, [breakpoint]);
 
   return atOrPast;
