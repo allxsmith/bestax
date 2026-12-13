@@ -356,6 +356,42 @@ reduced motion. Read it for motion that runs in script, such as `scrollIntoView(
 typing effect; CSS motion takes the media query in the stylesheet. It's `false` on the server and the
 first render, then reads the preference.
 
+## Following a disabled `Fieldset`: `useFieldsetDisabled`
+
+`useFieldsetDisabled(disabled)` (`form/FormContext.tsx`) is the component's own `disabled` prop
+whenever it isn't `undefined` (so `false` wins), else whether a disabled `Fieldset` holds the
+component. The browser disables native controls in a disabled fieldset on its own; use what the hook
+returns for the rest, as the library's form inputs do: the disabled look, a widget that isn't a form
+control (take it out of the tab order and set `aria-disabled`), and parts a disabled control stops
+showing, such as a remove button. Take `disabled` with no default of your own, or `false` wins over
+the Fieldset. Content in a Fieldset's `legend` reads the state from outside it, as the browser leaves
+the legend's controls enabled. A plain `<fieldset disabled>` tells it nothing.
+
+```tsx
+function TopicTags({
+  topics,
+  onRemove,
+  disabled: disabledProp,
+}: TopicTagsProps) {
+  const disabled = useFieldsetDisabled(disabledProp);
+  return (
+    <Tags>
+      {topics.map(topic => (
+        <Tag key={topic} color="primary">
+          {topic}
+          {disabled ? null : (
+            <Delete
+              ariaLabel={`Remove ${topic}`}
+              onClick={() => onRemove(topic)}
+            />
+          )}
+        </Tag>
+      ))}
+    </Tags>
+  );
+}
+```
+
 ## SCSS utilities — from the `bulma` package
 
 ```scss
