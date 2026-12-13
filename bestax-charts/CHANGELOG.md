@@ -1,3 +1,10 @@
+## [1.10.1](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-charts@1.10.0...@allxsmith/bestax-charts@1.10.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **bestax-charts:** write a stacked bar's labels in a color readable on the bar ([a664ade](https://github.com/allxsmith/bestax/commit/a664adeab8db8c0b1821ee28ad44dfa62b87ea4a)), closes [#1712](https://github.com/allxsmith/bestax/issues/1712) [#2653](https://github.com/allxsmith/bestax/issues/2653)
+
 # [1.10.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-charts@1.9.0...@allxsmith/bestax-charts@1.10.0) (2026-12-12)
 
 
