@@ -1471,6 +1471,35 @@ describe('DateInputBase remaining branches', () => {
     expect(input.value).toBe('2024-06-15');
   });
 
+  it('follows value while it is given, and its own state, as it last held it, once it goes', () => {
+    const handler = vi.fn();
+    const { getByRole, container, rerender } = render(
+      <DateInputBase defaultValue={new Date(2024, 5, 15)} onChange={handler} />
+    );
+    const input = getByRole('combobox') as HTMLInputElement;
+    const pick = (day: string) => {
+      if (!container.querySelector('[role="gridcell"]')) fireEvent.click(input);
+      const target = Array.from(
+        container.querySelectorAll('[role="gridcell"]')
+      ).find(
+        c => c.textContent === day && !c.className.includes('is-other-month')
+      );
+      fireEvent.click(target!);
+    };
+    pick('20');
+    expect(input.value).toBe('2024-06-20');
+
+    rerender(<DateInputBase value={new Date(2024, 5, 3)} onChange={handler} />);
+    expect(input.value).toBe('2024-06-03');
+    // Held by the caller, so a pick only reports.
+    pick('25');
+    expect((handler.mock.lastCall![0] as Date).getDate()).toBe(25);
+    expect(input.value).toBe('2024-06-03');
+
+    rerender(<DateInputBase onChange={handler} />);
+    expect(input.value).toBe('2024-06-20');
+  });
+
   it('derives the popover id from the id prop', () => {
     const { getByRole } = render(<DateInputBase id="dob" />);
     fireEvent.click(getByRole('combobox'));

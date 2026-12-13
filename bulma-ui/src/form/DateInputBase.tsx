@@ -9,6 +9,7 @@ import React, {
 } from 'react';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { useMergedRef } from '../helpers/mergeRefs';
+import { useControlled } from '../helpers/useControlled';
 import { BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useFieldHelperClasses } from '../helpers/useFieldHelperClasses';
 import {
@@ -400,11 +401,10 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
     const isDayGranularity = granularity === 'day';
     const resolvedFormat = format ?? DEFAULT_FORMATS[granularity];
 
-    const isControlled = controlledValue !== undefined;
-    const [internalValue, setInternalValue] = useState<Date | null>(
+    const [value, setOwnValue] = useControlled<Date | null>(
+      controlledValue,
       defaultValue ?? null
     );
-    const value = isControlled ? (controlledValue ?? null) : internalValue;
 
     // Nothing before year 1 is in range, as in HTML's date inputs.
     const lowerBound = useMemo(() => floorMin(min), [min]);
@@ -505,12 +505,12 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
         // calendar, typing or parsing arrived at it.
         const committed =
           next && !isDayGranularity ? startOfPeriod(next, granularity) : next;
-        if (!isControlled) setInternalValue(committed);
+        setOwnValue(committed);
         // Keep the calendar's focused cell tracking typed / parsed values.
         if (committed) setFocusedDate(committed);
         onChange?.(committed);
       },
-      [isControlled, onChange, isDayGranularity, granularity]
+      [setOwnValue, onChange, isDayGranularity, granularity]
     );
 
     // At month or year granularity the bounds widen to the periods holding
