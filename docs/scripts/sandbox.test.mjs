@@ -20,6 +20,7 @@ import {
 import { withSiteImages } from '../src/theme/CodeBlock/sandbox/site-images.mjs';
 import {
   importedStylesheets,
+  isModuleLine,
   stripModuleLines,
 } from '../src/theme/CodeBlock/sandbox/moduleLines.mjs';
 import {
@@ -320,6 +321,67 @@ describe('stripModuleLines', () => {
       'export default A;',
     ].join('\n');
     assert.equal(stripModuleLines(code), 'function A() {}');
+  });
+
+  it('drops an import statement in every form', () => {
+    for (const line of [
+      "import Box from '@allxsmith/bestax-bulma';",
+      "import { Box } from '@allxsmith/bestax-bulma';",
+      "import{Box}from'@allxsmith/bestax-bulma';",
+      "import/* the library */ { Box } from '@allxsmith/bestax-bulma';",
+      "import Box, { Button } from '@allxsmith/bestax-bulma';",
+      "import * as Bulma from '@allxsmith/bestax-bulma';",
+      "import '@allxsmith/bestax-bulma/versions/bestax-prefixed.css';",
+      'import "./theme.css";',
+      "import type { ChartRow } from '@allxsmith/bestax-charts';",
+      '\timport {',
+      'import',
+      'export default A;',
+      'export default function Example() {',
+      'export  default A;',
+    ]) {
+      assert.ok(isModuleLine(line), line);
+      assert.equal(stripModuleLines(`${line}\n<Box />`), '<Box />', line);
+    }
+  });
+
+  it('keeps a line that starts with a name like imports, as code', () => {
+    // A row's key on a line of its own, as prettier writes a long object
+    // (#2652): dropping it left every row without its imports.
+    const code = [
+      'const trade = rows.map(row => ({',
+      '  partner: row.partner,',
+      '  exports: row.exp,',
+      '  imports: -row.imp,',
+      '}));',
+    ].join('\n');
+    assert.equal(stripModuleLines(code), code);
+    for (const line of [
+      'imports: -row.imp,',
+      'imported,',
+      'important: true,',
+      "import('./chart').then(load);",
+      'import.meta.url;',
+      'exported: true,',
+      'export const rows = [];',
+    ]) {
+      assert.ok(!isModuleLine(line), line);
+    }
+  });
+
+  it('leaves the line in the sandbox it opens', () => {
+    const { source } = convert(
+      [
+        'function example() {',
+        "  const rows = [{ partner: 'B', imp: 141 }].map(row => ({",
+        '    partner: row.partner,',
+        '    imports: -row.imp,',
+        '  }));',
+        '  return <Box>{rows.length}</Box>;',
+        '}',
+      ].join('\n')
+    );
+    assert.match(source, /^ {4}imports: -row\.imp,$/m);
   });
 });
 

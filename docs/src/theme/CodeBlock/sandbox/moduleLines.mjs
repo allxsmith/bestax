@@ -1,4 +1,25 @@
 /**
+ * An import statement, in any of its forms (`import x from`, `import {`,
+ * `import * as`, `import 'sheet.css'`, `import type`), or an `export default`.
+ * Each keyword has to be a word of its own, so a line that starts with a name
+ * such as `imports:` or `important` is code, and so is a dynamic `import(…)`
+ * (#2652).
+ */
+const MODULE_LINE = /^(?:import(?=$|[\s{*'"/])|export\s+default\b)/;
+
+/**
+ * Whether a line of a live example is one the live editor drops: an import
+ * statement or an `export default`. The docs' fence type-check and ESLint pass
+ * read a fence with it too.
+ *
+ * @param {string} line
+ * @returns {boolean}
+ */
+export function isModuleLine(line) {
+  return MODULE_LINE.test(line.trim());
+}
+
+/**
  * Drops import lines and `export default` lines from a live example.
  *
  * The live editor evaluates an example with the library already in scope, so
@@ -13,12 +34,7 @@
 export function stripModuleLines(code) {
   return code
     .split('\n')
-    .filter(line => {
-      const trimmed = line.trim();
-      return (
-        !trimmed.startsWith('import') && !trimmed.startsWith('export default')
-      );
-    })
+    .filter(line => !isModuleLine(line))
     .join('\n');
 }
 
