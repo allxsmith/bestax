@@ -31,6 +31,7 @@ import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { describe, it } from 'vitest';
 import { fenceSpans, splitLines } from './lib/api-page.mjs';
+import { isModuleLine } from '../docs/src/theme/CodeBlock/sandbox/moduleLines.mjs';
 
 const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
 const PLUGIN = join(REPO, 'eslint-plugin');
@@ -271,15 +272,10 @@ const LIBRARY = '@allxsmith/bestax-bulma';
 /**
  * A live fence's code as the site runs it: the lines the docs code block's
  * `transformCode` drops are blanked rather than removed, so every line keeps
- * its number. The predicate is the same one it applies.
+ * its number. The predicate is the one it applies, `isModuleLine`.
  */
 function asRendered(lines) {
-  return lines.map(line => {
-    const trimmed = line.trim();
-    return trimmed.startsWith('import') || trimmed.startsWith('export default')
-      ? ''
-      : line;
-  });
+  return lines.map(line => (isModuleLine(line) ? '' : line));
 }
 
 /** The jsx/tsx fences in one markdown source, with their 1-based opening line. */
@@ -526,6 +522,24 @@ describe('the docs and skills examples pass the recommended rules', async () => 
     ]);
     // In code a reader copies, an import means what it says.
     assert.deepEqual(rules(lint(copied.code)), []);
+  });
+
+  it('keeps a line that starts with a name like imports, as the site does', () => {
+    // A row's `imports:` key on a line of its own is code, not an import
+    // (#2652), so the rules read it.
+    const body = [
+      'function example() {',
+      '  const rows = [1].map(() => ({',
+      '    imports: <Box mt="1rem" />,',
+      '  }));',
+      '  return <Box>{rows.length}</Box>;',
+      '}',
+      '```',
+    ];
+    const [live] = fencedExamples(['```tsx live', ...body].join('\n'));
+    assert.deepEqual(rules(lint(live.code)), [
+      '3 @allxsmith/bestax/valid-helper-value',
+    ]);
   });
 
   it('drops an `export default` line from a live fence, as the preview does', () => {

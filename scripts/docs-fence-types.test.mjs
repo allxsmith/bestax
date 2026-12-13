@@ -17,7 +17,8 @@
  * `docs/src/theme/CodeBlock/sandbox/moduleLines.mjs`), and react-live wraps
  * what is left in `return (…)`, so
  * the fence is one expression: an element or a function. The module here
- * drops the same lines and exports that expression. An `import type` line
+ * drops the same lines, with the same `isModuleLine`, and exports that
+ * expression. An `import type` line
  * stays, since the site drops it only because types do not run, and it is how
  * an example names a library type. Every other name comes from what the site
  * puts in scope (`docs/src/theme/CodeBlock/scope.js`): `React`, every export
@@ -60,6 +61,7 @@ import { fenceSpans, splitLines } from './lib/api-page.mjs';
 import { appCompilerOptions } from './lib/template-tsconfig.mjs';
 import { withoutCoverage } from './lib/without-coverage.mjs';
 import { toExampleModule } from '../docs/src/theme/CodeBlock/sandbox/example.mjs';
+import { isModuleLine } from '../docs/src/theme/CodeBlock/sandbox/moduleLines.mjs';
 import {
   EXTRA_PACKAGES,
   exportClashes,
@@ -191,11 +193,8 @@ function asModule(body, { libraryNames, packageNames, docsOnlyModule }) {
     `import { ${DOCS_ONLY_NAMES.join(', ')} } from ${JSON.stringify(docsOnlyModule)};`,
   ];
   const lines = body.map(line => {
-    const trimmed = line.trim();
-    if (trimmed.startsWith('import type ')) return line;
-    return trimmed.startsWith('import') || trimmed.startsWith('export default')
-      ? ''
-      : line;
+    if (line.trim().startsWith('import type ')) return line;
+    return isModuleLine(line) ? '' : line;
   });
   const code = lines.map((line, i) =>
     line.trim() && !line.trim().startsWith('import type ') ? i : -1
@@ -513,6 +512,18 @@ const FIXTURES = [
     ].join('\n')
   ),
   page(
+    'fixture/imports-key.md',
+    [
+      'function example() {',
+      "  const rows = [{ partner: 'B', imp: 141 }].map(row => ({",
+      '    partner: row.partner,',
+      '    imports: -row.missing,',
+      '  }));',
+      '  return <Box>{rows.length}</Box>;',
+      '}',
+    ].join('\n')
+  ),
+  page(
     'fixture/trailing-comment.md',
     ['<Button color="primary">', '  Go', '</Button>', '// a note'].join('\n')
   ),
@@ -688,6 +699,16 @@ describe('the docs live examples type-check', () => {
 
   it('drops value imports as the site does and keeps import type', () => {
     assert.deepEqual(about('fixture/imports.md'), []);
+  });
+
+  it('reads a line that starts with a name like imports, as the site does', () => {
+    // The page draws a row's `imports:` key (#2652), so its error is reported.
+    const found = about('fixture/imports-key.md');
+    assert.equal(found.length, 1, found.join('\n'));
+    assert.match(
+      found[0],
+      /^fixture\/imports-key\.md:7: TS2339 Property 'missing' /
+    );
   });
 
   it('binds the docs-only components, as the live scope does', () => {
