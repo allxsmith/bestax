@@ -9,6 +9,7 @@ import { flushSync } from 'react-dom';
 import type { JSX } from 'react';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { useMergedRef } from '../helpers/mergeRefs';
+import { useControlled } from '../helpers/useControlled';
 import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { warnIfUnnamed } from '../helpers/devWarnings';
 import {
@@ -258,14 +259,11 @@ export const Numberinput = forwardRef<HTMLInputElement, NumberinputProps>(
     const insideControl = useInsideControl();
     const effectiveBare = bare ?? (insideField && !insideControl);
     const { bulmaHelperClasses, rest } = useBulmaClasses(props);
-    const [internalValue, setInternalValue] = useState<number | undefined>(
+    const [currentValue, setOwnValue] = useControlled<number | undefined>(
+      controlledValue,
       defaultValue
     );
     const inputRef = useRef<HTMLInputElement>(null);
-
-    // Determine if controlled
-    const isControlled = controlledValue !== undefined;
-    const currentValue = isControlled ? controlledValue : internalValue;
 
     // What the field holds while it's edited, when that isn't a value to
     // report: no number, which a number input reports as '' (empty, or a
@@ -311,12 +309,10 @@ export const Numberinput = forwardRef<HTMLInputElement, NumberinputProps>(
       (newValue: number) => {
         const clampedValue = clampValue(newValue);
         setDraft(null);
-        if (!isControlled) {
-          setInternalValue(clampedValue);
-        }
+        setOwnValue(clampedValue);
         onChange?.(clampedValue);
       },
-      [isControlled, clampValue, onChange]
+      [setOwnValue, clampValue, onChange]
     );
 
     // Ends the draft before a caller's handler, or a form, reads the field:

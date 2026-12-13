@@ -185,6 +185,29 @@ describe('ToggleButton', () => {
       );
       expect(toggle()).toHaveAttribute('aria-pressed', 'false');
     });
+
+    it('follows pressed while it is given, and its own state, as it last held it, once it goes', async () => {
+      const user = userEvent.setup();
+      const onPressedChange = vi.fn();
+      const ui = (pressed?: boolean) => (
+        <ToggleButton pressed={pressed} onPressedChange={onPressedChange}>
+          Mute
+        </ToggleButton>
+      );
+      const { rerender } = render(ui());
+      await user.click(toggle());
+      expect(toggle()).toHaveAttribute('aria-pressed', 'true');
+
+      rerender(ui(false));
+      expect(toggle()).toHaveAttribute('aria-pressed', 'false');
+      // Held by the caller, so a press only reports.
+      await user.click(toggle());
+      expect(onPressedChange).toHaveBeenLastCalledWith(true);
+      expect(toggle()).toHaveAttribute('aria-pressed', 'false');
+
+      rerender(ui());
+      expect(toggle()).toHaveAttribute('aria-pressed', 'true');
+    });
   });
 
   describe('onClick', () => {

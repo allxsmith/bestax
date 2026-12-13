@@ -144,6 +144,28 @@ describe('Rate', () => {
       expect(stars[3]).toBeChecked();
     });
 
+    it('follows value while it is given, and its own state, as it last held it, once it goes', async () => {
+      const handleChange = vi.fn();
+      const { rerender } = render(
+        <Rate defaultValue={1} onChange={handleChange} />
+      );
+      const stars = () => screen.getAllByRole('radio');
+      await userEvent.click(stars()[2]);
+      expect(stars()[2]).toBeChecked();
+
+      rerender(<Rate value={4} onChange={handleChange} />);
+      expect(stars()[3]).toBeChecked();
+      // Held by the caller, so a click or a key only reports.
+      await userEvent.click(stars()[1]);
+      expect(handleChange).toHaveBeenLastCalledWith(2);
+      fireEvent.keyDown(stars()[3], { key: 'ArrowRight' });
+      expect(handleChange).toHaveBeenLastCalledWith(5);
+      expect(stars()[3]).toBeChecked();
+
+      rerender(<Rate onChange={handleChange} />);
+      expect(stars()[2]).toBeChecked();
+    });
+
     it('highlights all stars up to selected value', () => {
       render(<Rate defaultValue={3} />);
 

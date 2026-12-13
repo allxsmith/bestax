@@ -1,7 +1,8 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef } from 'react';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { withSubComponents } from '../helpers/withSubComponents';
 import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
+import { useControlled } from '../helpers/useControlled';
 import {
   useInsideField,
   useInsideControl,
@@ -147,18 +148,17 @@ const CheckboxesComponent: React.FC<CheckboxesProps> = ({
   const groupActive =
     value !== undefined || defaultValue !== undefined || onChange !== undefined;
 
-  const [internalValue, setInternalValue] = useState<string[] | undefined>(
+  const [currentValue, setOwnValue] = useControlled<string[] | undefined>(
+    value,
     defaultValue
   );
-  const isControlled = value !== undefined;
-  const currentValue = isControlled ? value : internalValue;
 
   const handleChange = useCallback(
     (newValues: string[]) => {
-      if (!isControlled) setInternalValue(newValues);
+      setOwnValue(newValues);
       onChange?.(newValues);
     },
-    [isControlled, onChange]
+    [setOwnValue, onChange]
   );
 
   // A group given only `onChange` holds no value until its first change. The
