@@ -343,8 +343,9 @@ reads a file's contents, so a server checks the type again. For a file input, us
 `useControlled(value, defaultValue)` (`helpers/useControlled.ts`) returns `[current, setOwn]`: the
 caller's value whenever it isn't `undefined` (so `null` is controlled), else one it holds, starting
 at the default. `setOwn` changes only the held one and reports nothing, so call your `onChange` (or
-`onOpenChange`) beside it. That's how a prop pair like `open` / `defaultOpen` / `onOpenChange` works
-both ways.
+`onOpenChange`) beside it. It's the same function while the value stays controlled, or stays
+uncontrolled, so it can go in a dependency array. That's how a prop pair like `open` /
+`defaultOpen` / `onOpenChange` works both ways.
 
 `useMergedRef(ownRef, forwardedRef)` (`helpers/mergeRefs.ts`) returns one callback ref that hands
 the element to up to three refs, the same one while they stay the same; put it on the element when
