@@ -57,8 +57,9 @@ export interface FieldsetProps
    * widgets the browser doesn't reach, such as `Rate`'s stars and the time
    * wheels, and gives them their disabled look. An input's own `disabled`
    * still wins when you set it, though the browser keeps its native parts
-   * disabled whatever it says. Links and `LinkButton`s stay operable, as in
-   * plain HTML.
+   * disabled whatever it says. A component of your own reads it with
+   * `useFieldsetDisabled`. Links and `LinkButton`s stay operable, as in plain
+   * HTML.
    */
   disabled?: boolean | undefined;
   /**
