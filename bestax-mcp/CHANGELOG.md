@@ -1,3 +1,22 @@
+## [1.20.5](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.20.4...bestax-mcp@1.20.5) (2026-12-13)
+
+
+### Bug Fixes
+
+* **bestax-charts:** write a stacked bar's labels in a color readable on the bar ([a664ade](https://github.com/allxsmith/bestax/commit/a664adeab8db8c0b1821ee28ad44dfa62b87ea4a)), closes [#1712](https://github.com/allxsmith/bestax/issues/1712) [#2653](https://github.com/allxsmith/bestax/issues/2653)
+* **bulma-ui:** disable the controls in a disabled Fieldset's message, as the browser does ([03ec037](https://github.com/allxsmith/bestax/commit/03ec0375ce6ea705302f46e3afc2b00f9feae7bf)), closes [#2632](https://github.com/allxsmith/bestax/issues/2632)
+* **bulma-ui:** fall back to addListener in the viewport hooks ([9281e75](https://github.com/allxsmith/bestax/commit/9281e7599806d5ce55af43d45ea1b48ccc5d69a0)), closes [#2677](https://github.com/allxsmith/bestax/issues/2677)
+* **bulma-ui:** fall back to addListener in usePrefersReducedMotion ([3645728](https://github.com/allxsmith/bestax/commit/36457286a87c6ea3d315b39558b1db3595f4131c))
+* **bulma-ui:** keep one ref callback for Slider's input across renders ([560ca4f](https://github.com/allxsmith/bestax/commit/560ca4f8a155fa4591eb74cd83dcba469737c4e9))
+* **bulma-ui:** round a file size before choosing its unit ([4bf450d](https://github.com/allxsmith/bestax/commit/4bf450dc714309144b1fb304a19aeaf1408756b7))
+* **bulma-ui:** take every file for accept */*, and ignore a malformed token ([341633d](https://github.com/allxsmith/bestax/commit/341633d5b9e68f12d6561362b688943a368614cc))
+
+
+### Features
+
+* **bulma-ui:** add scss/mixins-only, the extras-* mixins without the library's keyframes ([41311cf](https://github.com/allxsmith/bestax/commit/41311cf12ef2f499e4da6422cef8c07665af95e9)), closes [#2628](https://github.com/allxsmith/bestax/issues/2628)
+* **bulma-ui:** export useFieldsetDisabled, so a component of your own follows a disabled Fieldset ([157135d](https://github.com/allxsmith/bestax/commit/157135db0b5d109054dfd805ed1dbc10bbc429aa)), closes [#2632](https://github.com/allxsmith/bestax/issues/2632)
+
 ## [1.20.4](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.20.3...bestax-mcp@1.20.4) (2026-12-12)
 
 
