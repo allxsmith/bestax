@@ -18,6 +18,7 @@ import { warnIfUnnamed, warnOnce } from '../helpers/devWarnings';
 import { useScopedNumberFormat } from '../helpers/localeFormat';
 import { useClientLayoutEffect } from '../helpers/useClientLayoutEffect';
 import { hoverHandlers } from '../helpers/hoverHandlers';
+import { useMergedRef } from '../helpers/mergeRefs';
 import { isEventInside } from '../helpers/shadowDom';
 import {
   useInsideField,
@@ -216,7 +217,7 @@ export interface SliderRangeProps extends SliderBaseProps {
  * range mode.
  * @extraProp {boolean} [disabled=false] - Whether the slider is disabled.
  * @extraProp {string} [className] - Additional CSS classes.
- * @extraProp {React.Ref<HTMLElement>} [ref] - Ref forwarded to the input element.
+ * @extraProp {React.Ref<HTMLInputElement>} [ref] - Ref forwarded to the `<input>`, the low thumb's in range mode.
  */
 export type SliderProps = SliderSingleProps | SliderRangeProps;
 
@@ -814,16 +815,10 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
       }
     }, [range, genericThumbs]);
 
-    // Combined ref for the first (or only) input
-    const combinedRef = (node: HTMLInputElement | null) => {
-      (inputRef as React.MutableRefObject<HTMLInputElement | null>).current =
-        node;
-      if (typeof ref === 'function') {
-        ref(node);
-      } else if (ref) {
-        (ref as React.MutableRefObject<HTMLInputElement | null>).current = node;
-      }
-    };
+    // The first (or only) input's ref, merged with the caller's. It stays the
+    // same function while both refs do, so React doesn't detach and attach it
+    // on every render.
+    const combinedRef = useMergedRef(inputRef, ref);
 
     // Escape puts away a bubble that hover or focus shows, without moving
     // either, as WCAG 1.4.13 asks of content that can cover what's around it

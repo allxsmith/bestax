@@ -2024,6 +2024,45 @@ describe('Slider', () => {
       render(<Slider range defaultValue={[10, 90]} ref={refFn} />);
       expect(refFn).toHaveBeenCalled();
     });
+
+    it('calls a function ref once across re-renders', () => {
+      const refFn = vi.fn();
+      const { rerender } = render(<Slider ref={refFn} className="first" />);
+      const input = refFn.mock.calls[0][0];
+      expect(input).toBeInstanceOf(HTMLInputElement);
+      rerender(<Slider ref={refFn} className="second" />);
+      fireEvent.change(input, { target: { value: '40' } });
+      expect(refFn).toHaveBeenCalledTimes(1);
+      expect(refFn).toHaveBeenCalledWith(input);
+    });
+
+    it('calls a function ref once across re-renders of a range', () => {
+      const refFn = vi.fn();
+      const { rerender } = render(
+        <Slider range defaultValue={[10, 90]} ref={refFn} className="first" />
+      );
+      const input = refFn.mock.calls[0][0];
+      expect(input).toBeInstanceOf(HTMLInputElement);
+      rerender(
+        <Slider range defaultValue={[10, 90]} ref={refFn} className="second" />
+      );
+      fireEvent.change(input, { target: { value: '40' } });
+      expect(refFn).toHaveBeenCalledTimes(1);
+      expect(refFn).toHaveBeenCalledWith(input);
+    });
+
+    it("runs a function ref's cleanup once when the input goes", () => {
+      const cleanup = vi.fn();
+      const refFn = vi.fn(() => cleanup);
+      const { rerender, unmount } = render(
+        <Slider ref={refFn} className="first" />
+      );
+      rerender(<Slider ref={refFn} className="second" />);
+      expect(cleanup).not.toHaveBeenCalled();
+      unmount();
+      expect(cleanup).toHaveBeenCalledTimes(1);
+      expect(refFn).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('inside Control (no-wrapping branch)', () => {
