@@ -45,8 +45,8 @@ export default {
           // unscoped commit, which the catch-alls above hold.)
           { scope: '!(bestax-ai)', release: false },
 
-          // bestax-ai releases. A breaking change is a "BREAKING CHANGE:"
-          // footer or a `!` before the colon, which parserOpts reads.
+          // bestax-ai releases. A breaking change is a breaking footer, in
+          // either spelling, or a `!` before the colon, which parserOpts reads.
           { breaking: true, scope: 'bestax-ai', release: 'major' },
           { type: 'feat', scope: 'bestax-ai', release: 'minor' },
           { type: 'fix', scope: 'bestax-ai', release: 'patch' },
