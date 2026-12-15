@@ -1,0 +1,15 @@
+// What the page viewer knows about the template it sits in. The gallery
+// writes it into each project, as template.ts beside this file, from the
+// template's manifest.
+export interface TemplateInfo {
+  title: string;
+  // The template's folder as StackBlitz opens it, which takes `?file=` for
+  // one file; null in a project of the viewer's own, which no mirror holds.
+  stackblitz: string | null;
+  // The color schemes the template shows. The viewer offers a switch only
+  // for `both`.
+  scheme: 'light' | 'dark' | 'both';
+  // Its pages, for a template without a router; one with a router lists
+  // its routes instead.
+  pages: { path: string; title: string }[];
+}

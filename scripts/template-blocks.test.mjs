@@ -23,6 +23,8 @@ import {
   CARD_PAGE,
   BASE_PACKAGE,
   BLOCK_SCHEMA,
+  PAGE_VIEWER,
+  PAGE_VIEWER_INFO,
   PROJECT_AGENTS,
   TemplateError,
   checkTemplates,
@@ -41,6 +43,7 @@ import {
   partPreviews,
   partSlug,
   pascalName,
+  pageViewerInfo,
   scenePreviewApp,
   partOfPath,
   pnpmWorkspace,
@@ -54,6 +57,7 @@ import {
   sceneRecord,
   styleProblems,
   sharedPaths,
+  stackblitzFolder,
   stricterNode,
   templatePaths,
   trackedTemplates,
@@ -1727,6 +1731,184 @@ describe('no Tailwind CSS and no shadcn', () => {
       checkTemplates(REPO).filter(p => TAILWIND.test(p)),
       []
     );
+  });
+});
+
+describe('the page viewer every template holds', () => {
+  /** The viewer's folder, with a preview, as its block holds it. */
+  const VIEWER = {
+    'src/index.ts': "export { page } from './handle.ts';\n",
+    'src/handle.ts': 'export const page = (title: string) => ({ title });\n',
+    'preview/App.tsx': 'export default function App() {}\n',
+  };
+  const START =
+    "void import('./blocks/page-viewer').then(v => v.showPageViewer());\n";
+
+  /** A fixture with the viewer and `slugs`, each starting it unless `idle`. */
+  function viewerTree({ slugs = ['one'], fields = {}, idle = [], files } = {}) {
+    const root = tree({
+      before: r =>
+        writePart(r, PAGE_VIEWER, {
+          files: { ...VIEWER, ...files },
+          fields: { internal: true },
+        }),
+      slugs,
+      fields,
+    });
+    for (const slug of slugs) {
+      if (idle.includes(slug)) continue;
+      write(
+        root,
+        `templates/${slug}/src/main.tsx`,
+        `import App from './App.tsx';\n${START}`
+      );
+    }
+    stage(root);
+    return root;
+  }
+
+  /** The data a project's PAGE_VIEWER_INFO holds. */
+  const infoOf = files => {
+    const file = files.find(f => f.path === PAGE_VIEWER_INFO);
+    const text = file.content.toString();
+    assert.match(text, /^\/\/ What the page viewer knows/);
+    return JSON.parse(
+      text.slice(text.indexOf('= ') + 2, text.lastIndexOf(';'))
+    );
+  };
+
+  it("joins every template's project, though no manifest names it", async () => {
+    const root = viewerTree({ slugs: ['one', 'two'] });
+    assert.deepEqual(problemsOf(root), []);
+    for (const record of readTemplates(root).templates) {
+      assert.deepEqual(record.blocks, []);
+      assert.deepEqual(record.parts, [PAGE_VIEWER]);
+      const paths = await listTemplateFiles(root, record.slug);
+      assert.ok(paths.includes('src/blocks/page-viewer/handle.ts'));
+      assert.ok(paths.includes(PAGE_VIEWER_INFO));
+    }
+  });
+
+  it('joins no project in a checkout without its folder', async () => {
+    const root = tree({ slugs: ['one'] });
+    assert.deepEqual(problemsOf(root), []);
+    assert.deepEqual(readTemplates(root).templates[0].parts, []);
+    const paths = await listTemplateFiles(root, 'one');
+    assert.ok(!paths.some(path => path.startsWith('src/blocks/')), paths);
+  });
+
+  it("tells the viewer each template's title, link, schemes and pages", async () => {
+    const root = viewerTree({
+      fields: {
+        one: {
+          title: 'One',
+          scheme: 'both',
+          pages: [
+            { path: '/', title: 'Home' },
+            { path: '/#/fruits', title: 'Fruits' },
+          ],
+        },
+      },
+    });
+    assert.deepEqual(problemsOf(root), []);
+    assert.deepEqual(infoOf(await projectFiles(root, 'one')), {
+      title: 'One',
+      stackblitz: stackblitzFolder('one'),
+      scheme: 'both',
+      pages: [
+        { path: '/', title: 'Home' },
+        { path: '/#/fruits', title: 'Fruits' },
+      ],
+    });
+    assert.equal(
+      stackblitzFolder('one'),
+      'https://stackblitz.com/github/allxsmith/bestax-templates/tree/main/one'
+    );
+  });
+
+  it("tells it its own project's title, with no link and no pages", async () => {
+    const root = viewerTree();
+    assert.deepEqual(infoOf(await projectFiles(root, PAGE_VIEWER)), {
+      title: 'page-viewer',
+      stackblitz: null,
+      scheme: 'both',
+      pages: [],
+    });
+    // A part's own project that doesn't hold the viewer gets no such file.
+    const hero = tree({
+      before: r => writePart(r, 'block:hero', { files: HERO }),
+    });
+    const paths = await listTemplateFiles(hero, 'block:hero');
+    assert.ok(!paths.includes(PAGE_VIEWER_INFO), paths);
+  });
+
+  it('writes what a broken manifest leaves, for the checks to name', () => {
+    const text = pageViewerInfo('one', {
+      pages: [{ path: '/' }, 'x', { path: '/a', title: 'A' }],
+    });
+    assert.match(text, /"title": "one"/);
+    assert.match(text, /"scheme": "both"/);
+    assert.match(text, /"pages": \[\n {4}\{\n {6}"path": "\/a"/);
+    assert.match(text, /import type \{ TemplateInfo \} from '\.\/info\.ts';/);
+  });
+
+  it('refuses a manifest that names it, and a copy of its written file', () => {
+    assertOne(
+      problemsOf(viewerTree({ fields: { one: { blocks: ['page-viewer'] } } })),
+      /one\/template\.json names the page viewer in `blocks`, which every template's project holds already/
+    );
+    const copied = problemsOf(
+      viewerTree({ files: { 'src/template.ts': 'export {};\n' } })
+    );
+    assert.ok(copied.length > 0);
+    for (const problem of copied) {
+      assert.match(
+        problem,
+        /page-viewer\/src\/template\.ts: src\/blocks\/page-viewer\/template\.ts is written for each project, so delete this one/
+      );
+    }
+  });
+
+  it('names a template whose own code never starts it', () => {
+    assertOne(
+      problemsOf(viewerTree({ slugs: ['one', 'two'], idle: ['two'] })),
+      /^templates\/two\/src\/ never starts the page viewer, which every template ships: add the line templates\/_blocks\/page-viewer\/AGENTS\.project\.md gives/
+    );
+    // A call in a file outside src/, or in a stylesheet, starts nothing.
+    const root = viewerTree({ idle: ['one'] });
+    write(root, 'templates/one/README.md', START);
+    write(root, 'templates/one/src/index.css', `/* ${START} */`);
+    stage(root);
+    assertOne(problemsOf(root), /one\/src\/ never starts the page viewer/);
+  });
+
+  it('reaches every template when it changes', () => {
+    const root = viewerTree({ slugs: ['one', 'two'] });
+    const { templates } = readTemplates(root);
+    const bySlug = new Map(templates.map(t => [t.slug, t]));
+    assert.deepEqual(
+      touchedTemplates(
+        ['templates/_blocks/page-viewer/src/handle.ts'],
+        [...bySlug.keys()],
+        slug => bySlug.get(slug).parts
+      ),
+      { slugs: ['one', 'two'], recapture: false }
+    );
+  });
+
+  it('is in every template of the repo, which starts it', async () => {
+    const tracked = trackedTemplates(REPO);
+    const { templates, shared } = readTemplates(REPO, { tracked });
+    assert.ok(shared.parts.has(PAGE_VIEWER), 'the viewer passes its checks');
+    for (const record of templates) {
+      assert.ok(record.parts.includes(PAGE_VIEWER), record.slug);
+      assert.ok(
+        (
+          await listTemplateFiles(REPO, record.slug, { tracked, shared })
+        ).includes(PAGE_VIEWER_INFO),
+        record.slug
+      );
+    }
   });
 });
 

@@ -22,6 +22,7 @@ import {
   ruleCount,
   scanSources,
   sourcesOf,
+  withoutParts,
   templateUsage,
   usageOf,
   usesRuleProblems,
@@ -750,6 +751,41 @@ describe('templateUsage', () => {
     assert.deepEqual(custom.blocks, []);
   });
 
+  it("counts nothing from an internal part's code", async () => {
+    const root = fixtureRepo();
+    roots.push(root);
+    // The page viewer every template holds is demo chrome; a hero is design.
+    writePart(root, 'block:viewer', {
+      fields: { internal: true },
+      files: {
+        'src/index.tsx': `import { Modal, toast } from '${LIB}';`,
+        'src/Map.tsx':
+          'export const M = () => <iframe src="https://www.google.com/maps/x" />;',
+      },
+    });
+    writePart(root, 'block:hero', {
+      files: { 'src/index.tsx': `import { Input } from '${LIB}';` },
+    });
+    writeManifest(root, 'login', {
+      ...PORT_MANIFEST,
+      blocks: ['viewer', 'hero'],
+    });
+    writeFile(
+      root,
+      'templates/login/src/App.tsx',
+      `import { Card } from '${LIB}';`
+    );
+    stage(root);
+    const usage = await templateUsage(root, 'login', { index });
+    assert.deepEqual(usage.components, [
+      entry('Card', 'components'),
+      entry('Input', 'form'),
+    ]);
+    assert.deepEqual(usage.helpers, []);
+    assert.deepEqual(usage.uses, ['forms']);
+    assert.deepEqual(usage.custom.blocks, ['hero']);
+  });
+
   it('gives no Uses values when the taxonomy cannot be read', async () => {
     const root = fixtureRepo({ taxonomy: { not: 'a taxonomy' } });
     roots.push(root);
@@ -775,6 +811,30 @@ describe('sourcesOf', () => {
       ]),
       [['src/App.tsx', 'app']]
     );
+  });
+});
+
+describe('withoutParts', () => {
+  it("leaves out each named part's folder, and nothing beside it", () => {
+    const file = path => ({ path, content: Buffer.from(''), mode: 0o644 });
+    const files = [
+      file('src/App.tsx'),
+      file('src/blocks/page-viewer/index.ts'),
+      file('src/blocks/page-viewer-extra/index.ts'),
+      file('src/scenes/kit/index.tsx'),
+      file('src/scenes/sky/index.tsx'),
+    ];
+    assert.deepEqual(
+      withoutParts(files, new Set(['block:page-viewer', 'scene:kit'])).map(
+        f => f.path
+      ),
+      [
+        'src/App.tsx',
+        'src/blocks/page-viewer-extra/index.ts',
+        'src/scenes/sky/index.tsx',
+      ]
+    );
+    assert.deepEqual(withoutParts(files, new Set()), files);
   });
 });
 

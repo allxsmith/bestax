@@ -231,6 +231,25 @@ export const PART_KINDS = {
 };
 
 /**
+ * The block every template's project holds though no manifest names it: the
+ * page viewer (#2726), the button in the corner that lists the template's
+ * pages, its demo accounts and the messages it would have sent. A template
+ * turns it off in its own code, which starts it (PAGE_VIEWER_CALL), since a
+ * visitor's copy has no manifest. A checkout without its folder, such as a
+ * test's, composes projects without it.
+ */
+export const PAGE_VIEWER = 'block:page-viewer';
+
+/**
+ * What the reader writes into each project that holds the page viewer: the
+ * template it sits in, from the manifest (pageViewerInfo).
+ */
+export const PAGE_VIEWER_INFO = 'src/blocks/page-viewer/template.ts';
+
+/** The call a template's own code starts the page viewer with. */
+export const PAGE_VIEWER_CALL = 'showPageViewer(';
+
+/**
  * What a part's folder holds at its top. src/ ships, to `<into>/<name>/`,
  * and root/ ships at the project's root; the rest is the part's own: its
  * manifest, its part of a template's AGENTS.md, the record of the images its
@@ -271,9 +290,13 @@ export const GENERATED_FACETS = {
  */
 export const TEMPLATES_REPO = 'allxsmith/bestax-templates';
 
+/** A template's folder in the mirror, as StackBlitz opens it. */
+export const stackblitzFolder = slug =>
+  `https://stackblitz.com/github/${TEMPLATES_REPO}/tree/main/${slug}`;
+
 /** Where a template opens: its folder in the mirror, in StackBlitz, on App.tsx. */
 export const stackblitzUrl = slug =>
-  `https://stackblitz.com/github/${TEMPLATES_REPO}/tree/main/${slug}?file=src/App.tsx`;
+  `${stackblitzFolder(slug)}?file=src/App.tsx`;
 
 /** The template's folder in this repository, its source. */
 export const sourceUrl = slug =>
@@ -639,13 +662,16 @@ export function projectProblems(
     const problem = bestaxRangeProblem(range, bestaxVersion);
     if (problem) problems.push(`${at}: ${LIBRARY} ${problem}`);
   }
-  // What the reader writes for a project is no code, so the code is copied.
-  // A part's own project runs its tests too, which import what they use.
+  // What the reader writes for a project imports no package (the page
+  // viewer's PAGE_VIEWER_INFO imports a type beside it), so the copied code
+  // is what is read. A part's own project runs its tests too, which import
+  // what they use.
   const sources = project.files
     .filter(
       file =>
-        (/^(?:src|test)\//.test(file.path) && SOURCE_FILE.test(file.path)) ||
-        /^vite\.config\.[cm]?[jt]s$/.test(file.path)
+        file.source !== undefined &&
+        ((/^(?:src|test)\//.test(file.path) && SOURCE_FILE.test(file.path)) ||
+          /^vite\.config\.[cm]?[jt]s$/.test(file.path))
     )
     .map(file => [file.source, planText(root, file)])
     .filter(([, text]) => text !== undefined);
@@ -2017,6 +2043,45 @@ export function scenePreviewApp(part) {
 }
 
 /**
+ * The page viewer's PAGE_VIEWER_INFO for a project: what the viewer knows of
+ * the template it sits in, as a module. A template's comes from its
+ * manifest: its title, its folder in the mirror as StackBlitz opens it, its
+ * color schemes and its pages. A part's own project, the one its preview
+ * runs in, has no manifest and nothing in the mirror, so it gets the part's
+ * `title`, both schemes, no link and no pages, and its preview passes the
+ * viewer its own.
+ */
+export function pageViewerInfo(slug, manifest, title) {
+  const about = isObject(manifest) ? manifest : {};
+  const pages = (Array.isArray(about.pages) ? about.pages : [])
+    .filter(
+      page =>
+        isObject(page) &&
+        typeof page.path === 'string' &&
+        typeof page.title === 'string'
+    )
+    .map(({ path, title: name }) => ({ path, title: name }));
+  const info = slug
+    ? {
+        title: typeof about.title === 'string' ? about.title : slug,
+        stackblitz: stackblitzFolder(slug),
+        scheme: typeof about.scheme === 'string' ? about.scheme : 'both',
+        pages,
+      }
+    : { title, stackblitz: null, scheme: 'both', pages: [] };
+  return [
+    '// What the page viewer knows about the template this project was made',
+    '// from: its name, where its source opens in StackBlitz, the color',
+    "// schemes it shows and its pages. Written from the template's manifest",
+    '// when the project was made.',
+    "import type { TemplateInfo } from './info.ts';",
+    '',
+    `export const template: TemplateInfo = ${JSON.stringify(info, null, 2)};`,
+    '',
+  ].join('\n');
+}
+
+/**
  * The standalone project `target` is, planned: `{ files, pkg, parts,
  * problems }`. `target` is a template's slug, with its parsed `manifest`,
  * or a part's name (`block:hero`), for the project its preview/ runs in.
@@ -2108,6 +2173,17 @@ export function composeProject(root, target, shared, manifest) {
   } else {
     label = `${TEMPLATES_DIR}/${target}`;
     wanted = requiresOf(manifest);
+    if (wanted.includes(PAGE_VIEWER)) {
+      problems.push(
+        `${label}/${MANIFEST} names the page viewer in \`blocks\`, which ` +
+          "every template's project holds already; drop it from the list"
+      );
+    } else if (
+      shared.parts.has(PAGE_VIEWER) ||
+      shared.broken.has(PAGE_VIEWER)
+    ) {
+      wanted.push(PAGE_VIEWER);
+    }
     const own = [];
     for (const { path, source } of shared.own.get(target) ?? []) {
       if (path === MANIFEST) continue;
@@ -2150,6 +2226,14 @@ export function composeProject(root, target, shared, manifest) {
   problems.push(...closure.problems);
   const parts = closure.ids.map(id => shared.parts.get(id));
   layers.push(...parts.map(partLayer), ownLayer);
+  if (closure.ids.includes(PAGE_VIEWER)) {
+    generated.push([
+      PAGE_VIEWER_INFO,
+      asPart
+        ? pageViewerInfo(null, undefined, shared.parts.get(target).title)
+        : pageViewerInfo(target, manifest),
+    ]);
+  }
 
   const files = new Map();
   for (const layer of layers) {
@@ -2563,6 +2647,18 @@ export async function materializeTemplate(
   return files.map(file => file.path);
 }
 
+/**
+ * Whether a template's own code starts the page viewer: a source file of its
+ * own, `own` as readShared lists them, makes the call (PAGE_VIEWER_CALL).
+ */
+function startsPageViewer(root, own) {
+  return own.some(
+    ({ path, source }) =>
+      /^src\/.+\.[cm]?[jt]sx?$/.test(path) &&
+      (textOf(root, source) ?? '').includes(PAGE_VIEWER_CALL)
+  );
+}
+
 /** The screenshots under `docs/static/img/templates/`, by file name. */
 function screenshots(root) {
   const dir = join(root, 'docs', 'static', 'img', 'templates');
@@ -2577,10 +2673,11 @@ export const PART_PROJECT_FILES = REQUIRED_FILES.filter(
 
 /**
  * Every problem with the templates in the checkout at `root`: what
- * readTemplates finds, each folder's own files (folderProblems), the project
- * each template ships and the one each part's preview runs in
- * (projectProblems), and each template's screenshot for the docs page, with
- * any screenshot that belongs to no template.
+ * readTemplates finds, each folder's own files (folderProblems), a template
+ * whose code never starts the page viewer, the project each template ships
+ * and the one each part's preview runs in (projectProblems), and each
+ * template's screenshot for the docs page, with any screenshot that belongs
+ * to no template.
  */
 export function checkTemplates(
   root,
@@ -2592,10 +2689,19 @@ export function checkTemplates(
   );
   const all = [...problems];
   const shots = screenshots(root);
+  const viewer =
+    shared.parts.has(PAGE_VIEWER) || shared.broken.has(PAGE_VIEWER);
   for (const entry of entries) {
     const at = `${TEMPLATES_DIR}/${entry.slug}`;
     all.push(...entry.problems);
     all.push(...folderProblems(root, entry.slug, entry.manifest, entry.files));
+    if (viewer && !startsPageViewer(root, shared.own.get(entry.slug) ?? [])) {
+      all.push(
+        `${at}/src/ never starts the page viewer, which every template ` +
+          `ships: add the line ${partDir(PAGE_VIEWER)}/${PROJECT_AGENTS} ` +
+          'gives to src/main.tsx, once the app has started'
+      );
+    }
     if (entry.project) {
       all.push(...projectProblems(root, at, entry.project, version));
     }

@@ -53,6 +53,11 @@
  * constant the file sets to one. A template gets the value when anything it
  * uses matches.
  *
+ * A part its manifest marks `internal` is no piece of the template's own
+ * design (the scene kit, the page viewer every template holds), so its code
+ * counts for nothing here: not its components, its helpers, its packages,
+ * nor the Uses values they would give.
+ *
  * Custom pieces: what a template is made of besides bestax components, by
  * #2720's standing rule, so each can be reviewed for whether it converts
  * (customOf): the blocks and scenes its project holds, but the plumbing a
@@ -81,6 +86,7 @@ import {
   STYLE_FILE,
   TAXONOMY,
   importedPackage,
+  parsePartId,
   partId,
   projectFiles,
   readShared,
@@ -699,6 +705,20 @@ export function usesRuleProblems(rules, index) {
   return problems;
 }
 
+/**
+ * A project's `files` less those of the parts `ids` name (part ids, such as
+ * `block:page-viewer`), each part's folder in the project (`<into>/<name>/`).
+ */
+export function withoutParts(files, ids) {
+  const folders = [...ids].map(id => {
+    const { kind, name } = parsePartId(id);
+    return `${PART_KINDS[kind].into}/${name}/`;
+  });
+  return files.filter(
+    file => !folders.some(folder => file.path.startsWith(folder))
+  );
+}
+
 /** A template's project files, as projectFiles gives them, as source text. */
 export const sourcesOf = files =>
   files
@@ -731,15 +751,15 @@ export async function templateUsage(
   } = {}
 ) {
   const files = await projectFiles(root, slug, { tracked, shared });
-  const scan = scanSources(sourcesOf(files));
-  // The template's own files sit at the same paths in its project, which
-  // projectFiles has just found the template's folder for.
-  const own = new Set(shared.own.get(slug).map(file => file.path));
   const internal = new Set(
     [...shared.parts.values()]
       .filter(part => part.internal)
       .map(part => part.id)
   );
+  const scan = scanSources(sourcesOf(withoutParts(files, internal)));
+  // The template's own files sit at the same paths in its project, which
+  // projectFiles has just found the template's folder for.
+  const own = new Set(shared.own.get(slug).map(file => file.path));
   return {
     ...usageOf(scan, index, usesRules(taxonomy)),
     custom: customOf(files, own, scan.controls, internal),

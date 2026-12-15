@@ -67,7 +67,7 @@
       }
     },
     "internal": {
-      "description": "Whether the part is plumbing other parts are built with, which a visitor never sees as a piece of its own, such as the scene kit. A template's list of its custom pieces leaves it out. Leave it out for a part a visitor sees, which is every part but such plumbing.",
+      "description": "Whether the part is no piece of the template's own design: plumbing other parts are built with, such as the scene kit, or the gallery's own tool every template holds, the page viewer. A template's list of its custom pieces leaves it out, and so do its components used and its coverage. Leave it out for every other part.",
       "type": "boolean",
       "default": false
     },
