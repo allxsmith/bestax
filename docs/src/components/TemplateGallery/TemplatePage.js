@@ -172,8 +172,9 @@ function CustomPieces({ custom }) {
           <dt>{category.label}</dt>
           <dd>
             <ul className={clsx('clean-list', styles.customList)}>
-              {category.items.map(item => (
-                <li key={item.name}>
+              {/* Two parts may share a title, so the place keeps each key apart. */}
+              {category.items.map((item, i) => (
+                <li key={`${i}-${item.name}`}>
                   {name(item)}
                   {item.detail && (
                     <span className={styles.customDetail}>
