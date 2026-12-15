@@ -9,6 +9,7 @@
  * repo's own base and schemas, as scripts/templates.test.mjs does.
  */
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -16,9 +17,11 @@ import { afterEach, describe, it } from 'vitest';
 import { buildTree, readSources } from './gen-templates-repo.mjs';
 import { sourceHash, touchedTemplates } from './lib/template-shots.mjs';
 import {
+  AGENTS_REGIONS,
   BASE_DIR,
   BASE_PACKAGE,
   BLOCK_SCHEMA,
+  PROJECT_AGENTS,
   TemplateError,
   checkTemplates,
   composeProject,
@@ -34,7 +37,9 @@ import {
   projectFiles,
   readParts,
   readShared,
+  projectAgents,
   readTemplates,
+  sceneRecord,
   sharedPaths,
   stricterNode,
   templatePaths,
@@ -131,7 +136,7 @@ const HERO = {
     '',
   ].join('\n'),
   'test/hero.test.ts': '',
-  'AGENTS.md': '# Hero\n',
+  'AGENTS.project.md': '### Props\n\nIt takes a `title`.\n',
 };
 
 /** The problems with the fixture, each once. */
@@ -633,7 +638,11 @@ describe('a template built from parts', () => {
       assert.ok(byPath[path], path);
     }
     for (const path of Object.keys(byPath)) {
-      assert.doesNotMatch(path, /preview|test\/|AGENTS|block\.json/, path);
+      assert.doesNotMatch(
+        path,
+        /preview|test\/|AGENTS\.project|block\.json/,
+        path
+      );
     }
     // The scene's Vite config takes the base's place.
     assert.equal(byPath['vite.config.ts'].content.toString(), '// the sky\n');
@@ -852,6 +861,217 @@ describe("a part's own project", () => {
     assert.ok(
       problemsOf(root).some(p =>
         /hero\/src\/Hero\.tsx and templates\/_blocks\/hero\/preview\/blocks\/hero\/Hero\.tsx both land at src\/blocks\/hero\/Hero\.tsx/.test(
+          p
+        )
+      )
+    );
+  });
+});
+
+describe("a project's AGENTS.md", () => {
+  const kit = root => {
+    writePart(root, 'block:hero', { files: HERO });
+    writePart(root, 'scene:sky', {
+      fields: { description: 'A night sky over a city.' },
+    });
+  };
+  /** The AGENTS.md the project of `slug` in `root` ships, as text. */
+  const guideOf = async (root, slug = 'login') =>
+    (await projectFiles(root, slug))
+      .find(file => file.path === 'AGENTS.md')
+      ?.content.toString();
+
+  it("is the base's guide, written from the manifest and the parts", async () => {
+    const root = tree({
+      before: kit,
+      slugs: ['login'],
+      fields: {
+        login: {
+          blocks: ['hero'],
+          scenes: ['sky'],
+          pages: [
+            { path: '/', title: 'Sign in' },
+            { path: '/help', title: 'Help' },
+          ],
+        },
+      },
+    });
+    assert.deepEqual(problemsOf(root), []);
+    const guide = await guideOf(root);
+    assert.ok(guide.startsWith('# Login\n\nA sign-in page.\n'), guide);
+    assert.match(guide, /```bash\nnpm install\nnpm run dev\n```/);
+    assert.match(guide, /- `\/`: Sign in\n- `\/help`: Help/);
+    assert.match(guide, /- `src\/blocks\/hero\/`: The hero block\./);
+    assert.match(guide, /- `src\/scenes\/sky\/`: A night sky over a city\./);
+    assert.match(guide, /- `public\/`: its images/);
+    assert.match(
+      guide,
+      /## hero\n\nIn `src\/blocks\/hero\/`\.\n\n### Props\n\nIt takes a `title`\./
+    );
+    assert.doesNotMatch(guide, /bestax:generated/);
+    assert.ok(guide.endsWith('\n') && !guide.endsWith('\n\n'));
+    const paths = listTemplateFiles(root, 'login');
+    assert.ok(!paths.includes(PROJECT_AGENTS));
+    // A part's own project has none.
+    assert.ok(!listTemplateFiles(root, 'block:hero').includes('AGENTS.md'));
+  });
+
+  it("is a template's own guide in the base's place, regions kept", async () => {
+    const root = tree({ slugs: ['login'] });
+    const own = [
+      '<!-- bestax:generated title -->',
+      '<!-- /bestax:generated title -->',
+      '',
+      'Our own words.',
+      '',
+      ...AGENTS_REGIONS.filter(id => id !== 'title').flatMap(id => [
+        `<!-- bestax:generated ${id} -->`,
+        `<!-- /bestax:generated ${id} -->`,
+      ]),
+      '',
+    ].join('\n');
+    write(root, `templates/login/${PROJECT_AGENTS}`, own);
+    stage(root);
+    assert.deepEqual(problemsOf(root), []);
+    assert.ok((await guideOf(root)).startsWith('# Login\n\nOur own words.\n'));
+    write(root, `templates/login/${PROJECT_AGENTS}`, 'No regions.\n');
+    stage(root);
+    assertOne(
+      problemsOf(root),
+      /login\/AGENTS\.project\.md has no region for title, about, run, pages, layout, parts/
+    );
+    write(
+      root,
+      `templates/login/${PROJECT_AGENTS}`,
+      '<!-- bestax:generated about -->\n'
+    );
+    stage(root);
+    assertOne(
+      problemsOf(root),
+      /opens generated region "about" but it is never closed/
+    );
+  });
+
+  it("refuses an AGENTS.md of a template's own, and notes headed too high", () => {
+    const root = tree({
+      before: r =>
+        writePart(r, 'block:hero', {
+          files: {
+            ...HERO,
+            [PROJECT_AGENTS]: '## Too high\n\n```md\n# in a fence\n```\n',
+          },
+        }),
+      slugs: ['login'],
+      fields: { login: { blocks: ['hero'] } },
+    });
+    write(root, 'templates/login/AGENTS.md', '# Mine\n');
+    stage(root);
+    const problems = problemsOf(root);
+    assert.equal(problems.length, 2, problems.join('\n'));
+    assert.match(
+      problems[0],
+      /hero\/AGENTS\.project\.md heads a section above `###`/
+    );
+    assert.match(
+      problems[1],
+      /login\/AGENTS\.md: AGENTS\.md is written for each project/
+    );
+  });
+
+  it('reads a guide that is gone as empty', () => {
+    const made = projectAgents(scratch(), 'nowhere.md', {
+      parts: [],
+      paths: [],
+    });
+    assert.match(made.problems[0], /nowhere\.md has no region for title/);
+    assert.equal(made.text, '\n');
+  });
+});
+
+describe("a template's record of images, with its scenes'", () => {
+  const drawing = {
+    path: 'test/sky.svg',
+    sha256: 'a'.repeat(64),
+    origin: 'original',
+    made: '2026-12-15',
+    madeBy: 'bestax',
+    method: 'Written as an SVG component.',
+    depicts: 'A night sky over a city.',
+    license: "MIT, under this template's LICENSE",
+  };
+  const withSky = (record, own) =>
+    tree({
+      before: r => {
+        writePart(r, 'scene:sky', {
+          files: {
+            'src/index.tsx': 'export const Sky = () => null;\n',
+            'test/sky.svg': '<svg/>',
+            ...(record === undefined
+              ? {}
+              : { 'image-provenance.json': JSON.stringify(record) }),
+          },
+        });
+        if (own !== undefined) {
+          write(r, 'templates/login/image-provenance.json', own);
+        }
+      },
+      slugs: ['login'],
+      fields: { login: { scenes: ['sky'] } },
+    });
+  const recordOf = async root =>
+    JSON.parse(
+      (await projectFiles(root, 'login'))
+        .find(file => file.path === 'image-provenance.json')
+        .content.toString()
+    );
+  const shipped = {
+    ...drawing,
+    path: 'src/scenes/sky/index.tsx',
+    sha256: createHash('sha256')
+      .update('export const Sky = () => null;\n')
+      .digest('hex'),
+  };
+
+  it('gets an entry for each scene, hashed as it ships', async () => {
+    const root = withSky({ scene: 'sky', images: [drawing] });
+    assert.deepEqual(await recordOf(root), {
+      template: 'login',
+      images: [shipped],
+    });
+  });
+
+  it("keeps the template's own entries ahead of them", async () => {
+    const mine = { path: 'public/x.svg', sha256: 'b'.repeat(64) };
+    const root = withSky(
+      { scene: 'sky', images: [drawing] },
+      JSON.stringify({ template: 'login', images: [mine] })
+    );
+    assert.deepEqual((await recordOf(root)).images, [mine, shipped]);
+  });
+
+  it('ships the record as it is when no scene has one, or it is no JSON', async () => {
+    const none = withSky(undefined, '{"template":"login","images":[]}');
+    const files = await projectFiles(none, 'login');
+    assert.equal(
+      files.find(f => f.path === 'image-provenance.json').content.toString(),
+      '{"template":"login","images":[]}'
+    );
+    const bad = sceneRecord(scratch(), 'login', { source: 'gone.json' }, [
+      {
+        kind: 'scene',
+        name: 'sky',
+        dir: 'nowhere',
+        files: ['image-provenance.json', 'src/index.tsx'],
+      },
+    ]);
+    assert.deepEqual(bad, { text: undefined, problems: [] });
+  });
+
+  it('names a scene record with no entry for its drawing', () => {
+    const root = withSky({ scene: 'sky', images: [] });
+    assert.ok(
+      readTemplates(root).problems.some(p =>
+        /_scenes\/sky\/image-provenance\.json has no entry for test\/sky\.svg/.test(
           p
         )
       )

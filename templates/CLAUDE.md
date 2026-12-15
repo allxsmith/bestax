@@ -181,6 +181,17 @@ in every template that uses the piece, in one change.
   `preview.scripts` in its manifest gives, with the packages only its own project gets.
   `buildTemplate` and `serveBuild` in `docs/scripts/template-build.mjs` take a part's name as
   they take a slug, for a test that drives one in a browser.
+- **A project's `AGENTS.md` is written** too (#2700's rule 4), from `_base/AGENTS.project.md`,
+  or from the template's own `AGENTS.project.md` where it has notes of its own, which keeps every
+  `bestax:generated` region of the base's. Each region is filled from the manifest and the
+  parts: what the template is, how to run it, its pages, where its code and each part live, and
+  each part's own `AGENTS.project.md`, under a heading of its own, so a part's notes head their
+  sections at `###`. The name isn't `AGENTS.md` here, so an agent working in this repository
+  doesn't take a template's guide for its own.
+- **A scene's provenance reaches each template that draws it.** A scene draws inline, so the
+  `image-provenance.json` a template ships gets an entry for each scene it holds, naming the
+  file that draws it (`src/scenes/<name>/index.tsx`) with that file's hash, and taking the
+  rest from the entry of the scene's own record for its reference drawing, `test/<name>.svg`.
 - **A change to a part reaches every template that uses it**: their screenshots and demos are
   taken again (`touchedTemplates` in `scripts/lib/template-shots.mjs`), and the mirror publishes
   them with it. A change to the base reaches every template.

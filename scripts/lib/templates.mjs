@@ -42,9 +42,12 @@ import {
   readdir,
   writeFile,
 } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { builtinModules } from 'node:module';
 import { dirname, join } from 'node:path';
+import { stripGeneratedMarkers } from '../../docs/scripts/generated-markers-lib.mjs';
 import { isLintPackage } from '../../docs/src/theme/CodeBlock/sandbox/projects.mjs';
+import { fenceMask, readRegions, replaceRegion } from './api-page.mjs';
 import { checkValue, schemaProblems } from './json-schema-check.mjs';
 import { DEP_SECTIONS } from './pack-time-protocols.mjs';
 import { byCodePoint, trackedRepoPaths } from './skills.mjs';
@@ -167,6 +170,28 @@ export const BLOCK_SCHEMA = 'templates/block.schema.json';
 export const PROVENANCE = 'image-provenance.json';
 
 /**
+ * What each project's AGENTS.md is written from (#2700's rule 4): the
+ * base's guide, which a template's own takes the place of, with its
+ * regions (AGENTS_REGIONS) filled in, and a part's notes, which the guide
+ * lists. It is never named AGENTS.md here, so an agent working in this
+ * repository doesn't read a project's guide as its own.
+ */
+export const PROJECT_AGENTS = 'AGENTS.project.md';
+
+/** What a project's guide is called in the project. */
+export const AGENTS_FILE = 'AGENTS.md';
+
+/** The regions of a project's guide that projectAgents writes. */
+export const AGENTS_REGIONS = [
+  'title',
+  'about',
+  'run',
+  'pages',
+  'layout',
+  'parts',
+];
+
+/**
  * The parts a project is built from, by kind: blocks, the sections templates
  * share, and scenes, the drawings. A part is named by its kind and its
  * folder's name, `block:auth-kit` or `scene:shield` (partId), and its folder
@@ -194,7 +219,7 @@ export const PART_KINDS = {
  * and its tests.
  */
 export const PART_ENTRIES = [
-  'AGENTS.md',
+  PROJECT_AGENTS,
   BLOCK_MANIFEST,
   PROVENANCE,
   'preview/',
@@ -1488,6 +1513,159 @@ const partPackages = part => ({
   engines: part.engines,
 });
 
+/** A repo file's text, or undefined for one that is not a regular file. */
+function textOf(root, source) {
+  return lstatOrNull(join(root, source))?.isFile()
+    ? readFileSync(join(root, source), 'utf8')
+    : undefined;
+}
+
+/** A part's folder in a project: `src/blocks/hero/`. */
+const partFolder = part => `${PART_KINDS[part.kind].into}/${part.name}/`;
+
+/**
+ * A project's AGENTS.md, from the guide at `source` (PROJECT_AGENTS, the
+ * base's or the template's own): `{ text, problems }`. Each region in
+ * AGENTS_REGIONS is written from the manifest, the parts the project holds
+ * and the paths it ships, and the markers go. The parts region gives each
+ * part's own notes (its PROJECT_AGENTS) under a heading of its own, so a
+ * part's notes head their sections at `###` or below. A guide missing a
+ * region, or a part's notes with a heading above that, is a problem; the
+ * guide is written all the same.
+ */
+export function projectAgents(root, source, { manifest = {}, parts, paths }) {
+  const problems = [];
+  let text = textOf(root, source) ?? '';
+  let regions;
+  try {
+    regions = readRegions(text, source);
+  } catch (err) {
+    return { text, problems: [err.message] };
+  }
+  const missing = AGENTS_REGIONS.filter(id => !regions.has(id));
+  if (missing.length) {
+    problems.push(
+      `${source} has no region for ${missing.join(', ')}; keep every one ` +
+        `of ${BASE_DIR}/${PROJECT_AGENTS}'s regions, which the project's ` +
+        `${AGENTS_FILE} is written into`
+    );
+  }
+  const pages = Array.isArray(manifest.pages) ? manifest.pages : [];
+  const notes = [];
+  for (const part of parts) {
+    if (!part.files.includes(PROJECT_AGENTS)) continue;
+    const file = `${part.dir}/${PROJECT_AGENTS}`;
+    const body = (textOf(root, file) ?? '').trim();
+    const lines = body.split('\n');
+    const fenced = fenceMask(lines);
+    if (lines.some((line, i) => !fenced[i] && /^#{1,2}\s/.test(line))) {
+      problems.push(
+        `${file} heads a section above \`###\`; a project's ${AGENTS_FILE} ` +
+          "gives each part's notes a `##` of its own, so start at `###`"
+      );
+    }
+    notes.push(`## ${part.title}\n\nIn \`${partFolder(part)}\`.\n\n${body}`);
+  }
+  const bodies = {
+    title: `# ${manifest.title ?? ''}`,
+    about: manifest.description ?? '',
+    run: [
+      '```bash',
+      'npm install',
+      'npm run dev',
+      '```',
+      '',
+      '`npm run build` writes the site to `dist/`, and `npm run preview` ' +
+        'serves that build.',
+    ].join('\n'),
+    pages: pages.map(({ path, title }) => `- \`${path}\`: ${title}`).join('\n'),
+    layout: [
+      '- `src/`: its own code. `src/main.tsx` starts it and `src/App.tsx` ' +
+        'draws it.',
+      ...parts.map(part => `- \`${partFolder(part)}\`: ${part.description}`),
+      ...(paths.some(path => path.startsWith('public/'))
+        ? [
+            `- \`public/\`: its images, each drawn for it, and how in ` +
+              `\`${PROVENANCE}\`.`,
+          ]
+        : []),
+    ].join('\n'),
+    parts: notes.join('\n\n'),
+  };
+  for (const id of AGENTS_REGIONS) {
+    text = replaceRegion(text, id, bodies[id], source);
+  }
+  return {
+    text: `${stripGeneratedMarkers(text)
+      .replace(/\n{3,}/g, '\n\n')
+      .trim()}\n`,
+    problems,
+  };
+}
+
+/**
+ * The record of the images a template ships, with an entry for each scene
+ * it holds that has one: `{ text, problems }`, `text` undefined when no
+ * scene adds an entry and the template's own record, `own` (the planned
+ * file, or undefined), ships as it is. A scene draws inline, so its entry
+ * names the file that draws it, `src/scenes/<name>/index.tsx`, with that
+ * file's hash, and takes the rest from the entry of its own record for its
+ * reference drawing, `test/<name>.svg`.
+ */
+export function sceneRecord(root, slug, own, parts) {
+  const problems = [];
+  const entries = [];
+  for (const part of parts) {
+    if (part.kind !== 'scene' || !part.files.includes(PROVENANCE)) continue;
+    const at = `${part.dir}/${PROVENANCE}`;
+    let record;
+    try {
+      record = JSON.parse(textOf(root, at) ?? '');
+    } catch {
+      // Not JSON: the image check names it.
+      continue;
+    }
+    const drawing = `test/${part.name}.svg`;
+    const entry = (Array.isArray(record?.images) ? record.images : []).find(
+      image => image?.path === drawing
+    );
+    const code = part.files.find(file => /^src\/index\.tsx?$/.test(file));
+    if (!entry) {
+      problems.push(
+        `${at} has no entry for ${drawing}, the drawing ${part.name}'s ` +
+          'test holds it to, which the record of each template that draws ' +
+          'it is written from'
+      );
+      continue;
+    }
+    const bytes = readFileSync(join(root, part.dir, code));
+    entries.push({
+      path: `${partFolder(part)}${code.slice('src/'.length)}`,
+      sha256: createHash('sha256').update(bytes).digest('hex'),
+      origin: entry.origin,
+      made: entry.made,
+      madeBy: entry.madeBy,
+      method: entry.method,
+      depicts: entry.depicts,
+      license: entry.license,
+    });
+  }
+  if (entries.length === 0) return { text: undefined, problems };
+  let record = { template: slug, images: [] };
+  if (own) {
+    try {
+      record = JSON.parse(textOf(root, own.source) ?? '');
+    } catch {
+      return { text: undefined, problems };
+    }
+  }
+  const images = Array.isArray(record.images) ? record.images : [];
+  return {
+    text: `${JSON.stringify({ ...record, images: [...images, ...entries] }, null, 2)}\n`,
+    problems,
+  };
+}
+
 /**
  * The standalone project `target` is, planned: `{ files, pkg, parts,
  * problems }`. `target` is a template's slug, with its parsed `manifest`,
@@ -1602,7 +1780,10 @@ export function composeProject(root, target, shared, manifest) {
       const prior = files.get(file.path);
       if (!prior) {
         files.set(file.path, { ...file, layer });
-      } else if (prior.layer.replaceable && layer.mayReplace) {
+      } else if (
+        prior.layer.replaceable &&
+        (layer.mayReplace || file.path === PROJECT_AGENTS)
+      ) {
         files.set(file.path, { ...file, layer });
       } else if (prior.layer.at === `${BASE_DIR}/` && !layer.mayReplace) {
         problems.push(
@@ -1633,6 +1814,27 @@ export function composeProject(root, target, shared, manifest) {
     written.push([PACKAGE_FILE, `${JSON.stringify(pkg, null, 2)}\n`]);
     if (pkg.overrides) {
       written.push([PNPM_WORKSPACE, pnpmWorkspace(pkg.overrides)]);
+    }
+  }
+  // A template's guide and its record of images are written, from its own
+  // or the base's and from its scenes'; no part's project has either.
+  const guide = files.get(PROJECT_AGENTS);
+  files.delete(PROJECT_AGENTS);
+  if (!asPart && guide) {
+    const made = projectAgents(root, guide.source, {
+      manifest,
+      parts,
+      paths: [...files.keys()],
+    });
+    problems.push(...made.problems);
+    written.push([AGENTS_FILE, made.text]);
+  }
+  if (!asPart) {
+    const record = sceneRecord(root, target, files.get(PROVENANCE), parts);
+    problems.push(...record.problems);
+    if (record.text !== undefined) {
+      files.delete(PROVENANCE);
+      written.push([PROVENANCE, record.text]);
     }
   }
   for (const [path] of written) {
