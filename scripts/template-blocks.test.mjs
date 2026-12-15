@@ -9,6 +9,7 @@
  * repo's own base and schemas, as scripts/templates.test.mjs does.
  */
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -16,10 +17,13 @@ import { afterEach, describe, it } from 'vitest';
 import { buildTree, readSources } from './gen-templates-repo.mjs';
 import { sourceHash, touchedTemplates } from './lib/template-shots.mjs';
 import {
+  GUIDE_REGIONS,
+  BANNED_PACKAGES,
   BASE_DIR,
   CARD_PAGE,
   BASE_PACKAGE,
   BLOCK_SCHEMA,
+  PROJECT_GUIDE,
   TemplateError,
   checkTemplates,
   composeProject,
@@ -44,7 +48,11 @@ import {
   projectFiles,
   readParts,
   readShared,
+  partNotes,
+  projectGuide,
   readTemplates,
+  sceneRecord,
+  styleProblems,
   sharedPaths,
   stricterNode,
   templatePaths,
@@ -141,7 +149,8 @@ const HERO = {
     '',
   ].join('\n'),
   'test/hero.test.ts': '',
-  'AGENTS.project.md': '### Props\n\nIt takes a `title`.\n',
+  'CLAUDE.project.md':
+    '### Props\n\nIt takes a `title`.\n\n```tsx\n<Hero />\n\n\n<Hero />\n```\n',
 };
 
 /** The problems with the fixture, each once. */
@@ -717,7 +726,11 @@ describe('a template built from parts', () => {
       assert.ok(byPath[path], path);
     }
     for (const path of Object.keys(byPath)) {
-      assert.doesNotMatch(path, /preview|test\/|AGENTS|block\.json/, path);
+      assert.doesNotMatch(
+        path,
+        /preview|test\/|CLAUDE\.project|block\.json/,
+        path
+      );
     }
     // The scene's Vite config takes the base's place.
     assert.equal(byPath['vite.config.ts'].content.toString(), '// the sky\n');
@@ -784,6 +797,48 @@ describe('a template built from parts', () => {
     assertOne(
       readTemplates(root).problems,
       /_blocks\/hero\/root\/public\/icons is a file at public\/icons, and templates\/login\/public\/icons\/logo\.svg puts public\/icons\/logo\.svg inside it/
+    );
+  });
+
+  it('refuses two paths that differ only in case, naming both', () => {
+    const root = tree({
+      ...kit,
+      before: r => {
+        kit.before(r);
+        write(r, 'templates/_blocks/hero/root/public/Logo.svg', '<svg/>');
+      },
+    });
+    write(root, 'templates/login/public/logo.svg', '<svg/>');
+    // Against a file the reader writes, too.
+    write(root, 'templates/login/Package.json', '{}');
+    stage(root);
+    const problems = readTemplates(root).problems.filter(p =>
+      /differ only in case/.test(p)
+    );
+    assert.equal(problems.length, 2, problems.join('\n'));
+    assert.match(
+      problems[0],
+      /^In the project of templates\/login, public\/Logo\.svg \(from templates\/_blocks\/hero\/root\/public\/Logo\.svg\) and public\/logo\.svg \(from templates\/login\/public\/logo\.svg\) differ only in case, so on a disk that ignores case/
+    );
+    assert.match(
+      problems[1],
+      /templates\/login, Package\.json \(from templates\/login\/Package\.json\) and package\.json \(which the reader writes\) differ only in case/
+    );
+  });
+
+  it('refuses a file and a folder whose paths differ only in case', () => {
+    const root = tree({
+      ...kit,
+      before: r => {
+        kit.before(r);
+        write(r, 'templates/_blocks/hero/root/public/Icons', 'a file');
+      },
+    });
+    write(root, 'templates/login/public/icons/logo.svg', '<svg/>');
+    stage(root);
+    assertOne(
+      readTemplates(root).problems,
+      /_blocks\/hero\/root\/public\/Icons is a file at public\/Icons, and templates\/login\/public\/icons\/logo\.svg puts public\/icons\/logo\.svg inside it on a disk that ignores case/
     );
   });
 
@@ -1165,6 +1220,357 @@ describe("a part's own project, listed for its captures", () => {
   });
 });
 
+describe("a project's CLAUDE.md", () => {
+  const kit = root => {
+    writePart(root, 'block:hero', { files: HERO });
+    writePart(root, 'scene:sky', {
+      fields: { description: 'A night sky over a city.' },
+    });
+  };
+  /** The CLAUDE.md the project of `slug` in `root` ships, as text. */
+  const guideOf = async (root, slug = 'login') =>
+    (await projectFiles(root, slug))
+      .find(file => file.path === 'CLAUDE.md')
+      ?.content.toString();
+
+  it("is the base's guide, written from the manifest and the parts", async () => {
+    const root = tree({
+      before: kit,
+      slugs: ['login'],
+      fields: {
+        login: {
+          blocks: ['hero'],
+          scenes: ['sky'],
+          pages: [
+            { path: '/', title: 'Sign in' },
+            { path: '/help', title: 'Help' },
+          ],
+        },
+      },
+    });
+    assert.deepEqual(problemsOf(root), []);
+    const guide = await guideOf(root);
+    assert.ok(guide.startsWith('# Login\n\nA sign-in page.\n'), guide);
+    assert.match(guide, /```bash\nnpm install\nnpm run dev\n```/);
+    assert.match(guide, /- `\/`: Sign in\n- `\/help`: Help/);
+    assert.match(guide, /- `src\/blocks\/hero\/`: The hero block\./);
+    assert.match(guide, /- `src\/scenes\/sky\/`: A night sky over a city\./);
+    assert.match(guide, /- `public\/`: its images/);
+    assert.match(
+      guide,
+      /## hero\n\nIn `src\/blocks\/hero\/`\.\n\n### Props\n\nIt takes a `title`\./
+    );
+    assert.doesNotMatch(guide, /bestax:generated/);
+    // Blank lines inside a part's code stay as written, and none doubles
+    // outside it.
+    assert.match(guide, /```tsx\n<Hero \/>\n\n\n<Hero \/>\n```/);
+    assert.doesNotMatch(guide.replace(/```tsx[\s\S]*?```/, 'code'), /\n\n\n/);
+    assert.ok(guide.endsWith('\n') && !guide.endsWith('\n\n'));
+    const paths = listTemplateFiles(root, 'login');
+    assert.ok(!paths.includes(PROJECT_GUIDE));
+    // A part's own project has none.
+    assert.ok(!listTemplateFiles(root, 'block:hero').includes('CLAUDE.md'));
+  });
+
+  it("is a template's own guide in the base's place, regions kept", async () => {
+    const root = tree({ slugs: ['login'] });
+    const own = [
+      '<!-- bestax:generated title -->',
+      '<!-- /bestax:generated title -->',
+      '',
+      'Our own words.',
+      '',
+      ...GUIDE_REGIONS.filter(id => id !== 'title').flatMap(id => [
+        `<!-- bestax:generated ${id} -->`,
+        `<!-- /bestax:generated ${id} -->`,
+      ]),
+      '',
+    ].join('\n');
+    write(root, `templates/login/${PROJECT_GUIDE}`, own);
+    stage(root);
+    assert.deepEqual(problemsOf(root), []);
+    assert.ok((await guideOf(root)).startsWith('# Login\n\nOur own words.\n'));
+    write(root, `templates/login/${PROJECT_GUIDE}`, 'No regions.\n');
+    stage(root);
+    assertOne(
+      problemsOf(root),
+      /login\/CLAUDE\.project\.md has no region for title, about, run, pages, layout, parts/
+    );
+    write(
+      root,
+      `templates/login/${PROJECT_GUIDE}`,
+      '<!-- bestax:generated about -->\n'
+    );
+    stage(root);
+    assertOne(
+      problemsOf(root),
+      /opens generated region "about" but it is never closed/
+    );
+  });
+
+  it("refuses an agent's guide in any folder, at any depth and in any case", () => {
+    const root = tree({
+      before: r => {
+        writePart(r, 'block:hero', {
+          files: { ...HERO, 'CLAUDE.md': '', 'src/claude.md': '' },
+        });
+        writePart(r, 'scene:sky', { files: { 'root/AGENTS.md': '' } });
+        write(r, `${BASE_DIR}/preview/CLAUDE.md`, '');
+      },
+      slugs: ['login'],
+      fields: { login: { blocks: ['hero'] } },
+    });
+    write(root, 'templates/login/CLAUDE.md', '# Mine\n');
+    write(root, 'templates/login/src/AGENTS.md', '# Mine\n');
+    stage(root);
+    const problems = problemsOf(root);
+    const guides = problems.filter(p =>
+      /an agent working in this repository loads any (CLAUDE|AGENTS|claude)\.md as its own instructions/.test(
+        p
+      )
+    );
+    assert.deepEqual(guides.map(p => p.split(':')[0]).sort(), [
+      'templates/_base/preview/CLAUDE.md',
+      'templates/_blocks/hero/CLAUDE.md',
+      'templates/_blocks/hero/src/claude.md',
+      'templates/_scenes/sky/root/AGENTS.md',
+      'templates/login/CLAUDE.md',
+      'templates/login/src/AGENTS.md',
+    ]);
+    assert.match(guides[0], /so give its notes that name$/);
+    assert.match(guides[0], /written from CLAUDE\.project\.md/);
+    // Each is named once, as a guide, and nothing else says it again.
+    assert.ok(
+      !problems.some(p =>
+        /written for each project|is not part of a block's folder/.test(p)
+      ),
+      problems.join('\n')
+    );
+  });
+
+  it("checks a part's notes once, used or not, for a fence left open", () => {
+    const root = tree({
+      before: r => {
+        writePart(r, 'block:high', {
+          files: {
+            [PROJECT_GUIDE]: '## High\n\n```md\n# in a fence\n```\n',
+          },
+        });
+        writePart(r, 'block:open', {
+          files: { [PROJECT_GUIDE]: '### Usage\n\n```tsx\n<Open />\n' },
+        });
+        writePart(r, 'block:last', {
+          files: { [PROJECT_GUIDE]: '### Usage\n\n```' },
+        });
+        writePart(r, 'block:fine', {
+          files: { [PROJECT_GUIDE]: '### Usage\n\n```tsx\n<Fine />\n```\n' },
+        });
+      },
+    });
+    const { problems, broken } = readParts(root);
+    assert.equal(problems.length, 2, problems.join('\n'));
+    assert.match(
+      problems[0],
+      /last\/CLAUDE\.project\.md opens a code fence on line 3 and never closes it/
+    );
+    assert.match(
+      problems[1],
+      /open\/CLAUDE\.project\.md opens a code fence on line 3/
+    );
+    assert.deepEqual([...broken].sort(), ['block:last', 'block:open']);
+  });
+
+  it("takes a part's headings down beneath its own section", () => {
+    // The highest heading lands at ###, and the rest keep their distance.
+    assert.equal(
+      partNotes('# Top\n\n## Next\n\nText #1\n\n```md\n# code\n```\n#### Deep'),
+      '### Top\n\n#### Next\n\nText #1\n\n```md\n# code\n```\n###### Deep'
+    );
+    assert.equal(partNotes('## A\n\n##### B\n'), '### A\n\n###### B\n');
+    // Notes already at ### or below, or with no heading, keep theirs.
+    assert.equal(partNotes('### A\n#### B'), '### A\n#### B');
+    assert.equal(partNotes('Plain text.\n#hashtag'), 'Plain text.\n#hashtag');
+  });
+
+  it("refuses a part's root/ that would be a project's guide or record", () => {
+    const root = tree({
+      before: r =>
+        writePart(r, 'block:hero', {
+          files: {
+            'root/CLAUDE.project.md': '',
+            'root/image-provenance.json': '{}',
+          },
+        }),
+    });
+    const problems = readParts(root).problems;
+    assert.equal(problems.length, 2, problems.join('\n'));
+    assert.ok(
+      problems.every(p =>
+        /is written for it, so a part gives its notes in CLAUDE\.project\.md/.test(
+          p
+        )
+      )
+    );
+  });
+
+  it('writes a guide from a manifest that breaks its schema', () => {
+    const made = projectGuide(REPO, `${BASE_DIR}/${PROJECT_GUIDE}`, {
+      manifest: { title: 'T', pages: [null, { path: '/', title: 'Home' }] },
+      parts: [],
+      paths: [],
+    });
+    assert.match(made.text, /^# T\n/);
+    assert.match(made.text, /- `\/`: Home/);
+    assert.match(
+      projectGuide(REPO, `${BASE_DIR}/${PROJECT_GUIDE}`, {
+        manifest: null,
+        parts: [],
+        paths: [],
+      }).text,
+      /^# \n/
+    );
+  });
+
+  it('reads a guide that is gone as empty', () => {
+    const made = projectGuide(scratch(), 'nowhere.md', {
+      parts: [],
+      paths: [],
+    });
+    assert.match(made.problems[0], /nowhere\.md has no region for title/);
+    assert.equal(made.text, '\n');
+  });
+});
+
+describe("a template's record of images, with its scenes'", () => {
+  const drawing = {
+    path: 'test/sky.svg',
+    sha256: 'a'.repeat(64),
+    origin: 'original',
+    made: '2026-12-15',
+    madeBy: 'bestax',
+    method: 'Written as an SVG component.',
+    depicts: 'A night sky over a city.',
+    license: "MIT, under this template's LICENSE",
+  };
+  const withSky = (record, own) =>
+    tree({
+      before: r => {
+        writePart(r, 'scene:sky', {
+          files: {
+            'src/index.tsx': 'export const Sky = () => null;\n',
+            'test/sky.svg': '<svg/>',
+            ...(record === undefined
+              ? {}
+              : { 'image-provenance.json': JSON.stringify(record) }),
+          },
+        });
+        if (own !== undefined) {
+          write(r, 'templates/login/image-provenance.json', own);
+        }
+      },
+      slugs: ['login'],
+      fields: { login: { scenes: ['sky'] } },
+    });
+  const recordOf = async root =>
+    JSON.parse(
+      (await projectFiles(root, 'login'))
+        .find(file => file.path === 'image-provenance.json')
+        .content.toString()
+    );
+  const shipped = {
+    ...drawing,
+    path: 'src/scenes/sky/index.tsx',
+    sha256: createHash('sha256')
+      .update('export const Sky = () => null;\n')
+      .digest('hex'),
+  };
+
+  it('gets an entry for each scene, hashed as it ships', async () => {
+    const root = withSky({ scene: 'sky', images: [drawing] });
+    assert.deepEqual(await recordOf(root), {
+      template: 'login',
+      images: [shipped],
+    });
+  });
+
+  it("carries every field of a third-party drawing's entry", async () => {
+    const credited = {
+      path: 'test/sky.svg',
+      sha256: 'a'.repeat(64),
+      origin: 'third-party',
+      source: 'https://example.com/sky',
+      author: 'A. Painter',
+      licenseName: 'CC0 1.0',
+      licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
+      retrieved: '2026-12-15',
+      depicts: 'A sky.',
+      license: 'CC0 1.0',
+    };
+    const root = withSky({ scene: 'sky', images: [credited] });
+    assert.deepEqual((await recordOf(root)).images, [
+      { ...credited, path: shipped.path, sha256: shipped.sha256 },
+    ]);
+  });
+
+  it("ships a template's record that is no record as it is", async () => {
+    for (const own of ['null', '[]', '"x"']) {
+      const root = withSky({ scene: 'sky', images: [drawing] }, own);
+      const files = await projectFiles(root, 'login');
+      assert.equal(
+        files.find(f => f.path === 'image-provenance.json').content.toString(),
+        own
+      );
+    }
+  });
+
+  it("keeps the template's own entries ahead of them", async () => {
+    const mine = { path: 'public/x.svg', sha256: 'b'.repeat(64) };
+    const root = withSky(
+      { scene: 'sky', images: [drawing] },
+      JSON.stringify({ template: 'login', images: [mine] })
+    );
+    assert.deepEqual((await recordOf(root)).images, [mine, shipped]);
+  });
+
+  it('ships the record as it is when no scene has one, or it is no JSON', async () => {
+    const none = withSky(undefined, '{"template":"login","images":[]}');
+    const files = await projectFiles(none, 'login');
+    assert.equal(
+      files.find(f => f.path === 'image-provenance.json').content.toString(),
+      '{"template":"login","images":[]}'
+    );
+    // A template's record that is no JSON ships as it is, for the image
+    // check to name.
+    const broken = withSky({ scene: 'sky', images: [drawing] }, '{');
+    assert.equal(
+      (await projectFiles(broken, 'login'))
+        .find(f => f.path === 'image-provenance.json')
+        .content.toString(),
+      '{'
+    );
+    const bad = sceneRecord(scratch(), 'login', { source: 'gone.json' }, [
+      {
+        kind: 'scene',
+        name: 'sky',
+        dir: 'nowhere',
+        files: ['image-provenance.json', 'src/index.tsx'],
+      },
+    ]);
+    assert.deepEqual(bad, { text: undefined, problems: [] });
+  });
+
+  it('names a scene record with no entry for its drawing', () => {
+    const root = withSky({ scene: 'sky', images: [] });
+    assert.ok(
+      readTemplates(root).problems.some(p =>
+        /_scenes\/sky\/image-provenance\.json has no entry for test\/sky\.svg/.test(
+          p
+        )
+      )
+    );
+  });
+});
+
 describe('the base', () => {
   it('refuses tooling files, and needs a package.json that is an object', () => {
     const root = tree({
@@ -1195,6 +1601,157 @@ describe('the base', () => {
     assert.equal(shared.base.pkg, undefined);
     const project = composeProject(root, 'nope', shared, {});
     assert.deepEqual(project.files, []);
+  });
+});
+
+describe('no Tailwind CSS and no shadcn', () => {
+  const TAILWIND = /no template, block or scene uses Tailwind CSS or shadcn/;
+
+  it('knows each of their packages, and none of bestax', () => {
+    const banned = name => BANNED_PACKAGES.some(p => p.test(name));
+    for (const name of [
+      'tailwindcss',
+      'tailwindcss-animate',
+      '@tailwindcss/vite',
+      'tailwind-merge',
+      'tw-animate-css',
+      'class-variance-authority',
+      'shadcn',
+      'shadcn-ui',
+      '@shadcn/ui',
+      '@radix-ui/react-dialog',
+    ]) {
+      assert.ok(banned(name), name);
+    }
+    for (const name of [
+      '@allxsmith/bestax-bulma',
+      'react',
+      'tailwind',
+      'my-tailwindcss',
+      'radix-ui-colors',
+    ]) {
+      assert.ok(!banned(name), name);
+    }
+  });
+
+  it("refuses them in a template's manifest", () => {
+    const root = tree({
+      slugs: ['login'],
+      fields: {
+        login: {
+          dependencies: { tailwindcss: '^4.1.0' },
+          devDependencies: { '@radix-ui/react-slot': '^1.2.0' },
+        },
+      },
+    });
+    const problems = problemsOf(root).filter(p => TAILWIND.test(p));
+    assert.equal(problems.length, 2, problems.join('\n'));
+    assert.match(
+      problems[0],
+      /login\/template\.json names tailwindcss in `dependencies`/
+    );
+    assert.match(
+      problems[1],
+      /login\/template\.json names @radix-ui\/react-slot in `devDependencies`/
+    );
+  });
+
+  it("refuses them in a part's manifest and its preview's packages", () => {
+    const root = tree({
+      before: r => {
+        writePart(r, 'block:card', {
+          fields: { dependencies: { 'class-variance-authority': '^0.7.1' } },
+        });
+        writePart(r, 'scene:sky', {
+          fields: { preview: { devDependencies: { shadcn: '^3.5.0' } } },
+        });
+      },
+    });
+    const { problems, broken } = readParts(root);
+    assert.equal(problems.length, 2, problems.join('\n'));
+    assert.match(
+      problems[0],
+      /_blocks\/card\/block\.json names class-variance-authority in `dependencies`; no template/
+    );
+    assert.match(
+      problems[1],
+      /_scenes\/sky\/block\.json names shadcn in `preview\.devDependencies`/
+    );
+    assert.deepEqual([...broken].sort(), ['block:card', 'scene:sky']);
+  });
+
+  it("refuses them in the base's package.json", () => {
+    const root = tree({
+      before: r => {
+        const at = join(r, BASE_DIR, BASE_PACKAGE);
+        const pkg = JSON.parse(readFileSync(at, 'utf8'));
+        pkg.devDependencies['@tailwindcss/vite'] = '^4.1.0';
+        write(r, `${BASE_DIR}/${BASE_PACKAGE}`, JSON.stringify(pkg));
+      },
+    });
+    assertOne(
+      readShared(root).problems,
+      /_base\/package\.json names @tailwindcss\/vite in `devDependencies`/
+    );
+  });
+
+  it('refuses a Tailwind directive in any stylesheet under templates/', () => {
+    const root = tree({
+      slugs: ['login'],
+      before: r => {
+        write(
+          r,
+          'templates/_blocks/hero/src/hero.css',
+          '.a {\n  @apply p-4;\n}\n'
+        );
+        write(r, 'templates/_scenes/sky/src/sky.scss', '@tailwind base;\n');
+        write(r, 'templates/_base/preview/v4.css', "@import 'tailwindcss';\n");
+        write(r, 'templates/_base/preview/conf.css', '@config "./tw.js";\n');
+        // A Sass line comment is no code; a CSS file has none.
+        write(r, 'templates/_base/preview/note.scss', '// no @apply here\n');
+        write(r, 'templates/_base/preview/slash.css', '.a {} // @apply x;\n');
+        // Only a directive counts: a comment, a word or a near name don't.
+        write(
+          r,
+          'templates/_base/preview/fine.css',
+          [
+            '/* never @apply here, nor @tailwind */',
+            '.applied { content: "apply"; }',
+            "@import './tailwindcss-free.css';",
+            '@media (min-width: 40em) { .a { color: var(--bulma-text); } }',
+            '',
+          ].join('\n')
+        );
+      },
+    });
+    const paths = trackedTemplates(root);
+    const problems = styleProblems(root, paths);
+    assert.equal(problems.length, 5, problems.join('\n'));
+    assert.match(problems[0], /_base\/preview\/conf\.css uses `@config`/);
+    assert.match(problems[1], /_base\/preview\/slash\.css uses `@apply`/);
+    assert.match(
+      problems[2],
+      /_base\/preview\/v4\.css uses `@import 'tailwindcss'`, which only Tailwind CSS reads/
+    );
+    assert.match(problems[3], /_blocks\/hero\/src\/hero\.css uses `@apply`/);
+    assert.match(problems[4], /_scenes\/sky\/src\/sky\.scss uses `@tailwind`/);
+    // The checks run it over the tree.
+    write(root, 'templates/login/src/index.css', '@tailwind utilities;\n');
+    stage(root);
+    assert.ok(
+      problemsOf(root).some(p =>
+        /templates\/login\/src\/index\.css uses `@tailwind`/.test(p)
+      )
+    );
+  });
+
+  it('finds none of either in the repo', () => {
+    const tracked = trackedTemplates(REPO);
+    assert.deepEqual(styleProblems(REPO, tracked), []);
+    assert.deepEqual(
+      checkTemplates(REPO).filter(p => TAILWIND.test(p)),
+      []
+    );
   });
 });
 
@@ -1292,6 +1849,20 @@ describe('the gate: one block change reaches every template that uses it', () =>
       'one/src/blocks/hero/Hero.tsx',
       'two/src/blocks/hero/Hero.tsx',
     ]);
+  });
+
+  it("ships a CLAUDE.md in each of the repo's templates, from the base", async () => {
+    const tracked = trackedTemplates(REPO);
+    const { templates, shared } = readTemplates(REPO, { tracked });
+    for (const record of templates) {
+      const files = await projectFiles(REPO, record.slug, { tracked, shared });
+      const guide = files.find(file => file.path === 'CLAUDE.md');
+      assert.ok(
+        guide?.content.toString().startsWith(`# ${record.title}\n`),
+        `${record.slug} ships its guide`
+      );
+      assert.ok(!files.some(file => file.path === PROJECT_GUIDE));
+    }
   });
 
   it('keeps no copy of a part in any template of the repo', () => {

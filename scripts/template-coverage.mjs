@@ -9,7 +9,9 @@
  *
  * The report gives, for each template and for the gallery as a whole, the
  * components of `@allxsmith/bestax-bulma` it uses out of all of them, with
- * the components no template uses yet. What a template uses comes from
+ * the components no template uses yet, and each template's custom pieces
+ * (customOf in template-imports.mjs), so each can be reviewed for whether a
+ * bestax component would do. What a template uses comes from
  * scripts/lib/template-imports.mjs, whose header says what counts. The docs
  * can build the same report with galleryUsage and coverageReport.
  *
@@ -46,6 +48,8 @@ import { join, relative } from 'node:path';
 import { isMainModule } from './lib/main-module.mjs';
 import { byCodePoint } from './lib/skills.mjs';
 import {
+  CUSTOM_CATEGORIES,
+  controlLabel,
   readComponentIndex,
   templateUsage,
   usesRuleProblems,
@@ -260,6 +264,26 @@ export const baselineText = names => `${JSON.stringify(names, null, 2)}\n`;
 
 const list = names => (names.length ? names.join(', ') : 'none');
 
+/** One category of a template's custom pieces (customOf), as the report lists it. */
+function customLine(key, pieces) {
+  if (key === 'styles') {
+    return list(
+      pieces.map(
+        ({ path, rules }) => `${path} (${rules} rule${rules === 1 ? '' : 's'})`
+      )
+    );
+  }
+  if (key === 'controls') {
+    return list(
+      pieces.map(
+        ({ element, count, files }) =>
+          `${controlLabel(element)} (${count}, in ${files.join(', ')})`
+      )
+    );
+  }
+  return list(pieces);
+}
+
 /** The report as Markdown. */
 export function renderReport(report) {
   const total = report.library.length;
@@ -291,7 +315,12 @@ export function renderReport(report) {
       '',
       `- Components: ${list(row.usage.components.map(c => c.name))}`,
       `- Helpers: ${list(row.usage.helpers.map(h => h.name))}`,
-      `- Left out on purpose: ${list(skipped)}`
+      `- Left out on purpose: ${list(skipped)}`,
+      '- Custom pieces:',
+      ...CUSTOM_CATEGORIES.map(
+        ({ key, label }) =>
+          `  - ${label}: ${customLine(key, row.usage.custom[key])}`
+      )
     );
   }
   return `${lines.join('\n')}\n`;
