@@ -60,8 +60,10 @@ function templatesPlugin(context) {
       return [
         path.join(root, 'templates', '*.json'),
         path.join(root, 'templates', '*', 'template.json'),
-        // The Stack facet is read from each template's package.json.
+        // The Stack facet is read from each template's package.json, and
+        // the Uses facet and the components from its sources.
         path.join(root, 'templates', '*', 'package.json'),
+        path.join(root, 'templates', '*', 'src', '**'),
       ];
     },
   };

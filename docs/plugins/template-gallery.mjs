@@ -21,9 +21,15 @@
  * What a template's manifest leaves out and a tool works out comes in here,
  * each from one function, so a tool that starts producing it plugs in at one
  * point: previewOf (the screenshots), usageOf (the components and the Uses
- * facet) and lastUpdated (the day its files last changed).
+ * facet, from the coverage scan) and lastUpdated (the day its files last
+ * changed).
  */
 import { execFileSync } from 'node:child_process';
+import { docsRoute } from '../../scripts/lib/docs-url.mjs';
+import {
+  readComponentIndex,
+  templateUsage,
+} from '../../scripts/lib/template-imports.mjs';
 import {
   MANIFEST,
   TEMPLATES_DIR,
@@ -31,6 +37,7 @@ import {
   readTemplates,
   sourceUrl,
   stackblitzUrl,
+  trackedTemplates,
 } from '../../scripts/lib/templates.mjs';
 import {
   AXES,
@@ -88,12 +95,21 @@ export function previewOf(slug) {
 }
 
 /**
- * What a template uses, read from its imports (#2706): `{ components,
- * uses }`, each component `{ name, slug }` with the slug of its API page.
- * Null until that scan lands, and the pages leave out what it would show.
+ * What a template uses, read from its imports by the coverage scan in
+ * scripts/lib/template-imports.mjs: `{ components, uses }`, each component
+ * `{ name, page }` with the path of its API page under /docs/api/, and
+ * `uses` the template's values of the Uses facet. `context` holds what the
+ * scan can share across templates (`tracked`, `taxonomy`, `index`).
  */
-export async function usageOf() {
-  return null;
+export async function usageOf(root, slug, context) {
+  const { components, uses } = await templateUsage(root, slug, context);
+  return {
+    components: components.map(component => ({
+      name: component.name,
+      page: docsRoute(component.slug),
+    })),
+    uses,
+  };
 }
 
 /**
@@ -325,10 +341,7 @@ export function templateProps(record, { usage, row, related }) {
       preview: previewOf(slug),
       stackblitz: stackblitzUrl(slug),
       source: sourceUrl(slug),
-      components: usage?.components.map(({ name, slug: page }) => ({
-        name,
-        page,
-      })),
+      components: usage?.components,
     },
     related,
   };
@@ -406,7 +419,8 @@ export async function loadGallery(
   root,
   { today = new Date().toISOString().slice(0, 10) } = {}
 ) {
-  const { taxonomy, templates, problems } = readTemplates(root);
+  const tracked = trackedTemplates(root);
+  const { taxonomy, templates, problems } = readTemplates(root, { tracked });
   if (!problems.length) problems.push(...galleryProblems(taxonomy, templates));
   if (problems.length) {
     throw new Error(
@@ -416,8 +430,9 @@ export async function loadGallery(
     );
   }
   const usage = new Map();
+  const context = { tracked, taxonomy, index: readComponentIndex() };
   for (const record of templates) {
-    usage.set(record.slug, await usageOf(root, record.slug));
+    usage.set(record.slug, await usageOf(root, record.slug, context));
   }
   return buildGallery({
     taxonomy,

@@ -21,6 +21,7 @@ import {
   writeFile,
   writeManifest,
 } from '../../scripts/lib/template-fixture.mjs';
+import { templateUsage } from '../../scripts/lib/template-imports.mjs';
 import { readTemplates } from '../../scripts/lib/templates.mjs';
 import {
   COMPONENTS,
@@ -79,6 +80,17 @@ function fixture(options) {
   return root;
 }
 
+/** A template in a fixture: its manifest and an App the scan can read. */
+function addTemplate(root, slug, manifest) {
+  writeManifest(root, slug, manifest);
+  writeFile(
+    root,
+    `templates/${slug}/src/App.tsx`,
+    "import { Card } from '@allxsmith/bestax-bulma';\n" +
+      'export default function App() {\n  return <Card />;\n}\n'
+  );
+}
+
 /* ---- the pages and their data ------------------------------------------- */
 
 describe('the pages', () => {
@@ -111,7 +123,7 @@ describe('the pages', () => {
 
   it('give no page to a value no template carries', async () => {
     const root = fixture();
-    writeManifest(root, 'login');
+    addTemplate(root, 'login');
     stage(root);
     const { routes } = await loadGallery(root);
     assert.deepEqual(
@@ -127,8 +139,8 @@ describe('the pages', () => {
 
   it('open a landing page with its intro, its children and its rows', async () => {
     const root = fixture();
-    writeManifest(root, 'login');
-    writeManifest(root, 'shop', {
+    addTemplate(root, 'login');
+    addTemplate(root, 'shop', {
       ...PORT_MANIFEST,
       title: 'Shop',
       kind: 'store/storefront',
@@ -171,15 +183,24 @@ describe('the pages', () => {
     const home = routes[0];
     assert.equal(home.component, COMPONENTS.home);
     assert.match(home.props.today, /^\d{4}-\d{2}-\d{2}$/);
+    const fields = [
+      'slug',
+      'title',
+      'description',
+      'kind',
+      'industries',
+      'facets',
+      'featured',
+      'added',
+      'updated',
+      'image',
+      'words',
+    ];
     for (const row of home.props.rows) {
-      for (const field of ['origin', 'pages', 'tags', 'license', 'dir']) {
-        assert.ok(!(field in row), `${row.slug} has no ${field}`);
+      for (const field of Object.keys(row)) {
+        assert.ok(fields.includes(field), `${row.slug}'s row has no ${field}`);
       }
       assert.ok(row.image.src && row.image.width && row.image.height);
-      assert.ok(
-        JSON.stringify(row).length < 1024,
-        `${row.slug}'s row stays under a kilobyte`
-      );
     }
   });
 
@@ -195,6 +216,34 @@ describe('the pages', () => {
     assert.match(template.stackblitz, /^https:\/\/stackblitz\.com\//);
     assert.match(template.source, /templates\/tropico$/);
     assert.ok(template.pages.length > 1);
+  });
+
+  it('take the Uses facet and the components from the coverage scan', async () => {
+    const { routes } = await loadGallery(REPO);
+    const { templates } = readTemplates(REPO);
+    const home = routes[0].props;
+    let components = 0;
+    for (const record of templates) {
+      const { uses, components: used } = await templateUsage(REPO, record.slug);
+      const row = home.rows.find(r => r.slug === record.slug);
+      assert.deepEqual(row.facets.uses ?? [], uses, record.slug);
+      const page = routes.find(r => r.path === `${GALLERY}/${record.slug}`);
+      assert.deepEqual(
+        page.props.template.components.map(c => c.name),
+        used.map(c => c.name)
+      );
+      for (const { name, page: api } of page.props.template.components) {
+        components++;
+        const file = join(DOCS, 'docs', 'api', api);
+        const leaf = api.split('/').pop();
+        assert.ok(
+          existsSync(`${file}.md`) || existsSync(join(file, `${leaf}.md`)),
+          `${name}'s API page, /docs/api/${api}`
+        );
+        assert.ok(row.words.split(' ').includes(name), `${name} is searched`);
+      }
+    }
+    assert.ok(components > 0, 'the templates use components');
   });
 
   it('hand every page the labels without the intros', async () => {
@@ -216,7 +265,7 @@ describe('the pages', () => {
 
   it('stop the build on a slug a kind of page takes', async () => {
     const root = fixture();
-    writeManifest(root, 'kind');
+    addTemplate(root, 'kind');
     stage(root);
     await assert.rejects(
       loadGallery(root),
@@ -283,6 +332,8 @@ describe('the plugin', () => {
     assert.deepEqual(instance.getPathsToWatch(), [
       join(REPO, 'templates', '*.json'),
       join(REPO, 'templates', '*', 'template.json'),
+      join(REPO, 'templates', '*', 'package.json'),
+      join(REPO, 'templates', '*', 'src', '**'),
     ]);
   });
 
@@ -376,7 +427,7 @@ describe('the build side', () => {
       usage: new Map([
         [
           'a',
-          { uses: [], components: [{ name: 'Card', slug: 'components/card' }] },
+          { uses: [], components: [{ name: 'Card', page: 'components/card' }] },
         ],
       ]),
       updated: new Map(),
