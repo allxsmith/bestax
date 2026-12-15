@@ -622,6 +622,12 @@ describe('the screenshots and demos', () => {
     );
   });
 
+  it("read only the index's own entries, so no slug finds an inherited one", () => {
+    const preview = previewOf({ ...record, slug: 'constructor' }, shots);
+    assert.equal(preview.card.src, '/img/templates/constructor.jpg');
+    assert.deepEqual(preview.views, []);
+  });
+
   it("fall back to the docs' screenshot for a template the index lacks", () => {
     for (const index of [null, { ...shots, templates: {} }]) {
       const preview = previewOf(record, index);
@@ -700,6 +706,14 @@ describe('the screenshots and demos', () => {
     writeFileSync(file, '{ not json');
     assert.equal(readIndex(file, checkShotIndex, warn), null);
     assert.match(warnings.pop(), /it is not valid JSON/);
+    // A path the build can't read is no absence: it warns too.
+    const under = join(file, 'index.json');
+    assert.equal(readIndex(under, checkShotIndex, warn), null);
+    assert.match(
+      warnings.pop(),
+      /can't be read, so the gallery builds without it/
+    );
+    assert.deepEqual(warnings, []);
   });
 
   it('build with the fallbacks when a fetched index is bad', async () => {

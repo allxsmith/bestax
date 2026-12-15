@@ -27,7 +27,7 @@
  * and lastUpdated (the day its files last changed).
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { docsRoute } from '../../scripts/lib/docs-url.mjs';
 import { checkDemoIndex, demoUrl } from '../../scripts/lib/template-demos.mjs';
@@ -108,19 +108,29 @@ export const DEMO_INDEX = 'template-demos.json';
 
 /**
  * A generated index, read and checked with `check`, or null when the build
- * has none or the one it has is not what its module writes. A bad index is
- * left out with a warning, as a missing one is, so the gallery builds no
+ * has none or the one it has can't be read or is not what its module
+ * writes. A bad index is left out with a warning, so the gallery builds no
  * address from it and falls back to what the docs hold. The deploy fetches
  * these from storage, where the last run of their own workflow wrote them,
  * so one written for older code must not stop the site's deploy.
  * `warn` hears the warning.
  */
 export function readIndex(file, check, warn = console.warn) {
-  if (!existsSync(file)) return null;
+  let text;
+  try {
+    text = readFileSync(file, 'utf8');
+  } catch (err) {
+    // No file is no index. A file the build can't read is a problem.
+    if (err.code === 'ENOENT') return null;
+    warn(
+      `${file} can't be read, so the gallery builds without it: ${err.message}`
+    );
+    return null;
+  }
   let problems;
   let value;
   try {
-    value = JSON.parse(readFileSync(file, 'utf8'));
+    value = JSON.parse(text);
     problems = check(value);
   } catch (err) {
     problems = [`it is not valid JSON: ${err.message}`];
@@ -162,7 +172,12 @@ const fallbackShot = slug => ({
  */
 export function previewOf(record, shots = null) {
   const fallback = fallbackShot(record.slug);
-  const entry = shots?.templates?.[record.slug];
+  // The index's own entries only: a slug such as `constructor` names one
+  // every object inherits.
+  const entry =
+    shots?.templates && Object.hasOwn(shots.templates, record.slug)
+      ? shots.templates[record.slug]
+      : undefined;
   const none = {
     card: fallback,
     full: fallback,
