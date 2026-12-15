@@ -14,18 +14,25 @@ export class ApiError extends Error {
   }
 }
 
+// fetch's options, named from fetch itself.
+type RequestOptions = NonNullable<Parameters<typeof fetch>[1]>;
+
 interface ErrorBody {
   error?: { code?: string; message?: string };
 }
 
 export async function request<T>(
   path: string,
-  init: RequestInit = {}
+  init: RequestOptions = {}
 ): Promise<T> {
+  // Headers in any of the shapes fetch takes, JSON unless the caller says.
+  const headers = new Headers(init.headers);
+  if (!headers.has('content-type'))
+    headers.set('content-type', 'application/json');
   const response = await fetch(path, {
     credentials: 'same-origin',
     ...init,
-    headers: { 'content-type': 'application/json', ...init.headers },
+    headers,
   });
   const body = (await response.json().catch(() => ({}))) as T & ErrorBody;
   if (!response.ok) {

@@ -46,6 +46,9 @@ import {
   TEMPLATES_DIR,
   featuredFirst,
   pageUrl,
+  partDir,
+  partOfPath,
+  projectDirs,
   readTemplates,
   sourceUrl,
   stackblitzUrl,
@@ -228,7 +231,8 @@ export const demoOf = (slug, demos = null) => demoUrl(demos, slug);
  * scripts/lib/template-imports.mjs: `{ components, uses }`, each component
  * `{ name, page }` with the path of its API page under /docs/api/, and
  * `uses` the template's values of the Uses facet. `context` holds what the
- * scan can share across templates (`tracked`, `taxonomy`, `index`).
+ * scan can share across templates (`tracked`, `taxonomy`, `index`,
+ * `shared`).
  */
 export async function usageOf(root, slug, context) {
   const { components, uses } = await templateUsage(root, slug, context);
@@ -252,12 +256,14 @@ export function a11yScanOf() {
 }
 
 /**
- * The day each template's files last changed in git, by folder
- * (`templates/<slug>`), as YYYY-MM-DD, read in one pass over the history of
- * templates/. A change to the manifest alone is no change to what a visitor
- * gets, so it is left out. A shallow clone, or a repository with no commit,
- * has no history to read, so it gives nothing and each template falls back
- * to the day it was added.
+ * The day the files of each folder a project is written from last changed
+ * in git, by folder, as YYYY-MM-DD, read in one pass over the history of
+ * templates/: each template's (`templates/<slug>`), each block's and
+ * scene's (`templates/_blocks/<name>`), and the base's. A change to a
+ * template's manifest alone is no change to what a visitor gets, so it is
+ * left out. A shallow clone, or a repository with no commit, has no history
+ * to read, so it gives nothing and each template falls back to the day it
+ * was added.
  */
 export function lastUpdated(root) {
   const git = (...args) =>
@@ -293,9 +299,11 @@ export function lastUpdated(root) {
   for (const entry of log.split('\0').slice(1)) {
     const [date, ...files] = entry.split('\n').filter(Boolean);
     for (const file of files) {
+      const part = partOfPath(file);
       const match = /^([^/]+\/[^/]+)\/(.+)$/.exec(file);
       if (!match || match[2] === MANIFEST) continue;
-      if (!dates.has(match[1])) dates.set(match[1], date);
+      const dir = part ? partDir(part) : match[1];
+      if (!dates.has(dir)) dates.set(dir, date);
     }
   }
   return dates;
@@ -560,7 +568,8 @@ export function galleryProblems(taxonomy, records) {
  * The gallery's pages from the templates' records and the collections:
  * `{ labels, routes }`, each route `{ path, component, props }`. `usage`,
  * `scans` and `updated` map a slug to what usageOf and a11yScanOf give and a
- * folder to what lastUpdated gives; `shots` and `demos` are the generated
+ * folder to what lastUpdated gives, a template's date being the latest of
+ * the folders its project is written from (projectDirs); `shots` and `demos` are the generated
  * indexes, or null; `today` is the day of the build, which the home page's
  * New rail counts from.
  */
@@ -582,7 +591,11 @@ export function buildGallery({
   const rows = records.map(record =>
     rowOf(record, {
       usage: usage.get(record.slug) ?? null,
-      updated: updated.get(record.dir),
+      updated: projectDirs(record)
+        .map(dir => updated.get(dir))
+        .filter(Boolean)
+        .sort()
+        .at(-1),
       scan: scans.get(record.slug) ?? null,
       preview: previews.get(record.slug),
     })
@@ -642,9 +655,10 @@ export async function loadGallery(
   } = {}
 ) {
   const tracked = trackedTemplates(root);
-  const { taxonomy, templates, collections, problems } = readTemplates(root, {
-    tracked,
-  });
+  const { taxonomy, templates, collections, problems, shared } = readTemplates(
+    root,
+    { tracked }
+  );
   // The gallery's own rules, beside the reader's, so one build names both;
   // each problem names its fix.
   if (taxonomy) problems.push(...galleryProblems(taxonomy, templates));
@@ -656,7 +670,7 @@ export async function loadGallery(
   }
   const usage = new Map();
   const scans = new Map();
-  const context = { tracked, taxonomy, index: readComponentIndex() };
+  const context = { tracked, taxonomy, index: readComponentIndex(), shared };
   for (const record of templates) {
     usage.set(record.slug, await usageOf(root, record.slug, context));
     scans.set(record.slug, a11yScanOf(root, record.slug));

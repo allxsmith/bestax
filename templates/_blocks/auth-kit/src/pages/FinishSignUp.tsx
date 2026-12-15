@@ -59,7 +59,7 @@ export function FinishSignUp() {
           name="intent"
           value="passkey"
           color="primary"
-          isFullWidth
+          isFullwidth
           isLoading={intent === 'passkey'}
           data-testid="sign-up-passkey"
         >
@@ -90,7 +90,7 @@ export function FinishSignUp() {
           type="submit"
           name="intent"
           value="password"
-          isFullWidth
+          isFullwidth
           isLoading={intent === 'password'}
           data-testid="sign-up-password"
         >

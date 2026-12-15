@@ -64,10 +64,11 @@ function templatesPlugin(context) {
       return [
         path.join(root, 'templates', '*.json'),
         path.join(root, 'templates', '*', 'template.json'),
-        // The Stack facet is read from each template's package.json, and
-        // the Uses facet and the components from its sources.
-        path.join(root, 'templates', '*', 'package.json'),
+        // The Uses facet and the components come from a template's sources,
+        // and the Stack facet from the package.json written from its
+        // manifest, its blocks' and scenes' and the base's.
         path.join(root, 'templates', '*', 'src', '**'),
+        path.join(root, 'templates', '_*', '**'),
         // The screenshots' and the demos' indexes, when the build has them.
         path.join(context.siteDir, 'static', 'template-shots', 'index.json'),
         path.join(context.siteDir, 'template-demos.json'),

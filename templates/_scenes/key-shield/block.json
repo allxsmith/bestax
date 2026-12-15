@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Key shield",
+  "description": "A friendly shield with a smiling face holding a key in both hands, ringed by sparkles on a soft glow.",
+  "scenes": ["scene-kit"],
+  "mascot": {
+    "label": "Turn the key",
+    "says": "The shield turns its key"
+  }
+}

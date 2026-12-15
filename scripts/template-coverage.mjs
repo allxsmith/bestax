@@ -83,10 +83,17 @@ export const UNREAD =
  */
 export async function galleryUsage(root = REPO, { index } = {}) {
   const tracked = trackedTemplates(root);
-  const { taxonomy, templates, problems } = readTemplates(root, { tracked });
+  const { taxonomy, templates, problems, shared } = readTemplates(root, {
+    tracked,
+  });
   const rules = usesRules(taxonomy);
   if (problems.length) return { rules, templates: [], problems };
-  const options = { tracked, taxonomy, index: index ?? readComponentIndex() };
+  const options = {
+    tracked,
+    taxonomy,
+    index: index ?? readComponentIndex(),
+    shared,
+  };
   const rows = [];
   for (const { slug, flagship, skips } of templates) {
     try {

@@ -13,9 +13,10 @@
  *
  *   --all            every template
  *   --since <ref>    the templates the changes since <ref> reach, committed
- *                    or not, less those whose source the index already
- *                    records (touchedTemplates and sourceHash in
- *                    scripts/lib/template-shots.mjs)
+ *                    or not, a change to a block or scene reaching each
+ *                    template that holds it, less those whose source the
+ *                    index already records (touchedTemplates and sourceHash
+ *                    in scripts/lib/template-shots.mjs)
  *   --out <dir>      where the images and index.json go; default
  *                    docs/static/template-shots, which git ignores and the
  *                    docs build serves
@@ -99,6 +100,7 @@ import {
   TemplateError,
   materializeTemplate,
   pageUrl,
+  projectDirs,
   projectFiles,
   readTemplates,
   templatePaths,
@@ -155,12 +157,18 @@ function git(...args) {
 }
 
 /**
- * The commit a template's captures were taken at, marked `-dirty` when its
- * folder has changes git has not committed, which the captures include.
+ * The commit a template's captures were taken at, marked `-dirty` when a
+ * folder its project is written from (projectDirs) has changes git has not
+ * committed, which the captures include.
  */
-function commitOf(slug) {
+function commitOf(record) {
   const head = git('rev-parse', 'HEAD').trim();
-  const dirty = git('status', '--porcelain', '--', `templates/${slug}`).trim();
+  const dirty = git(
+    'status',
+    '--porcelain',
+    '--',
+    ...projectDirs(record)
+  ).trim();
   return dirty ? `${head}-dirty` : head;
 }
 
@@ -528,7 +536,7 @@ async function shootTemplate(
         await context.close();
       }
     }
-    const commit = commitOf(record.slug);
+    const commit = commitOf(record);
     let demo;
     if (demos) {
       const dist = join(work, 'dist');
@@ -624,7 +632,7 @@ async function main() {
   // Every template folder, whether its checks pass or not, so one that
   // fails them keeps its entry rather than losing it to the merge.
   const folders = templatePaths(tracked).slugs;
-  const { templates, problems } = readTemplates(REPO, { tracked });
+  const { templates, problems, shared } = readTemplates(REPO, { tracked });
   const bySlug = new Map(templates.map(record => [record.slug, record]));
   let wanted = opts.slugs;
   let recapture = true;
@@ -632,7 +640,8 @@ async function main() {
   else if (opts.since) {
     ({ slugs: wanted, recapture } = touchedTemplates(
       changedSince(opts.since),
-      folders
+      folders,
+      slug => bySlug.get(slug)?.parts ?? null
     ));
   }
 
@@ -681,7 +690,7 @@ async function main() {
   const sources = new Map();
   for (const slug of wanted) {
     try {
-      const files = await projectFiles(REPO, slug);
+      const files = await projectFiles(REPO, slug, { tracked, shared });
       sources.set(slug, sourceHash(files, capturePlan(bySlug.get(slug))));
     } catch (err) {
       failure(slug, err);

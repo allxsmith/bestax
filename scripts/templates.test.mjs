@@ -25,6 +25,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, it } from 'vitest';
 import {
+  BASE_DIR,
+  BASE_PACKAGE,
   LOCAL_INSTALL_FILES,
   MANIFEST,
   MANIFEST_SCHEMA,
@@ -56,36 +58,27 @@ import {
   fixtureRepo,
   git,
   stage,
+  writeBase,
   writeFile as write,
+  writePart,
   writeManifest,
 } from './lib/template-fixture.mjs';
 
 const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
-const VERSION = '5.34.3';
 
-const PACKAGE = {
-  name: 'login',
-  private: true,
-  version: '0.0.0',
-  type: 'module',
-  scripts: {
-    dev: 'vite',
-    build: 'tsc -b && vite build',
-    preview: 'vite preview',
-  },
-  dependencies: {
-    '@allxsmith/bestax-bulma': '^5.0.0',
-    '@fortawesome/fontawesome-free': '^7.2.0',
-    react: '^19.2.3',
-    'react-dom': '^19.2.3',
-  },
-  devDependencies: {
-    '@types/react': '^19.2.17',
-    '@vitejs/plugin-react': '^6.0.3',
-    typescript: '^6.0.3',
-    vite: '^8.1.0',
-  },
-};
+/** The base's own package.json, which every fixture project starts from. */
+const BASE = JSON.parse(
+  readFileSync(join(REPO, BASE_DIR, BASE_PACKAGE), 'utf8')
+);
+
+/** The library's floor in the base, as a release: the fixture's version. */
+const VERSION = BASE.dependencies['@allxsmith/bestax-bulma'].slice(1);
+
+/** A port's manifest with the package its sources import beyond the base. */
+const MANIFEST_DEPS = Object.freeze({
+  ...PORT_MANIFEST,
+  dependencies: { '@fortawesome/fontawesome-free': '^7.2.0' },
+});
 
 /** What a scaffold's sources import, so the dependency check has work. */
 const SOURCES = {
@@ -111,12 +104,6 @@ const SOURCES = {
     '',
   ].join('\n'),
   'src/index.css': '',
-  'vite.config.ts': [
-    "import { defineConfig } from 'vite';",
-    "import react from '@vitejs/plugin-react';",
-    'export default defineConfig({ plugins: [react()] });',
-    '',
-  ].join('\n'),
 };
 
 const roots = [];
@@ -144,29 +131,17 @@ function scratch() {
 }
 
 /**
- * A template folder that passes, under `slug`, with `manifest` and `pkg`,
- * and its screenshot.
+ * A template folder that passes, under `slug`, with `manifest`, and its
+ * screenshot.
  */
-function writeTemplate(
-  root,
-  slug = 'login',
-  pkg = PACKAGE,
-  manifest = PORT_MANIFEST
-) {
+function writeTemplate(root, slug = 'login', manifest = MANIFEST_DEPS) {
   const dir = `templates/${slug}`;
-  for (const file of [
-    'index.html',
-    'tsconfig.json',
-    'tsconfig.app.json',
-    'tsconfig.node.json',
-    'public/bestax.svg',
-  ]) {
+  for (const file of ['index.html', 'public/bestax.svg']) {
     write(root, `${dir}/${file}`, '');
   }
   for (const [file, content] of Object.entries(SOURCES)) {
     write(root, `${dir}/${file}`, content);
   }
-  write(root, `${dir}/package.json`, JSON.stringify(pkg));
   const { origin } = manifest;
   write(
     root,
@@ -184,12 +159,13 @@ function writeTemplate(
 
 /**
  * A repository laid out like this one: bulma-ui's manifest, the taxonomy
- * and schemas, and a passing template and screenshot for each slug, all
- * staged.
+ * and schemas, the base, and a passing template and screenshot for each
+ * slug, all staged.
  */
 function tree({ slugs = ['login'], version = VERSION, taxonomy } = {}) {
   const root = repo({ taxonomy });
   write(root, 'bulma-ui/package.json', JSON.stringify({ version }));
+  writeBase(root);
   for (const slug of slugs) writeTemplate(root, slug);
   stage(root);
   return root;
@@ -265,7 +241,7 @@ describe('a tree of templates', () => {
   it('reports a folder whose name is not a slug, and skips one of _', () => {
     const root = tree();
     write(root, 'templates/Stray/index.html', '');
-    write(root, 'templates/_blocks/hero/Hero.tsx', '');
+    writePart(root, 'block:hero');
     stage(root);
     assertOne(
       readProblems(root),
@@ -361,37 +337,29 @@ describe('a manifest', () => {
     );
   });
 
-  it('reads the Stack facet from package.json', () => {
-    const stackOf = pkg => {
+  it('reads the Stack facet from the package.json it ships', () => {
+    const stackOf = (manifest, base = BASE) => {
       const root = tree({ slugs: [] });
-      writeTemplate(root, 'login', pkg);
+      writeTemplate(root, 'login', manifest);
+      write(root, `${BASE_DIR}/${BASE_PACKAGE}`, JSON.stringify(base));
       stage(root);
       return readTemplates(root).templates[0].facets.stack;
     };
-    assert.deepEqual(stackOf(PACKAGE), ['vite', 'typescript']);
+    assert.deepEqual(stackOf(MANIFEST_DEPS), ['vite', 'typescript']);
+    const devDependencies = without(BASE.devDependencies, 'typescript');
     assert.deepEqual(
-      stackOf({
-        ...PACKAGE,
-        dependencies: { ...PACKAGE.dependencies, next: '^16.0.0' },
-        devDependencies: { vite: '^8.1.0' },
-      }),
+      stackOf(
+        {
+          ...MANIFEST_DEPS,
+          dependencies: { ...MANIFEST_DEPS.dependencies, next: '^16.0.0' },
+        },
+        { ...BASE, devDependencies }
+      ),
       ['vite', 'next', 'javascript']
     );
-    // A broken manifest has no stack; the folder check reports it.
+    // With no base package.json, a project has none, and so no stack.
     const root = tree();
-    write(root, 'templates/login/package.json', '{');
-    assert.deepEqual(readTemplates(root).templates[0].facets.stack, [
-      'javascript',
-    ]);
-    // Nor does one git does not track.
-    git(
-      root,
-      'rm',
-      '--cached',
-      '--force',
-      '--quiet',
-      'templates/login/package.json'
-    );
+    git(root, 'rm', '--quiet', '--force', `${BASE_DIR}/${BASE_PACKAGE}`);
     assert.deepEqual(readTemplates(root).templates[0].facets.stack, [
       'javascript',
     ]);
@@ -689,16 +657,20 @@ describe('the taxonomy', () => {
 });
 
 describe('a template as a project', () => {
-  it('is the tracked files, less the manifest', () => {
+  it("is the base's files and its own, less the manifest", () => {
     const root = tree();
     const files = listTemplateFiles(root, 'login');
+    for (const file of ['tsconfig.json', 'vite.config.ts', '.gitignore']) {
+      assert.ok(files.includes(file), file);
+    }
     assert.ok(files.includes('package.json'));
     assert.ok(files.includes('src/App.tsx'));
     assert.ok(!files.includes(MANIFEST));
+    assert.ok(!files.some(file => file.startsWith('preview/')));
     assert.deepEqual(files, [...files].sort());
   });
 
-  it('reads into memory with each file and its mode', async () => {
+  it("writes a package.json from the base's and the manifest's", async () => {
     const root = tree();
     write(root, 'templates/login/bin/run.sh', '#!/bin/sh\n', 0o755);
     stage(root);
@@ -706,11 +678,15 @@ describe('a template as a project', () => {
     const byPath = Object.fromEntries(files.map(f => [f.path, f]));
     assert.equal(byPath['bin/run.sh'].mode, 0o755);
     assert.equal(byPath['package.json'].mode, 0o644);
-    assert.equal(
-      byPath['package.json'].content.toString(),
-      JSON.stringify(PACKAGE)
-    );
+    const pkg = JSON.parse(byPath['package.json'].content.toString());
+    assert.equal(pkg.name, 'login');
+    assert.deepEqual(pkg.scripts, BASE.scripts);
+    assert.deepEqual(pkg.dependencies, {
+      ...BASE.dependencies,
+      ...MANIFEST_DEPS.dependencies,
+    });
     assert.equal(byPath[MANIFEST], undefined);
+    assert.equal(byPath['pnpm-workspace.yaml'], undefined);
   });
 
   it('refuses a link, a missing file, a directory and an unknown slug', async () => {
@@ -765,6 +741,57 @@ describe('a template as a project', () => {
     const written = await materializeTemplate(REPO, 'tropico', out);
     assert.ok(written.includes('package.json'));
     assert.ok(!written.includes(MANIFEST));
+  });
+
+  it('refuses a manifest it cannot read', async () => {
+    const root = tree();
+    write(root, `templates/login/${MANIFEST}`, '{');
+    const err = await projectFiles(root, 'login').catch(e => e);
+    assert.ok(err instanceof TemplateError);
+    assert.match(err.message, /template\.json is not valid JSON/);
+  });
+});
+
+describe("the repo's templates on the base", () => {
+  // The ports shipped create-bestax's vite-ts scaffold's configs, byte for
+  // byte, before the base took them over, and a template is still that
+  // scaffold: so the base's are the scaffold's, and every port ships them.
+  const SCAFFOLD = join(REPO, 'create-bestax', 'templates', 'vite-ts');
+  const CONFIGS = {
+    '.gitignore': '_gitignore',
+    'tsconfig.json': 'tsconfig.json',
+    'tsconfig.app.json': 'tsconfig.app.json',
+    'tsconfig.node.json': 'tsconfig.node.json',
+    'vite.config.ts': 'vite.config.ts',
+  };
+
+  it("holds the base's configs to the vite-ts scaffold's", () => {
+    for (const [file, scaffold] of Object.entries(CONFIGS)) {
+      assert.ok(
+        readFileSync(join(REPO, BASE_DIR, file)).equals(
+          readFileSync(join(SCAFFOLD, scaffold))
+        ),
+        `${BASE_DIR}/${file} differs from the vite-ts scaffold's ${scaffold}`
+      );
+    }
+  });
+
+  it('ships them in every template, from the base alone', async () => {
+    const tracked = trackedTemplates(REPO);
+    for (const slug of templatePaths(tracked).slugs) {
+      const files = await projectFiles(REPO, slug, { tracked });
+      for (const file of Object.keys(CONFIGS)) {
+        const shipped = files.find(f => f.path === file);
+        assert.ok(
+          shipped?.content.equals(readFileSync(join(REPO, BASE_DIR, file))),
+          `${slug} ships the base's ${file}`
+        );
+        assert.ok(
+          !tracked.includes(`templates/${slug}/${file}`),
+          `templates/${slug} keeps no copy of ${file}`
+        );
+      }
+    }
   });
 });
 
@@ -840,23 +867,34 @@ describe('addresses', () => {
   });
 });
 
-describe('a template folder', () => {
-  const withPackage = pkg => {
-    const root = tree({ slugs: [] });
-    writeTemplate(root, 'login', pkg);
-    stage(root);
-    return checkTemplates(root);
-  };
+/**
+ * The problems of the fixture with its base's package.json changed by
+ * `change`, which takes the repo's and returns the fixture's.
+ */
+function withBase(change) {
+  const root = tree();
+  write(root, `${BASE_DIR}/${BASE_PACKAGE}`, JSON.stringify(change(BASE)));
+  stage(root);
+  return checkTemplates(root);
+}
 
+/** The problems of the fixture with `login`'s manifest replaced. */
+const withOwn = manifest => checkTemplates(withManifest(manifest));
+
+/** `object` without `key`. */
+const without = (object, key) =>
+  Object.fromEntries(Object.entries(object).filter(([k]) => k !== key));
+
+describe('a template folder', () => {
   it('needs every project file, as git tracks it', () => {
     const root = tree();
-    rmSync(join(root, 'templates/login/vite.config.ts'));
+    git(root, 'rm', '--quiet', '--force', `${BASE_DIR}/vite.config.ts`);
     rmSync(join(root, 'templates/login/public'), { recursive: true });
     stage(root);
     const problems = checkTemplates(root);
     assert.equal(problems.length, 2, problems.join('\n'));
-    assert.match(problems[0], /missing public\/, as git tracks it/);
-    assert.match(problems[1], /missing vite\.config\.ts, as git tracks it/);
+    assert.match(problems[0], /missing public\/ in the project it ships/);
+    assert.match(problems[1], /missing vite\.config\.ts in the project/);
   });
 
   it('refuses a tracked file that is gone, a link, or a directory', () => {
@@ -881,7 +919,7 @@ describe('a template folder', () => {
     const problems = checkTemplates(root);
     assert.equal(problems.length, 2, problems.join('\n'));
     assert.ok(problems.some(p => /eslint\.config\.js; ESLint/.test(p)));
-    assert.ok(problems.some(p => /package-lock\.json; a template/.test(p)));
+    assert.ok(problems.some(p => /package-lock\.json; a project/.test(p)));
   });
 
   it('refuses what a local pnpm install writes, when it is forced in', () => {
@@ -903,37 +941,57 @@ describe('a template folder', () => {
     git(root, 'add', '--force', 'templates/login');
     const problems = checkTemplates(root);
     assert.equal(problems.length, 2, problems.join('\n'));
-    assert.ok(problems.some(p => /pnpm-lock\.yaml; a template/.test(p)));
+    assert.ok(problems.some(p => /pnpm-lock\.yaml; a project/.test(p)));
     assert.ok(
       problems.some(p => /carries pnpm-workspace\.yaml, which a local/.test(p))
     );
   });
 
-  it('needs a package.json that parses to an object', () => {
+  it('keeps no package.json, base file or part of its own', () => {
     const root = tree();
-    write(root, 'templates/login/package.json', '{');
-    assertOne(checkTemplates(root), /package\.json is not valid JSON/);
-    write(root, 'templates/login/package.json', '[]');
-    assertOne(checkTemplates(root), /package\.json is not a JSON object/);
+    write(root, 'templates/login/package.json', '{}');
+    write(root, 'templates/login/tsconfig.json', '{}');
+    write(root, 'templates/login/src/blocks/hero/index.tsx', '');
+    write(root, 'templates/login/src/scenes/sky/index.tsx', '');
+    stage(root);
+    const problems = checkTemplates(root);
+    assert.equal(problems.length, 4, problems.join('\n'));
+    assert.match(
+      problems[0],
+      /login\/package\.json: a template's package\.json is written from .*move its packages into template\.json/
+    );
+    assert.match(
+      problems[1],
+      /login\/src\/blocks\/hero\/index\.tsx: src\/blocks\/ is written from templates\/_blocks\/, so name the block in template\.json's `blocks`/
+    );
+    assert.match(
+      problems[2],
+      /login\/src\/scenes\/sky\/index\.tsx: .*name the scene in template\.json's `scenes`/
+    );
+    assert.match(
+      problems[3],
+      /login\/tsconfig\.json: every template takes tsconfig\.json from templates\/_base\/tsconfig\.json, so delete the template's copy/
+    );
+    assert.deepEqual(readTemplates(root).templates, []);
   });
 
-  it('is private', () => {
-    assertOne(withPackage({ ...PACKAGE, private: false }), /"private": true/);
-  });
-
-  it('keeps the scripts it is run by', () => {
+  it('ships a package.json that is private and keeps its scripts', () => {
     assertOne(
-      withPackage({ ...PACKAGE, scripts: { dev: 'vite', build: 'vite' } }),
-      /needs a "preview" script/
+      withBase(b => ({ ...b, private: false })),
+      /"private": true/
+    );
+    assertOne(
+      withBase(b => ({ ...b, scripts: { dev: 'vite', build: 'vite' } })),
+      /package\.json templates\/login ships needs a "preview" script/
     );
   });
 
   it('drops the lint script and the lint packages', () => {
-    const problems = withPackage({
-      ...PACKAGE,
-      scripts: { ...PACKAGE.scripts, lint: 'eslint .' },
-      devDependencies: { ...PACKAGE.devDependencies, eslint: '^10.0.0' },
-    });
+    const problems = withBase(b => ({
+      ...b,
+      scripts: { ...b.scripts, lint: 'eslint .' },
+      devDependencies: { ...b.devDependencies, eslint: '^10.0.0' },
+    }));
     assert.equal(problems.length, 2, problems.join('\n'));
     assert.match(problems[0], /keeps the scaffold's "lint" script/);
     assert.match(problems[1], /keeps the lint package eslint/);
@@ -941,10 +999,10 @@ describe('a template folder', () => {
 
   it('takes registry ranges only', () => {
     for (const spec of ['workspace:^', 'catalog:', 'link:../x', 'file:../x']) {
-      const problems = withPackage({
-        ...PACKAGE,
-        devDependencies: { ...PACKAGE.devDependencies, vite: spec },
-      });
+      const problems = withBase(b => ({
+        ...b,
+        devDependencies: { ...b.devDependencies, vite: spec },
+      }));
       assert.equal(problems.length, 1, problems.join('\n'));
       assert.ok(
         problems[0].includes(`devDependencies.vite is "${spec}"`),
@@ -955,39 +1013,39 @@ describe('a template folder', () => {
 
   it('drops bulma', () => {
     assertOne(
-      withPackage({
-        ...PACKAGE,
-        dependencies: { ...PACKAGE.dependencies, bulma: '^1.0.4' },
+      withOwn({
+        ...MANIFEST_DEPS,
+        dependencies: { ...MANIFEST_DEPS.dependencies, bulma: '^1.0.4' },
       }),
       /still depends on bulma/
     );
   });
 
   it('depends on a bestax range that installs a published release', () => {
-    const rest = Object.fromEntries(
-      Object.entries(PACKAGE.dependencies).filter(
-        ([name]) => name !== '@allxsmith/bestax-bulma'
-      )
-    );
-    // Its import is what the dependency check sees too.
-    const missing = withPackage({ ...PACKAGE, dependencies: rest });
+    const missing = withBase(b => ({
+      ...b,
+      dependencies: without(b.dependencies, '@allxsmith/bestax-bulma'),
+    }));
     assert.ok(
       missing.some(p => /must depend on @allxsmith\/bestax-bulma/.test(p)),
       missing.join('\n')
     );
     const withRange = range =>
-      withPackage({
-        ...PACKAGE,
-        dependencies: { ...rest, '@allxsmith/bestax-bulma': range },
+      withOwn({
+        ...MANIFEST_DEPS,
+        dependencies: {
+          ...MANIFEST_DEPS.dependencies,
+          '@allxsmith/bestax-bulma': range,
+        },
       });
-    for (const range of ['^5.34.3', '^5.0.0', '^4.0.0']) {
-      assert.deepEqual(withRange(range), [], range);
-    }
-    assertOne(withRange('^5.99.0'), /newer than 5\.34\.3/);
-    assertOne(withRange('^3.0.0'), /two or more majors behind 5\.34\.3/);
-    for (const range of ['5.0.0', '~5.0.0']) {
-      assertOne(withRange(range), /give it a caret range, \^5\.34\.3/);
-    }
+    // A floor below the base's merges to the base's, and one above wins.
+    const [major] = VERSION.split('.');
+    assert.deepEqual(withRange(`^${major}.0.0`), []);
+    assertOne(withRange(`^${major}.999.0`), /newer than/);
+    assertOne(
+      withRange(`^${Number(major) - 1}.0.0`),
+      /two ranges merge only as carets on one major/
+    );
   });
 
   it("carries the upstream's copyright line and names its source", () => {
@@ -1003,53 +1061,43 @@ describe('a template folder', () => {
 });
 
 describe('the packages a template needs', () => {
-  const without = (section, name) => ({
-    ...PACKAGE,
-    [section]: Object.fromEntries(
-      Object.entries(PACKAGE[section]).filter(([key]) => key !== name)
-    ),
-  });
-  const withPackage = pkg => {
-    const root = tree({ slugs: [] });
-    writeTemplate(root, 'login', pkg);
-    stage(root);
-    return checkTemplates(root);
-  };
-
   it('include a runtime package its sources import', () => {
     assertOne(
-      withPackage(without('dependencies', 'react')),
+      withBase(b => ({ ...b, dependencies: without(b.dependencies, 'react') })),
       /does not declare react, and templates\/login\/src\/main\.tsx imports 'react'/
     );
   });
 
   it('include a package only a stylesheet import names', () => {
     assertOne(
-      withPackage(without('dependencies', '@fortawesome/fontawesome-free')),
+      withOwn(PORT_MANIFEST),
       /does not declare @fortawesome\/fontawesome-free, and .*'@fortawesome\/fontawesome-free\/css\/all\.min\.css'/
     );
   });
 
   it('include the build tools its scripts run', () => {
     assertOne(
-      withPackage(without('devDependencies', 'typescript')),
+      withBase(b => ({
+        ...b,
+        devDependencies: without(b.devDependencies, 'typescript'),
+      })),
       /does not declare typescript, and the "build" script runs tsc/
     );
   });
 
-  it('include the plugin vite.config.ts imports', () => {
+  it('include the plugin the Vite config imports', () => {
     assertOne(
-      withPackage(without('devDependencies', '@vitejs/plugin-react')),
-      /does not declare @vitejs\/plugin-react, and templates\/login\/vite\.config\.ts imports/
+      withBase(b => ({
+        ...b,
+        devDependencies: without(b.devDependencies, '@vitejs/plugin-react'),
+      })),
+      /does not declare @vitejs\/plugin-react, and templates\/_base\/vite\.config\.ts imports/
     );
   });
 
   it('refuse a command no row maps to a package', () => {
     assertOne(
-      withPackage({
-        ...PACKAGE,
-        scripts: { ...PACKAGE.scripts, dev: 'npx vite' },
-      }),
+      withBase(b => ({ ...b, scripts: { ...b.scripts, dev: 'npx vite' } })),
       /"dev" script runs npx, which no row in SCRIPT_BINARIES/
     );
   });

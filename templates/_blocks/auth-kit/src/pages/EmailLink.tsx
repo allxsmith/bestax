@@ -65,7 +65,7 @@ export function EmailLink() {
           autoComplete="email"
           required
         />
-        <Button type="submit" color="primary" isFullWidth isLoading={busy}>
+        <Button type="submit" color="primary" isFullwidth isLoading={busy}>
           Send the link
         </Button>
       </Form>
@@ -121,7 +121,7 @@ export function ConfirmEmailLink() {
       <FormError error={result?.error} />
       <Form method="post">
         <input type="hidden" name="token" value={link.token} />
-        <Button type="submit" color="primary" isFullWidth isLoading={busy}>
+        <Button type="submit" color="primary" isFullwidth isLoading={busy}>
           Sign in
         </Button>
       </Form>

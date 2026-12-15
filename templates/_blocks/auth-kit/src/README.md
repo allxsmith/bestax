@@ -16,13 +16,13 @@ they call the API.
 ```tsx
 import '@allxsmith/bestax-bulma/bestax.css';
 import { configureAuth, startApp } from './blocks/auth-kit';
-import { createAppRouter } from './router.tsx';
+import { createAppRouter } from './App.tsx';
 
 configureAuth({ appId: 'larkspur', appName: 'Larkspur', signedInPath: '/app' });
 void startApp(createAppRouter);
 ```
 
-`src/router.tsx` puts the kit's routes beside the app's own under `authRoot`, whose middleware asks
+`src/App.tsx` puts the kit's routes beside the app's own under `authRoot`, whose middleware asks
 the API who is signed in on every navigation:
 
 ```tsx
@@ -122,9 +122,12 @@ verification" ticked. Passkeys made while it's on live only in that panel.
 3. Make your server answer the paths in `api/auth.ts` with the same JSON, and errors as
    `{ "error": { "code", "message" } }`. `mocks/handlers/` is a working reference for each one,
    including the SimpleWebAuthn server calls. For single sign-on, `POST /api/sign-in/sso` answers
-   with your identity provider's address, which sends the visitor back to `/sso/callback`, and
-   the `/sso/authorize` page can go.
-4. Delete `mocks/`, then the packages only it used (`msw`, `@mswjs/interceptors`,
+   with your identity provider's address, which sends the visitor back to `/sso/callback`. The
+   demo's own provider can then go: the `sso/authorize` route and its imports in `routes.tsx`,
+   `SsoAuthorize` with its loader and action in `pages/Sso.tsx`, and `ssoRequest` and
+   `approveSso` in `api/demo.ts`.
+4. Delete `mocks/`, and in `start.tsx` the block that starts it and the `mockHandlers` option,
+   then the packages only the mock used (`msw`, `@mswjs/interceptors`,
    `@simplewebauthn/server`, `idb`), the `msw` plugin in `vite.config.ts`, and the
    `@levischuck/tiny-cbor` override.
 

@@ -1,7 +1,6 @@
 import {
   Form,
   Link,
-  redirect,
   useActionData,
   useLoaderData,
   useNavigation,
@@ -45,8 +44,8 @@ export function ForgotPassword() {
         footer={<Link to="/sign-in">Back to sign in</Link>}
       >
         <Paragraph>
-          We sent <Strong>{result.email}</Strong> a link to choose a new
-          password. It works once, for 30 minutes.
+          If <Strong>{result.email}</Strong> has an account, a link to choose a
+          new password is on its way. It works once, for 30 minutes.
         </Paragraph>
         <DemoInbox messages={result.inbox} limit={1} />
       </AuthLayout>
@@ -67,7 +66,7 @@ export function ForgotPassword() {
           autoComplete="email"
           required
         />
-        <Button type="submit" color="primary" isFullWidth isLoading={busy}>
+        <Button type="submit" color="primary" isFullwidth isLoading={busy}>
           Send the link
         </Button>
       </Form>
@@ -84,6 +83,9 @@ export async function resetPasswordLoader({ request }: LoaderFunctionArgs) {
   }
 }
 
+// The page says the password changed itself, rather than sending the
+// visitor on to sign in: a reset link works signed in as someone else too,
+// and the sign-in page would send them on to the app.
 export async function resetPasswordAction({ request }: ActionFunctionArgs) {
   const form = await request.formData();
   try {
@@ -94,13 +96,26 @@ export async function resetPasswordAction({ request }: ActionFunctionArgs) {
   } catch (error) {
     return { error: errorMessage(error) };
   }
-  return redirect('/sign-in?reset=done');
+  return { done: true as const };
 }
 
 export function ResetPassword() {
   const link = useLoaderData<typeof resetPasswordLoader>();
   const result = useActionData<typeof resetPasswordAction>();
   const busy = useNavigation().state === 'submitting';
+  if (result && 'done' in result) {
+    return (
+      <AuthLayout title="Your password is changed">
+        <Paragraph mb="4" data-testid="notice">
+          Every device signed in to the account is signed out. Sign in with the
+          new password.
+        </Paragraph>
+        <Button as={Link} to="/sign-in" color="primary">
+          Sign in
+        </Button>
+      </AuthLayout>
+    );
+  }
   if ('error' in link) {
     return (
       <AuthLayout
@@ -121,7 +136,9 @@ export function ResetPassword() {
         </>
       }
     >
-      <FormError error={result?.error} />
+      <FormError
+        error={result && 'error' in result ? result.error : undefined}
+      />
       <Form method="post">
         <input type="hidden" name="token" value={link.token} />
         {/* The email, for a password manager saving the new password. */}
@@ -141,7 +158,7 @@ export function ResetPassword() {
           required
           message="At least 10 characters."
         />
-        <Button type="submit" color="primary" isFullWidth isLoading={busy}>
+        <Button type="submit" color="primary" isFullwidth isLoading={busy}>
           Save the new password
         </Button>
       </Form>

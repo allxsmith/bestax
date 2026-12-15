@@ -16,15 +16,22 @@
  * has to be built first, and a stylesheet or asset import to the ambient
  * modules of the typings the template names in `types` (`vite/client`).
  *
- * The ported templates under `templates/<slug>/src` (templates/CLAUDE.md) go
- * through the same program. Each one is a vite-ts scaffold, and StackBlitz
- * runs its build, so a template that does not compile here does not open
- * there either. A template importing a package other than the library and
- * React fails here to resolve it; none is expected to.
+ * The templates (templates/CLAUDE.md) go through the same program, each as
+ * the standalone project the reader writes out (`projectFiles` in
+ * lib/templates.mjs), with the blocks and scenes it uses, and so does each
+ * block's and scene's own project, the one its preview runs in. Each is a
+ * vite-ts scaffold, and StackBlitz runs its build, so a template that does
+ * not compile here does not open there either. A project whose code imports
+ * a package beyond React and the library, other than a stylesheet or an
+ * asset, can't resolve it here, so it is left to its own build's `tsc -b`;
+ * a test names each one and holds its build to that. Template previews runs
+ * that build for each template a change reaches, which compiles the parts it
+ * holds; a part's own preview builds with `template build` in docs.
  */
 import assert from 'node:assert/strict';
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -35,25 +42,32 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, it } from 'vitest';
+import { afterAll, describe, it } from 'vitest';
 import ts from 'typescript';
 import { appCompilerOptions } from './lib/template-tsconfig.mjs';
+import {
+  LIBRARY,
+  importSpecifiers,
+  importedPackage,
+  projectFiles,
+  readShared,
+  scriptCommands,
+  templatePaths,
+  trackedTemplates,
+} from './lib/templates.mjs';
 
 const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
 const BULMA_UI = join(REPO, 'bulma-ui');
 const LIBRARY_TYPES = join(BULMA_UI, 'dist', 'types', 'index.d.ts');
 
-/** Every `.ts` and `.tsx` file under `dir`, declarations only on request. */
-function typeScriptFiles(dir, { declarations = false } = {}) {
+/** Every `.ts` and `.tsx` file under `dir`, but declarations. */
+function typeScriptFiles(dir) {
   const out = [];
   const visit = current => {
     for (const entry of readdirSync(current, { withFileTypes: true })) {
       const path = join(current, entry.name);
       if (entry.isDirectory()) visit(path);
-      else if (
-        /\.tsx?$/.test(entry.name) &&
-        (declarations || !entry.name.endsWith('.d.ts'))
-      ) {
+      else if (/\.tsx?$/.test(entry.name) && !entry.name.endsWith('.d.ts')) {
         out.push(path);
       }
     }
@@ -73,19 +87,60 @@ function skillExamples() {
   return typeScriptFiles(join(REPO, 'skills'));
 }
 
+/** The packages this program resolves, from bulma-ui's install. */
+const RESOLVED = ['react', 'react-dom', LIBRARY];
+
 /**
- * Every TypeScript file in each template's `src/`, declarations included,
- * since the template's own project compiles all of `src/`. None while the
- * folder holds no template, which passes.
+ * An import the scaffold's `vite/client` typings declare a module for, so it
+ * resolves here whatever package it names: a stylesheet or an asset.
  */
-function templateSources() {
-  const root = join(REPO, 'templates');
-  if (!existsSync(root)) return [];
-  return readdirSync(root, { withFileTypes: true })
-    .filter(entry => entry.isDirectory())
-    .map(entry => join(root, entry.name, 'src'))
-    .filter(src => existsSync(src))
-    .flatMap(src => typeScriptFiles(src, { declarations: true }));
+const AMBIENT =
+  /\.(?:css|scss|sass|less|svg|png|jpe?g|gif|webp|avif|ico|woff2?)$/;
+
+/**
+ * Each project the reader writes out, into a folder of `root`: every
+ * template, and every block and scene with a preview. `{ checked, onOwn }`:
+ * the TypeScript files of the projects this program compiles, declarations
+ * included, each with the project it is from, and the projects left to their
+ * own build, each with a package its code imports beyond RESOLVED and the
+ * package.json it ships.
+ */
+async function projectSources(root) {
+  const tracked = trackedTemplates(REPO);
+  const shared = readShared(REPO, tracked);
+  const targets = [
+    ...templatePaths(tracked).slugs,
+    ...[...shared.parts.values()]
+      .filter(part => part.files.some(file => file.startsWith('preview/')))
+      .map(part => part.id),
+  ];
+  const checked = new Map();
+  const onOwn = [];
+  for (const target of targets) {
+    const files = await projectFiles(REPO, target, { tracked, shared });
+    const code = files.filter(file => /^src\/.*\.tsx?$/.test(file.path));
+    const beyond = code
+      .flatMap(file => importSpecifiers(file.content.toString('utf8')))
+      .find(
+        specifier =>
+          importedPackage(specifier) &&
+          !RESOLVED.includes(importedPackage(specifier)) &&
+          !AMBIENT.test(specifier)
+      );
+    if (beyond) {
+      const pkg = files.find(file => file.path === 'package.json');
+      onOwn.push({ target, beyond, pkg: JSON.parse(pkg.content) });
+      continue;
+    }
+    const dir = join(root, target.replace(':', '-'));
+    for (const file of code) {
+      const full = join(dir, ...file.path.split('/'));
+      mkdirSync(dirname(full), { recursive: true });
+      writeFileSync(full, file.content);
+      checked.set(full, `${target}: ${file.path}`);
+    }
+  }
+  return { checked, onOwn };
 }
 
 /**
@@ -145,10 +200,14 @@ function scaffoldPaths() {
   };
 }
 
+const written = mkdtempSync(join(tmpdir(), 'template-projects-'));
+afterAll(() => rmSync(written, { recursive: true, force: true }));
+const projects = await projectSources(written);
+
 describe('skill examples and templates compile in a vite-ts scaffold', () => {
   const examples = skillExamples();
-  const templates = templateSources();
-  const checked = [...examples, ...templates];
+  const checked = [...examples, ...projects.checked.keys()];
+  const label = file => projects.checked.get(file) ?? relative(REPO, file);
 
   it('finds the examples', () => {
     assert.ok(examples.length > 0, 'no .ts or .tsx file under skills/');
@@ -259,9 +318,33 @@ describe('skill examples and templates compile in a vite-ts scaffold', () => {
   });
 
   for (const file of checked) {
-    it(relative(REPO, file), () => {
+    it(label(file), () => {
       const own = diagnostics.filter(d => d.file?.fileName === file);
       assert.equal(ts.formatDiagnostics(own, host), '');
+    });
+  }
+
+  it('checks every template that needs nothing beyond React and the library', () => {
+    const slugs = templatePaths(trackedTemplates(REPO)).slugs;
+    const own = new Set(projects.onOwn.map(project => project.target));
+    for (const slug of slugs.filter(slug => !own.has(slug))) {
+      assert.ok(
+        [...projects.checked.values()].some(name =>
+          name.startsWith(`${slug}: `)
+        ),
+        `${slug} has code here`
+      );
+    }
+  });
+
+  // A project this program can't resolve is type-checked by its own build,
+  // so that build must run tsc.
+  for (const { target, beyond, pkg } of projects.onOwn) {
+    it(`${target} imports ${beyond}, so its own build type-checks it`, () => {
+      assert.ok(
+        scriptCommands(pkg.scripts?.build ?? '').includes('tsc'),
+        `the package.json ${target} ships builds without tsc`
+      );
     });
   }
 });

@@ -1,6 +1,15 @@
 import { http, HttpResponse } from 'msw/http';
 import { db, type UserRecord } from '../db.ts';
-import { body, fail, isEmail, logEvent, signedIn, text } from '../http.ts';
+import {
+  body,
+  clearCookie,
+  cookie,
+  fail,
+  isEmail,
+  logEvent,
+  signedIn,
+  text,
+} from '../http.ts';
 import { newUserHandle } from '../seed.ts';
 import { issueToken, peekToken, takeToken } from '../tokens.ts';
 
@@ -23,6 +32,7 @@ export const SSO_ORGANIZATIONS: Record<
 };
 
 const STATE_TTL_MS = 1000 * 60 * 10;
+const SSO_COOKIE = 'sso';
 const CODE_TTL_MS = 1000 * 60;
 
 const organizationOf = (email: string) =>
@@ -50,9 +60,13 @@ export const ssoHandlers = [
       { email, next: text(input.next) || undefined },
       STATE_TTL_MS
     );
-    return HttpResponse.json({
-      redirect: `/sso/authorize?state=${encodeURIComponent(state)}`,
-    });
+    // The state goes in a cookie too, so the callback takes it only from
+    // the browser that started this sign-in: a link to someone else's
+    // callback can't sign a visitor in to the account it was for.
+    return HttpResponse.json(
+      { redirect: `/sso/authorize?state=${encodeURIComponent(state)}` },
+      { headers: { 'Set-Cookie': cookie(SSO_COOKIE, state, STATE_TTL_MS) } }
+    );
   }),
 
   // The identity provider's side, for the demo: who is signing in, and
@@ -91,8 +105,14 @@ export const ssoHandlers = [
 
   // Back from the provider: the code proves who signed in there. The first
   // time someone does, they get an account.
-  http.post('/api/sign-in/sso/callback', async ({ request }) => {
+  http.post('/api/sign-in/sso/callback', async ({ request, cookies }) => {
     const input = await body(request);
+    if (!input.state || cookies[SSO_COOKIE] !== input.state)
+      return fail(
+        403,
+        'other_browser',
+        'This sign-in was started somewhere else. Start it again here.'
+      );
     const state = await takeToken(input.state, 'sso-state');
     const code = await takeToken(input.code, 'sso-code');
     if (!state?.email || !code?.email || state.email !== code.email)
@@ -114,12 +134,14 @@ export const ssoHandlers = [
       await database.add('users', user);
       await logEvent(user, 'Account created', request, 'By single sign-on');
     }
-    return signedIn(
+    const response = await signedIn(
       user,
       'sso',
       request,
       `With single sign-on, through ${organization.name}`,
       { next: state.next ?? null }
     );
+    response.headers.append('Set-Cookie', clearCookie(SSO_COOKIE));
+    return response;
   }),
 ];

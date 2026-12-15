@@ -12,12 +12,18 @@ parity decisions, show the recipes below worked out.
 
 ## What a template folder is
 
-- **A create-bestax scaffold without its lint setup.** The port lives in `src/` (an `App` plus
-  section components) and its images in `public/`.
-- **Not a workspace package.** It stays out of `pnpm-workspace.yaml`, carries no lockfile, and its
-  `package.json` takes registry ranges only, because StackBlitz imports the folder and nothing
-  else. To run one inside this repo, `pnpm install --ignore-workspace` in its folder; the root
-  `.gitignore` keeps what that writes out of git.
+- **A create-bestax scaffold without its lint setup, less what every template shares.** The port
+  lives in `src/` (an `App` plus section components) and its images in `public/`. Its tsconfigs,
+  Vite config, `.gitignore` and `package.json` aren't in the folder: the project a visitor gets
+  takes them from `templates/_base/`, with the packages its manifest names (**Blocks, scenes and
+  the base**, below).
+- **Not a workspace package.** It stays out of `pnpm-workspace.yaml` and carries no lockfile, and
+  every package it names takes a registry range, because StackBlitz imports the project and
+  nothing else. Nothing in the folder runs on its own, since its config and its blocks live
+  elsewhere, so you work on it as the project the reader writes:
+  `pnpm --filter @allxsmith/bestax-docs template dev <slug>` writes it outside the repo, installs
+  it and runs its dev server, and writes each file again as you change it here. An editor shows a
+  template's `./blocks/...` imports as unresolved, for the same reason.
 - **What git tracks.** A template is the files git tracks in its folder, which is what the
   checks read and the mirror publishes, so an image you have not added yet is missing from both.
 - **`template.json`: the manifest**, what the template is (**The manifest and the taxonomy**,
@@ -42,8 +48,10 @@ parity decisions, show the recipes below worked out.
   anyone can run it again. Whatever the original ships or hot-links is drawn anew, licensed stock
   (Unsplash, unDraw, Icons8) included, since a license is one more thing to defend. A trademark such as
   Bulma's logo or its "made with Bulma" badge is not redrawn: a text wordmark, or a text link,
-  takes its place. An SVG a component draws inline is held to the same rule, and since no check
-  can read one, the README says it was drawn for the port.
+  takes its place. An SVG a component draws inline is held to the same rule. A scene from the
+  library (**The scene library**, below) is held to the picture it draws by
+  `scripts/template-scenes.test.mjs`. No check can read any other inline drawing, so the README
+  says it was drawn for the port.
 - **`image-provenance.json` records each image**, an entry per image file git tracks in the
   folder, favicons included. The command that draws the images (step 4) writes their entries
   too, and keeps the `replaces` an entry already has:
@@ -130,6 +138,117 @@ so whatever builds, screenshots or publishes one starts from that.
   already gives (every dark template, every one using bestax-charts) is that facet's link, not a
   collection.
 
+## Blocks, scenes and the base
+
+A thousand templates can't each keep a copy of a navbar, or of the same tsconfig, and take a fix
+one copy at a time. So what templates share lives once, under a folder of `templates/` whose name
+starts with `_`, and the reader copies it into each project it writes (`composeProject` in
+`scripts/lib/templates.mjs`). No template keeps a copy, and the checks refuse one, so a fix lands
+in every template that uses the piece, in one change.
+
+- **`_base/`** holds what every project has at its root: the tsconfigs, the Vite config and the
+  `.gitignore`, as the `vite-ts` scaffold writes them, which a test holds them to. Its
+  `package.json` is the one every project's starts from. Its `preview/` is the page a part's own
+  project renders (below), and no template gets it.
+- **A block** is a section built only from bestax components, in `_blocks/<name>/`, and **a
+  scene** is a drawing, a React component, in `_scenes/<name>/`. Both are parts, with the same
+  folder:
+  - `block.json`, its manifest, checked by `templates/block.schema.json`: a title and a
+    description, the blocks and scenes it uses, the packages it needs, and what its own project
+    adds. A scene that is a template's mascot gives the words its button says.
+  - `src/`, what ships, with `src/index.ts` or `src/index.tsx` as its entry. A block's lands in a
+    project at `src/blocks/<name>/` and a scene's at `src/scenes/<name>/`.
+  - `root/`, rarely, files a project takes at its root. One may replace a base file, as a block
+    that needs a Vite plugin brings its own `vite.config.ts`.
+  - `preview/`, the part shown on its own, as the `src/` of a project of its own: an `App.tsx`,
+    and a `main.tsx` when the part has to start something before it renders.
+  - `test/` for its tests, `AGENTS.project.md` for its notes to the agent working in a project
+    that holds it, and `image-provenance.json` for the images its tests or its preview keep, with
+    `block` or `scene` naming it in place of `template`. A part ships no image file. Tests that
+    drive the part in a browser go in `test/browser.mjs`, which
+    `pnpm --filter @allxsmith/bestax-docs browser-test block:<name>` runs against a build of its
+    own project, handing it the docs package's Playwright; the runner's header,
+    `docs/scripts/part-browser-test.mjs`, says what the file exports.
+- **A template names the parts it uses** in its manifest, under `blocks` and `scenes`, and gets
+  the parts they use too. Its code imports them by plain relative paths, written as they resolve
+  in the project: `./blocks/hero` from `src/App.tsx`, `../page-viewer` from one block to
+  another, `../../scenes/key-shield` from a block to a scene.
+- **A project's `package.json` is written**, never copied: the base's, named after the template,
+  with the packages of each part and of the template's manifest (`dependencies`,
+  `devDependencies`, `overrides`). Two that name one package merge when both are carets on one
+  major, to the higher floor, and anything else is refused, naming both files. A part's Node floor
+  (`engines.node`) raises the base's. Overrides are written for npm and yarn in `package.json` and
+  for pnpm in a `pnpm-workspace.yaml` beside it, the one such file a project may have.
+- **Two layers never write one file**, but a part's `root/` over the base, and a part's preview
+  over the base's `preview/`. The check names both.
+- **A part on its own.** `pnpm --filter @allxsmith/bestax-docs template dev block:<name>`, or
+  `scene:<name>`, runs the project its preview is the `src/` of, with no template, as `dev` runs
+  a template by its slug. `build` builds either one and `test` runs its `test` script, which
+  `preview.scripts` in its manifest gives, with the packages only its own project gets.
+  `buildTemplate` and `serveBuild` in `docs/scripts/template-build.mjs` take a part's name as
+  they take a slug, for a test that drives one in a browser.
+- **A change to a part reaches every template that uses it**: their screenshots and demos are
+  taken again (`touchedTemplates` in `scripts/lib/template-shots.mjs`), and the mirror publishes
+  them with it. A change to the base reaches every template.
+
+## The scene library
+
+The scenes in `_scenes/` are the pictures new templates use, drawn as React components in the
+style #2700 sets out under "Art style": smooth vector shapes, layered gradients and soft glow, one
+mascot or hero object per template, seeded scatters of small lights, still under reduced motion.
+#2723 started the library.
+
+- **A scene's folder** is a part's (**Blocks, scenes and the base**, above). Its `src/index.tsx`
+  exports one component named after the folder (`city-skyline` exports `CitySkyline`), which takes
+  the kit's `SceneProps` and imports the kit as `../scene-kit`. Its `test/<name>.svg` is its
+  reference picture, the component's markup at its default props, and its `image-provenance.json`
+  records that picture.
+- **Its description** in `block.json` is one plain sentence of what the picture shows, and the
+  scene's default label says the same sentence, so a screen reader, the gallery, a template's
+  `AGENTS.md` and the provenance record all describe it alike. It names objects, never colors or
+  the time of day, since every scene takes a palette. A mascot's `mascot` gives the words its
+  button says.
+- **`scene-kit`** is what every scene draws with, and draws nothing itself; a folder whose name
+  ends in `-kit` is a kit. It gives:
+  - `SceneFrame`, the root every scene renders: the `<svg>` with `role="img"` and its label, sized
+    to its box by its viewBox, with `fit="cover"` to fill a box of another shape, whose height the
+    template sets. It carries the motion rules, scoped to `.bxs`, since a `<style>` inside an
+    inline SVG reaches the whole page.
+  - `useSceneIds(name, idPrefix)`, which gives `id('sky')` to define a gradient and `url('sky')`
+    to paint with it. Each copy of a scene on a page gets ids of its own.
+  - Palettes: `night`, `aurora`, `dusk`, `day` and `sunlit`, each a deep or light field, a glow
+    accent, a warm accent and pale highlights, written `#rrggbb`. A night scene keeps its own sky
+    in both color modes, the way the art sits in its own panel. A day scene draws on a light field,
+    and a template passes `palette="dusk"` on its dark pages.
+  - Paint: `Linear` and `Radial` gradients of two or three stops, `Glow` for a soft halo, `rim()`
+    for the thin luminous outline round a hero object, `Field` for a sky, and `Stars` and `Sparkle`
+    for the small lights in it.
+  - Seeds: `random(seed)` gives a stream of numbers, `subSeed(seed, part)` a seed for one part of
+    a scene, and `scatter()` places specks clear of what they must avoid. The `seed` prop varies a
+    scene's details and never what it shows, so its description holds for every seed.
+  - `SceneButton`, which makes a mascot a real button: a glow on hover and focus, and a trick on
+    click, which the scene's own motion rules play while the button carries `data-trick`. A
+    status line tells screen readers what happened.
+- **The same bytes everywhere.** A reference picture is compared byte for byte, so a scene never
+  calls `Math.random`, takes every choice from its seed, and uses plain arithmetic and `Math.sqrt`
+  for its shapes, with the kit's `sin` and `cos`: `Math.sin` and its kin, and `**`, may round
+  differently between engines. Every number it prints has two decimals at most, so round what it
+  computes with `n()`, or keep it whole.
+- **Still under reduced motion.** All motion is CSS animation, and each element's own attributes
+  draw the still frame, so a scene holds on a picture when its motion stops. A scene uses the
+  kit's classes (`bxs-twinkle`, `bxs-bob`, `bxs-drift`, `bxs-rise`, `bxs-pulse`) or rules of its
+  own passed to `SceneFrame` as `motion`, with every class and keyframe named after the scene. A
+  trick starts hidden in the attributes (an `opacity` of 0, say), so the still frame leaves it
+  out. A motion that moves an element replaces its `transform` attribute, so an element placed
+  by one takes its motion from a group inside it.
+- **Original, and readable.** Every shape is drawn for the library: no traced logo, brand, card
+  network or stock art, and no real business. A picture reads on a light page and a dark one.
+- **Adding or changing a scene.** Copy a scene like yours and rename its folder, its component and
+  its class and keyframe names. Look at it on its own with
+  `pnpm --filter @allxsmith/bestax-docs template dev scene:<name>`. Then `pnpm draw:scenes <name>`
+  writes its reference picture and its record, which keeps the day a picture was made while the
+  picture stays the same. A scene's commits are `feat(docs)`, as a template's are.
+
 ## Porting a template
 
 1. **Get the original.** Clone the upstream repo into a scratch folder outside this repo and check
@@ -148,15 +267,13 @@ so whatever builds, screenshots or publishes one starts from that.
    `~/.config/bestax/telemetry.json`, and porting a template shouldn't change the porter's own
    setting. The docs' telemetry guide lists the controls.
 
-   Then strip the lint setup: delete `.oxlintrc.json`, the `lint` script and the lint
-   devDependencies, the same packages the docs StackBlitz builder drops (`isLintPackage` in
-   `docs/src/theme/CodeBlock/sandbox/projects.mjs`). Drop the starter page the port replaces too:
-   `src/App.css` and the logos in `public/`, with the favicon link that names one. A build of
-   create-bestax from this checkout gives `@allxsmith/bestax-bulma` the caret range of bulma-ui's
-   version here (`bulma-ui/package.json`). `npm create bestax@latest` gives the release that
-   create-bestax was published with, which can be older, so raise it to that range. The templates
-   test refuses a floor newer than bulma-ui's version; npm still installs the newest release in the
-   range. Copy the result into `templates/<slug>/` without `node_modules`.
+   Then strip what the base gives every template: `.oxlintrc.json`, the tsconfigs,
+   `vite.config.ts`, `.gitignore` and `package.json`. Name in the manifest's `dependencies` each
+   package the port adds beyond the base's (`templates/_base/package.json`), such as an icon
+   font, with its caret range. Drop the starter page the port replaces too: `src/App.css` and
+   the logos in `public/`, with the favicon link that names one. The templates test refuses a
+   bestax floor newer than bulma-ui's version (`bulma-ui/package.json`); npm still installs the
+   newest release in the range. Copy the result into `templates/<slug>/` without `node_modules`.
 
 3. **Convert.** Copy the upstream page into a scratch folder of its own, with the images it uses
    beside it at the same relative paths, so the codemod reports each relative URL to one as
@@ -250,8 +367,8 @@ so whatever builds, screenshots or publishes one starts from that.
      its line to the Templates section of the root `NOTICE`.
    - `git add` the folder, manifest included. The screenshot builds what git tracks, as the
      checks read it (**What git tracks**, above).
-   - Take the card's screenshot, which also proves the template installs and builds from its
-     folder alone: `pnpm --filter @allxsmith/bestax-docs screenshot:template <slug>`.
+   - Take the card's screenshot, which also proves the project the reader writes for it
+     installs and builds: `pnpm --filter @allxsmith/bestax-docs screenshot:template <slug>`.
    - Run `pnpm gen:template-coverage`, which adds any component the template brings to the
      gallery to the coverage baseline (**The checks**, below).
    - Run `pnpm format`, then `pnpm test:scripts` and `pnpm lint`.
@@ -366,11 +483,20 @@ its own stylesheet:
 
 - **`scripts/templates.test.mjs`**, in `pnpm test:scripts`: the taxonomy, each `template.json`
   against its schema and the taxonomy, the folder and the screenshot, each against the others,
-  and `package.json` against every package the template imports or its scripts run, since
-  StackBlitz installs from it alone.
-- **`scripts/template-images.test.mjs`**, in `pnpm test:scripts`: every image file has an entry
-  in `image-provenance.json` whose hash matches it, every entry names an image the folder has,
-  and every original is an `.svg` or `.svgz`. A template's code names no URL outside the
+  and the `package.json` its project ships against every package that project imports or its
+  scripts run, since StackBlitz installs from it alone.
+- **`scripts/template-blocks.test.mjs`**, in `pnpm test:scripts`: the base, each block and scene
+  against its schema and the folder it holds, the merge of their packages, each project composed
+  from them and each part's own, and the gate the gallery's second phase set: a change to one
+  block changes every template that uses it, and nothing else.
+- **`scripts/template-scenes.test.mjs`**, in `pnpm test:scripts`: each scene's reference picture
+  is what its code draws, byte for byte, and its record says so; each scene is an image labelled
+  with its description in words true in every palette, draws from its seed alone, holds still,
+  paints only with the ids it defines, and keeps to arithmetic that prints the same bytes on
+  every engine.
+- **`scripts/template-images.test.mjs`**, in `pnpm test:scripts`, over each template and each
+  part's folder: every image file has an entry in `image-provenance.json` whose hash matches it,
+  every entry names an image the folder has, and every original is an `.svg` or `.svgz`. A template's code names no URL outside the
   template, wherever it sits, unless `ALLOWED_HOSTS` in `scripts/lib/template-images.mjs` lists
   its host, and even then not one that looks like an image. That list holds the few non-image
   uses the templates need (web fonts, a map embed, credit and social links), each with its
@@ -388,11 +514,14 @@ its own stylesheet:
   gives a template that value (`from`), whose keys `scripts/lib/template-imports.mjs` defines and
   checks. `scripts/template-coverage.mjs`'s header lists the other failures, and running it prints
   each template's share and the components no template uses yet.
-- **`scripts/skill-examples-typecheck.test.mjs`**: every template's `src/` compiles under the
-  `vite-ts` template's compiler options against the built library. It resolves React and the
-  library from this repo's install, so it holds the code, and the templates test holds the
-  manifest.
-- **`pnpm lint`** lints `templates/*/src` with `templates/eslint.config.js`: the root rules plus
-  the bestax ESLint plugin, with `no-bulma-component-class` at error so no raw Bulma component
-  class ships in a port. It loads the plugin's build, so build first.
+- **`scripts/skill-examples-typecheck.test.mjs`**: the code of every template's project, and of
+  every part's own, compiles under the `vite-ts` template's compiler options against the built
+  library. It resolves React and the library from this repo's install, so a project that imports
+  another package, other than a stylesheet or an asset, is left to the `tsc -b` its own build
+  runs. Template previews runs that build for each template a change reaches, which compiles
+  the parts it holds; a part's own preview builds with `template build`.
+- **`pnpm lint`** lints each template's `src/`, and each part's `src/`, `preview/` and `test/`,
+  with `templates/eslint.config.js`: the root rules plus the bestax ESLint plugin, with
+  `no-bulma-component-class` at error so no raw Bulma component class ships. It loads the
+  plugin's build, so build first.
 - Prettier formats the TypeScript and the README with the rest of the repo.

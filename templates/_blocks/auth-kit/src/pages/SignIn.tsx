@@ -76,11 +76,9 @@ export function SignIn() {
   const next = params.get('next');
   const keepNext = next ? `?next=${encodeURIComponent(next)}` : '';
   const notice =
-    params.get('reset') === 'done'
-      ? 'Your password is changed. Sign in with the new one.'
-      : params.get('recovered') === 'done'
-        ? 'Your account is recovered. Sign in with your new password, then set up two-factor and a passkey again.'
-        : undefined;
+    params.get('recovered') === 'done'
+      ? 'Your account is recovered. Sign in with your new password, then set up two-factor and a passkey again.'
+      : undefined;
 
   return (
     <AuthLayout
@@ -114,7 +112,7 @@ export function SignIn() {
           name="intent"
           value="password"
           color="primary"
-          isFullWidth
+          isFullwidth
           isLoading={intent === 'password'}
         >
           Sign in
@@ -129,7 +127,7 @@ export function SignIn() {
           type="submit"
           name="intent"
           value="passkey"
-          isFullWidth
+          isFullwidth
           isLoading={intent === 'passkey' || intent === 'autofill'}
           data-testid="sign-in-passkey"
         >
@@ -137,10 +135,10 @@ export function SignIn() {
         </Button>
       </Form>
       <Buttons mt="3">
-        <Button as={Link} to={`/sign-in/link${keepNext}`} isFullWidth>
+        <Button as={Link} to={`/sign-in/link${keepNext}`} isFullwidth>
           Email me a sign-in link
         </Button>
-        <Button as={Link} to={`/sign-in/sso${keepNext}`} isFullWidth>
+        <Button as={Link} to={`/sign-in/sso${keepNext}`} isFullwidth>
           Continue with SSO
         </Button>
       </Buttons>
