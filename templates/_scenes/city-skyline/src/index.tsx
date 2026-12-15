@@ -195,7 +195,7 @@ const awayFromMoon = (x: number, y: number) => {
 export function CitySkyline(props: SceneProps) {
   const {
     seed = 1,
-    label = 'A city skyline by the water: three layers of towers with lit windows and a light on each mast, a moon and stars over them, and the towers and the moon reflected in the water below.',
+    label = 'A city skyline by the water: towers with lit windows and a light on each mast, a moon and stars above, and the city reflected in the water.',
   } = props;
   const ids = useSceneIds('city-skyline', props.idPrefix);
   const p = paletteFor(props, 'night');

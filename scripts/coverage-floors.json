@@ -48,7 +48,7 @@
   "scripts/lib/template-fixture.mjs": { "lines": 100, "branches": 100, "functions": 100 },
   "scripts/lib/template-images.mjs": { "lines": 100, "branches": 100, "functions": 100 },
   "scripts/lib/template-imports.mjs": { "lines": 100, "branches": 100, "functions": 100 },
-  "scripts/lib/template-scenes.mjs": { "lines": 91, "branches": 80, "functions": 100 },
+  "scripts/lib/template-scenes.mjs": { "lines": 98, "branches": 90, "functions": 100 },
   "scripts/lib/template-shots.mjs": { "lines": 100, "branches": 100, "functions": 100 },
   "scripts/lib/template-tsconfig.mjs": { "lines": 100, "branches": 57, "functions": 100 },
   "scripts/lib/templates.mjs": { "lines": 100, "branches": 92, "functions": 100 },

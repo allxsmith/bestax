@@ -3,12 +3,12 @@
   "images": [
     {
       "path": "test/ops-sky.svg",
-      "sha256": "b2cff1048ccb662f0bf37a5ed57a9560594cc783ac2f46baa49814fd8d00f73a",
+      "sha256": "2d1ed484868f5cea241e4fe8def3b1042c1b6177f938619fadc4e141dbe363c8",
       "origin": "original",
       "made": "2026-12-15",
       "madeBy": "Alex Smith, for the bestax scene library",
       "method": "Drawn by code: templates/_scenes/ops-sky/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
-      "depicts": "A sky with a constellation of linked lights in its upper corners, over a glowing grid that runs to the horizon, where two signal lines cross the width.",
+      "depicts": "A sky with a constellation of linked lights in its upper corners, over a glowing grid that runs to the horizon, where two signal lines cross.",
       "license": "MIT, under the LICENSE of the bestax repository"
     }
   ]

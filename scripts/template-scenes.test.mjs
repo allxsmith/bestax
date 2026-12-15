@@ -9,6 +9,7 @@
 import { strict as assert } from 'node:assert';
 import { spawnSync } from 'node:child_process';
 import {
+  appendFileSync,
   cpSync,
   mkdirSync,
   mkdtempSync,
@@ -24,7 +25,13 @@ import { fileURLToPath } from 'node:url';
 import { describe, it } from 'vitest';
 
 import { main as drawMain } from './draw-scenes.mjs';
-import { decodeXml, sha256, svgReferences } from './lib/template-images.mjs';
+import { fixtureRepo, stage } from './lib/template-fixture.mjs';
+import {
+  checkTemplateImages,
+  decodeXml,
+  sha256,
+  svgReferences,
+} from './lib/template-images.mjs';
 import {
   CACHE_DAYS,
   LICENSE,
@@ -41,12 +48,12 @@ import {
   paletteWords,
   pruneCache,
   pictureScenes,
-  readBlock,
-  recordProblems,
+  readScene,
+  readScenes,
   referencePath,
   renderScene,
   resolveSpecifier,
-  sceneFolders,
+  sceneRecordProblems,
   shippedSources,
   sourceProblems,
 } from './lib/template-scenes.mjs';
@@ -60,6 +67,7 @@ import {
 import { random, scatter } from '../templates/_scenes/scene-kit/src/random.ts';
 
 const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
+const PARTS = readScenes(REPO);
 const SCENES = pictureScenes(REPO);
 
 /** The ids a drawing defines, and the ids it paints or points with. */
@@ -94,51 +102,40 @@ function movedClasses(svg) {
   return classes;
 }
 
-/** A copy of the library's kit and one scene in a fresh checkout-like folder. */
+/**
+ * A fixture repository holding the library's kit and one scene as git tracks
+ * them here, staged, so the reader reads it as it reads the repo.
+ */
 function fixture(scene = 'key-shield') {
-  const root = mkdtempSync(join(tmpdir(), 'scenes-'));
+  const root = fixtureRepo();
   for (const name of ['scene-kit', scene]) {
-    cpSync(
-      join(REPO, SCENES_DIR, name, 'src'),
-      join(root, SCENES_DIR, name, 'src'),
-      {
-        recursive: true,
-      }
-    );
-    cpSync(
-      join(REPO, SCENES_DIR, name, 'block.json'),
-      join(root, SCENES_DIR, name, 'block.json')
-    );
+    const { dir, files } = readScene(REPO, name, PARTS);
+    for (const file of files) {
+      if (file !== 'block.json' && !file.startsWith('src/')) continue;
+      mkdirSync(dirname(join(root, dir, file)), { recursive: true });
+      cpSync(join(REPO, dir, file), join(root, dir, file));
+    }
   }
+  // A line no other fixture has, so the library compiles afresh for each
+  // one rather than loading a copy an earlier run left in the cache.
+  appendFileSync(
+    join(root, SCENES_DIR, 'scene-kit', 'src', 'index.ts'),
+    `// fixture ${process.pid} ${process.hrtime.bigint()}\n`
+  );
+  stage(root);
   return root;
 }
 
 describe('the scene library', () => {
-  it('has the kit and at least one scene, each a folder with a block.json', () => {
-    const folders = sceneFolders(REPO);
-    assert.ok(folders.includes('scene-kit'));
+  it('has the kit and scenes that draw with it, as the reader reads them', () => {
+    assert.ok(PARTS.has('scene-kit'));
     assert.ok(SCENES.length > 0);
-    for (const name of folders) {
-      const block = readBlock(REPO, name);
-      assert.ok(
-        block.title && block.description,
-        `${name}/block.json needs a title and a description`
+    for (const name of SCENES) {
+      assert.deepEqual(
+        readScene(REPO, name, PARTS).scenes,
+        ['scene-kit'],
+        `${name} draws with the kit, so its block.json names it`
       );
-      if (!isKit(name)) {
-        assert.deepEqual(
-          block.scenes,
-          ['scene-kit'],
-          `${name} draws with the kit, so its block.json names it`
-        );
-      }
-      if (block.mascot !== undefined) {
-        assert.deepEqual(
-          Object.keys(block.mascot).sort(),
-          ['label', 'says'],
-          `${name}/block.json: a mascot gives its button's label and what it says`
-        );
-        assert.ok(block.mascot.label.trim() && block.mascot.says.trim(), name);
-      }
     }
   });
 
@@ -161,11 +158,7 @@ describe('the scene library', () => {
       });
 
       it('records its picture as drawn by its own code', () => {
-        const file = readFileSync(
-          join(REPO, SCENES_DIR, name, referencePath(name)),
-          'utf8'
-        );
-        assert.deepEqual(recordProblems(REPO, name, file), []);
+        assert.deepEqual(sceneRecordProblems(REPO, name, PARTS), []);
       });
 
       it('is an image labelled with its description, which a template can change', async () => {
@@ -175,7 +168,7 @@ describe('the scene library', () => {
         const label = /\saria-label="([^"]*)"/.exec(root)?.[1] ?? '';
         assert.equal(
           decodeXml(label),
-          readBlock(REPO, name).description,
+          readScene(REPO, name, PARTS).description,
           `${name}'s default label is its block.json description, one sentence for both`
         );
         assert.match(
@@ -185,7 +178,10 @@ describe('the scene library', () => {
       });
 
       it('describes what it shows in words true in every palette', () => {
-        assert.deepEqual(paletteWords(readBlock(REPO, name).description), []);
+        assert.deepEqual(
+          paletteWords(readScene(REPO, name, PARTS).description),
+          []
+        );
       });
 
       it('draws the same bytes from the same seed, and others from another', async () => {
@@ -428,6 +424,13 @@ describe('loading the library', () => {
     );
   });
 
+  it('names a scene it cannot read', () => {
+    assert.throws(
+      () => readScene(REPO, 'no-such-scene', PARTS),
+      /templates\/_scenes\/no-such-scene is no scene the reader can read/
+    );
+  });
+
   it("lays out the source as a visitor gets it, under each scene's name", () => {
     const files = shippedSources(REPO);
     assert.ok(files.has('scene-kit/index.ts'));
@@ -553,6 +556,7 @@ describe('drawing the library', () => {
       const lines = [];
       await drawMain([], { root, log: line => lines.push(line) });
       assert.deepEqual(lines, ['key-shield: drawn']);
+      stage(root);
       const folder = join(root, SCENES_DIR, 'key-shield');
       const svg = readFileSync(
         join(folder, referencePath('key-shield')),
@@ -571,12 +575,13 @@ describe('drawing the library', () => {
             made: record.images[0].made,
             madeBy: MADE_BY,
             method: method('key-shield'),
-            depicts: readBlock(root, 'key-shield').description,
+            depicts: readScene(root, 'key-shield').description,
             license: LICENSE,
           },
         ],
       });
-      assert.deepEqual(recordProblems(root, 'key-shield', svg), []);
+      assert.deepEqual(sceneRecordProblems(root, 'key-shield'), []);
+      assert.deepEqual(checkTemplateImages(root), []);
 
       // Drawn again on a later day, an unchanged picture keeps its date.
       assert.equal(await drawScene(root, 'key-shield', '2099-01-01'), false);
@@ -588,11 +593,11 @@ describe('drawing the library', () => {
       // A picture changed by hand fails its record, and drawing puts back
       // what the code draws, which is still the picture the record dates.
       const other = svg.replace('role="img"', 'role="img" data-x="1"');
-      assert.match(
-        recordProblems(root, 'key-shield', other).join('\n'),
-        /recorded sha256 is not/
-      );
       writeFileSync(join(folder, referencePath('key-shield')), other);
+      assert.match(
+        checkTemplateImages(root).join('\n'),
+        /key-shield\/image-provenance\.json, "test\/key-shield\.svg": the file's sha256/
+      );
       assert.equal(await drawScene(root, 'key-shield', '2099-01-01'), true);
       const restored = JSON.parse(
         readFileSync(join(folder, 'image-provenance.json'), 'utf8')
@@ -644,22 +649,24 @@ describe('drawing the library', () => {
     );
   });
 
-  it('names each way a record can be wrong', () => {
+  it('names each way a record can fail to vouch for the picture', () => {
     const root = fixture();
     try {
       const folder = join(root, SCENES_DIR, 'key-shield');
       const at = file =>
         writeFileSync(join(folder, 'image-provenance.json'), file);
-      assert.match(
-        recordProblems(root, 'key-shield', '')[0],
-        /image-provenance\.json is missing/
-      );
+      const draw = 'run pnpm draw:scenes key-shield';
+      const record = `${SCENES_DIR}/key-shield/image-provenance.json`;
+      assert.deepEqual(sceneRecordProblems(root, 'key-shield'), [
+        `${record} is missing; ${draw}`,
+      ]);
       at('{');
-      assert.match(recordProblems(root, 'key-shield', '')[0], /not valid JSON/);
-      at(JSON.stringify({ scene: 'other', images: [] }));
-      assert.deepEqual(recordProblems(root, 'key-shield', ''), [
-        `${SCENES_DIR}/key-shield/image-provenance.json: \`scene\` must be "key-shield", its folder's name`,
-        `${SCENES_DIR}/key-shield/image-provenance.json must hold one entry, for test/key-shield.svg`,
+      assert.deepEqual(sceneRecordProblems(root, 'key-shield'), [
+        `${record} is not valid JSON; ${draw}`,
+      ]);
+      at(JSON.stringify({ scene: 'key-shield', images: [] }));
+      assert.deepEqual(sceneRecordProblems(root, 'key-shield'), [
+        `${record} has no entry for test/key-shield.svg; ${draw}`,
       ]);
       at(
         JSON.stringify({
@@ -667,21 +674,16 @@ describe('drawing the library', () => {
           images: [
             {
               path: 'test/key-shield.svg',
-              sha256: sha256('x'),
-              origin: 'original',
-              made: '2026-12-15',
-              madeBy: MADE_BY,
               method: 'By hand.',
               depicts: 'Something else.',
-              license: LICENSE,
             },
           ],
         })
       );
-      const problems = recordProblems(root, 'key-shield', 'x');
-      assert.equal(problems.length, 2);
-      assert.match(problems[0], /`method` must name the scene's own code/);
-      assert.match(problems[1], /`depicts` must be block\.json's description/);
+      assert.deepEqual(sceneRecordProblems(root, 'key-shield'), [
+        `${record}: \`method\` must name the scene's own code; ${draw}`,
+        `${record}: \`depicts\` must be block.json's description; ${draw}`,
+      ]);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

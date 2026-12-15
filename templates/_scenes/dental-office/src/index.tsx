@@ -254,7 +254,7 @@ function CabinetTop({
 export function DentalOffice(props: SceneProps) {
   const {
     seed = 1,
-    label = "A dental treatment room: a reclined chair under its lamp, a window with a plant on the sill, a dentist's stool, a cabinet with small things on it, and a framed smiling tooth on the wall among sparkles.",
+    label = 'A dental treatment room: a reclined chair under its lamp, a window with a plant, a stool, a cabinet and a framed smiling tooth among sparkles.',
   } = props;
   const ids = useSceneIds('dental-office', props.idPrefix);
   const p = paletteFor(props, 'day');

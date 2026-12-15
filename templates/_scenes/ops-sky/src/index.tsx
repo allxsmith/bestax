@@ -88,7 +88,7 @@ const calm = (x: number, y: number) => {
 export function OpsSky(props: SceneProps) {
   const {
     seed = 1,
-    label = 'A sky with a constellation of linked lights in its upper corners, over a glowing grid that runs to the horizon, where two signal lines cross the width.',
+    label = 'A sky with a constellation of linked lights in its upper corners, over a glowing grid that runs to the horizon, where two signal lines cross.',
   } = props;
   const ids = useSceneIds('ops-sky', props.idPrefix);
   const p = paletteFor(props, 'night');

@@ -233,7 +233,7 @@ const wisp = (x: number, y: number, sway: number) =>
 export function CafeCounter(props: SceneProps) {
   const {
     seed = 1,
-    label = 'A cafe counter: an espresso machine and a glass case of pastries under two pendant lamps, a chalk menu board and shelves of jars, cups, plants and teapots on the wall, and a big smiling cup of coffee steaming at the end of the counter.',
+    label = 'A cafe counter with an espresso machine and a case of pastries under pendant lamps, a menu board and shelves, and a big smiling cup steaming.',
   } = props;
   const ids = useSceneIds('cafe-counter', props.idPrefix);
   const p = paletteFor(props, 'sunlit');

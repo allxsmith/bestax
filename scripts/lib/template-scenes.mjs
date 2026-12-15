@@ -6,14 +6,15 @@
  * `KeyShield`), and the shared drawing pieces live in the kit beside them,
  * `scene-kit`. A folder whose name ends in `-kit` draws nothing itself.
  *
- * Every scene is held to the picture it last drew, the way the ported
- * templates' images are held to their scenes in docs/scripts/template-art:
- * `test/<name>.svg` in its folder is its reference picture, the component's
- * markup at its default props, and `image-provenance.json` beside its
- * `block.json` records that picture in the format templates/CLAUDE.md gives,
- * keyed by `scene` where a template's is keyed by `template`. So a drawing
- * can only change when its code does, and `drawScene` is how the picture and
- * its record follow.
+ * A scene is a part, as scripts/lib/templates.mjs reads it (readParts), and
+ * this module reads the library through it. Every scene is held to the
+ * picture it last drew, the way the ported templates' images are held to
+ * their scenes in docs/scripts/template-art: `test/<name>.svg` in its folder
+ * is its reference picture, the component's markup at its default props, and
+ * its `image-provenance.json` records that picture, keyed by `scene`, which
+ * scripts/lib/template-images.mjs holds to the file's bytes. So a drawing can
+ * only change when its code does, and `drawScene` is how the picture and its
+ * record follow. templates/CLAUDE.md ("The scene library") is the guide.
  *
  * A scene is TypeScript and JSX, which Node can't load, so compileScenes
  * transpiles the library with the repo's own TypeScript into a cache laid out
@@ -38,12 +39,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
-import { entryFieldProblems, RECORD, sha256 } from './template-images.mjs';
+import { RECORD, sha256 } from './template-images.mjs';
+import { PART_KINDS, readParts } from './templates.mjs';
 
 const REPO = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 
 /** Where the library lives, from the repo's root. */
-export const SCENES_DIR = 'templates/_scenes';
+export const SCENES_DIR = PART_KINDS.scene.dir;
 
 /** Who draws the library's pictures, for each record entry. */
 export const MADE_BY = 'Alex Smith, for the bestax scene library';
@@ -74,39 +76,35 @@ export function method(name) {
   );
 }
 
-/** The folders in the library, kits included, by name. */
-export function sceneFolders(root) {
-  const dir = join(root, SCENES_DIR);
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir, { withFileTypes: true })
-    .filter(entry => entry.isDirectory())
-    .map(entry => entry.name)
-    .sort();
+/**
+ * The library's scenes, kits included, as the reader reads them: a map from
+ * each name to its record (readParts in scripts/lib/templates.mjs), whose
+ * `files` are what git tracks in its folder. A scene whose folder or manifest
+ * fails the reader's checks is left out, and scripts/template-blocks.test.mjs
+ * says what is wrong with it.
+ */
+export function readScenes(root) {
+  const scenes = new Map();
+  for (const part of readParts(root).parts.values()) {
+    if (part.kind === 'scene') scenes.set(part.name, part);
+  }
+  return new Map([...scenes].sort(([a], [b]) => (a < b ? -1 : 1)));
 }
 
 /** The scenes that draw a picture, kits left out. */
 export const pictureScenes = root =>
-  sceneFolders(root).filter(name => !isKit(name));
+  [...readScenes(root).keys()].filter(name => !isKit(name));
 
-/** A scene's `block.json`, parsed. */
-export function readBlock(root, name) {
-  return JSON.parse(
-    readFileSync(join(root, SCENES_DIR, name, 'block.json'), 'utf8')
-  );
-}
-
-/** Every `.ts` and `.tsx` file under `dir`, as paths relative to it. */
-function sources(dir, prefix = '') {
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir, { withFileTypes: true })
-    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
-    .flatMap(entry => {
-      const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
-      if (entry.isDirectory()) return sources(join(dir, entry.name), rel);
-      return /\.tsx?$/.test(entry.name) && !entry.name.endsWith('.d.ts')
-        ? [rel]
-        : [];
-    });
+/** One scene's record, as readScenes gives it; throws for a name it lacks. */
+export function readScene(root, name, scenes = readScenes(root)) {
+  const scene = scenes.get(name);
+  if (!scene) {
+    throw new Error(
+      `${SCENES_DIR}/${name} is no scene the reader can read; ` +
+        'scripts/template-blocks.test.mjs says why'
+    );
+  }
+  return scene;
 }
 
 /** `scene-kit/index.ts` as the cache names it: `scene-kit/index.mjs`. */
@@ -114,14 +112,18 @@ const compiledPath = path => path.replace(/\.tsx?$/, '.mjs');
 
 /**
  * The library's source, as a visitor's `src/scenes/` lays it out: a map from
- * each file's path there (`key-shield/index.tsx`) to its text.
+ * each `.ts` and `.tsx` file's path there (`key-shield/index.tsx`) to its
+ * text, from what git tracks in each scene's src/.
  */
-export function shippedSources(root) {
+export function shippedSources(root, scenes = readScenes(root)) {
   const files = new Map();
-  for (const name of sceneFolders(root)) {
-    const src = join(root, SCENES_DIR, name, 'src');
-    for (const rel of sources(src)) {
-      files.set(`${name}/${rel}`, readFileSync(join(src, rel), 'utf8'));
+  for (const scene of scenes.values()) {
+    for (const file of scene.files) {
+      if (!/^src\/.*\.tsx?$/.test(file) || file.endsWith('.d.ts')) continue;
+      files.set(
+        `${scene.name}/${file.slice('src/'.length)}`,
+        readFileSync(join(root, scene.dir, file), 'utf8')
+      );
     }
   }
   return files;
@@ -293,73 +295,57 @@ export async function drawScene(
     writeFileSync(file, svg);
   }
   const recordPath = join(folder, RECORD);
-  const prev = existsSync(recordPath)
-    ? JSON.parse(readFileSync(recordPath, 'utf8')).images?.find(
-        entry => entry.path === path
-      )
-    : undefined;
+  const record = existsSync(recordPath)
+    ? JSON.parse(readFileSync(recordPath, 'utf8'))
+    : { scene: name, images: [] };
+  const prev = record.images.find(entry => entry.path === path);
   const hash = sha256(svg);
-  const record = {
-    scene: name,
-    images: [
-      {
-        path,
-        sha256: hash,
-        origin: 'original',
-        made: prev?.sha256 === hash && prev.made ? prev.made : today,
-        madeBy: MADE_BY,
-        method: method(name),
-        depicts: readBlock(root, name).description,
-        license: LICENSE,
-      },
-    ],
+  const entry = {
+    path,
+    sha256: hash,
+    origin: 'original',
+    made: prev?.sha256 === hash && prev.made ? prev.made : today,
+    madeBy: MADE_BY,
+    method: method(name),
+    depicts: readScene(root, name).description,
+    license: LICENSE,
   };
+  // The reference first, and any other image the scene's tests keep after.
+  record.images = [entry, ...record.images.filter(e => e.path !== path)];
   writeFileSync(recordPath, `${JSON.stringify(record, null, 2)}\n`);
   return old !== svg;
 }
 
 /**
- * Problems with a scene's record, read against its reference picture's
- * bytes (`svg`, or null when the file is missing): its shape, which
- * template-images.mjs holds every image entry to, and that it names the
- * reference, by its hash, as drawn by the scene's code.
+ * Problems with what a scene's record says of its reference picture: that it
+ * has an entry, drawn by the scene's own code and depicting what its
+ * block.json describes. The record's shape, and the hash that ties each entry
+ * to its file, are scripts/lib/template-images.mjs's to check, as for every
+ * folder's record.
  */
-export function recordProblems(root, name, svg) {
+export function sceneRecordProblems(root, name, scenes = readScenes(root)) {
   const at = `${SCENES_DIR}/${name}/${RECORD}`;
   const recordPath = join(root, SCENES_DIR, name, RECORD);
-  if (!existsSync(recordPath)) {
-    return [`${at} is missing; run pnpm draw:scenes ${name}`];
-  }
+  const draw = `run pnpm draw:scenes ${name}`;
+  if (!existsSync(recordPath)) return [`${at} is missing; ${draw}`];
   let record;
   try {
     record = JSON.parse(readFileSync(recordPath, 'utf8'));
   } catch {
-    return [`${at} is not valid JSON`];
+    return [`${at} is not valid JSON; ${draw}`];
   }
-  const problems = [];
-  if (record.scene !== name) {
-    problems.push(`${at}: \`scene\` must be "${name}", its folder's name`);
-  }
-  const images = Array.isArray(record.images) ? record.images : [];
   const path = referencePath(name);
-  if (images.length !== 1 || images[0]?.path !== path) {
-    problems.push(`${at} must hold one entry, for ${path}`);
-    return problems;
-  }
-  const [entry] = images;
-  problems.push(...entryFieldProblems(`${at}, "${path}"`, entry));
-  if (svg !== null && entry.sha256 !== sha256(svg)) {
-    problems.push(
-      `${at}: the recorded sha256 is not ${path}'s; run pnpm draw:scenes ${name}`
-    );
-  }
+  const entry = Array.isArray(record?.images)
+    ? record.images.find(image => image?.path === path)
+    : undefined;
+  if (!entry) return [`${at} has no entry for ${path}; ${draw}`];
+  const problems = [];
   if (entry.method !== method(name)) {
-    problems.push(`${at}: \`method\` must name the scene's own code`);
+    problems.push(`${at}: \`method\` must name the scene's own code; ${draw}`);
   }
-  const description = readBlock(root, name).description;
-  if (entry.depicts !== description) {
+  if (entry.depicts !== readScene(root, name, scenes).description) {
     problems.push(
-      `${at}: \`depicts\` must be block.json's description; run pnpm draw:scenes ${name}`
+      `${at}: \`depicts\` must be block.json's description; ${draw}`
     );
   }
   return problems;

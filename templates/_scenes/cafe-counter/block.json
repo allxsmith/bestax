@@ -1,6 +1,6 @@
 {
+  "$schema": "../../block.schema.json",
   "title": "Cafe counter",
-  "description": "A cafe counter: an espresso machine and a glass case of pastries under two pendant lamps, a chalk menu board and shelves of jars, cups, plants and teapots on the wall, and a big smiling cup of coffee steaming at the end of the counter.",
-  "group": "Places",
+  "description": "A cafe counter with an espresso machine and a case of pastries under pendant lamps, a menu board and shelves, and a big smiling cup steaming.",
   "scenes": ["scene-kit"]
 }

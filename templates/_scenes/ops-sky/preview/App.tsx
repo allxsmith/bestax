@@ -17,7 +17,10 @@ export default function App() {
     <div
       key={theme}
       data-theme={theme}
-      style={{ background: 'var(--bulma-scheme-main)' }}
+      style={{
+        background: 'var(--bulma-scheme-main)',
+        color: 'var(--bulma-text)',
+      }}
     >
       <Section>
         <Title size="4">Ops sky on a {theme} page</Title>

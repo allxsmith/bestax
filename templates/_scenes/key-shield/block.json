@@ -1,7 +1,7 @@
 {
+  "$schema": "../../block.schema.json",
   "title": "Key shield",
   "description": "A friendly shield with a smiling face holding a key in both hands, ringed by sparkles on a soft glow.",
-  "group": "Mascots",
   "scenes": ["scene-kit"],
   "mascot": {
     "label": "Turn the key",
