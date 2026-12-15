@@ -216,6 +216,9 @@ describe('checkShotIndex', () => {
     '/shots/?v=1/',
     'https://cdn.example.com/shots/?v=1/',
     'https://cdn.example.com/shots/#x/',
+    'https:shots/',
+    'https:/shots/',
+    'https://bad host/',
     42,
   ]) {
     it(`refuses ${JSON.stringify(base)} for a base`, () => {
@@ -288,6 +291,41 @@ describe('mergeShotIndex', () => {
     );
   });
 
+  it('keeps the entries of commits the checkout does not reach', () => {
+    const previous = index('/s/', {
+      cv: entry('cv'),
+      hotel: entry('hotel'),
+      added: entry('added'),
+    });
+    const merged = mergeShotIndex(
+      previous,
+      { cv: entry('cv', 7), hotel: entry('hotel', 7) },
+      ['cv', 'hotel'],
+      '/s/',
+      new Set(['hotel', 'added', 'unknown'])
+    );
+    assert.deepEqual(
+      merged,
+      index('/s/', {
+        added: entry('added'),
+        cv: entry('cv', 7),
+        hotel: entry('hotel'),
+      })
+    );
+  });
+
+  it('keeps nothing newer from an index it moves away from', () => {
+    const previous = index('/s/', { added: entry('added') });
+    assert.deepEqual(
+      mergeShotIndex(null, {}, ['cv'], '/t/', new Set(['added'])),
+      index('/t/', {})
+    );
+    assert.throws(
+      () => mergeShotIndex(previous, {}, ['cv'], '/t/', new Set(['added'])),
+      /keeps the images of added at \/s\//
+    );
+  });
+
   it('refuses to keep images at another base, and moves all at once', () => {
     const previous = index('/s/', { cv: entry('cv'), hotel: entry('hotel') });
     const url = 'https://shots.example.com/';
@@ -326,6 +364,16 @@ describe('shotFiles', () => {
       shotFiles(index('/s/', { hotel: entry('hotel'), cv: shared })),
       [image('cv', 9).file, image('hotel', 1).file, image('hotel', 2).file]
     );
+  });
+
+  it('reads the sizes the index check reads, and nothing beside them', () => {
+    const noted = entry('hotel');
+    noted.pages['/'].desktop.light.note = null;
+    assert.deepEqual(checkShotIndex(index('/s/', { hotel: noted })), []);
+    assert.deepEqual(shotFiles(index('/s/', { hotel: noted })), [
+      image('hotel', 1).file,
+      image('hotel', 2).file,
+    ]);
   });
 });
 

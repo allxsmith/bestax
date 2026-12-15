@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { serveBuild } from './template-build.mjs';
+import { filesIn, serveBuild } from './template-build.mjs';
 
 let root;
 
@@ -112,5 +112,17 @@ describe('serveBuild', () => {
       expect(head.status).toBe(200);
       expect(await head.text()).toBe('');
     });
+  });
+});
+
+describe('filesIn', () => {
+  it('lists every file under a folder, with its content and mode', () => {
+    const files = filesIn(root).sort((a, b) => (a.path < b.path ? -1 : 1));
+    expect(files.map(({ path, mode }) => [path, mode])).toEqual([
+      ['about/index.html', 0o644],
+      ['index.html', 0o644],
+      ['media/hero image.svg', 0o644],
+    ]);
+    expect(files[1].content.toString()).toBe('<p>home</p>');
   });
 });

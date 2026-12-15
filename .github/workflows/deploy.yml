@@ -59,8 +59,8 @@ jobs:
       # The template screenshots' index, which the gallery reads at build
       # time; the images stay in R2, where the index names them. Without it
       # the cards show the screenshots git still holds, so a bucket with no
-      # index yet (404), or one that doesn't answer, never stops the site's
-      # deploy: the build goes on without it, with a warning.
+      # index yet (404), or one that doesn't answer in time, never stops the
+      # site's deploy: the build goes on without it, with a warning.
       - name: Fetch the template screenshots' index
         if: vars.TEMPLATE_SHOTS_BASE != ''
         env:
@@ -68,7 +68,7 @@ jobs:
         run: |
           mkdir -p docs/static/template-shots
           file=docs/static/template-shots/index.json
-          status=$(curl -sS --retry 3 -o "$file" -w '%{http_code}' "${BASE}index.json") || status="curl exit $?"
+          status=$(curl -sS --retry 3 --connect-timeout 20 --max-time 120 -o "$file" -w '%{http_code}' "${BASE}index.json") || status="curl exit $?"
           if [ "$status" != 200 ]; then
             rm -f "$file"
             echo "::warning::${BASE}index.json answered ${status:-nothing}; building without the template screenshots' index."
