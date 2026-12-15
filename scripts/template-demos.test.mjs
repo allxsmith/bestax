@@ -10,6 +10,7 @@ import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'vitest';
 import {
+  DEMO_INDEX_URL,
   DEMO_INDEX_VERSION,
   DEMO_PRODUCTION_BRANCH,
   DEMO_PROJECT,
@@ -62,6 +63,13 @@ describe('demoSlugProblem', () => {
     for (const slug of ['Hotel', 'hotel_2', '-hotel', 'ho--tel', '']) {
       assert.match(demoSlugProblem(slug), /is not a template's slug/);
     }
+  });
+});
+
+describe('the demo project', () => {
+  it('is the Pages project the demos deploy to, with the index on its domain', () => {
+    assert.equal(DEMO_PROJECT, 'bestax-demos');
+    assert.equal(DEMO_INDEX_URL, 'https://demo.bestax.io/demos.json');
   });
 });
 
@@ -135,7 +143,7 @@ describe('mergeDemoIndex', () => {
     );
     assert.throws(
       () => mergeDemoIndex(index({}), {}, [], 'other'),
-      /the demo index is project bestax-template-demos's, and this run deploys to other/
+      /the demo index is project bestax-demos's, and this run deploys to other/
     );
   });
 });

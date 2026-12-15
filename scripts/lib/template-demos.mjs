@@ -15,8 +15,9 @@
  * demoUrl is the one place here that knows the host, so moving the demos
  * changes that function and the deploy step, and nothing that calls them.
  *
- * The index, demos.json, is published at the root of the project's
- * production branch, where the next run reads it back:
+ * The project's production branch is no template's. Its custom domain,
+ * demo.bestax.io (DEMO_HOME), serves the index, demos.json, which the next
+ * run reads back from there, and sends a visitor at its root to the gallery:
  *
  *   { version, project, templates: { [slug]: { source, build, commit, bestax } } }
  *
@@ -38,7 +39,16 @@ export const DEMO_INDEX_VERSION = 1;
 export const DEMO_INDEX_FILE = 'demos.json';
 
 /** The Pages project the demos are branches of. */
-export const DEMO_PROJECT = 'bestax-template-demos';
+export const DEMO_PROJECT = 'bestax-demos';
+
+/**
+ * The custom domain on the project's production branch: the home of the
+ * index, and of the landing that sends a visitor to the gallery.
+ */
+export const DEMO_HOME = 'https://demo.bestax.io/';
+
+/** Where the index is read: the one address the docs build and CI use. */
+export const DEMO_INDEX_URL = `${DEMO_HOME}${DEMO_INDEX_FILE}`;
 
 /** The project's production branch, which serves the index, not a demo. */
 export const DEMO_PRODUCTION_BRANCH = 'main';

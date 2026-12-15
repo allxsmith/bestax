@@ -23,6 +23,6 @@ yarn-error.log*
 # they are never committed (#2704)
 /static/template-shots
 
-# The demo index the deploy publishes, fetched for the docs build to read
-# (#2705); never committed
+# The demo index the deploy publishes (#2705), when a docs build fetches it;
+# never committed
 /template-demos.json
