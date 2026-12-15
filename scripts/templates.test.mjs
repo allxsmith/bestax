@@ -494,7 +494,15 @@ describe('a manifest', () => {
   });
 
   it('keeps every page inside the template', () => {
-    for (const path of ['//elsewhere', '/../rent', '/a/../../b', '/x?y=1']) {
+    for (const path of [
+      '//elsewhere',
+      '/../rent',
+      '/a/../../b',
+      '/x?y=1',
+      '/\\\\evil.example/x',
+      '/..\\rent',
+      '/%2e%2e/rent',
+    ]) {
       assertOne(
         readProblems(
           withManifest({
@@ -754,6 +762,24 @@ describe('addresses', () => {
       pageUrl('http://127.0.0.1:4173/', '/book'),
       'http://127.0.0.1:4173/book'
     );
+  });
+
+  it('refuses a page that would resolve outside the template', () => {
+    const base = 'https://demo.bestax.io/tropico/';
+    for (const path of [
+      '//evil.example/x',
+      '/\\\\evil.example',
+      '/..\\rent',
+      '/%2e%2e/rent',
+    ]) {
+      assert.throws(
+        () => pageUrl(base, path),
+        err =>
+          err instanceof TemplateError &&
+          /outside https:\/\/demo\.bestax\.io\/tropico\//.test(err.message),
+        path
+      );
+    }
   });
 
   it('orders the gallery featured first, then by title', () => {
