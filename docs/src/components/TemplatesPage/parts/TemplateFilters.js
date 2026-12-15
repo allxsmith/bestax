@@ -124,13 +124,13 @@ export default function TemplateFilters() {
         <div className={shared.filterRow}>
           <label className={shared.search}>
             <span className={shared.srOnly}>
-              Search templates by title, description or author
+              Search templates by title, description, author or tag
             </span>
             <input
               type="search"
               value={name}
               onChange={event => setName(event.target.value)}
-              placeholder="Search by title, description or author"
+              placeholder="Search by title, description, author or tag"
             />
           </label>
           <OperatorToggle />

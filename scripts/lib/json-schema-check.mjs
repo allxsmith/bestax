@@ -260,14 +260,17 @@ export function checkValue(value, schema, root = schema, path = []) {
   }
 
   if (typeof value === 'string') {
-    if (schema.minLength !== undefined && value.length < schema.minLength) {
+    // In characters, as JSON Schema and the editors count them, not in the
+    // UTF-16 units a string's length counts.
+    const length = [...value].length;
+    if (schema.minLength !== undefined && length < schema.minLength) {
       fail(
-        value.length === 0
+        length === 0
           ? 'is empty'
           : `is shorter than ${schema.minLength} characters`
       );
     }
-    if (schema.maxLength !== undefined && value.length > schema.maxLength) {
+    if (schema.maxLength !== undefined && length > schema.maxLength) {
       fail(`is longer than ${schema.maxLength} characters`);
     }
     if (
