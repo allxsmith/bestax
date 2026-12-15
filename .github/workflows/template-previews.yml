@@ -71,8 +71,10 @@ name: Template previews
 # workflow once on main with `start-demo-index` ticked. That run builds every
 # template's demo and publishes the first index. Before the project's first
 # deploy its addresses answer 52x, not 404, so no ordinary run can tell a
-# missing index from an outage, and each one stops rather than start the
-# index anew and drop every demo it doesn't build.
+# missing index from an outage. Such a run builds no demo rather than start
+# the index anew and drop every demo it doesn't build, hands its screenshots
+# on as usual, and then fails, except on a pull request, which deploys
+# nothing.
 # Each demo is a preview deployment of its own branch, which Pages serves
 # with X-Robots-Tag: noindex, so search engines index the gallery's pages
 # rather than the demos. A deploy supersedes the branch's last one without
@@ -225,9 +227,11 @@ jobs:
       # one address the docs build reads it from too: the custom domain on the
       # production branch serves the same deployment as the project's
       # pages.dev address, and naming one keeps the two readers from
-      # disagreeing. Anything but the index fails the run, so a run never
-      # starts the index anew unless a dispatch asks it to.
+      # disagreeing. Anything but the index leaves this run without demos,
+      # so a run never starts the index anew unless a dispatch asks it to,
+      # and a demo host that's down never holds the screenshots back.
       - name: Fetch the demo index
+        id: demo-index
         if: vars.TEMPLATE_DEMOS_ENABLED == 'true'
         env:
           DEMOS: ${{ runner.temp }}/template-demos
@@ -243,8 +247,9 @@ jobs:
           status=$(curl -sS --retry 3 --connect-timeout 20 --max-time 120 -o "$DEMOS/demos.json" -w '%{http_code}' "$url")
           if [ "$status" != 200 ]; then
             rm -f "$DEMOS/demos.json"
-            echo "::error::Fetching $url answered $status. If the demos have never deployed, dispatch this workflow on main with start-demo-index ticked."
-            exit 1
+            echo "failed=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::Fetching $url answered $status, so this run builds no demo. If the demos have never deployed, dispatch this workflow on main with start-demo-index ticked."
+            exit 0
           fi
           echo "Building into the demo index at $url."
 
@@ -257,12 +262,15 @@ jobs:
           OUT: ${{ runner.temp }}/template-shots
           DEMOS: ${{ runner.temp }}/template-demos
           DEMOS_ENABLED: ${{ vars.TEMPLATE_DEMOS_ENABLED }}
+          DEMO_INDEX_FAILED: ${{ steps.demo-index.outputs.failed }}
           npm_config_prefer_offline: 'true'
         # $ARGS is one of the two shapes the step above writes, and splits
         # into its words on purpose.
         run: |
           demos=()
-          if [ "$DEMOS_ENABLED" = true ]; then demos=(--demos "$DEMOS"); fi
+          if [ "$DEMOS_ENABLED" = true ] && [ "$DEMO_INDEX_FAILED" != true ]; then
+            demos=(--demos "$DEMOS")
+          fi
           node docs/scripts/screenshot-template.mjs $ARGS --out "$OUT" --base "$BASE" "${demos[@]}" --no-card-jpg
 
       # The script writes the merged index before it exits 1 on a template
@@ -312,6 +320,14 @@ jobs:
           include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 7
+
+      # Last, so the screenshots are on their way first. A pull request
+      # deploys no demo, so there a warning is enough.
+      - name: Fail on an unread demo index
+        if: ${{ !cancelled() && steps.demo-index.outputs.failed == 'true' && github.event_name != 'pull_request' }}
+        run: |
+          echo "::error::The demo index could not be read, so this run built no demo; see the step that fetches it."
+          exit 1
 
   upload:
     name: Upload to R2
@@ -565,8 +581,13 @@ jobs:
       # The builds are data, so they are checked before wrangler reads them:
       # demos.json at the top, every other entry under a folder named by a
       # slug a demo branch takes (demoSlugProblem in
-      # scripts/lib/template-demos.mjs), regular files and folders only.
+      # scripts/lib/template-demos.mjs), regular files and folders only. The
+      # Pages project comes from main's reviewed code, DEMO_PROJECT, never
+      # from the artifact: the token can deploy to every project in the
+      # account, the docs site's among them, and `capture` runs the
+      # templates' dependencies, which write what the artifact holds.
       - name: Check the demos
+        id: checked
         timeout-minutes: 2
         env:
           DIR: ${{ runner.temp }}/template-demos
@@ -587,8 +608,12 @@ jobs:
               || refuse "$(printf '%q' "$name") is not a slug a demo branch takes."
             [ -f "$path/index.html" ] || refuse "$name has no index.html."
           done
-          jq -e '.version == 1 and (.project | test("^[a-z0-9]([a-z0-9-]{0,56}[a-z0-9])?$")) and (.templates | type == "object")' "$DIR/demos.json" > /dev/null \
-            || refuse "demos.json is not a demo index of version 1."
+          project=$(node --input-type=module -e "import('./scripts/lib/template-demos.mjs').then(m => console.log(m.DEMO_PROJECT))")
+          [[ "$project" =~ ^[a-z0-9]([a-z0-9-]{0,56}[a-z0-9])?$ ]] \
+            || refuse "main's DEMO_PROJECT is not a Pages project's name."
+          jq -e --arg project "$project" '.version == 1 and .project == $project and (.templates | type == "object")' "$DIR/demos.json" > /dev/null \
+            || refuse "demos.json is not a demo index of version 1 for the $project project."
+          echo "project=$project" >> "$GITHUB_OUTPUT"
 
       # deploy_demo is the one place that knows where a demo is served: the
       # branch named by the slug, whose alias Pages reports and the step
@@ -604,9 +629,10 @@ jobs:
           DIR: ${{ runner.temp }}/template-demos
           WORK: ${{ runner.temp }}
           SHA: ${{ github.sha }}
+          PROJECT: ${{ steps.checked.outputs.project }}
         run: |
           set -euo pipefail
-          project=$(jq -r .project "$DIR/demos.json")
+          project=$PROJECT
           deploy_demo() {
             local slug=$1 out="$WORK/wrangler-$1.json"
             WRANGLER_OUTPUT_FILE_PATH="$out" pnpm exec wrangler pages deploy "$DIR/$slug" \
