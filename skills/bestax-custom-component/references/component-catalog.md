@@ -153,7 +153,7 @@ From `@allxsmith/bestax-charts`, a package of its own: install it with `npm inst
 
 ## AI kit
 
-From `@allxsmith/bestax-ai`, a package of its own: install it with `npm install @allxsmith/bestax-ai`, beside `@allxsmith/bestax-bulma` ^5.87.0, and import from `@allxsmith/bestax-ai`.
+From `@allxsmith/bestax-ai`, a package of its own: install it with `npm install @allxsmith/bestax-ai`, beside `@allxsmith/bestax-bulma` ^5.88.0, and import from `@allxsmith/bestax-ai`.
 
 - [ChatEntry](https://bestax.io/docs/api/ai/chatentry) — The `ChatEntry` component renders one message in a chat: a user's in a bubble and an assistant's as prose, with who sent it, an avatar, a time…
 - [ChatThread](https://bestax.io/docs/api/ai/chatthread) — The `ChatThread` component renders a conversation's messages as a log that follows a reply as it streams in.

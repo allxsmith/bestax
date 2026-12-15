@@ -5,7 +5,7 @@ Each folder here is a free Bulma template from aldi's
 complete create-bestax `vite-ts` project that StackBlitz opens on its own. StackBlitz opens it
 from a generated mirror of this folder rather than from here; CONTRIBUTING.md ("The
 bestax-templates repository") says what the mirror holds and how it is published. The docs site
-lists the templates on its Templates page (`docs/src/components/TemplatesPage`), from each
+lists the templates in its template gallery (`docs/src/components/TemplateGallery`), from each
 folder's manifest. #1118 is the epic, with one issue per template; #1121 specifies this folder.
 The first porting pass's branches (`port/<slug>-template`), which #1118 keeps as references for
 parity decisions, show the recipes below worked out.
