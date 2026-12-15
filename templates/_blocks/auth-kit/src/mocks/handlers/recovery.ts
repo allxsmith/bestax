@@ -8,6 +8,7 @@ import {
   fail,
   isEmail,
   logEvent,
+  maySend,
   send,
   text,
 } from '../http.ts';
@@ -52,34 +53,53 @@ export const recoveryHandlers = [
     const email = text((await body(request)).email).toLowerCase();
     if (!isEmail(email))
       return fail(400, 'email', 'Enter a valid email address.');
-    const user = await (await db()).getFromIndex('users', 'email', email);
+    const found = await (await db()).getFromIndex('users', 'email', email);
+    // An account single sign-on made recovers through its organization: a
+    // password of its own would be a way in the organization can't close.
+    const sso = Boolean(found?.sso && !found.passwordHash);
+    const user = sso ? undefined : found;
+    // Every request gets a code and a token the same way, so the answers
+    // match; one for no account (or an SSO one) holds a code nobody was
+    // sent.
     const code = newCode();
     const token = await issueToken(
       'recovery',
       {
         userId: user?.id,
         email,
-        codeHash: user ? await hashCode(code) : undefined,
+        codeHash: await hashCode(user ? code : newCode()),
         attempts: 0,
       },
       RECOVERY_TTL_MS
     );
-    await send(
-      user
-        ? {
-            channel: 'email',
-            to: email,
-            subject: `Recover your ${authConfig.appName} account`,
-            text: `Enter ${code} to start recovering your account. If you didn't ask, ignore this email; nothing changes without the code.`,
-            code,
-          }
-        : {
-            channel: 'email',
-            to: email,
-            subject: `${authConfig.appName} account recovery`,
-            text: "Someone asked to recover an account with this email address, but there's no account with it.",
-          }
-    );
+    if (await maySend('recovery', email)) {
+      await send(
+        user
+          ? {
+              channel: 'email',
+              to: email,
+              subject: `Recover your ${authConfig.appName} account`,
+              text: `Enter ${code} to start recovering your account. If you didn't ask, ignore this email; nothing changes without the code.`,
+              code,
+            }
+          : sso
+            ? {
+                channel: 'email',
+                to: email,
+                subject: `${authConfig.appName} account recovery`,
+                text:
+                  'Your account signs in with single sign-on, so your ' +
+                  'organization\'s IT team recovers it. Choose "Continue with ' +
+                  'SSO" on the sign-in page.',
+              }
+            : {
+                channel: 'email',
+                to: email,
+                subject: `${authConfig.appName} account recovery`,
+                text: "Someone asked to recover an account with this email address, but there's no account with it.",
+              }
+      );
+    }
     return HttpResponse.json(
       { email },
       {

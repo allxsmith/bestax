@@ -19,6 +19,9 @@ export interface UserRecord {
   webauthnUserId: string;
   passwordHash?: string;
   passwordSalt?: string;
+  // The domain of the organization whose single sign-on made the account,
+  // which signs in there rather than with a password of its own.
+  sso?: string;
   // Two-factor, once it's on: the authenticator app's secret (base32), the
   // last step a code was used at, so each code works once, a phone for a
   // backup text, and the hashes of the recovery codes not yet used.
@@ -135,7 +138,8 @@ export interface TokenRecord {
   // Account recovery: when the code checked out, and when the hold ends.
   verifiedAt?: number;
   readyAt?: number;
-  // Another token's id: a recovery's cancel link names the recovery.
+  // Another token's id: an SSO code names the sign-in it was issued for,
+  // and a recovery's cancel link names the recovery.
   ref?: string;
   // Two-factor: how the first step signed in, for the session it becomes.
   method?: SessionMethod;

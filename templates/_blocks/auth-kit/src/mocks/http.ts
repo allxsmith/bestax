@@ -122,6 +122,23 @@ export async function signedIn(
   );
 }
 
+const SEND_AGAIN_AFTER_MS = 1000 * 30;
+
+// Whether an email of this kind may go to `to` now: at most one a
+// half-minute. The check and the claim share one transaction, so requests
+// at the same moment can't all pass it. A request that may not send issues
+// nothing either, and answers the same.
+export async function maySend(kind: string, to: string) {
+  const key = `sent:${kind}:${to}`;
+  const tx = (await db()).transaction('meta', 'readwrite');
+  const last = (await tx.store.get(key))?.value;
+  const may =
+    typeof last !== 'number' || Date.now() - last >= SEND_AGAIN_AFTER_MS;
+  if (may) await tx.store.put({ key, value: Date.now() });
+  await tx.done;
+  return may;
+}
+
 // "Sends" an email or a text: the demo inbox shows it.
 export async function send(message: Omit<OutboxRecord, 'id' | 'sentAt'>) {
   await (await db()).add('outbox', { ...message, sentAt: Date.now() });

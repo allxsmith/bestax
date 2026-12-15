@@ -52,14 +52,21 @@ export async function peekToken(
   return record;
 }
 
-// The same, and the token is used up.
+// The same, and the token is used up. The read and the delete share one
+// transaction, so of two requests with the same token only one gets it.
 export async function takeToken(
   token: unknown,
   purpose: TokenRecord['purpose']
 ) {
-  const record = await peekToken(token, purpose);
-  if (record) await (await db()).delete('tokens', record.id);
-  return record;
+  if (typeof token !== 'string' || !token) return undefined;
+  const id = await hashCode(token);
+  const tx = (await db()).transaction('tokens', 'readwrite');
+  const record = await tx.store.get(id);
+  const live =
+    record && record.purpose === purpose && record.expiresAt >= Date.now();
+  if (live) await tx.store.delete(id);
+  await tx.done;
+  return live ? record : undefined;
 }
 
 // Voids every link and code still out for `userId`, as a new password does.

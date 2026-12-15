@@ -653,6 +653,21 @@ async function linkFlows(scenario, { frame, go, record }) {
     await errorText(frame)
   );
 
+  // An account single sign-on made gets no reset link: it has no password,
+  // and one of its own would be a way in its organization can't close.
+  await go('/forgot-password');
+  await frame.getByLabel('Email').fill('sam.ortega@ashgrove.example');
+  await frame.getByRole('button', { name: 'Send the link' }).click();
+  await frame.getByTestId('demo-inbox').waitFor();
+  const ssoReset = await frame.getByTestId('demo-inbox').textContent();
+  record(
+    scenario,
+    'an account single sign-on made is pointed back to it, with no link',
+    /signs in with single sign-on/.test(ssoReset) &&
+      (await frame.getByTestId('demo-link').count()) === 0,
+    ssoReset.slice(0, 80)
+  );
+
   // A forgotten password: the reset link, a new password, then sign in.
   const fresh = 'a brand new password 4';
   await go('/sign-in');
@@ -884,9 +899,9 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
 /** Account recovery: cancelled once, then finished. */
 async function recoveryFlows(scenario, { frame, go, record }) {
   await signOutFrom(frame, go);
-  const start = async () => {
+  const start = async email => {
     await go('/account-recovery');
-    await frame.getByLabel('Email').fill(TWO_FACTOR.email);
+    await frame.getByLabel('Email').fill(email);
     await frame.getByRole('button', { name: 'Send a code' }).click();
     await frame.getByTestId('demo-code').waitFor();
     const code = (await frame.getByTestId('demo-code').textContent()).trim();
@@ -897,8 +912,9 @@ async function recoveryFlows(scenario, { frame, go, record }) {
       .waitFor();
   };
 
-  // The owner cancels it from the email's link.
-  await start();
+  // The owner cancels it from the email's link. One address gets one
+  // recovery email a half-minute, so this one is another account's.
+  await start(MEMBER.email);
   record(scenario, 'a verified recovery waits on hold', true);
   await frame.getByTestId('demo-link').click();
   await frame
@@ -912,7 +928,7 @@ async function recoveryFlows(scenario, { frame, go, record }) {
 
   // Finished: a new password, and two-factor off.
   const fresh = 'recovered at last 7';
-  await start();
+  await start(TWO_FACTOR.email);
   await frame
     .getByRole('button', { name: 'Skip the wait (demo only)' })
     .click();
