@@ -95,8 +95,9 @@ export const LOCAL_INSTALL_FILES = [
 ];
 
 /**
- * `dev` is what the README tells a reader to run; `build` and `preview` are
- * what docs/scripts/screenshot-template.mjs runs.
+ * `dev` is what the README tells a reader to run, `build` what
+ * docs/scripts/screenshot-template.mjs runs, and `preview` how a reader
+ * serves that build.
  */
 export const REQUIRED_SCRIPTS = ['dev', 'build', 'preview'];
 
@@ -166,11 +167,19 @@ export const sourceUrl = slug =>
  * The address of one of a template's pages, where the template is served at
  * `base`: a manifest's page `path` with its leading `/` resolved against the
  * base, so `/services` and a hash-routed `/#/fruits` both land under the
- * template's own folder of a demo host.
+ * template's own folder of a demo host. The schema keeps a path from
+ * leaving that folder, and this refuses one that would anyway, so a tool
+ * never visits another template's page or another host.
  */
 export function pageUrl(base, path) {
-  const root = base.endsWith('/') ? base : `${base}/`;
-  return new URL(path.slice(1), root).href;
+  const root = new URL(base.endsWith('/') ? base : `${base}/`).href;
+  const href = new URL(path.slice(1), root).href;
+  if (!href.startsWith(root)) {
+    throw new TemplateError([
+      `the page ${JSON.stringify(path)} resolves to ${href}, outside ${root}`,
+    ]);
+  }
+  return href;
 }
 
 /**

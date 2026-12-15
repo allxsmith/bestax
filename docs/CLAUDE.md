@@ -250,23 +250,29 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   `scripts/lib/templates.mjs`, the one reader of `templates/`, fails the build on one that
   breaks its rules, and adds a static page for the gallery's home, for each kind and industry a
   template carries (and each subkind and subindustry), for each hand-picked collection in
-  `templates/collections.json`, and for each template, so a search engine indexes each one. `plugins/template-gallery.mjs` works the pages out, and
+  `templates/collections.json`, and for each template, so a search engine indexes each one.
+  `plugins/template-gallery.mjs` works the pages out, and
   `src/components/TemplateGallery/paths.mjs` says where each lives, for the plugin and the links
   alike. Each page's data is a module its route alone loads, never global data, which every page
   of the site would load: a listing page gets a compact row per template rather than the
   manifests, and the gallery's pages share one module of the taxonomy's labels. What a manifest
-  leaves out and a tool works out (the screenshots, the components a template uses, whether its
-  pages pass the accessibility scan, the day it last changed) comes into the pages through one
-  function each in `plugins/template-gallery.mjs`. A template's page says the scan passed only from
-  that function's result, and the build refuses a manifest that claims it.
+  leaves out and a tool works out (the screenshots, the live demo, the components a template
+  uses, whether its pages pass the accessibility scan, the day it last changed) comes into the
+  pages through one function each in `plugins/template-gallery.mjs`. A template's page says the
+  scan passed only from that function's result, and the build refuses a manifest that claims it.
   The filters, the search, the sort and the pages of results are plain functions in
   `src/components/TemplateGallery/gallery.mjs`, which `scripts/template-gallery.test.mjs` tests
   with the plugin. Their state lives in the query string, so a filtered view is a link to share;
   the server renders each page unfiltered and the browser applies the query once it hydrates.
-  Each card's screenshot is `static/img/templates/<slug>.jpg`, written by
-  `pnpm --filter @allxsmith/bestax-docs screenshot:template <slug>`, which builds the template
-  from a copy of the files git tracks in its folder and captures the preview: our capture of
-  the port, never the upstream's image, and a manual step that CI does not run.
+  Each card's fallback screenshot is `static/img/templates/<slug>.jpg`.
+  `pnpm --filter @allxsmith/bestax-docs screenshot:template <slug>` builds the template from a
+  copy of the files git tracks in its folder and captures that card, and the gallery's own
+  screenshots with the index it finds them by, in `static/template-shots/`, which git ignores.
+  `scripts/lib/template-shots.mjs` says what is captured and holds the index's shape, and the
+  script's header says how it captures. They are our captures of the template, never the
+  upstream's image. With `--demos <dir>` the same build becomes the template's live demo, and
+  `scripts/lib/template-demos.mjs` says where a demo is served and which have one. The gallery
+  reads both indexes when the build finds them, and a template with no shot keeps its fallback.
   `scripts/templates.test.mjs` at the repo root holds every template to its manifest and its
   screenshot and back, so a template and its screenshot land in one PR. A card opens the
   template's own page, which opens StackBlitz through a plain anchor rather than the SDK the live

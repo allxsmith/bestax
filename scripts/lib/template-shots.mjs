@@ -1,0 +1,373 @@
+/**
+ * The templates' screenshots, worked out from their manifests (#2704, from
+ * the plan in #2700): which captures a template gets, what each image is
+ * called, which templates a change reaches, and the index the gallery finds
+ * the images by. docs/scripts/screenshot-template.mjs takes the captures;
+ * everything it decides without a browser is here, where the root scripts
+ * suite tests it.
+ *
+ * The index. One JSON file maps each template's pages to their images:
+ *
+ *   index.templates[slug].pages[path][viewport][scheme][size]
+ *     -> { file, width, height }
+ *
+ * `path` is a page's path as the manifest lists it, `viewport` a key of
+ * VIEWPORTS, `scheme` one the manifest's `scheme` shows (SCHEMES), and `size`
+ * a key of SIZES. An image's address is the index's `base` and its `file`
+ * (shotUrl), so the same index serves images from the docs build, with a site
+ * path for a base, or from storage, with an https URL. Each file is named by
+ * its content's hash under its template's folder, so a file never changes
+ * once written and a host can cache it for good. Each template's entry also
+ * records the source its images were taken from (sourceHash), so a later run
+ * can tell which templates a change left as they were. A template the index
+ * lacks has no screenshots yet.
+ *
+ * It imports node: builtins and local modules only, as the reader does.
+ */
+import { createHash } from 'node:crypto';
+import { byCodePoint } from './skills.mjs';
+import { TEMPLATES_DIR, templatePaths } from './templates.mjs';
+
+/** The index's shape; a change a reader would misread raises it. */
+export const INDEX_VERSION = 1;
+
+/** The index's name, at the top of the folder that holds the images. */
+export const INDEX_FILE = 'index.json';
+
+/**
+ * The windows each page is captured in, in CSS pixels, and the device pixel
+ * ratio each is captured at. `tall` is the home page only, the page's whole
+ * length up to `maxHeight`, which the gallery's card scrolls through on
+ * hover.
+ */
+export const VIEWPORTS = {
+  desktop: { width: 1440, height: 900, scale: 1 },
+  phone: { width: 390, height: 844, scale: 2 },
+  tall: { width: 1440, height: 900, scale: 1, maxHeight: 7200 },
+};
+
+/** The viewport the home page alone is captured in. */
+const HOME_ONLY = ['tall'];
+
+/** Each image's sizes: the capture, and the card's at half each way. */
+export const SIZES = { full: 1, card: 0.5 };
+
+/** The color schemes a capture emulates, for each value of `scheme`. */
+export const SCHEMES = {
+  light: ['light'],
+  dark: ['dark'],
+  both: ['light', 'dark'],
+};
+
+/**
+ * The code that decides how a template is captured, and how its build is
+ * handed on as its demo: a change to any of it recaptures every template. A release of the browser or of a package a
+ * template installs changes none of these paths, so it reaches the captures
+ * through a run of every template (--all).
+ */
+export const CAPTURE_CODE = [
+  'docs/scripts/screenshot-template.mjs',
+  'docs/scripts/template-build.mjs',
+  'scripts/lib/template-demos.mjs',
+  'scripts/lib/template-shots.mjs',
+];
+
+/**
+ * The code that decides what a template's project is, the reader. A change
+ * to it may change any template, so every template is a candidate, and the
+ * ones whose source (sourceHash) it left as it was keep their captures.
+ */
+export const SOURCE_CODE = ['scripts/lib/templates.mjs'];
+
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const HASH = /^[0-9a-f]{16}$/;
+const isObject = value =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** The schemes a template is captured in, from its manifest's `scheme`. */
+export function schemesOf(record) {
+  const schemes = SCHEMES[record.scheme];
+  if (!schemes) {
+    throw new Error(
+      `${TEMPLATES_DIR}/${record.slug} has scheme "${record.scheme}", which ` +
+        'SCHEMES in scripts/lib/template-shots.mjs does not list; add it ' +
+        'with the color schemes to capture'
+    );
+  }
+  return schemes;
+}
+
+/**
+ * Every capture a template gets, in the order the index lists them: each
+ * page in the manifest's order, in each viewport and scheme, with the tall
+ * captures on the home page. `{ path, viewport, scheme }` each.
+ */
+export function capturePlan(record) {
+  const schemes = schemesOf(record);
+  const plan = [];
+  record.pages.forEach(({ path }, i) => {
+    for (const viewport of Object.keys(VIEWPORTS)) {
+      if (i > 0 && HOME_ONLY.includes(viewport)) continue;
+      for (const scheme of schemes) plan.push({ path, viewport, scheme });
+    }
+  });
+  return plan;
+}
+
+/** A capture's size as the card shows it: half each way, rounded. */
+export function cardSize({ width, height }) {
+  return {
+    width: Math.round(width * SIZES.card),
+    height: Math.round(height * SIZES.card),
+  };
+}
+
+/**
+ * What a template's captures are taken from, as a hash: its standalone
+ * project (`{ path, mode, content }` files, as projectFiles in
+ * scripts/lib/templates.mjs gives them) and its capture plan. Two runs with
+ * the same source capture the same pages of the same code, so a run that
+ * finds the source an index entry records can leave that entry as it is.
+ */
+export const sourceHash = (files, plan) =>
+  filesHash(files, JSON.stringify(plan));
+
+/**
+ * A set of files as a hash, 16 hex digits: each `{ path, mode, content }`,
+ * in path order, with `extra`, a string, after them. The same files give
+ * the same hash whatever order they come in.
+ */
+export function filesHash(files, extra = '') {
+  const hash = createHash('sha256');
+  const sorted = [...files].sort((a, b) => byCodePoint(a.path, b.path));
+  for (const { path, mode, content } of sorted) {
+    hash.update(`${path}\0${mode}\0${content.length}\0`);
+    hash.update(content);
+  }
+  hash.update(extra);
+  return hash.digest('hex').slice(0, 16);
+}
+
+/** The lowercase hex SHA-256 of `bytes`. */
+export const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+
+/** An image's file: its content's hash, under its template's folder. */
+export const shotFile = (slug, bytes) =>
+  `${slug}/${sha256(bytes).slice(0, 16)}.webp`;
+
+/** An image's address: the index's base and the image's file. */
+export const shotUrl = (index, image) => `${index.base}${image.file}`;
+
+/** An index with no templates, keeping its images at `base`. */
+export const emptyIndex = base => ({
+  version: INDEX_VERSION,
+  base,
+  templates: {},
+});
+
+/**
+ * A template's entry in the index, from its captures: `meta` (`commit`, the
+ * checkout's commit, `bestax`, the library release the build installed, and
+ * `source`, the sourceHash the captures were taken from) and `shots`, each
+ * `{ path, viewport, scheme, full, card }` with `full` and `card`
+ * `{ file, width, height }`, nested in the order given.
+ */
+export function templateEntry({ commit, bestax, source }, shots) {
+  const pages = {};
+  for (const { path, viewport, scheme, full, card } of shots) {
+    pages[path] ??= {};
+    pages[path][viewport] ??= {};
+    pages[path][viewport][scheme] = { card, full };
+  }
+  return { commit, bestax, source, pages };
+}
+
+/** Problems with one image of the index, at `at`. */
+function imageProblems(image, slug, at) {
+  if (!isObject(image)) return [`${at} is not an object`];
+  const problems = [];
+  if (
+    typeof image.file !== 'string' ||
+    !new RegExp(`^${slug}/[0-9a-f]{16}\\.webp$`).test(image.file)
+  ) {
+    problems.push(`${at}.file is not "${slug}/<16 hex>.webp"`);
+  }
+  for (const side of ['width', 'height']) {
+    if (!Number.isInteger(image[side]) || image[side] < 1) {
+      problems.push(`${at}.${side} is not a whole number of pixels`);
+    }
+  }
+  return problems;
+}
+
+/** Whether `base` is where an index may keep its images. */
+function isBase(base) {
+  if (typeof base !== 'string' || !base.endsWith('/')) return false;
+  if (base.startsWith('/')) return !base.startsWith('//');
+  try {
+    return new URL(base).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Problems with an index, as JSON gives it, against the shape this module
+ * writes; empty when it is one. An index read from storage is data, so the
+ * gallery checks it before it builds a URL from it.
+ */
+export function checkShotIndex(value) {
+  if (!isObject(value)) return ['the index is not a JSON object'];
+  const problems = [];
+  if (value.version !== INDEX_VERSION) {
+    problems.push(
+      `the index's version is ${JSON.stringify(value.version)}, not ` +
+        `${INDEX_VERSION}`
+    );
+  }
+  if (!isBase(value.base)) {
+    problems.push(
+      'the index\'s base is not a site path ("/x/") or an https URL ending ' +
+        'in "/"'
+    );
+  }
+  if (!isObject(value.templates)) {
+    return [...problems, 'the index has no `templates` object'];
+  }
+  for (const [slug, entry] of Object.entries(value.templates)) {
+    const at = `templates.${slug}`;
+    if (!SLUG.test(slug)) {
+      problems.push(`${at}: "${slug}" is not a template's slug`);
+      continue;
+    }
+    if (!isObject(entry) || !isObject(entry.pages)) {
+      problems.push(`${at} has no \`pages\` object`);
+      continue;
+    }
+    for (const field of ['commit', 'bestax']) {
+      if (typeof entry[field] !== 'string') {
+        problems.push(`${at}.${field} is not a string`);
+      }
+    }
+    if (typeof entry.source !== 'string' || !HASH.test(entry.source)) {
+      problems.push(`${at}.source is not 16 hex digits`);
+    }
+    for (const [path, viewports] of Object.entries(entry.pages)) {
+      const pageAt = `${at}.pages["${path}"]`;
+      if (!path.startsWith('/')) {
+        problems.push(`${pageAt}: a page's path starts with "/"`);
+      }
+      if (!isObject(viewports)) {
+        problems.push(`${pageAt} is not an object`);
+        continue;
+      }
+      for (const [viewport, schemes] of Object.entries(viewports)) {
+        const viewportAt = `${pageAt}.${viewport}`;
+        if (!Object.hasOwn(VIEWPORTS, viewport)) {
+          problems.push(`${viewportAt}: "${viewport}" is no viewport`);
+          continue;
+        }
+        if (!isObject(schemes)) {
+          problems.push(`${viewportAt} is not an object`);
+          continue;
+        }
+        for (const [scheme, sizes] of Object.entries(schemes)) {
+          const schemeAt = `${viewportAt}.${scheme}`;
+          if (scheme !== 'light' && scheme !== 'dark') {
+            problems.push(`${schemeAt}: "${scheme}" is no color scheme`);
+            continue;
+          }
+          if (!isObject(sizes)) {
+            problems.push(`${schemeAt} is not an object`);
+            continue;
+          }
+          for (const size of Object.keys(SIZES)) {
+            problems.push(
+              ...imageProblems(sizes[size], slug, `${schemeAt}.${size}`)
+            );
+          }
+        }
+      }
+    }
+  }
+  return problems;
+}
+
+/**
+ * The index after a run: `previous` (an index, or null for none), with each
+ * template the run captured (`captured`, entries by slug) replaced, and
+ * every template no longer in `slugs`, the templates the checkout has,
+ * dropped. The run's `base` is the new index's. Throws when templates kept
+ * from `previous` keep their images at another base, since their files are
+ * not where the new index would send a reader.
+ */
+export function mergeShotIndex(previous, captured, slugs, base) {
+  const index = emptyIndex(base);
+  index.templates = mergeEntries(previous?.templates, captured, slugs);
+  const kept = Object.keys(index.templates).filter(
+    slug => !Object.hasOwn(captured, slug)
+  );
+  if (kept.length && previous.base !== base) {
+    throw new Error(
+      `the index keeps the images of ${kept.join(', ')} at ` +
+        `${previous.base}, and this run writes to ${base}; capture every ` +
+        'template (--all) to move them'
+    );
+  }
+  return index;
+}
+
+/**
+ * An index's templates after a run, by slug: each in `fresh` (what the run
+ * made) or else in `previous` (the index's templates before, or undefined),
+ * for each of `slugs`, the templates the checkout has, sorted.
+ */
+export function mergeEntries(previous = {}, fresh, slugs) {
+  const merged = {};
+  for (const slug of [...slugs].sort()) {
+    if (Object.hasOwn(fresh, slug)) merged[slug] = fresh[slug];
+    else if (Object.hasOwn(previous, slug)) merged[slug] = previous[slug];
+  }
+  return merged;
+}
+
+/** Every image file an index names, sorted. */
+export function shotFiles(index) {
+  const files = new Set();
+  for (const entry of Object.values(index.templates)) {
+    for (const viewports of Object.values(entry.pages)) {
+      for (const schemes of Object.values(viewports)) {
+        for (const sizes of Object.values(schemes)) {
+          for (const image of Object.values(sizes)) files.add(image.file);
+        }
+      }
+    }
+  }
+  return [...files].sort();
+}
+
+/**
+ * The templates a change reaches, given the repo paths it touched:
+ * `{ slugs, recapture }`. `slugs` are each template with a file among them,
+ * or every template in `slugs` when the change touches a folder under
+ * templates/ that templates share (its name starts with `_`), the reader
+ * (SOURCE_CODE) or the capture code (CAPTURE_CODE). `recapture` is true for
+ * the capture code alone: then every template is captured anew, and
+ * otherwise one whose source an index entry already records keeps it. Only
+ * slugs in `slugs`, the templates the checkout has, come back, sorted.
+ */
+export function touchedTemplates(paths, slugs) {
+  const known = [...slugs].sort();
+  if (paths.some(path => CAPTURE_CODE.includes(path))) {
+    return { slugs: known, recapture: true };
+  }
+  const shared = new RegExp(`^${TEMPLATES_DIR}/_[^/]+/`);
+  if (paths.some(path => shared.test(path) || SOURCE_CODE.includes(path))) {
+    return { slugs: known, recapture: false };
+  }
+  const touched = new Set(templatePaths(paths).slugs);
+  return {
+    slugs: known.filter(slug => touched.has(slug)),
+    recapture: false,
+  };
+}

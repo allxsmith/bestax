@@ -89,7 +89,9 @@ so whatever builds, screenshots or publishes one starts from that.
 - **The manifest's fields** are described in `templates/template.schema.json`, which editors read
   through each manifest's `$schema`, so an editor completes and checks one as you type. Copy a
   manifest from a template like yours and change it. The folder's name is the slug, so the
-  manifest has none.
+  manifest has none. A slug runs to 28 characters at most and is never `main`, so the template's
+  live demo can take a branch of its own (`demoSlugProblem` in `scripts/lib/template-demos.mjs`
+  says why).
 - **Kind and industries.** One kind, what sort of site it is, and any number of industries, who
   it is for, none included. Each is a value or a value with its child (`store/storefront`,
   `food/hotel`). Pick the child that fits; the parent alone is for a template that fits none.

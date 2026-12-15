@@ -1,0 +1,418 @@
+/**
+ * The templates' screenshots, as lib/template-shots.mjs works them out (#2704):
+ * which captures a template gets, how an image is named and found, the
+ * index's shape and how a run merges into it, and which templates a change
+ * reaches. The captures themselves need a browser and the network, so
+ * docs/scripts/screenshot-template.mjs is run by hand and in CI, not here.
+ */
+import assert from 'node:assert/strict';
+import { describe, it } from 'vitest';
+import {
+  INDEX_VERSION,
+  CAPTURE_CODE,
+  SOURCE_CODE,
+  VIEWPORTS,
+  capturePlan,
+  cardSize,
+  checkShotIndex,
+  emptyIndex,
+  mergeShotIndex,
+  schemesOf,
+  sha256,
+  shotFile,
+  shotFiles,
+  shotUrl,
+  sourceHash,
+  templateEntry,
+  touchedTemplates,
+} from './lib/template-shots.mjs';
+
+const SOURCE = '0123456789abcdef';
+
+/** A record as readTemplates gives one, with the fields the plan reads. */
+const record = (slug, scheme, paths = ['/']) => ({
+  slug,
+  scheme,
+  pages: paths.map((path, i) => ({ path, title: `Page ${i}` })),
+});
+
+const image = (slug, n, width = 720, height = 450) => ({
+  file: `${slug}/${String(n).padStart(16, '0')}.webp`,
+  width,
+  height,
+});
+
+/** An entry with one capture of the home page. */
+const entry = (slug, n = 1) =>
+  templateEntry({ commit: 'a'.repeat(40), bestax: '5.88.0', source: SOURCE }, [
+    {
+      path: '/',
+      viewport: 'desktop',
+      scheme: 'light',
+      full: image(slug, n, 1440, 900),
+      card: image(slug, n + 1),
+    },
+  ]);
+
+const index = (base, entries) => ({
+  ...emptyIndex(base),
+  templates: entries,
+});
+
+describe('schemesOf', () => {
+  it('captures the schemes the manifest says the template shows', () => {
+    assert.deepEqual(schemesOf(record('a', 'light')), ['light']);
+    assert.deepEqual(schemesOf(record('a', 'dark')), ['dark']);
+    assert.deepEqual(schemesOf(record('a', 'both')), ['light', 'dark']);
+  });
+
+  it('names the template and the fix for a scheme it has no captures for', () => {
+    assert.throws(
+      () => schemesOf(record('cafe', 'sepia')),
+      /templates\/cafe has scheme "sepia", which SCHEMES .* add it/
+    );
+  });
+});
+
+describe('capturePlan', () => {
+  it('captures every page at desktop and phone, and the home page tall', () => {
+    const plan = capturePlan(record('shop', 'light', ['/', '/#/fruits']));
+    assert.deepEqual(plan, [
+      { path: '/', viewport: 'desktop', scheme: 'light' },
+      { path: '/', viewport: 'phone', scheme: 'light' },
+      { path: '/', viewport: 'tall', scheme: 'light' },
+      { path: '/#/fruits', viewport: 'desktop', scheme: 'light' },
+      { path: '/#/fruits', viewport: 'phone', scheme: 'light' },
+    ]);
+  });
+
+  it('captures each page in both schemes when the template shows both', () => {
+    const plan = capturePlan(record('cv', 'both', ['/', '/about']));
+    assert.equal(plan.length, 10);
+    assert.deepEqual(
+      plan.filter(step => step.path === '/about'),
+      [
+        { path: '/about', viewport: 'desktop', scheme: 'light' },
+        { path: '/about', viewport: 'desktop', scheme: 'dark' },
+        { path: '/about', viewport: 'phone', scheme: 'light' },
+        { path: '/about', viewport: 'phone', scheme: 'dark' },
+      ]
+    );
+    assert.deepEqual(
+      plan.filter(step => step.viewport === 'tall').map(step => step.scheme),
+      ['light', 'dark']
+    );
+  });
+
+  it('captures at the widths #2700 names', () => {
+    assert.equal(VIEWPORTS.desktop.width, 1440);
+    assert.equal(VIEWPORTS.phone.width, 390);
+    assert.equal(VIEWPORTS.tall.width, VIEWPORTS.desktop.width);
+  });
+});
+
+describe('cardSize', () => {
+  it('halves a capture each way, rounded', () => {
+    assert.deepEqual(cardSize({ width: 1440, height: 900 }), {
+      width: 720,
+      height: 450,
+    });
+    assert.deepEqual(cardSize({ width: 1440, height: 3465 }), {
+      width: 720,
+      height: 1733,
+    });
+  });
+});
+
+describe('shotFile and shotUrl', () => {
+  it('names an image by its content, under its template', () => {
+    const bytes = Buffer.from('an image');
+    assert.equal(
+      shotFile('hotel', bytes),
+      `hotel/${sha256(bytes).slice(0, 16)}.webp`
+    );
+    assert.equal(shotFile('hotel', bytes), shotFile('hotel', bytes));
+    assert.notEqual(
+      shotFile('hotel', bytes),
+      shotFile('hotel', Buffer.from('another'))
+    );
+  });
+
+  it('finds an image at the index base, a site path or a URL', () => {
+    const shot = image('hotel', 1);
+    assert.equal(
+      shotUrl(emptyIndex('/template-shots/'), shot),
+      `/template-shots/${shot.file}`
+    );
+    assert.equal(
+      shotUrl(emptyIndex('https://shots.example.com/'), shot),
+      `https://shots.example.com/${shot.file}`
+    );
+  });
+});
+
+describe('templateEntry', () => {
+  it('nests each capture by page, viewport and scheme, in plan order', () => {
+    const shots = capturePlan(record('cv', 'both', ['/', '/about'])).map(
+      (step, i) => ({
+        ...step,
+        full: image('cv', i * 2),
+        card: image('cv', i * 2 + 1),
+      })
+    );
+    const built = templateEntry(
+      { commit: 'abc', bestax: '5.88.0', source: SOURCE },
+      shots
+    );
+    assert.equal(built.commit, 'abc');
+    assert.equal(built.bestax, '5.88.0');
+    assert.equal(built.source, SOURCE);
+    assert.deepEqual(Object.keys(built.pages), ['/', '/about']);
+    assert.deepEqual(Object.keys(built.pages['/']), [
+      'desktop',
+      'phone',
+      'tall',
+    ]);
+    assert.deepEqual(Object.keys(built.pages['/about']), ['desktop', 'phone']);
+    assert.deepEqual(built.pages['/about'].phone.dark, {
+      card: image('cv', 19),
+      full: image('cv', 18),
+    });
+  });
+});
+
+describe('checkShotIndex', () => {
+  const good = () => index('/template-shots/', { hotel: entry('hotel') });
+
+  it('passes an index this module writes', () => {
+    assert.deepEqual(checkShotIndex(good()), []);
+    assert.deepEqual(
+      checkShotIndex(index('https://shots.example.com/', {})),
+      []
+    );
+  });
+
+  it('refuses what is not an index', () => {
+    assert.deepEqual(checkShotIndex([]), ['the index is not a JSON object']);
+    assert.deepEqual(checkShotIndex({ version: INDEX_VERSION, base: '/x/' }), [
+      'the index has no `templates` object',
+    ]);
+  });
+
+  it('refuses another version', () => {
+    assert.match(
+      checkShotIndex({ ...good(), version: 2 }).join('\n'),
+      /version is 2, not 1/
+    );
+  });
+
+  for (const base of [
+    'template-shots/',
+    '/template-shots',
+    '//cdn.example.com/',
+    'http://shots.example.com/',
+    'not a url/',
+    42,
+  ]) {
+    it(`refuses ${JSON.stringify(base)} for a base`, () => {
+      assert.match(checkShotIndex({ ...good(), base }).join('\n'), /base/);
+    });
+  }
+
+  it('names each part of a template entry that is wrong', () => {
+    const broken = good();
+    broken.templates['Not A Slug'] = entry('hotel');
+    broken.templates.cafe = { commit: 'x', bestax: 'y' };
+    broken.templates.cv = { ...entry('cv'), commit: 1 };
+    broken.templates.rent = { ...entry('rent'), source: 'ABCDEF' };
+    const pages = broken.templates.hotel.pages;
+    pages['no-slash'] = {};
+    pages['/bad'] = 'nope';
+    pages['/views'] = { watch: {}, phone: [] };
+    pages['/schemes'] = { desktop: { sepia: {}, dark: 'x' } };
+    pages['/'].desktop.light.card = {
+      file: 'cv/0000000000000001.webp',
+      width: 0,
+      height: 1.5,
+    };
+    delete pages['/'].desktop.light.full;
+    assert.deepEqual(checkShotIndex(broken), [
+      'templates.hotel.pages["/"].desktop.light.full is not an object',
+      'templates.hotel.pages["/"].desktop.light.card.file is not "hotel/<16 hex>.webp"',
+      'templates.hotel.pages["/"].desktop.light.card.width is not a whole number of pixels',
+      'templates.hotel.pages["/"].desktop.light.card.height is not a whole number of pixels',
+      'templates.hotel.pages["no-slash"]: a page\'s path starts with "/"',
+      'templates.hotel.pages["/bad"] is not an object',
+      'templates.hotel.pages["/views"].watch: "watch" is no viewport',
+      'templates.hotel.pages["/views"].phone is not an object',
+      'templates.hotel.pages["/schemes"].desktop.sepia: "sepia" is no color scheme',
+      'templates.hotel.pages["/schemes"].desktop.dark is not an object',
+      'templates.Not A Slug: "Not A Slug" is not a template\'s slug',
+      'templates.cafe has no `pages` object',
+      'templates.cv.commit is not a string',
+      'templates.rent.source is not 16 hex digits',
+    ]);
+  });
+});
+
+describe('mergeShotIndex', () => {
+  it('replaces what the run captured and keeps the rest', () => {
+    const previous = index('/s/', { cv: entry('cv'), hotel: entry('hotel') });
+    const fresh = entry('hotel', 7);
+    const merged = mergeShotIndex(
+      previous,
+      { hotel: fresh },
+      ['hotel', 'cv'],
+      '/s/'
+    );
+    assert.deepEqual(merged, index('/s/', { cv: entry('cv'), hotel: fresh }));
+    assert.deepEqual(Object.keys(merged.templates), ['cv', 'hotel']);
+  });
+
+  it('drops a template the checkout no longer has', () => {
+    const previous = index('/s/', { cv: entry('cv'), gone: entry('gone') });
+    assert.deepEqual(
+      Object.keys(mergeShotIndex(previous, {}, ['cv'], '/s/').templates),
+      ['cv']
+    );
+  });
+
+  it('starts a new index when there is none', () => {
+    assert.deepEqual(
+      mergeShotIndex(null, { cv: entry('cv') }, ['cv', 'hotel'], '/s/'),
+      index('/s/', { cv: entry('cv') })
+    );
+  });
+
+  it('refuses to keep images at another base, and moves all at once', () => {
+    const previous = index('/s/', { cv: entry('cv'), hotel: entry('hotel') });
+    const url = 'https://shots.example.com/';
+    assert.throws(
+      () =>
+        mergeShotIndex(
+          previous,
+          { hotel: entry('hotel') },
+          ['cv', 'hotel'],
+          url
+        ),
+      /keeps the images of cv at \/s\/, and this run writes to https:\/\/shots\.example\.com\/; capture every template \(--all\)/
+    );
+    const moved = mergeShotIndex(
+      previous,
+      { cv: entry('cv'), hotel: entry('hotel') },
+      ['cv', 'hotel'],
+      url
+    );
+    assert.equal(moved.base, url);
+  });
+});
+
+describe('shotFiles', () => {
+  it('lists every image an index names, once, sorted', () => {
+    const shared = templateEntry({ commit: 'a', bestax: 'b', source: SOURCE }, [
+      {
+        path: '/',
+        viewport: 'phone',
+        scheme: 'dark',
+        full: image('cv', 9),
+        card: image('cv', 9),
+      },
+    ]);
+    assert.deepEqual(
+      shotFiles(index('/s/', { hotel: entry('hotel'), cv: shared })),
+      [image('cv', 9).file, image('hotel', 1).file, image('hotel', 2).file]
+    );
+  });
+});
+
+describe('sourceHash', () => {
+  const file = (path, content, mode = 0o644) => ({
+    path,
+    content: Buffer.from(content),
+    mode,
+  });
+  const files = [file('src/App.tsx', 'app'), file('index.html', 'page')];
+  const plan = capturePlan(record('cv', 'light'));
+
+  it('is 16 hex digits, whatever order the files come in', () => {
+    assert.match(sourceHash(files, plan), /^[0-9a-f]{16}$/);
+    assert.equal(
+      sourceHash(files, plan),
+      sourceHash([...files].reverse(), plan)
+    );
+  });
+
+  it('changes with a file, its path, its mode, or the plan', () => {
+    const base = sourceHash(files, plan);
+    for (const changed of [
+      [file('src/App.tsx', 'app!'), files[1]],
+      [file('src/Main.tsx', 'app'), files[1]],
+      [file('src/App.tsx', 'app', 0o755), files[1]],
+      [files[0]],
+    ]) {
+      assert.notEqual(sourceHash(changed, plan), base);
+    }
+    assert.notEqual(sourceHash(files, capturePlan(record('cv', 'both'))), base);
+  });
+
+  it('tells one file from two that join to the same bytes', () => {
+    assert.notEqual(
+      sourceHash([file('a', 'xy')], plan),
+      sourceHash([file('a', 'x'), file('b', 'y')], plan)
+    );
+  });
+});
+
+describe('touchedTemplates', () => {
+  const slugs = ['tropico', 'cv', 'hotel'];
+  const all = ['cv', 'hotel', 'tropico'];
+
+  it('finds the templates whose files a change touched', () => {
+    assert.deepEqual(
+      touchedTemplates(
+        [
+          'templates/tropico/src/App.tsx',
+          'templates/cv/template.json',
+          'templates/tropico/public/x.svg',
+        ],
+        slugs
+      ),
+      { slugs: ['cv', 'tropico'], recapture: false }
+    );
+  });
+
+  it('leaves out a template the checkout no longer has', () => {
+    assert.deepEqual(touchedTemplates(['templates/gone/README.md'], slugs), {
+      slugs: [],
+      recapture: false,
+    });
+  });
+
+  it('reaches no template from a change outside them', () => {
+    assert.deepEqual(
+      touchedTemplates(
+        ['templates/taxonomy.json', 'templates/CLAUDE.md', 'docs/README.md'],
+        slugs
+      ),
+      { slugs: [], recapture: false }
+    );
+  });
+
+  it('makes every template a candidate from a shared folder or the reader', () => {
+    for (const path of ['templates/_blocks/hero/Hero.tsx', ...SOURCE_CODE]) {
+      assert.deepEqual(touchedTemplates([path], slugs), {
+        slugs: all,
+        recapture: false,
+      });
+    }
+  });
+
+  it('recaptures every template when the capture code changes', () => {
+    for (const path of CAPTURE_CODE) {
+      assert.deepEqual(
+        touchedTemplates(['templates/cv/README.md', path], slugs),
+        { slugs: all, recapture: true }
+      );
+    }
+  });
+});
