@@ -83,18 +83,34 @@ const index = componentIndex({
   documentedWith: { CardHeader: { component: 'Card', path: 'Card.Header' } },
 });
 
+/** No custom pieces, as customOf gives them. */
+const NO_CUSTOM = {
+  blocks: [],
+  scenes: [],
+  composites: [],
+  styles: [],
+  controls: [],
+};
+
 /** A template importing `names` from the library, as galleryUsage gives one. */
-const template = (slug, names, { flagship = false, skips = {} } = {}) => ({
+const template = (
+  slug,
+  names,
+  { flagship = false, skips = {}, custom = NO_CUSTOM } = {}
+) => ({
   slug,
   flagship,
   skips,
-  usage: usageOf(
-    scanSources([
-      ['src/App.tsx', `import { ${names.join(', ')} } from '${LIB}';`],
-    ]),
-    index,
-    {}
-  ),
+  usage: {
+    ...usageOf(
+      scanSources([
+        ['src/App.tsx', `import { ${names.join(', ')} } from '${LIB}';`],
+      ]),
+      index,
+      {}
+    ),
+    custom,
+  },
 });
 
 const report = templates => coverageReport(templates, index);
@@ -355,6 +371,23 @@ describe('renderReport', () => {
         template('b', NAMES.slice(0, 9), {
           flagship: true,
           skips: { Title: 'No headings.' },
+          custom: {
+            blocks: ['hero'],
+            scenes: ['key-shield', 'scene-kit'],
+            composites: ['src/composites/Stars.tsx'],
+            styles: [
+              { path: 'src/index.css', rules: 12 },
+              { path: 'src/print.css', rules: 1 },
+            ],
+            controls: [
+              {
+                element: 'button',
+                count: 2,
+                files: ['src/A.tsx', 'src/B.tsx'],
+              },
+              { element: 'a', count: 1, files: ['src/A.tsx'] },
+            ],
+          },
         }),
       ])
     );
@@ -366,6 +399,14 @@ describe('renderReport', () => {
       '- Helpers: useClipboard',
       '- Left out on purpose: Title (No headings.)',
       '- Left out on purpose: none',
+      '- Custom pieces:',
+      '  - Blocks: none',
+      '  - Blocks: hero',
+      '  - Scenes: key-shield, scene-kit',
+      '  - Composites: src/composites/Stars.tsx',
+      '  - Custom styles: src/index.css (12 rules), src/print.css (1 rule)',
+      '  - Hand-built controls: <button> (2, in src/A.tsx, src/B.tsx), <a> as a button (1, in src/A.tsx)',
+      '  - Hand-built controls: none',
     ]) {
       assert.ok(text.split('\n').includes(line), `missing: ${line}\n${text}`);
     }

@@ -42,9 +42,17 @@ import {
   readdir,
   writeFile,
 } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { builtinModules } from 'node:module';
 import { dirname, join } from 'node:path';
+import { stripGeneratedMarkers } from '../../docs/scripts/generated-markers-lib.mjs';
 import { isLintPackage } from '../../docs/src/theme/CodeBlock/sandbox/projects.mjs';
+import {
+  fenceMask,
+  fenceSpans,
+  readRegions,
+  replaceRegion,
+} from './api-page.mjs';
 import { checkValue, schemaProblems } from './json-schema-check.mjs';
 import { DEP_SECTIONS } from './pack-time-protocols.mjs';
 import { byCodePoint, trackedRepoPaths } from './skills.mjs';
@@ -181,11 +189,26 @@ export const BLOCK_SCHEMA = 'templates/block.schema.json';
 export const PROVENANCE = 'image-provenance.json';
 
 /**
- * A part's notes for the AGENTS.md of each project that holds it (#2700's
- * rule 4). It is never named AGENTS.md here, so an agent working in this
- * repository doesn't read a project's notes as its own.
+ * What each project's AGENTS.md is written from (#2700's rule 4): the
+ * base's guide, which a template's own takes the place of, with its
+ * regions (AGENTS_REGIONS) filled in, and a part's notes, which the guide
+ * lists. It is never named AGENTS.md here, so an agent working in this
+ * repository doesn't read a project's guide as its own.
  */
 export const PROJECT_AGENTS = 'AGENTS.project.md';
+
+/** What a project's guide is called in the project. */
+export const AGENTS_FILE = 'AGENTS.md';
+
+/** The regions of a project's guide that projectAgents writes. */
+export const AGENTS_REGIONS = [
+  'title',
+  'about',
+  'run',
+  'pages',
+  'layout',
+  'parts',
+];
 
 /**
  * The parts a project is built from, by kind: blocks, the sections templates
@@ -616,7 +639,7 @@ export function projectProblems(
     const problem = bestaxRangeProblem(range, bestaxVersion);
     if (problem) problems.push(`${at}: ${LIBRARY} ${problem}`);
   }
-  // Only package.json and the overrides are written, so the code is copied.
+  // What the reader writes for a project is no code, so the code is copied.
   // A part's own project runs its tests too, which import what they use.
   const sources = project.files
     .filter(
@@ -1088,9 +1111,59 @@ function readBase(root, tracked, paths) {
     if (read.problem) problems.push(read.problem);
     else if (!isObject(read.value)) {
       problems.push(`${BASE_DIR}/${BASE_PACKAGE} is not a JSON object`);
-    } else pkg = read.value;
+    } else {
+      pkg = read.value;
+      problems.push(...bannedProblems(`${BASE_DIR}/${BASE_PACKAGE}`, pkg));
+    }
   }
   return { files, shell, sceneShell, pkg, problems };
+}
+
+/** A Markdown heading's line: its `#`s, then a space. */
+const HEADING = /^(#{1,6})(?=\s)/;
+
+/**
+ * A part's notes as a project's guide gives them, under a `##` of the
+ * part's own: each heading outside a code fence taken down the levels that
+ * put the highest at `###`, so the notes read as their own document in the
+ * part's folder and as a section of the guide. A heading taken past `######`
+ * stays at `######`.
+ */
+export function partNotes(text) {
+  const lines = text.split('\n');
+  const fenced = fenceMask(lines);
+  const levels = lines
+    .filter((line, i) => !fenced[i])
+    .map(line => line.match(HEADING)?.[1].length)
+    .filter(Boolean);
+  const shift = Math.max(0, 3 - Math.min(...levels, 3));
+  return lines
+    .map((line, i) =>
+      fenced[i]
+        ? line
+        : line.replace(HEADING, marks =>
+            '#'.repeat(Math.min(6, marks.length + shift))
+          )
+    )
+    .join('\n');
+}
+
+/**
+ * Problems with a part's notes (`file`, PROJECT_AGENTS): a code fence left
+ * open, which would turn the rest of a project's guide into code.
+ */
+function notesProblems(file, root) {
+  const lines = (textOf(root, file) ?? '').split('\n');
+  const problems = [];
+  const last = fenceSpans(lines).at(-1);
+  const closing = /^ {0,3}(?:`{3,}|~{3,})\s*$/;
+  if (last && (last.close === last.open || !closing.test(lines[last.close]))) {
+    problems.push(
+      `${file} opens a code fence on line ${last.open + 1} and never closes ` +
+        'it; close it, or the rest of the guide reads as code'
+    );
+  }
+  return problems;
 }
 
 /** The base's problems for a root/ path of a part, or null. */
@@ -1103,6 +1176,14 @@ function rootFileProblem(at, path) {
   }
   if (path.startsWith('src/')) {
     return `${at}root/${path}: code that ships goes in src/, not root/src/`;
+  }
+  // The guide and the record of images are written for each project.
+  if ([PROJECT_AGENTS, AGENTS_FILE, PROVENANCE].includes(path)) {
+    return (
+      `${at}root/${path}: a project's ${path} is written for it, so a part ` +
+      `gives its notes in ${PROJECT_AGENTS} and its images' record in ` +
+      `${PROVENANCE} at the top of its folder`
+    );
   }
   // Only at the project's root is such a file the project's own tooling.
   return path.includes('/') ? null : toolingProblem(`${at}root/`, path);
@@ -1155,6 +1236,9 @@ export function readParts(root, { tracked = trackedTemplates(root) } = {}) {
         if (problem) own.push(problem);
       }
     }
+    if (files.includes(PROJECT_AGENTS)) {
+      own.push(...notesProblems(`${dir}/${PROJECT_AGENTS}`, root));
+    }
     if (!files.some(file => /^src\/index\.tsx?$/.test(file))) {
       own.push(
         `${dir} has no src/index.ts or src/index.tsx, the entry a project ` +
@@ -1176,6 +1260,7 @@ export function readParts(root, { tracked = trackedTemplates(root) } = {}) {
           p => `${file}: ${p}`
         );
         own.push(...shape);
+        if (shape.length === 0) own.push(...bannedProblems(file, read.value));
         if (shape.length === 0 && kind !== 'scene' && read.value.mascot) {
           own.push(
             `${file}: \`mascot\` is a scene's, and ${name} is a ${kind}; ` +
@@ -1281,6 +1366,93 @@ export function partClosure(ids, parts, broken, at) {
 
 /** The sections of package.json a layer's packages merge into. */
 const DEP_FIELDS = ['dependencies', 'devDependencies'];
+
+/**
+ * The packages no template, block or scene may name (#2720's standing rule):
+ * Tailwind CSS and its plugins, and shadcn with what its components are made
+ * of (Radix, and the class helpers they compose Tailwind's classes with). A
+ * project builds with bestax-bulma's components instead. A package the
+ * project imports must be named in a manifest, so this keeps them out of the
+ * code too.
+ */
+export const BANNED_PACKAGES = [
+  /^tailwindcss(?:$|-)/,
+  /^@tailwindcss\//,
+  /^tailwind-merge$/,
+  /^tw-animate-css$/,
+  /^class-variance-authority$/,
+  /^shadcn(?:-ui)?$/,
+  /^@shadcn\//,
+  /^@radix-ui\//,
+];
+
+/** A stylesheet, in any language a Vite project may write one in. */
+export const STYLE_FILE = /\.(?:css|scss|sass|less|styl|pcss|postcss)$/;
+
+/** A stylesheet in a language with `//` line comments. */
+export const LINE_COMMENTS = /\.(?:scss|sass|less|styl)$/;
+
+/**
+ * A line comment, in a stylesheet that has them (LINE_COMMENTS): `//` at the
+ * start of a line or after a space, so a URL's `//` stays.
+ */
+export const LINE_COMMENT = /(^|\s)\/\/[^\n]*/g;
+
+/**
+ * A Tailwind CSS directive: `@tailwind`, `@apply`, `@config`, and the
+ * `@import` that loads Tailwind 4.
+ */
+const TAILWIND_DIRECTIVE =
+  /@(?:tailwind|apply|config)\b|@import\s+(?:url\(\s*)?['"]tailwindcss(?:\/[^'"]*)?['"]/;
+
+/**
+ * Problems with the packages `manifest` names, as the file `at` gives them:
+ * each one BANNED_PACKAGES lists, in its own sections and its preview's.
+ */
+export function bannedProblems(at, manifest) {
+  const problems = [];
+  const sections = [
+    ...DEP_FIELDS.map(field => [field, manifest?.[field]]),
+    ...DEP_FIELDS.map(field => [
+      `preview.${field}`,
+      manifest?.preview?.[field],
+    ]),
+  ];
+  for (const [field, deps] of sections) {
+    for (const dep of Object.keys(isObject(deps) ? deps : {})) {
+      if (!BANNED_PACKAGES.some(pattern => pattern.test(dep))) continue;
+      problems.push(
+        `${at} names ${dep} in \`${field}\`; no template, block or scene ` +
+          "uses Tailwind CSS or shadcn, so build it from bestax-bulma's " +
+          'components, as templates/CLAUDE.md says'
+      );
+    }
+  }
+  return problems;
+}
+
+/**
+ * Problems with the stylesheets among `paths` under `root`: each that uses
+ * a Tailwind CSS directive outside a comment.
+ */
+export function styleProblems(root, paths) {
+  const problems = [];
+  for (const path of paths) {
+    if (!STYLE_FILE.test(path)) continue;
+    let css = (textOf(root, path) ?? '').replace(/\/\*[\s\S]*?\*\//g, '');
+    if (LINE_COMMENTS.test(path)) css = css.replace(LINE_COMMENT, '$1');
+    const found = css.match(TAILWIND_DIRECTIVE);
+    if (found) {
+      problems.push(
+        `${path} uses \`${found[0]}\`, which only Tailwind CSS reads; no ` +
+          'template, block or scene uses it, so write the rule in plain CSS ' +
+          "on Bulma's variables, where no bestax component or helper prop " +
+          'does the job, as templates/CLAUDE.md says'
+      );
+    }
+  }
+  return problems;
+}
 
 const CARET = /^\^(\d+)\.(\d+)\.(\d+)$/;
 
@@ -1586,6 +1758,157 @@ const partPackages = part => ({
   engines: part.engines,
 });
 
+/** A repo file's text, or undefined for one that is not a regular file. */
+function textOf(root, source) {
+  return lstatOrNull(join(root, source))?.isFile()
+    ? readFileSync(join(root, source), 'utf8')
+    : undefined;
+}
+
+/** A part's folder in a project: `src/blocks/hero/`. */
+const partFolder = part => `${PART_KINDS[part.kind].into}/${part.name}/`;
+
+/**
+ * A project's AGENTS.md, from the guide at `source` (PROJECT_AGENTS, the
+ * base's or the template's own): `{ text, problems }`. Each region in
+ * AGENTS_REGIONS is written from the manifest, the parts the project holds
+ * and the paths it ships, and the markers go. The parts region gives each
+ * part's own notes (its PROJECT_AGENTS) under a `##` of its own, their
+ * headings taken down beneath it (partNotes). A guide missing a region is a
+ * problem; the guide is written all the same.
+ */
+export function projectAgents(root, source, { manifest, parts, paths }) {
+  // A manifest that breaks its schema still writes a guide; the checks name it.
+  const about = isObject(manifest) ? manifest : {};
+  const problems = [];
+  let text = textOf(root, source) ?? '';
+  let regions;
+  try {
+    regions = readRegions(text, source);
+  } catch (err) {
+    return { text, problems: [err.message] };
+  }
+  const missing = AGENTS_REGIONS.filter(id => !regions.has(id));
+  if (missing.length) {
+    problems.push(
+      `${source} has no region for ${missing.join(', ')}; keep every one ` +
+        `of ${BASE_DIR}/${PROJECT_AGENTS}'s regions, which the project's ` +
+        `${AGENTS_FILE} is written into`
+    );
+  }
+  const pages = (Array.isArray(about.pages) ? about.pages : []).filter(
+    isObject
+  );
+  const notes = [];
+  for (const part of parts) {
+    if (!part.files.includes(PROJECT_AGENTS)) continue;
+    const file = `${part.dir}/${PROJECT_AGENTS}`;
+    const body = partNotes((textOf(root, file) ?? '').trim());
+    notes.push(`## ${part.title}\n\nIn \`${partFolder(part)}\`.\n\n${body}`);
+  }
+  const bodies = {
+    title: `# ${about.title ?? ''}`,
+    about: about.description ?? '',
+    run: [
+      '```bash',
+      'npm install',
+      'npm run dev',
+      '```',
+      '',
+      '`npm run build` writes the site to `dist/`, and `npm run preview` ' +
+        'serves that build.',
+    ].join('\n'),
+    pages: pages.map(({ path, title }) => `- \`${path}\`: ${title}`).join('\n'),
+    layout: [
+      '- `src/`: its own code. `src/main.tsx` starts it and `src/App.tsx` ' +
+        'draws it.',
+      ...parts.map(part => `- \`${partFolder(part)}\`: ${part.description}`),
+      ...(paths.some(path => path.startsWith('public/'))
+        ? [
+            `- \`public/\`: its images, each drawn for it, and how in ` +
+              `\`${PROVENANCE}\`.`,
+          ]
+        : []),
+    ].join('\n'),
+    parts: notes.join('\n\n'),
+  };
+  for (const id of AGENTS_REGIONS) {
+    text = replaceRegion(text, id, bodies[id], source);
+  }
+  // An empty region leaves blank lines behind; one stays between blocks,
+  // and every one inside a fence, which is a part's notes' code.
+  const lines = stripGeneratedMarkers(text).trim().split('\n');
+  const fenced = fenceMask(lines);
+  const kept = lines.filter(
+    (line, i) => fenced[i] || line !== '' || lines[i - 1] !== ''
+  );
+  return { text: `${kept.join('\n')}\n`, problems };
+}
+
+/**
+ * The record of the images a template ships, with an entry for each scene
+ * it holds that has one: `{ text, problems }`, `text` undefined when no
+ * scene adds an entry and the template's own record, `own` (the planned
+ * file, or undefined), ships as it is. A scene draws inline, so its entry
+ * names the file that draws it, `src/scenes/<name>/index.tsx`, with that
+ * file's hash, and takes the rest from the entry of its own record for its
+ * reference drawing, `test/<name>.svg`.
+ */
+export function sceneRecord(root, slug, own, parts) {
+  const problems = [];
+  const entries = [];
+  for (const part of parts) {
+    if (part.kind !== 'scene' || !part.files.includes(PROVENANCE)) continue;
+    const at = `${part.dir}/${PROVENANCE}`;
+    let record;
+    try {
+      record = JSON.parse(textOf(root, at) ?? '');
+    } catch {
+      // Not JSON: the image check names it.
+      continue;
+    }
+    const drawing = `test/${part.name}.svg`;
+    const entry = (Array.isArray(record?.images) ? record.images : []).find(
+      image => image?.path === drawing
+    );
+    const code = part.files.find(file => /^src\/index\.tsx?$/.test(file));
+    if (!entry) {
+      problems.push(
+        `${at} has no entry for ${drawing}, the drawing ${part.name}'s ` +
+          'test holds it to, which the record of each template that draws ' +
+          'it is written from'
+      );
+      continue;
+    }
+    const bytes = readFileSync(join(root, part.dir, code));
+    // Every field the drawing's entry has, such as a third-party image's
+    // credit, with the file that draws it in the project and its hash.
+    entries.push({
+      ...entry,
+      path: `${partFolder(part)}${code.slice('src/'.length)}`,
+      sha256: createHash('sha256').update(bytes).digest('hex'),
+    });
+  }
+  if (entries.length === 0) return { text: undefined, problems };
+  let record = { template: slug, images: [] };
+  if (own) {
+    try {
+      record = JSON.parse(textOf(root, own.source) ?? '');
+    } catch {
+      return { text: undefined, problems };
+    }
+  }
+  // A record that is no record ships as it is, for the image check to name.
+  if (!isObject(record) || !Array.isArray(record.images)) {
+    return { text: undefined, problems };
+  }
+  const images = record.images;
+  return {
+    text: `${JSON.stringify({ ...record, images: [...images, ...entries] }, null, 2)}\n`,
+    problems,
+  };
+}
+
 /**
  * Whether a part has a project of its own: one with a preview/, and every
  * scene but the kit, whose preview is written when it has none.
@@ -1701,10 +2024,13 @@ export function scenePreviewApp(part) {
  * A project stacks layers: the base's files, then a part's project's shell
  * (BASE_SHELL), then each part it uses, then the template's own files less
  * its manifest, or the part's preview/ as src/. A part's root/ may replace
- * a base file and its preview a shell file; any other path two layers both
- * write is refused, naming both, so no template keeps a copy of a part or of
- * the base. package.json is written by mergePackage, and pnpm-workspace.yaml
- * beside it when the packages have overrides. `files` are `{ path, source }`
+ * a base file, its preview a shell file, and a template's own guide
+ * (PROJECT_AGENTS) the base's; any other path two layers both write is
+ * refused, naming both, so no template keeps a copy of a part or of the
+ * base. package.json is written by mergePackage, and pnpm-workspace.yaml
+ * beside it when the packages have overrides. A template's AGENTS.md is
+ * written from its guide (projectAgents), and its image-provenance.json
+ * with its scenes' entries (sceneRecord). `files` are `{ path, source }`
  * or, for those written, `{ path, content }`, sorted by path, and `parts`
  * every part the project holds, by name.
  */
@@ -1807,7 +2133,7 @@ export function composeProject(root, target, shared, manifest) {
       }
       own.push({ path, source });
     }
-    ownLayer = { at: `${label}/`, files: own };
+    ownLayer = { at: `${label}/`, own: true, files: own };
     ownPackages = {
       at: `${label}/${MANIFEST}`,
       dependencies: mapOf(manifest?.dependencies),
@@ -1831,7 +2157,10 @@ export function composeProject(root, target, shared, manifest) {
       const prior = files.get(file.path);
       if (!prior) {
         files.set(file.path, { ...file, layer });
-      } else if (prior.layer.replaceable && layer.mayReplace) {
+      } else if (
+        prior.layer.replaceable &&
+        (layer.mayReplace || (layer.own && file.path === PROJECT_AGENTS))
+      ) {
         files.set(file.path, { ...file, layer });
       } else if (prior.layer.at === `${BASE_DIR}/` && !layer.mayReplace) {
         problems.push(
@@ -1870,23 +2199,74 @@ export function composeProject(root, target, shared, manifest) {
       written.push([PNPM_WORKSPACE, pnpmWorkspace(pkg.overrides)]);
     }
   }
+  // A template's guide and its record of images are written, from its own
+  // or the base's and from its scenes'; no part's project has either.
+  const guide = files.get(PROJECT_AGENTS);
+  files.delete(PROJECT_AGENTS);
+  if (!asPart && guide) {
+    const made = projectAgents(root, guide.source, {
+      manifest,
+      parts,
+      paths: [...files.keys()],
+    });
+    problems.push(...made.problems);
+    written.push([AGENTS_FILE, made.text]);
+  }
+  if (!asPart) {
+    const record = sceneRecord(root, target, files.get(PROVENANCE), parts);
+    problems.push(...record.problems);
+    if (record.text !== undefined) {
+      files.delete(PROVENANCE);
+      written.push([PROVENANCE, record.text]);
+    }
+  }
   for (const [path] of written) {
     if (!files.has(path)) continue;
     problems.push(
-      `${files.get(path).source}: ${path} is written for each project from ` +
-        'the manifests, so delete this one'
+      `${files.get(path).source}: ${path} is written for each project, so ` +
+        'delete this one'
     );
     files.delete(path);
   }
-  // A path can't be a file and a folder at once in the project.
+  // Two paths that differ only in case are one file on a disk that ignores
+  // case, as macOS's and Windows' do by default, so one would overwrite the
+  // other there.
+  const byCase = new Map();
+  const named = ({ path, source }) =>
+    `${path} (${source ? `from ${source}` : 'which the reader writes'})`;
+  for (const file of [
+    ...files.values(),
+    ...written.map(([path]) => ({ path })),
+  ]) {
+    const key = file.path.toLowerCase();
+    const other = byCase.get(key);
+    if (!other) {
+      byCase.set(key, file);
+      continue;
+    }
+    problems.push(
+      `In the project of ${label}, ${named(other)} and ${named(file)} ` +
+        'differ only in case, so on a disk that ignores case, as macOS and ' +
+        'Windows do by default, one overwrites the other; rename one'
+    );
+  }
+  // A path can't be a file and a folder at once in the project, nor on a
+  // disk that ignores case, where `src/Card` is the folder of `src/card/a`.
+  const lower = new Map(
+    [...files.values()].map(file => [file.path.toLowerCase(), file])
+  );
   for (const [path, file] of files) {
     const parts = path.split('/');
     for (let i = 1; i < parts.length; i++) {
-      const above = files.get(parts.slice(0, i).join('/'));
+      const above = lower.get(parts.slice(0, i).join('/').toLowerCase());
       if (above) {
+        const cased = path.startsWith(`${above.path}/`)
+          ? ''
+          : ' on a disk that ignores case, as macOS and Windows do by default';
         problems.push(
           `${above.source} is a file at ${above.path}, and ${file.source} ` +
-            `puts ${path} inside it in the project of ${label}; rename one`
+            `puts ${path} inside it${cased} in the project of ${label}; ` +
+            'rename one'
         );
       }
     }
@@ -1915,7 +2295,7 @@ function scan(root, tracked) {
   const schema = readSchema(root, MANIFEST_SCHEMA, tracked).schema;
   const index = taxonomy ? taxonomyIndex(taxonomy) : null;
   const shared = readShared(root, tracked);
-  problems.push(...shared.problems);
+  problems.push(...shared.problems, ...styleProblems(root, tracked));
   const entries = [];
   for (const slug of shared.templates.slugs) {
     const at = `${TEMPLATES_DIR}/${slug}`;
@@ -1958,6 +2338,7 @@ function scan(root, tracked) {
     entry.problems.push(...shape);
     if (shape.length) continue;
     entry.problems.push(...valueProblems(file, read.value, index));
+    entry.problems.push(...bannedProblems(file, read.value));
     entry.project = composeProject(root, slug, shared, read.value);
     entry.problems.push(...entry.project.problems);
     if (entry.problems.length === 0) {

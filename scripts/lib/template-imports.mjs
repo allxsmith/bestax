@@ -53,6 +53,15 @@
  * constant the file sets to one. A template gets the value when anything it
  * uses matches.
  *
+ * Custom pieces: what a template is made of besides bestax components, by
+ * #2720's standing rule, so each can be reviewed for whether it converts
+ * (customOf): the blocks and scenes its project holds, but the plumbing a
+ * part's manifest marks `internal`, the composites in its
+ * own `src/composites/`, its own stylesheets with the rules in each, and the
+ * controls its own code writes as HTML (CONTROLS), read from the JSX the
+ * same scan parses. A block's or scene's code is the part's, so a part's
+ * controls and stylesheets count for the part, never for the template.
+ *
  * `templateUsage(root, slug)` is the entry point, for the gallery's pages
  * and the coverage check alike. It reads the template through the reader in
  * templates.mjs, which never imports this module, so the mirror's generator
@@ -66,9 +75,15 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isUrlOnHosts } from './template-images.mjs';
 import {
+  LINE_COMMENT,
+  LINE_COMMENTS,
+  PART_KINDS,
+  STYLE_FILE,
   TAXONOMY,
   importedPackage,
+  partId,
   projectFiles,
+  readShared,
   readTaxonomy,
   trackedTemplates,
 } from './templates.mjs';
@@ -134,6 +149,63 @@ function iframeSrc(node) {
 }
 
 /**
+ * The HTML elements a template's own code may write in place of a bestax
+ * component, which the custom pieces list: a form control, and an `<a>`
+ * made to look or act like a button (Bulma's `button` class, or
+ * `role="button"`), listed as `a`. A hidden input draws nothing and is left
+ * out.
+ */
+export const CONTROLS = ['button', 'input', 'select', 'textarea', 'a'];
+
+/** An attribute of a JSX element, by name, or undefined. */
+function jsxAttribute(node, name) {
+  const t = loadTs();
+  return node.attributes.properties.find(
+    attr => t.isJsxAttribute(attr) && attr.name.getText() === name
+  );
+}
+
+/** Every string an attribute's value holds, a literal anywhere in it. */
+function attributeStrings(attr) {
+  const t = loadTs();
+  const strings = [];
+  const visit = node => {
+    const text = literalText(node);
+    if (text !== null) strings.push(text);
+    else if (t.isTemplateExpression(node)) {
+      strings.push(
+        node.head.text,
+        ...node.templateSpans.map(span => span.literal.text)
+      );
+    }
+    t.forEachChild(node, visit);
+  };
+  if (attr?.initializer) visit(attr.initializer);
+  return strings;
+}
+
+/** The control (CONTROLS) a JSX element writes, or null. */
+function controlOf(node) {
+  const t = loadTs();
+  if (!t.isJsxOpeningElement(node) && !t.isJsxSelfClosingElement(node)) {
+    return null;
+  }
+  if (!t.isIdentifier(node.tagName)) return null;
+  const tag = node.tagName.text;
+  if (!CONTROLS.includes(tag)) return null;
+  if (tag === 'input') {
+    const type = attributeStrings(jsxAttribute(node, 'type'));
+    return type.length === 1 && type[0] === 'hidden' ? null : tag;
+  }
+  if (tag !== 'a') return tag;
+  const classes = attributeStrings(jsxAttribute(node, 'className'))
+    .join(' ')
+    .split(/\s+/);
+  const role = attributeStrings(jsxAttribute(node, 'role'));
+  return classes.includes('button') || role.includes('button') ? tag : null;
+}
+
+/**
  * The one value in `values`, or null for none or several. The constants a
  * file sets are read by name alone, so a name set to two strings in two
  * places could be either.
@@ -142,9 +214,10 @@ const only = values => (values?.size === 1 ? [...values][0] : null);
 
 /**
  * What one file imports and embeds: `imports` maps each module specifier to
- * the names it takes from it (the exported name, not a local alias), and
+ * the names it takes from it (the exported name, not a local alias),
  * `embeds` lists each `<iframe src>` written as a literal, or as a constant
- * the file sets to one string.
+ * the file sets to one string, and `controls` each control (CONTROLS) it
+ * writes, once for each time it writes one.
  */
 export function fileImports(path, source) {
   const t = loadTs();
@@ -157,6 +230,7 @@ export function fileImports(path, source) {
   );
   const imports = new Map();
   const embeds = [];
+  const controls = [];
   const namespaces = new Map();
   const take = (specifier, names = []) => {
     if (!imports.has(specifier)) imports.set(specifier, new Set());
@@ -246,6 +320,8 @@ export function fileImports(path, source) {
     }
     const src = iframeSrc(node);
     if (src) srcs.push(src);
+    const control = controlOf(node);
+    if (control) controls.push(control);
     t.forEachChild(node, visit);
   };
   visit(sf);
@@ -255,22 +331,25 @@ export function fileImports(path, source) {
       : literalText(src);
     if (text !== null) embeds.push(text);
   }
-  return { imports, embeds };
+  return { imports, embeds, controls };
 }
 
 /**
  * What a project's `files`, `[path, source]` pairs, import, by package:
  * `imports` maps each package to the names taken from it or any of its
- * subpaths, and `embeds` lists every `<iframe src>`. A relative import, a
- * Node builtin and a protocol such as `virtual:` name no package, so they are
- * left out. Only source files (SOURCE_FILE) are read.
+ * subpaths, `embeds` lists every `<iframe src>`, and `controls` maps each
+ * file that writes a control (CONTROLS) to the ones it writes. A relative
+ * import, a Node builtin and a protocol such as `virtual:` name no package,
+ * so they are left out. Only source files (SOURCE_FILE) are read.
  */
 export function scanSources(files) {
   const imports = new Map();
   const embeds = new Set();
+  const controls = new Map();
   for (const [path, source] of files) {
     if (!SOURCE_FILE.test(path)) continue;
     const found = fileImports(path, source);
+    if (found.controls.length) controls.set(path, found.controls);
     for (const [specifier, names] of found.imports) {
       const pkg = importedPackage(specifier);
       if (!pkg) continue;
@@ -279,7 +358,126 @@ export function scanSources(files) {
     }
     for (const src of found.embeds) embeds.add(src);
   }
-  return { imports, embeds: [...embeds].sort(byCodePoint) };
+  return { imports, embeds: [...embeds].sort(byCodePoint), controls };
+}
+
+/**
+ * The categories of a template's custom pieces (customOf), each by its key
+ * in `custom` and its label, in the order the report and the gallery list
+ * them.
+ */
+export const CUSTOM_CATEGORIES = [
+  { key: 'blocks', label: 'Blocks' },
+  { key: 'scenes', label: 'Scenes' },
+  { key: 'composites', label: 'Composites' },
+  { key: 'styles', label: 'Custom styles' },
+  { key: 'controls', label: 'Hand-built controls' },
+];
+
+/** A control (CONTROLS) as a reader names it: `<button>`, or `<a>` as a button. */
+export const controlLabel = element =>
+  element === 'a' ? '<a> as a button' : `<${element}>`;
+
+/**
+ * How many style rules a stylesheet holds: each rule with a selector,
+ * nested ones and those inside an at-rule such as `@media` included, and
+ * no at-rule itself (`@font-face`, `@keyframes` and its frames). Comments
+ * and strings are left out first, so a brace in either counts nothing, and
+ * in Sass and Less (by the file's `path`) line comments and interpolations
+ * too. Sass's indented syntax has no braces, so it counts none.
+ */
+export function ruleCount(css, path = '') {
+  let text = css
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(["'])(?:\\.|(?!\1)[^\\\n])*\1/g, '""');
+  // Sass and Less: a line comment is no code, and an interpolation (`#{…}`,
+  // Less's `@{…}`) is part of a name or a value, not a block. Strings went
+  // first, so a `//` in one is gone already.
+  if (LINE_COMMENTS.test(path)) {
+    text = text.replace(LINE_COMMENT, '$1').replace(/[#@]\{[^{}]*\}/g, 'x');
+  }
+  const open = [];
+  let count = 0;
+  let start = 0;
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (char === '{') {
+      const prelude = text.slice(start, i).trim();
+      const kind = prelude.startsWith('@')
+        ? /^@(?:-[a-z]+-)?keyframes\b/.test(prelude)
+          ? 'keyframes'
+          : 'at-rule'
+        : open.at(-1) === 'keyframes'
+          ? 'frame'
+          : 'rule';
+      if (kind === 'rule') count++;
+      open.push(kind);
+      start = i + 1;
+    } else if (char === '}') {
+      open.pop();
+      start = i + 1;
+    } else if (char === ';') start = i + 1;
+  }
+  return count;
+}
+
+/**
+ * A template's custom pieces (#2720's standing rule), from its project's
+ * `files` (`{ path, content }`, as projectFiles gives them), the paths that
+ * are the template's own (`own`, a Set), the `controls` of a scan of the
+ * project (scanSources) and the `internal` parts:
+ *
+ * - `blocks` and `scenes`: the name of each part the project holds, sorted,
+ *   but those `internal` names (part ids, such as `scene:scene-kit`), the
+ *   plumbing a manifest marks `internal`, which a visitor never sees;
+ * - `composites`: each file in the template's own `src/composites/`;
+ * - `styles`: each of the template's own stylesheets, as `{ path, rules }`
+ *   (ruleCount);
+ * - `controls`: each control (CONTROLS) the template's own code writes, as
+ *   `{ element, count, files }`, in CONTROLS' order.
+ */
+export function customOf(files, own, controls, internal = new Set()) {
+  const parts = kind => {
+    const into = `${PART_KINDS[kind].into}/`;
+    const names = new Set();
+    for (const { path } of files) {
+      if (!path.startsWith(into)) continue;
+      const name = path.slice(into.length).split('/')[0];
+      if (!internal.has(partId(kind, name))) names.add(name);
+    }
+    return [...names].sort(byCodePoint);
+  };
+  const mine = files.filter(file => own.has(file.path));
+  const found = new Map();
+  for (const [path, elements] of controls) {
+    if (!own.has(path)) continue;
+    for (const element of elements) {
+      if (!found.has(element)) found.set(element, { count: 0, files: [] });
+      const entry = found.get(element);
+      entry.count++;
+      if (!entry.files.includes(path)) entry.files.push(path);
+    }
+  }
+  return {
+    blocks: parts('block'),
+    scenes: parts('scene'),
+    composites: mine
+      .map(file => file.path)
+      .filter(path => path.startsWith('src/composites/'))
+      .sort(byCodePoint),
+    styles: mine
+      .filter(file => STYLE_FILE.test(file.path))
+      .map(file => ({
+        path: file.path,
+        rules: ruleCount(file.content.toString('utf8'), file.path),
+      }))
+      .sort((a, b) => byCodePoint(a.path, b.path)),
+    controls: CONTROLS.filter(element => found.has(element)).map(element => ({
+      element,
+      count: found.get(element).count,
+      files: found.get(element).files.sort(byCodePoint),
+    })),
+  };
 }
 
 /**
@@ -515,9 +713,12 @@ export const sourcesOf = files =>
  * templates; each is read when left out. A taxonomy that cannot be read
  * gives no Uses values.
  *
+ * The usage also carries the template's custom pieces, as `custom`
+ * (customOf).
+ *
  * @returns {Promise<{packages: string[], components: Array<{name: string,
  *   package: string, slug: string}>, helpers: Array<{name: string, package:
- *   string, slug: string|null}>, uses: string[]}>}
+ *   string, slug: string|null}>, uses: string[], custom: object}>}
  */
 export async function templateUsage(
   root,
@@ -526,9 +727,21 @@ export async function templateUsage(
     tracked = trackedTemplates(root),
     taxonomy = readTaxonomy(root, { tracked }).taxonomy,
     index = readComponentIndex(),
-    shared,
+    shared = readShared(root, tracked),
   } = {}
 ) {
   const files = await projectFiles(root, slug, { tracked, shared });
-  return usageOf(scanSources(sourcesOf(files)), index, usesRules(taxonomy));
+  const scan = scanSources(sourcesOf(files));
+  // The template's own files sit at the same paths in its project, which
+  // projectFiles has just found the template's folder for.
+  const own = new Set(shared.own.get(slug).map(file => file.path));
+  const internal = new Set(
+    [...shared.parts.values()]
+      .filter(part => part.internal)
+      .map(part => part.id)
+  );
+  return {
+    ...usageOf(scan, index, usesRules(taxonomy)),
+    custom: customOf(files, own, scan.controls, internal),
+  };
 }
