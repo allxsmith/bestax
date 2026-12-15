@@ -21,6 +21,7 @@ import {
   SESSION_TTL_MS,
   SIGN_UP_COOKIE,
   SIGN_UP_TTL_MS,
+  staleSignIn,
   startSession,
   text,
 } from '../http.ts';
@@ -125,6 +126,7 @@ async function finish(
   await (await db()).delete('signUps', record.id);
   await logEvent(user, 'Account created', request);
   const session = await startSession(user, 'sign-up', request);
+  if (!session) return { problem: staleSignIn() };
   const headers = new Headers();
   headers.append(
     'Set-Cookie',

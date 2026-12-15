@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw/http';
 import { authConfig } from '../../config.ts';
-import { db } from '../db.ts';
+import { db, type UserRecord } from '../db.ts';
 import {
   body,
   fail,
@@ -51,6 +51,10 @@ async function maySend(kind: string, to: string) {
   return may;
 }
 
+// An account single sign-on made, with no password of its own: it signs in
+// only through its organization.
+const ssoOnly = (user: UserRecord) => Boolean(user.sso && !user.passwordHash);
+
 export const linkHandlers = [
   http.post('/api/sign-in/link', async ({ request }) => {
     const input = await body(request);
@@ -69,6 +73,20 @@ export const linkHandlers = [
           'Someone asked for a sign-in link for this email address, but ' +
           "there's no account with it. If that was you, try another " +
           'address, or create an account.',
+      });
+      return HttpResponse.json({ email });
+    }
+    // An account single sign-on made signs in there, so a link would be a
+    // way in its organization can't close, as a password would.
+    if (ssoOnly(user)) {
+      await send({
+        channel: 'email',
+        to: email,
+        subject: `${authConfig.appName} sign-in link`,
+        text:
+          'Your account signs in with single sign-on, so no sign-in link ' +
+          'was sent. Choose "Continue with SSO" on the sign-in page, and ask ' +
+          "your organization's IT team if that doesn't work.",
       });
       return HttpResponse.json({ email });
     }
@@ -93,7 +111,7 @@ export const linkHandlers = [
     const record = await peekToken(token, 'magic-link');
     const user =
       record?.userId && (await (await db()).get('users', record.userId));
-    if (!user) return expired();
+    if (!user || ssoOnly(user)) return expired();
     return HttpResponse.json({ email: user.email });
   }),
 
@@ -102,7 +120,7 @@ export const linkHandlers = [
       (await body(request)).token,
       'magic-link'
     );
-    if (!taken) return expired();
+    if (!taken || ssoOnly(taken.user)) return expired();
     const { record, user } = taken;
     return signedIn(user, 'magic-link', request, 'With an emailed link', {
       next: record.next ?? null,
@@ -117,7 +135,7 @@ export const linkHandlers = [
     const user = await (await db()).getFromIndex('users', 'email', email);
     // An account single sign-on made signs in there, so a password of its
     // own would be a way in its organization can't close.
-    if (user?.sso && !user.passwordHash) {
+    if (user && ssoOnly(user)) {
       await send({
         channel: 'email',
         to: email,
