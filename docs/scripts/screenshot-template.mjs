@@ -79,6 +79,7 @@ import {
   touchedTemplates,
 } from '../../scripts/lib/template-shots.mjs';
 import {
+  TemplateError,
   pageUrl,
   projectFiles,
   readTemplates,
@@ -423,27 +424,36 @@ async function main() {
   }
 
   const previous = previousIndex(opts.out);
+  const failed = [];
+  /** Records a template that failed, and carries on with the rest. */
+  const failure = (slug, err) => {
+    if (!(err instanceof Failure || err instanceof TemplateError)) throw err;
+    failed.push(slug);
+    console.error(`screenshot-template: ${slug}: ${err.message}`);
+  };
   const sources = new Map();
   for (const slug of wanted) {
-    const record = bySlug.get(slug);
-    const files = await projectFiles(REPO, slug);
-    sources.set(slug, sourceHash(files, capturePlan(record)));
+    try {
+      const files = await projectFiles(REPO, slug);
+      sources.set(slug, sourceHash(files, capturePlan(bySlug.get(slug))));
+    } catch (err) {
+      failure(slug, err);
+    }
   }
-  if (!recapture) {
+  wanted = wanted.filter(slug => {
+    if (!sources.has(slug)) return false;
     // A change that reached a template without changing its source leaves
     // the captures the index holds.
-    wanted = wanted.filter(slug => {
-      const kept = previous?.templates[slug]?.source === sources.get(slug);
-      if (kept) console.log(`screenshot-template: ${slug} is unchanged`);
-      return !kept;
-    });
-  }
+    const kept =
+      !recapture && previous?.templates[slug]?.source === sources.get(slug);
+    if (kept) console.log(`screenshot-template: ${slug} is unchanged`);
+    return !kept;
+  });
   if (wanted.length === 0) {
     console.log('screenshot-template: no template to capture');
   }
 
   const captured = {};
-  const failed = [];
   if (wanted.length) {
     let chromium;
     try {
@@ -476,9 +486,7 @@ async function main() {
             opts
           );
         } catch (err) {
-          if (!(err instanceof Failure)) throw err;
-          failed.push(slug);
-          console.error(`screenshot-template: ${slug}: ${err.message}`);
+          failure(slug, err);
         }
       }
     } finally {
