@@ -63,7 +63,6 @@
 /* global document, createImageBitmap, MutationObserver, OffscreenCanvas -- page.evaluate() callbacks execute in the browser */
 import { spawnSync } from 'node:child_process';
 import {
-  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -115,6 +114,7 @@ import {
 import {
   Failure,
   buildProject,
+  copyBuild,
   filesIn,
   serveBuild,
 } from './template-build.mjs';
@@ -533,7 +533,7 @@ async function shootTemplate(
       const build = filesHash(treeFiles(dist));
       const change = demoChange(deployed, { source, build });
       if (change.copy) {
-        cpSync(dist, join(demos, record.slug), { recursive: true });
+        copyBuild(dist, join(demos, record.slug));
       }
       if (change.record) demo = { source, build, commit, bestax };
     }

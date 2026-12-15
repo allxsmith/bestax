@@ -4,11 +4,18 @@
  * the build does not have. buildTemplate needs npm and the network, so it is
  * run by screenshot-template.mjs, not here.
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { filesIn, serveBuild } from './template-build.mjs';
+import { copyBuild, filesIn, serveBuild } from './template-build.mjs';
 
 let root;
 
@@ -65,12 +72,13 @@ describe('serveBuild', () => {
 
   it("answers a router's page with the app, and a missing file with 404", async () => {
     await served('/', async ({ url }) => {
-      for (const path of ['services', 'shop/cart']) {
+      for (const path of ['services', 'shop/cart', 'services/', 'shop/cart/']) {
         const page = await fetch(`${url}${path}`);
         expect(page.status).toBe(200);
         expect(await page.text()).toBe('<p>home</p>');
       }
       expect((await fetch(`${url}media/missing.svg`)).status).toBe(404);
+      expect(await (await fetch(`${url}about/`)).text()).toBe('<p>about</p>');
     });
   });
 
@@ -124,5 +132,38 @@ describe('filesIn', () => {
       ['media/hero image.svg', 0o644],
     ]);
     expect(files[1].content.toString()).toBe('<p>home</p>');
+  });
+});
+
+describe('copyBuild', () => {
+  it('copies a build to a new folder, leaving nothing beside it', () => {
+    const out = mkdtempSync(join(tmpdir(), 'template-copy-'));
+    try {
+      copyBuild(root, join(out, 'demos', 'hotel'));
+      expect(readdirSync(join(out, 'demos'))).toEqual(['hotel']);
+      expect(
+        filesIn(join(out, 'demos', 'hotel'))
+          .map(({ path }) => path)
+          .sort()
+      ).toEqual(['about/index.html', 'index.html', 'media/hero image.svg']);
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
+  });
+
+  it('leaves nothing behind when the copy fails', () => {
+    const out = mkdtempSync(join(tmpdir(), 'template-copy-'));
+    try {
+      expect(() =>
+        copyBuild(join(out, 'no-build'), join(out, 'demos', 'hotel'))
+      ).toThrow();
+      expect(readdirSync(join(out, 'demos'))).toEqual([]);
+      mkdirSync(join(out, 'demos', 'cv', 'taken'), { recursive: true });
+      expect(() => copyBuild(root, join(out, 'demos', 'cv'))).toThrow();
+      expect(readdirSync(join(out, 'demos'))).toEqual(['cv']);
+      expect(existsSync(join(out, 'demos', 'cv', 'index.html'))).toBe(false);
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
   });
 });

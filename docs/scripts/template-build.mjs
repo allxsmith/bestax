@@ -12,9 +12,17 @@
  * cooldown began back to an older one in range.
  */
 import { spawnSync } from 'node:child_process';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import {
+  cpSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  statSync,
+} from 'node:fs';
 import { createServer } from 'node:http';
-import { extname, join, resolve, sep } from 'node:path';
+import { basename, dirname, extname, join, resolve, sep } from 'node:path';
 import { materializeTemplate } from '../../scripts/lib/templates.mjs';
 
 /** A failure the message explains, so it prints without a stack. */
@@ -72,6 +80,23 @@ export function filesIn(dir, prefix = '') {
   );
 }
 
+/**
+ * Copies the folder `from` to `to`, a path where nothing is, through a
+ * folder beside it that is renamed into place, so a copy that fails leaves
+ * nothing at `to` and nothing beside it.
+ */
+export function copyBuild(from, to) {
+  const partial = join(dirname(to), `.${basename(to)}.partial`);
+  try {
+    mkdirSync(dirname(to), { recursive: true });
+    cpSync(from, partial, { recursive: true });
+    renameSync(partial, to);
+  } catch (err) {
+    rmSync(partial, { recursive: true, force: true });
+    throw err;
+  }
+}
+
 /** The types a template's build serves, by extension. */
 const TYPES = {
   '.css': 'text/css; charset=utf-8',
@@ -118,14 +143,16 @@ function answer(root, base, pathname) {
   } catch {
     return { status: 404 };
   }
+  const route = rel;
   if (rel === '' || rel.endsWith('/')) rel += 'index.html';
   const found = fileAt(root, rel);
   if (found.outside) return { status: 404 };
   if (found.file) return { status: 200, file: found.file };
   if (found.folder) return { status: 301, location: `${pathname}/` };
-  // A path with no extension is a page a router draws, so it gets the
-  // app's index.html, as a single-page app's host gives it.
-  const last = rel.split('/').pop();
+  // A path with no extension is a page a router draws, with its last `/`
+  // or without, so it gets the app's index.html, as a single-page app's
+  // host gives it.
+  const last = route.replace(/\/$/, '').split('/').pop();
   const app = fileAt(root, 'index.html').file;
   if (!last.includes('.') && app) return { status: 200, file: app };
   return { status: 404 };
