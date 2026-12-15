@@ -75,6 +75,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isUrlOnHosts } from './template-images.mjs';
 import {
+  LINE_COMMENT,
+  LINE_COMMENTS,
   PART_KINDS,
   STYLE_FILE,
   TAXONOMY,
@@ -380,12 +382,20 @@ export const controlLabel = element =>
  * How many style rules a stylesheet holds: each rule with a selector,
  * nested ones and those inside an at-rule such as `@media` included, and
  * no at-rule itself (`@font-face`, `@keyframes` and its frames). Comments
- * and strings are left out first, so a brace in either counts nothing.
+ * and strings are left out first, so a brace in either counts nothing, and
+ * in Sass and Less (by the file's `path`) line comments and interpolations
+ * too. Sass's indented syntax has no braces, so it counts none.
  */
-export function ruleCount(css) {
-  const text = css
+export function ruleCount(css, path = '') {
+  let text = css
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/(["'])(?:\\.|(?!\1)[^\\\n])*\1/g, '""');
+  // Sass and Less: a line comment is no code, and an interpolation (`#{…}`,
+  // Less's `@{…}`) is part of a name or a value, not a block. Strings went
+  // first, so a `//` in one is gone already.
+  if (LINE_COMMENTS.test(path)) {
+    text = text.replace(LINE_COMMENT, '$1').replace(/[#@]\{[^{}]*\}/g, 'x');
+  }
   const open = [];
   let count = 0;
   let start = 0;
@@ -459,7 +469,7 @@ export function customOf(files, own, controls, internal = new Set()) {
       .filter(file => STYLE_FILE.test(file.path))
       .map(file => ({
         path: file.path,
-        rules: ruleCount(file.content.toString('utf8')),
+        rules: ruleCount(file.content.toString('utf8'), file.path),
       }))
       .sort((a, b) => byCodePoint(a.path, b.path)),
     controls: CONTROLS.filter(element => found.has(element)).map(element => ({

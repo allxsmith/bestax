@@ -1338,6 +1338,15 @@ export const BANNED_PACKAGES = [
 /** A stylesheet, in any language a Vite project may write one in. */
 export const STYLE_FILE = /\.(?:css|scss|sass|less|styl|pcss|postcss)$/;
 
+/** A stylesheet in a language with `//` line comments. */
+export const LINE_COMMENTS = /\.(?:scss|sass|less|styl)$/;
+
+/**
+ * A line comment, in a stylesheet that has them (LINE_COMMENTS): `//` at the
+ * start of a line or after a space, so a URL's `//` stays.
+ */
+export const LINE_COMMENT = /(^|\s)\/\/[^\n]*/g;
+
 /**
  * A Tailwind CSS directive: `@tailwind`, `@apply`, `@config`, and the
  * `@import` that loads Tailwind 4.
@@ -1379,7 +1388,8 @@ export function styleProblems(root, paths) {
   const problems = [];
   for (const path of paths) {
     if (!STYLE_FILE.test(path)) continue;
-    const css = (textOf(root, path) ?? '').replace(/\/\*[\s\S]*?\*\//g, '');
+    let css = (textOf(root, path) ?? '').replace(/\/\*[\s\S]*?\*\//g, '');
+    if (LINE_COMMENTS.test(path)) css = css.replace(LINE_COMMENT, '$1');
     const found = css.match(TAILWIND_DIRECTIVE);
     if (found) {
       problems.push(
@@ -2063,15 +2073,23 @@ export function composeProject(root, target, shared, manifest) {
         'Windows do by default, one overwrites the other; rename one'
     );
   }
-  // A path can't be a file and a folder at once in the project.
+  // A path can't be a file and a folder at once in the project, nor on a
+  // disk that ignores case, where `src/Card` is the folder of `src/card/a`.
+  const lower = new Map(
+    [...files.values()].map(file => [file.path.toLowerCase(), file])
+  );
   for (const [path, file] of files) {
     const parts = path.split('/');
     for (let i = 1; i < parts.length; i++) {
-      const above = files.get(parts.slice(0, i).join('/'));
+      const above = lower.get(parts.slice(0, i).join('/').toLowerCase());
       if (above) {
+        const cased = path.startsWith(`${above.path}/`)
+          ? ''
+          : ' on a disk that ignores case, as macOS and Windows do by default';
         problems.push(
           `${above.source} is a file at ${above.path}, and ${file.source} ` +
-            `puts ${path} inside it in the project of ${label}; rename one`
+            `puts ${path} inside it${cased} in the project of ${label}; ` +
+            'rename one'
         );
       }
     }

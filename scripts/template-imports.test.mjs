@@ -591,6 +591,21 @@ describe('ruleCount', () => {
     assert.equal(ruleCount(css), 8);
     assert.equal(ruleCount(''), 0);
   });
+
+  it('reads Sass and Less: line comments and interpolations are no rules', () => {
+    const scss = [
+      '// see { braces } here',
+      '.#{iv.$class-prefix}hero { color: #{cv.getVar("text")}; }',
+      '.a { background: url(//cdn.example/a.png); // a note { }',
+      '  .b { margin: 0; } }',
+      '.c { content: "// not a comment {"; }',
+      '',
+    ].join('\n');
+    assert.equal(ruleCount(scss, 'src/hero.scss'), 4);
+    assert.equal(ruleCount('.@{name}-x { color: red; }', 'src/a.less'), 1);
+    // In CSS, `#{` is no interpolation and `//` no comment.
+    assert.equal(ruleCount('.a { b: c; }', 'src/a.css'), 1);
+  });
 });
 
 describe('customOf', () => {

@@ -817,6 +817,22 @@ describe('a template built from parts', () => {
     );
   });
 
+  it('refuses a file and a folder whose paths differ only in case', () => {
+    const root = tree({
+      ...kit,
+      before: r => {
+        kit.before(r);
+        write(r, 'templates/_blocks/hero/root/public/Icons', 'a file');
+      },
+    });
+    write(root, 'templates/login/public/icons/logo.svg', '<svg/>');
+    stage(root);
+    assertOne(
+      readTemplates(root).problems,
+      /_blocks\/hero\/root\/public\/Icons is a file at public\/Icons, and templates\/login\/public\/icons\/logo\.svg puts public\/icons\/logo\.svg inside it on a disk that ignores case/
+    );
+  });
+
   it("writes no project from a base whose package.json can't be read", async () => {
     const root = tree({ slugs: ['login'] });
     write(root, `${BASE_DIR}/${BASE_PACKAGE}`, '{');
@@ -1469,6 +1485,9 @@ describe('no Tailwind CSS and no shadcn', () => {
         write(r, 'templates/_scenes/sky/src/sky.scss', '@tailwind base;\n');
         write(r, 'templates/_base/preview/v4.css', "@import 'tailwindcss';\n");
         write(r, 'templates/_base/preview/conf.css', '@config "./tw.js";\n');
+        // A Sass line comment is no code; a CSS file has none.
+        write(r, 'templates/_base/preview/note.scss', '// no @apply here\n');
+        write(r, 'templates/_base/preview/slash.css', '.a {} // @apply x;\n');
         // Only a directive counts: a comment, a word or a near name don't.
         write(
           r,
@@ -1485,14 +1504,15 @@ describe('no Tailwind CSS and no shadcn', () => {
     });
     const paths = trackedTemplates(root);
     const problems = styleProblems(root, paths);
-    assert.equal(problems.length, 4, problems.join('\n'));
+    assert.equal(problems.length, 5, problems.join('\n'));
     assert.match(problems[0], /_base\/preview\/conf\.css uses `@config`/);
+    assert.match(problems[1], /_base\/preview\/slash\.css uses `@apply`/);
     assert.match(
-      problems[1],
+      problems[2],
       /_base\/preview\/v4\.css uses `@import 'tailwindcss'`, which only Tailwind CSS reads/
     );
-    assert.match(problems[2], /_blocks\/hero\/src\/hero\.css uses `@apply`/);
-    assert.match(problems[3], /_scenes\/sky\/src\/sky\.scss uses `@tailwind`/);
+    assert.match(problems[3], /_blocks\/hero\/src\/hero\.css uses `@apply`/);
+    assert.match(problems[4], /_scenes\/sky\/src\/sky\.scss uses `@tailwind`/);
     // The checks run it over the tree.
     write(root, 'templates/login/src/index.css', '@tailwind utilities;\n');
     stage(root);
