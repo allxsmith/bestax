@@ -28,8 +28,8 @@
  * by its content's hash and holds the index's shape. A run keeps the index
  * already in <out> for the templates it does not capture, drops the
  * templates the checkout no longer has, and removes the images in <out> the
- * index no longer names. A template that fails its checks, its build or a
- * capture keeps its last entry, and the run exits 1 once the rest are done.
+ * index no longer names. A run with a template that fails its checks, its
+ * build or a capture exits 1 once the rest are done.
  *
  * Each template is built as a visitor's copy builds (template-build.mjs) and
  * served on 127.0.0.1, then captured in headless Chromium with the clock
