@@ -180,9 +180,9 @@
       "description": "Components the template has no use for, each with the reason, so the coverage report reads the gap as a choice.",
       "type": "object",
       "propertyNames": {
-        "description": "A component's name as the library exports it.",
+        "description": "A component of @allxsmith/bestax-bulma, named as its API page is titled (Card, Numberinput), since the coverage report counts pages.",
         "type": "string",
-        "pattern": "^[A-Z][A-Za-z0-9]*(?:\\.[A-Z][A-Za-z0-9]*)?$"
+        "pattern": "^[A-Z][A-Za-z0-9]*$"
       },
       "additionalProperties": {
         "description": "Why the template does without it.",

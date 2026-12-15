@@ -258,8 +258,11 @@ export function lastUpdated(root) {
   }
   // No rename detection, which reads file contents: a blobless clone
   // (`--filter=blob:none`) then reads commits and trees alone, fetching
-  // nothing.
+  // nothing. Paths come as they are, not quoted for a character outside
+  // ASCII.
   const log = git(
+    '-c',
+    'core.quotePath=false',
     'log',
     '--format=%x00%cs',
     '--name-only',
@@ -622,12 +625,13 @@ export async function loadGallery(
   const { taxonomy, templates, collections, problems } = readTemplates(root, {
     tracked,
   });
-  if (!problems.length) problems.push(...galleryProblems(taxonomy, templates));
+  // The gallery's own rules, beside the reader's, so one build names both;
+  // each problem names its fix.
+  if (taxonomy) problems.push(...galleryProblems(taxonomy, templates));
   if (problems.length) {
     throw new Error(
       `The templates under ${root}/${TEMPLATES_DIR} failed their checks:\n` +
-        `${problems.map(p => `  ${p}`).join('\n')}\n` +
-        'Run `pnpm test:scripts`, whose templates test names each fix.'
+        `${problems.map(p => `  ${p}`).join('\n')}`
     );
   }
   const usage = new Map();

@@ -323,6 +323,20 @@ describe('the pages', () => {
     );
   });
 
+  it("name the reader's problems and the gallery's in one build", async () => {
+    const root = fixture();
+    addTemplate(root, 'login', { ...PORT_MANIFEST, kind: 'nope' });
+    addTemplate(root, 'kind');
+    stage(root);
+    const error = await loadGallery(root).catch(err => err);
+    assert.match(
+      error.message,
+      /templates\/login\/template\.json: `kind` is "nope"/
+    );
+    assert.match(error.message, /templates\/kind: \/templates\/kind is where/);
+    assert.doesNotMatch(error.message, /test:scripts/);
+  });
+
   it('stop the build on a slug a kind of page takes', async () => {
     const root = fixture();
     addTemplate(root, 'kind');
@@ -752,6 +766,17 @@ describe('lastUpdated', () => {
     const dates = lastUpdated(root);
     assert.equal(dates.get('templates/a'), '2026-03-01');
     assert.equal(dates.get('templates/b'), '2026-02-01');
+  });
+
+  it("reads a file whose name is not ASCII as its folder's change", () => {
+    const root = fixture();
+    writeFile(root, 'templates/a/index.html', '<p>a</p>');
+    stage(root);
+    commit(root, '2026-02-01', 'add');
+    writeFile(root, 'templates/a/café.txt', 'menu');
+    stage(root);
+    commit(root, '2026-03-01', 'add the menu');
+    assert.equal(lastUpdated(root).get('templates/a'), '2026-03-01');
   });
 
   it('gives nothing in a shallow clone, which has no history to read', () => {

@@ -434,6 +434,18 @@ describe('checkCoverage', () => {
     assert.equal(found.problems.length, 1);
   });
 
+  it('reads a skip only by its API page title, as the schema holds it', async () => {
+    const root = gallery();
+    writeManifest(root, 'a', {
+      ...PORT_MANIFEST,
+      skips: { 'Card.Header': 'A part, not a page.' },
+    });
+    stage(root);
+    const found = await galleryUsage(root, { index });
+    assert.equal(found.problems.length, 1);
+    assert.match(found.problems[0], /^templates\/a\/template\.json: .*skips/);
+  });
+
   it('stops at one line when a project file cannot be read', async () => {
     const root = gallery();
     rmSync(join(root, 'templates', 'b', 'src', 'App.tsx'));
