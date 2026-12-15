@@ -155,10 +155,7 @@ export const authApi = {
   textSignInCode: () => post<{ phoneHint: string }>('/api/sign-in/mfa/sms'),
 
   verifySecondFactor: (method: MfaMethod, code: string) =>
-    post<SignedInWithNext & { recoveryCodesLeft?: number }>(
-      '/api/sign-in/mfa',
-      { method, code }
-    ),
+    post<SignedInWithNext>('/api/sign-in/mfa', { method, code }),
 
   // Account recovery, when every way in is lost.
   startRecovery: (email: string) =>
@@ -179,6 +176,9 @@ export const authApi = {
 
   verifyRecovery: (code: string) =>
     post<{ readyAt: number }>('/api/recovery/verify', { code }),
+
+  // Drops the recovery in progress, to start again with another email.
+  restartRecovery: () => post('/api/recovery/restart'),
 
   completeRecovery: (password: string) =>
     post('/api/recovery/complete', { password }),

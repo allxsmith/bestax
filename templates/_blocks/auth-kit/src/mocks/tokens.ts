@@ -69,12 +69,18 @@ export async function takeToken(
   return live ? record : undefined;
 }
 
-// Voids every link and code still out for `userId`, as a new password does.
-export async function dropTokensOf(userId: string) {
+// Voids every link and code still out for `userId`, as a new password does,
+// or only those for `purposes`.
+export async function dropTokensOf(
+  userId: string,
+  purposes?: TokenRecord['purpose'][]
+) {
   const tx = (await db()).transaction('tokens', 'readwrite');
   let cursor = await tx.store.openCursor();
   while (cursor) {
-    if (cursor.value.userId === userId) await cursor.delete();
+    const { userId: owner, purpose } = cursor.value;
+    if (owner === userId && (!purposes || purposes.includes(purpose)))
+      await cursor.delete();
     cursor = await cursor.continue();
   }
   await tx.done;

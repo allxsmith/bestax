@@ -75,6 +75,13 @@ export function SignIn() {
   const [params] = useSearchParams();
   const next = params.get('next');
   const keepNext = next ? `?next=${encodeURIComponent(next)}` : '';
+  // A two-factor sign-in that ran out of tries or time comes back here.
+  const again =
+    params.get('again') === 'attempts'
+      ? 'Too many tries at the second step. Sign in again.'
+      : params.get('again') === 'expired'
+        ? 'That sign-in took too long. Sign in again.'
+        : undefined;
   const notice =
     params.get('recovered') === 'done'
       ? 'Your account is recovered. Sign in with your new password, then set up two-factor and a passkey again.'
@@ -89,7 +96,7 @@ export function SignIn() {
         </>
       }
     >
-      <FormError error={result?.error} />
+      <FormError error={result?.error ?? again} />
       <FormNotice notice={result ? undefined : notice} />
       <Form method="post">
         <Input

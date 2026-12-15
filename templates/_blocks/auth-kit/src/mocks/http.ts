@@ -8,6 +8,7 @@ import {
   type UserRecord,
 } from './db.ts';
 import { rpID } from './rp.ts';
+import { dropTokensOf } from './tokens.ts';
 
 // What every handler shares: errors, cookies, sessions, the outbox and the
 // activity log. msw keeps a mocked Set-Cookie in its own store and hands it
@@ -107,6 +108,9 @@ export async function signedIn(
   extra: Record<string, unknown> = {}
 ) {
   const session = await startSession(user, method, request);
+  // Signing in proves the owner still has a way in, so an account recovery
+  // someone else started stops here.
+  await dropTokensOf(user.id, ['recovery', 'recovery-cancel']);
   await logEvent(user, 'Signed in', request, detail);
   return HttpResponse.json(
     {

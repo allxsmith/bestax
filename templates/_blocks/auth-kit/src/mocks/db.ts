@@ -134,7 +134,6 @@ export interface TokenRecord {
   // recovery), by hash, with the tries spent on it.
   codeHash?: string;
   attempts?: number;
-  sentAt?: number;
   // Account recovery: when the code checked out, and when the hold ends.
   verifiedAt?: number;
   readyAt?: number;

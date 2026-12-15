@@ -24,10 +24,11 @@ import { dropTokensOf, issueToken, peekToken, takeToken } from '../tokens.ts';
 // Account recovery, for someone who has lost every way in: their password,
 // their authenticator, their phone and their recovery codes. The email
 // address is the last thing they hold, so the code goes there, and then the
-// request waits a day before it can finish, while the email offers a link
-// to cancel it. Someone who took over the email can't finish it before the
-// owner hears. Finishing sets a new password and takes off two-factor and
-// every passkey, so the owner starts again from one factor they hold.
+// request waits a day before it can finish, while the email and the backup
+// phone offer a link to cancel it, and the owner signing in cancels it too.
+// Someone who took over the email can't finish it before the owner hears.
+// Finishing sets a new password and takes off two-factor and every passkey,
+// so the owner starts again from one factor they hold.
 
 export const RECOVERY_COOKIE = 'recovery';
 const RECOVERY_TTL_MS = 1000 * 60 * 60 * 72;
@@ -53,6 +54,11 @@ export const recoveryHandlers = [
     const email = text((await body(request)).email).toLowerCase();
     if (!isEmail(email))
       return fail(400, 'email', 'Enter a valid email address.');
+    // One recovery email a half-minute per address. A request held back
+    // issues nothing and leaves the one in progress as it was, so the code
+    // already sent still works.
+    if (!(await maySend('recovery', email)))
+      return HttpResponse.json({ email });
     const found = await (await db()).getFromIndex('users', 'email', email);
     // An account single sign-on made recovers through its organization: a
     // password of its own would be a way in the organization can't close.
@@ -72,34 +78,32 @@ export const recoveryHandlers = [
       },
       RECOVERY_TTL_MS
     );
-    if (await maySend('recovery', email)) {
-      await send(
-        user
+    await send(
+      user
+        ? {
+            channel: 'email',
+            to: email,
+            subject: `Recover your ${authConfig.appName} account`,
+            text: `Enter ${code} to start recovering your account. If you didn't ask, ignore this email; nothing changes without the code.`,
+            code,
+          }
+        : sso
           ? {
               channel: 'email',
               to: email,
-              subject: `Recover your ${authConfig.appName} account`,
-              text: `Enter ${code} to start recovering your account. If you didn't ask, ignore this email; nothing changes without the code.`,
-              code,
+              subject: `${authConfig.appName} account recovery`,
+              text:
+                'Your account signs in with single sign-on, so your ' +
+                'organization\'s IT team recovers it. Choose "Continue with ' +
+                'SSO" on the sign-in page.',
             }
-          : sso
-            ? {
-                channel: 'email',
-                to: email,
-                subject: `${authConfig.appName} account recovery`,
-                text:
-                  'Your account signs in with single sign-on, so your ' +
-                  'organization\'s IT team recovers it. Choose "Continue with ' +
-                  'SSO" on the sign-in page.',
-              }
-            : {
-                channel: 'email',
-                to: email,
-                subject: `${authConfig.appName} account recovery`,
-                text: "Someone asked to recover an account with this email address, but there's no account with it.",
-              }
-      );
-    }
+          : {
+              channel: 'email',
+              to: email,
+              subject: `${authConfig.appName} account recovery`,
+              text: "Someone asked to recover an account with this email address, but there's no account with it.",
+            }
+    );
     return HttpResponse.json(
       { email },
       {
@@ -124,8 +128,22 @@ export const recoveryHandlers = [
     const record = await peekToken(cookies[RECOVERY_COOKIE], 'recovery');
     if (!record) return startOver();
     const database = await db();
-    if ((record.attempts ?? 0) >= MAX_ATTEMPTS)
-      return fail(429, 'attempts', 'Too many tries. Start again.');
+    // Out of tries, the recovery ends, so the page offers a fresh start.
+    if ((record.attempts ?? 0) >= MAX_ATTEMPTS) {
+      await takeToken(cookies[RECOVERY_COOKIE], 'recovery');
+      return HttpResponse.json(
+        {
+          error: {
+            code: 'attempts',
+            message: 'Too many tries. Start again with your email.',
+          },
+        },
+        {
+          status: 429,
+          headers: { 'Set-Cookie': clearCookie(RECOVERY_COOKIE) },
+        }
+      );
+    }
     const ok = await codeMatches(
       text((await body(request)).code),
       record.codeHash
@@ -157,13 +175,25 @@ export const recoveryHandlers = [
       RECOVERY_TTL_MS
     );
     const link = `/account-recovery/cancel?token=${cancel}`;
+    // The warning goes everywhere the owner might see it: the email, the
+    // backup phone, and the next time they sign in, which cancels it.
+    const warning = `A request to recover your ${authConfig.appName} account will finish after ${new Date(readyAt).toLocaleString()}, and then take off two-factor and every passkey. If this isn't you, cancel it now, or just sign in: ${address(link)}`;
     await send({
       channel: 'email',
       to: user.email,
       subject: `Someone is recovering your ${authConfig.appName} account`,
-      text: `A request to recover your account will finish after ${new Date(readyAt).toLocaleString()}, and then take off two-factor and every passkey. If this isn't you, cancel it now: ${address(link)}`,
+      text: warning,
       link,
     });
+    if (user.phone) {
+      await send({
+        channel: 'sms',
+        to: user.phone,
+        subject: `${authConfig.appName} account recovery`,
+        text: warning,
+        link,
+      });
+    }
     await logEvent(user, 'Account recovery started', request);
     return HttpResponse.json({ readyAt });
   }),
@@ -214,6 +244,16 @@ export const recoveryHandlers = [
       subject: `Your ${authConfig.appName} account is recovered`,
       text: 'Your account has a new password, and two-factor and your passkeys are off. Sign in, then set them up again.',
     });
+    return HttpResponse.json(
+      { ok: true },
+      { headers: { 'Set-Cookie': clearCookie(RECOVERY_COOKIE) } }
+    );
+  }),
+
+  // Drops the recovery in progress, so the visitor can start again with
+  // another email.
+  http.post('/api/recovery/restart', async ({ cookies }) => {
+    await takeToken(cookies[RECOVERY_COOKIE], 'recovery');
     return HttpResponse.json(
       { ok: true },
       { headers: { 'Set-Cookie': clearCookie(RECOVERY_COOKIE) } }

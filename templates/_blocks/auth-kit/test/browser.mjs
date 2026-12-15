@@ -912,8 +912,31 @@ async function recoveryFlows(scenario, { frame, go, record }) {
       .waitFor();
   };
 
-  // The owner cancels it from the email's link. One address gets one
-  // recovery email a half-minute, so this one is another account's.
+  // A mistyped email can be swapped for another before the code.
+  await go('/account-recovery');
+  await frame.getByLabel('Email').fill(OWNER.email);
+  await frame.getByRole('button', { name: 'Send a code' }).click();
+  await frame.getByTestId('demo-code').waitFor();
+  await frame.getByRole('button', { name: 'Use a different email' }).click();
+  await frame.getByRole('heading', { name: 'Recover your account' }).waitFor();
+  record(scenario, 'a recovery can start again with another email', true);
+
+  // The owner signing in stops a recovery someone else started. One address
+  // gets one recovery email a half-minute, so each of these is a different
+  // account's.
+  const wren = {
+    email: `wren.${scenario.replace(/\W/g, '')}@example.com`,
+    password: PASSWORD,
+  };
+  await start(wren.email);
+  await passwordSignIn(frame, go, wren);
+  await waitForPath(frame, u => u.pathname === '/app');
+  await signOutFrom(frame, go);
+  await go('/account-recovery');
+  await frame.getByRole('heading', { name: 'Recover your account' }).waitFor();
+  record(scenario, 'signing in stops a recovery in progress', true);
+
+  // The owner cancels it from the email's link.
   await start(MEMBER.email);
   record(scenario, 'a verified recovery waits on hold', true);
   await frame.getByTestId('demo-link').click();

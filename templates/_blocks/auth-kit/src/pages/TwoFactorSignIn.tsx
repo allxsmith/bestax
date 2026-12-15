@@ -17,6 +17,7 @@ import {
   Tabs,
 } from '@allxsmith/bestax-bulma';
 import { authApi, type MfaMethod } from '../api/auth.ts';
+import { ApiError } from '../api/client.ts';
 import { demoApi } from '../api/demo.ts';
 import {
   AuthLayout,
@@ -62,6 +63,17 @@ export async function twoFactorAction({ request }: ActionFunctionArgs) {
       new URL(request.url).searchParams.get('next') ?? result.next ?? null;
     return redirect(safeNext(next));
   } catch (error) {
+    // Out of tries or out of time, the sign-in is over: start it again,
+    // keeping where it was going.
+    if (
+      error instanceof ApiError &&
+      (error.code === 'attempts' || error.code === 'expired')
+    ) {
+      const params = new URL(request.url).searchParams;
+      params.delete('method');
+      params.set('again', error.code);
+      return redirect(`/sign-in?${params}`);
+    }
     return { method, error: errorMessage(error) };
   }
 }
@@ -96,7 +108,7 @@ export function TwoFactorSignIn() {
   return (
     <AuthLayout
       title="Two-factor sign-in"
-      intro="Your password checked out. Now confirm it's you with a second step."
+      intro="That checked out. Now confirm it's you with a second step."
       footer={
         <>
           Lost all of these?{' '}

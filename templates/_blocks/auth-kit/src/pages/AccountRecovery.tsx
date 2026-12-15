@@ -56,6 +56,9 @@ export async function accountRecoveryAction({ request }: ActionFunctionArgs) {
       case 'verify':
         await authApi.verifyRecovery(String(form.get('code') ?? ''));
         return null;
+      case 'restart':
+        await authApi.restartRecovery();
+        return null;
       case 'skip':
         await demoApi.skipRecoveryHold();
         return null;
@@ -136,15 +139,26 @@ export function AccountRecovery() {
         <FormError error={error} />
         <Form method="post">
           <PinInput label="Code" name="code" length={6} required />
-          <Button
-            type="submit"
-            name="intent"
-            value="verify"
-            color="primary"
-            isLoading={intent === 'verify'}
-          >
-            Continue
-          </Button>
+          <Buttons>
+            <Button
+              type="submit"
+              name="intent"
+              value="verify"
+              color="primary"
+              isLoading={intent === 'verify'}
+            >
+              Continue
+            </Button>
+            <Button
+              type="submit"
+              name="intent"
+              value="restart"
+              formNoValidate
+              isLoading={intent === 'restart'}
+            >
+              Use a different email
+            </Button>
+          </Buttons>
         </Form>
         <DemoInbox messages={inbox} limit={1} />
       </AuthLayout>
