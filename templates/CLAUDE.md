@@ -166,8 +166,10 @@ in every template that uses the piece, in one change.
     without one it gets `_base/scene-preview/`'s `ScenePreview`, three of its seeds on a light
     page and a dark one, with an `App.tsx` written to hand it the scene, which exports a
     component named after its folder (`key-shield` exports `KeyShield`). A mascot sits in the
-    scene kit's `SceneButton`, with the words its manifest gives. The kit itself, which draws
-    nothing, has no project.
+    scene kit's `SceneButton`, with the words its manifest gives. At `#card` the same page shows
+    the scene alone, at its first seed with no words, across the window, which is the picture
+    the gallery's Blocks page shows for it: a mascot whole on the page, any other scene covering
+    the window. The kit itself, which draws nothing, has no project.
   - `test/` for its tests, `AGENTS.project.md` for its notes to the agent working in a project
     that holds it, and `image-provenance.json` for the images its tests or its preview keep, with
     `block` or `scene` naming it in place of `template`. A part ships no image file.

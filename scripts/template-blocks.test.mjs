@@ -17,6 +17,7 @@ import { buildTree, readSources } from './gen-templates-repo.mjs';
 import { sourceHash, touchedTemplates } from './lib/template-shots.mjs';
 import {
   BASE_DIR,
+  CARD_PAGE,
   BASE_PACKAGE,
   BLOCK_SCHEMA,
   TemplateError,
@@ -1073,6 +1074,16 @@ describe("a scene's own project, written when it has no preview", () => {
     );
   });
 
+  it("draws the scene alone at the card's page, which the shell reads", () => {
+    const shell = readFileSync(
+      join(REPO, BASE_DIR, 'scene-preview', 'ScenePreview.tsx'),
+      'utf8'
+    );
+    const hash = CARD_PAGE.slice(1);
+    assert.match(hash, /^#[a-z]+$/);
+    assert.ok(shell.includes(`const CARD = '${hash}';`), shell);
+  });
+
   it('names a component after its folder', () => {
     assert.equal(pascalName('key-shield'), 'KeyShield');
     assert.equal(pascalName('ops-sky'), 'OpsSky');
@@ -1131,7 +1142,11 @@ describe("a part's own project, listed for its captures", () => {
         dir: 'templates/_scenes/sky',
         title: 'sky',
         description: 'The sky scene.',
-        pages: [{ path: '/', title: 'sky' }],
+        // A written preview has the card's page too.
+        pages: [
+          { path: '/', title: 'sky' },
+          { path: CARD_PAGE, title: 'sky, alone' },
+        ],
         scheme: 'both',
         viewports: ['desktop'],
         parts: [SCENE_KIT],

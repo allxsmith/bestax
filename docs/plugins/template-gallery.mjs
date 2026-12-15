@@ -42,6 +42,7 @@ import {
   templateUsage,
 } from '../../scripts/lib/template-imports.mjs';
 import {
+  CARD_PAGE,
   TEMPLATES_DIR,
   featuredFirst,
   hasPreview,
@@ -228,7 +229,8 @@ export function previewOf(record, shots = null) {
  * description, preview, templates }`, in the order of their names. `preview`
  * is the capture of the part's own project (its partSlug's entry in the
  * screenshot index `shots`) on a desktop, `{ light, dark }` images, or null
- * before one is taken; `templates` are the rows (title and path) of the
+ * before one is taken: the scene alone (CARD_PAGE) where its preview has
+ * that page, and otherwise the preview's page; `templates` are the rows (title and path) of the
  * templates that hold the part, by title.
  */
 export function partsOf(parts, records, shots = null) {
@@ -242,7 +244,7 @@ export function partsOf(parts, records, shots = null) {
       shots?.templates && Object.hasOwn(shots.templates, slug)
         ? shots.templates[slug]
         : undefined;
-    const desktop = entry?.pages['/']?.desktop;
+    const desktop = (entry?.pages[CARD_PAGE] ?? entry?.pages['/'])?.desktop;
     return {
       id: item.id,
       title: item.title,

@@ -30,7 +30,7 @@ import {
   writePart,
 } from '../../scripts/lib/template-fixture.mjs';
 import { templateUsage } from '../../scripts/lib/template-imports.mjs';
-import { readTemplates } from '../../scripts/lib/templates.mjs';
+import { CARD_PAGE, readTemplates } from '../../scripts/lib/templates.mjs';
 import {
   checkDemoIndex,
   emptyDemoIndex,
@@ -710,6 +710,33 @@ describe('the screenshots and demos', () => {
     assert.deepEqual(
       scenes.map(part => part.id),
       ['scene:sky']
+    );
+    assert.equal(scenes[0].preview, null);
+    // A scene's card shows the scene alone, where its preview has that page.
+    const withCard = {
+      ...index,
+      templates: {
+        ...index.templates,
+        'scene-sky': templateEntry(
+          { commit: 'c', bestax: '5.0.0', source: HEX },
+          [
+            shot('scene-sky', '/', 'desktop', 'light', 1),
+            shot('scene-sky', '/', 'desktop', 'dark', 3),
+            shot('scene-sky', CARD_PAGE, 'desktop', 'light', 5),
+            shot('scene-sky', CARD_PAGE, 'desktop', 'dark', 7),
+          ]
+        ),
+      },
+    };
+    assert.deepEqual(checkShotIndex(withCard), []);
+    const sky = partsOf(parts, records, withCard).scenes[0];
+    assert.equal(
+      sky.preview.light.src,
+      `/template-shots/${image('scene-sky', 6, 1, 1).file}`
+    );
+    assert.equal(
+      sky.preview.dark.src,
+      `/template-shots/${image('scene-sky', 8, 1, 1).file}`
     );
     // Without an index, no part has a capture.
     assert.equal(partsOf(parts, records).blocks[1].preview, null);

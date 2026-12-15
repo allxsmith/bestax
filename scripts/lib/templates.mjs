@@ -1595,12 +1595,20 @@ export const hasPreview = part =>
   (part.kind === 'scene' && part.id !== SCENE_KIT);
 
 /**
+ * The page of a written scene preview that shows the scene alone, at its
+ * first seed, across the window: the picture the gallery's Blocks page
+ * shows for the scene (`#card` in `_base/scene-preview/ScenePreview.tsx`).
+ */
+export const CARD_PAGE = '/#card';
+
+/**
  * Each part with a project of its own, as a record the screenshot script
  * captures like a template's: a part with a preview/, and every scene, whose
  * preview is written when it has none. `{ slug, target, dir, title,
- * description, pages, scheme, parts }`, with `slug` its partSlug, `target`
- * its name, its one page at `/`, both color schemes, and `parts` the parts
- * it needs, so projectDirs names every folder its project comes from.
+ * description, pages, scheme, viewports, parts }`, with `slug` its partSlug,
+ * `target` its name, its page at `/` and, for a written scene preview, its
+ * card's (CARD_PAGE), both color schemes, and `parts` the parts it needs,
+ * so projectDirs names every folder its project comes from.
  */
 export function partPreviews(shared) {
   return [...shared.parts.values()].filter(hasPreview).map(part => ({
@@ -1609,7 +1617,12 @@ export function partPreviews(shared) {
     dir: part.dir,
     title: part.title,
     description: part.description,
-    pages: [{ path: '/', title: part.title }],
+    pages: [
+      { path: '/', title: part.title },
+      ...(writtenPreview(part)
+        ? [{ path: CARD_PAGE, title: `${part.title}, alone` }]
+        : []),
+    ],
     scheme: 'both',
     // The Blocks page shows a part on a desktop, so that is all it needs.
     viewports: ['desktop'],
