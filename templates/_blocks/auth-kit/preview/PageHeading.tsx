@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Avatar, Icon, Media, Paragraph, Title } from '@allxsmith/bestax-bulma';
+import { Media, Paragraph, Title } from '@allxsmith/bestax-bulma';
+import { IconTile } from './blocks/auth-kit';
 
 // A signed-in page's heading: an icon on a tile, the title, a line under it.
 export function PageHeading({
@@ -16,13 +17,7 @@ export function PageHeading({
   return (
     <Media mb="5">
       <Media.Left>
-        <Avatar
-          icon={<Icon name={icon} />}
-          shape="rounded"
-          size="48x48"
-          color="primary"
-          aria-hidden
-        />
+        <IconTile icon={icon} />
       </Media.Left>
       <Media.Content>
         <Title as="h1" textSize="4" mb="1" {...rest}>

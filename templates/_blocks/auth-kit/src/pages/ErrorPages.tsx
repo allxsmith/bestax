@@ -8,10 +8,11 @@ import {
   Button,
   Buttons,
   Center,
+  Group,
   Hero,
+  Icon,
   Loader,
-  Paragraph,
-  Title,
+  Tag,
 } from '@allxsmith/bestax-bulma';
 import { ApiError } from '../api/client.ts';
 import { AuthLayout } from '../components/AuthLayout.tsx';
@@ -22,27 +23,26 @@ import { useSession } from '../session.ts';
 // can open it, and the root route's error boundary, which shows the one an
 // error calls for.
 
-// The status, large and quiet, above what it means. The heading says it in
-// words, so a screen reader skips the number.
+// The status as a tag beside the page's action. The heading says it in
+// words, so the tag is a quiet second label.
 function ErrorCode({ code }: { code: number }) {
-  return (
-    <Title as="p" size="1" textColor="grey" mb="4" aria-hidden>
-      {code}
-    </Title>
-  );
+  return <Tag isRounded>Error {code}</Tag>;
 }
 
 export function NotFound() {
   return (
-    <AuthLayout title="Page not found">
-      <ErrorCode code={404} />
-      <Paragraph mb="4">
-        There's no page at this address. It may have moved, or the link may be
-        mistyped.
-      </Paragraph>
-      <Button as={Link} to="/" color="primary">
-        Go to the home page
-      </Button>
+    <AuthLayout
+      icon="magnifying-glass"
+      title="Page not found"
+      intro="There's no page at this address. It may have moved, or the link may be mistyped."
+    >
+      <Group gap="3" alignItems="center">
+        <Button as={Link} to="/" color="primary">
+          <Icon name="house" />
+          <span>Go to the home page</span>
+        </Button>
+        <ErrorCode code={404} />
+      </Group>
     </AuthLayout>
   );
 }
@@ -54,15 +54,19 @@ export function Unauthorized() {
     ? ''
     : `?next=${encodeURIComponent(pathname + search)}`;
   return (
-    <AuthLayout title="Sign in to continue">
-      <ErrorCode code={401} />
-      <Paragraph mb="4">
-        This page is for signed-in members. Your session may have ended, so sign
-        in again and you'll come straight back.
-      </Paragraph>
-      <Button as={Link} to={`/sign-in${next}`} color="primary">
-        Sign in
-      </Button>
+    <AuthLayout
+      icon="right-to-bracket"
+      tone="warning"
+      title="Sign in to continue"
+      intro="This page is for signed-in members. Your session may have ended, so sign in again and you'll come straight back."
+    >
+      <Group gap="3" alignItems="center">
+        <Button as={Link} to={`/sign-in${next}`} color="primary">
+          <Icon name="right-to-bracket" />
+          <span>Sign in</span>
+        </Button>
+        <ErrorCode code={401} />
+      </Group>
     </AuthLayout>
   );
 }
@@ -78,16 +82,23 @@ export function Forbidden() {
       ? (error.data as { email: string }).email
       : undefined) ?? session?.user.email;
   return (
-    <AuthLayout title="You don't have access to this page">
-      <ErrorCode code={403} />
-      <Paragraph mb="4">
-        {email
+    <AuthLayout
+      icon="shield-halved"
+      tone="warning"
+      title="You don't have access to this page"
+      intro={
+        email
           ? `You're signed in as ${email}, whose role doesn't open this page. Ask an owner of the workspace for access.`
-          : 'Your account does not open this page.'}
-      </Paragraph>
-      <Button as={Link} to={authConfig.signedInPath} color="primary">
-        Back to the app
-      </Button>
+          : 'Your account does not open this page.'
+      }
+    >
+      <Group gap="3" alignItems="center">
+        <Button as={Link} to={authConfig.signedInPath} color="primary">
+          <Icon name="arrow-left" />
+          <span>Back to the app</span>
+        </Button>
+        <ErrorCode code={403} />
+      </Group>
     </AuthLayout>
   );
 }
@@ -105,18 +116,22 @@ export function RouteError() {
   if (status === 401) return <Unauthorized />;
   if (status === 403) return <Forbidden />;
   return (
-    <AuthLayout title="Something went wrong">
-      <Paragraph mb="4">
-        {error instanceof Error
-          ? error.message
-          : 'The page could not be shown.'}
-      </Paragraph>
+    <AuthLayout
+      icon="triangle-exclamation"
+      tone="danger"
+      title="Something went wrong"
+      intro={
+        error instanceof Error ? error.message : 'The page could not be shown.'
+      }
+    >
       <Buttons>
         <Button color="primary" onClick={() => location.reload()}>
-          Try again
+          <Icon name="rotate-right" />
+          <span>Try again</span>
         </Button>
         <Button as={Link} to="/">
-          Go to the home page
+          <Icon name="house" />
+          <span>Go to the home page</span>
         </Button>
       </Buttons>
     </AuthLayout>

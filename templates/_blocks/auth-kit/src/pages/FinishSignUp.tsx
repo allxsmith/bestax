@@ -8,13 +8,15 @@ import {
 } from 'react-router';
 import {
   Avatar,
+  Box,
   Button,
+  Group,
   Icon,
   Media,
-  Message,
   Paragraph,
   PasswordInput,
   Strong,
+  Tag,
 } from '@allxsmith/bestax-bulma';
 import { authApi } from '../api/auth.ts';
 import { AuthLayout, FormError, OrDivider } from '../components/AuthLayout.tsx';
@@ -53,11 +55,17 @@ export function FinishSignUp() {
   const intent = useNavigation().formData?.get('intent');
   return (
     <AuthLayout
+      icon="wand-magic-sparkles"
       title="Choose how you sign in"
       intro={`Your email is verified, ${pending.name}.`}
     >
       <FormError error={result?.error} />
-      <Message color="primary">
+      <Box
+        hasShadow={false}
+        bgColor="primary"
+        backgroundColorShade="soft"
+        p="4"
+      >
         <Media>
           <Media.Left>
             <Avatar
@@ -69,10 +77,13 @@ export function FinishSignUp() {
             />
           </Media.Left>
           <Media.Content>
-            <Paragraph>
-              <Strong>Recommended: a passkey</Strong>
-            </Paragraph>
-            <Paragraph>
+            <Group gap="2" alignItems="center" mb="1">
+              <Strong>A passkey</Strong>
+              <Tag color="primary" isRounded>
+                Recommended
+              </Tag>
+            </Group>
+            <Paragraph textColor="grey">
               Your fingerprint, face or screen lock. Nothing to remember, and
               nothing to phish.
             </Paragraph>
@@ -93,7 +104,7 @@ export function FinishSignUp() {
             <span>Create a passkey</span>
           </Button>
         </Form>
-      </Message>
+      </Box>
       <OrDivider>Or set a password</OrDivider>
       <Form method="post">
         {/* The email, for a password manager saving the new password. */}
@@ -108,6 +119,7 @@ export function FinishSignUp() {
         <PasswordInput
           label="Password"
           name="password"
+          iconLeftName="lock"
           autoComplete="new-password"
           minLength={10}
           required
@@ -121,7 +133,8 @@ export function FinishSignUp() {
           isLoading={intent === 'password'}
           data-testid="sign-up-password"
         >
-          Use a password
+          <Icon name="lock" />
+          <span>Use a password</span>
         </Button>
       </Form>
     </AuthLayout>

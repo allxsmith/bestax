@@ -11,14 +11,17 @@ import {
   Button,
   Icon,
   Input,
-  Media,
-  Notification,
   PasswordInput,
   Strong,
 } from '@allxsmith/bestax-bulma';
 import { authApi } from '../api/auth.ts';
 import { demoApi } from '../api/demo.ts';
-import { AuthLayout, FormError } from '../components/AuthLayout.tsx';
+import {
+  AuthLayout,
+  BackLink,
+  Callout,
+  FormError,
+} from '../components/AuthLayout.tsx';
 import { DemoInbox } from '../components/DemoInbox.tsx';
 import { errorMessage } from '../errors.ts';
 
@@ -42,6 +45,7 @@ export function ForgotPassword() {
   if (result && 'email' in result) {
     return (
       <AuthLayout
+        icon="envelope-circle-check"
         title="Check your email"
         intro={
           <>
@@ -49,7 +53,7 @@ export function ForgotPassword() {
             a new password is on its way. It works once, for 30 minutes.
           </>
         }
-        footer={<Link to="/sign-in">Back to sign in</Link>}
+        footer={<BackLink to="/sign-in">Back to sign in</BackLink>}
       >
         <DemoInbox messages={result.inbox} limit={1} />
       </AuthLayout>
@@ -57,9 +61,10 @@ export function ForgotPassword() {
   }
   return (
     <AuthLayout
+      icon="key"
       title="Reset your password"
       intro="Enter your email and we'll send you a link to choose a new password."
-      footer={<Link to="/sign-in">Back to sign in</Link>}
+      footer={<BackLink to="/sign-in">Back to sign in</BackLink>}
     >
       <FormError error={result?.error} />
       <Form method="post">
@@ -67,11 +72,13 @@ export function ForgotPassword() {
           label="Email"
           name="email"
           type="email"
+          iconLeftName="envelope"
           autoComplete="email"
           required
         />
         <Button type="submit" color="primary" isFullwidth isLoading={busy}>
-          Send the link
+          <Icon name="paper-plane" />
+          <span>Send the link</span>
         </Button>
       </Form>
     </AuthLayout>
@@ -109,25 +116,25 @@ export function ResetPassword() {
   const busy = useNavigation().state === 'submitting';
   if (result && 'done' in result) {
     return (
-      <AuthLayout title="Your password is changed">
-        <Notification
-          color="success"
-          isLight
+      <AuthLayout
+        icon="circle-check"
+        tone="success"
+        title="Your password is changed"
+      >
+        <Callout
+          icon="circle-check"
+          tone="success"
+          title="Signed out everywhere"
+          mb="4"
           role="status"
           data-testid="notice"
         >
-          <Media>
-            <Media.Left>
-              <Icon name="circle-check" />
-            </Media.Left>
-            <Media.Content>
-              Every device signed in to the account is signed out. Sign in with
-              the new password.
-            </Media.Content>
-          </Media>
-        </Notification>
+          Every device signed in to the account is signed out. Sign in with the
+          new password.
+        </Callout>
         <Button as={Link} to="/sign-in" color="primary" isFullwidth>
-          Sign in
+          <Icon name="right-to-bracket" />
+          <span>Sign in</span>
         </Button>
       </AuthLayout>
     );
@@ -135,6 +142,8 @@ export function ResetPassword() {
   if ('error' in link) {
     return (
       <AuthLayout
+        icon="link-slash"
+        tone="danger"
         title="This link can't be used"
         footer={<Link to="/forgot-password">Send a new link</Link>}
       >
@@ -144,6 +153,7 @@ export function ResetPassword() {
   }
   return (
     <AuthLayout
+      icon="key"
       title="Choose a new password"
       intro={
         <>
@@ -169,13 +179,15 @@ export function ResetPassword() {
         <PasswordInput
           label="New password"
           name="password"
+          iconLeftName="lock"
           autoComplete="new-password"
           minLength={10}
           required
           message="At least 10 characters."
         />
         <Button type="submit" color="primary" isFullwidth isLoading={busy}>
-          Save the new password
+          <Icon name="key" />
+          <span>Save the new password</span>
         </Button>
       </Form>
     </AuthLayout>

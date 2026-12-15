@@ -81,6 +81,7 @@ export function SignIn() {
           label="Email"
           name="email"
           type="email"
+          iconLeftName="envelope"
           autoComplete="username webauthn"
           required
           data-testid="email"
@@ -88,6 +89,7 @@ export function SignIn() {
         <PasswordInput
           label="Password"
           name="password"
+          iconLeftName="lock"
           autoComplete="current-password"
           required
           message={<Link to="/forgot-password">Forgot your password?</Link>}
@@ -100,7 +102,8 @@ export function SignIn() {
           isFullwidth
           isLoading={intent === 'password'}
         >
-          Sign in
+          <Icon name="right-to-bracket" />
+          <span>Sign in</span>
         </Button>
       </Form>
       <OrDivider>Or continue with</OrDivider>

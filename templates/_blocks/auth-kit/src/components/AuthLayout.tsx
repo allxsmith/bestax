@@ -2,6 +2,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { Link } from 'react-router';
 import {
   Avatar,
+  Box,
   Column,
   Columns,
   Container,
@@ -9,8 +10,9 @@ import {
   Flex,
   Hero,
   Icon,
-  Notification,
+  Media,
   Paragraph,
+  Tag,
   Theme,
   Title,
 } from '@allxsmith/bestax-bulma';
@@ -109,7 +111,13 @@ function ArtPanel() {
     <NightSky fullHeight>
       <Hero color="primary" size="fullheight" fullHeight>
         <Hero.Head p="6">
-          <Brand onNight />
+          <Flex justifyContent="space-between" alignItems="center" gap="3">
+            <Brand onNight />
+            <Tag isRounded>
+              <Icon name="shield-halved" size="small" />
+              <span>A demo: nothing leaves your browser</span>
+            </Tag>
+          </Flex>
         </Hero.Head>
         <Hero.Body>
           <Container>
@@ -122,7 +130,7 @@ function ArtPanel() {
         </Hero.Body>
         <Hero.Foot p="6">
           {authConfig.tagline && (
-            <Title as="p" size="4" mb="2">
+            <Title as="p" size="3" mb="2">
               {authConfig.tagline}
             </Title>
           )}
@@ -161,11 +169,18 @@ function ArtBand() {
 export function AuthLayout({
   title,
   intro,
+  icon,
+  tone = 'primary',
   children,
   footer,
 }: {
   title: string;
   intro?: ReactNode;
+  // A Font Awesome icon's name for the tile above the heading, in the
+  // page's tone: success for a done page, warning or danger for a held or
+  // refused one.
+  icon?: string;
+  tone?: Tone;
   children: ReactNode;
   footer?: ReactNode;
 }) {
@@ -190,16 +205,17 @@ export function AuthLayout({
             <Container>
               <Columns isCentered>
                 <Column
-                  sizeTablet={withArt ? '10' : '6'}
-                  sizeDesktop={withArt ? '8' : '5'}
-                  sizeWidescreen={withArt ? '6' : '4'}
+                  sizeTablet={withArt ? '11' : '6'}
+                  sizeDesktop={withArt ? '9' : '5'}
+                  sizeWidescreen={withArt ? '7' : '4'}
                 >
                   <Brand
                     mb="6"
                     visibilityTablet={withArt ? 'hidden' : undefined}
                   />
-                  {/* textSize, not size: Title's size would make it an h4. */}
-                  <Title as="h1" textSize="4" mb="2">
+                  {icon && <IconTile icon={icon} tone={tone} mb="4" />}
+                  {/* textSize, not size: Title's size would make it an h3. */}
+                  <Title as="h1" textSize="3" mb="2">
                     {title}
                   </Title>
                   {intro && (
@@ -223,6 +239,22 @@ export function AuthLayout({
   );
 }
 
+// A link back to where the visitor came from, with an arrow.
+export function BackLink({
+  to,
+  children,
+}: {
+  to: string;
+  children: ReactNode;
+}) {
+  return (
+    <Link to={to}>
+      <Icon name="arrow-left" size="small" />
+      {children}
+    </Link>
+  );
+}
+
 // A line across the form with a word in it: "or", between two ways in.
 export function OrDivider({ children }: { children: ReactNode }) {
   return (
@@ -241,22 +273,121 @@ export function OrDivider({ children }: { children: ReactNode }) {
   );
 }
 
+export type Tone = 'primary' | 'info' | 'success' | 'warning' | 'danger';
+
+// An icon on a tinted tile: a page's mark, or the lead of a row. Bulma's
+// soft shade of a color follows the scheme, so the tile reads in both.
+export function IconTile({
+  icon,
+  tone = 'primary',
+  ...helpers
+}: { icon: string; tone?: Tone } & Omit<
+  ComponentProps<typeof Icon>,
+  'name' | 'children'
+>) {
+  return (
+    <Icon
+      {...helpers}
+      name={icon}
+      size="large"
+      bgColor={tone}
+      backgroundColorShade="soft"
+      textColor={tone}
+      colorShade="bold"
+      radius="large"
+      features="fa-lg"
+    />
+  );
+}
+
+// A tinted panel with an icon: a notice, a hold, an error.
+export function Callout({
+  icon,
+  tone = 'info',
+  title,
+  children,
+  ...rest
+}: {
+  icon: string;
+  tone?: Tone;
+  title?: ReactNode;
+  children: ReactNode;
+} & Omit<ComponentProps<typeof Box>, 'children' | 'title'>) {
+  return (
+    <Box
+      hasShadow={false}
+      bgColor={tone}
+      backgroundColorShade="soft"
+      p="4"
+      {...rest}
+    >
+      <Media>
+        <Media.Left>
+          <Icon name={icon} textColor={tone} colorShade="bold" />
+        </Media.Left>
+        <Media.Content>
+          {title && (
+            <Paragraph textColor={tone} colorShade="bold" textWeight="semibold">
+              {title}
+            </Paragraph>
+          )}
+          <Paragraph>{children}</Paragraph>
+        </Media.Content>
+      </Media>
+    </Box>
+  );
+}
+
+// An account as a row: its initials, its name and its email.
+export function AccountRow({ name, email }: { name?: string; email: string }) {
+  return (
+    <Box p="3" mb="4">
+      <Media>
+        <Media.Left>
+          <Avatar
+            name={name ?? email}
+            size="48x48"
+            color="primary"
+            aria-hidden
+          />
+        </Media.Left>
+        <Media.Content>
+          {name && <Paragraph textWeight="semibold">{name}</Paragraph>}
+          <Paragraph textColor="grey">{email}</Paragraph>
+        </Media.Content>
+      </Media>
+    </Box>
+  );
+}
+
 // An action's error, said where the form is. role="alert" so a screen
 // reader hears it the moment it appears.
 export function FormError({ error }: { error?: string }) {
   if (!error) return null;
   return (
-    <Notification color="danger" isLight role="alert" data-testid="error">
+    <Callout
+      icon="circle-exclamation"
+      tone="danger"
+      mb="4"
+      role="alert"
+      data-testid="error"
+    >
       {error}
-    </Notification>
+    </Callout>
   );
 }
 
 export function FormNotice({ notice }: { notice?: string }) {
   if (!notice) return null;
   return (
-    <Notification color="success" isLight role="status" data-testid="notice">
+    <Callout
+      icon="circle-check"
+      tone="success"
+      mb="4"
+      role="status"
+      data-testid="notice"
+    >
       {notice}
-    </Notification>
+    </Callout>
   );
 }

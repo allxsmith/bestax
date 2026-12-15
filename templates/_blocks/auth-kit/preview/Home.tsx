@@ -74,7 +74,8 @@ export function Home() {
                       color="white"
                       size="medium"
                     >
-                      Open the app
+                      <Icon name="table-columns" />
+                      <span>Open the app</span>
                     </Button>
                   ) : (
                     <>
@@ -84,7 +85,8 @@ export function Home() {
                         color="white"
                         size="medium"
                       >
-                        Create an account
+                        <Icon name="user-plus" />
+                        <span>Create an account</span>
                       </Button>
                       <Button
                         as={Link}
@@ -93,7 +95,8 @@ export function Home() {
                         size="medium"
                         isOutlined
                       >
-                        Sign in
+                        <Icon name="right-to-bracket" />
+                        <span>Sign in</span>
                       </Button>
                     </>
                   )}

@@ -28,10 +28,15 @@ export {
   AuthLayout,
   Brand,
   BrandMark,
+  BackLink,
+  Callout,
+  AccountRow,
   FormError,
+  IconTile,
   FormNotice,
   NightSky,
   OrDivider,
+  type Tone,
 } from './components/AuthLayout.tsx';
 export { DemoInbox } from './components/DemoInbox.tsx';
 export { errorMessage } from './errors.ts';

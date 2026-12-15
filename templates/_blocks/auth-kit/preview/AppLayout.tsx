@@ -6,8 +6,9 @@ import {
   Container,
   Icon,
   Navbar,
+  Hero,
+  Paragraph,
   Progress,
-  Section,
   Strong,
 } from '@allxsmith/bestax-bulma';
 import { authConfig, BrandMark, useSession } from './blocks/auth-kit';
@@ -22,8 +23,8 @@ export function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = () => setMenuOpen(false);
   const links = [
-    { to: '/app', label: 'Dashboard' },
-    { to: '/app/team', label: 'Team' },
+    { to: '/app', label: 'Dashboard', icon: 'table-columns' },
+    { to: '/app/team', label: 'Team', icon: 'users' },
   ];
 
   return (
@@ -42,7 +43,7 @@ export function AppLayout() {
           </Navbar.Brand>
           <Navbar.Menu active={menuOpen}>
             <Navbar.Start>
-              {links.map(({ to, label }) => (
+              {links.map(({ to, label, icon }) => (
                 <Navbar.Item
                   key={to}
                   as={Link}
@@ -50,23 +51,31 @@ export function AppLayout() {
                   aria-current={pathname === to ? 'page' : undefined}
                   onClick={closeMenu}
                 >
+                  <Icon name={icon} textColor="grey" />
                   {pathname === to ? <Strong>{label}</Strong> : label}
                 </Navbar.Item>
               ))}
             </Navbar.Start>
             <Navbar.End>
               <Navbar.Item as="div" data-testid="account">
-                <Avatar name={session?.user.name} size="32x32" aria-hidden />
-                {session?.user.email}
+                <Avatar
+                  name={session?.user.name}
+                  size="32x32"
+                  color="primary"
+                  aria-hidden
+                />
+                <span>
+                  <Paragraph textWeight="semibold" textSize="7">
+                    {session?.user.name}
+                  </Paragraph>
+                  <Paragraph textColor="grey" textSize="7">
+                    {session?.user.email}
+                  </Paragraph>
+                </span>
               </Navbar.Item>
               <Navbar.Item as="div">
                 <Form method="post" action="/sign-out">
-                  <Button
-                    type="submit"
-                    size="small"
-                    color="ghost"
-                    data-testid="sign-out"
-                  >
+                  <Button type="submit" color="ghost" data-testid="sign-out">
                     <Icon name="right-from-bracket" />
                     <span>Sign out</span>
                   </Button>
@@ -77,11 +86,15 @@ export function AppLayout() {
         </Container>
       </Navbar>
       {busy && <Progress size="small" color="primary" aria-label="Loading" />}
-      <Section>
-        <Container breakpoint="desktop" isMax>
-          <Outlet />
-        </Container>
-      </Section>
+      {/* The page sits on the scheme's second background, as the mockup's
+          muted page does, which Bulma flips with the scheme. */}
+      <Hero size="fullheight-with-navbar" bgColor="scheme-main-bis">
+        <Hero.Body display="flex" alignItems="flex-start">
+          <Container breakpoint="desktop" isMax>
+            <Outlet />
+          </Container>
+        </Hero.Body>
+      </Hero>
     </>
   );
 }

@@ -7,7 +7,13 @@ import {
   useNavigation,
   type ActionFunctionArgs,
 } from 'react-router';
-import { Button, Buttons, PinInput, Strong } from '@allxsmith/bestax-bulma';
+import {
+  Button,
+  Buttons,
+  Icon,
+  PinInput,
+  Strong,
+} from '@allxsmith/bestax-bulma';
 import { authApi } from '../api/auth.ts';
 import { demoApi } from '../api/demo.ts';
 import {
@@ -47,6 +53,7 @@ export function VerifyEmail() {
   const intent = navigation.formData?.get('intent');
   return (
     <AuthLayout
+      icon="envelope-circle-check"
       title="Check your email"
       intro={
         <>
@@ -72,7 +79,8 @@ export function VerifyEmail() {
             color="primary"
             isLoading={intent === 'verify'}
           >
-            Verify email
+            <Icon name="circle-check" />
+            <span>Verify email</span>
           </Button>
           <Button
             type="submit"
@@ -82,7 +90,8 @@ export function VerifyEmail() {
             color="ghost"
             isLoading={intent === 'resend'}
           >
-            Send a new code
+            <Icon name="rotate-right" />
+            <span>Send a new code</span>
           </Button>
         </Buttons>
       </Form>
