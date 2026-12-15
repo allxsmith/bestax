@@ -9,7 +9,8 @@
  * taxonomy that breaks its rules.
  *
  * plugins/template-gallery.mjs works out the pages: the gallery's home, a
- * landing page per kind and industry, and a page per template. Each page's
+ * landing page per kind and industry, a page per collection in
+ * templates/collections.json, and a page per template. Each page's
  * data goes to its route alone, as a module the route loads, with the
  * taxonomy's labels in one module every gallery page shares, rather than
  * into global data, which every page of the site would load.

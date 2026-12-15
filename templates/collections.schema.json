@@ -49,7 +49,7 @@
           "pattern": "^\\S[^\\n]*\\.$"
         },
         "templates": {
-          "description": "The templates in it, by slug.",
+          "description": "The templates in it, by slug. Its page sorts them as any grid does, featured first, so the order here is the reader's convenience.",
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,

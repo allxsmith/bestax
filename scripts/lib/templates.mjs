@@ -788,10 +788,16 @@ function recordOf(slug, manifest, pkg, index) {
 /**
  * The collections, read and checked: `{ collections, problems }`, with
  * `collections` empty when the file is missing or cannot be used. `slugs`
- * are the template folders there are; a collection may list only those,
- * and no id twice.
+ * are the template folders there are, all of them by default; a collection
+ * may list only those, and no id twice.
  */
-export function readCollections(root, { tracked, slugs }) {
+export function readCollections(
+  root,
+  {
+    tracked = trackedTemplates(root),
+    slugs = templatePaths(tracked).slugs,
+  } = {}
+) {
   if (!tracked.includes(COLLECTIONS)) return { collections: [], problems: [] };
   const schema = readSchema(root, COLLECTIONS_SCHEMA, tracked);
   const read = readJson(root, COLLECTIONS, tracked);
