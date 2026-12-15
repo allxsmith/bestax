@@ -1,3 +1,10 @@
+## [4.7.10](https://github.com/allxsmith/bestax/compare/create-bestax@4.7.9...create-bestax@4.7.10) (2026-12-15)
+
+
+### Bug Fixes
+
+* **create-bestax:** import RouterProvider from react-router/dom ([5f1e273](https://github.com/allxsmith/bestax/commit/5f1e273fccf5cce72828bd5d61225b7528da4abf))
+
 ## [4.7.9](https://github.com/allxsmith/bestax/compare/create-bestax@4.7.8...create-bestax@4.7.9) (2026-12-12)
 
 
