@@ -61,6 +61,7 @@ export async function startSession(
   const session: SessionRecord = {
     id: crypto.randomUUID(),
     userId: user.id,
+    credentialsVersion: user.credentialsVersion ?? 0,
     method,
     userAgent: request.headers.get('user-agent') ?? navigator.userAgent,
     createdAt: now,
@@ -78,7 +79,14 @@ export async function currentSession(cookies: Record<string, string>) {
   const session = await database.get('sessions', id);
   if (!session || session.expiresAt < Date.now()) return null;
   const user = await database.get('users', session.userId);
-  return user ? { session, user } : null;
+  // A session from before the password was reset ends with the reset, even
+  // one a sign-in that was already under way wrote afterwards.
+  if (
+    !user ||
+    (session.credentialsVersion ?? 0) !== (user.credentialsVersion ?? 0)
+  )
+    return null;
+  return { session, user };
 }
 
 // The account's passkeys as the browser's WebAuthn signals want them, so a

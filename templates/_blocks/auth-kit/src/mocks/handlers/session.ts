@@ -13,11 +13,13 @@ export const sessionHandlers = [
   http.get('/api/session', async ({ cookies }) => {
     const current = await currentSession(cookies);
     if (!current) return HttpResponse.json({ user: null });
-    const database = await db();
-    await database.put('sessions', {
-      ...current.session,
-      lastSeenAt: Date.now(),
-    });
+    // Touched only while it still exists, so a session signed out or reset
+    // in another tab meanwhile isn't written back.
+    const tx = (await db()).transaction('sessions', 'readwrite');
+    const stored = await tx.store.get(current.session.id);
+    if (stored) await tx.store.put({ ...stored, lastSeenAt: Date.now() });
+    await tx.done;
+    if (!stored) return HttpResponse.json({ user: null });
     return HttpResponse.json({
       user: publicUser(current.user),
       session: {

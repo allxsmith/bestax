@@ -2,7 +2,7 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { WebAuthnCredential } from '@simplewebauthn/server';
 import { authConfig } from '../config.ts';
 import type { Role } from '../api/auth.ts';
-import { seedDemoAccounts } from './seed.ts';
+import { demoUsers } from './seed.ts';
 
 // The mock API's storage. Everything the "server" knows lives in IndexedDB,
 // so accounts, passkeys and sessions survive a reload. Only the mock opens
@@ -19,6 +19,9 @@ export interface UserRecord {
   webauthnUserId: string;
   passwordHash?: string;
   passwordSalt?: string;
+  // Goes up each time the password is reset, so a session started with
+  // the account as it was before stops working.
+  credentialsVersion?: number;
   // The domain of the organization whose single sign-on made the account,
   // which signs in there rather than with a password of its own.
   sso?: string;
@@ -46,6 +49,8 @@ export type SessionMethod =
 export interface SessionRecord {
   id: string;
   userId: string;
+  // The account's credentialsVersion when the sign-in was checked.
+  credentialsVersion: number;
   method: SessionMethod;
   userAgent: string;
   createdAt: number;
@@ -217,12 +222,20 @@ function createFirstStores(database: IDBPDatabase<MockApiSchema>) {
   database.createObjectStore('meta', { keyPath: 'key' });
 }
 
-// Hashing the demo passwords takes a moment, so it happens after the
-// upgrade, whose transaction can't wait on WebCrypto.
+// Hashing the demo passwords takes a moment, so it happens before the
+// transaction, which can't wait on WebCrypto. The accounts and the marker
+// then go in together, after the marker is checked again, so two tabs
+// opening at once seed once, and an interrupted seed leaves nothing half
+// done.
 async function seedOnce(database: MockDb) {
   if (await database.get('meta', 'seeded')) return;
-  await seedDemoAccounts(database);
-  await database.put('meta', { key: 'seeded', value: Date.now() });
+  const users = await demoUsers();
+  const tx = database.transaction(['users', 'meta'], 'readwrite');
+  if (!(await tx.objectStore('meta').get('seeded'))) {
+    for (const user of users) await tx.objectStore('users').put(user);
+    await tx.objectStore('meta').put({ key: 'seeded', value: Date.now() });
+  }
+  await tx.done;
 }
 
 // Empties every store and puts the demo accounts back.
