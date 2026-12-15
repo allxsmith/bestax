@@ -1091,6 +1091,15 @@ describe("a template's record of images, with its scenes'", () => {
       files.find(f => f.path === 'image-provenance.json').content.toString(),
       '{"template":"login","images":[]}'
     );
+    // A template's record that is no JSON ships as it is, for the image
+    // check to name.
+    const broken = withSky({ scene: 'sky', images: [drawing] }, '{');
+    assert.equal(
+      (await projectFiles(broken, 'login'))
+        .find(f => f.path === 'image-provenance.json')
+        .content.toString(),
+      '{'
+    );
     const bad = sceneRecord(scratch(), 'login', { source: 'gone.json' }, [
       {
         kind: 'scene',
@@ -1241,6 +1250,20 @@ describe('the gate: one block change reaches every template that uses it', () =>
       'one/src/blocks/hero/Hero.tsx',
       'two/src/blocks/hero/Hero.tsx',
     ]);
+  });
+
+  it("ships an AGENTS.md in each of the repo's templates, from the base", async () => {
+    const tracked = trackedTemplates(REPO);
+    const { templates, shared } = readTemplates(REPO, { tracked });
+    for (const record of templates) {
+      const files = await projectFiles(REPO, record.slug, { tracked, shared });
+      const guide = files.find(file => file.path === 'AGENTS.md');
+      assert.ok(
+        guide?.content.toString().startsWith(`# ${record.title}\n`),
+        `${record.slug} ships its guide`
+      );
+      assert.ok(!files.some(file => file.path === PROJECT_AGENTS));
+    }
   });
 
   it('keeps no copy of a part in any template of the repo', () => {
