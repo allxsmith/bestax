@@ -49,7 +49,9 @@ export default function LandingPage({
         {children.length > 0 && (
           <nav
             aria-label={
-              parent ? `More in ${parent.label}` : `Kinds of ${label}`
+              parent
+                ? `More in ${parent.label}`
+                : `${axis === 'kind' ? 'Subkinds' : 'Subindustries'} of ${label}`
             }
             className={styles.homeSection}
           >

@@ -12,7 +12,9 @@ import styles from './styles.module.css';
  * description in the taxonomy.
  */
 const BADGES = [
-  { label: 'Dark', facet: 'scheme', values: ['dark', 'both'] },
+  // A dark scheme on its own or beside a light one: the Color scheme filter
+  // tells those apart, the badge says a dark scheme is there.
+  { label: 'Dark mode', facet: 'scheme', values: ['dark', 'both'] },
   { label: 'Charts', facet: 'uses', values: ['charts'] },
   { label: 'AI', facet: 'uses', values: ['ai'] },
   { label: 'Ported', facet: 'origin', values: ['ported'] },

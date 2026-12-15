@@ -332,6 +332,11 @@ describe('the build side', () => {
     assert.deepEqual(row.facets, { pages: ['one-page'] });
     assert.equal(row.updated, '2026-11-01');
     assert.equal(rowOf(record('a')).updated, '2026-10-01');
+    assert.equal(
+      rowOf(record('a'), { updated: '2026-09-20' }).updated,
+      '2026-10-01',
+      'never before the day it was added'
+    );
     const used = rowOf(record('a', { tags: ['shop'], featured: true }), {
       usage: { uses: ['charts'], components: [{ name: 'Card' }] },
     });
@@ -601,6 +606,12 @@ describe('the query string', () => {
     assert.deepEqual(picked, state({ filters: { scheme: ['dark'] } }));
     assert.deepEqual(toggleValue(picked, 'scheme', 'dark'), state());
     assert.ok(isFiltered(picked));
+    assert.deepEqual(
+      toggleValue(toggleValue(picked, 'scheme', 'light'), 'scheme', 'dark')
+        .filters,
+      { scheme: ['light'] },
+      'unpicking one value keeps the others'
+    );
     assert.ok(!isFiltered(state({ sort: 'title', page: 2 })));
     assert.ok(isFiltered(state({ q: 'x' })));
     assert.ok(!isFiltered(state({ q: '  ' })));
@@ -608,6 +619,24 @@ describe('the query string', () => {
 });
 
 describe('the filters', () => {
+  it('narrow to a child picked under its parent, and widen back', () => {
+    const parent = toggleValue(state(), 'kind', 'store');
+    const child = toggleValue(parent, 'kind', 'store/cart');
+    assert.deepEqual(child.filters, { kind: ['store/cart'] });
+    assert.deepEqual(slugs(filterRows(ROWS, child, FACETS, everything)), [
+      'checkout',
+    ]);
+    const sibling = toggleValue(child, 'kind', 'store/storefront');
+    assert.deepEqual(sibling.filters, {
+      kind: ['store/cart', 'store/storefront'],
+    });
+    assert.deepEqual(toggleValue(sibling, 'kind', 'store').filters, {
+      kind: ['store'],
+    });
+    const other = toggleValue(child, 'kind', 'event');
+    assert.deepEqual(other.filters, { kind: ['store/cart', 'event'] });
+  });
+
   it('add up within a filter and narrow across filters', () => {
     const shown = filters =>
       slugs(filterRows(ROWS, state({ filters }), FACETS, everything));

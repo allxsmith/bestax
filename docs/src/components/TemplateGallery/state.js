@@ -28,6 +28,9 @@ export function useGalleryState(facets) {
       history.replace({
         pathname: history.location.pathname,
         search: toQuery(next, facets),
+        // Docusaurus scrolls to the top when the hash changes to none, so a
+        // filter ticked after a jump to the results keeps the reader there.
+        hash: history.location.hash,
       }),
     [history, facets]
   );

@@ -1,4 +1,4 @@
-import React, { useId } from 'react';
+import React, { useId, useState } from 'react';
 import clsx from 'clsx';
 import { AXES, toggleValue } from './gallery.mjs';
 import styles from './styles.module.css';
@@ -6,9 +6,9 @@ import styles from './styles.module.css';
 /**
  * One value's checkbox with its count. A value no template would show greys
  * out and can't be picked, unless it is already picked, so it can always be
- * unpicked.
+ * unpicked. `onChange` hears whether the reader picked it or unpicked it.
  */
-function ValueCheckbox({ facet, value, state, setState, counts }) {
+function ValueCheckbox({ facet, value, state, setState, counts, onChange }) {
   const id = useId();
   const checked = (state.filters[facet.id] ?? []).includes(value.id);
   const count = counts[value.id] ?? 0;
@@ -21,7 +21,10 @@ function ValueCheckbox({ facet, value, state, setState, counts }) {
           type="checkbox"
           checked={checked}
           disabled={disabled}
-          onChange={() => setState(toggleValue(state, facet.id, value.id))}
+          onChange={() => {
+            onChange?.(!checked);
+            setState(toggleValue(state, facet.id, value.id));
+          }}
         />
         <label htmlFor={id} title={value.description}>
           {value.label}
@@ -37,17 +40,49 @@ function ValueCheckbox({ facet, value, state, setState, counts }) {
   );
 }
 
+/** The parents among a filter's values that have a picked value in them. */
+const parentsPicked = (facet, picked) =>
+  facet.values
+    .filter(
+      value =>
+        value.children.length > 0 &&
+        [value, ...value.children].some(item => picked.includes(item.id))
+    )
+    .map(value => value.id);
+
 /**
- * A filter: its values, with a parent's children shown once the parent or
- * one of them is picked. It folds away; Kind and Industry, and any filter
- * with a value picked, start open.
+ * A filter, folding away: Kind and Industry start open, and a filter opens
+ * once a value in it is picked. A parent's children show once it or one of
+ * them is picked, and stay until the reader unpicks the parent, so unpicking
+ * the last child leaves the list, and the focus, where they were. Whether
+ * either is open is the reader's from then on: unpicking a value folds
+ * nothing.
  */
-function Facet({ facet, state, setState, counts, open }) {
+function Facet({ facet, state, setState, counts, startOpen }) {
   const labelId = useId();
   const picked = state.filters[facet.id] ?? [];
+  const [open, setOpen] = useState(startOpen || picked.length > 0);
+  const [expanded, setExpanded] = useState(() => parentsPicked(facet, picked));
+  // When the picks change (a tick, a link, the query applied once the page
+  // hydrates), open what they reach, as React's "adjusting state when a prop
+  // changes" does it: during render, without an effect.
+  const key = picked.join('|');
+  const [seen, setSeen] = useState(key);
+  if (key !== seen) {
+    setSeen(key);
+    const more = parentsPicked(facet, picked).filter(
+      id => !expanded.includes(id)
+    );
+    if (more.length > 0) setExpanded([...expanded, ...more]);
+    if (picked.length > 0 && !open) setOpen(true);
+  }
   const props = { facet, state, setState, counts };
   return (
-    <details className={styles.facet} open={open || picked.length > 0}>
+    <details
+      className={styles.facet}
+      open={open}
+      onToggle={event => setOpen(event.currentTarget.open)}
+    >
       <summary id={labelId} title={facet.description}>
         {facet.label}
         {picked.length > 0 && (
@@ -62,36 +97,39 @@ function Facet({ facet, state, setState, counts, open }) {
           leave its items in no list. */}
       <div role="group" aria-labelledby={labelId}>
         <ul className={clsx('clean-list', styles.values)}>
-          {facet.values.map(value => {
-            const showChildren =
-              value.children.length > 0 &&
-              [value, ...value.children].some(item => picked.includes(item.id));
-            return (
-              <React.Fragment key={value.id}>
-                <ValueCheckbox value={value} {...props} />
-                {showChildren && (
-                  <li>
-                    <ul
-                      className={clsx(
-                        'clean-list',
-                        styles.values,
-                        styles.children
-                      )}
-                      aria-label={`${value.label} subcategories`}
-                    >
-                      {value.children.map(child => (
-                        <ValueCheckbox
-                          key={child.id}
-                          value={child}
-                          {...props}
-                        />
-                      ))}
-                    </ul>
-                  </li>
-                )}
-              </React.Fragment>
-            );
-          })}
+          {facet.values.map(value => (
+            <React.Fragment key={value.id}>
+              <ValueCheckbox
+                value={value}
+                {...props}
+                onChange={isPicked => {
+                  if (isPicked && value.children.length > 0) {
+                    setExpanded(list =>
+                      list.includes(value.id) ? list : [...list, value.id]
+                    );
+                  } else if (!isPicked) {
+                    setExpanded(list => list.filter(id => id !== value.id));
+                  }
+                }}
+              />
+              {expanded.includes(value.id) && (
+                <li>
+                  <ul
+                    className={clsx(
+                      'clean-list',
+                      styles.values,
+                      styles.children
+                    )}
+                    aria-label={`${value.label} subcategories`}
+                  >
+                    {value.children.map(child => (
+                      <ValueCheckbox key={child.id} value={child} {...props} />
+                    ))}
+                  </ul>
+                </li>
+              )}
+            </React.Fragment>
+          ))}
         </ul>
       </div>
     </details>
@@ -109,7 +147,7 @@ export default function FilterPanel({ facets, state, setState, counts }) {
           state={state}
           setState={setState}
           counts={counts[facet.id] ?? {}}
-          open={AXES.some(axis => axis.id === facet.id)}
+          startOpen={AXES.some(axis => axis.id === facet.id)}
         />
       ))}
     </div>

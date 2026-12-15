@@ -72,16 +72,25 @@ function PickedValues({ facets, state, setState }) {
   );
 }
 
-/** Numbered pages of results, each a link, so a page is a link to share. */
-function Pager({ state, page, pages, hrefFor }) {
+/**
+ * Numbered pages of results, each a link, so a page is a link to share.
+ * Only the query string changes between pages, which Docusaurus scrolls
+ * for no more than a change of hash, so `onTurn` tells the grid to bring
+ * its top into view.
+ */
+function Pager({ state, page, pages, hrefFor, onTurn }) {
   if (pages <= 1) return null;
-  const to = n => hrefFor({ ...state, page: n }, `#${RESULTS}`);
+  const to = n => hrefFor({ ...state, page: n });
   return (
     <nav aria-label="Pages of templates" className={styles.pager}>
       <ul className="pagination">
         {page > 1 && (
           <li className="pagination__item">
-            <Link className="pagination__link" to={to(page - 1)}>
+            <Link
+              className="pagination__link"
+              onClick={onTurn}
+              to={to(page - 1)}
+            >
               Previous
             </Link>
           </li>
@@ -105,6 +114,7 @@ function Pager({ state, page, pages, hrefFor }) {
             >
               <Link
                 className="pagination__link"
+                onClick={onTurn}
                 to={to(n)}
                 aria-current={n === page ? 'page' : undefined}
               >
@@ -116,7 +126,11 @@ function Pager({ state, page, pages, hrefFor }) {
         )}
         {page < pages && (
           <li className="pagination__item">
-            <Link className="pagination__link" to={to(page + 1)}>
+            <Link
+              className="pagination__link"
+              onClick={onTurn}
+              to={to(page + 1)}
+            >
               Next
             </Link>
           </li>
@@ -247,6 +261,16 @@ export default function TemplateBrowser({
   const { items, page, pages } = paginate(matches, state.page);
   const [drawer, setDrawer] = useState(false);
   const headingId = useId();
+  // A page turned from the pager brings the top of the results into view,
+  // with the focus on their heading, as a new page would.
+  const turned = useRef(false);
+  useEffect(() => {
+    if (!turned.current) return;
+    turned.current = false;
+    const heading = document.getElementById(headingId);
+    heading?.focus({ preventScroll: true });
+    heading?.closest('section')?.scrollIntoView({ block: 'start' });
+  }, [page, headingId]);
   const sortId = useId();
   const pickedCount = Object.values(state.filters).flat().length;
   const clearFilters = () => setState({ ...state, filters: {}, page: 1 });
@@ -266,7 +290,12 @@ export default function TemplateBrowser({
       className={styles.browser}
       aria-labelledby={headingId}
     >
-      <Heading as="h2" id={headingId} className={styles.browserTitle}>
+      <Heading
+        as="h2"
+        id={headingId}
+        className={styles.browserTitle}
+        tabIndex={-1}
+      >
         {title}
       </Heading>
       <div className={styles.browserLayout}>
@@ -336,7 +365,15 @@ export default function TemplateBrowser({
               ))}
             </ul>
           )}
-          <Pager state={state} page={page} pages={pages} hrefFor={hrefFor} />
+          <Pager
+            state={state}
+            page={page}
+            pages={pages}
+            hrefFor={hrefFor}
+            onTurn={() => {
+              turned.current = true;
+            }}
+          />
         </div>
       </div>
       <FilterDrawer

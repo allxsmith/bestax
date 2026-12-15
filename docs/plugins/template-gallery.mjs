@@ -121,8 +121,9 @@ export function lastUpdated(root) {
   } catch {
     return dates;
   }
-  // No rename detection, which reads file contents: a clone without blobs
-  // (the deploy's) then reads commits and trees alone, fetching nothing.
+  // No rename detection, which reads file contents: a blobless clone
+  // (`--filter=blob:none`) then reads commits and trees alone, fetching
+  // nothing.
   const log = git(
     'log',
     '--format=%x00%cs',
@@ -173,7 +174,9 @@ export function rowOf(record, { usage = null, updated } = {}) {
     facets: facetsOf(record, usage),
     ...(record.featured && { featured: true }),
     added: record.added,
-    updated: updated ?? record.added,
+    // Never before the day it was added, which the manifest gives by hand
+    // and its files can predate.
+    updated: updated && updated > record.added ? updated : record.added,
     image: previewOf(record.slug).card,
     ...(words && { words }),
   };

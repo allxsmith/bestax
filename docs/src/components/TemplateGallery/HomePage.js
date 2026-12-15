@@ -19,6 +19,9 @@ import { useGalleryState } from './state';
 import styles from './styles.module.css';
 
 const TITLE = 'Templates';
+
+/** How a rail's link names the order it opens the grid in. */
+const SORT_LABELS = { newest: 'newest', updated: 'most recently updated' };
 const DESCRIPTION =
   'Complete sites built with bestax, to browse by kind and industry, open in StackBlitz and make your own.';
 const AWESOME = 'https://github.com/aldi/awesome-bulma-templates';
@@ -95,8 +98,14 @@ function Rails({ rows, labels, today, facets }) {
           </Heading>
           {more && rail.count > rail.rows.length && (
             <Link to={`${GALLERY}${toQuery(more, facets)}#results`}>
-              See all {rail.count}
-              <span className={styles.srOnly}> in {rail.title}</span>
+              {rail.more.filters ? (
+                <>
+                  See all {rail.count}
+                  <span className={styles.srOnly}> in {rail.title}</span>
+                </>
+              ) : (
+                `See every template, ${SORT_LABELS[more.sort]} first`
+              )}
             </Link>
           )}
         </div>

@@ -164,12 +164,23 @@ export const isFiltered = state =>
   state.q.trim() !== '' ||
   Object.values(state.filters).some(values => values.length > 0);
 
-/** The state with one filter value picked or unpicked, back on page 1. */
+/**
+ * The state with one filter value picked or unpicked, back on page 1. A
+ * picked parent already covers its children, so picking a child drops its
+ * parent, which narrows the results, and picking a parent drops its
+ * children.
+ */
 export function toggleValue(state, facetId, value) {
   const picked = state.filters[facetId] ?? [];
+  const [parent, child] = value.split('/');
   const next = picked.includes(value)
     ? picked.filter(item => item !== value)
-    : [...picked, value];
+    : [
+        ...picked.filter(item =>
+          child ? item !== parent : !item.startsWith(`${value}/`)
+        ),
+        value,
+      ];
   const filters = { ...state.filters, [facetId]: next };
   if (next.length === 0) delete filters[facetId];
   return { ...state, filters, page: 1 };
@@ -424,8 +435,10 @@ const has = (row, facetId, value) => rowValues(row, facetId).includes(value);
 
 /**
  * The rails the home page shows above the grid, each `{ id, title, more,
- * test }`: `more` is the state its "See all" link opens, or null where the
- * grid's first page already is that list.
+ * test }`: `more` is the state its link opens, or null where the grid's
+ * first page already is that list. A `more` with filters opens exactly the
+ * rail's templates ("See all"); one with only a sort opens every template in
+ * that order, the rail's first.
  */
 export const RAILS = [
   {
