@@ -126,34 +126,14 @@ jobs:
       - name: Install Playwright Chromium
         run: pnpm --filter @allxsmith/bestax-docs exec playwright install --with-deps chromium
 
-      # A pull request and a push capture what they reach; every other
-      # trigger captures everything. The SHAs come from the event, so each is
-      # checked before it reaches a command line.
-      - name: Choose the templates
-        id: which
-        env:
-          EVENT: ${{ github.event_name }}
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
-          BEFORE: ${{ github.event.before }}
-        run: |
-          set -euo pipefail
-          case "$EVENT" in
-            pull_request) since="$PR_BASE" ;;
-            push) since="$BEFORE" ;;
-            *) since="" ;;
-          esac
-          if [[ "$since" =~ ^[0-9a-f]{40}$ && "$since" != 0000000000000000000000000000000000000000 ]]; then
-            echo "args=--since $since" >> "$GITHUB_OUTPUT"
-          else
-            echo "args=--all" >> "$GITHUB_OUTPUT"
-          fi
-
       # The run merges into the index already in storage, so the templates
       # it does not capture keep their images, and a template a change
       # reached without changing its source is left as it is. When the index
       # is missing (a 404), nothing has uploaded one yet. The bucket is public,
-      # so this needs no credential.
+      # so this needs no credential. A host that stalls fails the step once
+      # its time is up rather than hold the run.
       - name: Fetch the index in storage
+        id: stored
         if: vars.TEMPLATE_SHOTS_BASE != ''
         env:
           BASE: ${{ vars.TEMPLATE_SHOTS_BASE }}
@@ -161,12 +141,44 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$OUT"
-          status=$(curl -sS --retry 3 -o "$OUT/index.json" -w '%{http_code}' "${BASE}index.json")
+          status=$(curl -sS --retry 3 --connect-timeout 20 --max-time 120 -o "$OUT/index.json" -w '%{http_code}' "${BASE}index.json")
           case "$status" in
             200) echo "Merging into the index at ${BASE}index.json." ;;
-            404) rm -f "$OUT/index.json"; echo "No index in storage yet; this run starts it." ;;
+            404)
+              rm -f "$OUT/index.json"
+              echo "missing=true" >> "$GITHUB_OUTPUT"
+              echo "No index in storage yet; this run starts it."
+              ;;
             *) echo "::error::Fetching ${BASE}index.json answered $status."; exit 1 ;;
           esac
+
+      # A pull request and a push capture what they reach; every other
+      # trigger captures everything, and so does a push while storage holds
+      # no index yet, so the first index the bucket gets has every template.
+      # The SHAs come from the event, so each is checked before it reaches a
+      # command line.
+      - name: Choose the templates
+        id: which
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+          MISSING: ${{ steps.stored.outputs.missing }}
+        run: |
+          set -euo pipefail
+          case "$EVENT" in
+            pull_request) since="$PR_BASE" ;;
+            push) since="$BEFORE" ;;
+            *) since="" ;;
+          esac
+          if [[ "$EVENT" != pull_request && "$MISSING" == true ]]; then
+            since=""
+          fi
+          if [[ "$since" =~ ^[0-9a-f]{40}$ && "$since" != 0000000000000000000000000000000000000000 ]]; then
+            echo "args=--since $since" >> "$GITHUB_OUTPUT"
+          else
+            echo "args=--all" >> "$GITHUB_OUTPUT"
+          fi
 
       # Installs share the runner's npm cache, so after the first template
       # npm reads metadata it fetched minutes ago rather than asking again.
@@ -282,6 +294,10 @@ jobs:
           echo "::error::agent.json reads block but the agent never reported Initialized — the firewall is not up. Check the agent log for 'Reverted changes' (usually an unresolvable allow-listed host)."
           exit 1
 
+      # The artifact's name carries the run attempt, so re-running this job
+      # alone fails here: re-run the whole run, which reads the index in
+      # storage again and captures again, so it can't publish an index older
+      # than the one a later run uploaded.
       - name: Download the captures
         timeout-minutes: 5
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
