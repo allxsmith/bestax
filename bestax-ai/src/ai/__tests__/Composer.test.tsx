@@ -1218,18 +1218,66 @@ describe('Composer', () => {
       expect(attached()).toEqual(['report.pdf']);
     });
 
-    it('takes no files in a disabled fieldset either', () => {
+    it('follows a disabled Fieldset: dims the box, sends nothing and shows no remove buttons', () => {
+      const onSubmit = vi.fn();
       const { container } = render(
         <Fieldset disabled legend="Chat">
-          <Composer />
+          <Composer
+            defaultValue="Hi"
+            defaultFiles={[pdf()]}
+            onSubmit={onSubmit}
+          />
         </Fieldset>
       );
+      expect(rootOf(container)).toHaveClass('is-disabled');
       expect(textbox()).toBeDisabled();
+      expect(inputOf(container)).toBeDisabled();
+      expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull();
+      expect(submitButton()).toHaveAttribute('aria-disabled', 'true');
+      expect(submitButton()).toHaveClass('is-disabled');
+      fireEvent.keyDown(textbox(), { key: 'Enter' });
+      expect(onSubmit).not.toHaveBeenCalled();
+      expect(textbox()).toHaveValue('Hi');
       expect(
         fireEvent.paste(textbox(), { clipboardData: transfer([png()]) })
       ).toBe(true);
       drop(container, [png()]);
-      expect(attached()).toEqual([]);
+      expect(attached()).toEqual(['report.pdf']);
+    });
+
+    it('keeps an explicit disabled={false} over a disabled Fieldset, though the browser disables its controls', () => {
+      const { container } = render(
+        <Fieldset disabled legend="Chat">
+          <Composer disabled={false} defaultFiles={[pdf()]} />
+        </Fieldset>
+      );
+      expect(rootOf(container)).not.toHaveClass('is-disabled');
+      expect(
+        screen.getByRole('button', { name: 'Remove report.pdf' })
+      ).toBeDisabled();
+      expect(textbox()).toBeDisabled();
+      // The text box is disabled, so it still takes no files.
+      expect(
+        fireEvent.paste(textbox(), { clipboardData: transfer([png()]) })
+      ).toBe(true);
+      drop(container, [png()]);
+      expect(attached()).toEqual(['report.pdf']);
+    });
+
+    it('takes no files in a plain disabled <fieldset>, which it asks its text box about', () => {
+      const { container } = render(
+        <fieldset disabled>
+          <Composer defaultFiles={[pdf()]} />
+        </fieldset>
+      );
+      expect(textbox()).toBeDisabled();
+      // A plain fieldset gives it no context, so it isn't dimmed.
+      expect(rootOf(container)).not.toHaveClass('is-disabled');
+      expect(
+        fireEvent.paste(textbox(), { clipboardData: transfer([png()]) })
+      ).toBe(true);
+      drop(container, [png()]);
+      expect(attached()).toEqual(['report.pdf']);
     });
   });
 

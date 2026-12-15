@@ -740,7 +740,7 @@
       "import": "import { Composer } from '@allxsmith/bestax-ai';",
       "compound": false,
       "propCount": 24,
-      "exampleCount": 8
+      "exampleCount": 9
     },
     {
       "name": "ConfigProvider",

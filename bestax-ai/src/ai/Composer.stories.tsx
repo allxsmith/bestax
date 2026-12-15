@@ -4,6 +4,7 @@ import { expect, fn, userEvent, within } from 'storybook/test';
 import {
   Block,
   Box,
+  Fieldset,
   LocaleProvider,
   Paragraph,
   Select,
@@ -134,7 +135,8 @@ const meta: Meta<typeof Composer> = {
     },
     disabled: {
       control: 'boolean',
-      description: 'Disables the text box and the buttons, and takes no files',
+      description:
+        'Disables the text box and the buttons, and takes no files; a disabled Fieldset does too',
     },
     placeholder: {
       control: 'text',
@@ -329,6 +331,33 @@ export const Disabled: Story = {
     disabled: true,
     defaultValue: 'Waiting for the connection',
     defaultFiles: [attached('notes.txt', 'text/plain', 1_200)],
+  },
+};
+
+/**
+ * Inside a disabled Fieldset, with no `disabled` of its own, it's disabled
+ * the same way: the box dims and the file has no remove button.
+ */
+export const InADisabledFieldset: Story = {
+  render: args => (
+    <Fieldset legend="Chat" disabled>
+      <Composer {...args} />
+    </Fieldset>
+  ),
+  args: {
+    defaultValue: 'Waiting for the connection',
+    defaultFiles: [attached('notes.txt', 'text/plain', 1_200)],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('textbox')).toBeDisabled();
+    await expect(
+      canvas.queryByRole('button', { name: /^Remove/ })
+    ).not.toBeInTheDocument();
+    await expect(canvas.getByRole('button', { name: 'Send' })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    );
   },
 };
 
