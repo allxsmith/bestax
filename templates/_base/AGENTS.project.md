@@ -32,5 +32,12 @@ an agent. The bestax plugin (https://github.com/allxsmith/bestax-skills) adds
 skills and an MCP server that answer questions about components, props and
 examples.
 
+The project is built from bestax components alone, with no Tailwind CSS and no
+shadcn, so keep it that way: compose bestax components and use their helper
+props before writing any CSS, and don't add Tailwind, shadcn, their class names
+or code copied from them. Write CSS only where no component or helper prop does
+the job, with colors from Bulma's variables (`var(--bulma-text)` and the rest),
+which follow light and dark mode, never a hard-coded color.
+
 <!-- bestax:generated parts -->
 <!-- /bestax:generated parts -->

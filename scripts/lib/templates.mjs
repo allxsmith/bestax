@@ -1080,7 +1080,10 @@ function readBase(root, tracked, paths) {
     if (read.problem) problems.push(read.problem);
     else if (!isObject(read.value)) {
       problems.push(`${BASE_DIR}/${BASE_PACKAGE} is not a JSON object`);
-    } else pkg = read.value;
+    } else {
+      pkg = read.value;
+      problems.push(...bannedProblems(`${BASE_DIR}/${BASE_PACKAGE}`, pkg));
+    }
   }
   return { files, shell, pkg, problems };
 }
@@ -1206,6 +1209,7 @@ export function readParts(root, { tracked = trackedTemplates(root) } = {}) {
           p => `${file}: ${p}`
         );
         own.push(...shape);
+        if (shape.length === 0) own.push(...bannedProblems(file, read.value));
         if (shape.length === 0 && kind !== 'scene' && read.value.mascot) {
           own.push(
             `${file}: \`mascot\` is a scene's, and ${name} is a ${kind}; ` +
@@ -1311,6 +1315,83 @@ export function partClosure(ids, parts, broken, at) {
 
 /** The sections of package.json a layer's packages merge into. */
 const DEP_FIELDS = ['dependencies', 'devDependencies'];
+
+/**
+ * The packages no template, block or scene may name (#2720's standing rule):
+ * Tailwind CSS and its plugins, and shadcn with what its components are made
+ * of (Radix, and the class helpers they compose Tailwind's classes with). A
+ * project builds with bestax-bulma's components instead. A package the
+ * project imports must be named in a manifest, so this keeps them out of the
+ * code too.
+ */
+export const BANNED_PACKAGES = [
+  /^tailwindcss(?:$|-)/,
+  /^@tailwindcss\//,
+  /^tailwind-merge$/,
+  /^tw-animate-css$/,
+  /^class-variance-authority$/,
+  /^shadcn(?:-ui)?$/,
+  /^@shadcn\//,
+  /^@radix-ui\//,
+];
+
+/** A stylesheet, in any language a Vite project may write one in. */
+export const STYLE_FILE = /\.(?:css|scss|sass|less|styl|pcss|postcss)$/;
+
+/**
+ * A Tailwind CSS directive: `@tailwind`, `@apply`, `@config`, and the
+ * `@import` that loads Tailwind 4.
+ */
+const TAILWIND_DIRECTIVE =
+  /@(?:tailwind|apply|config)\b|@import\s+(?:url\(\s*)?['"]tailwindcss(?:\/[^'"]*)?['"]/;
+
+/**
+ * Problems with the packages `manifest` names, as the file `at` gives them:
+ * each one BANNED_PACKAGES lists, in its own sections and its preview's.
+ */
+export function bannedProblems(at, manifest) {
+  const problems = [];
+  const sections = [
+    ...DEP_FIELDS.map(field => [field, manifest?.[field]]),
+    ...DEP_FIELDS.map(field => [
+      `preview.${field}`,
+      manifest?.preview?.[field],
+    ]),
+  ];
+  for (const [field, deps] of sections) {
+    for (const dep of Object.keys(isObject(deps) ? deps : {})) {
+      if (!BANNED_PACKAGES.some(pattern => pattern.test(dep))) continue;
+      problems.push(
+        `${at} names ${dep} in \`${field}\`; no template, block or scene ` +
+          "uses Tailwind CSS or shadcn, so build it from bestax-bulma's " +
+          'components, as templates/CLAUDE.md says'
+      );
+    }
+  }
+  return problems;
+}
+
+/**
+ * Problems with the stylesheets among `paths` under `root`: each that uses
+ * a Tailwind CSS directive outside a comment.
+ */
+export function styleProblems(root, paths) {
+  const problems = [];
+  for (const path of paths) {
+    if (!STYLE_FILE.test(path)) continue;
+    const css = (textOf(root, path) ?? '').replace(/\/\*[\s\S]*?\*\//g, '');
+    const found = css.match(TAILWIND_DIRECTIVE);
+    if (found) {
+      problems.push(
+        `${path} uses \`${found[0]}\`, which only Tailwind CSS reads; no ` +
+          'template, block or scene uses it, so write the rule in plain CSS ' +
+          "on Bulma's variables, where no bestax component or helper prop " +
+          'does the job, as templates/CLAUDE.md says'
+      );
+    }
+  }
+  return problems;
+}
 
 const CARET = /^\^(\d+)\.(\d+)\.(\d+)$/;
 
@@ -1997,7 +2078,7 @@ function scan(root, tracked) {
   const schema = readSchema(root, MANIFEST_SCHEMA, tracked).schema;
   const index = taxonomy ? taxonomyIndex(taxonomy) : null;
   const shared = readShared(root, tracked);
-  problems.push(...shared.problems);
+  problems.push(...shared.problems, ...styleProblems(root, tracked));
   const entries = [];
   for (const slug of shared.templates.slugs) {
     const at = `${TEMPLATES_DIR}/${slug}`;
@@ -2032,6 +2113,7 @@ function scan(root, tracked) {
     entry.problems.push(...shape);
     if (shape.length) continue;
     entry.problems.push(...valueProblems(file, read.value, index));
+    entry.problems.push(...bannedProblems(file, read.value));
     entry.project = composeProject(root, slug, shared, read.value);
     entry.problems.push(...entry.project.problems);
     if (entry.problems.length === 0) {

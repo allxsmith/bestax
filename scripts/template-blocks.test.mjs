@@ -18,6 +18,7 @@ import { buildTree, readSources } from './gen-templates-repo.mjs';
 import { sourceHash, touchedTemplates } from './lib/template-shots.mjs';
 import {
   AGENTS_REGIONS,
+  BANNED_PACKAGES,
   BASE_DIR,
   BASE_PACKAGE,
   BLOCK_SCHEMA,
@@ -42,6 +43,7 @@ import {
   projectAgents,
   readTemplates,
   sceneRecord,
+  styleProblems,
   sharedPaths,
   stricterNode,
   templatePaths,
@@ -1335,6 +1337,153 @@ describe('the base', () => {
     assert.equal(shared.base.pkg, undefined);
     const project = composeProject(root, 'nope', shared, {});
     assert.deepEqual(project.files, []);
+  });
+});
+
+describe('no Tailwind CSS and no shadcn', () => {
+  const TAILWIND = /no template, block or scene uses Tailwind CSS or shadcn/;
+
+  it('knows each of their packages, and none of bestax', () => {
+    const banned = name => BANNED_PACKAGES.some(p => p.test(name));
+    for (const name of [
+      'tailwindcss',
+      'tailwindcss-animate',
+      '@tailwindcss/vite',
+      'tailwind-merge',
+      'tw-animate-css',
+      'class-variance-authority',
+      'shadcn',
+      'shadcn-ui',
+      '@shadcn/ui',
+      '@radix-ui/react-dialog',
+    ]) {
+      assert.ok(banned(name), name);
+    }
+    for (const name of [
+      '@allxsmith/bestax-bulma',
+      'react',
+      'tailwind',
+      'my-tailwindcss',
+      'radix-ui-colors',
+    ]) {
+      assert.ok(!banned(name), name);
+    }
+  });
+
+  it("refuses them in a template's manifest", () => {
+    const root = tree({
+      slugs: ['login'],
+      fields: {
+        login: {
+          dependencies: { tailwindcss: '^4.1.0' },
+          devDependencies: { '@radix-ui/react-slot': '^1.2.0' },
+        },
+      },
+    });
+    const problems = problemsOf(root).filter(p => TAILWIND.test(p));
+    assert.equal(problems.length, 2, problems.join('\n'));
+    assert.match(
+      problems[0],
+      /login\/template\.json names tailwindcss in `dependencies`/
+    );
+    assert.match(
+      problems[1],
+      /login\/template\.json names @radix-ui\/react-slot in `devDependencies`/
+    );
+  });
+
+  it("refuses them in a part's manifest and its preview's packages", () => {
+    const root = tree({
+      before: r => {
+        writePart(r, 'block:card', {
+          fields: { dependencies: { 'class-variance-authority': '^0.7.1' } },
+        });
+        writePart(r, 'scene:sky', {
+          fields: { preview: { devDependencies: { shadcn: '^3.5.0' } } },
+        });
+      },
+    });
+    const { problems, broken } = readParts(root);
+    assert.equal(problems.length, 2, problems.join('\n'));
+    assert.match(
+      problems[0],
+      /_blocks\/card\/block\.json names class-variance-authority in `dependencies`; no template/
+    );
+    assert.match(
+      problems[1],
+      /_scenes\/sky\/block\.json names shadcn in `preview\.devDependencies`/
+    );
+    assert.deepEqual([...broken].sort(), ['block:card', 'scene:sky']);
+  });
+
+  it("refuses them in the base's package.json", () => {
+    const root = tree({
+      before: r => {
+        const at = join(r, BASE_DIR, BASE_PACKAGE);
+        const pkg = JSON.parse(readFileSync(at, 'utf8'));
+        pkg.devDependencies['@tailwindcss/vite'] = '^4.1.0';
+        write(r, `${BASE_DIR}/${BASE_PACKAGE}`, JSON.stringify(pkg));
+      },
+    });
+    assertOne(
+      readShared(root).problems,
+      /_base\/package\.json names @tailwindcss\/vite in `devDependencies`/
+    );
+  });
+
+  it('refuses a Tailwind directive in any stylesheet under templates/', () => {
+    const root = tree({
+      slugs: ['login'],
+      before: r => {
+        write(
+          r,
+          'templates/_blocks/hero/src/hero.css',
+          '.a {\n  @apply p-4;\n}\n'
+        );
+        write(r, 'templates/_scenes/sky/src/sky.scss', '@tailwind base;\n');
+        write(r, 'templates/_base/preview/v4.css', "@import 'tailwindcss';\n");
+        write(r, 'templates/_base/preview/conf.css', '@config "./tw.js";\n');
+        // Only a directive counts: a comment, a word or a near name don't.
+        write(
+          r,
+          'templates/_base/preview/fine.css',
+          [
+            '/* never @apply here, nor @tailwind */',
+            '.applied { content: "apply"; }',
+            "@import './tailwindcss-free.css';",
+            '@media (min-width: 40em) { .a { color: var(--bulma-text); } }',
+            '',
+          ].join('\n')
+        );
+      },
+    });
+    const paths = trackedTemplates(root);
+    const problems = styleProblems(root, paths);
+    assert.equal(problems.length, 4, problems.join('\n'));
+    assert.match(problems[0], /_base\/preview\/conf\.css uses `@config`/);
+    assert.match(
+      problems[1],
+      /_base\/preview\/v4\.css uses `@import 'tailwindcss'`, which only Tailwind CSS reads/
+    );
+    assert.match(problems[2], /_blocks\/hero\/src\/hero\.css uses `@apply`/);
+    assert.match(problems[3], /_scenes\/sky\/src\/sky\.scss uses `@tailwind`/);
+    // The checks run it over the tree.
+    write(root, 'templates/login/src/index.css', '@tailwind utilities;\n');
+    stage(root);
+    assert.ok(
+      problemsOf(root).some(p =>
+        /templates\/login\/src\/index\.css uses `@tailwind`/.test(p)
+      )
+    );
+  });
+
+  it('finds none of either in the repo', () => {
+    const tracked = trackedTemplates(REPO);
+    assert.deepEqual(styleProblems(REPO, tracked), []);
+    assert.deepEqual(
+      checkTemplates(REPO).filter(p => TAILWIND.test(p)),
+      []
+    );
   });
 });
 
