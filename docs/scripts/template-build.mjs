@@ -59,32 +59,53 @@ const TYPES = {
   '.woff2': 'font/woff2',
 };
 
-/** The file under `root` a request's path names, or null for none. */
-function fileFor(root, base, pathname) {
-  if (!pathname.startsWith(base)) return null;
+/**
+ * What `rel` names under `root`: `{ file }`, null when it is no file, with
+ * `folder` for a folder and `outside` for a path that leaves `root`.
+ */
+function fileAt(root, rel) {
+  const file = resolve(root, rel);
+  if (!file.startsWith(root + sep)) return { outside: true };
+  try {
+    const info = statSync(file);
+    return { file: info.isFile() ? file : null, folder: info.isDirectory() };
+  } catch {
+    return { file: null };
+  }
+}
+
+/**
+ * How a static host answers `pathname` from the build at `root` served at
+ * `base`: `{ status, file }` for a file, `{ status, location }` for a
+ * redirect, `{ status }` for nothing.
+ */
+function answer(root, base, pathname) {
+  if (!pathname.startsWith(base)) return { status: 404 };
   let rel;
   try {
     rel = decodeURIComponent(pathname.slice(base.length));
   } catch {
-    return null;
+    return { status: 404 };
   }
   if (rel === '' || rel.endsWith('/')) rel += 'index.html';
-  const file = resolve(root, rel);
-  if (!file.startsWith(root + sep)) return null;
-  try {
-    const info = statSync(file);
-    if (info.isFile()) return file;
-    if (info.isDirectory()) return fileFor(root, base, `${pathname}/`);
-  } catch {
-    // not there
-  }
-  return null;
+  const found = fileAt(root, rel);
+  if (found.outside) return { status: 404 };
+  if (found.file) return { status: 200, file: found.file };
+  if (found.folder) return { status: 301, location: `${pathname}/` };
+  // A path with no extension is a page a router draws, so it gets the
+  // app's index.html, as a single-page app's host gives it.
+  const last = rel.split('/').pop();
+  const app = fileAt(root, 'index.html').file;
+  if (!last.includes('.') && app) return { status: 200, file: app };
+  return { status: 404 };
 }
 
 /**
  * Serves the folder `root` at `base` (a path starting and ending with `/`)
- * on a port the system picks on 127.0.0.1, as a static host does: a folder's
- * index.html for the folder, a 404 for anything else that is not a file.
+ * on a port the system picks on 127.0.0.1, as a static host serves a
+ * single-page app: a folder's index.html for the folder (a path naming the
+ * folder without its last `/` redirects to it), the app's index.html for a
+ * path with no extension that names no file, and a 404 for anything else.
  * Resolves to `{ url, requests, close }`: the base's address, every request
  * it answered as `{ path, status }`, and a function that stops it.
  */
@@ -93,22 +114,25 @@ export function serveBuild(root, base = '/') {
   const requests = [];
   const server = createServer((req, res) => {
     const { pathname } = new URL(req.url, 'http://127.0.0.1');
-    const file =
+    const reply =
       req.method === 'GET' || req.method === 'HEAD'
-        ? fileFor(dir, base, pathname)
-        : null;
-    const status = file ? 200 : 404;
-    requests.push({ path: pathname, status });
-    if (!file) {
+        ? answer(dir, base, pathname)
+        : { status: 404 };
+    requests.push({ path: pathname, status: reply.status });
+    if (reply.location) {
+      res.writeHead(reply.status, { location: reply.location });
+      res.end();
+    } else if (!reply.file) {
       res.writeHead(404, { 'content-type': TYPES['.txt'] });
       res.end('Not found');
-      return;
+    } else {
+      res.writeHead(200, {
+        'content-type':
+          TYPES[extname(reply.file).toLowerCase()] ??
+          'application/octet-stream',
+      });
+      res.end(req.method === 'HEAD' ? undefined : readFileSync(reply.file));
     }
-    res.writeHead(200, {
-      'content-type':
-        TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream',
-    });
-    res.end(req.method === 'HEAD' ? undefined : readFileSync(file));
   });
   return new Promise((done, fail) => {
     server.on('error', fail);

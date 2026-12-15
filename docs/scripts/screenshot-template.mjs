@@ -28,8 +28,8 @@
  * by its content's hash and holds the index's shape. A run keeps the index
  * already in <out> for the templates it does not capture, drops the
  * templates the checkout no longer has, and removes the images in <out> the
- * index no longer names. A template that fails keeps its last entry, and
- * the run exits 1 once the rest are done.
+ * index no longer names. A template that fails its checks, its build or a
+ * capture keeps its last entry, and the run exits 1 once the rest are done.
  *
  * Each template is built as a visitor's copy builds (template-build.mjs) and
  * served on 127.0.0.1, then captured in headless Chromium with the clock
@@ -70,6 +70,7 @@ import {
   capturePlan,
   cardSize,
   checkShotIndex,
+  emptyIndex,
   mergeShotIndex,
   schemesOf,
   shotFile,
@@ -83,6 +84,8 @@ import {
   pageUrl,
   projectFiles,
   readTemplates,
+  templatePaths,
+  trackedTemplates,
 } from '../../scripts/lib/templates.mjs';
 import { Failure, buildTemplate, serveBuild } from './template-build.mjs';
 
@@ -117,6 +120,16 @@ function git(...args) {
     );
   }
   return result.stdout;
+}
+
+/**
+ * The commit a template's captures were taken at, marked `-dirty` when its
+ * folder has changes git has not committed, which the captures include.
+ */
+function commitOf(slug) {
+  const head = git('rev-parse', 'HEAD').trim();
+  const dirty = git('status', '--porcelain', '--', `templates/${slug}`).trim();
+  return dirty ? `${head}-dirty` : head;
 }
 
 /** Every repo path changed since `ref`'s merge base, committed or not. */
@@ -154,12 +167,15 @@ function options() {
   if (modes.length !== 1) {
     throw new Failure(USAGE);
   }
+  const base = values.base ?? BASE;
+  const bad = checkShotIndex(emptyIndex(base));
+  if (bad.length) throw new Failure(`--base "${base}": ${bad.join('; ')}`);
   return {
     slugs: positionals,
     all: Boolean(values.all),
     since: values.since,
     out: resolve(values.out ?? OUT),
-    base: values.base ?? BASE,
+    base,
     cardJpg: !values['no-card-jpg'],
   };
 }
@@ -223,17 +239,24 @@ async function encode(page, png, { width, height }, type = 'image/webp') {
 async function openPage(context, url, origin) {
   const page = await context.newPage();
   const problems = [];
+  const ours = address => new URL(address).origin === origin;
   page.on('pageerror', err => problems.push(`the page threw: ${err.message}`));
   page.on('response', response => {
-    if (response.url().startsWith(origin) && response.status() >= 400) {
+    if (ours(response.url()) && response.status() >= 400) {
       problems.push(`${response.status()} for ${response.url()}`);
     }
   });
   page.on('requestfailed', request => {
-    if (request.url().startsWith(origin)) {
+    if (ours(request.url())) {
       problems.push(`${request.url()} failed: ${request.failure()?.errorText}`);
     }
   });
+  /** Fails on anything the page has done wrong so far. */
+  const check = () => {
+    if (problems.length) {
+      throw new Failure(`${url}:\n${problems.map(p => `  ${p}`).join('\n')}`);
+    }
+  };
   // Lazy images and frames load as the page opens, so a tall capture shows
   // the ones below the window too, and the network going idle covers them.
   await page.addInitScript(() => {
@@ -255,7 +278,10 @@ async function openPage(context, url, origin) {
       attributeFilter: ['loading'],
     });
   });
-  await page.clock.install({ time: CLOCK });
+  // Installed, the clock runs on from its time; paused, it stands still
+  // until runFor moves it.
+  await page.clock.install({ time: new Date(CLOCK.getTime() - 1000) });
+  await page.clock.pauseAt(CLOCK);
   await page.goto(url, { waitUntil: 'networkidle' });
   await page.clock.runFor(SETTLE_MS);
   await page.evaluate(async () => {
@@ -264,10 +290,8 @@ async function openPage(context, url, origin) {
     );
     await document.fonts.ready;
   });
-  if (problems.length) {
-    throw new Failure(`${url}:\n${problems.map(p => `  ${p}`).join('\n')}`);
-  }
-  return page;
+  check();
+  return { page, check };
 }
 
 /** The context a capture runs in: its window, its scheme, reduced motion. */
@@ -287,7 +311,7 @@ function contextFor(browser, viewport, scheme) {
 async function capture(browser, url, origin, { viewport, scheme }) {
   const context = await contextFor(browser, viewport, scheme);
   try {
-    const page = await openPage(context, url, origin);
+    const { page, check } = await openPage(context, url, origin);
     const { width, height, scale, maxHeight } = VIEWPORTS[viewport];
     let clip;
     if (maxHeight) {
@@ -308,6 +332,7 @@ async function capture(browser, url, origin, { viewport, scheme }) {
       fullPage: Boolean(clip),
       clip,
     });
+    check();
     const size = clip ?? { width, height };
     return {
       png,
@@ -361,12 +386,13 @@ async function shootTemplate(
         reducedMotion: 'reduce',
       });
       try {
-        const page = await openPage(context, server.url, origin);
+        const { page, check } = await openPage(context, server.url, origin);
         const png = await page.screenshot({
           type: 'png',
           animations: 'disabled',
           caret: 'hide',
         });
+        check();
         const jpg = await encode(encoder, png, CARD_JPG, 'image/jpeg');
         mkdirSync(CARDS, { recursive: true });
         writeFileSync(join(CARDS, `${record.slug}.jpg`), jpg);
@@ -375,7 +401,7 @@ async function shootTemplate(
       }
     }
     return templateEntry(
-      { commit: git('rev-parse', 'HEAD').trim(), bestax, source },
+      { commit: commitOf(record.slug), bestax, source },
       shots
     );
   } finally {
@@ -401,36 +427,55 @@ function prune(out, index) {
 
 async function main() {
   const opts = options();
-  const { templates, problems } = readTemplates(REPO);
+  const previous = previousIndex(opts.out);
+  if (previous && previous.base !== opts.base && !opts.all) {
+    throw new Failure(
+      `${join(opts.out, INDEX_FILE)} keeps its images at ${previous.base}, ` +
+        `and this run would write to ${opts.base}; capture every template ` +
+        '(--all) to move them'
+    );
+  }
+  const tracked = trackedTemplates(REPO);
+  // Every template folder, whether its checks pass or not, so one that
+  // fails them keeps its entry rather than losing it to the merge.
+  const folders = templatePaths(tracked).slugs;
+  const { templates, problems } = readTemplates(REPO, { tracked });
   const bySlug = new Map(templates.map(record => [record.slug, record]));
-  const slugs = [...bySlug.keys()];
   let wanted = opts.slugs;
   let recapture = true;
-  if (opts.all) wanted = slugs;
+  if (opts.all) wanted = folders;
   else if (opts.since) {
     ({ slugs: wanted, recapture } = touchedTemplates(
       changedSince(opts.since),
-      slugs
+      folders
     ));
   }
-  const missing = wanted.filter(slug => !bySlug.has(slug));
-  if (missing.length) {
-    throw new Failure(
-      `no template passes its checks as ${missing.join(', ')}` +
-        (problems.length
-          ? `; the checks found:\n${problems.map(p => `  ${p}`).join('\n')}`
-          : `; the templates are ${slugs.join(', ')}`)
+
+  const failed = [];
+  /**
+   * Records a template that failed, and carries on with the rest. A failure
+   * of our own explains itself; anything else prints its stack.
+   */
+  const failure = (slug, err) => {
+    failed.push(slug);
+    const known = err instanceof Failure || err instanceof TemplateError;
+    console.error(
+      `screenshot-template: ${slug}: ${known ? err.message : err.stack}`
+    );
+  };
+  for (const slug of wanted.filter(slug => !bySlug.has(slug))) {
+    const own = problems.filter(p => p.includes(`templates/${slug}/`));
+    failure(
+      slug,
+      new Failure(
+        folders.includes(slug)
+          ? `fails its checks:\n${own.map(p => `  ${p}`).join('\n')}`
+          : `is no template; the templates are ${folders.join(', ')}`
+      )
     );
   }
+  wanted = wanted.filter(slug => bySlug.has(slug));
 
-  const previous = previousIndex(opts.out);
-  const failed = [];
-  /** Records a template that failed, and carries on with the rest. */
-  const failure = (slug, err) => {
-    if (!(err instanceof Failure || err instanceof TemplateError)) throw err;
-    failed.push(slug);
-    console.error(`screenshot-template: ${slug}: ${err.message}`);
-  };
   const sources = new Map();
   for (const slug of wanted) {
     try {
@@ -497,7 +542,7 @@ async function main() {
   if (previous || Object.keys(captured).length) {
     let index;
     try {
-      index = mergeShotIndex(previous, captured, slugs, opts.base);
+      index = mergeShotIndex(previous, captured, folders, opts.base);
     } catch (err) {
       throw new Failure(err.message);
     }

@@ -43,14 +43,34 @@ describe('serveBuild', () => {
       expect(home.status).toBe(200);
       expect(home.headers.get('content-type')).toBe('text/html; charset=utf-8');
       expect(await home.text()).toBe('<p>home</p>');
-      expect(await (await fetch(`${url}about`)).text()).toBe('<p>about</p>');
+      expect(await (await fetch(`${url}about/`)).text()).toBe('<p>about</p>');
       const image = await fetch(`${url}media/hero%20image.svg`);
       expect(image.headers.get('content-type')).toBe('image/svg+xml');
       expect(requests).toEqual([
         { path: '/', status: 200 },
-        { path: '/about', status: 200 },
+        { path: '/about/', status: 200 },
         { path: '/media/hero%20image.svg', status: 200 },
       ]);
+    });
+  });
+
+  it('sends a folder named without its last slash to the folder', async () => {
+    await served('/', async ({ url, requests }) => {
+      const reply = await fetch(`${url}about`, { redirect: 'manual' });
+      expect(reply.status).toBe(301);
+      expect(reply.headers.get('location')).toBe('/about/');
+      expect(requests).toEqual([{ path: '/about', status: 301 }]);
+    });
+  });
+
+  it("answers a router's page with the app, and a missing file with 404", async () => {
+    await served('/', async ({ url }) => {
+      for (const path of ['services', 'shop/cart']) {
+        const page = await fetch(`${url}${path}`);
+        expect(page.status).toBe(200);
+        expect(await page.text()).toBe('<p>home</p>');
+      }
+      expect((await fetch(`${url}media/missing.svg`)).status).toBe(404);
     });
   });
 
@@ -70,20 +90,19 @@ describe('serveBuild', () => {
     });
   });
 
-  it('answers 404 for what the build lacks, or what lies outside it', async () => {
+  it('answers 404 for a path that leaves the build or does not decode', async () => {
     await served('/', async ({ url, requests }) => {
-      for (const path of [
-        'missing.js',
-        '..%2Fsecret.txt',
-        '%2E%2E/secret.txt',
-        'bad%zzname',
-      ]) {
-        expect((await fetch(`${url}${path}`)).status).toBe(404);
-      }
+      // %2F survives the URL parser, so the server decodes `../secret.txt`.
+      expect((await fetch(`${url}..%2Fsecret.txt`)).status).toBe(404);
+      expect((await fetch(`${url}bad%zzname`)).status).toBe(404);
       expect((await fetch(url, { method: 'POST', body: 'x' })).status).toBe(
         404
       );
-      expect(requests.every(({ status }) => status === 404)).toBe(true);
+      expect(requests).toEqual([
+        { path: '/..%2Fsecret.txt', status: 404 },
+        { path: '/bad%zzname', status: 404 },
+        { path: '/', status: 404 },
+      ]);
     });
   });
 

@@ -61,7 +61,9 @@ export const SCHEMES = {
 
 /**
  * The code that decides how a template is captured: a change to any of it
- * recaptures every template.
+ * recaptures every template. A release of the browser or of a package a
+ * template installs changes none of these paths, so it reaches the captures
+ * through a run of every template (--all).
  */
 export const CAPTURE_CODE = [
   'docs/scripts/screenshot-template.mjs',
