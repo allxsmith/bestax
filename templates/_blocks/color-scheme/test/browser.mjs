@@ -112,6 +112,18 @@ const SCENARIOS = {
     expect('nothing saved', s.saved === null, s);
   },
 
+  // A pinned page in a dark OS shows its pinned scheme, so the toggle offers
+  // the other one and its first click changes the page.
+  async 'pinned-scheme-beats-the-os'({ open, expect }) {
+    const page = await open('#store', { pin: 'light', os: 'dark' });
+    let s = await state(page);
+    expect('says light', s.status.includes('the page is light'), s);
+    expect('toggle offers dark', s.toggle === 'Switch to dark mode', s);
+    await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+    s = await state(page);
+    expect('dark after one click', s.attribute === 'dark', s);
+  },
+
   // In system mode the scheme on screen follows the OS as it changes.
   async 'system-follows-the-os'({ open, expect }) {
     const page = await open();
@@ -168,8 +180,9 @@ export async function run({ playwright, url, scenarios = [], log }) {
       const context = await browser.newContext({ colorScheme: 'light' });
       // `pin` serves the page with that scheme on its <html>, as a
       // one-scheme template's index.html writes it.
-      const open = async (hash = '', { pin } = {}) => {
+      const open = async (hash = '', { pin, os } = {}) => {
         const page = await context.newPage();
+        if (os) await page.emulateMedia({ colorScheme: os });
         if (pin) {
           await page.route(url, async route => {
             const response = await route.fetch();

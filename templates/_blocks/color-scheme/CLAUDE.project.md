@@ -10,10 +10,13 @@ keeps every control and every open tab in step.
   `light` or `dark`, and no attribute for `system`, so Bulma follows the OS. Its first
   subscriber writes a saved `light` or `dark` too, so a page with no `Theme` gets it after a
   reload, and leaves the attribute alone when nothing is saved, so a page that pins one scheme
-  in its `index.html` keeps it.
+  in its `index.html` keeps it. `getScheme()` reads the scheme on screen the way Bulma does:
+  the attribute when the page has one, else the OS's.
 - `useColorMode()` is the hook on that store. Hand its `mode` to the root `Theme`:
   `<Theme isRoot colorMode={mode}>`, and keep that `Theme` mounted for the life of the app: a
-  `Theme` that unmounts puts back the attribute it found.
+  `Theme` that unmounts puts back the attribute it found. A template that pins one scheme
+  leaves `colorMode` off its `Theme` and shows neither control, since `Theme colorMode="system"`
+  takes the pin away.
 - `SchemeToggle` is the navbar's one button (a moon, or a sun in dark mode), and `SchemeSwitch`
   the footer's light, dark and system segments. Both read and write the same store.
 - The script in `index.html`'s `<head>` writes the saved mode on `<html>` before the first paint,

@@ -32,13 +32,16 @@ function readSaved(): ColorMode | null {
   }
 }
 
-function save(mode: ColorMode) {
+/** Save the mode, and say whether it was saved. */
+function save(mode: ColorMode): boolean {
   try {
     if (mode === 'system') localStorage.removeItem(SCHEME_KEY);
     else localStorage.setItem(SCHEME_KEY, mode);
+    return true;
   } catch {
-    // Storage is blocked, so the mode lives in memory until the page
-    // reloads.
+    // Storage is blocked or full, so the mode lives in memory until the
+    // page reloads.
+    return false;
   }
 }
 
@@ -59,10 +62,13 @@ const darkQuery = (): MediaQueryList | null =>
     : null;
 
 // Kept in step by the `storage` and OS events while something subscribes,
-// and read afresh on every call while nothing does.
+// and read afresh on every call while nothing does. `unsaved` holds a mode
+// picked here that storage refused, so a read of storage doesn't undo it.
 let mode: ColorMode = 'system';
+let unsaved = false;
 let systemDark = false;
 let query: MediaQueryList | null = null;
+let observer: MutationObserver | null = null;
 const listeners = new Set<() => void>();
 
 function notify() {
@@ -72,7 +78,7 @@ function notify() {
 /** Read the saved mode and the OS's scheme again. */
 function refresh() {
   if (typeof window === 'undefined') return;
-  mode = readSaved() ?? mode;
+  if (!unsaved) mode = readSaved() ?? mode;
   systemDark = darkQuery()?.matches ?? false;
 }
 
@@ -82,17 +88,26 @@ export function getMode(): ColorMode {
   return mode;
 }
 
-/** The scheme on screen: the mode, or the system's for `system`. */
+/**
+ * The scheme on screen, as Bulma picks it: `data-theme` on <html> when the
+ * page has one, which a page that pins one scheme does, and else the OS's.
+ */
 export function getScheme(): Scheme {
   const current = getMode();
   if (current !== 'system') return current;
+  const pinned =
+    typeof document === 'undefined'
+      ? null
+      : document.documentElement.getAttribute(ATTRIBUTE);
+  if (pinned === 'light' || pinned === 'dark') return pinned;
+  if (listeners.size === 0) refresh();
   return systemDark ? 'dark' : 'light';
 }
 
 /** Pick a mode: save it, write `data-theme`, and tell every subscriber. */
 export function setMode(next: ColorMode) {
   mode = next;
-  save(next);
+  unsaved = !save(next);
   writeAttribute(next);
   notify();
 }
@@ -102,6 +117,7 @@ function onStorage(event: StorageEvent) {
   if (event.key !== SCHEME_KEY && event.key !== null) return;
   const next = readSaved();
   if (next === null || next === mode) return;
+  unsaved = false;
   mode = next;
   writeAttribute(next);
   notify();
@@ -115,7 +131,7 @@ function onSystemChange(event: MediaQueryListEvent) {
 
 /**
  * Call `listener` whenever the mode or the scheme on screen changes, here,
- * in another tab, or in the OS. Returns the function that stops it. The
+ * in another tab, in the OS, or on <html>. Returns the function that stops it. The
  * first subscriber also writes a saved light or dark mode on `<html>`, for
  * a project with no Theme to write it.
  */
@@ -129,6 +145,14 @@ export function subscribe(listener: () => void): () => void {
     window.addEventListener('storage', onStorage);
     query = darkQuery();
     query?.addEventListener('change', onSystemChange);
+    // Whoever writes the attribute, a Theme or the page, changes the scheme
+    // on screen.
+    if (typeof MutationObserver === 'function') {
+      observer = new MutationObserver(notify);
+      observer.observe(document.documentElement, {
+        attributeFilter: [ATTRIBUTE],
+      });
+    }
   }
   listeners.add(listener);
   return () => {
@@ -137,6 +161,8 @@ export function subscribe(listener: () => void): () => void {
       window.removeEventListener('storage', onStorage);
       query?.removeEventListener('change', onSystemChange);
       query = null;
+      observer?.disconnect();
+      observer = null;
     }
   };
 }
