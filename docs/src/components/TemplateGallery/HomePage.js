@@ -11,7 +11,7 @@ import {
   toQuery,
   EMPTY_STATE,
 } from './gallery.mjs';
-import { GALLERY, industryPath, kindPath } from './paths.mjs';
+import { GALLERY, collectionPath, industryPath, kindPath } from './paths.mjs';
 import SearchBox from './SearchBox';
 import TemplateBrowser from './TemplateBrowser';
 import TemplateCard from './TemplateCard';
@@ -74,6 +74,34 @@ function IndustryLinks({ rows, labels }) {
   );
 }
 
+/** The hand-picked collections, each a link to its page. */
+function Collections({ collections }) {
+  if (collections.length === 0) return null;
+  return (
+    <section className={styles.homeSection} aria-labelledby="collections">
+      <Heading as="h2" id="collections" className={styles.sectionTitle}>
+        Collections
+      </Heading>
+      <ul className={clsx('clean-list', styles.tiles)}>
+        {collections.map(collection => (
+          <li key={collection.id}>
+            <Link to={collectionPath(collection.id)} className={styles.tile}>
+              <span className={styles.tileLabel}>{collection.title}</span>
+              <span className={styles.tileCount}>
+                {collection.count}{' '}
+                {collection.count === 1 ? 'template' : 'templates'}
+              </span>
+              <span className={styles.tileDescription}>
+                {collection.description}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** The rails: Featured, New this month, Starters and what bestax alone has. */
 function Rails({ rows, labels, today, facets }) {
   return rails(rows, { today }).map(rail => {
@@ -121,10 +149,10 @@ function Rails({ rows, labels, today, facets }) {
 
 /**
  * The gallery's home, at /templates: the search, the kinds of site, the
- * rails, then every template in the grid. Once a search or a filter is set,
+ * industries, the collections, the rails, then every template in the grid. Once a search or a filter is set,
  * the grid is all it shows.
  */
-export default function HomePage({ labels, rows, today }) {
+export default function HomePage({ labels, rows, today, collections }) {
   const facets = useMemo(() => filterFacets(labels), [labels]);
   const [state, setState] = useGalleryState(facets);
   const filtered = isFiltered(state);
@@ -150,6 +178,7 @@ export default function HomePage({ labels, rows, today }) {
           <>
             <KindTiles rows={rows} labels={labels} />
             <IndustryLinks rows={rows} labels={labels} />
+            <Collections collections={collections} />
             <Rails rows={rows} labels={labels} today={today} facets={facets} />
           </>
         )}

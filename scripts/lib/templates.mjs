@@ -7,15 +7,17 @@
  * create-bestax project that runs on its own, and a manifest, `template.json`,
  * saying what it is. templates/template.schema.json is the manifest's shape,
  * which editors read too, and templates/taxonomy.json holds every kind,
- * industry and facet value a manifest may name. templates/CLAUDE.md is the
- * guide to all of it.
+ * industry and facet value a manifest may name. templates/collections.json
+ * holds the gallery's hand-picked sets of templates. templates/CLAUDE.md is
+ * the guide to all of it.
  *
  * What it offers:
  *
  * - readTaxonomy and readTemplates read and check the taxonomy and the
  *   manifests, and return each template as a record: the manifest's fields,
  *   its slug, and its facets, with the ones a tool works out (GENERATED_FACETS)
- *   filled in where this module works them out.
+ *   filled in where this module works them out. readTemplates reads the
+ *   collections too (readCollections).
  * - listTemplateFiles, projectFiles and materializeTemplate give a template as
  *   the standalone project a visitor gets. Everything that builds, scans,
  *   screenshots, zips or publishes a template starts from that, so what a
@@ -123,6 +125,15 @@ export const TAXONOMY = 'templates/taxonomy.json';
 
 /** The taxonomy's JSON Schema. */
 export const TAXONOMY_SCHEMA = 'templates/taxonomy.schema.json';
+
+/**
+ * The gallery's collections: hand-picked sets of templates, each with a
+ * page of its own. Optional: a checkout without the file has none.
+ */
+export const COLLECTIONS = 'templates/collections.json';
+
+/** The collections' JSON Schema. */
+export const COLLECTIONS_SCHEMA = 'templates/collections.schema.json';
 
 /**
  * The facets no manifest types, with what works each one out. readTemplates
@@ -801,6 +812,52 @@ function recordOf(slug, manifest, pkg, index) {
 }
 
 /**
+ * The collections, read and checked: `{ collections, problems }`, with
+ * `collections` empty when the file is missing or cannot be used. `slugs`
+ * are the template folders there are, all of them by default; a collection
+ * may list only those, and no id twice.
+ */
+export function readCollections(
+  root,
+  {
+    tracked = trackedTemplates(root),
+    slugs = templatePaths(tracked).slugs,
+  } = {}
+) {
+  if (!tracked.includes(COLLECTIONS)) return { collections: [], problems: [] };
+  const schema = readSchema(root, COLLECTIONS_SCHEMA, tracked);
+  const read = readJson(root, COLLECTIONS, tracked);
+  const problems = [...schema.problems];
+  if (read.problem) problems.push(read.problem);
+  if (problems.length) return { collections: [], problems };
+  const shape = checkValue(read.value, schema.schema).map(
+    p => `${COLLECTIONS}: ${p}`
+  );
+  if (shape.length) return { collections: [], problems: shape };
+  const seen = new Set();
+  for (const collection of read.value.collections) {
+    if (seen.has(collection.id)) {
+      problems.push(
+        `${COLLECTIONS}: lists the collection "${collection.id}" twice`
+      );
+    }
+    seen.add(collection.id);
+    for (const slug of collection.templates) {
+      if (!slugs.includes(slug)) {
+        problems.push(
+          `${COLLECTIONS}: "${collection.id}" lists ${slug}, which is no ` +
+            `template under ${TEMPLATES_DIR}/; drop it or fix the slug`
+        );
+      }
+    }
+  }
+  return {
+    collections: problems.length ? [] : read.value.collections,
+    problems,
+  };
+}
+
+/**
  * Every template folder, read: its tracked files, its manifest as parsed
  * (undefined when it has none that parses) and its problems, with the
  * taxonomy's own problems and those of values no template may leave out.
@@ -908,14 +965,21 @@ function scan(root, tracked) {
       }
     }
   }
-  return { taxonomy, problems, entries };
+  const collections = readCollections(root, {
+    tracked,
+    slugs: entries.map(entry => entry.slug),
+  });
+  problems.push(...collections.problems);
+  return { taxonomy, problems, entries, collections: collections.collections };
 }
 
 /**
- * The taxonomy and every template, read and checked: `{ taxonomy,
- * templates, problems }`. `templates` holds the record of each template
- * whose manifest passed, by slug; `problems` names the file and the fix for
- * everything that did not. Pass `tracked` to reuse a listing already made.
+ * The taxonomy, every template and the collections, read and checked:
+ * `{ taxonomy, templates, collections, problems }`. `templates` holds the
+ * record of each template whose manifest passed, by slug, and `collections`
+ * each collection as templates/collections.json gives it; `problems` names
+ * the file and the fix for everything that did not pass. Pass `tracked` to
+ * reuse a listing already made.
  *
  * A template whose kind, industry or facet values the taxonomy cannot show
  * (a missing intro, a missing generated value) has no record either, and the
@@ -929,10 +993,11 @@ function scan(root, tracked) {
  * other generated facets come from their own modules (GENERATED_FACETS).
  */
 export function readTemplates(root, { tracked = trackedTemplates(root) } = {}) {
-  const { taxonomy, problems, entries } = scan(root, tracked);
+  const { taxonomy, problems, entries, collections } = scan(root, tracked);
   return {
     taxonomy,
     templates: entries.map(entry => entry.record).filter(Boolean),
+    collections,
     problems: [...problems, ...entries.flatMap(entry => entry.problems)],
   };
 }

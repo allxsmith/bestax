@@ -122,6 +122,13 @@ so whatever builds, screenshots or publishes one starts from that.
   a site for this industry needs, and the bestax components it leans on, in the voice of the
   charts gallery's genre pages. A value a template carries needs one, its parent included, and
   the check names the value that lacks it.
+- **Collections.** `templates/collections.json` holds the gallery's hand-picked sets of templates,
+  each with a page at `/templates/collections/<id>`: a title, a one-line description, the intro
+  its page opens with, and its templates by slug. Its schema is `templates/collections.schema.json`,
+  and the reader checks that each slug names a template here. A collection is the maintainer's
+  pick, and names what no facet does, such as the source a set of ports came from. A set a facet
+  already gives (every dark template, every one using bestax-charts) is that facet's link, not a
+  collection.
 
 ## Porting a template
 

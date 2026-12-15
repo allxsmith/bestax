@@ -9,7 +9,8 @@
  * taxonomy that breaks its rules.
  *
  * plugins/template-gallery.mjs works out the pages: the gallery's home, a
- * landing page per kind and industry, and a page per template. Each page's
+ * landing page per kind and industry, a page per collection in
+ * templates/collections.json, and a page per template. Each page's
  * data goes to its route alone, as a module the route loads, with the
  * taxonomy's labels in one module every gallery page shares, rather than
  * into global data, which every page of the site would load.
@@ -24,10 +25,13 @@ const path = require('path');
 /** The plugin's name. */
 const NAME = 'bestax-templates';
 
-/** The gallery's pages and their data, for the repo at `root`. */
-async function loadTemplates(root) {
+/**
+ * The gallery's pages and their data, for the repo at `root`, with the
+ * generated indexes the site folder `docs` holds.
+ */
+async function loadTemplates(root, docs = path.join(root, 'docs')) {
   const { loadGallery } = await import('./template-gallery.mjs');
-  return loadGallery(root);
+  return loadGallery(root, { docs });
 }
 
 function templatesPlugin(context) {
@@ -36,7 +40,7 @@ function templatesPlugin(context) {
     name: NAME,
 
     loadContent() {
-      return loadTemplates(root);
+      return loadTemplates(root, context.siteDir);
     },
 
     async contentLoaded({ content, actions }) {
@@ -64,6 +68,9 @@ function templatesPlugin(context) {
         // the Uses facet and the components from its sources.
         path.join(root, 'templates', '*', 'package.json'),
         path.join(root, 'templates', '*', 'src', '**'),
+        // The screenshots' and the demos' indexes, when the build has them.
+        path.join(context.siteDir, 'static', 'template-shots', 'index.json'),
+        path.join(context.siteDir, 'template-demos.json'),
       ];
     },
   };

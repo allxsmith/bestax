@@ -25,6 +25,9 @@ export const industryPath = value => `${GALLERY}/industry/${value}`;
 /** A template's own page. */
 export const templatePath = slug => `${GALLERY}/${slug}`;
 
+/** A collection's page. */
+export const collectionPath = id => `${GALLERY}/collections/${id}`;
+
 /** The landing page of a value on an axis, `kind` or `industry`. */
 export const axisPath = (axis, value) =>
   axis === 'kind' ? kindPath(value) : industryPath(value);

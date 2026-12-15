@@ -417,6 +417,8 @@
   outline-offset: 2px;
 }
 .shot {
+  position: relative;
+  overflow: hidden;
   border-bottom: 1px solid var(--ifm-color-emphasis-200);
 }
 .shot img {
@@ -427,6 +429,35 @@
   object-fit: cover;
   object-position: top;
   background: var(--ifm-color-emphasis-100);
+}
+/* The whole home page, over the card's picture: once loaded, on hover it
+   shows at its top, the card's own view, and scrolls slowly down to its
+   end. */
+.shot img.tall {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  aspect-ratio: auto;
+  opacity: 0;
+  background: none;
+}
+.card:hover .tallReady {
+  animation: scrollShot 9s linear 0.3s both;
+}
+@keyframes scrollShot {
+  from {
+    opacity: 1;
+    object-position: top;
+  }
+  to {
+    opacity: 1;
+    object-position: bottom;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card:hover .tallReady {
+    animation: none;
+  }
 }
 .body {
   flex: 1;
@@ -512,13 +543,55 @@
   align-items: start;
   margin-bottom: 2.5rem;
 }
-.preview img {
+.previewBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+}
+.previewShot {
   display: block;
   width: 100%;
   height: auto;
   border: 1px solid var(--ifm-color-emphasis-200);
   border-radius: 12px;
   background: var(--ifm-color-emphasis-100);
+}
+/* A phone's screenshot at about a phone's size, not the pane's width. */
+.previewPhone {
+  width: min(100%, 22rem);
+  margin-inline: auto;
+}
+/* The live demo: the frame keeps the device's width and is scaled to fit,
+   so the pane's height follows the scale. */
+.frameWrap {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid var(--ifm-color-emphasis-200);
+  border-radius: 12px;
+  background: var(--ifm-color-emphasis-100);
+}
+.frame {
+  flex: none;
+  border: 0;
+  transform-origin: top center;
+  background: var(--ifm-background-color);
+}
+.frameShot {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+.pageLink {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
 }
 .summary .badges {
   margin-bottom: 1.25rem;

@@ -7,12 +7,19 @@
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, describe, it } from 'vitest';
+import { afterAll, afterEach, describe, it, vi } from 'vitest';
 import {
   PORT_MANIFEST,
   fixtureRepo,
@@ -24,8 +31,22 @@ import {
 import { templateUsage } from '../../scripts/lib/template-imports.mjs';
 import { readTemplates } from '../../scripts/lib/templates.mjs';
 import {
+  checkDemoIndex,
+  emptyDemoIndex,
+} from '../../scripts/lib/template-demos.mjs';
+import {
+  checkShotIndex,
+  emptyIndex,
+  templateEntry,
+} from '../../scripts/lib/template-shots.mjs';
+import {
   COMPONENTS,
+  DEMO_INDEX,
+  SHOT_INDEX,
   buildGallery,
+  demoOf,
+  previewOf,
+  readIndex,
   galleryProblems,
   labelsOf,
   lastUpdated,
@@ -66,6 +87,14 @@ const plugin = require('../plugins/templates.js');
 const DOCS = dirname(dirname(fileURLToPath(import.meta.url)));
 const REPO = dirname(DOCS);
 
+/**
+ * A docs folder with no generated indexes, so a test reads none of the ones
+ * a local capture or demo run leaves in docs/.
+ */
+const NO_INDEXES = { docs: mkdtempSync(join(tmpdir(), 'gallery-no-indexes-')) };
+
+afterAll(() => rmSync(NO_INDEXES.docs, { recursive: true, force: true }));
+
 const roots = [];
 afterEach(() => {
   for (const root of roots.splice(0)) {
@@ -95,7 +124,7 @@ function addTemplate(root, slug, manifest) {
 
 describe('the pages', () => {
   it('are the home, a page per carried kind and industry, and one per template', async () => {
-    const { routes } = await loadGallery(REPO);
+    const { routes } = await loadGallery(REPO, NO_INDEXES);
     const { templates } = readTemplates(REPO);
     const paths = routes.map(route => route.path);
     assert.equal(new Set(paths).size, paths.length, 'no path twice');
@@ -125,7 +154,7 @@ describe('the pages', () => {
     const root = fixture();
     addTemplate(root, 'login');
     stage(root);
-    const { routes } = await loadGallery(root);
+    const { routes } = await loadGallery(root, NO_INDEXES);
     assert.deepEqual(
       routes.map(route => route.path),
       [
@@ -147,7 +176,7 @@ describe('the pages', () => {
       industries: ['retail/grocery'],
     });
     stage(root);
-    const { routes } = await loadGallery(root);
+    const { routes } = await loadGallery(root, NO_INDEXES);
     const page = path => routes.find(route => route.path === path);
     const store = page(`${GALLERY}/kind/store`);
     assert.equal(store.component, COMPONENTS.landing);
@@ -179,7 +208,7 @@ describe('the pages', () => {
   });
 
   it("hand a listing page each template's compact row, never its record", async () => {
-    const { routes } = await loadGallery(REPO);
+    const { routes } = await loadGallery(REPO, NO_INDEXES);
     const home = routes[0];
     assert.equal(home.component, COMPONENTS.home);
     assert.match(home.props.today, /^\d{4}-\d{2}-\d{2}$/);
@@ -194,6 +223,7 @@ describe('the pages', () => {
       'added',
       'updated',
       'image',
+      'tall',
       'words',
     ];
     for (const row of home.props.rows) {
@@ -205,7 +235,7 @@ describe('the pages', () => {
   });
 
   it("give a template's page its credit and links, but not the upstream's live site", async () => {
-    const { routes } = await loadGallery(REPO);
+    const { routes } = await loadGallery(REPO, NO_INDEXES);
     const page = routes.find(route => route.path === `${GALLERY}/tropico`);
     assert.equal(page.component, COMPONENTS.template);
     const { template } = page.props;
@@ -223,7 +253,7 @@ describe('the pages', () => {
   });
 
   it('take the Uses facet and the components from the coverage scan', async () => {
-    const { routes } = await loadGallery(REPO);
+    const { routes } = await loadGallery(REPO, NO_INDEXES);
     const { templates } = readTemplates(REPO);
     const home = routes[0].props;
     let components = 0;
@@ -250,8 +280,34 @@ describe('the pages', () => {
     assert.ok(components > 0, 'the templates use components');
   });
 
+  it('give each collection a page with its templates, and list them at home', async () => {
+    const { routes } = await loadGallery(REPO, NO_INDEXES);
+    const { collections } = readTemplates(REPO);
+    assert.ok(collections.length > 0);
+    for (const collection of collections) {
+      const page = routes.find(
+        route => route.path === `${GALLERY}/collections/${collection.id}`
+      );
+      assert.equal(page.component, COMPONENTS.collection);
+      assert.equal(page.props.intro, collection.intro);
+      assert.deepEqual(
+        page.props.rows.map(row => row.slug).sort(),
+        [...collection.templates].sort()
+      );
+    }
+    assert.deepEqual(
+      routes[0].props.collections,
+      collections.map(({ id, title, description, templates }) => ({
+        id,
+        title,
+        description,
+        count: templates.length,
+      }))
+    );
+  });
+
   it('hand every page the labels without the intros', async () => {
-    const { labels } = await loadGallery(REPO);
+    const { labels } = await loadGallery(REPO, NO_INDEXES);
     assert.ok(!JSON.stringify(labels).includes('"intro"'));
     const store = labels.kinds.find(kind => kind.id === 'store');
     assert.ok(store.children.some(child => child.id === 'storefront'));
@@ -262,7 +318,7 @@ describe('the pages', () => {
     writeManifest(root, 'login', { ...PORT_MANIFEST, kind: 'nope' });
     stage(root);
     await assert.rejects(
-      loadGallery(root),
+      loadGallery(root, NO_INDEXES),
       /failed their checks:\n {2}templates\/login\/template\.json: `kind` is "nope"/
     );
   });
@@ -286,7 +342,7 @@ describe('the pages', () => {
     addTemplate(root, 'kind');
     stage(root);
     await assert.rejects(
-      loadGallery(root),
+      loadGallery(root, NO_INDEXES),
       /templates\/kind: \/templates\/kind is where/
     );
   });
@@ -299,13 +355,13 @@ describe('the pages', () => {
     });
     stage(root);
     await assert.rejects(
-      loadGallery(root),
+      loadGallery(root, NO_INDEXES),
       /templates\/login\/template\.json: `accessibility` lists "a11y-scan", which only the scan/
     );
   });
 
   it("keep each kind of page's path in RESERVED_SLUGS", async () => {
-    const { routes } = await loadGallery(REPO);
+    const { routes } = await loadGallery(REPO, NO_INDEXES);
     for (const route of routes) {
       if (route.component === COMPONENTS.template || route.path === GALLERY) {
         continue;
@@ -336,7 +392,8 @@ describe('the plugin', () => {
   it('adds a route per page, sharing one labels module, with no global data', async () => {
     const instance = plugin({ siteDir: DOCS, baseUrl: '/' });
     assert.equal(instance.name, plugin.NAME);
-    const content = await instance.loadContent();
+    // The content the plugin loads, without the local indexes.
+    const content = await plugin.loadTemplates(REPO, NO_INDEXES.docs);
     const created = new Map();
     const routes = [];
     const actions = {
@@ -365,6 +422,8 @@ describe('the plugin', () => {
       join(REPO, 'templates', '*', 'template.json'),
       join(REPO, 'templates', '*', 'package.json'),
       join(REPO, 'templates', '*', 'src', '**'),
+      join(DOCS, SHOT_INDEX),
+      join(DOCS, DEMO_INDEX),
     ]);
   });
 
@@ -493,6 +552,212 @@ describe('the build side', () => {
       true
     );
     assert.deepEqual(labelsOf(taxonomy), labelsOf(taxonomy));
+  });
+});
+
+describe('the screenshots and demos', () => {
+  const HEX = 'a'.repeat(16);
+  const image = (slug, n, width, height) => ({
+    file: `${slug}/${String(n).repeat(16).slice(0, 16)}.webp`,
+    width,
+    height,
+  });
+  const shot = (slug, path, viewport, scheme, n) => ({
+    path,
+    viewport,
+    scheme,
+    full: image(slug, n, 1440, 900),
+    card: image(slug, n + 1, 720, 450),
+  });
+  const record = {
+    slug: 'tropico',
+    scheme: 'both',
+    pages: [
+      { path: '/', title: 'Home' },
+      { path: '/#/fruits', title: 'Fruits' },
+      { path: '/#/contact', title: 'Contact' },
+    ],
+  };
+  const shots = {
+    ...emptyIndex('/template-shots/'),
+    templates: {
+      tropico: templateEntry({ commit: 'c', bestax: '5.0.0', source: HEX }, [
+        shot('tropico', '/', 'desktop', 'light', 1),
+        shot('tropico', '/', 'desktop', 'dark', 3),
+        shot('tropico', '/', 'phone', 'light', 5),
+        shot('tropico', '/', 'tall', 'light', 7),
+        shot('tropico', '/#/fruits', 'desktop', 'light', 2),
+      ]),
+    },
+  };
+
+  it('take each picture from the screenshot index', () => {
+    assert.deepEqual(checkShotIndex(shots), []);
+    const preview = previewOf(record, shots);
+    const at = file => `/template-shots/${file}`;
+    assert.equal(preview.card.src, at(image('tropico', 2, 1, 1).file));
+    assert.deepEqual(preview.full, {
+      src: at(image('tropico', 1, 1, 1).file),
+      width: 1440,
+      height: 900,
+    });
+    assert.equal(preview.tall.src, at(image('tropico', 8, 1, 1).file));
+    assert.equal(
+      preview.social.src,
+      '/img/templates/tropico.jpg',
+      'a link unfurls with the JPEG, which every site shows'
+    );
+    assert.deepEqual(
+      preview.views.map(view => [view.viewport, view.scheme]),
+      [
+        ['desktop', 'light'],
+        ['desktop', 'dark'],
+        ['phone', 'light'],
+      ]
+    );
+    assert.deepEqual(
+      preview.pages.map(page => page.path),
+      ['/', '/#/fruits'],
+      'a page with no capture has no picture'
+    );
+  });
+
+  it("read only the index's own entries, so no slug finds an inherited one", () => {
+    const preview = previewOf({ ...record, slug: 'constructor' }, shots);
+    assert.equal(preview.card.src, '/img/templates/constructor.jpg');
+    assert.deepEqual(preview.views, []);
+  });
+
+  it("fall back to the docs' screenshot for a template the index lacks", () => {
+    for (const index of [null, { ...shots, templates: {} }]) {
+      const preview = previewOf(record, index);
+      assert.equal(preview.card.src, '/img/templates/tropico.jpg');
+      assert.equal(preview.full, preview.card);
+      assert.equal(preview.tall, null);
+      assert.deepEqual(preview.views, []);
+      assert.deepEqual(preview.pages, []);
+    }
+  });
+
+  it("take each template's demo from the demo index, page by page", () => {
+    const demos = {
+      ...emptyDemoIndex(),
+      templates: {
+        tropico: { source: HEX, build: HEX, commit: 'c', bestax: '5.0.0' },
+      },
+    };
+    assert.deepEqual(checkDemoIndex(demos), []);
+    const demo = demoOf('tropico', demos);
+    assert.match(demo, /^https:\/\/tropico\./);
+    assert.equal(demoOf('cv', demos), null);
+    assert.equal(demoOf('tropico', null), null);
+    const taxonomy = JSON.parse(
+      readFileSync(join(REPO, 'templates/taxonomy.json'), 'utf8')
+    );
+    const { routes } = buildGallery({
+      taxonomy,
+      templates: [
+        {
+          ...record,
+          dir: 'templates/tropico',
+          title: 'Tropico',
+          description: 'A shop.',
+          kind: 'store/storefront',
+          industries: [],
+          tags: [],
+          accessibility: [],
+          featured: false,
+          added: '2026-10-01',
+          origin: { type: 'original', author: { name: 'bestax' } },
+          facets: {},
+        },
+      ],
+      usage: new Map(),
+      updated: new Map(),
+      shots,
+      demos,
+      today: '2026-12-01',
+    });
+    const page = routes.find(route => route.path === `${GALLERY}/tropico`);
+    assert.equal(page.props.template.demo, demo);
+    assert.deepEqual(
+      page.props.template.pages.map(p => p.url),
+      [demo, `${demo}#/fruits`, `${demo}#/contact`]
+    );
+    assert.equal(routes[0].props.rows[0].tall.width, 720);
+  });
+
+  it('read an index when the build has one, and leave out a bad one with a warning', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'gallery-index-'));
+    roots.push(dir);
+    const file = join(dir, 'index.json');
+    const warnings = [];
+    const warn = text => warnings.push(text);
+    assert.equal(readIndex(file, checkShotIndex, warn), null);
+    writeFileSync(file, JSON.stringify(shots));
+    assert.deepEqual(readIndex(file, checkShotIndex, warn), shots);
+    assert.deepEqual(warnings, [], 'a good index or none warns of nothing');
+    writeFileSync(file, JSON.stringify({ ...shots, version: 99 }));
+    assert.equal(readIndex(file, checkShotIndex, warn), null);
+    assert.match(
+      warnings.pop(),
+      /is not the index the gallery reads, so the gallery builds without it:\n {2}the index's version is 99/
+    );
+    writeFileSync(file, '{ not json');
+    assert.equal(readIndex(file, checkShotIndex, warn), null);
+    assert.match(warnings.pop(), /it is not valid JSON/);
+    // A path the build can't read is no absence: it warns too.
+    const under = join(file, 'index.json');
+    assert.equal(readIndex(under, checkShotIndex, warn), null);
+    assert.match(
+      warnings.pop(),
+      /can't be read, so the gallery builds without it/
+    );
+    assert.deepEqual(warnings, []);
+  });
+
+  it('build with the fallbacks when a fetched index is bad', async () => {
+    const docs = mkdtempSync(join(tmpdir(), 'gallery-bad-index-'));
+    roots.push(docs);
+    mkdirSync(join(docs, dirname(SHOT_INDEX)), { recursive: true });
+    writeFileSync(
+      join(docs, SHOT_INDEX),
+      JSON.stringify({ ...shots, version: 99 })
+    );
+    writeFileSync(join(docs, DEMO_INDEX), '{ not json');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { routes } = await loadGallery(REPO, { docs });
+    assert.equal(warn.mock.calls.length, 2, 'one warning per bad index');
+    const tropico = routes.find(route => route.path === `${GALLERY}/tropico`);
+    assert.equal(
+      tropico.props.template.preview.card.src,
+      '/img/templates/tropico.jpg'
+    );
+    assert.equal(tropico.props.template.demo, null);
+  });
+
+  it('read both indexes from where the docs build keeps them', async () => {
+    const docs = mkdtempSync(join(tmpdir(), 'gallery-docs-'));
+    roots.push(docs);
+    mkdirSync(join(docs, dirname(SHOT_INDEX)), { recursive: true });
+    writeFileSync(
+      join(docs, SHOT_INDEX),
+      JSON.stringify({ ...emptyIndex('/template-shots/'), templates: {} })
+    );
+    writeFileSync(
+      join(docs, DEMO_INDEX),
+      JSON.stringify({
+        ...emptyDemoIndex(),
+        templates: {
+          login: { source: HEX, build: HEX, commit: 'c', bestax: '5.0.0' },
+        },
+      })
+    );
+    const { routes } = await loadGallery(REPO, { docs });
+    const login = routes.find(route => route.path === `${GALLERY}/login`);
+    assert.match(login.props.template.demo, /^https:\/\/login\./);
+    const cv = routes.find(route => route.path === `${GALLERY}/cv`);
+    assert.equal(cv.props.template.demo, null);
   });
 });
 
