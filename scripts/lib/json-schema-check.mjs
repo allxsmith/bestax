@@ -159,6 +159,9 @@ function resolve(root, ref) {
   return isObject(node) || typeof node === 'boolean' ? node : undefined;
 }
 
+/** What a loop's problem says, so one inside `if` can be told apart. */
+const LOOP = 'leads back to itself';
+
 const isSchema = value => isObject(value) || typeof value === 'boolean';
 const isCount = value => Number.isInteger(value) && value >= 0;
 
@@ -298,9 +301,8 @@ export function checkValue(
   if (schema === false) return [`${at(path)} is not allowed`];
   if (active.has(schema)) {
     return [
-      `${at(path)} meets a schema that leads back to itself through $ref, ` +
-        'if or then without reaching a value, so it cannot be checked; fix ' +
-        'the schema',
+      `${at(path)} meets a schema that ${LOOP} through $ref, if or then ` +
+        'without reaching a value, so it cannot be checked; fix the schema',
     ];
   }
   const here = new Set(active).add(schema);
@@ -426,12 +428,15 @@ export function checkValue(
     }
   }
 
-  if (
-    schema.if !== undefined &&
-    schema.then !== undefined &&
-    checkValue(value, schema.if, root, path, here).length === 0
-  ) {
-    problems.push(...checkValue(value, schema.then, root, path, here));
+  if (schema.if !== undefined) {
+    // A loop inside `if` is a fault in the schema, not an `if` that failed
+    // to match, so it is reported rather than taken as a reason to skip.
+    const tried = checkValue(value, schema.if, root, path, here);
+    const loops = tried.filter(problem => problem.includes(LOOP));
+    if (loops.length) problems.push(...loops);
+    else if (tried.length === 0 && schema.then !== undefined) {
+      problems.push(...checkValue(value, schema.then, root, path, here));
+    }
   }
   return problems;
 }
