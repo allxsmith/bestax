@@ -78,8 +78,8 @@ function Viewer({
   const demo = useDemo(site.settled);
   const phone = usePhone();
   const [open, setOpen] = useState(defaultOpen);
-  // The panel's content is drawn from the first time it opens, so a page
-  // that never opens it pays nothing for it.
+  // The panel is drawn from the first time it opens, so a page that never
+  // opens it pays nothing for it, and shows no edge of it.
   const [drawn, setDrawn] = useState(defaultOpen);
   const [tab, setTab] = useState(0);
   const [source, setSource] = useState<string>();
@@ -144,206 +144,207 @@ function Viewer({
             aria-haspopup="dialog"
             onClick={() => {
               setDrawn(true);
-              setOpen(true);
+              // A frame after the panel is first drawn, so it slides in.
+              requestAnimationFrame(() =>
+                requestAnimationFrame(() => setOpen(true))
+              );
             }}
           />
         </Badge>
       </FloatButtons>
-      <Sidebar
-        isOpen={open}
-        onClose={close}
-        position="right"
-        width="440px"
-        isFullwidth={phone}
-        overlay={phone}
-        aria-labelledby={titleId}
-        data-page-viewer
-      >
-        {drawn && (
-          <>
-            <Sidebar.Header>
-              <Group gap="3" alignItems="flex-start" flexGrow="1">
-                <Icon
-                  name="compass"
-                  variant="regular"
-                  size="large"
-                  bgColor={neutral}
-                  textColor={scheme === 'dark' ? 'dark' : 'light'}
-                  radius="large"
-                  features="fa-lg"
-                />
-                <Stack gap="1">
-                  <Sidebar.Title id={titleId}>{template.title}</Sidebar.Title>
-                  {demo?.user ? (
-                    <Group
-                      gap="2"
-                      alignItems="center"
-                      textSize="7"
-                      textColor="grey"
-                    >
-                      <Avatar
-                        name={demo.user.name}
-                        size="24x24"
-                        color="primary"
-                        aria-hidden
-                      />
-                      <Span>
-                        Signed in as <Strong>{demo.user.name}</Strong>
-                      </Span>
-                    </Group>
-                  ) : (
-                    <IconText
-                      iconProps={
-                        demo
-                          ? { name: 'circle-user', variant: 'regular' }
-                          : { name: 'sitemap' }
-                      }
-                      textSize="7"
-                      textColor="grey"
-                    >
-                      {demo
-                        ? 'Signed out'
-                        : `${site.pages.length} ${site.pages.length === 1 ? 'page' : 'pages'}`}
-                    </IconText>
-                  )}
-                </Stack>
-              </Group>
-              <Sidebar.Close />
-            </Sidebar.Header>
-            <Sidebar.Body>
-              {here && (
-                <Box
-                  bgColor="primary"
-                  backgroundColorShade="soft"
-                  p="3"
-                  mb="4"
-                  data-testid="this-page"
-                >
-                  <Flex alignItems="center" gap="3">
-                    <Stack gap="1" flexGrow="1">
-                      <IconText
-                        iconProps={{ name: 'file-lines', variant: 'regular' }}
-                        textSize="7"
-                        textWeight="semibold"
-                        textTransform="uppercase"
-                        textColor="grey"
-                      >
-                        This page
-                      </IconText>
-                      <Group gap="2" alignItems="center">
-                        <Strong>{here.title}</Strong>
-                        <Tag isRounded fontFamily="code">
-                          {here.path}
-                        </Tag>
-                      </Group>
-                      {source && (
-                        <IconText
-                          iconProps={{ name: 'file-code', variant: 'regular' }}
-                          textSize="7"
-                          fontFamily="code"
-                          textColor="grey"
-                          data-testid="source"
-                        >
-                          {source}
-                        </IconText>
-                      )}
-                    </Stack>
-                    {template.stackblitz && source && (
-                      <Tooltip label="Open in StackBlitz" position="left">
-                        <IconButton
-                          as="a"
-                          href={`${template.stackblitz}?file=${source}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          icon="arrow-up-right-from-square"
-                          aria-label="Open this page's source in StackBlitz"
-                        />
-                      </Tooltip>
-                    )}
-                  </Flex>
-                </Box>
-              )}
-              {demo ? (
-                <Tabs isFullwidth value={tab} onChange={setTab}>
-                  <Tabs.List>
-                    <Tabs.Tab index={0}>
-                      <Icon name="sitemap" />
-                      <Span>Pages</Span>
-                      <Tag isRounded ml="2">
-                        {site.pages.length}
-                      </Tag>
-                    </Tabs.Tab>
-                    <Tabs.Tab index={1}>
-                      <Icon name="users" />
-                      <Span>Accounts</Span>
-                    </Tabs.Tab>
-                    <Tabs.Tab index={2}>
-                      <Icon name="inbox" />
-                      <Span>Inbox</Span>
-                      {unread > 0 && (
-                        <Tag isRounded color="primary" ml="2">
-                          {unread}
-                        </Tag>
-                      )}
-                    </Tabs.Tab>
-                  </Tabs.List>
-                  <Tabs.Content>
-                    <Tabs.Content.Item index={0}>{pagesTab}</Tabs.Content.Item>
-                    <Tabs.Content.Item index={1}>
-                      <AccountsTab
-                        demo={demo}
-                        onChange={() => {
-                          site.reopen();
-                          demo.reload();
-                          afterPick();
-                        }}
-                      />
-                    </Tabs.Content.Item>
-                    <Tabs.Content.Item index={2}>
-                      <InboxTab
-                        messages={demo.messages}
-                        onOpen={path => {
-                          site.open(path);
-                          afterPick();
-                        }}
-                      />
-                    </Tabs.Content.Item>
-                  </Tabs.Content>
-                </Tabs>
-              ) : (
-                pagesTab
-              )}
-            </Sidebar.Body>
-            <Sidebar.Footer>
-              <Flex justifyContent="space-between" alignItems="center" gap="3">
-                {template.scheme === 'both' ? (
-                  <>
-                    <IconText
-                      iconProps={{ name: 'palette' }}
-                      textSize="7"
-                      textColor="grey"
-                    >
-                      Color scheme
-                    </IconText>
-                    <SchemeSwitch />
-                  </>
-                ) : (
-                  <IconText
-                    iconProps={{
-                      name: template.scheme === 'dark' ? 'moon' : 'sun',
-                      variant: 'regular',
-                    }}
+      {drawn && (
+        <Sidebar
+          isOpen={open}
+          onClose={close}
+          position="right"
+          width="440px"
+          isFullwidth={phone}
+          overlay={phone}
+          aria-labelledby={titleId}
+          data-page-viewer
+        >
+          <Sidebar.Header>
+            <Group gap="3" alignItems="flex-start" flexGrow="1">
+              <Icon
+                name="compass"
+                variant="regular"
+                size="large"
+                bgColor={neutral}
+                textColor={scheme === 'dark' ? 'dark' : 'light'}
+                radius="large"
+                features="fa-lg"
+              />
+              <Stack gap="1">
+                <Sidebar.Title id={titleId}>{template.title}</Sidebar.Title>
+                {demo?.user ? (
+                  <Group
+                    gap="2"
+                    alignItems="center"
                     textSize="7"
                     textColor="grey"
                   >
-                    This template is {template.scheme} only
+                    <Avatar
+                      name={demo.user.name}
+                      size="24x24"
+                      color="primary"
+                      aria-hidden
+                    />
+                    <Span>
+                      Signed in as <Strong>{demo.user.name}</Strong>
+                    </Span>
+                  </Group>
+                ) : (
+                  <IconText
+                    iconProps={
+                      demo
+                        ? { name: 'circle-user', variant: 'regular' }
+                        : { name: 'sitemap' }
+                    }
+                    textSize="7"
+                    textColor="grey"
+                  >
+                    {demo
+                      ? 'Signed out'
+                      : `${site.pages.length} ${site.pages.length === 1 ? 'page' : 'pages'}`}
                   </IconText>
                 )}
-              </Flex>
-            </Sidebar.Footer>
-          </>
-        )}
-      </Sidebar>
+              </Stack>
+            </Group>
+            <Sidebar.Close />
+          </Sidebar.Header>
+          <Sidebar.Body>
+            {here && (
+              <Box
+                bgColor="primary"
+                backgroundColorShade="soft"
+                p="3"
+                mb="4"
+                data-testid="this-page"
+              >
+                <Flex alignItems="center" gap="3">
+                  <Stack gap="1" flexGrow="1">
+                    <IconText
+                      iconProps={{ name: 'file-lines', variant: 'regular' }}
+                      textSize="7"
+                      textWeight="semibold"
+                      textTransform="uppercase"
+                      textColor="grey"
+                    >
+                      This page
+                    </IconText>
+                    <Group gap="2" alignItems="center">
+                      <Strong>{here.title}</Strong>
+                      <Tag isRounded fontFamily="code">
+                        {here.path}
+                      </Tag>
+                    </Group>
+                    {source && (
+                      <IconText
+                        iconProps={{ name: 'file-code', variant: 'regular' }}
+                        textSize="7"
+                        fontFamily="code"
+                        textColor="grey"
+                        data-testid="source"
+                      >
+                        {source}
+                      </IconText>
+                    )}
+                  </Stack>
+                  {template.stackblitz && source && (
+                    <Tooltip label="Open in StackBlitz" position="left">
+                      <IconButton
+                        as="a"
+                        href={`${template.stackblitz}?file=${source}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        icon="arrow-up-right-from-square"
+                        aria-label="Open this page's source in StackBlitz"
+                      />
+                    </Tooltip>
+                  )}
+                </Flex>
+              </Box>
+            )}
+            {demo ? (
+              <Tabs isFullwidth value={tab} onChange={setTab}>
+                <Tabs.List>
+                  <Tabs.Tab index={0}>
+                    <Icon name="sitemap" />
+                    <Span>Pages</Span>
+                    <Tag isRounded ml="2">
+                      {site.pages.length}
+                    </Tag>
+                  </Tabs.Tab>
+                  <Tabs.Tab index={1}>
+                    <Icon name="users" />
+                    <Span>Accounts</Span>
+                  </Tabs.Tab>
+                  <Tabs.Tab index={2}>
+                    <Icon name="inbox" />
+                    <Span>Inbox</Span>
+                    {unread > 0 && (
+                      <Tag isRounded color="primary" ml="2">
+                        {unread}
+                      </Tag>
+                    )}
+                  </Tabs.Tab>
+                </Tabs.List>
+                <Tabs.Content>
+                  <Tabs.Content.Item index={0}>{pagesTab}</Tabs.Content.Item>
+                  <Tabs.Content.Item index={1}>
+                    <AccountsTab
+                      demo={demo}
+                      onChange={() => {
+                        site.reopen();
+                        demo.reload();
+                        afterPick();
+                      }}
+                    />
+                  </Tabs.Content.Item>
+                  <Tabs.Content.Item index={2}>
+                    <InboxTab
+                      messages={demo.messages}
+                      onOpen={path => {
+                        site.open(path);
+                        afterPick();
+                      }}
+                    />
+                  </Tabs.Content.Item>
+                </Tabs.Content>
+              </Tabs>
+            ) : (
+              pagesTab
+            )}
+          </Sidebar.Body>
+          <Sidebar.Footer>
+            <Flex justifyContent="space-between" alignItems="center" gap="3">
+              {template.scheme === 'both' ? (
+                <>
+                  <IconText
+                    iconProps={{ name: 'palette' }}
+                    textSize="7"
+                    textColor="grey"
+                  >
+                    Color scheme
+                  </IconText>
+                  <SchemeSwitch />
+                </>
+              ) : (
+                <IconText
+                  iconProps={{
+                    name: template.scheme === 'dark' ? 'moon' : 'sun',
+                    variant: 'regular',
+                  }}
+                  textSize="7"
+                  textColor="grey"
+                >
+                  This template is {template.scheme} only
+                </IconText>
+              )}
+            </Flex>
+          </Sidebar.Footer>
+        </Sidebar>
+      )}
     </>
   );
 }
