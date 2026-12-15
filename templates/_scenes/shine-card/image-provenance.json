@@ -1,0 +1,15 @@
+{
+  "scene": "shine-card",
+  "images": [
+    {
+      "path": "test/shine-card.svg",
+      "sha256": "e682e28ab08de33c9c63173f6568aa0a9eb3f9ce596a03b14930577d20bbd65a",
+      "origin": "original",
+      "made": "2026-12-15",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/shine-card/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "An invented payment card with a chip, a sparkle mark of its own and a band of light across its face, tilted over a soft glow among sparkles.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}
