@@ -15,6 +15,7 @@ import {
   Title,
 } from '@allxsmith/bestax-bulma';
 import { KeyShield } from '../../../scenes/key-shield';
+import { SceneButton } from '../../../scenes/scene-kit';
 import { authConfig } from '../config.ts';
 
 // The night sky the art sits on, in both color schemes: the field of the
@@ -24,9 +25,13 @@ import { authConfig } from '../config.ts';
 // match. data-theme="dark" gives the panel Bulma's dark scheme whatever the
 // page's. All of it is scoped to the panel's wrapper; the page's own colors
 // are untouched.
-export function NightSky({ children }: { children: ReactNode }) {
+export function NightSky({
+  children,
+  ...helpers
+}: { children: ReactNode } & Omit<ComponentProps<typeof Theme>, 'children'>) {
   return (
     <Theme
+      {...helpers}
       primaryH="230"
       primaryS="66%"
       primaryL="7%"
@@ -65,12 +70,25 @@ export function Brand({
   );
 }
 
-// The art beside every signed-out page on a wide screen: the mark, the
-// kit's mascot, and the app's pitch under it.
+// The picture: the template's own (authConfig.art), or the kit's mascot as
+// a button that plays its trick. Its words are key-shield's own, from the
+// mascot in its block.json.
+function Art() {
+  if (authConfig.art) return authConfig.art;
+  return (
+    <SceneButton label="Turn the key" says="The shield turns its key">
+      <KeyShield />
+    </SceneButton>
+  );
+}
+
+// The art beside every signed-out page from the tablet breakpoint up: the
+// mark, the picture, and the app's pitch under it. It fills its column, so
+// a page taller than the screen keeps the sky all the way down.
 function ArtPanel() {
   return (
-    <NightSky>
-      <Hero color="primary" size="fullheight">
+    <NightSky fullHeight>
+      <Hero color="primary" size="fullheight" fullHeight>
         <Hero.Head p="6">
           <Brand onNight />
         </Hero.Head>
@@ -78,7 +96,7 @@ function ArtPanel() {
           <Container>
             <Columns isCentered>
               <Column size="9">
-                <KeyShield />
+                <Art />
               </Column>
             </Columns>
           </Container>
@@ -99,7 +117,7 @@ function ArtPanel() {
   );
 }
 
-// The same art on a narrow screen, as a band above the form.
+// The same art on a phone, as a band above the form.
 function ArtBand() {
   return (
     <NightSky>
@@ -107,7 +125,7 @@ function ArtBand() {
         <Hero.Body py="3">
           <Columns isCentered isMobile>
             <Column size="half">
-              <KeyShield />
+              <Art />
             </Column>
           </Columns>
         </Hero.Body>
@@ -117,9 +135,10 @@ function ArtBand() {
 }
 
 // The frame every signed-out page sits in: the art on one side and the
-// page on the other, or the art as a band above it on a narrow screen.
-// Bulma's columns stack below the desktop breakpoint, where the panel hides
-// and the band shows.
+// page on the other, or the art as a band above it on a phone. Bulma's
+// columns stack below the tablet breakpoint, where the panel hides and the
+// band shows. With the art turned off (art: false), the page is centered on
+// its own.
 export function AuthLayout({
   title,
   intro,
@@ -131,23 +150,35 @@ export function AuthLayout({
   children: ReactNode;
   footer?: ReactNode;
 }) {
+  const withArt = authConfig.art !== false;
   return (
-    <Columns isGapless isDesktop mb="0">
-      <Column size="5" visibilityTouch="hidden">
-        <ArtPanel />
-      </Column>
+    <Columns isGapless mb="0">
+      {withArt && (
+        <Column size="5" visibilityMobile="hidden">
+          <ArtPanel />
+        </Column>
+      )}
       <Column>
         {/* The page fills the screen, the band included, so on a phone the
             form starts just under the band. */}
         <Hero size="fullheight">
-          <Hero.Head visibilityDesktop="hidden">
-            <ArtBand />
-          </Hero.Head>
+          {withArt && (
+            <Hero.Head visibilityTablet="hidden">
+              <ArtBand />
+            </Hero.Head>
+          )}
           <Hero.Body>
             <Container>
               <Columns isCentered>
-                <Column sizeTablet="6" sizeDesktop="8" sizeWidescreen="6">
-                  <Brand mb="6" visibilityDesktop="hidden" />
+                <Column
+                  sizeTablet={withArt ? '10' : '6'}
+                  sizeDesktop={withArt ? '8' : '5'}
+                  sizeWidescreen={withArt ? '6' : '4'}
+                >
+                  <Brand
+                    mb="6"
+                    visibilityTablet={withArt ? 'hidden' : undefined}
+                  />
                   {/* textSize, not size: Title's size would make it an h4. */}
                   <Title as="h1" textSize="4" mb="2">
                     {title}

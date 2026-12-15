@@ -1,6 +1,8 @@
 // What the auth kit needs to know about the app it sits in. A template sets
 // these once, in its main.tsx, with configureAuth before startApp; nothing
 // else in the kit names the app.
+import type { ReactNode } from 'react';
+
 export interface AuthConfig {
   // Names the mock API's database, so two templates opened on the same
   // address (a dev server's localhost:5173) keep separate accounts.
@@ -13,6 +15,10 @@ export interface AuthConfig {
   // One line on what the app is, shown beside the signed-out pages' art.
   // Left out, the art says only how a passkey signs in.
   tagline?: string;
+  // The picture beside the signed-out pages: the kit's mascot, a button
+  // that plays its trick, unless the template gives its own (a scene from
+  // src/scenes/, say), or false for none, which centers the pages.
+  art?: ReactNode | false;
 }
 
 export const authConfig: AuthConfig = {
