@@ -145,6 +145,9 @@ const config = {
     // with images and internal links rewritten to production URLs. Publishing
     // to dev.to itself stays a manual act.
     './plugins/devto-preprocessor.js',
+    // Reads each template's manifest under templates/ at the repo root, with
+    // the taxonomy, through scripts/lib/templates.mjs, for the Templates page.
+    './plugins/templates.js',
     [
       // docusaurus-plugin-llms, which takes these options, followed by a note
       // in what it writes on the live examples' site images.

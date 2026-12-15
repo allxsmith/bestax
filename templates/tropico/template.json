@@ -1,0 +1,43 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Tropico",
+  "description": "A fruit shop with home, fruits, services and contact pages, a welcome carousel and testimonials.",
+  "kind": "store/storefront",
+  "industries": ["retail/grocery"],
+  "style": ["bold"],
+  "scheme": "light",
+  "layout": ["top-navbar"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Home"
+    },
+    {
+      "path": "/#/fruits",
+      "title": "Fruits"
+    },
+    {
+      "path": "/#/services",
+      "title": "Services"
+    },
+    {
+      "path": "/#/contact",
+      "title": "Contact"
+    }
+  ],
+  "tags": ["shop", "testimonials", "contact-form"],
+  "origin": {
+    "type": "ported",
+    "author": {
+      "name": "restylianos",
+      "url": "https://github.com/restylianos"
+    },
+    "source": "https://github.com/restylianos/bulma-tropico-template",
+    "sourceSha": "0f019f6ed36459d63f4466783f5c101f07a48490",
+    "demo": "https://restylianos.github.io/bulma-tropico-template/",
+    "copyright": "Copyright (c) 2021 lizzli"
+  },
+  "license": "MIT",
+  "added": "2026-10-23"
+}

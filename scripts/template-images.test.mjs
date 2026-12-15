@@ -32,6 +32,7 @@ import {
   isIsoDate,
   sha256,
 } from './lib/template-images.mjs';
+import { MANIFEST } from './lib/templates.mjs';
 
 const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -478,6 +479,16 @@ describe('code', () => {
           replaces: 'https://images.unsplash.com/photo-1',
         },
       ]),
+      []
+    );
+  });
+
+  it("leaves out the manifest, which ships in no template's project", () => {
+    assert.deepEqual(
+      withFile(
+        MANIFEST,
+        JSON.stringify({ origin: { demo: 'https://upstream.example/demo/' } })
+      ),
       []
     );
   });

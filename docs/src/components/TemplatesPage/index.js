@@ -3,11 +3,11 @@ import clsx from 'clsx';
 import Link from '@docusaurus/Link';
 import Layout from '@theme/Layout';
 import Heading from '@theme/Heading';
-import { templates } from '@site/src/data/templates';
 import shared from '@site/src/components/ComponentComparison/styles.module.css';
-import TemplateFilters from './_components/TemplateFilters';
-import TemplateCards from './_components/TemplateCards';
-import styles from './_components/styles.module.css';
+import TemplateFilters from './parts/TemplateFilters';
+import TemplateCards from './parts/TemplateCards';
+import styles from './parts/styles.module.css';
+import { TemplatesData } from './utils';
 
 const TITLE = 'Templates';
 const DESCRIPTION =
@@ -44,23 +44,28 @@ function NoTemplatesYet() {
 }
 
 /**
- * The Templates page, modeled on the Docusaurus showcase. The data lives in
- * src/data/templates.js and each card's screenshot in static/img/templates/.
+ * The Templates page, at /templates, modeled on the Docusaurus showcase. The
+ * `bestax-templates` plugin (plugins/templates.js) adds its route and hands
+ * it `data`, read from each template's manifest under templates/ at the repo
+ * root. Each card's screenshot is in static/img/templates/.
  */
-export default function Templates() {
+export default function Templates({ data }) {
+  const { templates } = data;
   return (
-    <Layout title={TITLE} description={DESCRIPTION}>
-      <main className="margin-vert--lg">
-        <Header />
-        {templates.length === 0 ? (
-          <NoTemplatesYet />
-        ) : (
-          <>
-            <TemplateFilters />
-            <TemplateCards />
-          </>
-        )}
-      </main>
-    </Layout>
+    <TemplatesData.Provider value={data}>
+      <Layout title={TITLE} description={DESCRIPTION}>
+        <main className="margin-vert--lg">
+          <Header />
+          {templates.length === 0 ? (
+            <NoTemplatesYet />
+          ) : (
+            <>
+              <TemplateFilters />
+              <TemplateCards />
+            </>
+          )}
+        </main>
+      </Layout>
+    </TemplatesData.Provider>
   );
 }

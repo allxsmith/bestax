@@ -2,25 +2,28 @@ import React, { useId } from 'react';
 import clsx from 'clsx';
 import Heading from '@theme/Heading';
 import { useClearQueryString } from '@docusaurus/theme-common';
-import { Tags, TagList, templates } from '@site/src/data/templates';
 import shared from '@site/src/components/ComponentComparison/styles.module.css';
 import {
+  useChips,
   useFilteredTemplates,
   useOperator,
   useSearchName,
   useTags,
-} from '../_utils';
+  useTemplatesData,
+} from '../utils';
 import styles from './styles.module.css';
 
-/** One tag's checkbox, drawn as a chip; its description is the tooltip. */
-function TagCheckbox({ tag }) {
+/** One chip's checkbox; its description is the tooltip. */
+function TagCheckbox({ chip }) {
   const id = useId();
   const [tags, setTags] = useTags();
-  const { label, description, color } = Tags[tag];
-  const checked = tags.includes(tag);
+  const { label, description, color } = chip;
+  const checked = tags.includes(chip.id);
   const toggle = () =>
     setTags(list =>
-      list.includes(tag) ? list.filter(t => t !== tag) : [...list, tag]
+      list.includes(chip.id)
+        ? list.filter(t => t !== chip.id)
+        : [...list, chip.id]
     );
   return (
     <li>
@@ -86,7 +89,7 @@ function OperatorToggle() {
 
 function ResultCount() {
   const shown = useFilteredTemplates().length;
-  const total = templates.length;
+  const total = useTemplatesData().templates.length;
   const noun = n => (n === 1 ? 'template' : 'templates');
   return (
     <p className={shared.resultCount} aria-live="polite">
@@ -98,6 +101,7 @@ function ResultCount() {
 }
 
 export default function TemplateFilters() {
+  const chips = useChips();
   const [name, setName] = useSearchName();
   const clearAll = useClearQueryString();
   return (
@@ -112,21 +116,21 @@ export default function TemplateFilters() {
         <fieldset className={styles.tagSet}>
           <legend className={shared.filterLabel}>Tags</legend>
           <ul className={clsx('clean-list', shared.chips)}>
-            {TagList.map(tag => (
-              <TagCheckbox key={tag} tag={tag} />
+            {chips.map(chip => (
+              <TagCheckbox key={chip.id} chip={chip} />
             ))}
           </ul>
         </fieldset>
         <div className={shared.filterRow}>
           <label className={shared.search}>
             <span className={shared.srOnly}>
-              Search templates by title, description or author
+              Search templates by title, description, author or tag
             </span>
             <input
               type="search"
               value={name}
               onChange={event => setName(event.target.value)}
-              placeholder="Search by title, description or author"
+              placeholder="Search by title, description, author or tag"
             />
           </label>
           <OperatorToggle />

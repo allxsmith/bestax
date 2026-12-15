@@ -2,14 +2,14 @@ import React from 'react';
 import clsx from 'clsx';
 import Heading from '@theme/Heading';
 import { useClearQueryString } from '@docusaurus/theme-common';
-import { sortedTemplates } from '@site/src/data/templates';
 import shared from '@site/src/components/ComponentComparison/styles.module.css';
-import { useFilteredTemplates, useIsFiltered } from '../_utils';
+import {
+  useFilteredTemplates,
+  useIsFiltered,
+  useTemplatesData,
+} from '../utils';
 import TemplateCard from './TemplateCard';
 import styles from './styles.module.css';
-
-const favorites = sortedTemplates.filter(t => t.tags.includes('favorite'));
-const others = sortedTemplates.filter(t => !t.tags.includes('favorite'));
 
 function CardList({ heading, items }) {
   return (
@@ -25,11 +25,14 @@ function CardList({ heading, items }) {
 }
 
 /**
- * Unfiltered, the favorites and then the rest, as the Docusaurus showcase
- * lists them; filtered, one list of the matches, or a way back when nothing
- * matches.
+ * Unfiltered, the featured templates and then the rest, as the Docusaurus
+ * showcase lists them; filtered, one list of the matches, or a way back when
+ * nothing matches.
  */
 export default function TemplateCards() {
+  const { templates } = useTemplatesData();
+  const featured = templates.filter(t => t.featured);
+  const others = templates.filter(t => !t.featured);
   const filtered = useFilteredTemplates();
   const isFiltered = useIsFiltered();
   const clearAll = useClearQueryString();
@@ -64,14 +67,14 @@ export default function TemplateCards() {
         />
       ) : (
         <>
-          {favorites.length > 0 && (
+          {featured.length > 0 && (
             <CardList
               heading={
                 <Heading as="h2" className={styles.sectionHeading}>
-                  Favorites
+                  Featured
                 </Heading>
               }
-              items={favorites}
+              items={featured}
             />
           )}
           {others.length > 0 && (

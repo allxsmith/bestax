@@ -3,9 +3,8 @@ import clsx from 'clsx';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import Heading from '@theme/Heading';
 import IconExternalLink from '@theme/Icon/ExternalLink';
-import { Tags, TagList, stackblitzUrl } from '@site/src/data/templates';
 import shared from '@site/src/components/ComponentComparison/styles.module.css';
-import { codeUrl } from '../_utils';
+import { useChips } from '../utils';
 import styles from './styles.module.css';
 
 /**
@@ -26,14 +25,27 @@ function NewTab({ href, className, children, says = 'opens in a new tab' }) {
   );
 }
 
+/** Who made the template: a port links its original, others name the author. */
+function Credit({ origin }) {
+  const { author, source } = origin;
+  if (!source) return <span>By {author.name}</span>;
+  return (
+    <NewTab href={source}>
+      Original by {author.name}
+      <IconExternalLink width={11} height={11} />
+    </NewTab>
+  );
+}
+
 /**
  * One template: the screenshot and title open the bestax version in
- * StackBlitz, and the footer credits the original and links the code.
+ * StackBlitz, the chips it has sit under its description, and the footer
+ * credits the original and links the code.
  */
 export default function TemplateCard({ template }) {
-  const { slug, title, description, author, source, tags } = template;
+  const { slug, title, description, origin, stackblitz, code } = template;
+  const chips = useChips().filter(chip => chip.test(template));
   const image = useBaseUrl(`/img/templates/${slug}.jpg`);
-  const stackblitz = stackblitzUrl(slug);
   const opens = 'opens StackBlitz in a new tab';
   return (
     <li className={styles.card}>
@@ -56,24 +68,21 @@ export default function TemplateCard({ template }) {
         </Heading>
         <p className={styles.description}>{description}</p>
         <ul className={clsx('clean-list', styles.tags)}>
-          {TagList.filter(tag => tags.includes(tag)).map(tag => (
+          {chips.map(chip => (
             <li
-              key={tag}
-              title={Tags[tag].description}
-              style={{ '--tag-color': Tags[tag].color }}
+              key={chip.id}
+              title={chip.description}
+              style={{ '--tag-color': chip.color }}
             >
               <span className={styles.swatch} aria-hidden="true" />
-              {Tags[tag].label}
+              {chip.label}
             </li>
           ))}
         </ul>
       </div>
       <div className={styles.footer}>
-        <NewTab href={source}>
-          Original by {author.name}
-          <IconExternalLink width={11} height={11} />
-        </NewTab>
-        <NewTab href={codeUrl(slug)} says="on GitHub, opens in a new tab">
+        <Credit origin={origin} />
+        <NewTab href={code} says="on GitHub, opens in a new tab">
           Code
           <span className={shared.srOnly}> for {title}</span>
           <IconExternalLink width={11} height={11} />
