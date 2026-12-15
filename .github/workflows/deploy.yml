@@ -21,17 +21,18 @@ on:
 permissions:
   contents: read
 
-# One deploy at a time, in the order they start, so a push's run and the
-# run Template previews starts after it can't upload out of order and leave
-# the older screenshot index live. A newer run waiting replaces an older one
-# that hasn't started, which is fine: it builds main as it then stands.
-concurrency:
-  group: deploy-pages
-  cancel-in-progress: false
-
 jobs:
   build-and-deploy:
     name: Build and Deploy to Cloudflare Pages
+    # One deploy at a time, in the order they start, so a push's run and the
+    # run Template previews starts after it can't upload out of order and
+    # leave the older screenshot index live. A newer deploy waiting replaces
+    # an older one that hasn't started, which is fine: it builds main as it
+    # then stands. The group is the job's, not the workflow's, so a run whose
+    # job its `if:` skips never takes the waiting place from a deploy.
+    concurrency:
+      group: deploy-pages
+      cancel-in-progress: false
     # After Template previews, a run on main that finished, whether it
     # succeeded or failed, since a run whose capture failed on one template
     # still uploads the rest; never one a pull request started, whatever its
