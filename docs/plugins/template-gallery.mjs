@@ -108,26 +108,30 @@ export const DEMO_INDEX = 'template-demos.json';
 
 /**
  * A generated index, read and checked with `check`, or null when the build
- * has none. One that is not what its module writes stops the build, since
- * every address built from it would be wrong.
+ * has none or the one it has is not what its module writes. A bad index is
+ * left out with a warning, as a missing one is, so the gallery builds no
+ * address from it and falls back to what the docs hold. The deploy fetches
+ * these from storage, where the last run of their own workflow wrote them,
+ * so one written for older code must not stop the site's deploy.
+ * `warn` hears the warning.
  */
-export function readIndex(file, check) {
+export function readIndex(file, check, warn = console.warn) {
   if (!existsSync(file)) return null;
+  let problems;
   let value;
   try {
     value = JSON.parse(readFileSync(file, 'utf8'));
+    problems = check(value);
   } catch (err) {
-    throw new Error(`${file} is not valid JSON: ${err.message}`, {
-      cause: err,
-    });
+    problems = [`it is not valid JSON: ${err.message}`];
   }
-  const problems = check(value);
   if (problems.length) {
-    throw new Error(
-      `${file} is not the index the gallery reads:\n` +
-        `${problems.map(p => `  ${p}`).join('\n')}\n` +
-        'Write it again with its script, or delete it to build without it.'
+    warn(
+      `${file} is not the index the gallery reads, so the gallery builds ` +
+        `without it:\n${problems.map(p => `  ${p}`).join('\n')}\n` +
+        'Write it again with its script, or delete it.'
     );
+    return null;
   }
   return value;
 }

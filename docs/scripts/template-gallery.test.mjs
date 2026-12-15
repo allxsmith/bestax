@@ -19,7 +19,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterAll, afterEach, describe, it } from 'vitest';
+import { afterAll, afterEach, describe, it, vi } from 'vitest';
 import {
   PORT_MANIFEST,
   fixtureRepo,
@@ -681,23 +681,45 @@ describe('the screenshots and demos', () => {
     assert.equal(routes[0].props.rows[0].tall.width, 720);
   });
 
-  it('read an index when the build has one, and stop on a broken one', () => {
+  it('read an index when the build has one, and leave out a bad one with a warning', () => {
     const dir = mkdtempSync(join(tmpdir(), 'gallery-index-'));
     roots.push(dir);
     const file = join(dir, 'index.json');
-    assert.equal(readIndex(file, checkShotIndex), null);
+    const warnings = [];
+    const warn = text => warnings.push(text);
+    assert.equal(readIndex(file, checkShotIndex, warn), null);
     writeFileSync(file, JSON.stringify(shots));
-    assert.deepEqual(readIndex(file, checkShotIndex), shots);
+    assert.deepEqual(readIndex(file, checkShotIndex, warn), shots);
+    assert.deepEqual(warnings, [], 'a good index or none warns of nothing');
     writeFileSync(file, JSON.stringify({ ...shots, version: 99 }));
-    assert.throws(
-      () => readIndex(file, checkShotIndex),
-      /is not the index the gallery reads:\n {2}the index's version is 99/
+    assert.equal(readIndex(file, checkShotIndex, warn), null);
+    assert.match(
+      warnings.pop(),
+      /is not the index the gallery reads, so the gallery builds without it:\n {2}the index's version is 99/
     );
     writeFileSync(file, '{ not json');
-    assert.throws(
-      () => readIndex(file, checkShotIndex),
-      err => /is not valid JSON/.test(err.message) && Boolean(err.cause)
+    assert.equal(readIndex(file, checkShotIndex, warn), null);
+    assert.match(warnings.pop(), /it is not valid JSON/);
+  });
+
+  it('build with the fallbacks when a fetched index is bad', async () => {
+    const docs = mkdtempSync(join(tmpdir(), 'gallery-bad-index-'));
+    roots.push(docs);
+    mkdirSync(join(docs, dirname(SHOT_INDEX)), { recursive: true });
+    writeFileSync(
+      join(docs, SHOT_INDEX),
+      JSON.stringify({ ...shots, version: 99 })
     );
+    writeFileSync(join(docs, DEMO_INDEX), '{ not json');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { routes } = await loadGallery(REPO, { docs });
+    assert.equal(warn.mock.calls.length, 2, 'one warning per bad index');
+    const tropico = routes.find(route => route.path === `${GALLERY}/tropico`);
+    assert.equal(
+      tropico.props.template.preview.card.src,
+      '/img/templates/tropico.jpg'
+    );
+    assert.equal(tropico.props.template.demo, null);
   });
 
   it('read both indexes from where the docs build keeps them', async () => {

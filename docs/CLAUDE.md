@@ -280,7 +280,7 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   picture and hover scroll, and a template page's views and page thumbnails, from the screenshot
   index, and `demoOf` takes a template's live demo from the demo index. A template an index
   doesn't name keeps its JPEG or has no demo, and so does every template when an index is
-  missing; an index that isn't what its module writes stops the build.
+  missing, or isn't what its module writes, which the build warns of rather than stopping on.
   `scripts/templates.test.mjs` at the repo root holds every template to its manifest and its
   screenshot and back, so a template and its screenshot land in one PR. A card opens the
   template's own page, which opens StackBlitz through a plain anchor rather than the SDK the live
