@@ -98,9 +98,10 @@ export function labelsOf(taxonomy) {
 /**
  * Where the docs build finds the generated indexes, relative to the docs
  * folder, when it has them: the screenshots' (#2704), which the screenshot
- * script writes beside its images, and the demos' (#2705), which #2705's
- * deploy step is to fetch. Git ignores both, so a checkout without them
- * builds the gallery with its fallback pictures and no demos.
+ * script writes beside its images, and the demos' (#2705), which the docs
+ * deploy fetches from DEMO_INDEX_URL once #2705's workflow change is in.
+ * Git ignores both, so a checkout without them builds the gallery with its
+ * fallback pictures and no demos.
  */
 export const SHOT_INDEX = join('static', 'template-shots', INDEX_FILE);
 export const DEMO_INDEX = 'template-demos.json';
