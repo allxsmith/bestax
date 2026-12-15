@@ -85,6 +85,30 @@ Its screenshot in `docs/static/img/templates/` belongs to it too. `scripts/templ
 holds the folder, the manifest and the screenshot to each other, and its failures name the file
 and the fix.
 
+## Built from bestax-bulma
+
+#2720's standing rule, for every template, block and scene:
+
+- **No Tailwind CSS and no shadcn:** not as a dependency, not as class names, and not as code or
+  a design copied across. The reader refuses a manifest, a part's or the base's `package.json`
+  among them, that names Tailwind, its plugins, shadcn, Radix or the class helpers shadcn's
+  components use (`BANNED_PACKAGES` in `scripts/lib/templates.mjs`), and a stylesheet anywhere
+  under `templates/` with a Tailwind directive (`@tailwind`, `@apply`, `@config`, or the
+  `@import` that loads Tailwind 4).
+- **bestax-bulma's components everywhere,** directly or composed, and their helper props before
+  any CSS. A composite, a component a template builds from bestax components, goes in the
+  template's `src/composites/`.
+- **Custom CSS only where no component or helper prop does the job,** and then in the library's
+  own patterns (`bulma-ui/src/scss/CLAUDE.md`): colors from Bulma's variables (`--bulma-*`, which
+  follow the color scheme), never a hard-coded hex for the UI, Bulma's class prefix, and the
+  library's shared mixins, such as its focus outline, for Sass.
+- **Each custom piece is reviewed for whether it converts:** a composite, a CSS rule, or a
+  hand-built control (a `<button>`, `<input>`, `<select>` or `<textarea>` written directly, or an
+  `<a>` styled as a button). The PR that adds one says what it is and why no bestax component
+  fits. The coverage report lists each template's custom pieces beside the components it uses
+  (**The checks**), and #2744 reviews what can't convert, for the library.
+- A project's `AGENTS.md` says the same to an agent working on it, from `_base/AGENTS.project.md`.
+
 ## The manifest and the taxonomy
 
 `templates/<slug>/template.json` says what a template is, and `templates/taxonomy.json` holds
@@ -495,7 +519,8 @@ its own stylesheet:
 - **`scripts/templates.test.mjs`**, in `pnpm test:scripts`: the taxonomy, each `template.json`
   against its schema and the taxonomy, the folder and the screenshot, each against the others,
   and the `package.json` its project ships against every package that project imports or its
-  scripts run, since StackBlitz installs from it alone.
+  scripts run, since StackBlitz installs from it alone. It refuses Tailwind CSS and shadcn in any
+  manifest or stylesheet (**Built from bestax-bulma**).
 - **`scripts/template-blocks.test.mjs`**, in `pnpm test:scripts`: the base, each block and scene
   against its schema and the folder it holds, the merge of their packages, each project composed
   from them and each part's own, and the gate the gallery's second phase set: a change to one
@@ -524,7 +549,9 @@ its own stylesheet:
   the library. Each value of the Uses facet in `templates/taxonomy.json` carries the rule that
   gives a template that value (`from`), whose keys `scripts/lib/template-imports.mjs` defines and
   checks. `scripts/template-coverage.mjs`'s header lists the other failures, and running it prints
-  each template's share and the components no template uses yet.
+  each template's share and the components no template uses yet, and each template's custom
+  pieces beside its components: the blocks and scenes it holds, its composites, its stylesheets
+  with the rules in each, and the controls its own code writes by hand.
 - **`scripts/skill-examples-typecheck.test.mjs`**: the code of every template's project, and of
   every part's own, compiles under the `vite-ts` template's compiler options against the built
   library. It resolves React and the library from this repo's install, so a project that imports
