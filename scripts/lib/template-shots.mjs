@@ -194,6 +194,8 @@ function imageProblems(image, slug, at) {
 /** Whether `base` is where an index may keep its images. */
 function isBase(base) {
   if (typeof base !== 'string' || !base.endsWith('/')) return false;
+  // A query or a fragment would take in the file named after it.
+  if (/[?#]/.test(base)) return false;
   if (base.startsWith('/')) return !base.startsWith('//');
   try {
     return new URL(base).protocol === 'https:';
@@ -219,7 +221,7 @@ export function checkShotIndex(value) {
   if (!isBase(value.base)) {
     problems.push(
       'the index\'s base is not a site path ("/x/") or an https URL ending ' +
-        'in "/"'
+        'in "/", with no query or fragment'
     );
   }
   if (!isObject(value.templates)) {
