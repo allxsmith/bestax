@@ -14,7 +14,9 @@
  * draws nothing from outside itself (svgReferences), since a drawing that
  * wraps a photo would otherwise pass on its hash alone. A `data:image/` URI
  * fails in all three. The record is left out, since its `replaces` may name
- * the hot-link an image replaced.
+ * the hot-link an image replaced, and so is the template's manifest, which
+ * no visitor's copy holds (projectFiles in scripts/lib/templates.mjs) and
+ * whose links credit the upstream.
  *
  * A template is what git tracks under its folder, as scripts/lib/templates.mjs
  * defines it, so `root` must be a git checkout.
@@ -23,7 +25,7 @@ import { createHash } from 'node:crypto';
 import { lstatSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { extname, join } from 'node:path';
-import { templatePaths, trackedTemplates } from './templates.mjs';
+import { MANIFEST, templatePaths, trackedTemplates } from './templates.mjs';
 
 /** The record's name, at the top of a template's folder. */
 export const RECORD = 'image-provenance.json';
@@ -550,7 +552,7 @@ export function templateImageProblems(root, slug, files) {
 
   for (const file of files) {
     const kind = readAs(file);
-    if (file === RECORD || !kind) continue;
+    if (file === RECORD || file === MANIFEST || !kind) continue;
     const bytes = readRegular(join(dir, file));
     if (!bytes) continue;
     const at = `templates/${slug}/${file}`;

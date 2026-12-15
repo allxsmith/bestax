@@ -1,0 +1,30 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "CV",
+  "description": "A one-page CV with a full-height illustration, social profile buttons and a light and dark toggle.",
+  "kind": "portfolio/cv",
+  "style": ["minimal"],
+  "scheme": "both",
+  "layout": ["split-screen"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "CV"
+    }
+  ],
+  "tags": ["resume", "social-links", "theme-toggle"],
+  "origin": {
+    "type": "ported",
+    "author": {
+      "name": "aldi",
+      "url": "https://github.com/aldi"
+    },
+    "source": "https://github.com/aldi/bulma-cv-template",
+    "sourceSha": "29108ebb52030480ee40c8224d2f6f8a3587926d",
+    "demo": "https://aldi.github.io/bulma-cv-template/",
+    "copyright": "Copyright (c) 2026 - github.com/aldi"
+  },
+  "license": "MIT",
+  "added": "2026-10-23"
+}

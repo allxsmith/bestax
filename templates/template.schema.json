@@ -1,0 +1,235 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A bestax template's manifest",
+  "description": "templates/<slug>/template.json: what a template is, for the gallery, the mirror and every other tool that reads templates through scripts/lib/templates.mjs. The folder's name is the slug. Kind, industry and facet values come from templates/taxonomy.json. Anything the code can work out (the components used, the Uses and Stack facets, the page count, screenshots, the demo URL) is generated and never typed here.",
+  "type": "object",
+  "required": [
+    "$schema",
+    "title",
+    "description",
+    "kind",
+    "style",
+    "scheme",
+    "layout",
+    "level",
+    "pages",
+    "origin",
+    "license",
+    "added"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "description": "Points an editor at this schema.",
+      "const": "../template.schema.json"
+    },
+    "title": {
+      "description": "The template's name, as its card and its page head it.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "pattern": "^\\S(?:.*\\S)?$"
+    },
+    "description": {
+      "description": "One sentence on what the template is and what it shows, as its card gives it.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "pattern": "^\\S[^\\n]*\\.$"
+    },
+    "kind": {
+      "description": "What sort of site it is: one kind from templates/taxonomy.json, as `kind` or `kind/subkind`.",
+      "$ref": "#/$defs/value"
+    },
+    "industries": {
+      "description": "Who the site is for: industries from templates/taxonomy.json, each as `industry` or `industry/subindustry`. Leave it out for a template with none, such as a generic sign-in page.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/value" },
+      "uniqueItems": true
+    },
+    "style": {
+      "description": "Its look: values of the Style facet in templates/taxonomy.json.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/id" },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "scheme": {
+      "description": "The color schemes it shows: a value of the Color scheme facet in templates/taxonomy.json.",
+      "$ref": "#/$defs/id"
+    },
+    "layout": {
+      "description": "How its pages are laid out: values of the Layout facet in templates/taxonomy.json.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/id" },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "level": {
+      "description": "A value of the Level facet in templates/taxonomy.json: a starter is one screen to build on, a complete template a whole site.",
+      "$ref": "#/$defs/id"
+    },
+    "accessibility": {
+      "description": "What has been tested beyond the checks every template passes: values of the Accessibility facet in templates/taxonomy.json. Leave it out until a value is true.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/id" },
+      "uniqueItems": true
+    },
+    "pages": {
+      "description": "Every page a visitor can open, the home page first. The screenshots visit each one, and the gallery shows each with its title.",
+      "type": "array",
+      "minItems": 1,
+      "prefixItems": [
+        {
+          "description": "The home page, at `/`.",
+          "$ref": "#/$defs/page",
+          "properties": {
+            "path": {
+              "description": "The home page comes first, at `/`.",
+              "const": "/"
+            }
+          }
+        }
+      ],
+      "items": { "$ref": "#/$defs/page" }
+    },
+    "tags": {
+      "description": "Free words for search, lowercase and hyphenated. They are never a filter: a word worth filtering on becomes a facet value in templates/taxonomy.json.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/id" },
+      "uniqueItems": true
+    },
+    "origin": {
+      "description": "Where the template comes from and who to credit. A port keeps the upstream's credit here, which its LICENSE and README repeat.",
+      "type": "object",
+      "required": ["type", "author"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "description": "A value of the Origin facet in templates/taxonomy.json.",
+          "$ref": "#/$defs/id"
+        },
+        "author": {
+          "description": "Who made it: for a port, the original's author.",
+          "type": "object",
+          "required": ["name"],
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "description": "The author's name or handle.",
+              "type": "string",
+              "minLength": 1
+            },
+            "url": {
+              "description": "The author's page, as an https URL.",
+              "$ref": "#/$defs/https"
+            }
+          }
+        },
+        "source": {
+          "description": "The upstream repository a port was made from, as an https URL.",
+          "$ref": "#/$defs/https"
+        },
+        "sourceSha": {
+          "description": "The full upstream commit a port was made from, which its README names too.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "demo": {
+          "description": "The upstream's live site, to check a port against. Nothing links it: a card opens the bestax version.",
+          "$ref": "#/$defs/https"
+        },
+        "copyright": {
+          "description": "The upstream LICENSE's copyright line, verbatim, which the template's own LICENSE carries.",
+          "type": "string",
+          "pattern": "^Copyright\\b"
+        }
+      },
+      "if": {
+        "type": "object",
+        "required": ["type"],
+        "properties": { "type": { "const": "ported" } }
+      },
+      "then": {
+        "required": ["source", "sourceSha", "demo", "copyright"],
+        "properties": {
+          "author": {
+            "required": ["url"],
+            "properties": {
+              "url": {
+                "description": "A port links its original's author, as an https URL."
+              }
+            }
+          }
+        }
+      }
+    },
+    "license": {
+      "description": "The template's license as an SPDX identifier: a port's is the upstream's, which its LICENSE carries beside the notice for the port. A license not listed needs reading for what it asks of a port first, then a place in this list.",
+      "enum": ["MIT", "ISC", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0"]
+    },
+    "featured": {
+      "description": "A maintainer's pick, shown first. Leave it out otherwise.",
+      "type": "boolean"
+    },
+    "flagship": {
+      "description": "A flagship template, held to the component coverage target flagships aim for. Leave it out otherwise.",
+      "type": "boolean"
+    },
+    "skips": {
+      "description": "Components the template has no use for, each with the reason, so the coverage report reads the gap as a choice.",
+      "type": "object",
+      "propertyNames": {
+        "description": "A component's name as the library exports it.",
+        "type": "string",
+        "pattern": "^[A-Z][A-Za-z0-9]*(?:\\.[A-Z][A-Za-z0-9]*)?$"
+      },
+      "additionalProperties": {
+        "description": "Why the template does without it.",
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "added": {
+      "description": "The day the template reached main, as YYYY-MM-DD.",
+      "type": "string",
+      "format": "date"
+    }
+  },
+  "$defs": {
+    "id": {
+      "description": "Lowercase words joined by hyphens.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "value": {
+      "description": "A taxonomy value: lowercase words joined by hyphens, with an optional `/` and a child value.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*(?:/[a-z0-9]+(?:-[a-z0-9]+)*)?$"
+    },
+    "https": {
+      "type": "string",
+      "pattern": "^https://",
+      "format": "uri"
+    },
+    "page": {
+      "description": "One page.",
+      "type": "object",
+      "required": ["path", "title"],
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "description": "The page's address, relative to where the template is served, starting with `/`. A template on a router names the path it routes (`/services`). A hash-routed port names the hash its router reads after the home path (`/#/fruits`), so a page resolves the same way in both: the part after the first `/` is resolved against the template's base URL (pageUrl in scripts/lib/templates.mjs).",
+          "type": "string",
+          "pattern": "^/[^\\s?]*$"
+        },
+        "title": {
+          "description": "What the page is, as its thumbnail's caption gives it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        }
+      }
+    }
+  }
+}

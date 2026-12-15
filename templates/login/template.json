@@ -1,0 +1,31 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Login",
+  "description": "A sign-in page on a frosted glass card, with social login buttons and a language picker.",
+  "kind": "app-screens/auth",
+  "style": ["glass"],
+  "scheme": "light",
+  "layout": ["full-bleed-hero"],
+  "level": "starter",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Sign in"
+    }
+  ],
+  "tags": ["sign-in", "social-login", "language-picker"],
+  "origin": {
+    "type": "ported",
+    "author": {
+      "name": "aldi",
+      "url": "https://github.com/aldi"
+    },
+    "source": "https://github.com/aldi/bulma-login-template",
+    "sourceSha": "4f6c09947e045152ce73bc6a184d22f42f8493e9",
+    "demo": "https://aldi.github.io/bulma-login-template/",
+    "copyright": "Copyright (c) 2026 - github.com/aldi"
+  },
+  "license": "MIT",
+  "featured": true,
+  "added": "2026-10-18"
+}

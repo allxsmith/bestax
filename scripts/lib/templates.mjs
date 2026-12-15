@@ -1,33 +1,52 @@
 /**
- * The checks that keep each ported template honest (#1121), and the schema of
- * the docs Templates page's data (#1120).
+ * The one reader of templates/: every tool that needs to know what a template
+ * is reads it here, so the gallery, the mirror, the screenshots, the demos and
+ * the checks all see the same thing (#2702, from the plan in #2700).
  *
- * A template is a Bulma template from aldi's awesome-bulma-templates rebuilt
- * as a create-bestax vite-ts project in `templates/<slug>/`, which StackBlitz
- * opens on its own, from the mirror scripts/gen-templates-repo.mjs writes
- * (templates/CLAUDE.md is the porting guide).
- * The docs page lists each one from `docs/src/data/templates.js`, with a
- * screenshot at `docs/static/img/templates/<slug>.jpg`. So a template is
- * three things that have to agree: a folder, an entry, and a screenshot.
+ * A template is a folder `templates/<slug>/`, as git tracks it: a
+ * create-bestax project that runs on its own, and a manifest, `template.json`,
+ * saying what it is. templates/template.schema.json is the manifest's shape,
+ * which editors read too, and templates/taxonomy.json holds every kind,
+ * industry and facet value a manifest may name. templates/CLAUDE.md is the
+ * guide to all of it.
  *
- * Every path is derived from the `root` passed in, so
- * scripts/templates.test.mjs runs the same checks over a fixture tree and
- * over the repo. With no template anywhere the repo passes, having nothing to
- * hold.
+ * What it offers:
  *
- * A template is what git tracks under its folder, the same listing
- * scripts/gen-templates-repo.mjs publishes (`templatePaths`), so the two
- * agree on what a template holds: an untracked file, such as a local
- * install's lockfile or an image not yet added, is neither checked here nor
- * published there. `root` must therefore be a git checkout.
+ * - readTaxonomy and readTemplates read and check the taxonomy and the
+ *   manifests, and return each template as a record: the manifest's fields,
+ *   its slug, and its facets, with the ones a tool works out (GENERATED_FACETS)
+ *   filled in where this module works them out.
+ * - listTemplateFiles, projectFiles and materializeTemplate give a template as
+ *   the standalone project a visitor gets. Everything that builds, scans,
+ *   screenshots, zips or publishes a template starts from that, so what a
+ *   template ships is decided here and nowhere else.
+ * - checkTemplates adds the checks on each folder's project files and its
+ *   docs screenshot, for scripts/templates.test.mjs.
+ *
+ * A template is what git tracks under its folder, so an untracked file, such
+ * as a local install's lockfile or an image not yet added, is neither read
+ * here nor shipped. `root` must therefore be a git checkout. Every path is
+ * derived from it, so the tests run the same code over a fixture tree.
+ *
+ * It imports node: builtins and local modules only, so the mirror's generator
+ * runs it on the runner's Node with no install.
  */
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
+import {
+  chmod,
+  lstat,
+  mkdir,
+  readFile,
+  readdir,
+  writeFile,
+} from 'node:fs/promises';
 import { builtinModules } from 'node:module';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { isLintPackage } from '../../docs/src/theme/CodeBlock/sandbox/projects.mjs';
-import { compareVersions } from './version-regression.mjs';
+import { checkValue, schemaProblems } from './json-schema-check.mjs';
 import { DEP_SECTIONS } from './pack-time-protocols.mjs';
 import { byCodePoint, trackedRepoPaths } from './skills.mjs';
+import { compareVersions } from './version-regression.mjs';
 
 export const LIBRARY = '@allxsmith/bestax-bulma';
 
@@ -89,45 +108,82 @@ export const SCRIPT_BINARIES = { vite: 'vite', tsc: 'typescript' };
 /** Where a template's code imports packages from: its sources and its Vite config. */
 const SOURCE_FILE = /\.(?:[cm]?[jt]sx?)$/;
 
-/**
- * Upstream licenses a port can keep: permissive ones whose notice the
- * template's LICENSE carries beside the notice for the port. Anything else
- * fails until someone has read what it asks of a port and added it here.
- */
-export const LICENSES = [
-  'MIT',
-  'ISC',
-  'BSD-2-Clause',
-  'BSD-3-Clause',
-  'Apache-2.0',
-];
+/** The folder that holds the templates, at the repo's root. */
+export const TEMPLATES_DIR = 'templates';
 
-/** The fields of an entry in docs/src/data/templates.js. */
-export const ENTRY_FIELDS = [
-  'slug',
-  'title',
-  'description',
-  'author',
-  'source',
-  'sourceSha',
-  'demo',
-  'license',
-  'copyright',
-  'tags',
-];
+/** A template's manifest, at the top of its folder. */
+export const MANIFEST = 'template.json';
+
+/** The manifest's JSON Schema, which each manifest's `$schema` names. */
+export const MANIFEST_SCHEMA = 'templates/template.schema.json';
+
+/** Every kind, industry and facet value, with its label and description. */
+export const TAXONOMY = 'templates/taxonomy.json';
+
+/** The taxonomy's JSON Schema. */
+export const TAXONOMY_SCHEMA = 'templates/taxonomy.schema.json';
 
 /**
- * The page backgrounds a tag's color swatch sits on: Infima's light
- * background, and its dark background and surface. A swatch is the only
- * place a tag's color shows, so it needs the 3:1 contrast WCAG asks of a
- * graphic against each.
+ * The facets no manifest types, with what works each one out. readTemplates
+ * fills in the ones this module names; the rest come from their own module,
+ * on demand, since they read the template's code. A generated facet in the
+ * taxonomy that is not listed here fails, so every one has a source.
  */
-export const TAG_BACKGROUNDS = ['#ffffff', '#1b1b1d', '#242526'];
-const SWATCH_CONTRAST = 3;
+export const GENERATED_FACETS = {
+  pages: "scripts/lib/templates.mjs, from the manifest's pages",
+  stack: "scripts/lib/templates.mjs, from the template's package.json",
+  uses: "scripts/lib/template-imports.mjs, from the template's imports",
+};
+
+/**
+ * The repository the templates are published to, which StackBlitz opens a
+ * template from: a small mirror, because opening one from the monorepo
+ * clones all of it. scripts/gen-templates-repo.mjs writes its tree, and
+ * CONTRIBUTING.md ("The bestax-templates repository") says how it is kept.
+ */
+export const TEMPLATES_REPO = 'allxsmith/bestax-templates';
+
+/** Where a template opens: its folder in the mirror, in StackBlitz, on App.tsx. */
+export const stackblitzUrl = slug =>
+  `https://stackblitz.com/github/${TEMPLATES_REPO}/tree/main/${slug}?file=src/App.tsx`;
+
+/** The template's folder in this repository, its source. */
+export const sourceUrl = slug =>
+  `https://github.com/allxsmith/bestax/tree/main/${TEMPLATES_DIR}/${slug}`;
+
+/**
+ * The address of one of a template's pages, where the template is served at
+ * `base`: a manifest's page `path` with its leading `/` resolved against the
+ * base, so `/services` and a hash-routed `/#/fruits` both land under the
+ * template's own folder of a demo host.
+ */
+export function pageUrl(base, path) {
+  const root = base.endsWith('/') ? base : `${base}/`;
+  return new URL(path.slice(1), root).href;
+}
+
+/**
+ * Templates in the gallery's first order: featured ones first, then by
+ * title. The page and the mirror's README both list them so.
+ */
+export function featuredFirst(templates) {
+  return [...templates].sort(
+    (a, b) =>
+      Number(Boolean(b.featured)) - Number(Boolean(a.featured)) ||
+      a.title.localeCompare(b.title, 'en')
+  );
+}
+
+/** A template's problems, thrown together, as projectFiles throws them. */
+export class TemplateError extends Error {
+  constructor(problems) {
+    super(problems.join('\n'));
+    this.name = 'TemplateError';
+    this.problems = problems;
+  }
+}
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const SHA = /^[0-9a-f]{40}$/;
-const HEX = /^#[0-9a-f]{6}$/;
 
 const nonEmpty = value => typeof value === 'string' && value.trim() !== '';
 const isObject = value =>
@@ -235,120 +291,6 @@ export function scriptCommands(script) {
     .filter(Boolean);
 }
 
-/** WCAG contrast ratio between two `#rrggbb` colors. */
-export function contrast(a, b) {
-  const luminance = hex => {
-    const [r, g, bl] = hex
-      .slice(1)
-      .match(/../g)
-      .map(part => parseInt(part, 16) / 255)
-      .map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
-  };
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
-}
-
-/** Problems with the `Tags` map: what each filter checkbox is built from. */
-export function tagProblems(tags) {
-  if (!isObject(tags) || Object.keys(tags).length === 0) {
-    return ['`Tags` must be an object with at least one tag'];
-  }
-  const problems = [];
-  for (const [key, tag] of Object.entries(tags)) {
-    const at = `tag "${key}"`;
-    if (!SLUG.test(key)) {
-      problems.push(`${at}: a tag key is lowercase, as it is in the URL`);
-    }
-    if (!nonEmpty(tag?.label)) problems.push(`${at} needs a \`label\``);
-    if (!nonEmpty(tag?.description)) {
-      problems.push(`${at} needs a \`description\`, its checkbox's tooltip`);
-    }
-    if (!HEX.test(tag?.color ?? '')) {
-      problems.push(`${at}: \`color\` must be a lowercase #rrggbb hex`);
-      continue;
-    }
-    for (const background of TAG_BACKGROUNDS) {
-      const ratio = contrast(tag.color, background);
-      if (ratio < SWATCH_CONTRAST) {
-        problems.push(
-          `${at}: ${tag.color} has ${ratio.toFixed(2)}:1 contrast against ` +
-            `${background}, under the ${SWATCH_CONTRAST}:1 a swatch needs`
-        );
-      }
-    }
-  }
-  return problems;
-}
-
-/** Problems with one entry's shape, before any file is looked at. */
-export function entryProblems(entry, tags) {
-  if (!isObject(entry)) return ['every template entry must be an object'];
-  const at = nonEmpty(entry.slug) ? `template "${entry.slug}"` : 'a template';
-  const problems = [];
-  for (const key of Object.keys(entry)) {
-    if (!ENTRY_FIELDS.includes(key)) {
-      problems.push(
-        `${at} has an unknown field \`${key}\`; the fields are ` +
-          ENTRY_FIELDS.join(', ')
-      );
-    }
-  }
-  if (!SLUG.test(entry.slug ?? '')) {
-    problems.push(
-      `${at}: \`slug\` must be lowercase words joined by hyphens, the ` +
-        'name of its folder under templates/'
-    );
-  }
-  for (const key of ['title', 'description']) {
-    if (!nonEmpty(entry[key])) problems.push(`${at} needs a \`${key}\``);
-  }
-  if (!LICENSES.includes(entry.license)) {
-    problems.push(
-      `${at}: \`license\` must be the upstream's SPDX identifier, one of ` +
-        `${LICENSES.join(', ')}; a license not listed needs reading first, ` +
-        'then a row in LICENSES in scripts/lib/templates.mjs'
-    );
-  }
-  if (!isObject(entry.author) || !nonEmpty(entry.author.name)) {
-    problems.push(`${at} needs an \`author.name\`, the original's author`);
-  }
-  for (const [key, value] of [
-    ['author.url', entry.author?.url],
-    ['source', entry.source],
-    ['demo', entry.demo],
-  ]) {
-    if (!isHttpsUrl(value)) {
-      problems.push(`${at}: \`${key}\` must be an https URL`);
-    }
-  }
-  if (!SHA.test(entry.sourceSha ?? '')) {
-    problems.push(
-      `${at}: \`sourceSha\` must be the full commit SHA the port was made from`
-    );
-  }
-  if (!/^Copyright\b/.test(entry.copyright ?? '')) {
-    problems.push(
-      `${at}: \`copyright\` must be the upstream LICENSE's copyright line, ` +
-        'verbatim'
-    );
-  }
-  if (!Array.isArray(entry.tags) || entry.tags.length === 0) {
-    problems.push(`${at} needs at least one tag`);
-  } else {
-    const known = Object.keys(isObject(tags) ? tags : {});
-    for (const tag of entry.tags) {
-      if (!known.includes(tag)) {
-        problems.push(`${at} has the unknown tag \`${tag}\``);
-      }
-    }
-    if (new Set(entry.tags).size !== entry.tags.length) {
-      problems.push(`${at} lists a tag twice`);
-    }
-  }
-  return problems;
-}
-
 /** The packages a manifest installs: what npm puts in node_modules. */
 const INSTALLED_SECTIONS = [
   'dependencies',
@@ -416,16 +358,23 @@ function lstatOrNull(path) {
 }
 
 /**
- * Problems with one template folder, read against its entry. `files` are the
- * paths git tracks in the folder, relative to it.
+ * Problems with one template folder's project files, read against its
+ * manifest's credit. `files` are the paths git tracks in the folder, relative
+ * to it; `manifest` is the parsed manifest, whatever its shape, or undefined.
  */
-export function folderProblems(root, entry, bestaxVersion, files = []) {
-  const dir = join(root, 'templates', entry.slug);
-  const at = `templates/${entry.slug}`;
+export function folderProblems(
+  root,
+  slug,
+  manifest,
+  bestaxVersion,
+  files = []
+) {
+  const dir = join(root, TEMPLATES_DIR, slug);
+  const at = `${TEMPLATES_DIR}/${slug}`;
   const problems = [];
   const tracked = new Set(files);
 
-  // Each tracked file as the generator reads it: a regular file on disk.
+  // Each tracked file as projectFiles reads it: a regular file on disk.
   const readable = new Set();
   for (const file of files) {
     const info = lstatOrNull(join(dir, file));
@@ -468,10 +417,10 @@ export function folderProblems(root, entry, bestaxVersion, files = []) {
   }
 
   let pkg;
-  const manifest = read('package.json');
-  if (manifest !== undefined) {
+  const packageJson = read('package.json');
+  if (packageJson !== undefined) {
     try {
-      pkg = JSON.parse(manifest);
+      pkg = JSON.parse(packageJson);
     } catch {
       problems.push(`${at}/package.json is not valid JSON`);
     }
@@ -535,22 +484,24 @@ export function folderProblems(root, entry, bestaxVersion, files = []) {
     problems.push(...undeclaredProblems(at, pkg, sources));
   }
 
+  // A port's LICENSE and README repeat the credit its manifest gives.
+  const origin = isObject(manifest?.origin) ? manifest.origin : {};
   const license = read('LICENSE');
-  if (nonEmpty(entry.copyright) && license !== undefined) {
-    if (!license.includes(entry.copyright)) {
+  if (nonEmpty(origin.copyright) && license !== undefined) {
+    if (!license.includes(origin.copyright)) {
       problems.push(
         `${at}/LICENSE does not carry the upstream notice's line ` +
-          `"${entry.copyright}"; keep the upstream license notice verbatim`
+          `"${origin.copyright}"; keep the upstream license notice verbatim`
       );
     }
   }
-  const text = read('README.md');
-  if (text !== undefined) {
+  const readme = read('README.md');
+  if (readme !== undefined) {
     for (const [what, value] of [
-      ['upstream repository', entry.source],
-      ['upstream commit', entry.sourceSha],
+      ['upstream repository', origin.source],
+      ['upstream commit', origin.sourceSha],
     ]) {
-      if (nonEmpty(value) && !text.includes(value)) {
+      if (nonEmpty(value) && !readme.includes(value)) {
         problems.push(`${at}/README.md does not name the ${what} (${value})`);
       }
     }
@@ -562,16 +513,17 @@ export function folderProblems(root, entry, bestaxVersion, files = []) {
  * The tracked files of each template, from a `git ls-files` listing of the
  * repo: `{ slugs, files }`, where `files` are `{ path, source }` with `path`
  * relative to templates/ (`<slug>/<rest>`) and `source` relative to the
- * repo. A tracked file at the top of templates/, such as its CLAUDE.md, is
- * not a template's and is left out. scripts/gen-templates-repo.mjs publishes
- * exactly these files, and the checks here read exactly these.
+ * repo. A file at the top of templates/, such as its CLAUDE.md or the
+ * taxonomy, is not a template's, and nor is a folder whose name starts with
+ * `_`, which holds what templates share. Every other folder is a template,
+ * and readTemplates refuses one whose name is not a slug.
  */
 export function templatePaths(tracked) {
   const slugs = new Set();
   const files = [];
   for (const source of tracked) {
     const match = /^templates\/([^/]+)\/(.+)$/.exec(source);
-    if (!match) continue;
+    if (!match || match[1].startsWith('_')) continue;
     slugs.add(match[1]);
     files.push({ path: `${match[1]}/${match[2]}`, source });
   }
@@ -583,7 +535,460 @@ export function templatePaths(tracked) {
 
 /** What git tracks under templates/ in the checkout at `root`. */
 export function trackedTemplates(root) {
-  return trackedRepoPaths(root, ['templates'], { requireCheckout: true });
+  return trackedRepoPaths(root, [TEMPLATES_DIR], { requireCheckout: true });
+}
+
+/**
+ * A tracked JSON file under `root`, parsed: `{ value }`, or `{ problem }`
+ * naming why it could not be read.
+ */
+function readJson(root, file, tracked) {
+  if (!tracked.includes(file)) {
+    return { problem: `${file} is not tracked by git; \`git add\` it` };
+  }
+  const info = lstatOrNull(join(root, file));
+  if (!info?.isFile()) {
+    return {
+      problem: `${file} is tracked but ${info ? 'not a regular file' : 'missing on disk'}`,
+    };
+  }
+  try {
+    return { value: JSON.parse(readFileSync(join(root, file), 'utf8')) };
+  } catch (err) {
+    return { problem: `${file} is not valid JSON: ${err.message}` };
+  }
+}
+
+/** A tracked JSON Schema, read and held to what json-schema-check reads. */
+function readSchema(root, file, tracked) {
+  const { value, problem } = readJson(root, file, tracked);
+  if (problem) return { problems: [problem] };
+  const problems = schemaProblems(value).map(p => `${file}: ${p}`);
+  return problems.length ? { problems } : { schema: value, problems };
+}
+
+/** Problems with ids that repeat in `items`, each named by where it is. */
+function duplicateIds(items, where) {
+  const seen = new Set();
+  const problems = [];
+  for (const item of items) {
+    if (seen.has(item.id)) {
+      problems.push(`${TAXONOMY}: ${where} lists "${item.id}" twice`);
+    }
+    seen.add(item.id);
+  }
+  return problems;
+}
+
+/** Whether the manifest schema defines the dotted field `path`. */
+function schemaHasField(schema, path) {
+  let node = schema;
+  for (const part of path.split('.')) {
+    node = node?.properties?.[part];
+    if (!node) return false;
+  }
+  return true;
+}
+
+/**
+ * The taxonomy, read and checked: `{ taxonomy, problems }`, with `taxonomy`
+ * null when it cannot be used. `tracked` is what git tracks under
+ * templates/, as trackedTemplates lists it.
+ */
+export function readTaxonomy(root, { tracked = trackedTemplates(root) } = {}) {
+  const schemas = readSchema(root, TAXONOMY_SCHEMA, tracked);
+  const manifestSchema = readSchema(root, MANIFEST_SCHEMA, tracked);
+  const read = readJson(root, TAXONOMY, tracked);
+  const problems = [...schemas.problems, ...manifestSchema.problems];
+  if (read.problem) problems.push(read.problem);
+  if (problems.length) return { taxonomy: null, problems };
+  const taxonomy = read.value;
+  const shape = checkValue(taxonomy, schemas.schema).map(
+    p => `${TAXONOMY}: ${p}`
+  );
+  if (shape.length) return { taxonomy: null, problems: shape };
+
+  for (const axis of ['kinds', 'industries']) {
+    problems.push(...duplicateIds(taxonomy[axis], axis));
+    for (const group of taxonomy[axis]) {
+      problems.push(
+        ...duplicateIds(group.children, `${axis} "${group.id}"'s children`)
+      );
+    }
+  }
+  problems.push(...duplicateIds(taxonomy.facets, 'facets'));
+  for (const facet of taxonomy.facets) {
+    const at = `${TAXONOMY}: facet "${facet.id}"`;
+    problems.push(...duplicateIds(facet.values, `facet "${facet.id}"`));
+    if ((facet.field === undefined) === (facet.generated === undefined)) {
+      problems.push(
+        `${at} needs either \`field\`, the manifest field it reads, or ` +
+          '`generated`, for one a tool works out, and not both'
+      );
+    } else if (facet.generated && !Object.hasOwn(GENERATED_FACETS, facet.id)) {
+      problems.push(
+        `${at} is generated, and no tool works it out; add the tool's ` +
+          'module to GENERATED_FACETS in scripts/lib/templates.mjs'
+      );
+    } else if (
+      facet.field !== undefined &&
+      !schemaHasField(manifestSchema.schema, facet.field)
+    ) {
+      problems.push(
+        `${at} reads \`${facet.field}\`, which ${MANIFEST_SCHEMA} does not ` +
+          'define; add the field there first'
+      );
+    }
+  }
+  return { taxonomy: problems.length ? null : taxonomy, problems };
+}
+
+/**
+ * The taxonomy's values by id, for lookups: `kinds` and `industries` hold
+ * every value as a manifest names it (`store` and `store/storefront`), and
+ * `facets` each facet with its values.
+ */
+export function taxonomyIndex(taxonomy) {
+  const axis = groups => {
+    const values = new Map();
+    for (const group of groups) {
+      values.set(group.id, group);
+      for (const child of group.children) {
+        values.set(`${group.id}/${child.id}`, child);
+      }
+    }
+    return values;
+  };
+  return {
+    kinds: axis(taxonomy.kinds),
+    industries: axis(taxonomy.industries),
+    facets: new Map(
+      taxonomy.facets.map(facet => [
+        facet.id,
+        {
+          facet,
+          values: new Map(facet.values.map(value => [value.id, value])),
+        },
+      ])
+    ),
+  };
+}
+
+/** The value at a dotted `path` in `object`, or undefined. */
+const fieldOf = (object, path) =>
+  path.split('.').reduce((node, part) => node?.[part], object);
+
+/** The Stack facet's values, from a template's package.json. */
+function stackOf(pkg) {
+  const has = name =>
+    ['dependencies', 'devDependencies'].some(section =>
+      Object.hasOwn(isObject(pkg?.[section]) ? pkg[section] : {}, name)
+    );
+  return [
+    ...(has('vite') ? ['vite'] : []),
+    ...(has('next') ? ['next'] : []),
+    has('typescript') ? 'typescript' : 'javascript',
+  ];
+}
+
+/** The parsed package.json of a template, or undefined. */
+function packageOf(root, slug, files) {
+  if (!files.includes('package.json')) return undefined;
+  try {
+    return JSON.parse(
+      readFileSync(join(root, TEMPLATES_DIR, slug, 'package.json'), 'utf8')
+    );
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Problems with a manifest's values against the taxonomy: a kind, industry
+ * or facet value it names that the taxonomy lacks, and a page listed twice.
+ */
+function valueProblems(file, manifest, index) {
+  const problems = [];
+  const unknown = (what, value, known) =>
+    problems.push(
+      `${file}: ${what} is "${value}", which ${TAXONOMY} does not list. ` +
+        `Use one it lists (${[...known.keys()].join(', ')}), or add the ` +
+        'value there first, as templates/CLAUDE.md says'
+    );
+  if (!index.kinds.has(manifest.kind)) {
+    unknown('`kind`', manifest.kind, index.kinds);
+  }
+  for (const industry of manifest.industries ?? []) {
+    if (!index.industries.has(industry)) {
+      unknown('an industry', industry, index.industries);
+    }
+  }
+  for (const { facet, values } of index.facets.values()) {
+    if (facet.field === undefined) continue;
+    for (const value of [fieldOf(manifest, facet.field) ?? []].flat()) {
+      if (!values.has(value)) {
+        unknown(`\`${facet.field}\` (the ${facet.label} facet)`, value, values);
+      }
+    }
+  }
+  const paths = manifest.pages.map(page => page.path);
+  paths.forEach((path, i) => {
+    if (paths.indexOf(path) < i) {
+      problems.push(`${file}: \`pages\` lists "${path}" twice`);
+    }
+  });
+  return problems;
+}
+
+/** A template's record, from its checked manifest. */
+function recordOf(slug, manifest, pkg, index) {
+  // `$schema` points an editor at the schema and means nothing past it.
+  const fields = Object.fromEntries(
+    Object.entries(manifest).filter(([key]) => key !== '$schema')
+  );
+  const record = {
+    slug,
+    dir: `${TEMPLATES_DIR}/${slug}`,
+    industries: [],
+    accessibility: [],
+    tags: [],
+    featured: false,
+    flagship: false,
+    skips: {},
+    ...fields,
+  };
+  // Every facet in the taxonomy's order, but those another module works out.
+  const generated = {
+    pages: () => [record.pages.length > 1 ? 'multi-page' : 'one-page'],
+    stack: () => stackOf(pkg),
+  };
+  const facets = {};
+  for (const { facet } of index.facets.values()) {
+    if (facet.field !== undefined) {
+      facets[facet.id] = [fieldOf(record, facet.field) ?? []].flat();
+    } else if (Object.hasOwn(generated, facet.id)) {
+      facets[facet.id] = generated[facet.id]();
+    }
+  }
+  record.facets = facets;
+  return record;
+}
+
+/**
+ * Every template folder, read: its tracked files, its manifest as parsed
+ * (undefined when it has none that parses) and its problems, with the
+ * taxonomy's own problems and those of values no template may leave out.
+ */
+function scan(root, tracked) {
+  const { taxonomy, problems } = readTaxonomy(root, { tracked });
+  const schema = readSchema(root, MANIFEST_SCHEMA, tracked).schema;
+  const index = taxonomy ? taxonomyIndex(taxonomy) : null;
+  const { slugs, files } = templatePaths(tracked);
+  const entries = [];
+  for (const slug of slugs) {
+    const at = `${TEMPLATES_DIR}/${slug}`;
+    const own = files
+      .filter(file => file.path.startsWith(`${slug}/`))
+      .map(file => file.path.slice(slug.length + 1));
+    if (!SLUG.test(slug)) {
+      problems.push(
+        `${at}/ is not a template's name: a folder's name is its slug, ` +
+          'lowercase words joined by hyphens, so rename it (a folder whose ' +
+          'name starts with `_` holds what templates share)'
+      );
+      continue;
+    }
+    const entry = { slug, files: own, manifest: undefined, problems: [] };
+    entries.push(entry);
+    const file = `${at}/${MANIFEST}`;
+    if (!own.includes(MANIFEST)) {
+      entry.problems.push(
+        `${at}/ has no ${MANIFEST} that git tracks; write one (templates/` +
+          `CLAUDE.md says how), check it against ${MANIFEST_SCHEMA}, and ` +
+          '`git add` it'
+      );
+      continue;
+    }
+    const read = readJson(root, file, tracked);
+    if (read.problem) {
+      entry.problems.push(read.problem);
+      continue;
+    }
+    entry.manifest = read.value;
+    if (!schema || !index) continue;
+    const shape = checkValue(read.value, schema).map(p => `${file}: ${p}`);
+    entry.problems.push(...shape);
+    if (shape.length) continue;
+    entry.problems.push(...valueProblems(file, read.value, index));
+    if (entry.problems.length === 0) {
+      entry.record = recordOf(
+        slug,
+        read.value,
+        packageOf(root, slug, own),
+        index
+      );
+    }
+  }
+
+  // A kind or industry a template carries has a landing page, which opens
+  // with the value's intro.
+  if (index) {
+    const records = entries.map(entry => entry.record).filter(Boolean);
+    for (const [axis, field, values] of [
+      ['kinds', 'kind', index.kinds],
+      ['industries', 'industries', index.industries],
+    ]) {
+      const carried = new Map();
+      for (const record of records) {
+        for (const value of [record[field]].flat()) {
+          for (const id of [value.split('/')[0], value]) {
+            if (!carried.has(id)) carried.set(id, record.slug);
+          }
+        }
+      }
+      for (const [id, slug] of carried) {
+        if (!nonEmpty(values.get(id)?.intro)) {
+          problems.push(
+            `${TAXONOMY}: ${axis} "${id}" has no \`intro\`, and ` +
+              `${TEMPLATES_DIR}/${slug} carries it, so its landing page ` +
+              'needs the paragraph it opens with; write one (templates/' +
+              'CLAUDE.md says what it covers)'
+          );
+        }
+      }
+    }
+    for (const record of records) {
+      for (const [facet, values] of Object.entries(record.facets)) {
+        for (const value of values) {
+          if (!index.facets.get(facet)?.values.has(value)) {
+            problems.push(
+              `${TAXONOMY}: facet "${facet}" has no value "${value}", which ` +
+                `${record.dir} has; add it`
+            );
+          }
+        }
+      }
+    }
+  }
+  return { taxonomy, problems, entries };
+}
+
+/**
+ * The taxonomy and every template, read and checked: `{ taxonomy,
+ * templates, problems }`. `templates` holds the record of each template
+ * whose manifest passed, by slug; `problems` names the file and the fix for
+ * everything that did not. Pass `tracked` to reuse a listing already made.
+ *
+ * A record is the manifest's fields, with the optional ones filled in
+ * (`industries`, `accessibility`, `tags` empty, `featured` and `flagship`
+ * false, `skips` empty), plus `slug`, `dir` (`templates/<slug>`) and
+ * `facets`: every facet's values, by facet id, as arrays. The typed facets
+ * come from the manifest, and `pages` and `stack` are worked out here; the
+ * other generated facets come from their own modules (GENERATED_FACETS).
+ */
+export function readTemplates(root, { tracked = trackedTemplates(root) } = {}) {
+  const { taxonomy, problems, entries } = scan(root, tracked);
+  return {
+    taxonomy,
+    templates: entries.map(entry => entry.record).filter(Boolean),
+    problems: [...problems, ...entries.flatMap(entry => entry.problems)],
+  };
+}
+
+/**
+ * The files of the standalone project a template is: each path in the
+ * project, and the repo path it comes from, by path. Today that is what git
+ * tracks in the template's folder, less its manifest, which describes the
+ * template to the gallery and means nothing in a visitor's copy.
+ */
+function projectPlan(slug, tracked) {
+  return templatePaths(tracked)
+    .files.filter(file => file.path.startsWith(`${slug}/`))
+    .map(file => ({
+      path: file.path.slice(slug.length + 1),
+      source: file.source,
+    }))
+    .filter(file => file.path !== MANIFEST);
+}
+
+/** The paths of a template's standalone project, as projectFiles gives them. */
+export function listTemplateFiles(
+  root,
+  slug,
+  { tracked = trackedTemplates(root) } = {}
+) {
+  return projectPlan(slug, tracked).map(file => file.path);
+}
+
+/**
+ * A template's standalone project in memory: `{ path, content, mode }` for
+ * each file, `content` a Buffer and `mode` 0o755 for a file git marks
+ * executable, else 0o644. Throws a TemplateError naming every file that is
+ * not a regular file on disk, or a slug with no tracked files.
+ */
+export async function projectFiles(
+  root,
+  slug,
+  { tracked = trackedTemplates(root) } = {}
+) {
+  const plan = projectPlan(slug, tracked);
+  if (plan.length === 0) {
+    throw new TemplateError([
+      `${TEMPLATES_DIR}/${slug}/ holds no file git tracks, so it is no template`,
+    ]);
+  }
+  const problems = [];
+  const files = [];
+  for (const { path, source } of plan) {
+    const full = join(root, source);
+    const info = await lstat(full).catch(() => null);
+    if (!info) problems.push(`${source} is tracked but missing on disk`);
+    else if (info.isSymbolicLink()) {
+      problems.push(`${source} is a symbolic link; commit a regular file`);
+    } else if (!info.isFile()) {
+      problems.push(`${source} is tracked but not a regular file`);
+    } else {
+      files.push({
+        path,
+        content: await readFile(full),
+        mode: info.mode & 0o100 ? 0o755 : 0o644,
+      });
+    }
+  }
+  if (problems.length) throw new TemplateError(problems);
+  return files;
+}
+
+/**
+ * Writes a template's standalone project into `outDir`, which must be new
+ * or empty so nothing else ends up in it, and returns the paths it wrote.
+ * This is the copy a visitor gets, and what builds, screenshots and demos
+ * start from.
+ */
+export async function materializeTemplate(
+  root,
+  slug,
+  outDir,
+  { tracked = trackedTemplates(root) } = {}
+) {
+  const files = await projectFiles(root, slug, { tracked });
+  const existing = await readdir(outDir).catch(err => {
+    if (err?.code === 'ENOENT') return [];
+    throw err;
+  });
+  if (existing.length) {
+    throw new TemplateError([
+      `${outDir} is not empty; give a new or empty directory`,
+    ]);
+  }
+  for (const { path, content, mode } of files) {
+    const target = join(outDir, ...path.split('/'));
+    await mkdir(dirname(target), { recursive: true });
+    await writeFile(target, content);
+    // chmod rather than writeFile's mode, which the umask would trim.
+    await chmod(target, mode);
+  }
+  return files.map(file => file.path);
 }
 
 /** The screenshots under `docs/static/img/templates/`, by file name. */
@@ -594,101 +999,39 @@ function screenshots(root) {
 }
 
 /**
- * The page's data, imported from source the way docs/scripts reads its other
- * data files: as text, so neither package's module type decides how it loads.
+ * Every problem with the templates in the checkout at `root`: what
+ * readTemplates finds, each folder's project files (folderProblems), and each
+ * template's screenshot for the docs page, with any screenshot that belongs
+ * to no template.
  */
-export async function loadTemplatesData(root) {
-  const source = readFileSync(
-    join(root, 'docs', 'src', 'data', 'templates.js'),
-    'utf8'
-  );
-  return import(
-    `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`
-  );
-}
-
-/**
- * Every problem with the templates under `root`: the data's shape, each
- * entry against its folder and screenshot, and each folder and screenshot
- * against an entry. `tracked` is what git tracks under templates/, as
- * trackedTemplates lists it.
- */
-export function templatesProblems({
+export function checkTemplates(
   root,
-  tags,
-  templates,
-  bestaxVersion,
-  tracked,
-}) {
-  const problems = [...tagProblems(tags)];
-  if (!Array.isArray(templates)) {
-    return [...problems, '`templates` must be an array'];
-  }
-  const slugs = [];
-  const { slugs: folders, files } = templatePaths(tracked);
-  const filesOf = slug =>
-    files
-      .filter(file => file.path.startsWith(`${slug}/`))
-      .map(file => file.path.slice(slug.length + 1));
+  { tracked = trackedTemplates(root) } = {}
+) {
+  const { problems, entries } = scan(root, tracked);
+  const { version } = JSON.parse(
+    readFileSync(join(root, 'bulma-ui', 'package.json'), 'utf8')
+  );
+  const all = [...problems];
   const shots = screenshots(root);
-  // Any slug an entry names, well-formed or not, so a malformed one is
-  // reported once, by its entry, rather than again from its folder.
-  const named = new Set(templates.filter(isObject).map(entry => entry.slug));
-  for (const entry of templates) {
-    problems.push(...entryProblems(entry, tags));
-    if (!isObject(entry) || !SLUG.test(entry.slug ?? '')) continue;
-    if (slugs.includes(entry.slug)) {
-      problems.push(`template "${entry.slug}" is listed twice`);
-      continue;
-    }
-    slugs.push(entry.slug);
-    if (!folders.includes(entry.slug)) {
-      problems.push(
-        `template "${entry.slug}" has no templates/${entry.slug}/ folder ` +
-          'that git tracks'
-      );
-    } else {
-      problems.push(
-        ...folderProblems(root, entry, bestaxVersion, filesOf(entry.slug))
-      );
-    }
+  for (const entry of entries) {
+    all.push(...entry.problems);
+    all.push(
+      ...folderProblems(root, entry.slug, entry.manifest, version, entry.files)
+    );
     if (!shots.includes(`${entry.slug}.jpg`)) {
-      problems.push(
-        `template "${entry.slug}" has no docs/static/img/templates/` +
+      all.push(
+        `${TEMPLATES_DIR}/${entry.slug} has no docs/static/img/templates/` +
           `${entry.slug}.jpg; run ` +
           '`pnpm --filter @allxsmith/bestax-docs screenshot:template ' +
           `${entry.slug}\``
       );
     }
   }
-  for (const folder of folders) {
-    if (!named.has(folder)) {
-      problems.push(
-        `templates/${folder}/ has no entry in docs/src/data/templates.js`
-      );
-    }
-  }
   for (const shot of shots) {
-    if (![...named].some(slug => shot === `${slug}.jpg`)) {
-      problems.push(
-        `docs/static/img/templates/${shot} belongs to no template entry`
-      );
+    if (!entries.some(entry => shot === `${entry.slug}.jpg`)) {
+      all.push(`docs/static/img/templates/${shot} belongs to no template`);
     }
   }
-  return problems;
-}
-
-/** Every problem with the templates in the tree at `root`. */
-export async function checkTemplates(root) {
-  const { Tags, templates } = await loadTemplatesData(root);
-  const { version } = JSON.parse(
-    readFileSync(join(root, 'bulma-ui', 'package.json'), 'utf8')
-  );
-  return templatesProblems({
-    root,
-    tags: Tags,
-    templates,
-    bestaxVersion: version,
-    tracked: trackedTemplates(root),
-  });
+  return all;
 }
