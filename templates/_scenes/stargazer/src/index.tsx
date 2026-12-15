@@ -1,13 +1,16 @@
 /**
- * Stargazer: a friendly round telescope on a short tripod, standing on a
- * hilltop and peering up and to the left at a constellation that climbs
- * like a rising line chart, for analytics, data and insight pages. It is a
+ * Stargazer: a sleek telescope on an engineered tripod, standing on a
+ * hilltop and aimed up and to the left at a constellation that climbs like a
+ * rising line chart, for analytics, data and insight pages. The tube is
+ * faceted, with glowing seams, vents, a dial and a small readout, and its
+ * lens glows where it points, under a faint arc of tick marks. It is a
  * hero's backdrop and its mascot at once: the left half of the frame stays
- * calm sky for a headline, and the telescope stands just right of the middle,
- * so a phone's crop of the frame keeps it whole. The seed scatters the stars,
- * nudges the constellation's points and moves the comet. Its trick, in a
- * SceneButton, tilts the telescope up as a shooting star runs along the
- * constellation and its last star flares.
+ * calm sky for a headline, and the telescope stands just right of the middle
+ * and near the frame's vertical middle, clear of a card over the hero's
+ * bottom fifth. The seed scatters the stars, nudges the constellation's
+ * points and moves the comet. Its trick, in a SceneButton, tracks the
+ * telescope up as its lens flares and a shooting star runs along the
+ * constellation to the last star, which flares as it arrives.
  */
 import {
   Field,
@@ -35,29 +38,45 @@ const W = 1200;
 const H = 675;
 
 /** Where the tripod holds the telescope, and which way it points. */
-const MOUNT: Point = [695, 368];
+const MOUNT: Point = [695, 340];
 const AIM = -120;
+
+/** How large the telescope is drawn, against its own coordinates. */
+const SCALE = 0.85;
 
 const HILL = 'M430 675C500 510 600 432 710 426C830 420 1010 460 1220 530V675Z';
 const FAR_HILL =
   'M830 675C880 486 980 446 1080 446C1150 446 1200 460 1220 470V675Z';
 
-/** The barrel, drawn along +x from the mount: tapered, rounded at the back. */
-const BARREL =
-  'M-38 -31L76 -39Q84 -39 84 -31V31Q84 39 76 39L-38 31Q-46 31 -46 23' +
-  'V-23Q-46 -31 -38 -31Z';
+/**
+ * The telescope, drawn along +x from the mount, where it pivots: a faceted
+ * housing at the back, a tube in three bands that widens toward the front, a
+ * chamfered hood, and the lens at its mouth.
+ */
+const HOUSING = 'M-74 -20L-64 -30L-30 -28L-30 28L-64 30L-74 20Z';
+const TUBE_TOP = 'M-30 -22L92 -28L92 -10L-30 -8Z';
+const TUBE_MID = 'M-30 -8L92 -10L92 10L-30 8Z';
+const TUBE_BOTTOM = 'M-30 8L92 10L92 28L-30 22Z';
+const TUBE = 'M-30 -22L92 -28L92 28L-30 22Z';
+const HOOD = 'M92 -32L114 -37L122 -30V30L114 37L92 32Z';
+const LENS: Point = [122, 0];
 
-/** The tripod's three short legs, from the yoke to the feet. */
-const LEGS = 'M688 382L660 432M696 384V438M704 382L733 430';
+/** The tripod's legs, from the crown to the feet, and its knees. */
+const LEGS = 'M686 376L640 440M695 378V446M704 376L750 438';
+const KNEES: readonly Point[] = [
+  [663, 408],
+  [695, 412],
+  [727, 407],
+];
 
 /** The constellation's points before the seed nudges them: a rising line. */
 const RISE: readonly Point[] = [
-  [608, 217],
-  [712, 166],
-  [800, 182],
-  [888, 114],
-  [990, 98],
-  [1108, 46],
+  [612, 204],
+  [712, 160],
+  [800, 176],
+  [888, 108],
+  [990, 92],
+  [1108, 42],
 ];
 
 const PLANET: Point = [1122, 404];
@@ -71,25 +90,28 @@ const BUSHES: readonly (readonly [number, number, number])[] = [
 ];
 
 /**
- * The trick, played while the SceneButton round the scene carries
- * `data-trick`: the telescope hops and tilts up, a shooting star runs along
- * the constellation, and the last star flares as it arrives. The tilting
- * group sits inside the group that places the barrel, so it turns about the
+ * The motion: the lens breathes and the targeting arc shimmers. The trick,
+ * played while the SceneButton round the scene carries `data-trick`, tracks
+ * the telescope up as its lens flares, runs a shooting star along the
+ * constellation, and flares the last star as it arrives. The tracking group
+ * sits inside the group that places the telescope, so it turns about the
  * mount, and every part of the trick starts hidden in its attributes.
  */
 const MOTION = [
-  '.bxs-stargazer .stargazer-tilt{transform-box:view-box;transform-origin:0 0}',
-  '.bxs-stargazer .stargazer-flare{transform-box:fill-box;transform-origin:center}',
-  '[data-trick] .bxs-stargazer .stargazer-hop{animation:stargazer-hop 1.4s ease-in-out}',
-  '[data-trick] .bxs-stargazer .stargazer-tilt{animation:stargazer-tilt 1.4s ease-in-out}',
+  '.bxs-stargazer .stargazer-track{transform-box:view-box;transform-origin:0 0}',
+  '.bxs-stargazer .stargazer-flare,.bxs-stargazer .stargazer-lens',
+  '{transform-box:fill-box;transform-origin:center}',
+  '[data-trick] .bxs-stargazer .stargazer-track{animation:stargazer-track 1.4s ease-in-out}',
+  '[data-trick] .bxs-stargazer .stargazer-lens{animation:stargazer-lens 1.4s ease-out}',
   '[data-trick] .bxs-stargazer .stargazer-streak{animation:stargazer-streak 1.4s ease-in}',
   '[data-trick] .bxs-stargazer .stargazer-flare{animation:stargazer-flare 1.4s ease-out}',
-  '@keyframes stargazer-hop{0%,40%,100%{transform:translateY(0)}20%{transform:translateY(-16px)}}',
-  '@keyframes stargazer-tilt{0%,100%{transform:rotate(0)}25%,80%{transform:rotate(16deg)}}',
-  '@keyframes stargazer-streak{0%{opacity:0;stroke-dashoffset:90}8%,60%{opacity:1}',
-  '70%,100%{opacity:0;stroke-dashoffset:-600}}',
-  '@keyframes stargazer-flare{0%,50%{opacity:0;transform:scale(.6)}',
-  '65%{opacity:1;transform:scale(1.4)}100%{opacity:0;transform:scale(1)}}',
+  '@keyframes stargazer-track{0%,100%{transform:rotate(0)}25%,80%{transform:rotate(12deg)}}',
+  '@keyframes stargazer-lens{0%,100%{opacity:0;transform:scale(.5)}',
+  '20%{opacity:1;transform:scale(1.3)}45%{opacity:.6;transform:scale(1)}}',
+  '@keyframes stargazer-streak{0%,12%{opacity:0;stroke-dashoffset:90}20%,62%{opacity:1}',
+  '72%,100%{opacity:0;stroke-dashoffset:-600}}',
+  '@keyframes stargazer-flare{0%,55%{opacity:0;transform:scale(.6)}',
+  '70%{opacity:1;transform:scale(1.4)}100%{opacity:0;transform:scale(1)}}',
 ].join('');
 
 /** The constellation for `seed`: each point nudged, the first kept in line with the aim. */
@@ -111,7 +133,7 @@ function crowded(points: readonly Point[]) {
       return dx * dx + dy * dy < r * r;
     };
     return (
-      near(670, 320, 130) ||
+      near(675, 310, 120) ||
       near(PLANET[0], PLANET[1], 56) ||
       points.some(([px, py]) => near(px, py, 20))
     );
@@ -121,7 +143,7 @@ function crowded(points: readonly Point[]) {
 export function Stargazer(props: SceneProps) {
   const {
     seed = 1,
-    label = 'A friendly round telescope with a smiling face on a hilltop, peering up at a rising constellation of linked stars, by a ringed planet and a comet.',
+    label = 'A sleek telescope on an engineered tripod on a hilltop, its glowing lens aimed at a rising constellation of linked stars, by a ringed planet and a comet.',
   } = props;
   const ids = useSceneIds('stargazer', props.idPrefix);
   const p = paletteFor(props, 'night');
@@ -133,10 +155,9 @@ export function Stargazer(props: SceneProps) {
   const tilt = n(between(next, -14, 14));
   const hill = mix(p.field[2], p.ink, 0.35);
   const farHill = mix(p.field[2], p.body[2], 0.5);
-  const leg = mix(p.body[2], p.ink, 0.3);
-  const legLight = mix(p.body[1], p.glow, 0.25);
+  const metal = mix(p.body[2], p.ink, 0.45);
   const bush = mix(hill, p.body[2], 0.3);
-  const cheek = mix(p.warm, '#ff6f91', 0.55);
+  const [lx, ly] = LENS;
 
   return (
     <SceneFrame
@@ -150,19 +171,29 @@ export function Stargazer(props: SceneProps) {
       <Field ids={ids} palette={p} width={W} height={H} />
       <defs>
         <Linear
-          id={ids.id('body')}
+          id={ids.id('metal')}
+          from={[0, 0]}
+          to={[1, 0]}
           stops={[
-            [0, p.body[0]],
-            [0.55, p.body[1]],
-            [1, p.body[2]],
+            [0, shade(metal, -0.2)],
+            [0.6, metal],
+            [1, mix(metal, p.body[1], 0.5)],
           ]}
         />
-        <Linear
-          id={ids.id('brass')}
+        <Radial
+          id={ids.id('lens')}
           stops={[
-            [0, shade(p.warm, 0.45)],
-            [0.5, p.warm],
-            [1, shade(p.warm, -0.3)],
+            [0, p.pale],
+            [0.35, mix(p.glow, p.pale, 0.4)],
+            [1, shade(p.glow, -0.35)],
+          ]}
+        />
+        <Radial
+          id={ids.id('beam')}
+          stops={[
+            [0, p.glow, 0.5],
+            [0.4, p.glow, 0.14],
+            [1, p.glow, 0],
           ]}
         />
         <Linear
@@ -327,7 +358,8 @@ export function Stargazer(props: SceneProps) {
         fill="none"
         {...rim(p.glow, 2, 0.45)}
       />
-      <ellipse cx={698} cy={436} rx={62} ry={8} fill={p.ink} opacity={0.35} />
+      <ellipse cx={696} cy={442} rx={78} ry={10} fill={p.glow} opacity={0.12} />
+      <ellipse cx={698} cy={440} rx={62} ry={7} fill={p.ink} opacity={0.35} />
       <g fill={bush} {...rim(p.glow, 1.5, 0.3)}>
         {BUSHES.map(([x, y, r], i) => (
           <path
@@ -337,119 +369,150 @@ export function Stargazer(props: SceneProps) {
         ))}
       </g>
 
-      {/* The telescope on its tripod, which hops in the trick. */}
-      <g className="stargazer-hop">
-        {/* The tripod: short, stubby legs on round feet, and the yoke. */}
-        <g fill="none" strokeLinecap="round">
-          <path d={LEGS} stroke={leg} strokeWidth={15} />
-          <path d={LEGS} stroke={legLight} strokeWidth={5} />
-        </g>
-        <g fill={leg} {...rim(p.glow, 1.5, 0.5)}>
-          <ellipse cx={659} cy={435} rx={12} ry={6} />
-          <ellipse cx={696} cy={441} rx={12} ry={6} />
-          <ellipse cx={734} cy={433} rx={12} ry={6} />
-        </g>
-        <path
-          d="M676 382Q676 352 696 352Q716 352 716 382Z"
-          fill={leg}
-          {...rim(p.glow, 1.5, 0.5)}
-        />
+      {/* The reticle round the star the telescope is aimed at. */}
+      <circle
+        className="bxs-twinkle"
+        cx={RISE[0][0]}
+        cy={RISE[0][1]}
+        r={12}
+        fill="none"
+        stroke={p.glow}
+        strokeOpacity={0.45}
+        strokeWidth={1.5}
+        strokeDasharray="4 4"
+      />
 
-        {/* The telescope, placed on its mount and aimed; it tilts within. */}
-        <g transform={`translate(${MOUNT[0]} ${MOUNT[1]}) rotate(${AIM})`}>
-          <g className="stargazer-tilt">
-            <rect
-              x={-62}
-              y={-15}
-              width={18}
-              height={30}
-              rx={7}
-              fill={ids.url('brass')}
-              {...rim(shade(p.warm, -0.5), 1.5, 0.6)}
-            />
-            <path d={BARREL} fill={ids.url('body')} {...rim(p.glow, 2.5)} />
+      {/* The tripod: long, straight legs with jointed knees, and its pillar. */}
+      <g fill="none" strokeLinecap="round">
+        <path d={LEGS} stroke={metal} strokeWidth={7} />
+        <path d={LEGS} stroke={p.glow} strokeOpacity={0.45} strokeWidth={1.5} />
+        <path
+          d="M634 441H654M686 447H704M736 439H756"
+          stroke={metal}
+          strokeWidth={5}
+        />
+      </g>
+      <g fill={p.glow} filter={ids.url('glow')}>
+        {KNEES.map(([x, y]) => (
+          <circle key={x} cx={x} cy={y} r={3} />
+        ))}
+      </g>
+      <rect
+        x={680}
+        y={370}
+        width={30}
+        height={10}
+        rx={4}
+        fill={metal}
+        {...rim(p.glow, 1.5, 0.5)}
+      />
+      <rect
+        x={689}
+        y={340}
+        width={12}
+        height={32}
+        rx={3}
+        fill={metal}
+        {...rim(p.glow, 1.5, 0.5)}
+      />
+
+      {/* The telescope, placed on its mount and aimed; it tracks within. */}
+      <g
+        transform={`translate(${MOUNT[0]} ${MOUNT[1]}) rotate(${AIM}) scale(${SCALE})`}
+      >
+        <g className="stargazer-track">
+          <path
+            d={`M${lx + 10} 0H${lx + 64}`}
+            stroke={p.glow}
+            strokeOpacity={0.5}
+            strokeWidth={1.5}
+            strokeDasharray="5 5"
+          />
+          <path d={HOUSING} fill={metal} {...rim(p.glow, 1.5, 0.55)} />
+          <path
+            d="M-64 -14H-38M-64 -6H-38M-64 2H-38"
+            stroke={p.ink}
+            strokeOpacity={0.8}
+            strokeWidth={2.5}
+            strokeLinecap="round"
+          />
+          <circle
+            cx={-50}
+            cy={17}
+            r={6}
+            fill={p.ink}
+            stroke={p.warm}
+            strokeWidth={1.5}
+          />
+          <path
+            d="M-50 17L-46 13"
+            stroke={p.warm}
+            strokeWidth={1.5}
+            strokeLinecap="round"
+          />
+          <path d={TUBE_TOP} fill={mix(metal, p.body[0], 0.45)} />
+          <path d={TUBE_MID} fill={ids.url('metal')} />
+          <path d={TUBE_BOTTOM} fill={shade(metal, -0.3)} />
+          <path d={TUBE} fill="none" {...rim(p.glow, 2, 0.6)} />
+          <g filter={ids.url('glow')} fill="none" strokeLinecap="round">
+            <path d="M8 -24V24M52 -26V26" stroke={p.glow} strokeWidth={2} />
             <path
-              d="M-36 -21L76 -28"
-              stroke={p.pale}
-              strokeOpacity={0.22}
-              strokeWidth={7}
-              strokeLinecap="round"
-            />
-            <rect
-              x={-31}
-              y={-32}
-              width={9}
-              height={64}
-              rx={3}
-              fill={ids.url('brass')}
-            />
-            <rect
-              x={82}
-              y={-45}
-              width={22}
-              height={90}
-              rx={9}
-              fill={ids.url('brass')}
-              {...rim(shade(p.warm, -0.5), 1.5, 0.6)}
-            />
-            <ellipse
-              cx={104}
-              cy={0}
-              rx={6}
-              ry={37}
-              fill={mix(p.glow, p.pale, 0.5)}
-            />
-            <rect x={14} y={36} width={8} height={10} fill={leg} />
-            <path
-              d="M-6 50H40"
-              stroke={leg}
-              strokeWidth={14}
-              strokeLinecap="round"
-            />
-            <path
-              d="M-6 50H40"
+              d="M-30 -8L92 -10M-30 8L92 10"
               stroke={p.glow}
               strokeOpacity={0.45}
-              strokeWidth={2}
-              strokeLinecap="round"
-              transform="translate(0 5)"
+              strokeWidth={1}
             />
-
-            {/* The face, turned back upright on the barrel. */}
-            <g transform={`translate(30 0) rotate(${-AIM})`}>
-              <ellipse cx={-13} cy={-4} rx={10} ry={11} fill={p.pale} />
-              <ellipse cx={13} cy={-4} rx={10} ry={11} fill={p.pale} />
-              <circle cx={-16} cy={-8} r={5.5} fill={p.ink} />
-              <circle cx={10} cy={-8} r={5.5} fill={p.ink} />
-              <circle cx={-18} cy={-10.5} r={2} fill={p.pale} />
-              <circle cx={8} cy={-10.5} r={2} fill={p.pale} />
-              <ellipse
-                cx={-23}
-                cy={11}
-                rx={6.5}
-                ry={4}
-                fill={cheek}
-                opacity={0.55}
-              />
-              <ellipse
-                cx={23}
-                cy={11}
-                rx={6.5}
-                ry={4}
-                fill={cheek}
-                opacity={0.55}
-              />
-              <path
-                d="M-9 11Q0 19 9 11"
-                fill="none"
-                stroke={p.ink}
-                strokeWidth={3.5}
-                strokeLinecap="round"
-              />
-            </g>
+            <path
+              d="M-22 16L86 19"
+              stroke={p.warm}
+              strokeOpacity={0.85}
+              strokeWidth={2}
+            />
+          </g>
+          <rect
+            x={18}
+            y={-21}
+            width={26}
+            height={9}
+            rx={2}
+            fill={p.ink}
+            opacity={0.85}
+          />
+          <g strokeWidth={2} strokeLinecap="round">
+            <path d="M22 -16.5H30" stroke={p.glow} />
+            <path d="M33 -16.5H36" stroke={p.warm} />
+            <path d="M38 -16.5H40" stroke={p.glow} />
+          </g>
+          <path d={HOOD} fill={shade(metal, -0.15)} {...rim(p.glow, 2, 0.7)} />
+          <circle cx={lx} cy={ly} r={46} fill={ids.url('beam')} />
+          <ellipse
+            cx={lx}
+            cy={ly}
+            rx={7}
+            ry={29}
+            fill={ids.url('lens')}
+            filter={ids.url('glow')}
+          />
+          <g className="stargazer-lens" opacity={0}>
+            <circle cx={lx} cy={ly} r={70} fill={ids.url('halo')} />
+            <Sparkle x={lx + 4} y={ly} size={34} color={p.pale} />
           </g>
         </g>
       </g>
+      <circle
+        cx={MOUNT[0]}
+        cy={MOUNT[1]}
+        r={11}
+        fill={metal}
+        {...rim(p.glow, 2, 0.6)}
+      />
+      <circle
+        cx={MOUNT[0]}
+        cy={MOUNT[1]}
+        r={3.5}
+        fill={p.glow}
+        filter={ids.url('glow')}
+      />
     </SceneFrame>
   );
 }
