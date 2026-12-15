@@ -4,11 +4,18 @@
  * the build does not have. buildTemplate needs npm and the network, so it is
  * run by screenshot-template.mjs, not here.
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { filesIn, serveBuild } from './template-build.mjs';
+import { Failure, filesIn, run, serveBuild } from './template-build.mjs';
 
 let root;
 
@@ -65,14 +72,36 @@ describe('serveBuild', () => {
 
   it("answers a router's page with the app, and a missing file with 404", async () => {
     await served('/', async ({ url }) => {
-      for (const path of ['services', 'shop/cart']) {
+      for (const path of ['services', 'shop/cart', 'services/', 'shop/cart/']) {
         const page = await fetch(`${url}${path}`);
         expect(page.status).toBe(200);
         expect(await page.text()).toBe('<p>home</p>');
       }
       expect((await fetch(`${url}media/missing.svg`)).status).toBe(404);
+      expect(await (await fetch(`${url}about/`)).text()).toBe('<p>about</p>');
     });
   });
+
+  it.skipIf(process.getuid?.() === 0)(
+    'answers 500 for a file it cannot read, and goes on serving',
+    async () => {
+      const locked = join(root, 'media', 'locked.svg');
+      writeFileSync(locked, '<svg/>');
+      chmodSync(locked, 0o000);
+      try {
+        await served('/', async ({ url, requests }) => {
+          expect((await fetch(`${url}media/locked.svg`)).status).toBe(500);
+          expect((await fetch(url)).status).toBe(200);
+          expect(requests).toEqual([
+            { path: '/media/locked.svg', status: 500 },
+            { path: '/', status: 200 },
+          ]);
+        });
+      } finally {
+        rmSync(locked, { force: true });
+      }
+    }
+  );
 
   it('serves the build under a base path, and nothing outside it', async () => {
     await served('/hotel/', async ({ url, requests }) => {
@@ -124,5 +153,45 @@ describe('filesIn', () => {
       ['media/hero image.svg', 0o644],
     ]);
     expect(files[1].content.toString()).toBe('<p>home</p>');
+  });
+});
+
+describe('run', () => {
+  const node = process.execPath;
+
+  it('resolves once the command succeeds', async () => {
+    await expect(run(node, ['-e', ''], root)).resolves.toBeUndefined();
+  });
+
+  it('fails when the command fails or does not start', async () => {
+    await expect(run(node, ['-e', 'process.exit(3)'], root)).rejects.toThrow(
+      /`.+ -e process\.exit\(3\)` failed in /
+    );
+    await expect(run('no-such-command-here', [], root)).rejects.toThrow(
+      Failure
+    );
+  });
+
+  it('stops a command that runs too long, and what it started', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'template-run-'));
+    const pidFile = join(dir, 'pid');
+    // The command starts a process of its own that writes its pid, then both
+    // wait forever.
+    const script = `
+      const { spawn } = require('node:child_process');
+      const kid = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+      require('node:fs').writeFileSync(${JSON.stringify(pidFile)}, String(kid.pid));
+      setInterval(() => {}, 1000);
+    `;
+    try {
+      await expect(run(node, ['-e', script], dir, 1500)).rejects.toThrow(
+        /ran longer than 1500 ms in .*, so it was stopped/
+      );
+      const kid = Number(readFileSync(pidFile, 'utf8'));
+      await new Promise(resolve => setTimeout(resolve, 200));
+      expect(() => process.kill(kid, 0)).toThrow();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

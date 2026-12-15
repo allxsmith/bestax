@@ -29,7 +29,9 @@
  * already in <out> for the templates it does not capture, drops the
  * templates the checkout no longer has, and removes the images in <out> the
  * index no longer names. A run with a template that fails its checks, its
- * build or a capture exits 1 once the rest are done.
+ * build or a capture exits 1 once the rest are done. One run at a time
+ * writes to an <out> folder: two at once would each merge into the index
+ * the other is replacing, which is why CI runs them one after another.
  *
  * Each template is built as a visitor's copy builds (template-build.mjs) and
  * served on 127.0.0.1, then captured in headless Chromium with the clock
@@ -399,7 +401,7 @@ async function shootTemplate(browser, encoder, record, { out, cardJpg }) {
   try {
     await materializeTemplate(REPO, record.slug, work);
     const source = sourceHash(filesIn(work), capturePlan(record));
-    const bestax = buildProject(work);
+    const bestax = await buildProject(work);
     server = await serveBuild(join(work, 'dist'));
     const origin = new URL(server.url).origin;
     const shots = [];
@@ -460,7 +462,7 @@ async function shootTemplate(browser, encoder, record, { out, cardJpg }) {
  */
 function writeAtomic(target, bytes) {
   mkdirSync(dirname(target), { recursive: true });
-  const partial = `${target}.partial`;
+  const partial = `${target}.${process.pid}.partial`;
   try {
     writeFileSync(partial, bytes);
     renameSync(partial, target);
