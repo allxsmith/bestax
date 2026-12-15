@@ -234,24 +234,34 @@ describe('the reload on a change', () => {
     ]);
   });
 
-  it('starts the server again when the install fails, and retries it', async () => {
+  it('starts the server again when the install fails, and retries it on a new package.json', async () => {
     const { again, events } = harness({
-      writes: [['package.json'], ['src/App.tsx']],
-      installs: ['fail'],
+      writes: [
+        ['package.json'],
+        ['src/App.tsx'],
+        ['package.json'],
+        ['src/b.tsx'],
+      ],
+      installs: ['fail', 'pass'],
     });
-    await again();
-    await again();
+    for (let i = 0; i < 4; i++) await again();
+    const failed =
+      'warn template-run: the install failed, so the last one serves until ' +
+      'package.json changes or the command runs again:';
     expect(events).toEqual([
       'sync package.json',
       'stop',
       'install',
-      'warn template-run: the install failed, so the last one serves:',
+      failed,
       'start',
-      // The next change installs again, though package.json is the same.
+      // A save that leaves package.json alone reloads in place, not npm.
       'sync src/App.tsx',
+      'sync package.json',
       'stop',
       'install',
       'start',
+      // Once an install passes, a source change installs nothing.
+      'sync src/b.tsx',
     ]);
   });
 
