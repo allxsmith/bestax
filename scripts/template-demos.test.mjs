@@ -16,9 +16,11 @@ import {
   DEMO_SLUG_MAX,
   checkDemoIndex,
   demoAddress,
+  demoChange,
   demoSlugProblem,
   demoUrl,
   emptyDemoIndex,
+  indexAction,
   mergeDemoIndex,
 } from './lib/template-demos.mjs';
 import { templatePaths, trackedTemplates } from './lib/templates.mjs';
@@ -135,5 +137,69 @@ describe('mergeDemoIndex', () => {
       () => mergeDemoIndex(index({}), {}, [], 'other'),
       /the demo index is project bestax-template-demos's, and this run deploys to other/
     );
+  });
+});
+
+describe('demoChange', () => {
+  const made = { source: entry(1).source, build: entry(1).build };
+
+  it('copies and records a template with no demo yet', () => {
+    assert.deepEqual(demoChange(undefined, made), { copy: true, record: true });
+  });
+
+  it('copies and records new files', () => {
+    assert.deepEqual(demoChange(entry(1), { ...made, build: 'f'.repeat(16) }), {
+      copy: true,
+      record: true,
+    });
+  });
+
+  it('records a new source with the same files, and copies nothing', () => {
+    assert.deepEqual(
+      demoChange(entry(1), { ...made, source: 'e'.repeat(16) }),
+      { copy: false, record: true }
+    );
+  });
+
+  it('leaves a demo whose files and source are the same', () => {
+    assert.deepEqual(demoChange(entry(1), made), {
+      copy: false,
+      record: false,
+    });
+  });
+});
+
+describe('indexAction', () => {
+  const last = index({ cv: entry(1), hotel: entry(3) });
+
+  it('removes the index it read when nothing changed', () => {
+    assert.equal(indexAction(last, structuredClone(last), 0), 'remove');
+  });
+
+  it('compares the indexes, not the order of their keys', () => {
+    const reordered = {
+      templates: {
+        hotel: { bestax: '5.88.0', ...entry(3) },
+        cv: entry(1),
+      },
+      project: last.project,
+      version: last.version,
+    };
+    assert.equal(indexAction(last, reordered, 0), 'remove');
+  });
+
+  it('writes the index when an entry changed, came or went', () => {
+    for (const next of [
+      index({ cv: entry(1), hotel: entry(9) }),
+      index({ cv: entry(1), hotel: entry(3), rent: entry(5) }),
+      index({ cv: entry(1) }),
+    ]) {
+      assert.equal(indexAction(last, next, 0), 'write');
+    }
+  });
+
+  it('writes a first index for the demos a run hands on, and none without', () => {
+    assert.equal(indexAction(null, index({ cv: entry(1) }), 1), 'write');
+    assert.equal(indexAction(null, index({}), 0), 'none');
   });
 });

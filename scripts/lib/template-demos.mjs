@@ -159,3 +159,38 @@ export function mergeDemoIndex(previous, deployed, slugs, project) {
     templates: mergeEntries(previous?.templates, deployed, slugs),
   };
 }
+
+/**
+ * What a run hands on for one template whose build hashes to `build`, given
+ * `deployed`, its entry in the demo index (or undefined): `copy` its build
+ * when the files are new, and `record` a new entry when the files or the
+ * source are.
+ */
+export function demoChange(deployed, { source, build }) {
+  const copy = deployed?.build !== build;
+  return { copy, record: copy || deployed?.source !== source };
+}
+
+/**
+ * `value` as JSON with every object's keys sorted, to compare two indexes,
+ * which hold objects and strings and no arrays.
+ */
+function canonical(value) {
+  if (value && typeof value === 'object') {
+    const keys = Object.keys(value).sort();
+    return `{${keys.map(key => `${JSON.stringify(key)}:${canonical(value[key])}`).join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
+
+/**
+ * What a run does with the demo index it read (`last`, or null) once it has
+ * merged `next` and handed on `copies` builds: `'remove'` the index it read
+ * when nothing changed, so the folder holds nothing to deploy; `'write'`
+ * the new one when anything did; `'none'` when there was no index and
+ * nothing to deploy.
+ */
+export function indexAction(last, next, copies) {
+  if (last && canonical(last) === canonical(next)) return 'remove';
+  return last || copies > 0 ? 'write' : 'none';
+}

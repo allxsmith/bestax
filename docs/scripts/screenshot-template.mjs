@@ -103,7 +103,9 @@ import {
   DEMO_INDEX_FILE,
   DEMO_PROJECT,
   checkDemoIndex,
+  demoChange,
   demoSlugProblem,
+  indexAction,
   mergeDemoIndex,
 } from '../../scripts/lib/template-demos.mjs';
 import { Failure, buildTemplate, serveBuild } from './template-build.mjs';
@@ -509,14 +511,11 @@ async function shootTemplate(
     if (demos) {
       const dist = join(work, 'dist');
       const build = filesHash(treeFiles(dist));
-      // New files go out to be deployed; a new source with the same files
-      // only updates the index.
-      if (deployed?.build !== build) {
+      const change = demoChange(deployed, { source, build });
+      if (change.copy) {
         cpSync(dist, join(demos, record.slug), { recursive: true });
       }
-      if (deployed?.build !== build || deployed?.source !== source) {
-        demo = { source, build, commit, bestax };
-      }
+      if (change.record) demo = { source, build, commit, bestax };
     }
     return { shots: templateEntry({ commit, bestax, source }, shots), demo };
   } finally {
@@ -717,17 +716,16 @@ async function main() {
       throw new Failure(err.message);
     }
     const file = join(opts.demos, DEMO_INDEX_FILE);
-    const text = `${JSON.stringify(demos, null, 2)}\n`;
     const deploys = (
       existsSync(opts.demos) ? readdirSync(opts.demos) : []
     ).filter(name => name !== DEMO_INDEX_FILE);
-    if (lastDemos && text === `${JSON.stringify(lastDemos, null, 2)}\n`) {
-      // Nothing to publish, so the folder is left empty for the deploy.
+    const action = indexAction(lastDemos, demos, deploys.length);
+    if (action === 'remove') {
       rmSync(file, { force: true });
       console.log('screenshot-template: no demo to deploy');
-    } else if (lastDemos || deploys.length) {
+    } else if (action === 'write') {
       mkdirSync(opts.demos, { recursive: true });
-      writeFileSync(file, text);
+      writeFileSync(file, `${JSON.stringify(demos, null, 2)}\n`);
       console.log(
         `screenshot-template: ${deploys.length} demo(s) to deploy, and ` +
           `the demo index, in ${relative(process.cwd(), opts.demos)}`
