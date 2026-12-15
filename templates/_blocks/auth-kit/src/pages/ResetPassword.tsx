@@ -9,8 +9,10 @@ import {
 } from 'react-router';
 import {
   Button,
+  Icon,
   Input,
-  Paragraph,
+  Media,
+  Notification,
   PasswordInput,
   Strong,
 } from '@allxsmith/bestax-bulma';
@@ -41,12 +43,14 @@ export function ForgotPassword() {
     return (
       <AuthLayout
         title="Check your email"
+        intro={
+          <>
+            If <Strong>{result.email}</Strong> has an account, a link to choose
+            a new password is on its way. It works once, for 30 minutes.
+          </>
+        }
         footer={<Link to="/sign-in">Back to sign in</Link>}
       >
-        <Paragraph>
-          If <Strong>{result.email}</Strong> has an account, a link to choose a
-          new password is on its way. It works once, for 30 minutes.
-        </Paragraph>
         <DemoInbox messages={result.inbox} limit={1} />
       </AuthLayout>
     );
@@ -106,11 +110,23 @@ export function ResetPassword() {
   if (result && 'done' in result) {
     return (
       <AuthLayout title="Your password is changed">
-        <Paragraph mb="4" data-testid="notice">
-          Every device signed in to the account is signed out. Sign in with the
-          new password.
-        </Paragraph>
-        <Button as={Link} to="/sign-in" color="primary">
+        <Notification
+          color="success"
+          isLight
+          role="status"
+          data-testid="notice"
+        >
+          <Media>
+            <Media.Left>
+              <Icon name="circle-check" />
+            </Media.Left>
+            <Media.Content>
+              Every device signed in to the account is signed out. Sign in with
+              the new password.
+            </Media.Content>
+          </Media>
+        </Notification>
+        <Button as={Link} to="/sign-in" color="primary" isFullwidth>
           Sign in
         </Button>
       </AuthLayout>

@@ -11,6 +11,7 @@ import {
   Hero,
   Loader,
   Paragraph,
+  Title,
 } from '@allxsmith/bestax-bulma';
 import { ApiError } from '../api/client.ts';
 import { AuthLayout } from '../components/AuthLayout.tsx';
@@ -21,9 +22,20 @@ import { useSession } from '../session.ts';
 // can open it, and the root route's error boundary, which shows the one an
 // error calls for.
 
+// The status, large and quiet, above what it means. The heading says it in
+// words, so a screen reader skips the number.
+function ErrorCode({ code }: { code: number }) {
+  return (
+    <Title as="p" size="1" textColor="grey" mb="4" aria-hidden>
+      {code}
+    </Title>
+  );
+}
+
 export function NotFound() {
   return (
     <AuthLayout title="Page not found">
+      <ErrorCode code={404} />
       <Paragraph mb="4">
         There's no page at this address. It may have moved, or the link may be
         mistyped.
@@ -43,6 +55,7 @@ export function Unauthorized() {
     : `?next=${encodeURIComponent(pathname + search)}`;
   return (
     <AuthLayout title="Sign in to continue">
+      <ErrorCode code={401} />
       <Paragraph mb="4">
         This page is for signed-in members. Your session may have ended, so sign
         in again and you'll come straight back.
@@ -66,6 +79,7 @@ export function Forbidden() {
       : undefined) ?? session?.user.email;
   return (
     <AuthLayout title="You don't have access to this page">
+      <ErrorCode code={403} />
       <Paragraph mb="4">
         {email
           ? `You're signed in as ${email}, whose role doesn't open this page. Ask an owner of the workspace for access.`

@@ -1,6 +1,15 @@
 import { useState } from 'react';
 import { Form, Link, Outlet, useLocation, useNavigation } from 'react-router';
-import { Button, Navbar, Progress } from '@allxsmith/bestax-bulma';
+import {
+  Avatar,
+  Button,
+  Container,
+  Icon,
+  Navbar,
+  Progress,
+  Section,
+  Strong,
+} from '@allxsmith/bestax-bulma';
 import { authConfig, useSession } from './blocks/auth-kit';
 
 // The signed-in app's frame: a navbar with the account and sign-out.
@@ -17,46 +26,66 @@ export function AppLayout() {
 
   return (
     <>
-      <Navbar color="dark">
-        <Navbar.Brand>
-          <Navbar.Item as={Link} to="/" onClick={closeMenu}>
-            <strong>{authConfig.appName}</strong>
-          </Navbar.Item>
-          <Navbar.Burger
-            active={menuOpen}
-            onClick={() => setMenuOpen(open => !open)}
-          />
-        </Navbar.Brand>
-        <Navbar.Menu active={menuOpen}>
-          <Navbar.Start>
-            {links.map(({ to, label }) => (
-              <Navbar.Item
-                key={to}
-                as={Link}
-                to={to}
-                active={pathname === to}
-                onClick={closeMenu}
-              >
-                {label}
+      <Navbar hasShadow>
+        <Container>
+          <Navbar.Brand>
+            <Navbar.Item as={Link} to="/" onClick={closeMenu}>
+              <Avatar
+                icon={<Icon name="key" />}
+                shape="rounded"
+                size="32x32"
+                color="primary"
+                aria-hidden
+              />
+              <Strong>{authConfig.appName}</Strong>
+            </Navbar.Item>
+            <Navbar.Burger
+              active={menuOpen}
+              onClick={() => setMenuOpen(open => !open)}
+            />
+          </Navbar.Brand>
+          <Navbar.Menu active={menuOpen}>
+            <Navbar.Start>
+              {links.map(({ to, label }) => (
+                <Navbar.Item
+                  key={to}
+                  as={Link}
+                  to={to}
+                  aria-current={pathname === to ? 'page' : undefined}
+                  onClick={closeMenu}
+                >
+                  {pathname === to ? <Strong>{label}</Strong> : label}
+                </Navbar.Item>
+              ))}
+            </Navbar.Start>
+            <Navbar.End>
+              <Navbar.Item as="div" data-testid="account">
+                <Avatar name={session?.user.name} size="32x32" aria-hidden />
+                {session?.user.email}
               </Navbar.Item>
-            ))}
-          </Navbar.Start>
-          <Navbar.End>
-            <Navbar.Item as="div" data-testid="account">
-              {session?.user.email}
-            </Navbar.Item>
-            <Navbar.Item as="div">
-              <Form method="post" action="/sign-out">
-                <Button type="submit" size="small" data-testid="sign-out">
-                  Sign out
-                </Button>
-              </Form>
-            </Navbar.Item>
-          </Navbar.End>
-        </Navbar.Menu>
+              <Navbar.Item as="div">
+                <Form method="post" action="/sign-out">
+                  <Button
+                    type="submit"
+                    size="small"
+                    color="ghost"
+                    data-testid="sign-out"
+                  >
+                    <Icon name="right-from-bracket" />
+                    <span>Sign out</span>
+                  </Button>
+                </Form>
+              </Navbar.Item>
+            </Navbar.End>
+          </Navbar.Menu>
+        </Container>
       </Navbar>
       {busy && <Progress size="small" color="primary" aria-label="Loading" />}
-      <Outlet />
+      <Section>
+        <Container>
+          <Outlet />
+        </Container>
+      </Section>
     </>
   );
 }

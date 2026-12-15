@@ -5,6 +5,9 @@ says how to move to a real backend.
 
 - `src/main.tsx` calls `configureAuth` and `startApp`, which starts the mock before the router.
   Keep that order.
+- The signed-out pages share `AuthLayout`, whose art is the key-shield scene in `src/scenes/`.
+  Build a new account page inside it, from bestax components, and reuse `Brand`, `NightSky` and
+  `OrDivider` rather than drawing those again.
 - Routes go in `src/App.tsx` under `authRoot`. Give every page route a `page(title, group)`
   handle, and guard signed-in routes with `requireSignedIn` or `requireRole`.
 - Pages read the user with `useSession()` and call the API through `src/blocks/auth-kit/api/`,

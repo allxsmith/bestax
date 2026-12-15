@@ -18,9 +18,17 @@ import '@allxsmith/bestax-bulma/bestax.css';
 import { configureAuth, startApp } from './blocks/auth-kit';
 import { createAppRouter } from './App.tsx';
 
-configureAuth({ appId: 'larkspur', appName: 'Larkspur', signedInPath: '/app' });
+configureAuth({
+  appId: 'larkspur',
+  appName: 'Larkspur',
+  signedInPath: '/app',
+  tagline: 'Shared notes for small teams.',
+});
 void startApp(createAppRouter);
 ```
+
+`tagline` is optional: one line on what the app is, which the signed-out pages show beside their
+art.
 
 `src/App.tsx` puts the kit's routes beside the app's own under `authRoot`, whose middleware asks
 the API who is signed in on every navigation:
@@ -51,6 +59,15 @@ export function createAppRouter() {
 - `page(title, group)` gives a route its handle: the tab's title, and the group the page viewer
   lists it under (`Public`, `App`, `Account` or `Errors`). Every page route has one, so the viewer
   builds its page list from the router itself.
+
+## The look
+
+Every signed-out page sits in `AuthLayout`: the art on one side and the page on the other, or the
+art as a band above it on a phone. The art is the key-shield scene from `src/scenes/key-shield/`,
+on a night sky that `NightSky` paints in both color schemes, with a scoped `Theme`, so the app's
+own colors stay its own. `Brand` is the app's mark, `OrDivider` the line with a word in it between
+two ways in, and all three are exported for the app's own pages. Icons come from Font Awesome
+through bestax's `Icon`, and `startApp` loads its stylesheet.
 
 ## The pages
 

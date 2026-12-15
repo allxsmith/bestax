@@ -4,6 +4,7 @@ import {
   Button,
   CopyButton,
   Group,
+  Icon,
   Message,
   Paragraph,
   Strong,
@@ -22,13 +23,15 @@ export function DemoInbox({
 }) {
   if (!messages?.length) return null;
   return (
-    <Message
-      color="info"
-      size="small"
-      mt="5"
-      title="Demo inbox: this demo sends no real email"
-      data-testid="demo-inbox"
-    >
+    <Message color="info" mt="5" data-testid="demo-inbox">
+      <Paragraph
+        textSize="7"
+        textWeight="semibold"
+        textTransform="uppercase"
+        mb="3"
+      >
+        Demo inbox: this demo sends no real email
+      </Paragraph>
       {messages.slice(0, limit).map(message => (
         <Block key={message.id}>
           <Paragraph>
@@ -36,8 +39,8 @@ export function DemoInbox({
           </Paragraph>
           <Paragraph>{message.text}</Paragraph>
           {message.code && (
-            <Group gap="2" mt="2">
-              <Strong textSize="4" data-testid="demo-code">
+            <Group gap="3" mt="3" alignItems="center">
+              <Strong textSize="3" data-testid="demo-code">
                 {message.code}
               </Strong>
               <CopyButton value={message.code} size="small" />
@@ -49,10 +52,11 @@ export function DemoInbox({
               to={message.link}
               size="small"
               color="info"
-              mt="2"
+              mt="3"
               data-testid="demo-link"
             >
-              Open the link
+              <Icon name="arrow-up-right-from-square" />
+              <span>Open the link</span>
             </Button>
           )}
         </Block>

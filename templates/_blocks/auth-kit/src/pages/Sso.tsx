@@ -9,15 +9,25 @@ import {
   type LoaderFunctionArgs,
 } from 'react-router';
 import {
+  Avatar,
+  Box,
   Button,
+  Column,
+  Columns,
+  Container,
+  Flex,
+  Hero,
+  Icon,
   Input,
   Notification,
   Paragraph,
   Strong,
+  Title,
 } from '@allxsmith/bestax-bulma';
 import { authApi } from '../api/auth.ts';
 import { demoApi } from '../api/demo.ts';
 import { AuthLayout, FormError } from '../components/AuthLayout.tsx';
+import { authConfig } from '../config.ts';
 import { errorMessage } from '../errors.ts';
 import { syncPasskeys } from '../passkeys.ts';
 import { safeNext } from '../session.ts';
@@ -64,7 +74,8 @@ export function SsoStart() {
           message="In the demo, try sam.ortega@ashgrove.example."
         />
         <Button type="submit" color="primary" isFullwidth isLoading={busy}>
-          Continue
+          <Icon name="building" />
+          <span>Continue</span>
         </Button>
       </Form>
     </AuthLayout>
@@ -99,34 +110,79 @@ export function SsoAuthorize() {
   const result = useActionData<typeof ssoAuthorizeAction>();
   const busy = useNavigation().state === 'submitting';
   const sso = 'request' in data ? data.request : null;
+  // A page of its own, not the app's frame: it stands in for another site.
   return (
-    <AuthLayout
-      title={sso ? `Sign in to ${sso.organization}` : 'Single sign-on'}
-      footer={<Link to="/sign-in">Cancel</Link>}
-    >
-      <Notification color="warning" isLight>
-        This page stands in for an organization's identity provider, as part of
-        the demo. A real app sends you to theirs.
-      </Notification>
-      <FormError error={'error' in data ? data.error : result?.error} />
-      {sso ? (
-        <Form method="post">
-          <Paragraph mb="4">
-            Continue as <Strong>{sso.name ?? sso.email}</Strong> ({sso.email})?
-          </Paragraph>
-          <input type="hidden" name="state" value={data.state} />
-          <Button type="submit" color="primary" isFullwidth isLoading={busy}>
-            Continue
-          </Button>
-        </Form>
-      ) : (
-        !('error' in data) && (
-          <Paragraph>
-            Single sign-on goes to your organization's identity provider.
-          </Paragraph>
-        )
-      )}
-    </AuthLayout>
+    <Hero size="fullheight">
+      <Hero.Body>
+        <Container>
+          <Columns isCentered>
+            <Column sizeTablet="7" sizeDesktop="5" sizeWidescreen="4">
+              <Box p="5">
+                <Notification color="warning" isLight>
+                  <Paragraph mb="1">
+                    <Strong>Demo identity provider</Strong>
+                  </Paragraph>
+                  <Paragraph>
+                    This page stands in for an organization's sign-in, as part
+                    of the demo. A real app sends you to theirs.
+                  </Paragraph>
+                </Notification>
+                {sso && (
+                  <Flex justifyContent="center" mb="3">
+                    <Avatar
+                      name={sso.organization}
+                      shape="rounded"
+                      size="48x48"
+                      color="success"
+                      aria-hidden
+                    />
+                  </Flex>
+                )}
+                <Title as="h1" textSize="5" textAlign="centered" mb="2">
+                  {sso ? `Sign in to ${sso.organization}` : 'Single sign-on'}
+                </Title>
+                <FormError
+                  error={'error' in data ? data.error : result?.error}
+                />
+                {sso ? (
+                  <Form method="post">
+                    <Paragraph textAlign="centered" textColor="grey" mb="5">
+                      Continue as <Strong>{sso.name ?? sso.email}</Strong> (
+                      {sso.email}) to {authConfig.appName}?
+                    </Paragraph>
+                    <input type="hidden" name="state" value={data.state} />
+                    <Button
+                      type="submit"
+                      color="primary"
+                      isFullwidth
+                      isLoading={busy}
+                    >
+                      Continue
+                    </Button>
+                  </Form>
+                ) : (
+                  !('error' in data) && (
+                    <Paragraph textAlign="centered">
+                      Single sign-on goes to your organization's identity
+                      provider.
+                    </Paragraph>
+                  )
+                )}
+                <Button
+                  as={Link}
+                  to="/sign-in"
+                  color="ghost"
+                  isFullwidth
+                  mt="2"
+                >
+                  Cancel
+                </Button>
+              </Box>
+            </Column>
+          </Columns>
+        </Container>
+      </Hero.Body>
+    </Hero>
   );
 }
 

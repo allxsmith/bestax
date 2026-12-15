@@ -8,7 +8,17 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from 'react-router';
-import { Button, Input, Paragraph, Strong } from '@allxsmith/bestax-bulma';
+import {
+  Avatar,
+  Box,
+  Button,
+  Flex,
+  Icon,
+  Input,
+  Media,
+  Paragraph,
+  Strong,
+} from '@allxsmith/bestax-bulma';
 import { authApi } from '../api/auth.ts';
 import { demoApi } from '../api/demo.ts';
 import { AuthLayout, FormError } from '../components/AuthLayout.tsx';
@@ -40,12 +50,22 @@ export function EmailLink() {
     return (
       <AuthLayout
         title="Check your email"
+        intro={
+          <>
+            If <Strong>{result.email}</Strong> has an account, a sign-in link is
+            on its way. It works once, for 15 minutes.
+          </>
+        }
         footer={<Link to="/sign-in">Back to sign in</Link>}
       >
-        <Paragraph>
-          If <Strong>{result.email}</Strong> has an account, a sign-in link is
-          on its way. It works once, for 15 minutes.
-        </Paragraph>
+        <Flex justifyContent="center">
+          <Avatar
+            icon={<Icon name="envelope-circle-check" size="medium" />}
+            size="64x64"
+            color="primary"
+            aria-hidden
+          />
+        </Flex>
         <DemoInbox messages={result.inbox} limit={1} />
       </AuthLayout>
     );
@@ -66,7 +86,8 @@ export function EmailLink() {
           required
         />
         <Button type="submit" color="primary" isFullwidth isLoading={busy}>
-          Send the link
+          <Icon name="envelope" />
+          <span>Send the link</span>
         </Button>
       </Form>
     </AuthLayout>
@@ -113,10 +134,22 @@ export function ConfirmEmailLink() {
     );
   }
   return (
-    <AuthLayout title="Sign in with this link">
-      <Paragraph mb="4">
-        Sign in as <Strong>{link.email}</Strong>?
-      </Paragraph>
+    <AuthLayout
+      title="Sign in with this link"
+      intro="This link signs in once. Press the button to use it."
+    >
+      <Box mb="4">
+        <Media>
+          <Media.Left>
+            <Avatar icon={<Icon name="user" />} size="48x48" aria-hidden />
+          </Media.Left>
+          <Media.Content>
+            <Paragraph>
+              Sign in as <Strong>{link.email}</Strong>?
+            </Paragraph>
+          </Media.Content>
+        </Media>
+      </Box>
       <FormError error={result?.error} />
       <Form method="post">
         <input type="hidden" name="token" value={link.token} />

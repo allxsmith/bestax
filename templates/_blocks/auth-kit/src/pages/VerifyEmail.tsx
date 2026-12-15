@@ -79,6 +79,7 @@ export function VerifyEmail() {
             name="intent"
             value="resend"
             formNoValidate
+            color="ghost"
             isLoading={intent === 'resend'}
           >
             Send a new code

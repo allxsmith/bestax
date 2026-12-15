@@ -7,13 +7,17 @@ import {
   type ActionFunctionArgs,
 } from 'react-router';
 import {
+  Avatar,
   Button,
-  Divider,
+  Icon,
+  Media,
+  Message,
   Paragraph,
   PasswordInput,
+  Strong,
 } from '@allxsmith/bestax-bulma';
 import { authApi } from '../api/auth.ts';
-import { AuthLayout, FormError } from '../components/AuthLayout.tsx';
+import { AuthLayout, FormError, OrDivider } from '../components/AuthLayout.tsx';
 import { authConfig } from '../config.ts';
 import { errorMessage } from '../errors.ts';
 import { signUpWithPasskey } from '../passkeys.ts';
@@ -50,24 +54,47 @@ export function FinishSignUp() {
   return (
     <AuthLayout
       title="Choose how you sign in"
-      intro={`Your email is verified, ${pending.name}. A passkey signs you in with your fingerprint, face or screen lock, and there's nothing to remember.`}
+      intro={`Your email is verified, ${pending.name}.`}
     >
       <FormError error={result?.error} />
-      <Form method="post">
-        <Button
-          type="submit"
-          name="intent"
-          value="passkey"
-          color="primary"
-          isFullwidth
-          isLoading={intent === 'passkey'}
-          data-testid="sign-up-passkey"
-        >
-          Create a passkey
-        </Button>
-      </Form>
-      <Divider my="5" />
-      <Paragraph mb="3">Or set a password instead.</Paragraph>
+      <Message color="primary">
+        <Media>
+          <Media.Left>
+            <Avatar
+              icon={<Icon name="fingerprint" />}
+              shape="rounded"
+              size="48x48"
+              color="primary"
+              aria-hidden
+            />
+          </Media.Left>
+          <Media.Content>
+            <Paragraph>
+              <Strong>Recommended: a passkey</Strong>
+            </Paragraph>
+            <Paragraph>
+              Your fingerprint, face or screen lock. Nothing to remember, and
+              nothing to phish.
+            </Paragraph>
+          </Media.Content>
+        </Media>
+        <Form method="post">
+          <Button
+            type="submit"
+            name="intent"
+            value="passkey"
+            color="primary"
+            isFullwidth
+            mt="4"
+            isLoading={intent === 'passkey'}
+            data-testid="sign-up-passkey"
+          >
+            <Icon name="fingerprint" />
+            <span>Create a passkey</span>
+          </Button>
+        </Form>
+      </Message>
+      <OrDivider>Or set a password</OrDivider>
       <Form method="post">
         {/* The email, for a password manager saving the new password. */}
         <input

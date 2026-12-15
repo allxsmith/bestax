@@ -10,6 +10,9 @@ export interface AuthConfig {
   // Where a visitor lands after signing in or up, unless ?next= says
   // otherwise.
   signedInPath: string;
+  // One line on what the app is, shown beside the signed-out pages' art.
+  // Left out, the art says only how a passkey signs in.
+  tagline?: string;
 }
 
 export const authConfig: AuthConfig = {
