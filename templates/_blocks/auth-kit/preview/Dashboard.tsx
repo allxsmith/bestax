@@ -24,7 +24,7 @@ export function Dashboard() {
         Your account, as the session the API gave this browser sees it.
       </PageHeading>
       <Card header="This session">
-        <DescriptionList>
+        <DescriptionList hasDividers>
           <DescriptionList.Item label="Email" value={session.user.email} />
           <DescriptionList.Item label="Role" value={session.user.role} />
           <DescriptionList.Item

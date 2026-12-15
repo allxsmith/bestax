@@ -12,7 +12,9 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { authConfig, useSession } from './blocks/auth-kit';
 
-// The signed-in app's frame: a navbar with the account and sign-out.
+// The signed-in app's frame: a navbar with the account and sign-out, and
+// the page under it, both held to the width Bulma gives the desktop
+// breakpoint.
 export function AppLayout() {
   const session = useSession();
   const { pathname } = useLocation();
@@ -27,7 +29,7 @@ export function AppLayout() {
   return (
     <>
       <Navbar hasShadow>
-        <Container>
+        <Container breakpoint="desktop" isMax>
           <Navbar.Brand>
             <Navbar.Item as={Link} to="/" onClick={closeMenu}>
               <Avatar
@@ -82,7 +84,7 @@ export function AppLayout() {
       </Navbar>
       {busy && <Progress size="small" color="primary" aria-label="Loading" />}
       <Section>
-        <Container>
+        <Container breakpoint="desktop" isMax>
           <Outlet />
         </Container>
       </Section>
