@@ -510,9 +510,10 @@ export const sourcesOf = files =>
 /**
  * What the template `slug` in the checkout at `root` uses (usageOf), read
  * from the standalone project projectFiles gives, in memory. Pass `tracked`
- * (trackedTemplates), `taxonomy` (readTaxonomy's) and `index`
- * (readComponentIndex) to reuse them across templates; each is read when
- * left out. A taxonomy that cannot be read gives no Uses values.
+ * (trackedTemplates), `taxonomy` (readTaxonomy's), `index`
+ * (readComponentIndex) and `shared` (readTemplates') to reuse them across
+ * templates; each is read when left out. A taxonomy that cannot be read
+ * gives no Uses values.
  *
  * @returns {Promise<{packages: string[], components: Array<{name: string,
  *   package: string, slug: string}>, helpers: Array<{name: string, package:
@@ -525,8 +526,9 @@ export async function templateUsage(
     tracked = trackedTemplates(root),
     taxonomy = readTaxonomy(root, { tracked }).taxonomy,
     index = readComponentIndex(),
+    shared,
   } = {}
 ) {
-  const files = await projectFiles(root, slug, { tracked });
+  const files = await projectFiles(root, slug, { tracked, shared });
   return usageOf(scanSources(sourcesOf(files)), index, usesRules(taxonomy));
 }
