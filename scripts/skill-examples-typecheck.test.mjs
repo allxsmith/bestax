@@ -25,8 +25,8 @@
  * a package beyond React and the library, other than a stylesheet or an
  * asset, can't resolve it here, so it is left to its own build's `tsc -b`;
  * a test names each one and holds its build to that. Template previews runs
- * that build for each template a change reaches, which compiles the parts it
- * holds; a part's own preview builds with `template build` in docs.
+ * that build for each template and each part's own project a change
+ * reaches.
  */
 import assert from 'node:assert/strict';
 import {
@@ -211,7 +211,12 @@ const projects = await projectSources(written);
 
 describe('skill examples and templates compile in a vite-ts scaffold', () => {
   const examples = skillExamples();
-  const checked = [...examples, ...projects.checked.keys()];
+  // The base's scene preview stands on its own, so it compiles here even
+  // while no scene without a preview of its own holds it.
+  const sceneShell = typeScriptFiles(
+    join(REPO, 'templates', '_base', 'scene-preview')
+  );
+  const checked = [...examples, ...sceneShell, ...projects.checked.keys()];
   const label = file => projects.checked.get(file) ?? relative(REPO, file);
 
   it('finds the examples', () => {

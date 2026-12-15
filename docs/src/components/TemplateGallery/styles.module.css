@@ -709,3 +709,33 @@
     gap: 0.1rem;
   }
 }
+
+/* ---- the Blocks page --------------------------------------------------- */
+.partNoShot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 16 / 10;
+  margin: 0;
+  background: var(--ifm-color-emphasis-100);
+  color: var(--ifm-color-content-secondary);
+  font-size: 0.85rem;
+}
+.partBody {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.9rem 1rem 1rem;
+}
+.partTitle {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.partDescription,
+.partUsedBy {
+  margin: 0;
+  font-size: 0.85rem;
+}
+.partUsedBy {
+  color: var(--ifm-color-content-secondary);
+}

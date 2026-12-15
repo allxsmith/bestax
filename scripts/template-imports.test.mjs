@@ -12,10 +12,14 @@ import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, it } from 'vitest';
 import {
+  CUSTOM_CATEGORIES,
   RULE_KEYS,
   componentIndex,
+  controlLabel,
+  customOf,
   fileImports,
   readComponentIndex,
+  ruleCount,
   scanSources,
   sourcesOf,
   templateUsage,
@@ -29,6 +33,7 @@ import {
   stage,
   writeFile,
   writeManifest,
+  writePart,
 } from './lib/template-fixture.mjs';
 import { TAXONOMY } from './lib/templates.mjs';
 
@@ -514,6 +519,171 @@ describe('usesRuleProblems', () => {
   });
 });
 
+describe('controls', () => {
+  const controls = source => fileImports('src/App.tsx', source).controls;
+
+  it('finds each form control written as HTML, once each time', () => {
+    assert.deepEqual(
+      controls(
+        [
+          'export const A = () => (',
+          '  <form>',
+          '    <input name="q" />',
+          '    <input type="hidden" name="token" />',
+          '    <input type={kind} />',
+          '    <select><option>a</option></select>',
+          '    <textarea />',
+          '    <button type="submit">Go</button>',
+          '    <button>Again</button>',
+          '  </form>',
+          ');',
+        ].join('\n')
+      ),
+      ['input', 'input', 'select', 'textarea', 'button', 'button']
+    );
+  });
+
+  it('counts an <a> only when it is made a button', () => {
+    assert.deepEqual(
+      controls(
+        [
+          "import { Button } from '@allxsmith/bestax-bulma';",
+          'export const A = () => (',
+          '  <>',
+          '    <a href="/">Home</a>',
+          '    <a className="button is-primary">One</a>',
+          '    <a className={`button ${size}`}>Two</a>',
+          "    <a className={classNames('button', size)}>Three</a>",
+          '    <a role="button" tabIndex={0}>Four</a>',
+          '    <a className="buttons">Not one</a>',
+          '    <Button>A component</Button>',
+          '    <B.button>Not HTML</B.button>',
+          '  </>',
+          ');',
+        ].join('\n')
+      ),
+      ['a', 'a', 'a', 'a']
+    );
+  });
+
+  it('names each control for a reader', () => {
+    assert.equal(controlLabel('button'), '<button>');
+    assert.equal(controlLabel('a'), '<a> as a button');
+  });
+});
+
+describe('ruleCount', () => {
+  it('counts the rules with a selector, nested or inside an at-rule', () => {
+    const css = [
+      '/* .not { a: rule } */',
+      ':root { --bulma-radius: 4px; }',
+      '.a, .b { color: var(--bulma-text); }',
+      '.c { content: "{ not one }"; & .d { color: red; } }',
+      '@media (min-width: 40em) { .e { margin: 0; } .f { padding: 0; } }',
+      '@supports (display: grid) { @media print { .g { display: grid; } } }',
+      '@font-face { font-family: x; src: url("x.woff2"); }',
+      '@keyframes spin { from { rotate: 0; } to { rotate: 1turn; } }',
+      '@-webkit-keyframes spin { 50% { opacity: 0; } }',
+      "@import 'other.css';",
+      ".h { background: url('a{b}.png'); }",
+      '',
+    ].join('\n');
+    assert.equal(ruleCount(css), 8);
+    assert.equal(ruleCount(''), 0);
+  });
+
+  it('reads Sass and Less: line comments and interpolations are no rules', () => {
+    const scss = [
+      '// see { braces } here',
+      '.#{iv.$class-prefix}hero { color: #{cv.getVar("text")}; }',
+      '.a { background: url(//cdn.example/a.png); // a note { }',
+      '  .b { margin: 0; } }',
+      '.c { content: "// not a comment {"; }',
+      '',
+    ].join('\n');
+    assert.equal(ruleCount(scss, 'src/hero.scss'), 4);
+    assert.equal(ruleCount('.@{name}-x { color: red; }', 'src/a.less'), 1);
+    // In CSS, `#{` is no interpolation and `//` no comment.
+    assert.equal(ruleCount('.a { b: c; }', 'src/a.css'), 1);
+  });
+});
+
+describe('customOf', () => {
+  const file = (path, text = '') => ({ path, content: Buffer.from(text) });
+
+  it("lists the parts, and the template's own composites, styles and controls", () => {
+    const files = [
+      file('index.html'),
+      file('src/App.tsx'),
+      file('src/blocks/hero/index.tsx'),
+      file('src/blocks/hero/hero.css', '.hero-x { margin: 0; }'),
+      file('src/blocks/pricing/index.tsx'),
+      file('src/scenes/scene-kit/index.ts'),
+      file('src/scenes/key-shield/index.tsx'),
+      file('src/composites/PriceTable.tsx'),
+      file('src/composites/Stars.tsx'),
+      file('src/index.css', '.a { color: red; } .b { color: blue; }'),
+      file('src/print.css', '.c { display: none; }'),
+    ];
+    const own = new Set([
+      'index.html',
+      'src/App.tsx',
+      'src/composites/PriceTable.tsx',
+      'src/composites/Stars.tsx',
+      'src/index.css',
+      'src/print.css',
+    ]);
+    const controls = new Map([
+      ['src/App.tsx', ['button', 'input', 'button']],
+      ['src/composites/Stars.tsx', ['button', 'a']],
+      ['src/blocks/hero/Hero.tsx', ['textarea']],
+    ]);
+    assert.deepEqual(customOf(files, own, controls), {
+      blocks: ['hero', 'pricing'],
+      scenes: ['key-shield', 'scene-kit'],
+      composites: ['src/composites/PriceTable.tsx', 'src/composites/Stars.tsx'],
+      styles: [
+        { path: 'src/index.css', rules: 2 },
+        { path: 'src/print.css', rules: 1 },
+      ],
+      controls: [
+        {
+          element: 'button',
+          count: 3,
+          files: ['src/App.tsx', 'src/composites/Stars.tsx'],
+        },
+        { element: 'input', count: 1, files: ['src/App.tsx'] },
+        { element: 'a', count: 1, files: ['src/composites/Stars.tsx'] },
+      ],
+    });
+  });
+
+  it('leaves out the parts marked internal, and keeps the rest', () => {
+    const files = [
+      file('src/scenes/scene-kit/index.ts'),
+      file('src/scenes/key-shield/index.tsx'),
+      file('src/blocks/scene-kit/index.tsx'),
+    ];
+    const custom = customOf(
+      files,
+      new Set(),
+      new Map(),
+      new Set(['scene:scene-kit'])
+    );
+    assert.deepEqual(custom.scenes, ['key-shield']);
+    // An id names its kind, so a block of the same name is no scene.
+    assert.deepEqual(custom.blocks, ['scene-kit']);
+  });
+
+  it('lists its categories in one order, each a key customOf gives', () => {
+    const custom = customOf([], new Set(), new Map());
+    assert.deepEqual(
+      CUSTOM_CATEGORIES.map(({ key }) => key),
+      Object.keys(custom)
+    );
+  });
+});
+
 describe('templateUsage', () => {
   it('reads the standalone project, as the reader gives it', async () => {
     const root = fixtureRepo();
@@ -534,6 +704,12 @@ describe('templateUsage', () => {
       'templates/login/README.md',
       `import { Modal } from '${LIB}';`
     );
+    writeFile(
+      root,
+      'templates/login/src/composites/Search.tsx',
+      'export const S = () => <input name="q" />;'
+    );
+    writeFile(root, 'templates/login/src/index.css', '.a { margin: 0; }');
     stage(root);
     writeFile(
       root,
@@ -545,7 +721,33 @@ describe('templateUsage', () => {
       components: [entry('Card', 'components'), entry('Input', 'form')],
       helpers: [],
       uses: ['forms', 'map'],
+      custom: {
+        blocks: [],
+        scenes: [],
+        composites: ['src/composites/Search.tsx'],
+        styles: [{ path: 'src/index.css', rules: 1 }],
+        controls: [
+          { element: 'input', count: 1, files: ['src/composites/Search.tsx'] },
+        ],
+      },
     });
+  });
+
+  it('lists the parts a template holds, but those marked internal', async () => {
+    const root = fixtureRepo();
+    roots.push(root);
+    writePart(root, 'scene:kit', { fields: { internal: true } });
+    writePart(root, 'scene:sky', { fields: { scenes: ['kit'] } });
+    writeManifest(root, 'login', { ...PORT_MANIFEST, scenes: ['sky'] });
+    writeFile(
+      root,
+      'templates/login/src/App.tsx',
+      `import { Card } from '${LIB}';`
+    );
+    stage(root);
+    const { custom } = await templateUsage(root, 'login', { index });
+    assert.deepEqual(custom.scenes, ['sky']);
+    assert.deepEqual(custom.blocks, []);
   });
 
   it('gives no Uses values when the taxonomy cannot be read', async () => {
