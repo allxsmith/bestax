@@ -1,0 +1,15 @@
+{
+  "scene": "stargazer",
+  "images": [
+    {
+      "path": "test/stargazer.svg",
+      "sha256": "48fe75f0905200a2f8a966b3a8a51b37124af3001893a483fac49040c376f1e1",
+      "origin": "original",
+      "made": "2026-12-15",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/stargazer/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A friendly round telescope with a smiling face on a hilltop, peering up at a rising constellation of linked stars, by a ringed planet and a comet.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Stargazer",
+  "description": "A friendly round telescope with a smiling face on a hilltop, peering up at a rising constellation of linked stars, by a ringed planet and a comet.",
+  "scenes": ["scene-kit"],
+  "mascot": {
+    "label": "Look through the telescope",
+    "says": "A shooting star crosses the chart"
+  }
+}
