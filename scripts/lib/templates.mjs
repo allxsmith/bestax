@@ -93,8 +93,9 @@ export const LOCAL_INSTALL_FILES = [
 ];
 
 /**
- * `dev` is what the README tells a reader to run; `build` and `preview` are
- * what docs/scripts/screenshot-template.mjs runs.
+ * `dev` is what the README tells a reader to run, `build` what
+ * docs/scripts/screenshot-template.mjs runs, and `preview` how a reader
+ * serves that build.
  */
 export const REQUIRED_SCRIPTS = ['dev', 'build', 'preview'];
 
