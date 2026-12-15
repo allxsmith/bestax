@@ -75,8 +75,8 @@ function PickedValues({ facets, state, setState }) {
 /**
  * Numbered pages of results, each a link, so a page is a link to share.
  * Only the query string changes between pages, which Docusaurus scrolls
- * for no more than a change of hash, so `onTurn` tells the grid to bring
- * its top into view.
+ * for no more than a change of hash, so `onTurn` tells the grid which page
+ * a link is about to open, for it to bring its top into view.
  */
 function Pager({ state, page, pages, hrefFor, onTurn }) {
   if (pages <= 1) return null;
@@ -88,7 +88,7 @@ function Pager({ state, page, pages, hrefFor, onTurn }) {
           <li className="pagination__item">
             <Link
               className="pagination__link"
-              onClick={onTurn}
+              onClick={() => onTurn(page - 1)}
               to={to(page - 1)}
             >
               Previous
@@ -114,7 +114,7 @@ function Pager({ state, page, pages, hrefFor, onTurn }) {
             >
               <Link
                 className="pagination__link"
-                onClick={onTurn}
+                onClick={() => onTurn(n)}
                 to={to(n)}
                 aria-current={n === page ? 'page' : undefined}
               >
@@ -128,7 +128,7 @@ function Pager({ state, page, pages, hrefFor, onTurn }) {
           <li className="pagination__item">
             <Link
               className="pagination__link"
-              onClick={onTurn}
+              onClick={() => onTurn(page + 1)}
               to={to(page + 1)}
             >
               Next
@@ -262,11 +262,15 @@ export default function TemplateBrowser({
   const [drawer, setDrawer] = useState(false);
   const headingId = useId();
   // A page turned from the pager brings the top of the results into view,
-  // with the focus on their heading, as a new page would.
-  const turned = useRef(false);
+  // with the focus on their heading, as a new page would. The pager names
+  // the page it opens, and only landing on that page counts, so a link to
+  // the page already shown leaves nothing behind for a later filter to set
+  // off.
+  const turned = useRef(null);
   useEffect(() => {
-    if (!turned.current) return;
-    turned.current = false;
+    const target = turned.current;
+    turned.current = null;
+    if (target !== page) return;
     const heading = document.getElementById(headingId);
     heading?.focus({ preventScroll: true });
     heading?.closest('section')?.scrollIntoView({ block: 'start' });
@@ -370,8 +374,8 @@ export default function TemplateBrowser({
             page={page}
             pages={pages}
             hrefFor={hrefFor}
-            onTurn={() => {
-              turned.current = true;
+            onTurn={target => {
+              turned.current = target === page ? null : target;
             }}
           />
         </div>

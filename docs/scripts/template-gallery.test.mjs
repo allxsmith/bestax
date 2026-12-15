@@ -212,7 +212,11 @@ describe('the pages', () => {
     assert.equal(template.origin.type, 'ported');
     assert.ok(template.origin.copyright && template.origin.sourceSha);
     assert.ok(!('demo' in template.origin));
-    assert.ok(!JSON.stringify(page.props).includes('github.io'));
+    const { demo } = readTemplates(REPO).templates.find(
+      record => record.slug === 'tropico'
+    ).origin;
+    assert.ok(demo, 'the manifest names the live site');
+    assert.ok(!JSON.stringify(page.props).includes(demo));
     assert.match(template.stackblitz, /^https:\/\/stackblitz\.com\//);
     assert.match(template.source, /templates\/tropico$/);
     assert.ok(template.pages.length > 1);
