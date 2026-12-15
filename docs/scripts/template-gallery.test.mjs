@@ -19,7 +19,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, describe, it } from 'vitest';
+import { afterAll, afterEach, describe, it } from 'vitest';
 import {
   PORT_MANIFEST,
   fixtureRepo,
@@ -87,6 +87,14 @@ const plugin = require('../plugins/templates.js');
 const DOCS = dirname(dirname(fileURLToPath(import.meta.url)));
 const REPO = dirname(DOCS);
 
+/**
+ * A docs folder with no generated indexes, so a test reads none of the ones
+ * a local capture or demo run leaves in docs/.
+ */
+const NO_INDEXES = { docs: mkdtempSync(join(tmpdir(), 'gallery-no-indexes-')) };
+
+afterAll(() => rmSync(NO_INDEXES.docs, { recursive: true, force: true }));
+
 const roots = [];
 afterEach(() => {
   for (const root of roots.splice(0)) {
@@ -116,7 +124,7 @@ function addTemplate(root, slug, manifest) {
 
 describe('the pages', () => {
   it('are the home, a page per carried kind and industry, and one per template', async () => {
-    const { routes } = await loadGallery(REPO);
+    const { routes } = await loadGallery(REPO, NO_INDEXES);
     const { templates } = readTemplates(REPO);
     const paths = routes.map(route => route.path);
     assert.equal(new Set(paths).size, paths.length, 'no path twice');
@@ -146,7 +154,7 @@ describe('the pages', () => {
     const root = fixture();
     addTemplate(root, 'login');
     stage(root);
-    const { routes } = await loadGallery(root);
+    const { routes } = await loadGallery(root, NO_INDEXES);
     assert.deepEqual(
       routes.map(route => route.path),
       [
@@ -168,7 +176,7 @@ describe('the pages', () => {
       industries: ['retail/grocery'],
     });
     stage(root);
-    const { routes } = await loadGallery(root);
+    const { routes } = await loadGallery(root, NO_INDEXES);
     const page = path => routes.find(route => route.path === path);
     const store = page(`${GALLERY}/kind/store`);
     assert.equal(store.component, COMPONENTS.landing);
@@ -200,7 +208,7 @@ describe('the pages', () => {
   });
 
   it("hand a listing page each template's compact row, never its record", async () => {
-    const { routes } = await loadGallery(REPO);
+    const { routes } = await loadGallery(REPO, NO_INDEXES);
     const home = routes[0];
     assert.equal(home.component, COMPONENTS.home);
     assert.match(home.props.today, /^\d{4}-\d{2}-\d{2}$/);
@@ -227,7 +235,7 @@ describe('the pages', () => {
   });
 
   it("give a template's page its credit and links, but not the upstream's live site", async () => {
-    const { routes } = await loadGallery(REPO);
+    const { routes } = await loadGallery(REPO, NO_INDEXES);
     const page = routes.find(route => route.path === `${GALLERY}/tropico`);
     assert.equal(page.component, COMPONENTS.template);
     const { template } = page.props;
@@ -245,7 +253,7 @@ describe('the pages', () => {
   });
 
   it('take the Uses facet and the components from the coverage scan', async () => {
-    const { routes } = await loadGallery(REPO);
+    const { routes } = await loadGallery(REPO, NO_INDEXES);
     const { templates } = readTemplates(REPO);
     const home = routes[0].props;
     let components = 0;
@@ -273,7 +281,7 @@ describe('the pages', () => {
   });
 
   it('give each collection a page with its templates, and list them at home', async () => {
-    const { routes } = await loadGallery(REPO);
+    const { routes } = await loadGallery(REPO, NO_INDEXES);
     const { collections } = readTemplates(REPO);
     assert.ok(collections.length > 0);
     for (const collection of collections) {
@@ -299,7 +307,7 @@ describe('the pages', () => {
   });
 
   it('hand every page the labels without the intros', async () => {
-    const { labels } = await loadGallery(REPO);
+    const { labels } = await loadGallery(REPO, NO_INDEXES);
     assert.ok(!JSON.stringify(labels).includes('"intro"'));
     const store = labels.kinds.find(kind => kind.id === 'store');
     assert.ok(store.children.some(child => child.id === 'storefront'));
@@ -310,7 +318,7 @@ describe('the pages', () => {
     writeManifest(root, 'login', { ...PORT_MANIFEST, kind: 'nope' });
     stage(root);
     await assert.rejects(
-      loadGallery(root),
+      loadGallery(root, NO_INDEXES),
       /failed their checks:\n {2}templates\/login\/template\.json: `kind` is "nope"/
     );
   });
@@ -320,7 +328,7 @@ describe('the pages', () => {
     addTemplate(root, 'kind');
     stage(root);
     await assert.rejects(
-      loadGallery(root),
+      loadGallery(root, NO_INDEXES),
       /templates\/kind: \/templates\/kind is where/
     );
   });
@@ -333,13 +341,13 @@ describe('the pages', () => {
     });
     stage(root);
     await assert.rejects(
-      loadGallery(root),
+      loadGallery(root, NO_INDEXES),
       /templates\/login\/template\.json: `accessibility` lists "a11y-scan", which only the scan/
     );
   });
 
   it("keep each kind of page's path in RESERVED_SLUGS", async () => {
-    const { routes } = await loadGallery(REPO);
+    const { routes } = await loadGallery(REPO, NO_INDEXES);
     for (const route of routes) {
       if (route.component === COMPONENTS.template || route.path === GALLERY) {
         continue;
@@ -370,7 +378,8 @@ describe('the plugin', () => {
   it('adds a route per page, sharing one labels module, with no global data', async () => {
     const instance = plugin({ siteDir: DOCS, baseUrl: '/' });
     assert.equal(instance.name, plugin.NAME);
-    const content = await instance.loadContent();
+    // The content the plugin loads, without the local indexes.
+    const content = await plugin.loadTemplates(REPO, NO_INDEXES.docs);
     const created = new Map();
     const routes = [];
     const actions = {
@@ -579,6 +588,11 @@ describe('the screenshots and demos', () => {
       height: 900,
     });
     assert.equal(preview.tall.src, at(image('tropico', 8, 1, 1).file));
+    assert.equal(
+      preview.social.src,
+      '/img/templates/tropico.jpg',
+      'a link unfurls with the JPEG, which every site shows'
+    );
     assert.deepEqual(
       preview.views.map(view => [view.viewport, view.scheme]),
       [

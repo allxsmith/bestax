@@ -295,7 +295,7 @@ function Section({ id, title, children }) {
 export default function TemplatePage({ labels, template, related }) {
   const kindId = template.kind.split('/')[0];
   const kind = labels.kinds.find(item => item.id === kindId);
-  const image = useBaseUrl(template.preview.full.src, { absolute: true });
+  const image = useBaseUrl(template.preview.social.src, { absolute: true });
   return (
     <Layout
       title={`${template.title} template`}

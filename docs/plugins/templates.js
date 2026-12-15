@@ -25,10 +25,13 @@ const path = require('path');
 /** The plugin's name. */
 const NAME = 'bestax-templates';
 
-/** The gallery's pages and their data, for the repo at `root`. */
-async function loadTemplates(root) {
+/**
+ * The gallery's pages and their data, for the repo at `root`, with the
+ * generated indexes the site folder `docs` holds.
+ */
+async function loadTemplates(root, docs = path.join(root, 'docs')) {
   const { loadGallery } = await import('./template-gallery.mjs');
-  return loadGallery(root);
+  return loadGallery(root, { docs });
 }
 
 function templatesPlugin(context) {
@@ -37,7 +40,7 @@ function templatesPlugin(context) {
     name: NAME,
 
     loadContent() {
-      return loadTemplates(root);
+      return loadTemplates(root, context.siteDir);
     },
 
     async contentLoaded({ content, actions }) {

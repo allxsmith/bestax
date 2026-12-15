@@ -430,16 +430,18 @@
   object-position: top;
   background: var(--ifm-color-emphasis-100);
 }
-/* The whole home page, over the card's picture: on hover it fades in at its
-   top, the card's own view, and scrolls slowly down to its end. */
+/* The whole home page, over the card's picture: once loaded, on hover it
+   shows at its top, the card's own view, and scrolls slowly down to its
+   end. */
 .shot img.tall {
   position: absolute;
   inset: 0;
   height: 100%;
   aspect-ratio: auto;
   opacity: 0;
+  background: none;
 }
-.card:hover .tall {
+.card:hover .tallReady {
   animation: scrollShot 9s linear 0.3s both;
 }
 @keyframes scrollShot {
@@ -453,7 +455,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .card:hover .tall {
+  .card:hover .tallReady {
     animation: none;
   }
 }
@@ -579,6 +581,7 @@
 }
 .frameShot {
   position: absolute;
+  z-index: 1;
   inset: 0;
   width: 100%;
   height: 100%;

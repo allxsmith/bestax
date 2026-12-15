@@ -98,9 +98,9 @@ export function labelsOf(taxonomy) {
 /**
  * Where the docs build finds the generated indexes, relative to the docs
  * folder, when it has them: the screenshots' (#2704), which the screenshot
- * script writes beside its images, and the demos' (#2705), which the deploy
- * fetches. Git ignores both, so a checkout without them builds the gallery
- * with its fallback pictures and no demos.
+ * script writes beside its images, and the demos' (#2705), which #2705's
+ * deploy step is to fetch. Git ignores both, so a checkout without them
+ * builds the gallery with its fallback pictures and no demos.
  */
 export const SHOT_INDEX = join('static', 'template-shots', INDEX_FILE);
 export const DEMO_INDEX = 'template-demos.json';
@@ -152,6 +152,8 @@ const fallbackShot = slug => ({
  *   between; empty without captures.
  * - `pages`: each page with a capture, `{ path, card }`, in the manifest's
  *   order.
+ * - `social`: the picture a link to the page unfurls with: the docs' JPEG,
+ *   since not every site that unfurls a link shows a WebP.
  */
 export function previewOf(record, shots = null) {
   const fallback = fallbackShot(record.slug);
@@ -162,6 +164,7 @@ export function previewOf(record, shots = null) {
     tall: null,
     views: [],
     pages: [],
+    social: fallback,
   };
   if (!entry) return none;
   const image = shot => ({
@@ -180,6 +183,7 @@ export function previewOf(record, shots = null) {
     }
   }
   return {
+    social: fallback,
     card: desktop ? image(desktop.card) : fallback,
     full: desktop ? image(desktop.full) : fallback,
     tall: home.tall?.[scheme] ? image(home.tall[scheme].card) : null,

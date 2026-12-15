@@ -39,16 +39,19 @@ function Choice({ label, options, value, onChange }) {
 
 /**
  * The live demo in a frame, at a device's width, scaled down to fit the
- * pane. The screenshot shows until the frame has loaded.
+ * pane. The screenshot shows over the frame until the frame has loaded, and
+ * the frame stays hidden until the pane is measured, so it never flashes at
+ * its full size.
  */
 function LiveFrame({ demo, title, device, screenshot }) {
   const wrap = useRef(null);
-  const [scale, setScale] = useState(1);
+  const [scale, setScale] = useState(null);
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     const element = wrap.current;
     if (!element) return undefined;
-    // The observer calls back once as it starts, with the pane's width.
+    // The observer calls back as it starts, before the next paint, with the
+    // pane's width, and again each time the pane changes size.
     const observer = new ResizeObserver(() =>
       setScale(Math.min(1, element.clientWidth / device.width))
     );
@@ -59,8 +62,21 @@ function LiveFrame({ demo, title, device, screenshot }) {
     <div
       ref={wrap}
       className={styles.frameWrap}
-      style={{ height: device.height * scale }}
+      style={{ height: device.height * (scale ?? 0) }}
     >
+      <iframe
+        src={demo}
+        title={`The ${title} template's live demo`}
+        className={styles.frame}
+        style={{
+          width: device.width,
+          height: device.height,
+          transform: `scale(${scale ?? 0})`,
+          visibility: scale === null ? 'hidden' : 'visible',
+        }}
+        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"
+        onLoad={() => setLoaded(true)}
+      />
       {!loaded && (
         <img
           src={screenshot}
@@ -69,18 +85,6 @@ function LiveFrame({ demo, title, device, screenshot }) {
           decoding="async"
         />
       )}
-      <iframe
-        src={demo}
-        title={`The ${title} template's live demo`}
-        className={styles.frame}
-        style={{
-          width: device.width,
-          height: device.height,
-          transform: `scale(${scale})`,
-        }}
-        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"
-        onLoad={() => setLoaded(true)}
-      />
     </div>
   );
 }
@@ -98,23 +102,32 @@ export default function Preview({ template }) {
   );
   const schemes = [...new Set(preview.views.map(view => view.scheme))];
   const [live, setLive] = useState(false);
-  const [deviceId, setDeviceId] = useState(DEVICES[0].id);
-  const [scheme, setScheme] = useState(schemes[0]);
+  const firstDevice = (shotDevices[0] ?? DEVICES[0]).id;
+  const [deviceId, setDeviceId] = useState(firstDevice);
+  const [chosenScheme, setScheme] = useState(schemes[0]);
   const devices = live ? DEVICES : shotDevices;
   const device = DEVICES.find(item => item.id === deviceId);
-  const view =
-    preview.views.find(
-      item => item.viewport === deviceId && item.scheme === scheme
-    ) ?? preview.views.find(item => item.viewport === deviceId);
+  // The schemes captured in this width; a scheme picked in another width
+  // that this one lacks gives way to the first it has, so the pressed button
+  // is always the picture shown.
+  const shownSchemes = schemes.filter(id =>
+    preview.views.some(item => item.viewport === deviceId && item.scheme === id)
+  );
+  const scheme = shownSchemes.includes(chosenScheme)
+    ? chosenScheme
+    : shownSchemes[0];
+  const view = preview.views.find(
+    item => item.viewport === deviceId && item.scheme === scheme
+  );
   const image = view?.image ?? preview.full;
   const src = useBaseUrl(image.src);
   const alt =
     `The home page of the ${title} template` +
     (view?.viewport === 'phone' ? ', on a phone' : '') +
-    (view && schemes.length > 1 ? `, in its ${view.scheme} scheme` : '');
+    (view && shownSchemes.length > 1 ? `, in its ${view.scheme} scheme` : '');
   return (
     <div className={styles.preview}>
-      {(demo || devices.length > 1 || schemes.length > 1) && (
+      {(demo || devices.length > 1 || shownSchemes.length > 1) && (
         <div className={styles.previewBar}>
           {demo && (
             <Choice
@@ -128,7 +141,7 @@ export default function Preview({ template }) {
                 setLive(id === 'live');
                 // The tablet width is the live demo's alone.
                 if (id === 'shot' && !shotDevices.includes(device)) {
-                  setDeviceId(DEVICES[0].id);
+                  setDeviceId(firstDevice);
                 }
               }}
             />
@@ -141,10 +154,10 @@ export default function Preview({ template }) {
               onChange={setDeviceId}
             />
           )}
-          {!live && schemes.length > 1 && (
+          {!live && shownSchemes.length > 1 && (
             <Choice
               label="Color scheme"
-              options={schemes.map(id => ({
+              options={shownSchemes.map(id => ({
                 id,
                 label: SCHEME_LABELS[id] ?? id,
               }))}

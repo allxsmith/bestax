@@ -54,18 +54,25 @@ export function badgesOf(row, labels) {
  * page from anywhere on it with one stop for the keyboard. Where the
  * template has a capture of its whole home page, hovering the card scrolls
  * slowly down it. That capture is the largest picture a card has, so it
- * loads on the first hover, not with the grid.
+ * loads on the first hover, not with the grid, and the scroll waits for it.
  */
 export default function TemplateCard({ row, labels, headingLevel = 'h3' }) {
   const { slug, title, description, image, tall } = row;
   const src = useBaseUrl(image.src);
   const tallSrc = useBaseUrl(tall?.src ?? '');
   const [hovered, setHovered] = useState(false);
+  const [tallLoaded, setTallLoaded] = useState(false);
+  // Under reduced motion the capture never scrolls, so it never loads.
+  const hover = () => {
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setHovered(true);
+    }
+  };
   return (
     <li
       className={styles.card}
       // On the card, which the title's link covers, not on the picture.
-      onMouseEnter={tall ? () => setHovered(true) : undefined}
+      onMouseEnter={tall ? hover : undefined}
     >
       <div className={styles.shot}>
         <img
@@ -78,7 +85,8 @@ export default function TemplateCard({ row, labels, headingLevel = 'h3' }) {
         />
         {tall && hovered && (
           <img
-            className={styles.tall}
+            className={clsx(styles.tall, tallLoaded && styles.tallReady)}
+            onLoad={() => setTallLoaded(true)}
             src={tallSrc}
             alt=""
             width={tall.width}
