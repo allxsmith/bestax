@@ -22,6 +22,12 @@
  *   --base <url>     where a reader finds the images, written into the index:
  *                    a site path or an https URL ending in "/"; default
  *                    /template-shots/
+ *   --demos <dir>    also hand each template's build on as its live demo
+ *                    (#2705): <dir>/<slug> for each build whose files the
+ *                    demo index in <dir> does not already record, and that
+ *                    index, demos.json (scripts/lib/template-demos.mjs), when
+ *                    it changed. The folder starts new, empty, or with the
+ *                    last demos.json, and ends empty when nothing changed
  *   --no-card-jpg    leave docs/static/img/templates/<slug>.jpg alone
  *
  * scripts/lib/template-shots.mjs decides what is captured, names each image
@@ -39,6 +45,10 @@
  * succeed. These are our captures of each template, never an upstream's
  * preview images.
  *
+ * A demo is the same build the captures are taken from, so a template that
+ * captures cleanly has loaded every page its manifest lists from that build,
+ * served here, with no failed request to it.
+ *
  * Until the images have a home outside git, each template also keeps the
  * card the Templates page shows today, static/img/templates/<slug>.jpg,
  * which this writes at 1280x800 too, and scripts/templates.test.mjs holds
@@ -51,6 +61,7 @@
 /* global document, createImageBitmap, MutationObserver, OffscreenCanvas -- page.evaluate() callbacks execute in the browser */
 import { spawnSync } from 'node:child_process';
 import {
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -71,6 +82,7 @@ import {
   cardSize,
   checkShotIndex,
   emptyIndex,
+  filesHash,
   mergeShotIndex,
   schemesOf,
   shotFile,
@@ -87,6 +99,13 @@ import {
   templatePaths,
   trackedTemplates,
 } from '../../scripts/lib/templates.mjs';
+import {
+  DEMO_INDEX_FILE,
+  DEMO_PROJECT,
+  checkDemoIndex,
+  demoSlugProblem,
+  mergeDemoIndex,
+} from '../../scripts/lib/template-demos.mjs';
 import { Failure, buildTemplate, serveBuild } from './template-build.mjs';
 
 const DOCS = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -142,7 +161,7 @@ function changedSince(ref) {
 
 const USAGE =
   'usage: screenshot-template.mjs <slug>... | --all | --since <ref> ' +
-  '[--out <dir>] [--base <url>] [--no-card-jpg]';
+  '[--out <dir>] [--base <url>] [--demos <dir>] [--no-card-jpg]';
 
 function options() {
   let parsed;
@@ -154,6 +173,7 @@ function options() {
         since: { type: 'string' },
         out: { type: 'string' },
         base: { type: 'string' },
+        demos: { type: 'string' },
         'no-card-jpg': { type: 'boolean' },
       },
     });
@@ -176,8 +196,58 @@ function options() {
     since: values.since,
     out: resolve(values.out ?? OUT),
     base,
+    demos: values.demos ? resolve(values.demos) : null,
     cardJpg: !values['no-card-jpg'],
   };
+}
+
+/**
+ * The demo index already in `dir`, checked, or null for none. The folder
+ * must be new, empty, or hold that index alone, so every build a run leaves
+ * in it is one the run made.
+ */
+function previousDemos(dir) {
+  const held = existsSync(dir) ? readdirSync(dir) : [];
+  if (held.some(name => name !== DEMO_INDEX_FILE)) {
+    throw new Failure(
+      `${dir} holds more than ${DEMO_INDEX_FILE}; give --demos a new or ` +
+        `empty folder, or one with the last ${DEMO_INDEX_FILE} alone`
+    );
+  }
+  if (!held.length) return null;
+  const file = join(dir, DEMO_INDEX_FILE);
+  let index;
+  try {
+    index = JSON.parse(readFileSync(file, 'utf8'));
+  } catch (err) {
+    throw new Failure(`${file} is not valid JSON: ${err.message}`);
+  }
+  const problems = checkDemoIndex(index);
+  if (problems.length) {
+    throw new Failure(
+      `${file} is not a demo index this script writes:\n` +
+        problems.map(p => `  ${p}`).join('\n')
+    );
+  }
+  return index;
+}
+
+/** Every file under `dir`, as filesHash reads files. */
+function treeFiles(dir, prefix = '') {
+  return readdirSync(join(dir, prefix), { withFileTypes: true }).flatMap(
+    entry => {
+      const path = prefix ? `${prefix}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) return treeFiles(dir, path);
+      const full = join(dir, path);
+      return [
+        {
+          path,
+          mode: statSync(full).mode & 0o100 ? 0o755 : 0o644,
+          content: readFileSync(full),
+        },
+      ];
+    }
+  );
 }
 
 /** The index already in `out`, checked, or null for none. */
@@ -370,13 +440,20 @@ async function capture(browser, url, origin, { viewport, scheme }) {
   }
 }
 
-/** Captures one template's pages into `out`, and returns its index entry. */
+/**
+ * Captures one template's pages into `out`, and returns its index entry as
+ * `shots`. With `demos`, a folder, its build is that template's demo too:
+ * `demo` is its entry in the demo index, and the build is copied to
+ * `demos`/<slug> unless `deployed`, the demo index's entry, already has the
+ * same files.
+ */
 async function shootTemplate(
   browser,
   encoder,
   record,
   source,
-  { out, cardJpg }
+  { out, cardJpg, demos },
+  deployed
 ) {
   const work = mkdtempSync(join(tmpdir(), `template-${record.slug}-`));
   let server;
@@ -427,10 +504,21 @@ async function shootTemplate(
         await context.close();
       }
     }
-    return templateEntry(
-      { commit: commitOf(record.slug), bestax, source },
-      shots
-    );
+    const commit = commitOf(record.slug);
+    let demo;
+    if (demos) {
+      const dist = join(work, 'dist');
+      const build = filesHash(treeFiles(dist));
+      // New files go out to be deployed; a new source with the same files
+      // only updates the index.
+      if (deployed?.build !== build) {
+        cpSync(dist, join(demos, record.slug), { recursive: true });
+      }
+      if (deployed?.build !== build || deployed?.source !== source) {
+        demo = { source, build, commit, bestax };
+      }
+    }
+    return { shots: templateEntry({ commit, bestax, source }, shots), demo };
   } finally {
     await server?.close();
     rmSync(work, { recursive: true, force: true });
@@ -455,6 +543,7 @@ function prune(out, index) {
 async function main() {
   const opts = options();
   const previous = previousIndex(opts.out);
+  const lastDemos = opts.demos ? previousDemos(opts.demos) : null;
   if (previous && previous.base !== opts.base && !opts.all) {
     throw new Failure(
       `${join(opts.out, INDEX_FILE)} keeps its images at ${previous.base}, ` +
@@ -507,6 +596,13 @@ async function main() {
     );
   }
   wanted = wanted.filter(slug => bySlug.has(slug));
+  if (opts.demos) {
+    for (const slug of wanted) {
+      const problem = demoSlugProblem(slug);
+      if (problem) failure(slug, new Failure(`has no demo: ${problem}`));
+    }
+    wanted = wanted.filter(slug => !demoSlugProblem(slug));
+  }
 
   const sources = new Map();
   for (const slug of wanted) {
@@ -520,9 +616,12 @@ async function main() {
   wanted = wanted.filter(slug => {
     if (!sources.has(slug)) return false;
     // A change that reached a template without changing its source leaves
-    // the captures the index holds.
+    // the captures the index holds, and its demo, once the demo index
+    // records the same source.
     const kept =
-      !recapture && previous?.templates[slug]?.source === sources.get(slug);
+      !recapture &&
+      previous?.templates[slug]?.source === sources.get(slug) &&
+      (!opts.demos || lastDemos?.templates[slug]?.source === sources.get(slug));
     if (kept) console.log(`screenshot-template: ${slug} is unchanged`);
     return !kept;
   });
@@ -531,6 +630,7 @@ async function main() {
   }
 
   const captured = {};
+  const built = {};
   if (wanted.length) {
     let chromium;
     try {
@@ -555,13 +655,16 @@ async function main() {
       const encoder = await browser.newPage();
       for (const slug of wanted) {
         try {
-          captured[slug] = await shootTemplate(
+          const { shots, demo } = await shootTemplate(
             browser,
             encoder,
             bySlug.get(slug),
             sources.get(slug),
-            opts
+            opts,
+            lastDemos?.templates[slug]
           );
+          captured[slug] = shots;
+          if (demo) built[slug] = demo;
         } catch (err) {
           failure(slug, err);
         }
@@ -605,6 +708,31 @@ async function main() {
     console.log(
       `screenshot-template: wrote ${relative(process.cwd(), join(opts.out, INDEX_FILE))}`
     );
+  }
+  if (opts.demos) {
+    let demos;
+    try {
+      demos = mergeDemoIndex(lastDemos, built, folders, DEMO_PROJECT);
+    } catch (err) {
+      throw new Failure(err.message);
+    }
+    const file = join(opts.demos, DEMO_INDEX_FILE);
+    const text = `${JSON.stringify(demos, null, 2)}\n`;
+    const deploys = (
+      existsSync(opts.demos) ? readdirSync(opts.demos) : []
+    ).filter(name => name !== DEMO_INDEX_FILE);
+    if (lastDemos && text === `${JSON.stringify(lastDemos, null, 2)}\n`) {
+      // Nothing to publish, so the folder is left empty for the deploy.
+      rmSync(file, { force: true });
+      console.log('screenshot-template: no demo to deploy');
+    } else if (lastDemos || deploys.length) {
+      mkdirSync(opts.demos, { recursive: true });
+      writeFileSync(file, text);
+      console.log(
+        `screenshot-template: ${deploys.length} demo(s) to deploy, and ` +
+          `the demo index, in ${relative(process.cwd(), opts.demos)}`
+      );
+    }
   }
   if (failed.length) {
     throw new Failure(`${failed.join(', ')} failed; see above`);

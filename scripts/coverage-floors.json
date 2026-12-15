@@ -204,6 +204,7 @@
     "branches": 100,
     "functions": 100
   },
+  "scripts/lib/template-demos.mjs": { "lines": 100, "branches": 100, "functions": 100 },
   "scripts/lib/template-images.mjs": {
     "lines": 100,
     "branches": 100,

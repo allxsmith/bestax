@@ -1,0 +1,139 @@
+/**
+ * The templates' live demos, as lib/template-demos.mjs works them out
+ * (#2705): which slugs a demo branch takes, where a demo is served, and the
+ * demo index's shape and merge. The deploy needs Cloudflare, so the workflow
+ * runs it, not this suite; the first test holds every template in the
+ * checkout to a slug its demo can take.
+ */
+import assert from 'node:assert/strict';
+import { dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, it } from 'vitest';
+import {
+  DEMO_INDEX_VERSION,
+  DEMO_PRODUCTION_BRANCH,
+  DEMO_PROJECT,
+  DEMO_SLUG_MAX,
+  checkDemoIndex,
+  demoAddress,
+  demoSlugProblem,
+  demoUrl,
+  emptyDemoIndex,
+  mergeDemoIndex,
+} from './lib/template-demos.mjs';
+import { templatePaths, trackedTemplates } from './lib/templates.mjs';
+
+const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
+
+const entry = (n = 1) => ({
+  source: String(n).padStart(16, '0'),
+  build: String(n + 1).padStart(16, '0'),
+  commit: 'a'.repeat(40),
+  bestax: '5.88.0',
+});
+
+const index = templates => ({ ...emptyDemoIndex(), templates });
+
+describe('the templates in this checkout', () => {
+  it('each have a slug a demo branch takes', () => {
+    const slugs = templatePaths(trackedTemplates(REPO)).slugs;
+    assert.ok(slugs.length > 0);
+    assert.deepEqual(slugs.map(demoSlugProblem).filter(Boolean), []);
+  });
+});
+
+describe('demoSlugProblem', () => {
+  it('takes a slug up to the length Pages keeps whole', () => {
+    assert.equal(demoSlugProblem('coming-soon'), null);
+    assert.equal(demoSlugProblem('a'.repeat(DEMO_SLUG_MAX)), null);
+  });
+
+  it('refuses a longer slug, the production branch and what is no slug', () => {
+    assert.match(
+      demoSlugProblem('a'.repeat(DEMO_SLUG_MAX + 1)),
+      /longer than 28 characters, where Pages cuts a branch's alias short/
+    );
+    assert.match(
+      demoSlugProblem(DEMO_PRODUCTION_BRANCH),
+      /production branch, which serves the index/
+    );
+    for (const slug of ['Hotel', 'hotel_2', '-hotel', 'ho--tel', '']) {
+      assert.match(demoSlugProblem(slug), /is not a template's slug/);
+    }
+  });
+});
+
+describe('demoUrl', () => {
+  it("gives a deployed template its branch's root, and others none", () => {
+    const deployed = index({ hotel: entry() });
+    assert.equal(
+      demoUrl(deployed, 'hotel'),
+      `https://hotel.${DEMO_PROJECT}.pages.dev/`
+    );
+    assert.equal(demoUrl(deployed, 'cv'), null);
+    assert.equal(demoUrl(null, 'hotel'), null);
+    assert.equal(demoAddress('demos', 'cv'), 'https://cv.demos.pages.dev/');
+  });
+});
+
+describe('checkDemoIndex', () => {
+  it('passes an index this module writes', () => {
+    assert.deepEqual(checkDemoIndex(index({ hotel: entry() })), []);
+  });
+
+  it('refuses what is not an index', () => {
+    assert.deepEqual(checkDemoIndex('x'), [
+      'the demo index is not a JSON object',
+    ]);
+    assert.deepEqual(
+      checkDemoIndex({ version: DEMO_INDEX_VERSION, project: 'p' }),
+      ['the demo index has no `templates` object']
+    );
+  });
+
+  it('names each part that is wrong', () => {
+    assert.deepEqual(
+      checkDemoIndex({
+        version: 2,
+        project: 'Not A Project',
+        templates: {
+          main: entry(),
+          cv: 'x',
+          hotel: { ...entry(), source: 'ABC', commit: 7 },
+        },
+      }),
+      [
+        "the demo index's version is 2, not 1",
+        "the demo index's project is not a Pages project's name",
+        'templates.main: "main" is the demo project\'s production branch, which serves the index; give the template another slug',
+        'templates.cv is not an object',
+        'templates.hotel.source is not 16 hex digits',
+        'templates.hotel.commit is not a string',
+      ]
+    );
+  });
+});
+
+describe('mergeDemoIndex', () => {
+  it('replaces what the run deployed, keeps the rest, drops the gone', () => {
+    const previous = index({ cv: entry(1), gone: entry(2), hotel: entry(3) });
+    const merged = mergeDemoIndex(
+      previous,
+      { hotel: entry(9) },
+      ['hotel', 'cv'],
+      DEMO_PROJECT
+    );
+    assert.deepEqual(merged, index({ cv: entry(1), hotel: entry(9) }));
+  });
+
+  it('starts an index when there is none, and refuses another project', () => {
+    assert.deepEqual(
+      mergeDemoIndex(null, { cv: entry() }, ['cv'], DEMO_PROJECT),
+      index({ cv: entry() })
+    );
+    assert.throws(
+      () => mergeDemoIndex(index({}), {}, [], 'other'),
+      /the demo index is project bestax-template-demos's, and this run deploys to other/
+    );
+  });
+});

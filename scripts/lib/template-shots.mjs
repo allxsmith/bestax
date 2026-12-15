@@ -60,14 +60,15 @@ export const SCHEMES = {
 };
 
 /**
- * The code that decides how a template is captured: a change to any of it
- * recaptures every template. A release of the browser or of a package a
+ * The code that decides how a template is captured, and how its build is
+ * handed on as its demo: a change to any of it recaptures every template. A release of the browser or of a package a
  * template installs changes none of these paths, so it reaches the captures
  * through a run of every template (--all).
  */
 export const CAPTURE_CODE = [
   'docs/scripts/screenshot-template.mjs',
   'docs/scripts/template-build.mjs',
+  'scripts/lib/template-demos.mjs',
   'scripts/lib/template-shots.mjs',
 ];
 
@@ -128,14 +129,22 @@ export function cardSize({ width, height }) {
  * the same source capture the same pages of the same code, so a run that
  * finds the source an index entry records can leave that entry as it is.
  */
-export function sourceHash(files, plan) {
+export const sourceHash = (files, plan) =>
+  filesHash(files, JSON.stringify(plan));
+
+/**
+ * A set of files as a hash, 16 hex digits: each `{ path, mode, content }`,
+ * in path order, with `extra`, a string, after them. The same files give
+ * the same hash whatever order they come in.
+ */
+export function filesHash(files, extra = '') {
   const hash = createHash('sha256');
   const sorted = [...files].sort((a, b) => byCodePoint(a.path, b.path));
   for (const { path, mode, content } of sorted) {
     hash.update(`${path}\0${mode}\0${content.length}\0`);
     hash.update(content);
   }
-  hash.update(JSON.stringify(plan));
+  hash.update(extra);
   return hash.digest('hex').slice(0, 16);
 }
 
@@ -294,15 +303,10 @@ export function checkShotIndex(value) {
  */
 export function mergeShotIndex(previous, captured, slugs, base) {
   const index = emptyIndex(base);
-  const kept = [];
-  for (const slug of [...slugs].sort()) {
-    if (Object.hasOwn(captured, slug)) {
-      index.templates[slug] = captured[slug];
-    } else if (previous && Object.hasOwn(previous.templates, slug)) {
-      index.templates[slug] = previous.templates[slug];
-      kept.push(slug);
-    }
-  }
+  index.templates = mergeEntries(previous?.templates, captured, slugs);
+  const kept = Object.keys(index.templates).filter(
+    slug => !Object.hasOwn(captured, slug)
+  );
   if (kept.length && previous.base !== base) {
     throw new Error(
       `the index keeps the images of ${kept.join(', ')} at ` +
@@ -311,6 +315,20 @@ export function mergeShotIndex(previous, captured, slugs, base) {
     );
   }
   return index;
+}
+
+/**
+ * An index's templates after a run, by slug: each in `fresh` (what the run
+ * made) or else in `previous` (the index's templates before, or undefined),
+ * for each of `slugs`, the templates the checkout has, sorted.
+ */
+export function mergeEntries(previous = {}, fresh, slugs) {
+  const merged = {};
+  for (const slug of [...slugs].sort()) {
+    if (Object.hasOwn(fresh, slug)) merged[slug] = fresh[slug];
+    else if (Object.hasOwn(previous, slug)) merged[slug] = previous[slug];
+  }
+  return merged;
 }
 
 /** Every image file an index names, sorted. */
