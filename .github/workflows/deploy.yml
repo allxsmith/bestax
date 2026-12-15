@@ -24,12 +24,14 @@ permissions:
 jobs:
   build-and-deploy:
     name: Build and Deploy to Cloudflare Pages
-    # After Template previews, only a run that uploaded: one on main that
-    # succeeded, never one a pull request started, whatever its branch is
-    # called. The checkout is main's either way.
+    # After Template previews, a run on main that finished, whether it
+    # succeeded or failed, since a run whose capture failed on one template
+    # still uploads the rest; never one a pull request started, whatever its
+    # branch is called. The checkout is main's either way.
     if: >-
       github.event_name != 'workflow_run' ||
-      (github.event.workflow_run.conclusion == 'success' &&
+      ((github.event.workflow_run.conclusion == 'success' ||
+        github.event.workflow_run.conclusion == 'failure') &&
        github.event.workflow_run.event != 'pull_request')
     runs-on: ubuntu-latest
     steps:
@@ -66,7 +68,7 @@ jobs:
         run: |
           mkdir -p docs/static/template-shots
           file=docs/static/template-shots/index.json
-          status=$(curl -sS --retry 3 -o "$file" -w '%{http_code}' "${BASE}index.json" || true)
+          status=$(curl -sS --retry 3 -o "$file" -w '%{http_code}' "${BASE}index.json") || status="curl exit $?"
           if [ "$status" != 200 ]; then
             rm -f "$file"
             echo "::warning::${BASE}index.json answered ${status:-nothing}; building without the template screenshots' index."
