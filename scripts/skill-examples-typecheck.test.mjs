@@ -206,7 +206,12 @@ const projects = await projectSources(written);
 
 describe('skill examples and templates compile in a vite-ts scaffold', () => {
   const examples = skillExamples();
-  const checked = [...examples, ...projects.checked.keys()];
+  // The base's scene preview stands on its own, so it compiles here even
+  // while no scene without a preview of its own holds it.
+  const sceneShell = typeScriptFiles(
+    join(REPO, 'templates', '_base', 'scene-preview')
+  );
+  const checked = [...examples, ...sceneShell, ...projects.checked.keys()];
   const label = file => projects.checked.get(file) ?? relative(REPO, file);
 
   it('finds the examples', () => {

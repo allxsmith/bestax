@@ -39,7 +39,7 @@ export function ScenePreview({
 }: ScenePreviewProps) {
   return (['light', 'dark'] as const).map(theme => (
     <div key={theme} data-theme={theme}>
-      <Section backgroundColor="scheme-main">
+      <Section bgColor="scheme-main">
         <Title size="4">
           {title} on a {theme} page
         </Title>
