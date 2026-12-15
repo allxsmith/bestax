@@ -54,9 +54,10 @@
  * uses matches.
  *
  * A part its manifest marks `internal` is no piece of the template's own
- * design (the scene kit, the page viewer every template holds), so its code
- * counts for nothing here: not its components, its helpers, its packages,
- * nor the Uses values they would give.
+ * design (the scene kit, the page viewer every template holds), and nor is a
+ * part the template holds only through one (designParts in templates.mjs),
+ * so their code counts for nothing here: not their components, helpers or
+ * packages, nor the Uses values they would give.
  *
  * Custom pieces: what a template is made of besides bestax components, by
  * #2720's standing rule, so each can be reviewed for whether it converts
@@ -85,6 +86,7 @@ import {
   PART_KINDS,
   STYLE_FILE,
   TAXONOMY,
+  designParts,
   importedPackage,
   parsePartId,
   partId,
@@ -431,11 +433,12 @@ export function ruleCount(css, path = '') {
  * A template's custom pieces (#2720's standing rule), from its project's
  * `files` (`{ path, content }`, as projectFiles gives them), the paths that
  * are the template's own (`own`, a Set), the `controls` of a scan of the
- * project (scanSources) and the `internal` parts:
+ * project (scanSources) and the parts that are no piece of its design
+ * (`internal`, part ids such as `scene:scene-kit`, as designParts in
+ * templates.mjs leaves them out):
  *
  * - `blocks` and `scenes`: the name of each part the project holds, sorted,
- *   but those `internal` names (part ids, such as `scene:scene-kit`), the
- *   plumbing a manifest marks `internal`, which a visitor never sees;
+ *   but those in `internal`;
  * - `composites`: each file in the template's own `src/composites/`;
  * - `styles`: each of the template's own stylesheets, as `{ path, rules }`
  *   (ruleCount);
@@ -751,17 +754,18 @@ export async function templateUsage(
   } = {}
 ) {
   const files = await projectFiles(root, slug, { tracked, shared });
-  const internal = new Set(
-    [...shared.parts.values()]
-      .filter(part => part.internal)
-      .map(part => part.id)
+  // The parts the project holds that are no piece of the template's own
+  // design: the internal ones, and what it holds only through them.
+  const design = designParts(root, slug, shared);
+  const chrome = new Set(
+    [...shared.parts.keys()].filter(id => !design.has(id))
   );
-  const scan = scanSources(sourcesOf(withoutParts(files, internal)));
+  const scan = scanSources(sourcesOf(withoutParts(files, chrome)));
   // The template's own files sit at the same paths in its project, which
   // projectFiles has just found the template's folder for.
   const own = new Set(shared.own.get(slug).map(file => file.path));
   return {
     ...usageOf(scan, index, usesRules(taxonomy)),
-    custom: customOf(files, own, scan.controls, internal),
+    custom: customOf(files, own, scan.controls, chrome),
   };
 }

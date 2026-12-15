@@ -754,14 +754,18 @@ describe('templateUsage', () => {
   it("counts nothing from an internal part's code", async () => {
     const root = fixtureRepo();
     roots.push(root);
-    // The page viewer every template holds is demo chrome; a hero is design.
+    // The page viewer every template holds is demo chrome, and so is the
+    // switch it brings; a hero is design.
     writePart(root, 'block:viewer', {
-      fields: { internal: true },
+      fields: { internal: true, blocks: ['switch'] },
       files: {
         'src/index.tsx': `import { Modal, toast } from '${LIB}';`,
         'src/Map.tsx':
           'export const M = () => <iframe src="https://www.google.com/maps/x" />;',
       },
+    });
+    writePart(root, 'block:switch', {
+      files: { 'src/index.tsx': `import { Numberinput } from '${LIB}';` },
     });
     writePart(root, 'block:hero', {
       files: { 'src/index.tsx': `import { Input } from '${LIB}';` },
@@ -776,6 +780,17 @@ describe('templateUsage', () => {
       `import { Card } from '${LIB}';`
     );
     stage(root);
+    // A template that names the switch itself has it as its own.
+    writeManifest(root, 'cv', {
+      ...PORT_MANIFEST,
+      blocks: ['viewer', 'switch'],
+    });
+    writeFile(
+      root,
+      'templates/cv/src/App.tsx',
+      `import { Card } from '${LIB}';`
+    );
+    stage(root);
     const usage = await templateUsage(root, 'login', { index });
     assert.deepEqual(usage.components, [
       entry('Card', 'components'),
@@ -784,6 +799,12 @@ describe('templateUsage', () => {
     assert.deepEqual(usage.helpers, []);
     assert.deepEqual(usage.uses, ['forms']);
     assert.deepEqual(usage.custom.blocks, ['hero']);
+    const cv = await templateUsage(root, 'cv', { index });
+    assert.deepEqual(cv.components, [
+      entry('Card', 'components'),
+      entry('Numberinput', 'form'),
+    ]);
+    assert.deepEqual(cv.custom.blocks, ['switch']);
   });
 
   it('gives no Uses values when the taxonomy cannot be read', async () => {

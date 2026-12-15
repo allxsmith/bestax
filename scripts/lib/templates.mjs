@@ -277,6 +277,16 @@ export const PAGE_VIEWER_INFO = 'src/blocks/page-viewer/template.ts';
 export const PAGE_VIEWER_CALL = 'showPageViewer(';
 
 /**
+ * What a browser keeps in localStorage to leave the page viewer out, as the
+ * gallery's screenshots do so a capture shows the template alone (HIDE_KEY
+ * in the viewer's src/index.ts).
+ */
+export const PAGE_VIEWER_HIDDEN = {
+  key: 'bestax-page-viewer',
+  value: 'hidden',
+};
+
+/**
  * What a part's folder holds at its top. src/ ships, to `<into>/<name>/`,
  * and root/ ships at the project's root; the rest is the part's own: its
  * manifest, its part of a template's CLAUDE.md, the record of the images its
@@ -1774,6 +1784,32 @@ export function readShared(root, tracked = trackedTemplates(root)) {
     broken: parts.broken,
     problems: [...base.problems, ...parts.problems],
   };
+}
+
+/**
+ * The parts of a template's project that are its own design: those its
+ * manifest names and what they need, but no part marked `internal` (the
+ * scene kit, the page viewer every template holds) and nothing the template
+ * holds only through one, such as the color-scheme block the viewer brings.
+ * A template that names that block itself has it as its own. The usage scan
+ * counts these parts and leaves the rest of the project out. A manifest
+ * that can't be read names none.
+ */
+export function designParts(root, slug, shared) {
+  const read = readJson(
+    root,
+    `${TEMPLATES_DIR}/${slug}/${MANIFEST}`,
+    shared.tracked
+  );
+  const own = new Set();
+  const visit = id => {
+    const part = shared.parts.get(id);
+    if (own.has(id) || !part || part.internal) return;
+    own.add(id);
+    part.requires.forEach(visit);
+  };
+  requiresOf(read.value).forEach(visit);
+  return own;
 }
 
 /** A map a manifest gives, read loosely, for composing a project. */

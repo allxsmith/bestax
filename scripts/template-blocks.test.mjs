@@ -24,6 +24,7 @@ import {
   BASE_PACKAGE,
   BLOCK_SCHEMA,
   PAGE_VIEWER,
+  PAGE_VIEWER_HIDDEN,
   PAGE_VIEWER_INFO,
   PROJECT_GUIDE,
   TemplateError,
@@ -1933,6 +1934,21 @@ describe('the page viewer every template holds', () => {
         slug => bySlug.get(slug).parts
       ),
       { slugs: ['one', 'two'], recapture: false }
+    );
+  });
+
+  it("keeps the key and value that hide it in one place with the viewer's", () => {
+    const entry = readFileSync(
+      join(REPO, partDir(PAGE_VIEWER), 'src', 'index.ts'),
+      'utf8'
+    );
+    assert.ok(
+      entry.includes(`HIDE_KEY = '${PAGE_VIEWER_HIDDEN.key}'`),
+      'the viewer reads the key the screenshots write'
+    );
+    assert.ok(
+      entry.includes(`=== '${PAGE_VIEWER_HIDDEN.value}'`),
+      'and the value'
     );
   });
 
