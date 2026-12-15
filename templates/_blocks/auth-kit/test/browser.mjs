@@ -612,6 +612,37 @@ async function linkFlows(scenario, { frame, go, record }) {
   );
   await signOut();
 
+  // A callback from a sign-in this browser didn't start last is refused, so
+  // a link to someone else's callback can't sign a visitor in to their
+  // account. The older of two sign-ins stands in for another browser's.
+  const callback = await frame.evaluate(async () => {
+    const post = (path, json) =>
+      fetch(path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(json),
+      }).then(response => response.json());
+    const first = await post('/api/sign-in/sso', {
+      email: 'noor.haddad@ashgrove.example',
+    });
+    const state = new URL(first.redirect, location.origin).searchParams.get(
+      'state'
+    );
+    const approved = await post('/api/demo/sso/authorize', { state });
+    await post('/api/sign-in/sso', { email: 'noor.haddad@ashgrove.example' });
+    return approved.redirect;
+  });
+  await go(callback);
+  await frame
+    .getByRole('heading', { name: "Single sign-on didn't finish" })
+    .waitFor();
+  record(
+    scenario,
+    "a callback from a sign-in this browser didn't start is refused",
+    /started somewhere else/.test(await errorText(frame)),
+    await errorText(frame)
+  );
+
   // A forgotten password: the reset link, a new password, then sign in.
   const fresh = 'a brand new password 4';
   await frame.getByRole('link', { name: 'Forgot your password?' }).click();
@@ -620,17 +651,37 @@ async function linkFlows(scenario, { frame, go, record }) {
   await frame.getByRole('button', { name: 'Send the link' }).click();
   await frame.getByTestId('demo-link').click();
   await frame.getByRole('heading', { name: 'Choose a new password' }).waitFor();
-  await frame.getByLabel('New password', { exact: true }).fill(fresh);
-  await frame.getByRole('button', { name: 'Save the new password' }).click();
-  url = await waitForPath(frame, u => u.pathname === '/sign-in');
+  const resetLink = frame.url();
+  // Asking again at once sends no second email.
+  const resets = await frame.evaluate(async email => {
+    await fetch('/api/password/forgot', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email }),
+    });
+    const { messages } = await fetch(
+      `/api/demo/outbox?to=${encodeURIComponent(email)}`
+    ).then(response => response.json());
+    return messages.filter(m => m.subject.startsWith('Reset your')).length;
+  }, MEMBER.email);
   record(
     scenario,
-    'a reset link sets a new password',
-    (await frame.getByTestId('notice').textContent()).includes(
-      'password is changed'
-    ),
-    url.pathname + url.search
+    'a second reset email within half a minute is held back',
+    resets === 1,
+    `${resets} reset email(s)`
   );
+  await frame.getByLabel('New password', { exact: true }).fill(fresh);
+  await frame.getByRole('button', { name: 'Save the new password' }).click();
+  await frame
+    .getByRole('heading', { name: 'Your password is changed' })
+    .waitFor();
+  record(scenario, 'a reset link sets a new password', true);
+  await frame.goto(resetLink);
+  await frame
+    .getByRole('heading', { name: "This link can't be used" })
+    .waitFor();
+  record(scenario, 'a used reset link is refused', true);
+  await go('/sign-in');
   await frame.getByLabel('Email').fill(MEMBER.email);
   await frame.getByLabel('Password', { exact: true }).fill(MEMBER.password);
   await frame.getByRole('button', { name: 'Sign in', exact: true }).click();

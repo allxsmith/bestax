@@ -166,6 +166,18 @@ let dbPromise: Promise<MockDb> | undefined;
 // version of the app carries over.
 export function db() {
   dbPromise ??= openDB<MockApiSchema>(dbName(), 2, {
+    // A newer version of the app, opened in another tab, can only upgrade
+    // the database once this tab lets go of it, so this tab reloads into
+    // the newer version.
+    blocking() {
+      location.reload();
+    },
+    // An older tab that doesn't let go holds this one back until it closes.
+    blocked() {
+      console.warn(
+        `Close the other tabs of ${authConfig.appName} to finish updating it.`
+      );
+    },
     upgrade(database, oldVersion) {
       if (oldVersion < 1) createFirstStores(database);
       if (oldVersion < 2) {

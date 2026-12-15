@@ -17,11 +17,7 @@ import {
   PasswordInput,
 } from '@allxsmith/bestax-bulma';
 import { authApi } from '../api/auth.ts';
-import {
-  AuthLayout,
-  FormError,
-  FormNotice,
-} from '../components/AuthLayout.tsx';
+import { AuthLayout, FormError } from '../components/AuthLayout.tsx';
 import { errorMessage } from '../errors.ts';
 import {
   finishPasskeySignIn,
@@ -68,10 +64,6 @@ export function SignIn() {
   const [params] = useSearchParams();
   const next = params.get('next');
   const keepNext = next ? `?next=${encodeURIComponent(next)}` : '';
-  const notice =
-    params.get('reset') === 'done'
-      ? 'Your password is changed. Sign in with the new one.'
-      : undefined;
 
   return (
     <AuthLayout
@@ -83,7 +75,6 @@ export function SignIn() {
       }
     >
       <FormError error={result?.error} />
-      <FormNotice notice={result ? undefined : notice} />
       <Form method="post">
         <Input
           label="Email"

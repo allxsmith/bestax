@@ -61,3 +61,14 @@ export async function takeToken(
   if (record) await (await db()).delete('tokens', record.id);
   return record;
 }
+
+// Voids every link and code still out for `userId`, as a new password does.
+export async function dropTokensOf(userId: string) {
+  const tx = (await db()).transaction('tokens', 'readwrite');
+  let cursor = await tx.store.openCursor();
+  while (cursor) {
+    if (cursor.value.userId === userId) await cursor.delete();
+    cursor = await cursor.continue();
+  }
+  await tx.done;
+}

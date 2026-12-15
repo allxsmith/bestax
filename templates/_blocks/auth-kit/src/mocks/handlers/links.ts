@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw/http';
 import { authConfig } from '../../config.ts';
-import { db } from '../db.ts';
+import { db, type OutboxRecord } from '../db.ts';
 import {
   body,
   fail,
@@ -11,16 +11,20 @@ import {
   text,
 } from '../http.ts';
 import { hashPassword, passwordProblem } from '../password.ts';
-import { issueToken, peekToken, takeToken } from '../tokens.ts';
+import { dropTokensOf, issueToken, peekToken, takeToken } from '../tokens.ts';
 
 // The emailed links: a sign-in link, and a password reset. Asking for
-// either answers the same whether or not the email has an account, so
-// neither form tells a stranger who has one. Opening a link shows what it
-// is for, and only a press of its button uses it up, so a mail scanner that
-// follows links can't spend one.
+// either answers the same whether or not the email has an account, and
+// sends an email either way, so neither form tells a stranger who has one;
+// a real server sends from a queue, off the request path, so the answer's
+// timing says nothing either. One address gets at most one such email a
+// half-minute, so the forms can't flood an inbox. Opening a link shows what
+// it is for, and only a press of its button uses it up, so a mail scanner
+// that follows links can't spend one.
 
 const LINK_TTL_MS = 1000 * 60 * 15;
 const RESET_TTL_MS = 1000 * 60 * 30;
+const SEND_AGAIN_AFTER_MS = 1000 * 30;
 
 const expired = () =>
   fail(
@@ -32,6 +36,22 @@ const expired = () =>
 // The app's own address for a path, for the email's text.
 const address = (path: string) => `${location.origin}${path}`;
 
+// Sends `message` unless the same kind went to the same address within the
+// last half-minute. Either way the caller answers the same.
+async function sendAtMostOften(
+  kind: string,
+  message: Omit<OutboxRecord, 'id' | 'sentAt'>
+) {
+  const database = await db();
+  const key = `sent:${kind}:${message.to}`;
+  const last = (await database.get('meta', key))?.value;
+  if (typeof last === 'number' && Date.now() - last < SEND_AGAIN_AFTER_MS)
+    return false;
+  await database.put('meta', { key, value: Date.now() });
+  await send(message);
+  return true;
+}
+
 export const linkHandlers = [
   http.post('/api/sign-in/link', async ({ request }) => {
     const input = await body(request);
@@ -39,21 +59,31 @@ export const linkHandlers = [
     if (!isEmail(email))
       return fail(400, 'email', 'Enter a valid email address.');
     const user = await (await db()).getFromIndex('users', 'email', email);
-    if (user) {
-      const token = await issueToken(
-        'magic-link',
-        { userId: user.id, next: text(input.next) || undefined },
-        LINK_TTL_MS
-      );
-      const link = `/sign-in/link/confirm?token=${token}`;
-      await send({
+    if (!user) {
+      await sendAtMostOften('sign-in-link', {
         channel: 'email',
         to: email,
-        subject: `Sign in to ${authConfig.appName}`,
-        text: `Open this link to sign in. It works once, for 15 minutes: ${address(link)}`,
-        link,
+        subject: `${authConfig.appName} sign-in link`,
+        text:
+          'Someone asked for a sign-in link for this email address, but ' +
+          "there's no account with it. If that was you, try another " +
+          'address, or create an account.',
       });
+      return HttpResponse.json({ email });
     }
+    const token = await issueToken(
+      'magic-link',
+      { userId: user.id, next: text(input.next) || undefined },
+      LINK_TTL_MS
+    );
+    const link = `/sign-in/link/confirm?token=${token}`;
+    await sendAtMostOften('sign-in-link', {
+      channel: 'email',
+      to: email,
+      subject: `Sign in to ${authConfig.appName}`,
+      text: `Open this link to sign in. It works once, for 15 minutes: ${address(link)}`,
+      link,
+    });
     return HttpResponse.json({ email });
   }),
 
@@ -81,22 +111,8 @@ export const linkHandlers = [
     if (!isEmail(email))
       return fail(400, 'email', 'Enter a valid email address.');
     const user = await (await db()).getFromIndex('users', 'email', email);
-    if (user) {
-      const token = await issueToken(
-        'reset-password',
-        { userId: user.id },
-        RESET_TTL_MS
-      );
-      const link = `/reset-password?token=${token}`;
-      await send({
-        channel: 'email',
-        to: email,
-        subject: `Reset your ${authConfig.appName} password`,
-        text: `Open this link to choose a new password. It works once, for 30 minutes: ${address(link)}. If you didn't ask, ignore this email and your password stays as it is.`,
-        link,
-      });
-    } else {
-      await send({
+    if (!user) {
+      await sendAtMostOften('reset', {
         channel: 'email',
         to: email,
         subject: `${authConfig.appName} password reset`,
@@ -105,7 +121,21 @@ export const linkHandlers = [
           "but there's no account with it. If that was you, try another " +
           'address, or create an account.',
       });
+      return HttpResponse.json({ email });
     }
+    const token = await issueToken(
+      'reset-password',
+      { userId: user.id },
+      RESET_TTL_MS
+    );
+    const link = `/reset-password?token=${token}`;
+    await sendAtMostOften('reset', {
+      channel: 'email',
+      to: email,
+      subject: `Reset your ${authConfig.appName} password`,
+      text: `Open this link to choose a new password. It works once, for 30 minutes: ${address(link)}. If you didn't ask, ignore this email and your password stays as it is.`,
+      link,
+    });
     return HttpResponse.json({ email });
   }),
 
@@ -119,16 +149,22 @@ export const linkHandlers = [
   }),
 
   // A new password signs the account out everywhere, since whoever knew
-  // the old one may hold a session.
+  // the old one may hold a session, and voids every other link sent to
+  // it. The password is checked before the link is used, so a weak one
+  // doesn't spend it, and the link is used before anything is written, so
+  // two presses of one link can't both set a password.
   http.post('/api/password/reset', async ({ request }) => {
     const input = await body(request);
-    const record = await peekToken(input.token, 'reset-password');
     const database = await db();
+    const peeked = await peekToken(input.token, 'reset-password');
+    const target =
+      peeked?.userId && (await database.get('users', peeked.userId));
+    if (!target) return expired();
+    const problem = passwordProblem(input.password, target.email);
+    if (problem) return fail(400, 'password', problem);
+    const record = await takeToken(input.token, 'reset-password');
     const user = record?.userId && (await database.get('users', record.userId));
     if (!user) return expired();
-    const problem = passwordProblem(input.password, user.email);
-    if (problem) return fail(400, 'password', problem);
-    await takeToken(input.token, 'reset-password');
     const { hash, salt } = await hashPassword(input.password as string);
     await database.put('users', {
       ...user,
@@ -141,6 +177,7 @@ export const linkHandlers = [
       user.id
     );
     await Promise.all(sessions.map(id => database.delete('sessions', id)));
+    await dropTokensOf(user.id);
     await logEvent(user, 'Password changed', request, 'From a reset link');
     await send({
       channel: 'email',
