@@ -241,6 +241,31 @@ describe('a template', () => {
   });
 });
 
+describe('the base', () => {
+  it('keeps no image but in its preview shell, and names nothing outside', () => {
+    const root = tree();
+    write(root, 'templates/_base/public/favicon.svg', HERO);
+    write(root, 'templates/_base/preview/logo.svg', HERO);
+    write(
+      root,
+      'templates/_base/vite.config.ts',
+      "const art = 'https://images.example.com/a.png';\n"
+    );
+    write(root, 'templates/_base/package.json', '{}');
+    stage(root);
+    const problems = checkTemplateImages(root);
+    assert.equal(problems.length, 2, problems.join('\n'));
+    assert.match(
+      problems[0],
+      /templates\/_base\/public\/favicon\.svg: the base ships into every template, so it keeps no image file/
+    );
+    assert.match(
+      problems[1],
+      /templates\/_base\/vite\.config\.ts loads https:\/\/images\.example\.com\/a\.png/
+    );
+  });
+});
+
 describe('a block or a scene', () => {
   /** The problems with a passing tree plus a part's folder holding `files`. */
   function withPart(dir, files) {
