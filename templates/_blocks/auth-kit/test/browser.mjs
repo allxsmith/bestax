@@ -23,7 +23,7 @@
  * The runner hands in Playwright and the build, so this file imports only
  * Node's own modules.
  */
-/* global document */
+/* global document, location */
 import { existsSync, statSync } from 'node:fs';
 import { join, normalize, sep } from 'node:path';
 
@@ -647,6 +647,7 @@ async function linkFlows(scenario, { frame, go, record }) {
 
   // A forgotten password: the reset link, a new password, then sign in.
   const fresh = 'a brand new password 4';
+  await go('/sign-in');
   await frame.getByRole('link', { name: 'Forgot your password?' }).click();
   await frame.getByRole('heading', { name: 'Reset your password' }).waitFor();
   await frame.getByLabel('Email').fill(MEMBER.email);
