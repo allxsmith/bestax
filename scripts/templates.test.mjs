@@ -401,10 +401,12 @@ describe('a manifest', () => {
     const taxonomy = taxonomyCopy();
     const stack = taxonomy.facets.find(facet => facet.id === 'stack');
     stack.values = stack.values.filter(value => value.id !== 'vite');
+    const { problems, templates } = readTemplates(tree({ taxonomy }));
     assertOne(
-      readProblems(tree({ taxonomy })),
+      problems,
       /facet "stack" has no value "vite", which templates\/login has; add it/
     );
+    assert.deepEqual(templates, []);
   });
 
   it('is held to its schema, naming the field and what it is for', () => {
@@ -480,7 +482,21 @@ describe('a manifest', () => {
           pages: [home, { ...home, title: 'Again' }],
         })
       ),
-      /`pages` lists "\/" twice/
+      /`pages` lists "\/", which opens the same page as "\/"/
+    );
+    // Two spellings of one address are one page; a hash is a page of its own.
+    assertOne(
+      readProblems(
+        withManifest({
+          ...PORT_MANIFEST,
+          pages: [
+            home,
+            { path: '/#/fruits', title: 'Fruits' },
+            { path: '/.', title: 'Home again' },
+          ],
+        })
+      ),
+      /`pages` lists "\/\.", which opens the same page as "\/"/
     );
     assertOne(
       readProblems(
@@ -490,6 +506,41 @@ describe('a manifest', () => {
         })
       ),
       /`pages\[0\]\.path` must be "\/"/
+    );
+  });
+
+  it('keeps every page inside the template', () => {
+    for (const path of [
+      '//elsewhere',
+      '/../rent',
+      '/a/../../b',
+      '/x?y=1',
+      '/\\\\evil.example/x',
+      '/..\\rent',
+      '/%2e%2e/rent',
+    ]) {
+      assertOne(
+        readProblems(
+          withManifest({
+            ...PORT_MANIFEST,
+            pages: [...PORT_MANIFEST.pages, { path, title: 'Out' }],
+          })
+        ),
+        /`pages\[1\]\.path` is .*, which does not match/
+      );
+    }
+    const inside = ['/services', '/a/b', '/#/fruits', '/a..b'].map(path => ({
+      path,
+      title: path,
+    }));
+    assert.deepEqual(
+      readProblems(
+        withManifest({
+          ...PORT_MANIFEST,
+          pages: [...PORT_MANIFEST.pages, ...inside],
+        })
+      ),
+      []
     );
   });
 
@@ -529,12 +580,23 @@ describe('the taxonomy', () => {
 
   it('is held to its schema', () => {
     const taxonomy = taxonomyCopy();
-    taxonomy.kinds[0].label = '';
+    taxonomy.kinds[0].label = 'x'.repeat(41);
     delete taxonomy.facets[0].description;
     const { taxonomy: read, problems } = readTaxonomy(tree({ taxonomy }));
     assert.equal(read, null);
     assert.equal(problems.length, 2, problems.join('\n'));
     assert.ok(problems.every(p => p.startsWith(`${TAXONOMY}: `)));
+  });
+
+  it('gives every value a label with something to read', () => {
+    const taxonomy = taxonomyCopy();
+    taxonomy.kinds[0].label = ' ';
+    taxonomy.facets[0].values[0].label = 'One page ';
+    const problems = readTaxonomy(tree({ taxonomy })).problems;
+    assert.equal(problems.length, 2, problems.join('\n'));
+    assert.ok(
+      problems.every(p => /\.label` is .*, which does not match/.test(p))
+    );
   });
 
   it('lists each id once at each level', () => {
@@ -582,13 +644,24 @@ describe('the taxonomy', () => {
     const screens = taxonomy.kinds.find(kind => kind.id === 'app-screens');
     delete screens.intro;
     delete screens.children.find(child => child.id === 'auth').intro;
-    const problems = readProblems(tree({ taxonomy }));
+    const root = tree({ taxonomy, slugs: ['login', 'signin', 'other'] });
+    writeManifest(root, 'other', {
+      ...PORT_MANIFEST,
+      kind: 'store/storefront',
+    });
+    stage(root);
+    const { problems, templates } = readTemplates(root);
     assert.equal(problems.length, 2, problems.join('\n'));
     assert.match(
       problems[0],
-      /kinds "app-screens" has no `intro`, and templates\/login carries it/
+      /kinds "app-screens" has no `intro`, and templates\/login, templates\/signin carry it/
     );
     assert.match(problems[1], /kinds "app-screens\/auth" has no `intro`/);
+    // The templates that carry it keep no record, and the others do.
+    assert.deepEqual(
+      templates.map(t => t.slug),
+      ['other']
+    );
     // The same value with no template carrying it needs none.
     assert.deepEqual(readProblems(tree({ taxonomy, slugs: [] })), []);
   });
@@ -727,6 +800,30 @@ describe('addresses', () => {
       pageUrl('http://127.0.0.1:4173/', '/book'),
       'http://127.0.0.1:4173/book'
     );
+  });
+
+  it('refuses a page that would resolve outside the template', () => {
+    const base = 'https://demo.bestax.io/tropico/';
+    for (const path of ['/..\\rent', '/%2e%2e/rent', '/a/../../rent']) {
+      assert.throws(
+        () => pageUrl(base, path),
+        err =>
+          err instanceof TemplateError &&
+          /outside https:\/\/demo\.bestax\.io\/tropico\//.test(err.message),
+        path
+      );
+    }
+  });
+
+  it('reads a path as a path, never as a scheme or a host', () => {
+    const base = 'https://demo.bestax.io/tropico/';
+    assert.equal(
+      pageUrl(base, '/docs:api'),
+      'https://demo.bestax.io/tropico/docs:api'
+    );
+    for (const path of ['//evil.example/x', '/\\\\evil.example']) {
+      assert.ok(pageUrl(base, path).startsWith(base), path);
+    }
   });
 
   it('orders the gallery featured first, then by title', () => {

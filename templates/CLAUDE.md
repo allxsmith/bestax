@@ -5,11 +5,10 @@ Each folder here is a free Bulma template from aldi's
 complete create-bestax `vite-ts` project that StackBlitz opens on its own. StackBlitz opens it
 from a generated mirror of this folder rather than from here; CONTRIBUTING.md ("The
 bestax-templates repository") says what the mirror holds and how it is published. The docs site
-lists the templates on its Templates page (`docs/src/pages/templates`), from each folder's
-manifest. #1118 is the epic, with
-one issue per template; #1121 specifies this folder. The first porting pass's branches
-(`port/<slug>-template`), which #1118 keeps as references for parity decisions, show the recipes
-below worked out.
+lists the templates on its Templates page (`docs/src/components/TemplatesPage`), from each
+folder's manifest. #1118 is the epic, with one issue per template; #1121 specifies this folder.
+The first porting pass's branches (`port/<slug>-template`), which #1118 keeps as references for
+parity decisions, show the recipes below worked out.
 
 ## What a template folder is
 
@@ -99,8 +98,9 @@ so whatever builds, screenshots or publishes one starts from that.
   from the template's files, so no manifest types it: the page count from `pages`, the stack from
   `package.json`, and the Uses facet from the template's imports.
 - **`pages`** lists every page a visitor can open, the home page first at `/`, each with a title.
-  The screenshots visit each one. A template on a router names its paths (`/services`), and a
-  hash-routed port names the hash its router reads after the home path (`/#/fruits`).
+  A template on a router names its paths (`/services`), and a hash-routed port names the hash its
+  router reads after the home path (`/#/fruits`). Every path stays inside the template's own
+  folder of a host, so none starts `//` or climbs out with `..`.
 - **`flagship` and `skips`** feed the coverage check (**The checks**). A template marked
   `flagship` is held to the share of the library flagships aim for, and `skips` names each
   component the template leaves out on purpose, with the reason, which the coverage report shows.
@@ -110,8 +110,9 @@ so whatever builds, screenshots or publishes one starts from that.
 - **`origin`** says where the template comes from. A port keeps its upstream's credit there:
   `author`, `source`, `sourceSha`, `demo` (the upstream's live site, for checking parity, which
   nothing links) and `copyright`, which its LICENSE and README repeat.
-- **A new taxonomy value** goes into `templates/taxonomy.json` before a manifest names it. A new
-  kind or industry is the maintainer's call. A child value goes in once five templates would carry
+- **A new taxonomy value** goes into `templates/taxonomy.json` before a manifest names it. The
+  taxonomy started from the values the gallery's plan, #2700, sets out. A kind or industry beyond
+  those is the maintainer's call, and a new child value goes in once five templates would carry
   it, so no landing page sits nearly empty.
 - **Intros.** Each kind and industry has a landing page in the gallery once a template carries
   it, and the page opens with the value's `intro`: what this sort of site has to do well, or what
@@ -210,9 +211,9 @@ so whatever builds, screenshots or publishes one starts from that.
        may change between Node releases.
      - A web font the original names but never loads stays unloaded: the original's real look is
        its fallback stack, so keep that, and say in the README how to load the font.
-5. **Check parity.** Screenshot the original (the manifest's `origin.demo`) and the port side by side at
-   phone and desktop widths, in light and dark (`prefers-color-scheme`), and check that the
-   burger, modals, forms and theme toggles work. Fix upstream bugs minimally and note each one
+5. **Check parity.** Screenshot the original (the manifest's `origin.demo`) and the port side by
+   side at phone and desktop widths, in light and dark (`prefers-color-scheme`), and check that
+   the burger, modals, forms and theme toggles work. Fix upstream bugs minimally and note each one
    in the README.
    - **The look.** Compare what **Setting back the original's look** (below) lists.
    - **Sideways panning.** A screenshot can't show a page that pans sideways under touch. At
@@ -235,12 +236,12 @@ so whatever builds, screenshots or publishes one starts from that.
 6. **Finish up.**
    - Add a `replaces` to each new image's entry in `image-provenance.json`, saying what upstream
      image it stands in for; drawing the images again keeps it.
-   - `git add` the folder first. The screenshot builds what git tracks, as the checks read it
-     (**What git tracks**, above).
-   - Take the card's screenshot, which also proves the template installs and builds from its
-     folder alone: `pnpm --filter @allxsmith/bestax-docs screenshot:template <slug>`.
    - Write the template's `template.json` (**The manifest and the taxonomy**, above), and add
      its line to the Templates section of the root `NOTICE`.
+   - `git add` the folder, manifest included. The screenshot builds what git tracks, as the
+     checks read it (**What git tracks**, above).
+   - Take the card's screenshot, which also proves the template installs and builds from its
+     folder alone: `pnpm --filter @allxsmith/bestax-docs screenshot:template <slug>`.
    - Run `pnpm gen:template-coverage`, which adds any component the template brings to the
      gallery to the coverage baseline (**The checks**, below).
    - Run `pnpm format`, then `pnpm test:scripts` and `pnpm lint`.

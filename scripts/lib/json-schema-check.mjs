@@ -139,22 +139,73 @@ function at(path) {
 
 const shown = value => JSON.stringify(value);
 
-/** The schema a local `$ref` (`#/$defs/name`) points at. */
+/**
+ * The schema a local `$ref` (`#/$defs/name`, `#/prefixItems/0`) points at:
+ * an object or a boolean schema, or undefined when it points at nothing.
+ */
 function resolve(root, ref) {
   if (typeof ref !== 'string' || !ref.startsWith('#/')) return undefined;
   let node = root;
-  for (const part of ref.slice(2).split('/')) {
-    node = isObject(node)
-      ? node[part.replace(/~1/g, '/').replace(/~0/g, '~')]
-      : undefined;
+  for (const raw of ref.slice(2).split('/')) {
+    const part = raw.replace(/~1/g, '/').replace(/~0/g, '~');
+    if (Array.isArray(node) && /^(?:0|[1-9]\d*)$/.test(part)) {
+      node = node[Number(part)];
+    } else if (isObject(node) && Object.hasOwn(node, part)) {
+      node = node[part];
+    } else {
+      return undefined;
+    }
   }
-  return isObject(node) ? node : undefined;
+  return isObject(node) || typeof node === 'boolean' ? node : undefined;
 }
 
+const isSchema = value => isObject(value) || typeof value === 'boolean';
+const isCount = value => Number.isInteger(value) && value >= 0;
+
 /**
- * Problems with the schema itself: a keyword checkValue does not read, a
- * `$ref` that points nowhere, a `type`, `format` or `pattern` it cannot use.
- * A schema with any of these is not one to check files against.
+ * What each keyword's value must be, so a schema checkValue would trip over
+ * is refused before any file is checked against it.
+ */
+const OPERANDS = {
+  $ref: [value => typeof value === 'string', 'a string'],
+  additionalProperties: [isSchema, 'a schema or a boolean'],
+  const: [() => true, ''],
+  enum: [
+    value => Array.isArray(value) && value.length > 0,
+    'a non-empty array',
+  ],
+  format: [value => typeof value === 'string', 'a string'],
+  if: [isSchema, 'a schema or a boolean'],
+  items: [isSchema, 'a schema or a boolean'],
+  maxLength: [isCount, 'a whole number, 0 or more'],
+  minItems: [isCount, 'a whole number, 0 or more'],
+  minLength: [isCount, 'a whole number, 0 or more'],
+  pattern: [value => typeof value === 'string', 'a string'],
+  prefixItems: [value => Array.isArray(value), 'an array of schemas'],
+  properties: [isObject, 'an object of schemas'],
+  propertyNames: [isSchema, 'a schema or a boolean'],
+  required: [
+    value =>
+      Array.isArray(value) && value.every(name => typeof name === 'string'),
+    'an array of field names',
+  ],
+  then: [isSchema, 'a schema or a boolean'],
+  type: [
+    value =>
+      typeof value === 'string' ||
+      (Array.isArray(value) &&
+        value.length > 0 &&
+        value.every(type => typeof type === 'string')),
+    'a type name or an array of them',
+  ],
+  uniqueItems: [value => typeof value === 'boolean', 'a boolean'],
+};
+
+/**
+ * Problems with the schema itself: a keyword checkValue does not read, one
+ * whose value it cannot use, a `$ref` that points nowhere, and a `type`,
+ * `format` or `pattern` it cannot check. A schema with any of these is not
+ * one to check files against.
  */
 export function schemaProblems(schema) {
   const problems = [];
@@ -175,7 +226,12 @@ export function schemaProblems(schema) {
         continue;
       }
       const here = `${where}/${key}`;
-      if (key === '$ref' && !resolve(schema, value)) {
+      const [valid, what] = OPERANDS[key];
+      if (!valid(value)) {
+        problems.push(`${here} must be ${what}`);
+        continue;
+      }
+      if (key === '$ref' && resolve(schema, value) === undefined) {
         problems.push(`${here} points at nothing in the schema`);
       } else if (key === 'type') {
         for (const type of [value].flat()) {
@@ -210,9 +266,13 @@ export function schemaProblems(schema) {
         walk(value, here);
       }
     }
-    if (isObject(node.$defs)) {
-      for (const [name, child] of Object.entries(node.$defs)) {
-        walk(child, `${where}/$defs/${name}`);
+    if (node.$defs !== undefined) {
+      if (!isObject(node.$defs)) {
+        problems.push(`${where}/$defs must be an object of schemas`);
+      } else {
+        for (const [name, child] of Object.entries(node.$defs)) {
+          walk(child, `${where}/$defs/${name}`);
+        }
       }
     }
   };
@@ -225,28 +285,54 @@ export function schemaProblems(schema) {
  * `$ref` resolves in. Each is one sentence, starting with where it is.
  */
 export function checkValue(value, schema, root = schema, path = []) {
+  return check(value, schema, root, path, new Set()).map(found => found.text);
+}
+
+/**
+ * checkValue's work: each problem as `{ text, loop }`, where `loop` marks the
+ * one a `$ref`, `if` or `then` raises when it leads back to a schema already
+ * applied to the same value (`active`), so a loop inside `if` is told apart
+ * from an `if` that simply failed to match.
+ */
+function check(value, schema, root, path, active) {
+  const found = text => ({ text, loop: false });
   if (schema === true) return [];
-  if (schema === false) return [`${at(path)} is not allowed`];
+  if (schema === false) return [found(`${at(path)} is not allowed`)];
+  if (active.has(schema)) {
+    return [
+      {
+        text:
+          `${at(path)} meets a schema that leads back to itself through ` +
+          '$ref, if or then without reaching a value, so it cannot be ' +
+          'checked; fix the schema',
+        loop: true,
+      },
+    ];
+  }
+  const here = new Set(active).add(schema);
   if (schema.$ref !== undefined) {
     const target = resolve(root, schema.$ref);
     const rest = Object.fromEntries(
       Object.entries(schema).filter(([key]) => key !== '$ref')
     );
     return [
-      ...checkValue(value, target, root, path),
-      ...checkValue(value, rest, root, path),
+      ...check(value, target, root, path, here),
+      ...check(value, rest, root, path, here),
     ];
   }
   const problems = [];
   const fail = what => {
     const why = schema.description ? ` ${schema.description}` : '';
-    problems.push(`${at(path)} ${what}.${why}`);
+    problems.push(found(`${at(path)} ${what}.${why}`));
   };
 
   if (schema.type !== undefined) {
     const types = [schema.type].flat();
     if (!types.some(type => hasType(value, type))) {
-      fail(`must be ${types.map(type => `a ${type}`).join(' or ')}`);
+      const article = type => (/^[aeiou]/.test(type) ? 'an' : 'a');
+      fail(
+        `must be ${types.map(type => `${article(type)} ${type}`).join(' or ')}`
+      );
       return problems;
     }
   }
@@ -260,14 +346,17 @@ export function checkValue(value, schema, root = schema, path = []) {
   }
 
   if (typeof value === 'string') {
-    if (schema.minLength !== undefined && value.length < schema.minLength) {
+    // In characters, as JSON Schema and the editors count them, not in the
+    // UTF-16 units a string's length counts.
+    const length = [...value].length;
+    if (schema.minLength !== undefined && length < schema.minLength) {
       fail(
-        value.length === 0
+        length === 0
           ? 'is empty'
           : `is shorter than ${schema.minLength} characters`
       );
     }
-    if (schema.maxLength !== undefined && value.length > schema.maxLength) {
+    if (schema.maxLength !== undefined && length > schema.maxLength) {
       fail(`is longer than ${schema.maxLength} characters`);
     }
     if (
@@ -298,7 +387,9 @@ export function checkValue(value, schema, root = schema, path = []) {
     value.forEach((item, i) => {
       const itemSchema = i < prefix.length ? prefix[i] : schema.items;
       if (itemSchema !== undefined) {
-        problems.push(...checkValue(item, itemSchema, root, [...path, i]));
+        problems.push(
+          ...check(item, itemSchema, root, [...path, i], new Set())
+        );
       }
     });
   }
@@ -309,7 +400,9 @@ export function checkValue(value, schema, root = schema, path = []) {
         const child = schema.properties?.[name];
         const why = child?.description ? ` ${child.description}` : '';
         problems.push(
-          `${path.length ? at(path) : 'the file'} needs \`${name}\`.${why}`
+          found(
+            `${path.length ? at(path) : 'the file'} needs \`${name}\`.${why}`
+          )
         );
       }
     }
@@ -318,37 +411,54 @@ export function checkValue(value, schema, root = schema, path = []) {
       if (schema.propertyNames !== undefined) {
         // Checked as a value at the top, then named as the key it is.
         const key = `${path.length ? at(path) : 'the file'}'s key`;
-        for (const problem of checkValue(name, schema.propertyNames, root)) {
-          problems.push(problem.replace(/^the file/, key));
+        for (const problem of check(
+          name,
+          schema.propertyNames,
+          root,
+          [],
+          new Set()
+        )) {
+          problems.push({
+            ...problem,
+            text: problem.text.replace(/^the file/, key),
+          });
         }
       }
       if (Object.hasOwn(properties, name)) {
         problems.push(
-          ...checkValue(child, properties[name], root, [...path, name])
+          ...check(child, properties[name], root, [...path, name], new Set())
         );
       } else if (schema.additionalProperties === false) {
         const known = Object.keys(properties);
         problems.push(
-          `${path.length ? at(path) : 'the file'} has the unknown field ` +
-            `\`${name}\`; the fields are ${known.join(', ')}.`
+          found(
+            `${path.length ? at(path) : 'the file'} has the unknown field ` +
+              `\`${name}\`; the fields are ${known.join(', ')}.`
+          )
         );
       } else if (isObject(schema.additionalProperties)) {
         problems.push(
-          ...checkValue(child, schema.additionalProperties, root, [
-            ...path,
-            name,
-          ])
+          ...check(
+            child,
+            schema.additionalProperties,
+            root,
+            [...path, name],
+            new Set()
+          )
         );
       }
     }
   }
 
-  if (
-    schema.if !== undefined &&
-    schema.then !== undefined &&
-    checkValue(value, schema.if, root, path).length === 0
-  ) {
-    problems.push(...checkValue(value, schema.then, root, path));
+  if (schema.if !== undefined) {
+    // A loop inside `if` is a fault in the schema, not an `if` that failed
+    // to match, so it is reported rather than taken as a reason to skip.
+    const tried = check(value, schema.if, root, path, here);
+    const loops = tried.filter(problem => problem.loop);
+    if (loops.length) problems.push(...loops);
+    else if (tried.length === 0 && schema.then !== undefined) {
+      problems.push(...check(value, schema.then, root, path, here));
+    }
   }
   return problems;
 }

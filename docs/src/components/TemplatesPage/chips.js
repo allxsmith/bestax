@@ -83,8 +83,8 @@ export function buildChips(taxonomy, templates) {
 }
 
 /**
- * The templates matching a search over title, description and author, and
- * the picked chips: any of them (OR) or all of them (AND).
+ * The templates matching a search over title, description, author and
+ * tags, and the picked chips: any of them (OR) or all of them (AND).
  */
 export function filterTemplates(templates, chips, { picked, operator, name }) {
   const query = name.trim().toLowerCase();
@@ -92,9 +92,12 @@ export function filterTemplates(templates, chips, { picked, operator, name }) {
   return templates.filter(template => {
     if (
       query &&
-      ![template.title, template.description, template.origin.author.name].some(
-        text => text.toLowerCase().includes(query)
-      )
+      ![
+        template.title,
+        template.description,
+        template.origin.author.name,
+        ...template.tags,
+      ].some(text => text.toLowerCase().includes(query))
     ) {
       return false;
     }

@@ -76,7 +76,7 @@
       "uniqueItems": true
     },
     "pages": {
-      "description": "Every page a visitor can open, the home page first. The screenshots visit each one, and the gallery shows each with its title.",
+      "description": "Every page a visitor can open, the home page first, each with the title a list of the template's pages gives it.",
       "type": "array",
       "minItems": 1,
       "prefixItems": [
@@ -219,9 +219,9 @@
       "additionalProperties": false,
       "properties": {
         "path": {
-          "description": "The page's address, relative to where the template is served, starting with `/`. A template on a router names the path it routes (`/services`). A hash-routed port names the hash its router reads after the home path (`/#/fruits`), so a page resolves the same way in both: the part after the first `/` is resolved against the template's base URL (pageUrl in scripts/lib/templates.mjs).",
+          "description": "The page's address, relative to where the template is served, starting with `/`. A template on a router names the path it routes (`/services`). A hash-routed port names the hash its router reads after the home path (`/#/fruits`), so a page resolves the same way in both: the part after the first `/` is resolved against the template's base URL (pageUrl in scripts/lib/templates.mjs). So a path stays inside the template's folder: it never starts `//`, no part of it is `..`, and it holds no `\\` or `%`, which a URL parser reads as `/` and as an escaped `.`.",
           "type": "string",
-          "pattern": "^/[^\\s?]*$"
+          "pattern": "^/(?!/)(?!(?:[^#]*/)?\\.\\.(?:/|#|$))[^\\s?%\\\\]*$"
         },
         "title": {
           "description": "What the page is, as its thumbnail's caption gives it.",
