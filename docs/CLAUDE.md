@@ -267,10 +267,12 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   `pnpm --filter @allxsmith/bestax-docs screenshot:template <slug>`, which builds the template
   from a copy of the files git tracks in its folder and captures the preview: our capture of
   the port, never the upstream's image, and a manual step that CI does not run. The same script
-  captures the gallery's own screenshots too, with the index it finds them by, into
+  captures the gallery's own screenshots too, with an index of them, into
   `static/template-shots/`, which git ignores. `scripts/lib/template-shots.mjs` says what is
   captured and holds the index's shape, and the script's header says how it captures. CI runs
-  that part only: `.github/workflows/template-previews.yml` passes `--no-card-jpg`.
+  that part only: `.github/workflows/template-previews.yml` passes `--no-card-jpg`. With
+  `--demos <dir>` the same build becomes the template's live demo, and
+  `scripts/lib/template-demos.mjs` says where a demo is served and which have one.
   `scripts/templates.test.mjs` at the repo root holds every template to its manifest and its
   screenshot and back, so a template and its screenshot land in one PR. A card opens the
   template's own page, which opens StackBlitz through a plain anchor rather than the SDK the live

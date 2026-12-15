@@ -43,6 +43,7 @@
   "scripts/lib/skills.mjs": { "lines": 100, "branches": 84, "functions": 100 },
   "scripts/lib/sync-skills.mjs": { "lines": 98, "branches": 86, "functions": 100 },
   "scripts/lib/tar-fixture.mjs": { "lines": 100, "branches": 100, "functions": 100 },
+  "scripts/lib/template-demos.mjs": { "lines": 100, "branches": 100, "functions": 100 },
   "scripts/lib/template-fixture.mjs": { "lines": 100, "branches": 100, "functions": 100 },
   "scripts/lib/template-images.mjs": { "lines": 100, "branches": 100, "functions": 100 },
   "scripts/lib/template-imports.mjs": { "lines": 100, "branches": 100, "functions": 100 },

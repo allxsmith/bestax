@@ -10,6 +10,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -18,7 +19,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { Failure, filesIn, run, serveBuild } from './template-build.mjs';
+import {
+  Failure,
+  copyBuild,
+  filesIn,
+  run,
+  serveBuild,
+} from './template-build.mjs';
 
 let root;
 
@@ -232,6 +239,39 @@ describe('run', () => {
       expect(() => process.kill(command, 0)).toThrow();
     } finally {
       rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('copyBuild', () => {
+  it('copies a build to a new folder, leaving nothing beside it', () => {
+    const out = mkdtempSync(join(tmpdir(), 'template-copy-'));
+    try {
+      copyBuild(root, join(out, 'demos', 'hotel'));
+      expect(readdirSync(join(out, 'demos'))).toEqual(['hotel']);
+      expect(
+        filesIn(join(out, 'demos', 'hotel'))
+          .map(({ path }) => path)
+          .sort()
+      ).toEqual(['about/index.html', 'index.html', 'media/hero image.svg']);
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
+  });
+
+  it('leaves nothing behind when the copy fails', () => {
+    const out = mkdtempSync(join(tmpdir(), 'template-copy-'));
+    try {
+      expect(() =>
+        copyBuild(join(out, 'no-build'), join(out, 'demos', 'hotel'))
+      ).toThrow();
+      expect(readdirSync(join(out, 'demos'))).toEqual([]);
+      mkdirSync(join(out, 'demos', 'cv', 'taken'), { recursive: true });
+      expect(() => copyBuild(root, join(out, 'demos', 'cv'))).toThrow();
+      expect(readdirSync(join(out, 'demos'))).toEqual(['cv']);
+      expect(existsSync(join(out, 'demos', 'cv', 'index.html'))).toBe(false);
+    } finally {
+      rmSync(out, { recursive: true, force: true });
     }
   });
 });

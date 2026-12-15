@@ -22,3 +22,7 @@ yarn-error.log*
 # Template screenshots: scripts/screenshot-template.mjs writes them, and
 # they are never committed (#2704)
 /static/template-shots
+
+# The demo index the deploy publishes (#2705), when a docs build fetches it;
+# never committed
+/template-demos.json
