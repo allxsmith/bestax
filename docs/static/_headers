@@ -42,3 +42,15 @@
   Cache-Control: public, max-age=0, must-revalidate
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+
+# The template screenshots (scripts/screenshot-template.mjs), when the docs
+# build serves them: each image is named by its content's hash, so it never
+# changes, while the index that names them does. Pages applies every rule a
+# path matches, in file order, and joins their values, so these come after
+# /* and detach its Cache-Control before setting their own.
+/template-shots/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/template-shots/index.json
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
