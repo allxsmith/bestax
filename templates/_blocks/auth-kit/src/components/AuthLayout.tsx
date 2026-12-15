@@ -48,8 +48,16 @@ export function NightSky({
 // The app's mark: the template's logo, or a tile with its icon, a key
 // unless the template gives another (authConfig.brand).
 export function BrandMark({ onNight = false }: { onNight?: boolean }) {
-  const { icon, logo } = authConfig.brand ?? {};
-  if (logo) return logo;
+  const { icon, logo, logoOnNight } = authConfig.brand ?? {};
+  const shown = onNight ? (logoOnNight ?? logo) : logo;
+  // The app's name sits beside the mark wherever it shows, so the mark is
+  // decoration, a logo's alt text included.
+  if (shown)
+    return (
+      <Flex alignItems="center" aria-hidden data-testid="brand-mark">
+        {shown}
+      </Flex>
+    );
   return (
     <Avatar
       icon={icon ?? <Icon name="key" />}

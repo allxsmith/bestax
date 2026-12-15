@@ -21,8 +21,10 @@ export interface AuthConfig {
   art?: ReactNode | false;
   // The app's mark beside its name: the kit's key tile, unless the template
   // gives its own icon for the tile (an <Icon name="leaf" />, say) or a logo
-  // that takes the tile's place.
-  brand?: { icon?: ReactNode; logo?: ReactNode };
+  // that takes the tile's place, with logoOnNight for the dark art panel
+  // when the logo is dark itself. The name is always beside it, so the mark
+  // is hidden from screen readers, a logo's alt text included.
+  brand?: { icon?: ReactNode; logo?: ReactNode; logoOnNight?: ReactNode };
 }
 
 export const authConfig: AuthConfig = {

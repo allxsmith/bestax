@@ -32,7 +32,8 @@ art. So is `art`, the picture beside them: the kit's mascot by default, a button
 trick, or the template's own (a scene from `src/scenes/`), or `false` for none, which centers the
 pages on their own. And `brand` sets the app's mark beside its name: `{ icon }` puts the template's
 own icon on the kit's tile in place of its key, and `{ logo }` puts the template's logo in place of
-the tile.
+the tile, with `logoOnNight` for the dark art panel when the logo is dark itself. The name sits
+beside the mark, so the mark is hidden from screen readers.
 
 `src/App.tsx` puts the kit's routes beside the app's own under `authRoot`, whose middleware asks
 the API who is signed in on every navigation:
