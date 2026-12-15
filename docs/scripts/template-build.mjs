@@ -45,19 +45,25 @@ function stopAll() {
   }
 }
 
+/** The exit code a shell gives a process each signal ended. */
+const SIGNAL_CODES = { SIGINT: 130, SIGTERM: 143 };
+
 let hooked = false;
 
 /**
  * Makes an interrupt or a termination stop the commands `run` started too,
- * which run in process groups of their own and so don't get the signal.
+ * which run in process groups of their own and so don't get the signal, and
+ * then end the process. It exits rather than re-raising the signal, since
+ * another listener, such as Playwright's for the browser it launched, keeps
+ * the signal from ending the process on its own.
  */
 function hookSignals() {
   if (hooked) return;
   hooked = true;
-  for (const signal of ['SIGINT', 'SIGTERM']) {
-    process.once(signal, () => {
+  for (const [signal, code] of Object.entries(SIGNAL_CODES)) {
+    process.on(signal, () => {
       stopAll();
-      process.kill(process.pid, signal);
+      process.exit(code);
     });
   }
 }
