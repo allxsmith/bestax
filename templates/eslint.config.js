@@ -1,7 +1,7 @@
 /**
  * Lint for the code templates ship (templates/CLAUDE.md), run by the root
  * `pnpm lint`: each template's `src/`, each block's and scene's `src/`, its
- * preview and its tests, and the base's preview shell. A block's `root/`
+ * preview and its tests, and the base's preview shells. A block's `root/`
  * holds config, like a template's top, and is left out with it.
  *
  * ESLint reads the config nearest each file, so this one, not the root's,
@@ -35,6 +35,7 @@ const SOURCES = [
   '_blocks/*/{src,preview,test}/**/*.{ts,tsx}',
   '_scenes/*/{src,preview,test}/**/*.{ts,tsx}',
   '_base/preview/**/*.{ts,tsx}',
+  '_base/scene-preview/**/*.{ts,tsx}',
 ];
 
 export default [
@@ -48,6 +49,7 @@ export default [
       '!_blocks/*',
       '!_scenes/*',
       '!_base/preview',
+      '!_base/scene-preview',
       '_blocks/*/root',
       '_scenes/*/root',
     ],

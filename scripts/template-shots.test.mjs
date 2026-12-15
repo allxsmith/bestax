@@ -76,6 +76,17 @@ describe('schemesOf', () => {
 });
 
 describe('capturePlan', () => {
+  it('captures only the viewports a record asks for', () => {
+    const plan = capturePlan({
+      ...record('block-hero', 'both', ['/']),
+      viewports: ['desktop'],
+    });
+    assert.deepEqual(plan, [
+      { path: '/', viewport: 'desktop', scheme: 'light' },
+      { path: '/', viewport: 'desktop', scheme: 'dark' },
+    ]);
+  });
+
   it('captures every page at desktop and phone, and the home page tall', () => {
     const plan = capturePlan(record('shop', 'light', ['/', '/#/fruits']));
     assert.deepEqual(plan, [

@@ -99,7 +99,7 @@ so whatever builds, screenshots or publishes one starts from that.
   manifest from a template like yours and change it. The folder's name is the slug, so the
   manifest has none. A slug runs to 28 characters at most and is never `main`, so the template's
   live demo can take a branch of its own (`demoSlugProblem` in `scripts/lib/template-demos.mjs`
-  says why).
+  says why). It never starts with `block-` or `scene-`, which a part's captures go by.
 - **Kind and industries.** One kind, what sort of site it is, and any number of industries, who
   it is for, none included. Each is a value or a value with its child (`store/storefront`,
   `food/hotel`). Pick the child that fits; the parent alone is for a template that fits none.
@@ -149,7 +149,8 @@ in every template that uses the piece, in one change.
 - **`_base/`** holds what every project has at its root: the tsconfigs, the Vite config and the
   `.gitignore`, as the `vite-ts` scaffold writes them, which a test holds them to. Its
   `package.json` is the one every project's starts from. Its `preview/` is the page a part's own
-  project renders (below), and no template gets it.
+  project renders (below), and its `scene-preview/` the one a scene without a preview of its own
+  shows; no template gets either.
 - **A block** is a section built only from bestax components, in `_blocks/<name>/`, and **a
   scene** is a drawing, a React component, in `_scenes/<name>/`. Both are parts, with the same
   folder:
@@ -161,7 +162,14 @@ in every template that uses the piece, in one change.
   - `root/`, rarely, files a project takes at its root. One may replace a base file, as a block
     that needs a Vite plugin brings its own `vite.config.ts`.
   - `preview/`, the part shown on its own, as the `src/` of a project of its own: an `App.tsx`,
-    and a `main.tsx` when the part has to start something before it renders.
+    and a `main.tsx` when the part has to start something before it renders. A scene needs none:
+    without one it gets `_base/scene-preview/`'s `ScenePreview`, three of its seeds on a light
+    page and a dark one, with an `App.tsx` written to hand it the scene, which exports a
+    component named after its folder (`key-shield` exports `KeyShield`). A mascot sits in the
+    scene kit's `SceneButton`, with the words its manifest gives. At `#card` the same page shows
+    the scene alone, at its first seed with no words, across the window, which is the picture
+    the gallery's Blocks page shows for it: a mascot whole on the page, any other scene covering
+    the window. The kit itself, which draws nothing, has no project.
   - `test/` for its tests, `AGENTS.project.md` for its notes to the agent working in a project
     that holds it, and `image-provenance.json` for the images its tests or its preview keep, with
     `block` or `scene` naming it in place of `template`. A part ships no image file. Tests that
@@ -191,7 +199,10 @@ in every template that uses the piece, in one change.
   takes a part's name as it takes a slug, and `serveBuild` serves the `dist/` it builds.
 - **A change to a part reaches every template that uses it**: their screenshots and demos are
   taken again (`touchedTemplates` in `scripts/lib/template-shots.mjs`), and the mirror publishes
-  them with it. A change to the base reaches every template.
+  them with it. A change to the base reaches every template. Each part's own project is captured
+  too, under its slug in the screenshot index (`block-hero`), and a change to it or to a part it
+  needs takes it again. The gallery's Blocks page (`/templates/blocks`) shows each capture, with
+  the templates that hold the part.
 
 ## The scene library
 
@@ -520,8 +531,8 @@ its own stylesheet:
   every part's own, compiles under the `vite-ts` template's compiler options against the built
   library. It resolves React and the library from this repo's install, so a project that imports
   another package, other than a stylesheet or an asset, is left to the `tsc -b` its own build
-  runs. Template previews runs that build for each template a change reaches, which compiles
-  the parts it holds; a part's own preview builds with `template build`.
+  runs. Template previews runs that build for each template and each part's own project a change
+  reaches.
 - **`pnpm lint`** lints each template's `src/`, and each part's `src/`, `preview/` and `test/`,
   with `templates/eslint.config.js`: the root rules plus the bestax ESLint plugin, with
   `no-bulma-component-class` at error so no raw Bulma component class ships. It loads the
