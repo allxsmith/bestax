@@ -155,9 +155,18 @@ export function checkDemoIndex(value) {
 /**
  * The index after a run: `previous` (an index, or null) with each template
  * the run deployed (`deployed`, entries by slug) replaced and every template
- * no longer in `slugs` dropped. Throws when `previous` is another project's.
+ * no longer in `slugs` dropped. `newer` names the templates whose entries
+ * in `previous` come from commits the checkout doesn't reach, such as on a
+ * re-run of an old run: those stay as they are, deployed or not, in the
+ * checkout or not. Throws when `previous` is another project's.
  */
-export function mergeDemoIndex(previous, deployed, slugs, project) {
+export function mergeDemoIndex(
+  previous,
+  deployed,
+  slugs,
+  project,
+  newer = new Set()
+) {
   if (previous && previous.project !== project) {
     throw new Error(
       `the demo index is project ${previous.project}'s, and this run ` +
@@ -166,7 +175,7 @@ export function mergeDemoIndex(previous, deployed, slugs, project) {
   }
   return {
     ...emptyDemoIndex(project),
-    templates: mergeEntries(previous?.templates, deployed, slugs),
+    templates: mergeEntries(previous?.templates, deployed, slugs, newer),
   };
 }
 

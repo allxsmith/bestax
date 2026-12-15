@@ -27,7 +27,9 @@
  *                    demo index in <dir> does not already record, and that
  *                    index, demos.json (scripts/lib/template-demos.mjs), when
  *                    it changed. The folder starts new, empty, or with the
- *                    last demos.json, and ends empty when nothing changed
+ *                    last demos.json, and ends empty when nothing changed.
+ *                    A template whose demo comes from a commit the checkout
+ *                    doesn't reach, as on a re-run of an old run, keeps it
  *   --no-card-jpg    leave docs/static/img/templates/<slug>.jpg alone
  *
  * scripts/lib/template-shots.mjs decides what is captured, names each image
@@ -567,17 +569,27 @@ function writeOnce(target, bytes) {
   if (!existsSync(target)) writeAtomic(target, bytes);
 }
 
+const reaches = new Map();
+
 /**
- * Whether `commit` is the checkout's commit or one before it. A commit git
- * can't place, such as one this clone lacks, counts as before it.
+ * The templates of `templates`, an index's entries by slug, whose commits
+ * the checkout doesn't reach, such as on a re-run of an old run. A commit
+ * git can't place, such as one this clone lacks, counts as one it reaches.
  */
-function atOrBeforeHead(commit) {
-  const result = spawnSync(
-    'git',
-    ['merge-base', '--is-ancestor', commit.replace(/-dirty$/, ''), 'HEAD'],
-    { cwd: REPO }
-  );
-  return result.status !== 1;
+function newerThanHead(templates = {}) {
+  const newer = new Set();
+  for (const [slug, { commit }] of Object.entries(templates)) {
+    if (!reaches.has(commit)) {
+      const result = spawnSync(
+        'git',
+        ['merge-base', '--is-ancestor', commit.replace(/-dirty$/, ''), 'HEAD'],
+        { cwd: REPO }
+      );
+      reaches.set(commit, result.status !== 1);
+    }
+    if (!reaches.get(commit)) newer.add(slug);
+  }
+  return newer;
 }
 
 /** Removes the images in `out` that `index` no longer names. */
@@ -689,6 +701,16 @@ async function main() {
     console.log('screenshot-template: no template to capture');
   }
 
+  // A demo from a commit this checkout doesn't reach stays as it is, so the
+  // run neither deploys an older build over it nor records an older entry.
+  const demosNewer = newerThanHead(lastDemos?.templates);
+  if (demosNewer.size) {
+    console.log(
+      `screenshot-template: ${[...demosNewer].join(', ')} keep their demos, ` +
+        'from commits this checkout does not reach'
+    );
+  }
+
   const captured = {};
   const built = {};
   if (wanted.length) {
@@ -719,7 +741,7 @@ async function main() {
             browser,
             encoder,
             bySlug.get(slug),
-            opts,
+            { ...opts, demos: demosNewer.has(slug) ? null : opts.demos },
             lastDemos?.templates[slug]
           );
           captured[slug] = shots;
@@ -738,15 +760,7 @@ async function main() {
   const keep = previous?.base === opts.base ? previous : null;
   // An entry from a commit this checkout doesn't reach, such as on a re-run
   // of an old run, stays as it is, so the run can't roll the index back.
-  const reaches = new Map();
-  const newer = new Set(
-    Object.entries(keep?.templates ?? {})
-      .filter(([, { commit }]) => {
-        if (!reaches.has(commit)) reaches.set(commit, atOrBeforeHead(commit));
-        return !reaches.get(commit);
-      })
-      .map(([slug]) => slug)
-  );
+  const newer = newerThanHead(keep?.templates);
   if (newer.size) {
     console.log(
       `screenshot-template: ${[...newer].join(', ')} keep their entries, ` +
@@ -787,7 +801,13 @@ async function main() {
   if (opts.demos) {
     let demos;
     try {
-      demos = mergeDemoIndex(lastDemos, built, folders, DEMO_PROJECT);
+      demos = mergeDemoIndex(
+        lastDemos,
+        built,
+        folders,
+        DEMO_PROJECT,
+        demosNewer
+      );
     } catch (err) {
       throw new Failure(err.message);
     }

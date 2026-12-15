@@ -136,6 +136,21 @@ describe('mergeDemoIndex', () => {
     assert.deepEqual(merged, index({ cv: entry(1), hotel: entry(9) }));
   });
 
+  it('keeps the entries of commits the checkout does not reach', () => {
+    const previous = index({ added: entry(1), cv: entry(2), gone: entry(3) });
+    const merged = mergeDemoIndex(
+      previous,
+      { cv: entry(9), hotel: entry(8) },
+      ['cv', 'hotel'],
+      DEMO_PROJECT,
+      new Set(['added', 'cv', 'unknown'])
+    );
+    assert.deepEqual(
+      merged,
+      index({ added: entry(1), cv: entry(2), hotel: entry(8) })
+    );
+  });
+
   it('starts an index when there is none, and refuses another project', () => {
     assert.deepEqual(
       mergeDemoIndex(null, { cv: entry() }, ['cv'], DEMO_PROJECT),
