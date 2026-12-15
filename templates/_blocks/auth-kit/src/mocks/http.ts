@@ -1,0 +1,117 @@
+import { HttpResponse } from 'msw/http';
+import {
+  db,
+  type EventRecord,
+  type OutboxRecord,
+  type SessionMethod,
+  type SessionRecord,
+  type UserRecord,
+} from './db.ts';
+
+// What every handler shares: errors, cookies, sessions, the outbox and the
+// activity log. msw keeps a mocked Set-Cookie in its own store and hands it
+// back as `cookies`, so the handlers read like a real server's, and that
+// store works in a third-party frame too, where document.cookie would not.
+
+export const SESSION_COOKIE = 'sid';
+export const SIGN_UP_COOKIE = 'signup';
+export const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7;
+export const SIGN_UP_TTL_MS = 1000 * 60 * 30;
+export const CHALLENGE_TTL_MS = 1000 * 60 * 5;
+
+export function fail(status: number, code: string, message: string) {
+  return HttpResponse.json({ error: { code, message } }, { status });
+}
+
+// The request's JSON body, or an empty object for a body that isn't one.
+export async function body(request: Request) {
+  const value: unknown = await request.json().catch(() => ({}));
+  return (value && typeof value === 'object' ? value : {}) as Record<
+    string,
+    unknown
+  >;
+}
+
+export function isEmail(value: unknown): value is string {
+  return typeof value === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+export const text = (value: unknown) =>
+  typeof value === 'string' ? value.trim() : '';
+
+// Cookies are host-only: no Domain attribute, so a demo on a subdomain of a
+// shared host (pages.dev is a public suffix) keeps its session to itself.
+export function cookie(name: string, value: string, maxAgeMs: number) {
+  return `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${Math.floor(maxAgeMs / 1000)}`;
+}
+
+export const clearCookie = (name: string) => cookie(name, '', 0);
+
+export function publicUser(user: UserRecord) {
+  return { id: user.id, email: user.email, name: user.name, role: user.role };
+}
+
+export async function startSession(
+  user: UserRecord,
+  method: SessionMethod,
+  request: Request
+) {
+  const now = Date.now();
+  const session: SessionRecord = {
+    id: crypto.randomUUID(),
+    userId: user.id,
+    method,
+    userAgent: request.headers.get('user-agent') ?? navigator.userAgent,
+    createdAt: now,
+    lastSeenAt: now,
+    expiresAt: now + SESSION_TTL_MS,
+  };
+  await (await db()).put('sessions', session);
+  return session;
+}
+
+export async function currentSession(cookies: Record<string, string>) {
+  const id = cookies[SESSION_COOKIE];
+  if (!id) return null;
+  const database = await db();
+  const session = await database.get('sessions', id);
+  if (!session || session.expiresAt < Date.now()) return null;
+  const user = await database.get('users', session.userId);
+  return user ? { session, user } : null;
+}
+
+// The account's passkeys as the browser's WebAuthn signals want them, so a
+// signed-in browser can drop any passkey the API no longer accepts.
+export async function passkeyState(user: UserRecord, rpID: string) {
+  const credentials = await (
+    await db()
+  ).getAllFromIndex('credentials', 'userId', user.id);
+  return {
+    rpID,
+    userID: user.webauthnUserId,
+    credentialIDs: credentials.map(credential => credential.id),
+    name: user.email,
+    displayName: user.name,
+  };
+}
+
+// "Sends" an email or a text: the demo inbox shows it.
+export async function send(message: Omit<OutboxRecord, 'id' | 'sentAt'>) {
+  await (await db()).add('outbox', { ...message, sentAt: Date.now() });
+}
+
+export async function logEvent(
+  user: UserRecord,
+  type: string,
+  request: Request,
+  detail?: string
+) {
+  const event: EventRecord = {
+    userId: user.id,
+    type,
+    detail,
+    userAgent: request.headers.get('user-agent') ?? navigator.userAgent,
+    at: Date.now(),
+  };
+  await (await db()).add('events', event);
+}

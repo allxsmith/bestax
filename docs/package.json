@@ -14,6 +14,7 @@
     "rasterize:cover": "node scripts/rasterize-cover.mjs",
     "screenshot:template": "node scripts/screenshot-template.mjs",
     "template": "node scripts/template-run.mjs",
+    "browser-test": "node scripts/part-browser-test.mjs",
     "draw:template-art": "node scripts/template-art/draw.mjs",
     "snapshot:comparison": "node scripts/snapshot-comparison.mjs",
     "swizzle": "docusaurus swizzle",

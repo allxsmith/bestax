@@ -1,0 +1,19 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Auth kit",
+  "description": "Accounts on React Router 8: sign-up with an emailed code, passwords, passkeys with autofill, guards, error pages and an MSW mock API in the browser.",
+  "dependencies": {
+    "@mswjs/interceptors": "^0.45.15",
+    "@simplewebauthn/browser": "^14.2.0",
+    "@simplewebauthn/server": "^14.2.0",
+    "idb": "^8.0.4",
+    "msw": "^3.0.10",
+    "react-router": "^8.5.4"
+  },
+  "overrides": {
+    "@levischuck/tiny-cbor": "0.4.2"
+  },
+  "engines": {
+    "node": ">=22.22.0"
+  }
+}

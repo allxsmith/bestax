@@ -371,6 +371,45 @@ export function shotFiles(index) {
   return [...files].sort();
 }
 
+const SHARED = new RegExp(`^${TEMPLATES_DIR}/_[^/]+/`);
+
+/**
+ * Whether a change to `path` may change every project: the reader
+ * (SOURCE_CODE), the base (BASE_DIR), or a folder templates share that holds
+ * no part.
+ */
+function reachesEverything(path) {
+  return (
+    SOURCE_CODE.includes(path) ||
+    path.startsWith(`${BASE_DIR}/`) ||
+    (SHARED.test(path) && !partOfPath(path))
+  );
+}
+
+/**
+ * The parts among `ids` a change reaches, given the repo paths it touched,
+ * for a tool that runs each part's own project, such as its browser tests.
+ * A part is reached by a change to its own folder or to a part it needs:
+ * `needs(id)` gives the parts its project holds, itself included, by name,
+ * or null when they aren't known, as for a part failing its checks, which a
+ * change to any part reaches. Every part is reached by a change that may
+ * change every project (the reader, the base, a shared folder that is no
+ * part) and by one to `code`, the tool's own files. Only names in `ids` come
+ * back, sorted.
+ */
+export function touchedParts(paths, ids, needs = () => null, code = []) {
+  const known = [...ids].sort();
+  if (paths.some(path => code.includes(path) || reachesEverything(path))) {
+    return known;
+  }
+  const changed = new Set(paths.map(partOfPath).filter(Boolean));
+  if (changed.size === 0) return [];
+  return known.filter(id => {
+    const held = needs(id);
+    return held === null || held.some(part => changed.has(part));
+  });
+}
+
 /**
  * The templates a change reaches, given the repo paths it touched:
  * `{ slugs, recapture }`. A template is reached by a change to a file in its
@@ -391,12 +430,7 @@ export function touchedTemplates(paths, slugs, partsOf = () => null) {
     return { slugs: known, recapture: true };
   }
   const parts = new Set(paths.map(partOfPath).filter(Boolean));
-  const shared = new RegExp(`^${TEMPLATES_DIR}/_[^/]+/`);
-  const everywhere = path =>
-    SOURCE_CODE.includes(path) ||
-    path.startsWith(`${BASE_DIR}/`) ||
-    (shared.test(path) && !partOfPath(path));
-  if (paths.some(everywhere)) return { slugs: known, recapture: false };
+  if (paths.some(reachesEverything)) return { slugs: known, recapture: false };
   const touched = new Set(templatePaths(paths).slugs);
   const holds = slug => {
     if (parts.size === 0) return false;
