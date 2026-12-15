@@ -251,12 +251,14 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   build on one that breaks its rules, and adds the page's route with the result as a data
   module that route alone loads, never global data, which every page of the site would load.
   The filter chips are built from that data in `src/components/TemplatesPage/chips.js`, whose
-  palette `scripts/templates-page.test.mjs` holds to the contrast a swatch needs. Each card's screenshot is
-  `static/img/templates/<slug>.jpg`, written by
-  `pnpm --filter @allxsmith/bestax-docs screenshot:template <slug>`, which builds the template
-  from a copy of the files git tracks in its folder and captures the preview: our capture of
-  the port, never the
-  upstream's image, and a manual step that CI does not run. `scripts/templates.test.mjs` at the
+  palette `scripts/templates-page.test.mjs` holds to the contrast a swatch needs. Each card's
+  screenshot is `static/img/templates/<slug>.jpg`.
+  `pnpm --filter @allxsmith/bestax-docs screenshot:template <slug>` builds the template from a
+  copy of the files git tracks in its folder and captures that card, and the gallery's own
+  screenshots with the index it finds them by, in `static/template-shots/`, which git ignores.
+  `scripts/lib/template-shots.mjs` says what is captured and holds the index's shape, and the
+  script's header says how it captures. They are our captures of the template, never the
+  upstream's image. `scripts/templates.test.mjs` at the
   repo root holds every template to its manifest and its screenshot and back, so a template and
   its screenshot land in one PR. A card opens StackBlitz through a plain anchor rather than the
   SDK the live examples use, so it works without JavaScript, and it never links the upstream's

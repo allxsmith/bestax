@@ -1,166 +1,514 @@
 #!/usr/bin/env node
 /**
- * Capture a ported template for its card on the docs Templates page.
- *
- * Builds `templates/<slug>` the way StackBlitz will, from the folder alone,
- * serves the build with `vite preview`, and screenshots it at 1280x800 with
- * headless Chromium into `static/img/templates/<slug>.jpg`. These are our
- * captures of the bestax port, never the upstream's preview images.
+ * Screenshots of the templates, for the gallery (#2704): every page each
+ * manifest lists, at desktop and phone width, in each color scheme the
+ * template shows, plus a tall capture of the home page, as WebP at full and
+ * card size, with the index the gallery finds them by.
  *
  * Usage:
- *   pnpm --filter @allxsmith/bestax-docs screenshot:template <slug>
- *   node docs/scripts/screenshot-template.mjs <slug>
+ *   pnpm --filter @allxsmith/bestax-docs screenshot:template <slug>...
+ *   node docs/scripts/screenshot-template.mjs <slug>...
+ *   node docs/scripts/screenshot-template.mjs --all
+ *   node docs/scripts/screenshot-template.mjs --since origin/main
  *
- * The template is written out to a temporary directory first, as the
- * standalone project a visitor gets (`materializeTemplate` in
- * scripts/lib/templates.mjs): the files the checks read and the mirror
- * publishes, so an image not yet added shows up missing here too. The install
- * and build then leave nothing in the repo: no node_modules, no dist and no
- * lockfile. It installs with npm,
- * as StackBlitz does and the template's README tells a reader to, so the
- * capture is of the newest release each range admits, the one a reader
- * gets. pnpm would not do that here: its release-age cooldown holds a
- * release published since the cooldown began back to an older one in range.
+ *   --all            every template
+ *   --since <ref>    the templates the changes since <ref> reach, committed
+ *                    or not, less those whose source the index already
+ *                    records (touchedTemplates and sourceHash in
+ *                    scripts/lib/template-shots.mjs)
+ *   --out <dir>      where the images and index.json go; default
+ *                    docs/static/template-shots, which git ignores and the
+ *                    docs build serves
+ *   --base <url>     where a reader finds the images, written into the index:
+ *                    a site path or an https URL ending in "/"; default
+ *                    /template-shots/
+ *   --no-card-jpg    leave docs/static/img/templates/<slug>.jpg alone
  *
- * The preview binds a free port on 127.0.0.1, never 3000. A manual step:
- * nothing in CI runs it, since it needs the network and a browser. If
- * Chromium is missing, install it once:
+ * scripts/lib/template-shots.mjs decides what is captured, names each image
+ * by its content's hash and holds the index's shape. A run keeps the index
+ * already in <out> for the templates it does not capture, drops the
+ * templates the checkout no longer has, and removes the images in <out> the
+ * index no longer names. A template that fails keeps its last entry, and
+ * the run exits 1 once the rest are done.
+ *
+ * Each template is built as a visitor's copy builds (template-build.mjs) and
+ * served on 127.0.0.1, then captured in headless Chromium with the clock
+ * frozen, reduced motion, lazy images loaded, the network idle and the fonts
+ * ready, so a capture changes when the template does. A capture fails on an
+ * uncaught error in the page or on a request to the build that does not
+ * succeed. These are our captures of each template, never an upstream's
+ * preview images.
+ *
+ * Until the images have a home outside git, each template also keeps the
+ * card the Templates page shows today, static/img/templates/<slug>.jpg,
+ * which this writes at 1280x800 too, and scripts/templates.test.mjs holds
+ * each template to.
+ *
+ * It needs the network for npm and a browser. If Chromium is missing,
+ * install it once:
  *   pnpm --filter @allxsmith/bestax-docs exec playwright install chromium
  */
-/* global document -- page.evaluate() callbacks execute in the browser */
-import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
-import { createServer } from 'node:net';
-import { tmpdir } from 'node:os';
-import { dirname, join, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
+/* global document, createImageBitmap, MutationObserver, OffscreenCanvas -- page.evaluate() callbacks execute in the browser */
+import { spawnSync } from 'node:child_process';
 import {
-  listTemplateFiles,
-  materializeTemplate,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import {
+  INDEX_FILE,
+  VIEWPORTS,
+  capturePlan,
+  cardSize,
+  checkShotIndex,
+  mergeShotIndex,
+  schemesOf,
+  shotFile,
+  shotFiles,
+  sourceHash,
+  templateEntry,
+  touchedTemplates,
+} from '../../scripts/lib/template-shots.mjs';
+import {
+  pageUrl,
+  projectFiles,
+  readTemplates,
 } from '../../scripts/lib/templates.mjs';
+import { Failure, buildTemplate, serveBuild } from './template-build.mjs';
 
 const DOCS = dirname(dirname(fileURLToPath(import.meta.url)));
 const REPO = dirname(DOCS);
-const VIEWPORT = { width: 1280, height: 800 };
-const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-/** A failure the message explains, so it prints without a stack. */
-class Failure extends Error {}
+/** The default home of the images, which the docs build serves. */
+const OUT = join(DOCS, 'static', 'template-shots');
+const BASE = '/template-shots/';
 
-// Throws rather than exiting, so the cleanup in main() still runs.
-function fail(message) {
-  throw new Failure(message);
-}
+/** The Templates page's card today, and its size. */
+const CARDS = join(DOCS, 'static', 'img', 'templates');
+const CARD_JPG = { width: 1280, height: 800 };
 
-function run(command, args, cwd) {
-  const result = spawnSync(command, args, { cwd, stdio: 'inherit' });
+/** WebP quality, from 0 to 1. */
+const QUALITY = 0.8;
+
+/**
+ * The time the page's clock stands at, so a template that shows a date or
+ * counts down shows the same thing on every run.
+ */
+const CLOCK = new Date('2027-01-15T12:00:00Z');
+
+/** How far the frozen clock is moved on after load, for timers that set up the page. */
+const SETTLE_MS = 2000;
+
+function git(...args) {
+  const result = spawnSync('git', args, { cwd: REPO, encoding: 'utf8' });
   if (result.status !== 0) {
-    fail(`\`${command} ${args.join(' ')}\` failed in ${cwd}`);
+    throw new Failure(
+      `\`git ${args.join(' ')}\` failed: ${result.stderr.trim()}`
+    );
   }
+  return result.stdout;
 }
 
-/** A free TCP port on 127.0.0.1, other than 3000. */
-function freePort() {
-  return new Promise((resolve, reject) => {
-    const server = createServer();
-    server.unref();
-    server.on('error', reject);
-    server.listen(0, '127.0.0.1', () => {
-      const { port } = server.address();
-      server.close(() =>
-        port === 3000 ? freePort().then(resolve, reject) : resolve(port)
-      );
+/** Every repo path changed since `ref`'s merge base, committed or not. */
+function changedSince(ref) {
+  const base = git('merge-base', ref, 'HEAD').trim();
+  return git('diff', '--name-only', '-z', '--no-renames', base)
+    .split('\0')
+    .filter(Boolean);
+}
+
+const USAGE =
+  'usage: screenshot-template.mjs <slug>... | --all | --since <ref> ' +
+  '[--out <dir>] [--base <url>] [--no-card-jpg]';
+
+function options() {
+  let parsed;
+  try {
+    parsed = parseArgs({
+      allowPositionals: true,
+      options: {
+        all: { type: 'boolean' },
+        since: { type: 'string' },
+        out: { type: 'string' },
+        base: { type: 'string' },
+        'no-card-jpg': { type: 'boolean' },
+      },
     });
+  } catch (err) {
+    throw new Failure(`${err.message}\n${USAGE}`);
+  }
+  const { values, positionals } = parsed;
+  const modes = [positionals.length > 0, values.all, values.since].filter(
+    Boolean
+  );
+  if (modes.length !== 1) {
+    throw new Failure(USAGE);
+  }
+  return {
+    slugs: positionals,
+    all: Boolean(values.all),
+    since: values.since,
+    out: resolve(values.out ?? OUT),
+    base: values.base ?? BASE,
+    cardJpg: !values['no-card-jpg'],
+  };
+}
+
+/** The index already in `out`, checked, or null for none. */
+function previousIndex(out) {
+  const file = join(out, INDEX_FILE);
+  if (!existsSync(file)) return null;
+  let index;
+  try {
+    index = JSON.parse(readFileSync(file, 'utf8'));
+  } catch (err) {
+    throw new Failure(`${file} is not valid JSON: ${err.message}`);
+  }
+  const problems = checkShotIndex(index);
+  if (problems.length) {
+    throw new Failure(
+      `${file} is not an index this script writes:\n` +
+        problems.map(p => `  ${p}`).join('\n')
+    );
+  }
+  return index;
+}
+
+/** `bytes` as base64, for page.evaluate(), which takes JSON. */
+const base64 = bytes => Buffer.from(bytes).toString('base64');
+
+/**
+ * Encodes a PNG as `type` at `width` x `height`, in the browser, which has
+ * the WebP encoder Chromium ships, so no image package is needed.
+ */
+async function encode(page, png, { width, height }, type = 'image/webp') {
+  const out = await page.evaluate(
+    async ({ png, width, height, type, quality }) => {
+      const bytes = Uint8Array.from(atob(png), c => c.charCodeAt(0));
+      const bitmap = await createImageBitmap(
+        new Blob([bytes], { type: 'image/png' }),
+        { resizeWidth: width, resizeHeight: height, resizeQuality: 'high' }
+      );
+      const canvas = new OffscreenCanvas(width, height);
+      canvas.getContext('2d').drawImage(bitmap, 0, 0);
+      const blob = await canvas.convertToBlob({ type, quality });
+      if (blob.type !== type) throw new Error(`no ${type} encoder`);
+      const data = new Uint8Array(await blob.arrayBuffer());
+      let text = '';
+      for (let i = 0; i < data.length; i += 0x8000) {
+        text += String.fromCharCode(...data.subarray(i, i + 0x8000));
+      }
+      return btoa(text);
+    },
+    { png: base64(png), width, height, type, quality: QUALITY }
+  );
+  return Buffer.from(out, 'base64');
+}
+
+/**
+ * Opens `url` in a fresh page of `context` and waits for it to settle,
+ * failing on an uncaught error in the page or a request to `origin` that
+ * does not succeed.
+ */
+async function openPage(context, url, origin) {
+  const page = await context.newPage();
+  const problems = [];
+  page.on('pageerror', err => problems.push(`the page threw: ${err.message}`));
+  page.on('response', response => {
+    if (response.url().startsWith(origin) && response.status() >= 400) {
+      problems.push(`${response.status()} for ${response.url()}`);
+    }
+  });
+  page.on('requestfailed', request => {
+    if (request.url().startsWith(origin)) {
+      problems.push(`${request.url()} failed: ${request.failure()?.errorText}`);
+    }
+  });
+  // Lazy images and frames load as the page opens, so a tall capture shows
+  // the ones below the window too, and the network going idle covers them.
+  await page.addInitScript(() => {
+    const eager = node => {
+      if (node.getAttribute?.('loading') === 'lazy') {
+        node.setAttribute('loading', 'eager');
+      }
+      node.querySelectorAll?.('[loading="lazy"]').forEach(eager);
+    };
+    new MutationObserver(records => {
+      for (const record of records) {
+        eager(record.target);
+        record.addedNodes.forEach(eager);
+      }
+    }).observe(document, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['loading'],
+    });
+  });
+  await page.clock.install({ time: CLOCK });
+  await page.goto(url, { waitUntil: 'networkidle' });
+  await page.clock.runFor(SETTLE_MS);
+  await page.evaluate(async () => {
+    await Promise.all(
+      [...document.images].map(image => image.decode().catch(() => {}))
+    );
+    await document.fonts.ready;
+  });
+  if (problems.length) {
+    throw new Failure(`${url}:\n${problems.map(p => `  ${p}`).join('\n')}`);
+  }
+  return page;
+}
+
+/** The context a capture runs in: its window, its scheme, reduced motion. */
+function contextFor(browser, viewport, scheme) {
+  const { width, height, scale } = VIEWPORTS[viewport];
+  return browser.newContext({
+    viewport: { width, height },
+    deviceScaleFactor: scale,
+    isMobile: viewport === 'phone',
+    hasTouch: viewport === 'phone',
+    colorScheme: scheme,
+    reducedMotion: 'reduce',
   });
 }
 
-async function waitFor(url, preview) {
-  const deadline = Date.now() + 30_000;
-  while (Date.now() < deadline) {
-    if (preview.exitCode !== null) fail('vite preview exited before serving');
-    try {
-      const response = await fetch(url);
-      if (response.ok) return;
-    } catch {
-      // not listening yet
+/** One capture as a PNG, with its size in pixels. */
+async function capture(browser, url, origin, { viewport, scheme }) {
+  const context = await contextFor(browser, viewport, scheme);
+  try {
+    const page = await openPage(context, url, origin);
+    const { width, height, scale, maxHeight } = VIEWPORTS[viewport];
+    let clip;
+    if (maxHeight) {
+      const length = await page.evaluate(
+        () => document.documentElement.scrollHeight
+      );
+      clip = {
+        x: 0,
+        y: 0,
+        width,
+        height: Math.max(height, Math.min(length, maxHeight)),
+      };
     }
-    await new Promise(resolve => setTimeout(resolve, 250));
+    const png = await page.screenshot({
+      type: 'png',
+      animations: 'disabled',
+      caret: 'hide',
+      fullPage: Boolean(clip),
+      clip,
+    });
+    const size = clip ?? { width, height };
+    return {
+      png,
+      size: { width: size.width * scale, height: size.height * scale },
+    };
+  } finally {
+    await context.close();
   }
-  fail(`vite preview did not answer at ${url}`);
+}
+
+/** Captures one template's pages into `out`, and returns its index entry. */
+async function shootTemplate(
+  browser,
+  encoder,
+  record,
+  source,
+  { out, cardJpg }
+) {
+  const work = mkdtempSync(join(tmpdir(), `template-${record.slug}-`));
+  let server;
+  try {
+    const bestax = await buildTemplate(REPO, record.slug, work);
+    server = await serveBuild(join(work, 'dist'));
+    const origin = new URL(server.url).origin;
+    const shots = [];
+    for (const step of capturePlan(record)) {
+      const url = pageUrl(server.url, step.path);
+      const { png, size } = await capture(browser, url, origin, step);
+      const image = {};
+      for (const [name, dims] of [
+        ['full', size],
+        ['card', cardSize(size)],
+      ]) {
+        const bytes = await encode(encoder, png, dims);
+        const file = shotFile(record.slug, bytes);
+        mkdirSync(join(out, record.slug), { recursive: true });
+        writeFileSync(join(out, file), bytes);
+        image[name] = { file, ...dims };
+      }
+      shots.push({ ...step, ...image });
+      console.log(
+        `screenshot-template: ${record.slug} ${step.path} ` +
+          `${step.viewport} ${step.scheme}`
+      );
+    }
+    if (cardJpg) {
+      const context = await browser.newContext({
+        viewport: CARD_JPG,
+        deviceScaleFactor: 1,
+        colorScheme: schemesOf(record)[0],
+        reducedMotion: 'reduce',
+      });
+      try {
+        const page = await openPage(context, server.url, origin);
+        const png = await page.screenshot({
+          type: 'png',
+          animations: 'disabled',
+          caret: 'hide',
+        });
+        const jpg = await encode(encoder, png, CARD_JPG, 'image/jpeg');
+        mkdirSync(CARDS, { recursive: true });
+        writeFileSync(join(CARDS, `${record.slug}.jpg`), jpg);
+      } finally {
+        await context.close();
+      }
+    }
+    return templateEntry(
+      { commit: git('rev-parse', 'HEAD').trim(), bestax, source },
+      shots
+    );
+  } finally {
+    await server?.close();
+    rmSync(work, { recursive: true, force: true });
+  }
+}
+
+/** Removes the images in `out` that `index` no longer names. */
+function prune(out, index) {
+  const keep = new Set(shotFiles(index));
+  for (const slug of readdirSync(out)) {
+    const dir = join(out, slug);
+    if (!/^[a-z0-9-]+$/.test(slug) || !statSync(dir).isDirectory()) continue;
+    for (const name of readdirSync(dir)) {
+      if (/^[0-9a-f]{16}\.webp$/.test(name) && !keep.has(`${slug}/${name}`)) {
+        rmSync(join(dir, name));
+      }
+    }
+    if (readdirSync(dir).length === 0) rmSync(dir, { recursive: true });
+  }
 }
 
 async function main() {
-  const slug = process.argv[2];
-  if (!slug || !SLUG.test(slug)) {
-    fail('usage: screenshot-template.mjs <slug>, a folder under templates/');
+  const opts = options();
+  const { templates, problems } = readTemplates(REPO);
+  const bySlug = new Map(templates.map(record => [record.slug, record]));
+  const slugs = [...bySlug.keys()];
+  let wanted = opts.slugs;
+  let recapture = true;
+  if (opts.all) wanted = slugs;
+  else if (opts.since) {
+    ({ slugs: wanted, recapture } = touchedTemplates(
+      changedSince(opts.since),
+      slugs
+    ));
   }
-  const source = join(REPO, 'templates', slug);
-  if (!listTemplateFiles(REPO, slug).includes('package.json')) {
-    fail(
-      `git tracks no package.json under ${relative(REPO, source)}; ` +
-        '`git add` the template first'
+  const missing = wanted.filter(slug => !bySlug.has(slug));
+  if (missing.length) {
+    throw new Failure(
+      `no template passes its checks as ${missing.join(', ')}` +
+        (problems.length
+          ? `; the checks found:\n${problems.map(p => `  ${p}`).join('\n')}`
+          : `; the templates are ${slugs.join(', ')}`)
     );
   }
-  const out = join(DOCS, 'static', 'img', 'templates', `${slug}.jpg`);
 
-  let chromium;
-  try {
-    ({ chromium } = await import('playwright'));
-  } catch {
-    fail(
-      'playwright is not installed. Run `pnpm install`; it is a ' +
-        'devDependency of @allxsmith/bestax-docs.'
-    );
+  const previous = previousIndex(opts.out);
+  const sources = new Map();
+  for (const slug of wanted) {
+    const record = bySlug.get(slug);
+    const files = await projectFiles(REPO, slug);
+    sources.set(slug, sourceHash(files, capturePlan(record)));
+  }
+  if (!recapture) {
+    // A change that reached a template without changing its source leaves
+    // the captures the index holds.
+    wanted = wanted.filter(slug => {
+      const kept = previous?.templates[slug]?.source === sources.get(slug);
+      if (kept) console.log(`screenshot-template: ${slug} is unchanged`);
+      return !kept;
+    });
+  }
+  if (wanted.length === 0) {
+    console.log('screenshot-template: no template to capture');
   }
 
-  const work = mkdtempSync(join(tmpdir(), `template-${slug}-`));
-  let preview;
-  let browser;
-  try {
-    await materializeTemplate(REPO, slug, work);
-    run('npm', ['install', '--no-audit', '--no-fund'], work);
-    run('npm', ['run', 'build'], work);
-
-    const port = await freePort();
-    const url = `http://127.0.0.1:${port}/`;
-    preview = spawn(
-      join(work, 'node_modules', '.bin', 'vite'),
-      [
-        'preview',
-        '--host',
-        '127.0.0.1',
-        '--port',
-        String(port),
-        '--strictPort',
-      ],
-      { cwd: work, stdio: 'ignore' }
-    );
-    await waitFor(url, preview);
-
+  const captured = {};
+  const failed = [];
+  if (wanted.length) {
+    let chromium;
+    try {
+      ({ chromium } = await import('playwright'));
+    } catch {
+      throw new Failure(
+        'playwright is not installed. Run `pnpm install`; it is a ' +
+          'devDependency of @allxsmith/bestax-docs.'
+      );
+    }
+    let browser;
     try {
       browser = await chromium.launch();
     } catch (err) {
-      fail(
+      throw new Failure(
         `could not launch Chromium (${err?.message ?? err}). Install it ` +
           'once with:\n' +
           '  pnpm --filter @allxsmith/bestax-docs exec playwright install chromium'
       );
     }
-    const page = await browser.newPage({
-      viewport: VIEWPORT,
-      deviceScaleFactor: 1,
-      colorScheme: 'light',
-      reducedMotion: 'reduce',
-    });
-    await page.goto(url, { waitUntil: 'networkidle' });
-    await page.evaluate(() => document.fonts.ready);
-    mkdirSync(dirname(out), { recursive: true });
-    await page.screenshot({ path: out, type: 'jpeg', quality: 80 });
-    console.log(`screenshot-template: wrote ${relative(REPO, out)}`);
-  } finally {
-    await browser?.close();
-    preview?.kill();
-    rmSync(work, { recursive: true, force: true });
+    try {
+      const encoder = await browser.newPage();
+      for (const slug of wanted) {
+        try {
+          captured[slug] = await shootTemplate(
+            browser,
+            encoder,
+            bySlug.get(slug),
+            sources.get(slug),
+            opts
+          );
+        } catch (err) {
+          if (!(err instanceof Failure)) throw err;
+          failed.push(slug);
+          console.error(`screenshot-template: ${slug}: ${err.message}`);
+        }
+      }
+    } finally {
+      await browser.close();
+    }
+  }
+
+  if (previous || Object.keys(captured).length) {
+    let index;
+    try {
+      index = mergeShotIndex(previous, captured, slugs, opts.base);
+    } catch (err) {
+      throw new Failure(err.message);
+    }
+    const shape = checkShotIndex(index);
+    if (shape.length) {
+      throw new Failure(`the index came out wrong:\n  ${shape.join('\n  ')}`);
+    }
+    mkdirSync(opts.out, { recursive: true });
+    writeFileSync(
+      join(opts.out, INDEX_FILE),
+      `${JSON.stringify(index, null, 2)}\n`
+    );
+    prune(opts.out, index);
+    console.log(
+      `screenshot-template: wrote ${relative(process.cwd(), join(opts.out, INDEX_FILE))}`
+    );
+  }
+  if (failed.length) {
+    throw new Failure(`${failed.join(', ')} failed; see above`);
   }
 }
 

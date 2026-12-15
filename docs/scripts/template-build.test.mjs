@@ -1,0 +1,97 @@
+/**
+ * serveBuild serves a template's build the way a static host does, and logs
+ * every request with the status it got, which the captures read for a file
+ * the build does not have. buildTemplate needs npm and the network, so it is
+ * run by screenshot-template.mjs, not here.
+ */
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { serveBuild } from './template-build.mjs';
+
+let root;
+
+beforeAll(() => {
+  const dir = mkdtempSync(join(tmpdir(), 'template-build-'));
+  root = join(dir, 'dist');
+  mkdirSync(join(root, 'media'), { recursive: true });
+  mkdirSync(join(root, 'about'), { recursive: true });
+  writeFileSync(join(root, 'index.html'), '<p>home</p>');
+  writeFileSync(join(root, 'about', 'index.html'), '<p>about</p>');
+  writeFileSync(join(root, 'media', 'hero image.svg'), '<svg/>');
+  writeFileSync(join(dir, 'secret.txt'), 'outside the build');
+});
+
+afterAll(() => rmSync(join(root, '..'), { recursive: true, force: true }));
+
+/** Serves the fixture at `base`, runs `use`, and stops the server. */
+async function served(base, use) {
+  const server = await serveBuild(root, base);
+  try {
+    return await use(server);
+  } finally {
+    await server.close();
+  }
+}
+
+describe('serveBuild', () => {
+  it('serves the build at the root, a folder by its index.html', async () => {
+    await served('/', async ({ url, requests }) => {
+      expect(url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/$/);
+      const home = await fetch(url);
+      expect(home.status).toBe(200);
+      expect(home.headers.get('content-type')).toBe('text/html; charset=utf-8');
+      expect(await home.text()).toBe('<p>home</p>');
+      expect(await (await fetch(`${url}about`)).text()).toBe('<p>about</p>');
+      const image = await fetch(`${url}media/hero%20image.svg`);
+      expect(image.headers.get('content-type')).toBe('image/svg+xml');
+      expect(requests).toEqual([
+        { path: '/', status: 200 },
+        { path: '/about', status: 200 },
+        { path: '/media/hero%20image.svg', status: 200 },
+      ]);
+    });
+  });
+
+  it('serves the build under a base path, and nothing outside it', async () => {
+    await served('/hotel/', async ({ url, requests }) => {
+      expect(url).toMatch(/\/hotel\/$/);
+      const origin = new URL(url).origin;
+      expect((await fetch(url)).status).toBe(200);
+      expect((await fetch(`${url}media/hero%20image.svg`)).status).toBe(200);
+      expect((await fetch(`${origin}/media/hero%20image.svg`)).status).toBe(
+        404
+      );
+      expect(requests.at(-1)).toEqual({
+        path: '/media/hero%20image.svg',
+        status: 404,
+      });
+    });
+  });
+
+  it('answers 404 for what the build lacks, or what lies outside it', async () => {
+    await served('/', async ({ url, requests }) => {
+      for (const path of [
+        'missing.js',
+        '..%2Fsecret.txt',
+        '%2E%2E/secret.txt',
+        'bad%zzname',
+      ]) {
+        expect((await fetch(`${url}${path}`)).status).toBe(404);
+      }
+      expect((await fetch(url, { method: 'POST', body: 'x' })).status).toBe(
+        404
+      );
+      expect(requests.every(({ status }) => status === 404)).toBe(true);
+    });
+  });
+
+  it('answers HEAD without a body', async () => {
+    await served('/', async ({ url }) => {
+      const head = await fetch(url, { method: 'HEAD' });
+      expect(head.status).toBe(200);
+      expect(await head.text()).toBe('');
+    });
+  });
+});
