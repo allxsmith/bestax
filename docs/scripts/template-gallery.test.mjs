@@ -553,6 +553,34 @@ describe('the build side', () => {
     );
     assert.deepEqual(labelsOf(taxonomy), labelsOf(taxonomy));
   });
+
+  it('dates a template by the latest change to what its project is made of', () => {
+    const taxonomy = JSON.parse(
+      readFileSync(join(REPO, 'templates/taxonomy.json'), 'utf8')
+    );
+    const rowFor = (parts, updated) =>
+      buildGallery({
+        taxonomy,
+        templates: [
+          record('a', { pages: [{ path: '/', title: 'Home' }], parts }),
+        ],
+        usage: new Map(),
+        updated: new Map(updated),
+        today: '2026-12-01',
+      }).routes[0].props.rows[0].updated;
+    const dates = [
+      ['templates/a', '2026-10-05'],
+      ['templates/_base', '2026-10-09'],
+      ['templates/_blocks/hero', '2026-11-02'],
+      ['templates/_blocks/other', '2026-11-20'],
+    ];
+    assert.equal(rowFor(['block:hero'], dates), '2026-11-02');
+    assert.equal(rowFor([], dates), '2026-10-09');
+    assert.equal(
+      rowFor(undefined, [['templates/a', '2026-10-05']]),
+      '2026-10-05'
+    );
+  });
 });
 
 describe('the screenshots and demos', () => {
@@ -802,6 +830,21 @@ describe('lastUpdated', () => {
     const dates = lastUpdated(root);
     assert.equal(dates.get('templates/a'), '2026-03-01');
     assert.equal(dates.get('templates/b'), '2026-02-01');
+  });
+
+  it("reads a part's and the base's changes by their own folders", () => {
+    const root = fixture();
+    writeFile(root, 'templates/a/index.html', '<p>a</p>');
+    stage(root);
+    commit(root, '2026-02-01', 'add');
+    writeFile(root, 'templates/_blocks/hero/src/index.tsx', 'x');
+    writeFile(root, 'templates/_base/tsconfig.json', '{}');
+    stage(root);
+    commit(root, '2026-03-01', 'a block and the base');
+    const dates = lastUpdated(root);
+    assert.equal(dates.get('templates/_blocks/hero'), '2026-03-01');
+    assert.equal(dates.get('templates/_base'), '2026-03-01');
+    assert.equal(dates.get('templates/a'), '2026-02-01');
   });
 
   it("reads a file whose name is not ASCII as its folder's change", () => {

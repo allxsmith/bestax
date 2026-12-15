@@ -294,7 +294,10 @@ export async function readSources(repo = REPO) {
   const templateFiles = [];
   for (const { slug } of read.templates) {
     try {
-      for (const file of await projectFiles(repo, slug, { tracked: listing })) {
+      for (const file of await projectFiles(repo, slug, {
+        tracked: listing,
+        shared: read.shared,
+      })) {
         templateFiles.push({ ...file, path: `${slug}/${file.path}` });
       }
     } catch (err) {
