@@ -160,11 +160,12 @@ in every template that uses the piece, in one change.
     that needs a Vite plugin brings its own `vite.config.ts`.
   - `preview/`, the part shown on its own, as the `src/` of a project of its own: an `App.tsx`,
     and a `main.tsx` when the part has to start something before it renders.
-  - `test/` for its tests, `AGENTS.md` for its notes, and `image-provenance.json` for the images
-    its tests or its preview keep, with `block` or `scene` naming it in place of `template`. A
-    part ships no image file. Tests that drive the part in a browser go in `test/browser.mjs`,
-    which `pnpm --filter @allxsmith/bestax-docs browser-test block:<name>` runs against a build
-    of its own project, handing it the docs package's Playwright; the runner's header,
+  - `test/` for its tests, `AGENTS.project.md` for its notes to the agent working in a project
+    that holds it, and `image-provenance.json` for the images its tests or its preview keep, with
+    `block` or `scene` naming it in place of `template`. A part ships no image file. Tests that
+    drive the part in a browser go in `test/browser.mjs`, which
+    `pnpm --filter @allxsmith/bestax-docs browser-test block:<name>` runs against a build of its
+    own project, handing it the docs package's Playwright; the runner's header,
     `docs/scripts/part-browser-test.mjs`, says what the file exports.
 - **A template names the parts it uses** in its manifest, under `blocks` and `scenes`, and gets
   the parts they use too. Its code imports them by plain relative paths, written as they resolve
@@ -179,8 +180,8 @@ in every template that uses the piece, in one change.
 - **Two layers never write one file**, but a part's `root/` over the base, and a part's preview
   over the base's `preview/`. The check names both.
 - **A part on its own.** `pnpm --filter @allxsmith/bestax-docs template dev block:<name>`, or
-  `scene:<name>`, runs the project its preview is the `src/` of, with no template, the way `dev
-<slug>` runs a template. `build` builds either one and `test` runs its `test` script, which
+  `scene:<name>`, runs the project its preview is the `src/` of, with no template, as `dev` runs
+  a template by its slug. `build` builds either one and `test` runs its `test` script, which
   `preview.scripts` in its manifest gives, with the packages only its own project gets.
   `buildTemplate` and `serveBuild` in `docs/scripts/template-build.mjs` take a part's name as
   they take a slug, for a test that drives one in a browser.
@@ -429,8 +430,8 @@ its own stylesheet:
   from them and each part's own, and the gate the gallery's second phase set: a change to one
   block changes every template that uses it, and nothing else.
 - **`scripts/template-images.test.mjs`**, in `pnpm test:scripts`, over each template and each
-  part's folder: every image file has an entry in `image-provenance.json` whose hash matches it, every entry names an image the folder has,
-  and every original is an `.svg` or `.svgz`. A template's code names no URL outside the
+  part's folder: every image file has an entry in `image-provenance.json` whose hash matches it,
+  every entry names an image the folder has, and every original is an `.svg` or `.svgz`. A template's code names no URL outside the
   template, wherever it sits, unless `ALLOWED_HOSTS` in `scripts/lib/template-images.mjs` lists
   its host, and even then not one that looks like an image. That list holds the few non-image
   uses the templates need (web fonts, a map embed, credit and social links), each with its
@@ -452,7 +453,8 @@ its own stylesheet:
   every part's own, compiles under the `vite-ts` template's compiler options against the built
   library. It resolves React and the library from this repo's install, so a project that imports
   another package, other than a stylesheet or an asset, is left to the `tsc -b` its own build
-  runs, which Template previews runs on each change that reaches it.
+  runs. Template previews runs that build for each template a change reaches, which compiles
+  the parts it holds; a part's own preview builds with `template build`.
 - **`pnpm lint`** lints each template's `src/`, and each part's `src/`, `preview/` and `test/`,
   with `templates/eslint.config.js`: the root rules plus the bestax ESLint plugin, with
   `no-bulma-component-class` at error so no raw Bulma component class ships. It loads the
