@@ -5,7 +5,8 @@ Each folder here is a free Bulma template from aldi's
 complete create-bestax `vite-ts` project that StackBlitz opens on its own. StackBlitz opens it
 from a generated mirror of this folder rather than from here; CONTRIBUTING.md ("The
 bestax-templates repository") says what the mirror holds and how it is published. The docs site
-lists the templates on its Templates page (`docs/src/pages/templates`). #1118 is the epic, with
+lists the templates on its Templates page (`docs/src/pages/templates`), from each folder's
+manifest. #1118 is the epic, with
 one issue per template; #1121 specifies this folder. The first porting pass's branches
 (`port/<slug>-template`), which #1118 keeps as references for parity decisions, show the recipes
 below worked out.
@@ -20,8 +21,11 @@ below worked out.
   `.gitignore` keeps what that writes out of git.
 - **What git tracks.** A template is the files git tracks in its folder, which is what the
   checks read and the mirror publishes, so an image you have not added yet is missing from both.
+- **`template.json`: the manifest**, what the template is (**The manifest and the taxonomy**,
+  below). It describes the template to the gallery and every other tool, and stays out of the
+  project a visitor gets.
 - **`LICENSE`:** the upstream license notice verbatim, followed by the notice for the bestax
-  port, which says the images were made for the port. The docs entry's `license` names that
+  port, which says the images were made for the port. The manifest's `license` names that
   upstream license.
 - **`README.md`:** who made the original and where it lives, the upstream commit it was ported
   from, a mention of awesome-bulma-templates, how to run it (`npm install && npm run dev`), any
@@ -70,15 +74,51 @@ below worked out.
   `"origin": "third-party"` with `source`, `author`, `licenseName`, `licenseUrl` and `retrieved`
   in place of `made`, `madeBy` and `method`, and is the one kind of image no scene draws.
 
-Its docs entry in `docs/src/data/templates.js` (whose header documents each field) and its
-screenshot in `docs/static/img/templates/` belong to it too. `scripts/templates.test.mjs` holds
-the folder, the entry and the screenshot to each other, and its failures name the file and the
-fix.
+Its screenshot in `docs/static/img/templates/` belongs to it too. `scripts/templates.test.mjs`
+holds the folder, the manifest and the screenshot to each other, and its failures name the file
+and the fix.
+
+## The manifest and the taxonomy
+
+`templates/<slug>/template.json` says what a template is, and `templates/taxonomy.json` holds
+every value a manifest may name. `scripts/lib/templates.mjs` is the one reader of both, and of the
+folders: the gallery, the mirror, the screenshots and the checks all go through it, so none of
+them parses a manifest or walks `templates/` on its own. A new tool that needs a template does the
+same. A template ships as the standalone project the reader writes out (`materializeTemplate`),
+so whatever builds, screenshots or publishes one starts from that.
+
+- **The manifest's fields** are described in `templates/template.schema.json`, which editors read
+  through each manifest's `$schema`, so an editor completes and checks one as you type. Copy a
+  manifest from a template like yours and change it. The folder's name is the slug, so the
+  manifest has none.
+- **Kind and industries.** One kind, what sort of site it is, and any number of industries, who
+  it is for, none included. Each is a value or a value with its child (`store/storefront`,
+  `food/hotel`). Pick the child that fits; the parent alone is for a template that fits none.
+- **Facets** cut across both. A typed facet names the manifest field it reads (`field` in the
+  taxonomy), such as `style`, `scheme` and `layout`. A generated one (`generated`) is worked out
+  from the template's files, so no manifest types it: the page count from `pages`, the stack from
+  `package.json`, and the Uses facet from the template's imports.
+- **`pages`** lists every page a visitor can open, the home page first at `/`, each with a title.
+  The screenshots visit each one. A template on a router names its paths (`/services`), and a
+  hash-routed port names the hash its router reads after the home path (`/#/fruits`).
+- **`tags`** are free words for search and never a filter. A word worth filtering on becomes a
+  facet value instead.
+- **`origin`** says where the template comes from. A port keeps its upstream's credit there:
+  `author`, `source`, `sourceSha`, `demo` (the upstream's live site, for checking parity, which
+  nothing links) and `copyright`, which its LICENSE and README repeat.
+- **A new taxonomy value** goes into `templates/taxonomy.json` before a manifest names it. A new
+  kind or industry is the maintainer's call. A child value goes in once five templates would carry
+  it, so no landing page sits nearly empty.
+- **Intros.** Each kind and industry has a landing page in the gallery once a template carries
+  it, and the page opens with the value's `intro`: what this sort of site has to do well, or what
+  a site for this industry needs, and the bestax components it leans on, in the voice of the
+  charts gallery's genre pages. A value a template carries needs one, its parent included, and
+  the check names the value that lacks it.
 
 ## Porting a template
 
 1. **Get the original.** Clone the upstream repo into a scratch folder outside this repo and check
-   out the commit you port from. Its full SHA goes in the README and the docs entry.
+   out the commit you port from. Its full SHA goes in the README and the manifest.
 2. **Scaffold, outside the workspace.** From a build of create-bestax, or `npm create bestax@latest`
    with the same arguments. Give it a path in the scratch folder that ends in the slug, which names
    the package:
@@ -166,7 +206,7 @@ fix.
        may change between Node releases.
      - A web font the original names but never loads stays unloaded: the original's real look is
        its fallback stack, so keep that, and say in the README how to load the font.
-5. **Check parity.** Screenshot the original (the entry's `demo`) and the port side by side at
+5. **Check parity.** Screenshot the original (the manifest's `origin.demo`) and the port side by side at
    phone and desktop widths, in light and dark (`prefers-color-scheme`), and check that the
    burger, modals, forms and theme toggles work. Fix upstream bugs minimally and note each one
    in the README.
@@ -195,15 +235,15 @@ fix.
      (**What git tracks**, above).
    - Take the card's screenshot, which also proves the template installs and builds from its
      folder alone: `pnpm --filter @allxsmith/bestax-docs screenshot:template <slug>`.
-   - Add the entry to `docs/src/data/templates.js` and the template's line to the Templates
-     section of the root `NOTICE`.
+   - Write the template's `template.json` (**The manifest and the taxonomy**, above), and add
+     its line to the Templates section of the root `NOTICE`.
    - Run `pnpm gen:template-coverage`, which adds any component the template brings to the
      gallery to the coverage baseline (**The checks**, below).
    - Run `pnpm format`, then `pnpm test:scripts` and `pnpm lint`.
 7. **File what the tools missed.** Anything the codemod should have converted, or a gap in the
    library, gets its own issue linked from #1118.
 
-A template's commits are `feat(docs)`: `templates` is not a release scope, and the docs entry is
+A template's commits are `feat(docs)`: `templates` is not a release scope, and the docs page is
 what publishes it. The header reads
 `feat(docs): add the <Name> template, ported from <owner>'s <repo>`, and commitlint caps its
 length, so drop "the" when the repo's name is long.
@@ -309,9 +349,10 @@ its own stylesheet:
 
 ## The checks
 
-- **`scripts/templates.test.mjs`**, in `pnpm test:scripts`: the folder, the entry and the
-  screenshot, each against the others, and the manifest against every package the template
-  imports or its scripts run, since StackBlitz installs from the manifest alone.
+- **`scripts/templates.test.mjs`**, in `pnpm test:scripts`: the taxonomy, each `template.json`
+  against its schema and the taxonomy, the folder and the screenshot, each against the others,
+  and `package.json` against every package the template imports or its scripts run, since
+  StackBlitz installs from it alone.
 - **`scripts/template-images.test.mjs`**, in `pnpm test:scripts`: every image file has an entry
   in `image-provenance.json` whose hash matches it, every entry names an image the folder has,
   and every original is an `.svg` or `.svgz`. A template's code names no URL outside the
