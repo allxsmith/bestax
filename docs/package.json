@@ -13,6 +13,7 @@
     "page-weight": "node scripts/page-weight.mjs",
     "rasterize:cover": "node scripts/rasterize-cover.mjs",
     "screenshot:template": "node scripts/screenshot-template.mjs",
+    "template": "node scripts/template-run.mjs",
     "draw:template-art": "node scripts/template-art/draw.mjs",
     "snapshot:comparison": "node scripts/snapshot-comparison.mjs",
     "swizzle": "docusaurus swizzle",

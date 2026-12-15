@@ -1,5 +1,4 @@
 {
-  "name": "rent",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -9,10 +8,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@allxsmith/bestax-bulma": "^5.42.1",
-    "@fortawesome/fontawesome-free": "^7.2.0",
-    "react": "^19.2.3",
-    "react-dom": "^19.2.3"
+    "@allxsmith/bestax-bulma": "^5.44.0",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7"
   },
   "devDependencies": {
     "@types/node": "^24.13.3",
