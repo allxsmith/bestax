@@ -215,6 +215,23 @@ describe('checkValue', () => {
       checkValue({ v: 1 }, pair),
       /^`v` meets a schema that leads back/
     );
+    // A loop inside `if` is reported too, not read as an `if` that failed.
+    const viaIf = {
+      $defs: { a: { if: { $ref: '#/$defs/a' }, then: { const: 1 } } },
+      $ref: '#/$defs/a',
+    };
+    assertOne(checkValue(2, viaIf), /leads back to itself/);
+    const ifOnly = {
+      $defs: { a: { if: { $ref: '#/$defs/a' } } },
+      $ref: '#/$defs/a',
+    };
+    assertOne(checkValue(2, ifOnly), /leads back to itself/);
+    // An `if` that fails with a message that happens to read like a loop's
+    // is still just an `if` that failed.
+    assert.deepEqual(
+      checkValue('x', { if: { const: 'leads back to itself' }, then: false }),
+      []
+    );
     // Recursion that moves to a child value is no loop.
     const tree = {
       $defs: {
