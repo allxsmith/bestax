@@ -1,5 +1,5 @@
 import { isoBase64URL } from '@simplewebauthn/server/helpers';
-import { db, type TokenRecord } from './db.ts';
+import { db, type TokenRecord, type UserRecord } from './db.ts';
 import { hashCode } from './password.ts';
 
 // Single-use secrets: a sign-in link, a password reset, an SSO round trip.
@@ -67,6 +67,31 @@ export async function takeToken(
   if (live) await tx.store.delete(id);
   await tx.done;
   return live ? record : undefined;
+}
+
+// Takes a link sent to an account, and reads the account in the same
+// transaction, so the account is as it was when the link was used: a
+// password reset that lands a moment later ends the session it starts.
+export async function takeTokenWithUser(
+  token: unknown,
+  purpose: TokenRecord['purpose']
+) {
+  if (typeof token !== 'string' || !token) return undefined;
+  const id = await hashCode(token);
+  const tx = (await db()).transaction(['tokens', 'users'], 'readwrite');
+  const tokens = tx.objectStore('tokens');
+  const record = await tokens.get(id);
+  const live =
+    record?.userId &&
+    record.purpose === purpose &&
+    record.expiresAt >= Date.now();
+  let user: UserRecord | undefined;
+  if (live) {
+    await tokens.delete(id);
+    user = await tx.objectStore('users').get(record.userId!);
+  }
+  await tx.done;
+  return live && user ? { record, user } : undefined;
 }
 
 // Voids every link and code still out for `userId`, as a new password does.
