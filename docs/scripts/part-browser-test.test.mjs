@@ -10,9 +10,11 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   BROWSER_TEST,
+  RUNNER_CODE,
   browserTestFile,
   parseArgs,
   partsWithBrowserTests,
+  runFailed,
   summary,
 } from './part-browser-test.mjs';
 import { Failure } from './template-build.mjs';
@@ -66,11 +68,11 @@ describe('which parts it runs', () => {
 describe('the command line', () => {
   it('takes a part and the scenarios to run', () => {
     const root = fixture();
-    expect(parseArgs(['block:kit'], root)).toEqual({
+    expect(parseArgs(['block:kit'], { root })).toEqual({
       parts: ['block:kit'],
       scenarios: [],
     });
-    expect(parseArgs(['block:kit', 'top', 'no-sw'], root)).toEqual({
+    expect(parseArgs(['block:kit', 'top', 'no-sw'], { root })).toEqual({
       parts: ['block:kit'],
       scenarios: ['top', 'no-sw'],
     });
@@ -78,18 +80,43 @@ describe('the command line', () => {
 
   it('takes --all, alone', () => {
     const root = fixture();
-    expect(parseArgs(['--all'], root).parts).toEqual([
+    expect(parseArgs(['--all'], { root }).parts).toEqual([
       'block:kit',
       'scene:sky',
     ]);
-    expect(() => parseArgs(['--all', 'top'], root)).toThrow(Failure);
+    expect(() => parseArgs(['--all', 'top'], { root })).toThrow(Failure);
+  });
+
+  it('takes --since, and runs the parts the change reaches', () => {
+    const root = fixture();
+    const needs = id => [id];
+    const since = paths =>
+      parseArgs(['--since', 'main'], {
+        root,
+        needs,
+        changed: ref => {
+          expect(ref).toBe('main');
+          return paths;
+        },
+      }).parts;
+    expect(since(['templates/_blocks/kit/src/index.ts'])).toEqual([
+      'block:kit',
+    ]);
+    expect(since(['templates/_blocks/plain/src/index.ts'])).toEqual([]);
+    expect(since(['templates/cv/src/App.tsx'])).toEqual([]);
+    expect(since(['templates/_base/package.json'])).toEqual([
+      'block:kit',
+      'scene:sky',
+    ]);
+    expect(since([RUNNER_CODE[0]])).toEqual(['block:kit', 'scene:sky']);
+    expect(() => parseArgs(['--since'], { root })).toThrow(/takes a ref/);
   });
 
   it('refuses nothing, a name that is no part, and a part with no test', () => {
     const root = fixture();
-    expect(() => parseArgs([], root)).toThrow(/usage/);
-    expect(() => parseArgs(['kit'], root)).toThrow(/is not a part/);
-    expect(() => parseArgs(['block:plain'], root)).toThrow(
+    expect(() => parseArgs([], { root })).toThrow(/usage/);
+    expect(() => parseArgs(['kit'], { root })).toThrow(/is not a part/);
+    expect(() => parseArgs(['block:plain'], { root })).toThrow(
       /has no test\/browser\.mjs/
     );
   });
@@ -105,5 +132,11 @@ describe('the results', () => {
         { scenario: 'top', step: 'd', ok: true },
       ])
     ).toEqual({ passed: 2, failed: 1 });
+  });
+
+  it('fails a run with a failed check, or with no check at all', () => {
+    expect(runFailed({ passed: 3, failed: 0 })).toBe(false);
+    expect(runFailed({ passed: 3, failed: 1 })).toBe(true);
+    expect(runFailed({ passed: 0, failed: 0 })).toBe(true);
   });
 });

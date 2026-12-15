@@ -24,6 +24,7 @@ import {
   shotUrl,
   sourceHash,
   templateEntry,
+  touchedParts,
   touchedTemplates,
 } from './lib/template-shots.mjs';
 
@@ -412,6 +413,65 @@ describe('sourceHash', () => {
       sourceHash([file('a', 'xy')], plan),
       sourceHash([file('a', 'x'), file('b', 'y')], plan)
     );
+  });
+});
+
+describe('touchedParts', () => {
+  const ids = ['block:kit', 'scene:sky', 'block:viewer'];
+  const all = ['block:kit', 'block:viewer', 'scene:sky'];
+  // The viewer's project holds the kit, so a change to the kit reaches it.
+  const holds = {
+    'block:kit': ['block:kit'],
+    'block:viewer': ['block:kit', 'block:viewer'],
+    'scene:sky': ['scene:sky'],
+  };
+  const needs = id => holds[id];
+
+  it('reaches a part from its own folder, and from a part it needs', () => {
+    assert.deepEqual(
+      touchedParts(['templates/_blocks/kit/src/index.ts'], ids, needs),
+      ['block:kit', 'block:viewer']
+    );
+    assert.deepEqual(
+      touchedParts(['templates/_scenes/sky/preview/App.tsx'], ids, needs),
+      ['scene:sky']
+    );
+  });
+
+  it('reaches none from a change outside the parts, or to a template', () => {
+    assert.deepEqual(
+      touchedParts(
+        ['templates/cv/src/App.tsx', 'templates/taxonomy.json', 'README.md'],
+        ids,
+        needs
+      ),
+      []
+    );
+  });
+
+  it('reaches one whose parts are not known from any part', () => {
+    const unknown = id => (id === 'scene:sky' ? null : holds[id]);
+    assert.deepEqual(
+      touchedParts(['templates/_blocks/kit/block.json'], ids, unknown),
+      all
+    );
+  });
+
+  it("reaches every part from the reader, the base, a shared folder, or the tool's code", () => {
+    for (const path of [
+      ...SOURCE_CODE,
+      'templates/_base/tsconfig.json',
+      'templates/_other/x.json',
+    ]) {
+      assert.deepEqual(touchedParts([path], ids, needs), all);
+    }
+    assert.deepEqual(
+      touchedParts(['docs/scripts/runner.mjs'], ids, needs, [
+        'docs/scripts/runner.mjs',
+      ]),
+      all
+    );
+    assert.deepEqual(touchedParts(['docs/scripts/runner.mjs'], ids, needs), []);
   });
 });
 
