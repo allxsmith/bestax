@@ -56,8 +56,10 @@ export function requireRole(...roles: Role[]): MiddlewareFunction {
   return async ({ url, context }) => {
     const session = context.get(sessionContext);
     if (!session) throw redirect(signInUrl(url));
+    // The error carries who is signed in: a failed middleware runs no
+    // loader, so the 403 page has no session to read otherwise.
     if (!roles.includes(session.user.role)) {
-      throw data('Your role does not open this page.', { status: 403 });
+      throw data({ email: session.user.email }, { status: 403 });
     }
   };
 }

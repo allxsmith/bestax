@@ -418,7 +418,13 @@ async function passwordFlows(scenario, { frame, go, record }) {
   await frame
     .getByRole('heading', { name: "You don't have access to this page" })
     .waitFor();
-  record(scenario, 'a member gets the 403 page', true);
+  const forbidden = await frame.locator('body').innerText();
+  record(
+    scenario,
+    'a member gets the 403 page, which says who is signed in',
+    forbidden.includes(MEMBER.email),
+    forbidden.slice(0, 120)
+  );
   await go('/app');
   await frame.getByTestId('sign-out').click();
   await waitForPath(frame, u => u.pathname === '/sign-in');
