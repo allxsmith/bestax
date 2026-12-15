@@ -36,6 +36,8 @@ React component library for **Bulma v1** in TypeScript. pnpm monorepo orchestrat
   (`node scripts/gen-skills-repo.mjs <dir>`, in a checkout with full history)
 - `scripts/gen-eslint-meta.mjs` — generates the ESLint plugin's component metadata
   (`pnpm gen:eslint-meta`)
+- `scripts/template-coverage.mjs`: the templates' component coverage report, and the baseline the
+  scripts suite holds the gallery to (`pnpm gen:template-coverage`)
 
 ## Toolchain
 
@@ -57,7 +59,8 @@ pnpm gen:catalog    # regenerate the skills component catalog (CI fails if stale
 pnpm gen:mcp        # regenerate the MCP server's data index (CI fails if stale)
 pnpm gen:skills     # regenerate the skill install rosters (conformance fails if stale)
 pnpm gen:eslint-meta # regenerate the ESLint plugin's metadata (CI fails if stale)
-pnpm gen            # every generator (api docs, catalog, MCP index, skill rosters, eslint metadata)
+pnpm gen:template-coverage # add what the templates now use to their coverage baseline (test:scripts fails if stale)
+pnpm gen            # every generator (api docs, catalog, MCP index, skill rosters, eslint metadata, template coverage baseline)
 pnpm docs           # Docusaurus dev server :3000
 pnpm storybook      # Storybook dev server :6006
 pnpm exec turbo run test --filter=@allxsmith/bestax-bulma   # scope any task to one package
@@ -87,8 +90,10 @@ Enforced by CI (`.github/workflows/ci.yml`):
   floor is the right fix.
 - A stale generated artefact fails its own step: the skill catalog
   (`gen:catalog:check`), the MCP index (`gen:mcp:check`) and the ESLint
-  plugin's metadata (`gen:eslint-meta:check`). Plus build, typecheck, lint,
-  format, audit.
+  plugin's metadata (`gen:eslint-meta:check`). The templates' coverage baseline
+  (`scripts/template-coverage.json`, `pnpm gen:template-coverage`) fails in
+  `pnpm test:scripts` instead, when it is stale or the gallery stops using a
+  component it lists. Plus build, typecheck, lint, format, audit.
 - **Tests and stories are type-checked too**, by a second project
   (`bulma-ui/tsconfig.test.json`, script `typecheck:tests`) — `tsconfig.json` excludes
   them because it is also the build's program. Vitest strips types rather than checking

@@ -197,6 +197,8 @@ fix.
      folder alone: `pnpm --filter @allxsmith/bestax-docs screenshot:template <slug>`.
    - Add the entry to `docs/src/data/templates.js` and the template's line to the Templates
      section of the root `NOTICE`.
+   - Run `pnpm gen:template-coverage`, which adds any component the template brings to the
+     gallery to the coverage baseline (**The checks**, below).
    - Run `pnpm format`, then `pnpm test:scripts` and `pnpm lint`.
 7. **File what the tools missed.** Anything the codemod should have converted, or a gap in the
    library, gets its own issue linked from #1118.
@@ -320,6 +322,14 @@ its own stylesheet:
   README, LICENSE) may link anywhere but shows no outside image, no SVG draws anything from
   outside its own file (each `href`, `src` and `url()` points at a `#fragment` of it), and a
   `data:image/` URI fails in any of them.
+- **`scripts/template-coverage.test.mjs`**, in `pnpm test:scripts`: which bestax components each
+  template uses, read from its imports by `scripts/lib/template-imports.mjs`, whose header says
+  what counts. `scripts/template-coverage.json` lists the components the gallery uses, and the
+  check fails when the gallery stops using one of them, or uses one it doesn't list yet, which
+  `pnpm gen` adds. `pnpm gen` never takes a component out, so dropping one on purpose is a hand
+  edit of that file, with the reason in the PR. An ordinary template is never held to a share of
+  the library. `scripts/template-coverage.mjs`'s header lists the other failures, and running it
+  prints each template's share and the components no template uses yet.
 - **`scripts/skill-examples-typecheck.test.mjs`**: every template's `src/` compiles under the
   `vite-ts` template's compiler options against the built library. It resolves React and the
   library from this repo's install, so it holds the code, and the templates test holds the
