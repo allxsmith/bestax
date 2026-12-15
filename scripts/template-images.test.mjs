@@ -151,7 +151,7 @@ describe('a template', () => {
     });
     assertOne(
       checkTemplateImages(root),
-      /templates\/login ships public\/favicon\.ico, src\/assets\/Logo\.PNG with no image-provenance\.json to say where/
+      /templates\/login holds public\/favicon\.ico, src\/assets\/Logo\.PNG with no image-provenance\.json to say where/
     );
   });
 
@@ -237,6 +237,63 @@ describe('a template', () => {
     assertOne(
       withRecord([original('public/media/hero.svg')], 'logn'),
       /`template` must be "login", its folder's name/
+    );
+  });
+});
+
+describe('a block or a scene', () => {
+  /** The problems with a passing tree plus a part's folder holding `files`. */
+  function withPart(dir, files) {
+    const root = tree();
+    for (const [path, content] of Object.entries(files)) {
+      write(root, `templates/${dir}/${path}`, content);
+    }
+    stage(root);
+    return checkTemplateImages(root);
+  }
+
+  it("keeps a scene's reference drawing under test/, with its record", () => {
+    const entry = original('test/key-shield.svg');
+    assert.deepEqual(
+      withPart('_scenes/key-shield', {
+        'block.json': '{"title": "x", "note": "https://x.io/a.png"}',
+        'src/index.tsx': 'export const KeyShield = () => null;\n',
+        'test/key-shield.svg': HERO,
+        [RECORD]: JSON.stringify({ scene: 'key-shield', images: [entry] }),
+      }),
+      []
+    );
+  });
+
+  it('names its own record by its kind, and ships no image', () => {
+    const problems = withPart('_blocks/hero', {
+      'src/index.tsx': "const art = 'https://images.example.com/a.png';\n",
+      'src/hero.svg': HERO,
+      'preview/sky.svg': HERO,
+      [RECORD]: JSON.stringify({
+        template: 'hero',
+        images: [original('src/hero.svg'), original('preview/sky.svg')],
+      }),
+    });
+    assert.equal(problems.length, 3, problems.join('\n'));
+    assert.match(
+      problems[0],
+      /_blocks\/hero\/src\/hero\.svg: a block ships no image file, so keep a reference in test\/ or preview\//
+    );
+    assert.match(
+      problems[1],
+      /_blocks\/hero\/image-provenance\.json: `block` must be "hero", its folder's name/
+    );
+    assert.match(
+      problems[2],
+      /_blocks\/hero\/src\/index\.tsx loads https:\/\/images\.example\.com\/a\.png/
+    );
+  });
+
+  it('needs a record for an image it keeps', () => {
+    assertOne(
+      withPart('_scenes/sky', { 'test/sky.svg': HERO }),
+      /templates\/_scenes\/sky holds test\/sky\.svg with no image-provenance\.json/
     );
   });
 });
@@ -703,7 +760,7 @@ describe('what counts as an image', () => {
     const root = tree({ 'public/media/photo.jfif': 'jfif' });
     assertOne(
       checkTemplateImages(root),
-      /ships public\/media\/photo\.jfif with no image-provenance\.json/
+      /holds public\/media\/photo\.jfif with no image-provenance\.json/
     );
     assert.ok(isImageUrl('https://example.com/photos/a.heic'));
   });
