@@ -1,7 +1,7 @@
 {
   "$schema": "../../block.schema.json",
   "title": "Stargazer",
-  "description": "A sleek telescope on an engineered tripod on a hilltop, its glowing lens aimed at a rising constellation of linked stars, by a ringed planet and a comet.",
+  "description": "A sleek telescope on an engineered tripod on a hilltop, aimed at the highest star of a rising constellation of linked stars, by a ringed planet and a comet.",
   "scenes": ["scene-kit"],
   "mascot": {
     "label": "Look through the telescope",

@@ -1,16 +1,17 @@
 /**
  * Stargazer: a sleek telescope on an engineered tripod, standing on a
- * hilltop and aimed up and to the left at a constellation that climbs like a
- * rising line chart, for analytics, data and insight pages. The tube is
- * faceted, with glowing seams, vents, a dial and a small readout, and its
- * lens glows where it points, under a faint arc of tick marks. It is a
- * hero's backdrop and its mascot at once: the left half of the frame stays
- * calm sky for a headline, and the telescope stands just right of the middle
- * and near the frame's vertical middle, clear of a card over the hero's
- * bottom fifth. The seed scatters the stars, nudges the constellation's
- * points and moves the comet. Its trick, in a SceneButton, tracks the
- * telescope up as its lens flares and a shooting star runs along the
- * constellation to the last star, which flares as it arrives.
+ * hilltop and aimed up and to the right at the highest star of a
+ * constellation that climbs like a rising line chart, for analytics, data
+ * and insight pages. The tube is faceted, with glowing seams, vents, a dial
+ * and a small readout, and its lens glows where it points, with clear sky
+ * between it and the stars. It is a hero's backdrop and its mascot at once:
+ * the left half of the frame stays calm sky for a headline, and the
+ * telescope stands just right of the middle and near the frame's vertical
+ * middle, clear of a card over the hero's bottom fifth. The seed scatters
+ * the stars, nudges the constellation's points and moves the comet. Its
+ * trick, in a SceneButton, tracks the telescope up the constellation as its
+ * lens flares, then follows a shooting star along it down to the highest
+ * star, which flares as it arrives.
  */
 import {
   Field,
@@ -22,6 +23,7 @@ import {
   Stars,
   between,
   blob,
+  clamp,
   mix,
   n,
   paletteFor,
@@ -37,9 +39,21 @@ import {
 const W = 1200;
 const H = 675;
 
-/** Where the tripod holds the telescope, and which way it points. */
+/**
+ * Where the tripod holds the telescope, and which way it points: up and to
+ * the right, along the line from the mount to the constellation's last and
+ * highest star (RISE, below), which the seed never moves.
+ */
 const MOUNT: Point = [695, 340];
-const AIM = -120;
+const AIM = -36;
+
+/**
+ * Where the lens sits at rest, and at the top of the trick's track, 14
+ * degrees further up, worked out from MOUNT, AIM, SCALE and LENS: the
+ * background stars keep clear of both.
+ */
+const LENS_AT_REST: Point = [779, 279];
+const LENS_TRACKED: Point = [762, 261];
 
 /** How large the telescope is drawn, against its own coordinates. */
 const SCALE = 0.85;
@@ -81,6 +95,9 @@ const RISE: readonly Point[] = [
 
 const PLANET: Point = [1122, 404];
 
+/** The comet's tail, from its head to its tip. */
+const TAIL: Point = [150, -40];
+
 /** Rounded bushes on the hill: where each sits, and its size. */
 const BUSHES: readonly (readonly [number, number, number])[] = [
   [552, 526, 16],
@@ -90,12 +107,13 @@ const BUSHES: readonly (readonly [number, number, number])[] = [
 ];
 
 /**
- * The motion: the lens breathes and the targeting arc shimmers. The trick,
- * played while the SceneButton round the scene carries `data-trick`, tracks
- * the telescope up as its lens flares, runs a shooting star along the
- * constellation, and flares the last star as it arrives. The tracking group
- * sits inside the group that places the telescope, so it turns about the
- * mount, and every part of the trick starts hidden in its attributes.
+ * The trick, played while the SceneButton round the scene carries
+ * `data-trick`: the telescope tracks up to the middle of the constellation
+ * as its lens flares, a shooting star runs along the constellation, and the
+ * telescope follows it back down onto the last star, which flares as it
+ * arrives. The tracking group sits inside the group that places the
+ * telescope, so it turns about the mount, and every part of the trick starts
+ * hidden in its attributes.
  */
 const MOTION = [
   '.bxs-stargazer .stargazer-track{transform-box:view-box;transform-origin:0 0}',
@@ -105,7 +123,7 @@ const MOTION = [
   '[data-trick] .bxs-stargazer .stargazer-lens{animation:stargazer-lens 1.4s ease-out}',
   '[data-trick] .bxs-stargazer .stargazer-streak{animation:stargazer-streak 1.4s ease-in}',
   '[data-trick] .bxs-stargazer .stargazer-flare{animation:stargazer-flare 1.4s ease-out}',
-  '@keyframes stargazer-track{0%,100%{transform:rotate(0)}25%,80%{transform:rotate(12deg)}}',
+  '@keyframes stargazer-track{0%,68%,100%{transform:rotate(0)}22%,45%{transform:rotate(-14deg)}}',
   '@keyframes stargazer-lens{0%,100%{opacity:0;transform:scale(.5)}',
   '20%{opacity:1;transform:scale(1.3)}45%{opacity:.6;transform:scale(1)}}',
   '@keyframes stargazer-streak{0%,12%{opacity:0;stroke-dashoffset:90}20%,62%{opacity:1}',
@@ -114,17 +132,22 @@ const MOTION = [
   '70%{opacity:1;transform:scale(1.4)}100%{opacity:0;transform:scale(1)}}',
 ].join('');
 
-/** The constellation for `seed`: each point nudged, the first kept in line with the aim. */
+/** The constellation for `seed`: each point nudged, the last kept where the telescope aims. */
 function constellation(seed: number): Point[] {
   const next = random(seed);
   return RISE.map(([x, y], i) => {
-    if (i === 0) return [x, y];
+    if (i === RISE.length - 1) return [x, y];
     return [n(x + between(next, -12, 12)), n(y + between(next, -12, 12))];
   });
 }
 
-/** Whether (x, y) is somewhere a background star would clash with what is drawn there. */
-function crowded(points: readonly Point[]) {
+/**
+ * Whether (x, y) is somewhere a background star would clash with what is
+ * drawn there: the hill, the telescope's housing round the mount, its lens
+ * at rest and at the top of its track, the planet, the comet's head and the
+ * brighter part of its tail, and the constellation.
+ */
+function crowded(points: readonly Point[], comet: Point) {
   return (x: number, y: number) => {
     if (x > 500 && y > 390) return true;
     const near = (px: number, py: number, r: number) => {
@@ -132,9 +155,19 @@ function crowded(points: readonly Point[]) {
       const dy = y - py;
       return dx * dx + dy * dy < r * r;
     };
+    // How far along the comet's tail (x, y) lies, held to its brighter part.
+    const along = clamp(
+      ((x - comet[0]) * TAIL[0] + (y - comet[1]) * TAIL[1]) /
+        (TAIL[0] * TAIL[0] + TAIL[1] * TAIL[1]),
+      0,
+      0.6
+    );
     return (
-      near(675, 310, 120) ||
+      near(MOUNT[0], MOUNT[1], 84) ||
+      near(LENS_AT_REST[0], LENS_AT_REST[1], 74) ||
+      near(LENS_TRACKED[0], LENS_TRACKED[1], 74) ||
       near(PLANET[0], PLANET[1], 56) ||
+      near(comet[0] + TAIL[0] * along, comet[1] + TAIL[1] * along, 16) ||
       points.some(([px, py]) => near(px, py, 20))
     );
   };
@@ -143,7 +176,7 @@ function crowded(points: readonly Point[]) {
 export function Stargazer(props: SceneProps) {
   const {
     seed = 1,
-    label = 'A sleek telescope on an engineered tripod on a hilltop, its glowing lens aimed at a rising constellation of linked stars, by a ringed planet and a comet.',
+    label = 'A sleek telescope on an engineered tripod on a hilltop, aimed at the highest star of a rising constellation of linked stars, by a ringed planet and a comet.',
   } = props;
   const ids = useSceneIds('stargazer', props.idPrefix);
   const p = paletteFor(props, 'night');
@@ -244,16 +277,20 @@ export function Stargazer(props: SceneProps) {
         <Stars
           seed={subSeed(seed, 4)}
           count={70}
-          box={{ x: 560, y: 0, width: 640, height: 400 }}
+          box={{ x: 600, y: 0, width: 600, height: 400 }}
           palette={p}
-          options={{ r: [0.6, 2.2], avoid: crowded(points), spacing: 18 }}
+          options={{
+            r: [0.6, 2.2],
+            avoid: crowded(points, comet),
+            spacing: 18,
+          }}
         />
       </g>
 
       {/* The comet, faint, drifting. */}
       <g className="bxs-drift">
         <path
-          d={`M${comet[0]} ${n(comet[1] - 2.5)}L${n(comet[0] + 150)} ${n(comet[1] - 40)}L${comet[0]} ${n(comet[1] + 2.5)}Z`}
+          d={`M${comet[0]} ${n(comet[1] - 2.5)}L${n(comet[0] + TAIL[0])} ${n(comet[1] + TAIL[1])}L${comet[0]} ${n(comet[1] + 2.5)}Z`}
           fill={ids.url('comet')}
           opacity={0.7}
         />
@@ -369,19 +406,6 @@ export function Stargazer(props: SceneProps) {
         ))}
       </g>
 
-      {/* The reticle round the star the telescope is aimed at. */}
-      <circle
-        className="bxs-twinkle"
-        cx={RISE[0][0]}
-        cy={RISE[0][1]}
-        r={12}
-        fill="none"
-        stroke={p.glow}
-        strokeOpacity={0.45}
-        strokeWidth={1.5}
-        strokeDasharray="4 4"
-      />
-
       {/* The tripod: long, straight legs with jointed knees, and its pillar. */}
       <g fill="none" strokeLinecap="round">
         <path d={LEGS} stroke={metal} strokeWidth={7} />
@@ -421,13 +445,6 @@ export function Stargazer(props: SceneProps) {
         transform={`translate(${MOUNT[0]} ${MOUNT[1]}) rotate(${AIM}) scale(${SCALE})`}
       >
         <g className="stargazer-track">
-          <path
-            d={`M${lx + 10} 0H${lx + 64}`}
-            stroke={p.glow}
-            strokeOpacity={0.5}
-            strokeWidth={1.5}
-            strokeDasharray="5 5"
-          />
           <path d={HOUSING} fill={metal} {...rim(p.glow, 1.5, 0.55)} />
           <path
             d="M-64 -14H-38M-64 -6H-38M-64 2H-38"
@@ -445,7 +462,7 @@ export function Stargazer(props: SceneProps) {
             strokeWidth={1.5}
           />
           <path
-            d="M-50 17L-46 13"
+            d="M-50 17L-44.5 16"
             stroke={p.warm}
             strokeWidth={1.5}
             strokeLinecap="round"
