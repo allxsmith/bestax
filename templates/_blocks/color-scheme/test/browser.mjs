@@ -103,6 +103,15 @@ const SCENARIOS = {
     );
   },
 
+  // With nothing saved, the first subscriber leaves an attribute the page
+  // pinned before the app ran, as a one-scheme template's index.html does.
+  async 'keeps-a-pinned-scheme'({ open, expect }) {
+    const page = await open('#store', { pin: 'light' });
+    const s = await state(page);
+    expect('still light', s.attribute === 'light', s);
+    expect('nothing saved', s.saved === null, s);
+  },
+
   // In system mode the scheme on screen follows the OS as it changes.
   async 'system-follows-the-os'({ open, expect }) {
     const page = await open();
@@ -157,8 +166,20 @@ export async function run({ playwright, url, scenarios = [], log }) {
       if (scenarios.length && !scenarios.includes(name)) continue;
       log?.(`color-scheme: ${name}`);
       const context = await browser.newContext({ colorScheme: 'light' });
-      const open = async (hash = '') => {
+      // `pin` serves the page with that scheme on its <html>, as a
+      // one-scheme template's index.html writes it.
+      const open = async (hash = '', { pin } = {}) => {
         const page = await context.newPage();
+        if (pin) {
+          await page.route(url, async route => {
+            const response = await route.fetch();
+            const body = (await response.text()).replace(
+              '<html lang="en">',
+              `<html lang="en" data-theme="${pin}">`
+            );
+            await route.fulfill({ response, body });
+          });
+        }
         await page.goto(`${url}${hash}`);
         await page.getByRole('status').waitFor();
         return page;
