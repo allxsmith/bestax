@@ -55,7 +55,8 @@
  *
  * Custom pieces: what a template is made of besides bestax components, by
  * #2720's standing rule, so each can be reviewed for whether it converts
- * (customOf): the blocks and scenes its project holds, the composites in its
+ * (customOf): the blocks and scenes its project holds, but the plumbing a
+ * part's manifest marks `internal`, the composites in its
  * own `src/composites/`, its own stylesheets with the rules in each, and the
  * controls its own code writes as HTML (CONTROLS), read from the JSX the
  * same scan parses. A block's or scene's code is the part's, so a part's
@@ -78,6 +79,7 @@ import {
   STYLE_FILE,
   TAXONOMY,
   importedPackage,
+  partId,
   projectFiles,
   readShared,
   readTaxonomy,
@@ -412,23 +414,26 @@ export function ruleCount(css) {
 /**
  * A template's custom pieces (#2720's standing rule), from its project's
  * `files` (`{ path, content }`, as projectFiles gives them), the paths that
- * are the template's own (`own`, a Set) and the `controls` of a scan of the
- * project (scanSources):
+ * are the template's own (`own`, a Set), the `controls` of a scan of the
+ * project (scanSources) and the `internal` parts:
  *
- * - `blocks` and `scenes`: the name of each part the project holds, sorted;
+ * - `blocks` and `scenes`: the name of each part the project holds, sorted,
+ *   but those `internal` names (part ids, such as `scene:scene-kit`), the
+ *   plumbing a manifest marks `internal`, which a visitor never sees;
  * - `composites`: each file in the template's own `src/composites/`;
  * - `styles`: each of the template's own stylesheets, as `{ path, rules }`
  *   (ruleCount);
  * - `controls`: each control (CONTROLS) the template's own code writes, as
  *   `{ element, count, files }`, in CONTROLS' order.
  */
-export function customOf(files, own, controls) {
+export function customOf(files, own, controls, internal = new Set()) {
   const parts = kind => {
     const into = `${PART_KINDS[kind].into}/`;
     const names = new Set();
     for (const { path } of files) {
-      if (path.startsWith(into))
-        names.add(path.slice(into.length).split('/')[0]);
+      if (!path.startsWith(into)) continue;
+      const name = path.slice(into.length).split('/')[0];
+      if (!internal.has(partId(kind, name))) names.add(name);
     }
     return [...names].sort(byCodePoint);
   };
@@ -720,8 +725,13 @@ export async function templateUsage(
   // The template's own files sit at the same paths in its project, which
   // projectFiles has just found the template's folder for.
   const own = new Set(shared.own.get(slug).map(file => file.path));
+  const internal = new Set(
+    [...shared.parts.values()]
+      .filter(part => part.internal)
+      .map(part => part.id)
+  );
   return {
     ...usageOf(scan, index, usesRules(taxonomy)),
-    custom: customOf(files, own, scan.controls),
+    custom: customOf(files, own, scan.controls, internal),
   };
 }

@@ -33,6 +33,7 @@ import {
   stage,
   writeFile,
   writeManifest,
+  writePart,
 } from './lib/template-fixture.mjs';
 import { TAXONOMY } from './lib/templates.mjs';
 
@@ -642,6 +643,23 @@ describe('customOf', () => {
     });
   });
 
+  it('leaves out the parts marked internal, and keeps the rest', () => {
+    const files = [
+      file('src/scenes/scene-kit/index.ts'),
+      file('src/scenes/key-shield/index.tsx'),
+      file('src/blocks/scene-kit/index.tsx'),
+    ];
+    const custom = customOf(
+      files,
+      new Set(),
+      new Map(),
+      new Set(['scene:scene-kit'])
+    );
+    assert.deepEqual(custom.scenes, ['key-shield']);
+    // An id names its kind, so a block of the same name is no scene.
+    assert.deepEqual(custom.blocks, ['scene-kit']);
+  });
+
   it('lists its categories in one order, each a key customOf gives', () => {
     const custom = customOf([], new Set(), new Map());
     assert.deepEqual(
@@ -698,6 +716,23 @@ describe('templateUsage', () => {
         ],
       },
     });
+  });
+
+  it('lists the parts a template holds, but those marked internal', async () => {
+    const root = fixtureRepo();
+    roots.push(root);
+    writePart(root, 'scene:kit', { fields: { internal: true } });
+    writePart(root, 'scene:sky', { fields: { scenes: ['kit'] } });
+    writeManifest(root, 'login', { ...PORT_MANIFEST, scenes: ['sky'] });
+    writeFile(
+      root,
+      'templates/login/src/App.tsx',
+      `import { Card } from '${LIB}';`
+    );
+    stage(root);
+    const { custom } = await templateUsage(root, 'login', { index });
+    assert.deepEqual(custom.scenes, ['sky']);
+    assert.deepEqual(custom.blocks, []);
   });
 
   it('gives no Uses values when the taxonomy cannot be read', async () => {
