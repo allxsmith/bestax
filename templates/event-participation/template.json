@@ -1,0 +1,31 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Event Participation",
+  "description": "An invitation where guests pick the talks they will attend from a program on a frosted gold panel, with a light and dark toggle.",
+  "kind": "event/rsvp",
+  "industries": ["events/conferences"],
+  "style": ["glass"],
+  "scheme": "both",
+  "layout": ["full-bleed-hero"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Invitation"
+    }
+  ],
+  "tags": ["invitation", "program", "theme-toggle"],
+  "origin": {
+    "type": "ported",
+    "author": {
+      "name": "aldi",
+      "url": "https://github.com/aldi"
+    },
+    "source": "https://github.com/aldi/bulma-event-participation-template",
+    "sourceSha": "836934566b51c595b76c0c7d7ef524edf593e46d",
+    "demo": "https://aldi.github.io/bulma-event-participation-template/",
+    "copyright": "Copyright (c) 2026 - github.com/aldi"
+  },
+  "license": "MIT",
+  "added": "2026-10-23"
+}

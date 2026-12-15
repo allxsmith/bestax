@@ -1,0 +1,1018 @@
+{
+  "$schema": "./taxonomy.schema.json",
+  "kinds": [
+    {
+      "id": "landing-page",
+      "label": "Landing page",
+      "description": "One page that sells a product, an app or a launch, and asks for one action.",
+      "children": [
+        {
+          "id": "product",
+          "label": "Product",
+          "description": "A page for one product: what it does, who it is for, and how to get it."
+        },
+        {
+          "id": "app",
+          "label": "App",
+          "description": "A page for a mobile or desktop app, with screenshots and store links."
+        },
+        {
+          "id": "saas",
+          "label": "SaaS",
+          "description": "A page for a web service, with features, pricing and a sign-up."
+        },
+        {
+          "id": "waitlist",
+          "label": "Waitlist",
+          "description": "A page that takes emails before a launch."
+        },
+        {
+          "id": "event",
+          "label": "Event",
+          "description": "A page for one event, with its date, place and a way to sign up."
+        }
+      ]
+    },
+    {
+      "id": "marketing-site",
+      "label": "Marketing site",
+      "description": "A site of several pages or sections for a business: home, about, services and contact.",
+      "intro": "A business's own site, with a page or a section each for what it does, who it is, and how to reach it. It has to make a good first impression and answer a visitor's questions fast, so it leans on a Navbar that reaches every section, a Hero that says what the business is, and a contact form at the end.",
+      "children": [
+        {
+          "id": "company",
+          "label": "Company",
+          "description": "A company's site, with its products or practice areas, team and news."
+        },
+        {
+          "id": "agency",
+          "label": "Agency",
+          "description": "An agency or studio's site, with its work, services and team."
+        },
+        {
+          "id": "small-business",
+          "label": "Small business",
+          "description": "A local business's site, with what it offers, when it is open and how to book or call.",
+          "intro": "A local business on the web: what it offers, where it is, and how to book or call. It leans on a full-width Hero for the first impression, Cards for the rooms, dishes or services, a Modal for the details of one, and a contact form, often with a map beside it."
+        }
+      ]
+    },
+    {
+      "id": "portfolio",
+      "label": "Portfolio and personal",
+      "description": "A site about one person: their work, their story, or their links.",
+      "intro": "A site about one person, where the person is the product: their work, their experience, the ways to reach them. It reads in a minute and looks like its owner, so layout and type carry it, with Columns, Title and Image doing most of the work.",
+      "children": [
+        {
+          "id": "portfolio",
+          "label": "Portfolio",
+          "description": "A grid of someone's work, with a page for each piece."
+        },
+        {
+          "id": "cv",
+          "label": "CV",
+          "description": "A CV on the web: experience, skills and how to get in touch.",
+          "intro": "A CV on the web: who someone is, what they have done and how to get in touch, on a page that reads as well on a phone as it prints. Sections stack in Columns, dates and skills sit in Content and Tags, and social profiles are Buttons with icons."
+        },
+        {
+          "id": "link-page",
+          "label": "Link page",
+          "description": "One column of links to someone's profiles and work."
+        },
+        {
+          "id": "personal-blog",
+          "label": "Personal blog",
+          "description": "One person's writing, with a list of posts and an about page."
+        }
+      ]
+    },
+    {
+      "id": "blog",
+      "label": "Blog and editorial",
+      "description": "Sites built around writing: posts, articles and episodes.",
+      "children": [
+        {
+          "id": "blog",
+          "label": "Blog",
+          "description": "A list of posts, a page per post, and pages for authors and tags."
+        },
+        {
+          "id": "magazine",
+          "label": "Magazine",
+          "description": "Articles in sections, with a front page that leads with the biggest stories."
+        },
+        {
+          "id": "newsletter",
+          "label": "Newsletter",
+          "description": "A newsletter's home: the sign-up form and an archive of past issues."
+        },
+        {
+          "id": "podcast",
+          "label": "Podcast",
+          "description": "A show's episodes, each with notes and a player."
+        }
+      ]
+    },
+    {
+      "id": "docs",
+      "label": "Docs and knowledge",
+      "description": "Sites people read to learn a product: guides, references and answers.",
+      "children": [
+        {
+          "id": "documentation",
+          "label": "Documentation",
+          "description": "Guides and references with a sidebar, search and code blocks."
+        },
+        {
+          "id": "help-center",
+          "label": "Help center",
+          "description": "Answers grouped by topic, with search and a way to contact support."
+        },
+        {
+          "id": "changelog",
+          "label": "Changelog",
+          "description": "What changed in each release, newest first."
+        },
+        {
+          "id": "wiki",
+          "label": "Wiki",
+          "description": "Linked pages a team reads and keeps up to date."
+        }
+      ]
+    },
+    {
+      "id": "store",
+      "label": "Store",
+      "description": "A shop: products, a cart and a checkout.",
+      "intro": "A shop: products to browse, a cart, and a way to pay. Its pages share a Navbar that keeps the catalog and the cart in reach, products come as Cards in a grid with their prices, and a Carousel often leads the front page with what is new.",
+      "children": [
+        {
+          "id": "storefront",
+          "label": "Storefront",
+          "description": "A shop's front page and catalog, with products to browse by category.",
+          "intro": "A shop's front door and catalog: what it sells, what is new, and why to buy here. It opens on a Carousel or a Hero, shows products as Cards with prices, and keeps the other pages, services and contact among them, one click away in the Navbar."
+        },
+        {
+          "id": "product-page",
+          "label": "Product page",
+          "description": "One product in detail: pictures, options, reviews and an add-to-cart button."
+        },
+        {
+          "id": "cart-checkout",
+          "label": "Cart and checkout",
+          "description": "The cart and the steps to pay."
+        },
+        {
+          "id": "digital-goods",
+          "label": "Digital goods",
+          "description": "A shop for downloads, courses or licenses."
+        }
+      ]
+    },
+    {
+      "id": "listings",
+      "label": "Listings and directory",
+      "description": "Many entries of one sort to search, filter and open, such as homes or jobs.",
+      "intro": "Many entries of one sort, homes or jobs or places, that people search, narrow down and open one at a time. A search box leads, results come as a grid of Cards with the facts people compare, and each entry links to its own page.",
+      "children": [
+        {
+          "id": "real-estate",
+          "label": "Real estate",
+          "description": "Homes to rent or buy, with search, listing cards and a page per property.",
+          "intro": "Homes to rent or buy. Visitors search by place, scan the listings for price, size and a picture, and open the ones that fit, so the search Field sits in the Hero and each listing is a Card that keeps the numbers easy to compare."
+        },
+        {
+          "id": "jobs",
+          "label": "Jobs",
+          "description": "Openings to search and filter, each with a page and a way to apply."
+        },
+        {
+          "id": "directory",
+          "label": "Directory",
+          "description": "A list of businesses, people or places, by category."
+        },
+        {
+          "id": "marketplace",
+          "label": "Marketplace",
+          "description": "Listings from many sellers, with search and a page per seller."
+        }
+      ]
+    },
+    {
+      "id": "dashboard",
+      "label": "Dashboard and admin",
+      "description": "The signed-in side of an app: numbers, tables and the tools to manage them.",
+      "children": [
+        {
+          "id": "admin",
+          "label": "Admin",
+          "description": "A sidebar shell with tables and forms for managing an app's records."
+        },
+        {
+          "id": "analytics",
+          "label": "Analytics",
+          "description": "KPI tiles and charts for reading how something is doing."
+        },
+        {
+          "id": "crm",
+          "label": "CRM",
+          "description": "Contacts, deals and a pipeline board."
+        },
+        {
+          "id": "project-tracker",
+          "label": "Project tracker",
+          "description": "Tasks, boards and timelines for a team's work."
+        },
+        {
+          "id": "finance",
+          "label": "Finance",
+          "description": "Accounts, transactions, budgets and charts of money over time."
+        }
+      ]
+    },
+    {
+      "id": "app-screens",
+      "label": "App screens",
+      "description": "Single screens every app needs, such as sign-in, settings and an inbox.",
+      "intro": "The screens every app needs, whatever it does: signing in, setting up an account, changing settings, reading messages. Each one is small and has one job, so it leans on the form components (Field, Input, Checkbox, Button) and on the Card or Box that holds them in the middle of the page.",
+      "children": [
+        {
+          "id": "auth",
+          "label": "Auth",
+          "description": "Sign in, sign up, password reset and the other account screens.",
+          "intro": "The screens that let someone into an account: sign in, sign up, and getting back in after a forgotten password. They have to be quick to read and hard to get wrong, so each is a short form with a label on every Field, errors beside the input they belong to, and one obvious Button."
+        },
+        {
+          "id": "onboarding",
+          "label": "Onboarding",
+          "description": "The first steps a new user takes, one screen at a time."
+        },
+        {
+          "id": "settings",
+          "label": "Settings",
+          "description": "An account's preferences in sections, with forms to change them."
+        },
+        {
+          "id": "profile",
+          "label": "Profile",
+          "description": "A person's page in an app: their details, activity and links."
+        },
+        {
+          "id": "inbox",
+          "label": "Inbox",
+          "description": "A list of messages beside the one that is open."
+        },
+        {
+          "id": "ai-chat",
+          "label": "AI chat",
+          "description": "A conversation with an assistant: a message list, streaming replies and a prompt box."
+        }
+      ]
+    },
+    {
+      "id": "event",
+      "label": "Event and invitation",
+      "description": "A site for one occasion: when and where, the program, and a way to reply.",
+      "intro": "A site for one occasion: when and where it is, what happens, and how to say you are coming. Guests open it once or twice, often on a phone, so the details come first and the reply form is short.",
+      "children": [
+        {
+          "id": "conference",
+          "label": "Conference",
+          "description": "Talks, speakers, a schedule and tickets."
+        },
+        {
+          "id": "wedding",
+          "label": "Wedding",
+          "description": "A couple's day, or a planner's: the story, the details and a way to get in touch.",
+          "intro": "A wedding's site, or a wedding planner's: the story, the day's details, pictures, and a way to get in touch. Pictures matter most here, so they come in a Carousel or a grid of Cards, with a contact form at the end."
+        },
+        {
+          "id": "meetup",
+          "label": "Meetup",
+          "description": "A small recurring gathering, with the next date and a sign-up."
+        },
+        {
+          "id": "rsvp",
+          "label": "RSVP",
+          "description": "An invitation guests answer, saying whether they will come and what they will join.",
+          "intro": "An invitation guests answer: will they come, and what will they join. The form is the page, with Checkboxes or Radios for the choices, a Field for each detail, and a Button that says the reply is sent."
+        }
+      ]
+    },
+    {
+      "id": "single-pages",
+      "label": "Single pages",
+      "description": "One-off pages a site needs, such as a coming soon page or a 404.",
+      "intro": "The one-off pages a site keeps beside its main ones: a coming soon page before launch, a 404 when a link breaks, a thank you after a form. Each says one thing and offers one way on, often over a full-height Hero.",
+      "children": [
+        {
+          "id": "coming-soon",
+          "label": "Coming soon",
+          "description": "A page that holds the address until a site launches.",
+          "intro": "A page that holds a site's address until it launches. It says what is coming, and takes an email so people hear first: a full-height Hero, a short Field with a Button beside it, and links to where the news goes out in the meantime."
+        },
+        {
+          "id": "errors",
+          "label": "404 and errors",
+          "description": "The pages shown when something is missing or goes wrong."
+        },
+        {
+          "id": "maintenance",
+          "label": "Maintenance",
+          "description": "A page that says a site is down for work and when it will be back."
+        },
+        {
+          "id": "pricing",
+          "label": "Pricing",
+          "description": "Plans side by side, with what each includes."
+        },
+        {
+          "id": "contact",
+          "label": "Contact",
+          "description": "A form and the other ways to get in touch."
+        },
+        {
+          "id": "thank-you",
+          "label": "Thank you",
+          "description": "The page after a form is sent, saying what happens next."
+        }
+      ]
+    },
+    {
+      "id": "starter",
+      "label": "Starter",
+      "description": "The smallest useful shells to build an app in.",
+      "children": [
+        {
+          "id": "blank",
+          "label": "Blank layouts",
+          "description": "A page with a header, a body and a footer, and nothing else."
+        },
+        {
+          "id": "sidebar-app",
+          "label": "Sidebar app",
+          "description": "An app shell with a sidebar for navigation."
+        },
+        {
+          "id": "top-nav-app",
+          "label": "Top-nav app",
+          "description": "An app shell with a navbar across the top."
+        }
+      ]
+    }
+  ],
+  "industries": [
+    {
+      "id": "technology",
+      "label": "Technology",
+      "description": "Software, services and devices.",
+      "children": [
+        {
+          "id": "saas",
+          "label": "SaaS",
+          "description": "Web services people sign up for."
+        },
+        {
+          "id": "ai",
+          "label": "AI",
+          "description": "Products built on AI models."
+        },
+        {
+          "id": "developer-tools",
+          "label": "Developer tools",
+          "description": "Tools and services for people who write code."
+        },
+        {
+          "id": "mobile-app",
+          "label": "Mobile app",
+          "description": "Apps for phones and tablets."
+        },
+        {
+          "id": "web3",
+          "label": "Web3",
+          "description": "Blockchains, wallets and the apps built on them."
+        },
+        {
+          "id": "cybersecurity",
+          "label": "Cybersecurity",
+          "description": "Products and services that keep systems and data safe."
+        }
+      ]
+    },
+    {
+      "id": "business",
+      "label": "Business services",
+      "description": "Firms that sell their expertise to businesses and people.",
+      "children": [
+        {
+          "id": "consulting",
+          "label": "Consulting",
+          "description": "Advice for businesses, by the project or the hour."
+        },
+        {
+          "id": "legal",
+          "label": "Legal",
+          "description": "Law firms and legal services."
+        },
+        {
+          "id": "accounting",
+          "label": "Accounting",
+          "description": "Bookkeeping, tax and audit."
+        },
+        {
+          "id": "agency",
+          "label": "Agency",
+          "description": "Design, marketing and creative agencies."
+        },
+        {
+          "id": "recruiting",
+          "label": "Recruiting",
+          "description": "Hiring and staffing."
+        },
+        {
+          "id": "insurance",
+          "label": "Insurance",
+          "description": "Insurers and brokers."
+        }
+      ]
+    },
+    {
+      "id": "finance",
+      "label": "Finance",
+      "description": "Money: banks, payments, investing and the apps that manage it.",
+      "children": [
+        {
+          "id": "banking",
+          "label": "Banking",
+          "description": "Banks and credit unions."
+        },
+        {
+          "id": "fintech",
+          "label": "Fintech",
+          "description": "Payments, cards and money apps."
+        },
+        {
+          "id": "investing",
+          "label": "Investing",
+          "description": "Brokers, funds and trading."
+        },
+        {
+          "id": "personal-finance",
+          "label": "Personal finance",
+          "description": "Budgeting, saving and planning for one person or a household."
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "label": "Health and wellness",
+      "description": "Care for body and mind.",
+      "children": [
+        {
+          "id": "clinic",
+          "label": "Clinic",
+          "description": "Doctors' offices and medical clinics."
+        },
+        {
+          "id": "dental",
+          "label": "Dental",
+          "description": "Dentists and orthodontists."
+        },
+        {
+          "id": "therapy",
+          "label": "Therapy",
+          "description": "Counseling, physical therapy and other treatment."
+        },
+        {
+          "id": "fitness",
+          "label": "Fitness",
+          "description": "Gyms, studios and trainers."
+        },
+        {
+          "id": "spa-beauty",
+          "label": "Spa and beauty",
+          "description": "Spas, salons and barbers."
+        }
+      ]
+    },
+    {
+      "id": "food",
+      "label": "Food and hospitality",
+      "description": "Places to eat, drink and stay.",
+      "intro": "Places to eat, drink and stay. Visitors come for the menu or the rooms, the prices, the opening hours and a way to book, usually on a phone and in a hurry.",
+      "children": [
+        {
+          "id": "restaurant",
+          "label": "Restaurant",
+          "description": "Restaurants and diners."
+        },
+        {
+          "id": "cafe",
+          "label": "Cafe",
+          "description": "Cafes, bakeries and coffee shops."
+        },
+        {
+          "id": "bar",
+          "label": "Bar",
+          "description": "Bars, pubs and breweries."
+        },
+        {
+          "id": "hotel",
+          "label": "Hotel",
+          "description": "Hotels, inns and bed and breakfasts.",
+          "intro": "Hotels, inns and bed and breakfasts: the rooms with their prices and pictures, what is nearby, and a way to ask about dates or book."
+        },
+        {
+          "id": "catering",
+          "label": "Catering",
+          "description": "Food brought to an event."
+        }
+      ]
+    },
+    {
+      "id": "travel",
+      "label": "Travel and outdoors",
+      "description": "Trips, places to stay away from home, and time outside.",
+      "children": [
+        {
+          "id": "tours",
+          "label": "Tours",
+          "description": "Guided trips and experiences."
+        },
+        {
+          "id": "rentals",
+          "label": "Rentals",
+          "description": "Holiday homes, cars and gear to rent for a trip."
+        },
+        {
+          "id": "airlines",
+          "label": "Airlines",
+          "description": "Airlines and the services around flying."
+        },
+        {
+          "id": "camping",
+          "label": "Camping",
+          "description": "Campsites, parks and outdoor gear."
+        }
+      ]
+    },
+    {
+      "id": "real-estate",
+      "label": "Real estate and home",
+      "description": "Homes to buy, rent, build and look after.",
+      "intro": "Homes to buy, rent, build and look after. People arrive with a place and a budget in mind, so search, filters and listings that are easy to compare matter most.",
+      "children": [
+        {
+          "id": "agents",
+          "label": "Agents",
+          "description": "Agents and brokers who sell homes."
+        },
+        {
+          "id": "property-management",
+          "label": "Property management",
+          "description": "Landlords and managers who rent homes out.",
+          "intro": "Landlords and managers who rent homes out: the places available, the neighborhoods they are in, and a way for an owner to list one."
+        },
+        {
+          "id": "construction",
+          "label": "Construction",
+          "description": "Builders and contractors."
+        },
+        {
+          "id": "home-services",
+          "label": "Home services",
+          "description": "Cleaners, plumbers, electricians and other trades."
+        },
+        {
+          "id": "interior-design",
+          "label": "Interior design",
+          "description": "Designers and decorators."
+        }
+      ]
+    },
+    {
+      "id": "retail",
+      "label": "Retail",
+      "description": "Shops that sell goods, online or on the street.",
+      "intro": "Shops that sell goods. A shop's site shows what it sells with good pictures and clear prices, and makes the next step, a visit, an order or a call, obvious.",
+      "children": [
+        {
+          "id": "fashion",
+          "label": "Fashion",
+          "description": "Clothes, shoes and accessories."
+        },
+        {
+          "id": "grocery",
+          "label": "Grocery",
+          "description": "Food and drink to take home, from a supermarket to a fruit stand.",
+          "intro": "Food and drink to take home, from a supermarket to a fruit stand: what is fresh, what it costs, and how to order or find the shop."
+        },
+        {
+          "id": "electronics",
+          "label": "Electronics",
+          "description": "Phones, computers and gadgets."
+        },
+        {
+          "id": "handmade",
+          "label": "Handmade",
+          "description": "Crafts and goods made by hand."
+        },
+        {
+          "id": "furniture",
+          "label": "Furniture",
+          "description": "Furniture and things for the home."
+        }
+      ]
+    },
+    {
+      "id": "education",
+      "label": "Education",
+      "description": "Teaching and learning, at any age.",
+      "children": [
+        {
+          "id": "school",
+          "label": "School",
+          "description": "Schools, from the first grade to the last."
+        },
+        {
+          "id": "online-course",
+          "label": "Online course",
+          "description": "Courses taught on the web."
+        },
+        {
+          "id": "tutoring",
+          "label": "Tutoring",
+          "description": "Lessons one to one or in small groups."
+        },
+        {
+          "id": "university",
+          "label": "University",
+          "description": "Universities and colleges."
+        },
+        {
+          "id": "kids",
+          "label": "Kids",
+          "description": "Learning and activities for children."
+        }
+      ]
+    },
+    {
+      "id": "creative",
+      "label": "Creative and media",
+      "description": "Making and sharing pictures, sound, film and words.",
+      "children": [
+        {
+          "id": "photography",
+          "label": "Photography",
+          "description": "Photographers and studios."
+        },
+        {
+          "id": "music",
+          "label": "Music",
+          "description": "Musicians, bands and labels."
+        },
+        {
+          "id": "film",
+          "label": "Film",
+          "description": "Filmmakers, studios and festivals."
+        },
+        {
+          "id": "writing",
+          "label": "Writing",
+          "description": "Writers, publishers and journals."
+        },
+        {
+          "id": "art",
+          "label": "Art",
+          "description": "Artists, galleries and museums."
+        },
+        {
+          "id": "gaming",
+          "label": "Gaming",
+          "description": "Games, studios and players."
+        }
+      ]
+    },
+    {
+      "id": "community",
+      "label": "Community and public",
+      "description": "Groups and institutions that serve people rather than sell to them.",
+      "children": [
+        {
+          "id": "nonprofit",
+          "label": "Nonprofit",
+          "description": "Charities and causes."
+        },
+        {
+          "id": "church",
+          "label": "Church",
+          "description": "Churches and other places of worship."
+        },
+        {
+          "id": "government",
+          "label": "Government",
+          "description": "Public offices and services."
+        },
+        {
+          "id": "club",
+          "label": "Club",
+          "description": "Clubs and societies."
+        },
+        {
+          "id": "sports-team",
+          "label": "Sports team",
+          "description": "Teams and leagues."
+        }
+      ]
+    },
+    {
+      "id": "events",
+      "label": "Events and life",
+      "description": "The occasions people plan for.",
+      "intro": "The occasions people plan for, from a wedding to a conference. A site for one has a date that matters and guests to reach, so the details are easy to find and replying takes a minute.",
+      "children": [
+        {
+          "id": "weddings",
+          "label": "Weddings",
+          "description": "Weddings and the people who plan them.",
+          "intro": "Weddings and the people who plan them: the couple's story, the day's details, pictures, and a way to reach the planner or answer the invitation."
+        },
+        {
+          "id": "conferences",
+          "label": "Conferences",
+          "description": "Conferences, summits and talks.",
+          "intro": "Conferences and the people who run them: the talks and speakers, the schedule, and a way to register or pick the sessions to attend."
+        },
+        {
+          "id": "parties",
+          "label": "Parties",
+          "description": "Birthdays, celebrations and other parties."
+        },
+        {
+          "id": "memorials",
+          "label": "Memorials",
+          "description": "Funerals and remembrances."
+        }
+      ]
+    }
+  ],
+  "facets": [
+    {
+      "id": "pages",
+      "label": "Pages",
+      "description": "How many pages a template has.",
+      "generated": true,
+      "values": [
+        {
+          "id": "one-page",
+          "label": "One page",
+          "description": "Everything on a single page."
+        },
+        {
+          "id": "multi-page",
+          "label": "Multi-page",
+          "description": "More than one page, with links between them."
+        }
+      ]
+    },
+    {
+      "id": "style",
+      "label": "Style",
+      "description": "A template's look.",
+      "field": "style",
+      "values": [
+        {
+          "id": "minimal",
+          "label": "Minimal",
+          "description": "Plenty of space, few colors and little decoration."
+        },
+        {
+          "id": "bold",
+          "label": "Bold",
+          "description": "Big type, strong colors and full-width pictures."
+        },
+        {
+          "id": "playful",
+          "label": "Playful",
+          "description": "Bright colors, rounded shapes and illustrations."
+        },
+        {
+          "id": "corporate",
+          "label": "Corporate",
+          "description": "Calm, orderly and businesslike."
+        },
+        {
+          "id": "editorial",
+          "label": "Editorial",
+          "description": "Built around reading, with strong type and long text."
+        },
+        {
+          "id": "glass",
+          "label": "Glass",
+          "description": "Frosted, see-through panels over a picture or a color field."
+        },
+        {
+          "id": "retro",
+          "label": "Retro",
+          "description": "A look borrowed from an earlier era of the web or of print."
+        },
+        {
+          "id": "dark-first",
+          "label": "Dark-first",
+          "description": "Designed dark, with light as the second scheme."
+        }
+      ]
+    },
+    {
+      "id": "scheme",
+      "label": "Color scheme",
+      "description": "The color schemes a template shows.",
+      "field": "scheme",
+      "values": [
+        {
+          "id": "light",
+          "label": "Light",
+          "description": "Light only."
+        },
+        {
+          "id": "dark",
+          "label": "Dark",
+          "description": "Dark only."
+        },
+        {
+          "id": "both",
+          "label": "Light and dark",
+          "description": "Both, with a toggle to switch between them."
+        }
+      ]
+    },
+    {
+      "id": "layout",
+      "label": "Layout",
+      "description": "How the pages are laid out.",
+      "field": "layout",
+      "values": [
+        {
+          "id": "top-navbar",
+          "label": "Top navbar",
+          "description": "A navigation bar across the top."
+        },
+        {
+          "id": "sidebar",
+          "label": "Sidebar",
+          "description": "Navigation in a column down the side."
+        },
+        {
+          "id": "split-screen",
+          "label": "Split screen",
+          "description": "Two halves side by side, such as a picture beside the content."
+        },
+        {
+          "id": "full-bleed-hero",
+          "label": "Full-bleed hero",
+          "description": "A hero that fills the width, or the whole screen, at the top."
+        },
+        {
+          "id": "card-grid",
+          "label": "Card grid",
+          "description": "Content in a grid of cards."
+        }
+      ]
+    },
+    {
+      "id": "uses",
+      "label": "Uses",
+      "description": "What a template builds with, read from its code.",
+      "generated": true,
+      "values": [
+        {
+          "id": "charts",
+          "label": "bestax-charts",
+          "description": "Draws charts with @allxsmith/bestax-charts."
+        },
+        {
+          "id": "ai",
+          "label": "bestax-ai",
+          "description": "Builds an AI chat with @allxsmith/bestax-ai."
+        },
+        {
+          "id": "forms",
+          "label": "Forms",
+          "description": "Has forms people fill in."
+        },
+        {
+          "id": "carousel",
+          "label": "Carousel",
+          "description": "Shows pictures or cards in a carousel."
+        },
+        {
+          "id": "modal",
+          "label": "Modal",
+          "description": "Opens content in a modal or a dialog."
+        },
+        {
+          "id": "data-table",
+          "label": "Data table",
+          "description": "Shows records in a table to sort, filter or page through."
+        },
+        {
+          "id": "map",
+          "label": "Map",
+          "description": "Shows a map."
+        }
+      ]
+    },
+    {
+      "id": "stack",
+      "label": "Stack",
+      "description": "What a template is built on, read from its package.json.",
+      "generated": true,
+      "values": [
+        {
+          "id": "vite",
+          "label": "Vite",
+          "description": "Built with Vite, as create-bestax's Vite starters are."
+        },
+        {
+          "id": "next",
+          "label": "Next.js",
+          "description": "Built with Next.js, as create-bestax's Next.js starter is."
+        },
+        {
+          "id": "typescript",
+          "label": "TypeScript",
+          "description": "Written in TypeScript."
+        },
+        {
+          "id": "javascript",
+          "label": "JavaScript",
+          "description": "Written in JavaScript."
+        }
+      ]
+    },
+    {
+      "id": "accessibility",
+      "label": "Accessibility",
+      "description": "What has been tested beyond the checks every template passes.",
+      "field": "accessibility",
+      "values": [
+        {
+          "id": "a11y-scan",
+          "label": "Passes the a11y scan",
+          "description": "Every page passes the docs site's axe scan, in light and dark."
+        },
+        {
+          "id": "rtl",
+          "label": "Right to left tested",
+          "description": "Checked in a right-to-left language."
+        },
+        {
+          "id": "forced-colors",
+          "label": "Forced colors tested",
+          "description": "Checked in forced colors mode, such as Windows High Contrast."
+        }
+      ]
+    },
+    {
+      "id": "origin",
+      "label": "Origin",
+      "description": "Where a template comes from.",
+      "field": "origin.type",
+      "values": [
+        {
+          "id": "original",
+          "label": "Original",
+          "description": "Made for bestax."
+        },
+        {
+          "id": "ported",
+          "label": "Ported",
+          "description": "Rebuilt with bestax from another Bulma template, crediting its author."
+        },
+        {
+          "id": "community",
+          "label": "Community",
+          "description": "Made for bestax by someone outside the project."
+        }
+      ]
+    },
+    {
+      "id": "level",
+      "label": "Level",
+      "description": "How much a template gives you.",
+      "field": "level",
+      "values": [
+        {
+          "id": "starter",
+          "label": "Starter",
+          "description": "One screen to build on."
+        },
+        {
+          "id": "complete",
+          "label": "Complete",
+          "description": "A whole site."
+        }
+      ]
+    }
+  ]
+}

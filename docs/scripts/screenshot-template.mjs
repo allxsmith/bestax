@@ -11,11 +11,12 @@
  *   pnpm --filter @allxsmith/bestax-docs screenshot:template <slug>
  *   node docs/scripts/screenshot-template.mjs <slug>
  *
- * The files git tracks in the folder are copied to a temporary directory
- * first: the same files the checks read and the mirror publishes
- * (`templatePaths` in scripts/lib/templates.mjs), so an image not yet added
- * shows up missing here too. The install and build then leave nothing in
- * the repo: no node_modules, no dist and no lockfile. It installs with npm,
+ * The template is written out to a temporary directory first, as the
+ * standalone project a visitor gets (`materializeTemplate` in
+ * scripts/lib/templates.mjs): the files the checks read and the mirror
+ * publishes, so an image not yet added shows up missing here too. The install
+ * and build then leave nothing in the repo: no node_modules, no dist and no
+ * lockfile. It installs with npm,
  * as StackBlitz does and the template's README tells a reader to, so the
  * capture is of the newest release each range admits, the one a reader
  * gets. pnpm would not do that here: its release-age cooldown holds a
@@ -28,14 +29,14 @@
  */
 /* global document -- page.evaluate() callbacks execute in the browser */
 import { spawn, spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  templatePaths,
-  trackedTemplates,
+  listTemplateFiles,
+  materializeTemplate,
 } from '../../scripts/lib/templates.mjs';
 
 const DOCS = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -94,10 +95,7 @@ async function main() {
     fail('usage: screenshot-template.mjs <slug>, a folder under templates/');
   }
   const source = join(REPO, 'templates', slug);
-  const files = templatePaths(trackedTemplates(REPO)).files.filter(file =>
-    file.path.startsWith(`${slug}/`)
-  );
-  if (!files.some(file => file.path === `${slug}/package.json`)) {
+  if (!listTemplateFiles(REPO, slug).includes('package.json')) {
     fail(
       `git tracks no package.json under ${relative(REPO, source)}; ` +
         '`git add` the template first'
@@ -119,11 +117,7 @@ async function main() {
   let preview;
   let browser;
   try {
-    for (const file of files) {
-      const target = join(work, file.path.slice(slug.length + 1));
-      mkdirSync(dirname(target), { recursive: true });
-      copyFileSync(join(REPO, file.source), target);
-    }
+    await materializeTemplate(REPO, slug, work);
     run('npm', ['install', '--no-audit', '--no-fund'], work);
     run('npm', ['run', 'build'], work);
 
