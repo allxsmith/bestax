@@ -12,7 +12,7 @@
  * cooldown began back to an older one in range.
  */
 import { spawnSync } from 'node:child_process';
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, resolve, sep } from 'node:path';
 import { materializeTemplate } from '../../scripts/lib/templates.mjs';
@@ -35,10 +35,41 @@ export function run(command, args, cwd) {
  */
 export async function buildTemplate(repo, slug, dir) {
   await materializeTemplate(repo, slug, dir);
+  return buildProject(dir);
+}
+
+/**
+ * Installs the project a template was written out to in `dir` with npm and
+ * builds it with its own `build` script, into `dir`/dist. Returns the
+ * release of the library the install resolved.
+ */
+export function buildProject(dir) {
   run('npm', ['install', '--no-audit', '--no-fund'], dir);
   run('npm', ['run', 'build'], dir);
   const pkg = join(dir, 'node_modules', '@allxsmith', 'bestax-bulma');
   return JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8')).version;
+}
+
+/**
+ * Every file under `dir`, as filesHash in scripts/lib/template-shots.mjs
+ * reads files: `{ path, mode, content }`, with `mode` 0o755 for a file its
+ * owner may run and 0o644 for the rest, as materializeTemplate writes them.
+ */
+export function filesIn(dir, prefix = '') {
+  return readdirSync(join(dir, prefix), { withFileTypes: true }).flatMap(
+    entry => {
+      const path = prefix ? `${prefix}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) return filesIn(dir, path);
+      const full = join(dir, path);
+      return [
+        {
+          path,
+          mode: statSync(full).mode & 0o100 ? 0o755 : 0o644,
+          content: readFileSync(full),
+        },
+      ];
+    }
+  );
 }
 
 /** The types a template's build serves, by extension. */

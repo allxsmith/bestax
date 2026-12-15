@@ -197,8 +197,11 @@ function isBase(base) {
   // A query or a fragment would take in the file named after it.
   if (/[?#]/.test(base)) return false;
   if (base.startsWith('/')) return !base.startsWith('//');
+  // An https URL with its host: one written `https:x/` would resolve
+  // against the page that names it rather than reach a host.
+  if (!base.startsWith('https://')) return false;
   try {
-    return new URL(base).protocol === 'https:';
+    return new URL(base).hostname !== '';
   } catch {
     return false;
   }
@@ -322,7 +325,7 @@ export function shotFiles(index) {
     for (const viewports of Object.values(entry.pages)) {
       for (const schemes of Object.values(viewports)) {
         for (const sizes of Object.values(schemes)) {
-          for (const image of Object.values(sizes)) files.add(image.file);
+          for (const size of Object.keys(SIZES)) files.add(sizes[size].file);
         }
       }
     }

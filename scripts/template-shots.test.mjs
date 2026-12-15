@@ -216,6 +216,8 @@ describe('checkShotIndex', () => {
     '/shots/?v=1/',
     'https://cdn.example.com/shots/?v=1/',
     'https://cdn.example.com/shots/#x/',
+    'https:shots/',
+    'https:/shots/',
     42,
   ]) {
     it(`refuses ${JSON.stringify(base)} for a base`, () => {
@@ -326,6 +328,16 @@ describe('shotFiles', () => {
       shotFiles(index('/s/', { hotel: entry('hotel'), cv: shared })),
       [image('cv', 9).file, image('hotel', 1).file, image('hotel', 2).file]
     );
+  });
+
+  it('reads the sizes the index check reads, and nothing beside them', () => {
+    const noted = entry('hotel');
+    noted.pages['/'].desktop.light.note = null;
+    assert.deepEqual(checkShotIndex(index('/s/', { hotel: noted })), []);
+    assert.deepEqual(shotFiles(index('/s/', { hotel: noted })), [
+      image('hotel', 1).file,
+      image('hotel', 2).file,
+    ]);
   });
 });
 

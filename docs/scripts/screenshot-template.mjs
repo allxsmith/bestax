@@ -82,13 +82,19 @@ import {
 } from '../../scripts/lib/template-shots.mjs';
 import {
   TemplateError,
+  materializeTemplate,
   pageUrl,
   projectFiles,
   readTemplates,
   templatePaths,
   trackedTemplates,
 } from '../../scripts/lib/templates.mjs';
-import { Failure, buildTemplate, serveBuild } from './template-build.mjs';
+import {
+  Failure,
+  buildProject,
+  filesIn,
+  serveBuild,
+} from './template-build.mjs';
 
 const DOCS = dirname(dirname(fileURLToPath(import.meta.url)));
 const REPO = dirname(DOCS);
@@ -243,19 +249,19 @@ const QUIET_MS = 500;
 const QUIET_MAX_MS = 15_000;
 
 /**
- * Waits until no request in `pending` has been open for QUIET_MS, so what
- * the settle's timers started has loaded, or fails after QUIET_MAX_MS.
+ * Waits until no request has started or finished for QUIET_MS, with none
+ * open, so what the settle's timers started has loaded, or fails after
+ * QUIET_MAX_MS. `network` is `{ open, last }`: the open requests, and when
+ * one last started or finished.
  */
-async function quiet(pending) {
+async function quiet(network) {
   const deadline = Date.now() + QUIET_MAX_MS;
-  let calm = 0;
-  while (calm < QUIET_MS) {
+  while (network.open.size || Date.now() - network.last < QUIET_MS) {
     if (Date.now() > deadline) {
-      const open = [...pending].map(request => request.url());
+      const open = [...network.open].map(request => request.url());
       throw new Failure(`requests never finished: ${open.join(', ')}`);
     }
-    await new Promise(resolve => setTimeout(resolve, 100));
-    calm = pending.size ? 0 : calm + 100;
+    await new Promise(resolve => setTimeout(resolve, 50));
   }
 }
 
@@ -310,14 +316,20 @@ async function openPage(context, url, origin) {
   // until runFor moves it.
   await page.clock.install({ time: new Date(CLOCK.getTime() - 1000) });
   await page.clock.pauseAt(CLOCK);
-  const pending = new Set();
-  page.on('request', request => pending.add(request));
+  const network = { open: new Set(), last: Date.now() };
+  page.on('request', request => {
+    network.open.add(request);
+    network.last = Date.now();
+  });
   for (const done of ['requestfinished', 'requestfailed']) {
-    page.on(done, request => pending.delete(request));
+    page.on(done, request => {
+      network.open.delete(request);
+      network.last = Date.now();
+    });
   }
   await page.goto(url, { waitUntil: 'networkidle' });
   await page.clock.runFor(SETTLE_MS);
-  await quiet(pending);
+  await quiet(network);
   await page.evaluate(async () => {
     await Promise.all(
       [...document.images].map(image => image.decode().catch(() => {}))
@@ -377,18 +389,17 @@ async function capture(browser, url, origin, { viewport, scheme }) {
   }
 }
 
-/** Captures one template's pages into `out`, and returns its index entry. */
-async function shootTemplate(
-  browser,
-  encoder,
-  record,
-  source,
-  { out, cardJpg }
-) {
+/**
+ * Captures one template's pages into `out`, and returns its index entry,
+ * whose source is the hash of the files the build was made from.
+ */
+async function shootTemplate(browser, encoder, record, { out, cardJpg }) {
   const work = mkdtempSync(join(tmpdir(), `template-${record.slug}-`));
   let server;
   try {
-    const bestax = await buildTemplate(REPO, record.slug, work);
+    await materializeTemplate(REPO, record.slug, work);
+    const source = sourceHash(filesIn(work), capturePlan(record));
+    const bestax = buildProject(work);
     server = await serveBuild(join(work, 'dist'));
     const origin = new URL(server.url).origin;
     const shots = [];
@@ -427,8 +438,7 @@ async function shootTemplate(
         });
         check();
         const jpg = await encode(encoder, png, CARD_JPG, 'image/jpeg');
-        mkdirSync(CARDS, { recursive: true });
-        writeFileSync(join(CARDS, `${record.slug}.jpg`), jpg);
+        writeAtomic(join(CARDS, `${record.slug}.jpg`), jpg);
       } finally {
         await context.close();
       }
@@ -444,16 +454,41 @@ async function shootTemplate(
 }
 
 /**
- * Writes an image named by its content's hash, unless the file is there,
- * which is then the same image. A new one is written beside its name and
- * renamed into place, so a failed write never leaves a broken file at it.
+ * Writes `bytes` beside `target` and renames them into place, so a failed
+ * write leaves whatever was at `target` as it was, and no part-written file
+ * beside it.
  */
-function writeOnce(target, bytes) {
-  if (existsSync(target)) return;
+function writeAtomic(target, bytes) {
   mkdirSync(dirname(target), { recursive: true });
   const partial = `${target}.partial`;
-  writeFileSync(partial, bytes);
-  renameSync(partial, target);
+  try {
+    writeFileSync(partial, bytes);
+    renameSync(partial, target);
+  } catch (err) {
+    rmSync(partial, { force: true });
+    throw err;
+  }
+}
+
+/**
+ * Writes an image named by its content's hash, unless the file is there,
+ * which is then the same image.
+ */
+function writeOnce(target, bytes) {
+  if (!existsSync(target)) writeAtomic(target, bytes);
+}
+
+/**
+ * Whether `commit` is the checkout's commit or one before it. A commit git
+ * can't place, such as one this clone lacks, counts as before it.
+ */
+function atOrBeforeHead(commit) {
+  const result = spawnSync(
+    'git',
+    ['merge-base', '--is-ancestor', commit.replace(/-dirty$/, ''), 'HEAD'],
+    { cwd: REPO }
+  );
+  return result.status !== 1;
 }
 
 /** Removes the images in `out` that `index` no longer names. */
@@ -514,7 +549,9 @@ async function main() {
   // a schema's, can refuse every template, so each refused template prints
   // it too.
   const names = (problem, slug) =>
-    new RegExp(`templates/${slug}(?![a-z0-9-])`).test(problem);
+    new RegExp(
+      `templates/${slug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9-])`
+    ).test(problem);
   for (const slug of wanted.filter(slug => !bySlug.has(slug))) {
     const own = problems.filter(
       p => names(p, slug) || !folders.some(other => names(p, other))
@@ -581,7 +618,6 @@ async function main() {
             browser,
             encoder,
             bySlug.get(slug),
-            sources.get(slug),
             opts
           );
         } catch (err) {
@@ -593,6 +629,18 @@ async function main() {
     }
   }
 
+  // A capture of an older commit than the entry it would replace, such as a
+  // re-run of an old run, leaves that newer entry in place.
+  for (const slug of Object.keys(captured)) {
+    const kept = previous?.templates[slug]?.commit;
+    if (kept && !atOrBeforeHead(kept)) {
+      console.log(
+        `screenshot-template: ${slug} keeps its captures from ${kept}, ` +
+          'which this checkout does not reach'
+      );
+      delete captured[slug];
+    }
+  }
   // Moving the images to a new base keeps nothing from the old one, so a
   // template that failed on the move has no screenshots until it passes.
   const keep = previous?.base === opts.base ? previous : null;
@@ -618,8 +666,7 @@ async function main() {
     if (shape.length) {
       throw new Failure(`the index came out wrong:\n  ${shape.join('\n  ')}`);
     }
-    mkdirSync(opts.out, { recursive: true });
-    writeFileSync(
+    writeAtomic(
       join(opts.out, INDEX_FILE),
       `${JSON.stringify(index, null, 2)}\n`
     );
