@@ -23,11 +23,13 @@
  * The runner hands in Playwright and the build, so this file imports only
  * Node's own modules.
  */
-/* global document, location */
+/* global document, indexedDB, location */
 import { existsSync, statSync } from 'node:fs';
 import { join, normalize, sep } from 'node:path';
 
 const APP_NAME = 'Larkspur';
+// The preview's appId, which names the mock API's database.
+const APP_ID = 'auth-kit-preview';
 const PASSWORD = 'correct horse battery 9';
 const OWNER = {
   email: 'avery.okonjo@example.com',
@@ -713,6 +715,41 @@ async function linkFlows(scenario, { frame, go, record }) {
     'the new password signs in',
     url.pathname === '/app',
     (await errorText(frame)) || url.pathname
+  );
+
+  // A session carries the account's credentials version from when its
+  // sign-in was checked, and a reset raises it, so a session a sign-in
+  // under way writes after a reset is refused. Set this session back a
+  // version, as such a sign-in would have written it, and ask again.
+  const stale = await frame.evaluate(
+    async ({ name, email }) => {
+      const ask = request =>
+        new Promise((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      const database = await ask(indexedDB.open(name));
+      const tx = database.transaction(['users', 'sessions'], 'readwrite');
+      const user = await ask(tx.objectStore('users').index('email').get(email));
+      const sessions = tx.objectStore('sessions');
+      const mine = await ask(sessions.index('userId').getAll(user.id));
+      for (const session of mine)
+        sessions.put({
+          ...session,
+          credentialsVersion: session.credentialsVersion - 1,
+        });
+      await new Promise(resolve => (tx.oncomplete = resolve));
+      database.close();
+      const answer = await fetch('/api/session').then(r => r.json());
+      return { sessions: mine.length, user: answer.user };
+    },
+    { name: `${APP_ID}-mock-api`, email: MEMBER.email }
+  );
+  record(
+    scenario,
+    'a session from before a reset is refused',
+    stale.sessions > 0 && stale.user === null,
+    JSON.stringify(stale)
   );
 }
 

@@ -11,7 +11,7 @@ import {
   text,
 } from '../http.ts';
 import { hashPassword, passwordProblem } from '../password.ts';
-import { issueToken, peekToken, takeToken } from '../tokens.ts';
+import { issueToken, peekToken, takeTokenWithUser } from '../tokens.ts';
 
 // The emailed links: a sign-in link, and a password reset. Asking for
 // either answers the same whether or not the email has an account, and
@@ -98,10 +98,12 @@ export const linkHandlers = [
   }),
 
   http.post('/api/sign-in/link/confirm', async ({ request }) => {
-    const record = await takeToken((await body(request)).token, 'magic-link');
-    const user =
-      record?.userId && (await (await db()).get('users', record.userId));
-    if (!user) return expired();
+    const taken = await takeTokenWithUser(
+      (await body(request)).token,
+      'magic-link'
+    );
+    if (!taken) return expired();
+    const { record, user } = taken;
     return signedIn(user, 'magic-link', request, 'With an emailed link', {
       next: record.next ?? null,
     });
