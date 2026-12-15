@@ -26,7 +26,12 @@
  */
 import { createHash } from 'node:crypto';
 import { byCodePoint } from './skills.mjs';
-import { TEMPLATES_DIR, templatePaths } from './templates.mjs';
+import {
+  BASE_DIR,
+  TEMPLATES_DIR,
+  partOfPath,
+  templatePaths,
+} from './templates.mjs';
 
 /** The index's shape; a change a reader would misread raises it. */
 export const INDEX_VERSION = 1;
@@ -368,26 +373,38 @@ export function shotFiles(index) {
 
 /**
  * The templates a change reaches, given the repo paths it touched:
- * `{ slugs, recapture }`. `slugs` are each template with a file among them,
- * or every template in `slugs` when the change touches a folder under
- * templates/ that templates share (its name starts with `_`), the reader
- * (SOURCE_CODE) or the capture code (CAPTURE_CODE). `recapture` is true for
- * the capture code alone: then every template is captured anew, and
- * otherwise one whose source an index entry already records keeps it. Only
- * slugs in `slugs`, the templates the checkout has, come back, sorted.
+ * `{ slugs, recapture }`. A template is reached by a change to a file in its
+ * own folder, or in a block or scene it holds: `partsOf(slug)` gives the
+ * parts a template holds, by name (a record's `parts`), or null when they
+ * aren't known, as for a template that fails its checks, which any change
+ * to a part reaches. Every template in `slugs` is reached by a change to the
+ * base (BASE_DIR) or to any other folder under templates/ that templates
+ * share (its name starts with `_`), to the reader (SOURCE_CODE) or to the
+ * capture code (CAPTURE_CODE). `recapture` is true for the capture code
+ * alone: then every template is captured anew, and otherwise one whose
+ * source an index entry already records keeps it. Only slugs in `slugs`,
+ * the templates the checkout has, come back, sorted.
  */
-export function touchedTemplates(paths, slugs) {
+export function touchedTemplates(paths, slugs, partsOf = () => null) {
   const known = [...slugs].sort();
   if (paths.some(path => CAPTURE_CODE.includes(path))) {
     return { slugs: known, recapture: true };
   }
+  const parts = new Set(paths.map(partOfPath).filter(Boolean));
   const shared = new RegExp(`^${TEMPLATES_DIR}/_[^/]+/`);
-  if (paths.some(path => shared.test(path) || SOURCE_CODE.includes(path))) {
-    return { slugs: known, recapture: false };
-  }
+  const everywhere = path =>
+    SOURCE_CODE.includes(path) ||
+    path.startsWith(`${BASE_DIR}/`) ||
+    (shared.test(path) && !partOfPath(path));
+  if (paths.some(everywhere)) return { slugs: known, recapture: false };
   const touched = new Set(templatePaths(paths).slugs);
+  const holds = slug => {
+    if (parts.size === 0) return false;
+    const held = partsOf(slug);
+    return held === null || held.some(id => parts.has(id));
+  };
   return {
-    slugs: known.filter(slug => touched.has(slug)),
+    slugs: known.filter(slug => touched.has(slug) || holds(slug)),
     recapture: false,
   };
 }

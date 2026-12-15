@@ -92,9 +92,10 @@ const HOTEL = {
 
 /**
  * A git repository laid out like this one: the taxonomy and schemas,
- * LICENSE and NOTICE, templates/'s own CLAUDE.md and eslint.config.js, and a
- * tracked folder with its manifest per template. Everything is staged,
- * which is all `git ls-files` reads.
+ * LICENSE and NOTICE, templates/'s own CLAUDE.md and eslint.config.js, a
+ * base with nothing but an empty package.json for each project's to start
+ * from, and a tracked folder with its manifest per template. Everything is
+ * staged, which is all `git ls-files` reads.
  */
 function fixtureRepo({ templates = [LOGIN] } = {}) {
   const repo = templateRepo();
@@ -103,9 +104,9 @@ function fixtureRepo({ templates = [LOGIN] } = {}) {
   write(repo, 'NOTICE', 'This project uses Bulma.\n');
   write(repo, 'templates/CLAUDE.md', '# the porting guide\n');
   write(repo, 'templates/eslint.config.js', 'export default [];\n');
+  write(repo, 'templates/_base/package.json', '{}\n');
   for (const { slug, manifest } of templates) {
     writeManifest(repo, slug, manifest);
-    write(repo, `templates/${slug}/package.json`, '{}\n');
     write(repo, `templates/${slug}/src/App.tsx`, 'export {};\n');
     write(repo, `templates/${slug}/.gitignore`, 'node_modules\n');
     write(repo, `templates/${slug}/bin/run.sh`, '#!/bin/sh\n', 0o755);
@@ -234,6 +235,11 @@ test('the tree holds each template as tracked, and the root files', async () => 
   );
   assert.equal(modes['login/bin/run.sh'], 0o755);
   assert.equal(modes['login/package.json'], 0o644);
+  // Written from the base's and the manifest's, not copied.
+  assert.deepEqual(
+    JSON.parse(fs.readFileSync(path.join(out, 'login/package.json'), 'utf8')),
+    { name: 'login' }
+  );
   const readme = fs.readFileSync(path.join(out, 'README.md'), 'utf8');
   assert.match(readme, /awesome-bulma-templates/);
   assert.match(readme, /### Login/);
@@ -364,7 +370,7 @@ test('a tracked link, a deleted file and an untracked input are refused', async 
   const repo = fixtureRepo();
   fs.symlinkSync('/etc/hosts', path.join(repo, 'templates/login/hosts'));
   git(repo, 'add', '--all');
-  fs.rmSync(path.join(repo, 'templates/login/package.json'));
+  fs.rmSync(path.join(repo, 'templates/login/.gitignore'));
   // A tracked file replaced by a directory on disk.
   fs.rmSync(path.join(repo, 'templates/login/src/App.tsx'));
   fs.mkdirSync(path.join(repo, 'templates/login/src/App.tsx'));
@@ -376,7 +382,7 @@ test('a tracked link, a deleted file and an untracked input are refused', async 
   );
   assert.match(
     err.message,
-    /"templates\/login\/package\.json is tracked but missing on disk"/
+    /"templates\/login\/\.gitignore is tracked but missing on disk"/
   );
   assert.match(
     err.message,
