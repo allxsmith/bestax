@@ -1,0 +1,15 @@
+{
+  "scene": "city-skyline",
+  "images": [
+    {
+      "path": "test/city-skyline.svg",
+      "sha256": "b6028ad9be2076a4563682678bc3c2b74dadf255582354dab2ae5e3f59664bac",
+      "origin": "original",
+      "made": "2026-12-15",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/city-skyline/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A city skyline by the water: towers with lit windows and a light on each mast, a moon and stars above, and the city reflected in the water.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}

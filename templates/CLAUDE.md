@@ -48,8 +48,10 @@ parity decisions, show the recipes below worked out.
   anyone can run it again. Whatever the original ships or hot-links is drawn anew, licensed stock
   (Unsplash, unDraw, Icons8) included, since a license is one more thing to defend. A trademark such as
   Bulma's logo or its "made with Bulma" badge is not redrawn: a text wordmark, or a text link,
-  takes its place. An SVG a component draws inline is held to the same rule, and since no check
-  can read one, the README says it was drawn for the port.
+  takes its place. An SVG a component draws inline is held to the same rule. A scene from the
+  library (**The scene library**, below) is held to the picture it draws by
+  `scripts/template-scenes.test.mjs`. No check can read any other inline drawing, so the README
+  says it was drawn for the port.
 - **`image-provenance.json` records each image**, an entry per image file git tracks in the
   folder, favicons included. The command that draws the images (step 4) writes their entries
   too, and keeps the `replaces` an entry already has:
@@ -186,6 +188,64 @@ in every template that uses the piece, in one change.
 - **A change to a part reaches every template that uses it**: their screenshots and demos are
   taken again (`touchedTemplates` in `scripts/lib/template-shots.mjs`), and the mirror publishes
   them with it. A change to the base reaches every template.
+
+## The scene library
+
+The scenes in `_scenes/` are the pictures new templates use, drawn as React components in the
+style #2700 sets out under "Art style": smooth vector shapes, layered gradients and soft glow, one
+mascot or hero object per template, seeded scatters of small lights, still under reduced motion.
+#2723 started the library.
+
+- **A scene's folder** is a part's (**Blocks, scenes and the base**, above). Its `src/index.tsx`
+  exports one component named after the folder (`city-skyline` exports `CitySkyline`), which takes
+  the kit's `SceneProps` and imports the kit as `../scene-kit`. Its `test/<name>.svg` is its
+  reference picture, the component's markup at its default props, and its `image-provenance.json`
+  records that picture.
+- **Its description** in `block.json` is one plain sentence of what the picture shows, and the
+  scene's default label says the same sentence, so a screen reader, the gallery, a template's
+  `AGENTS.md` and the provenance record all describe it alike. It names objects, never colors or
+  the time of day, since every scene takes a palette. A mascot's `mascot` gives the words its
+  button says.
+- **`scene-kit`** is what every scene draws with, and draws nothing itself; a folder whose name
+  ends in `-kit` is a kit. It gives:
+  - `SceneFrame`, the root every scene renders: the `<svg>` with `role="img"` and its label, sized
+    to its box by its viewBox, with `fit="cover"` to fill a box of another shape, whose height the
+    template sets. It carries the motion rules, scoped to `.bxs`, since a `<style>` inside an
+    inline SVG reaches the whole page.
+  - `useSceneIds(name, idPrefix)`, which gives `id('sky')` to define a gradient and `url('sky')`
+    to paint with it. Each copy of a scene on a page gets ids of its own.
+  - Palettes: `night`, `aurora`, `dusk`, `day` and `sunlit`, each a deep or light field, a glow
+    accent, a warm accent and pale highlights, written `#rrggbb`. A night scene keeps its own sky
+    in both color modes, the way the art sits in its own panel. A day scene draws on a light field,
+    and a template passes `palette="dusk"` on its dark pages.
+  - Paint: `Linear` and `Radial` gradients of two or three stops, `Glow` for a soft halo, `rim()`
+    for the thin luminous outline round a hero object, `Field` for a sky, and `Stars` and `Sparkle`
+    for the small lights in it.
+  - Seeds: `random(seed)` gives a stream of numbers, `subSeed(seed, part)` a seed for one part of
+    a scene, and `scatter()` places specks clear of what they must avoid. The `seed` prop varies a
+    scene's details and never what it shows, so its description holds for every seed.
+  - `SceneButton`, which makes a mascot a real button: a glow on hover and focus, and a trick on
+    click, which the scene's own motion rules play while the button carries `data-trick`. A
+    status line tells screen readers what happened.
+- **The same bytes everywhere.** A reference picture is compared byte for byte, so a scene never
+  calls `Math.random`, takes every choice from its seed, and uses plain arithmetic and `Math.sqrt`
+  for its shapes, with the kit's `sin` and `cos`: `Math.sin` and its kin, and `**`, may round
+  differently between engines. Every number it prints has two decimals at most, so round what it
+  computes with `n()`, or keep it whole.
+- **Still under reduced motion.** All motion is CSS animation, and each element's own attributes
+  draw the still frame, so a scene holds on a picture when its motion stops. A scene uses the
+  kit's classes (`bxs-twinkle`, `bxs-bob`, `bxs-drift`, `bxs-rise`, `bxs-pulse`) or rules of its
+  own passed to `SceneFrame` as `motion`, with every class and keyframe named after the scene. A
+  trick starts hidden in the attributes (an `opacity` of 0, say), so the still frame leaves it
+  out. A motion that moves an element replaces its `transform` attribute, so an element placed
+  by one takes its motion from a group inside it.
+- **Original, and readable.** Every shape is drawn for the library: no traced logo, brand, card
+  network or stock art, and no real business. A picture reads on a light page and a dark one.
+- **Adding or changing a scene.** Copy a scene like yours and rename its folder, its component and
+  its class and keyframe names. Look at it on its own with
+  `pnpm --filter @allxsmith/bestax-docs template dev scene:<name>`. Then `pnpm draw:scenes <name>`
+  writes its reference picture and its record, which keeps the day a picture was made while the
+  picture stays the same. A scene's commits are `feat(docs)`, as a template's are.
 
 ## Porting a template
 
@@ -427,6 +487,11 @@ its own stylesheet:
   against its schema and the folder it holds, the merge of their packages, each project composed
   from them and each part's own, and the gate the gallery's second phase set: a change to one
   block changes every template that uses it, and nothing else.
+- **`scripts/template-scenes.test.mjs`**, in `pnpm test:scripts`: each scene's reference picture
+  is what its code draws, byte for byte, and its record says so; each scene is an image labelled
+  with its description in words true in every palette, draws from its seed alone, holds still,
+  paints only with the ids it defines, and keeps to arithmetic that prints the same bytes on
+  every engine.
 - **`scripts/template-images.test.mjs`**, in `pnpm test:scripts`, over each template and each
   part's folder: every image file has an entry in `image-provenance.json` whose hash matches it,
   every entry names an image the folder has, and every original is an `.svg` or `.svgz`. A template's code names no URL outside the
