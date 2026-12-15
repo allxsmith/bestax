@@ -65,7 +65,20 @@ async function pendingSignUp(cookies: Record<string, string>) {
   return record;
 }
 
+// Sends a new code, or, for an email that already has an account, the email
+// saying so. Either way the record changes the same way, with a code that
+// expires and a time it was sent, so the verify page's answers and the wait
+// between codes look the same for both: the taken one's code is one nobody
+// was sent.
 async function sendCode(record: SignUpRecord) {
+  const code = newCode();
+  const sent = {
+    ...record,
+    codeHash: await hashCode(code),
+    codeExpiresAt: Date.now() + CODE_TTL_MS,
+    codeSentAt: Date.now(),
+    attempts: 0,
+  };
   if (record.taken) {
     await send({
       channel: 'email',
@@ -77,9 +90,8 @@ async function sendCode(record: SignUpRecord) {
         "password if you've forgotten it. If this wasn't you, you can " +
         'ignore this email.',
     });
-    return record;
+    return sent;
   }
-  const code = newCode();
   await send({
     channel: 'email',
     to: record.email,
@@ -87,13 +99,7 @@ async function sendCode(record: SignUpRecord) {
     text: `Enter ${code} to verify your email address. It expires in 10 minutes.`,
     code,
   });
-  return {
-    ...record,
-    codeHash: await hashCode(code),
-    codeExpiresAt: Date.now() + CODE_TTL_MS,
-    codeSentAt: Date.now(),
-    attempts: 0,
-  };
+  return sent;
 }
 
 // Makes the account a verified sign-up describes, and signs it in.

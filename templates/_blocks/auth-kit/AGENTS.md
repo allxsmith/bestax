@@ -7,7 +7,7 @@ says how to move to a real backend.
 
 - `src/main.tsx` calls `configureAuth` and `startApp`, which starts the mock before the router.
   Keep that order.
-- Routes go in `src/router.tsx` under `authRoot`. Give every page route a `page(title, group)`
+- Routes go in `src/App.tsx` under `authRoot`. Give every page route a `page(title, group)`
   handle, and guard signed-in routes with `requireSignedIn` or `requireRole`.
 - Pages read the user with `useSession()` and call the API through `src/blocks/auth-kit/api/`,
   never the mock or its database directly.

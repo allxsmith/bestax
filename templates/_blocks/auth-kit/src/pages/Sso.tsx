@@ -63,7 +63,7 @@ export function SsoStart() {
           required
           message="In the demo, try sam.ortega@ashgrove.example."
         />
-        <Button type="submit" color="primary" isFullWidth isLoading={busy}>
+        <Button type="submit" color="primary" isFullwidth isLoading={busy}>
           Continue
         </Button>
       </Form>
@@ -115,7 +115,7 @@ export function SsoAuthorize() {
             Continue as <Strong>{sso.name ?? sso.email}</Strong> ({sso.email})?
           </Paragraph>
           <input type="hidden" name="state" value={data.state} />
-          <Button type="submit" color="primary" isFullWidth isLoading={busy}>
+          <Button type="submit" color="primary" isFullwidth isLoading={busy}>
             Continue
           </Button>
         </Form>

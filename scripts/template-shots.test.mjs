@@ -24,6 +24,7 @@ import {
   shotUrl,
   sourceHash,
   templateEntry,
+  touchedParts,
   touchedTemplates,
 } from './lib/template-shots.mjs';
 
@@ -415,6 +416,65 @@ describe('sourceHash', () => {
   });
 });
 
+describe('touchedParts', () => {
+  const ids = ['block:kit', 'scene:sky', 'block:viewer'];
+  const all = ['block:kit', 'block:viewer', 'scene:sky'];
+  // The viewer's project holds the kit, so a change to the kit reaches it.
+  const holds = {
+    'block:kit': ['block:kit'],
+    'block:viewer': ['block:kit', 'block:viewer'],
+    'scene:sky': ['scene:sky'],
+  };
+  const needs = id => holds[id];
+
+  it('reaches a part from its own folder, and from a part it needs', () => {
+    assert.deepEqual(
+      touchedParts(['templates/_blocks/kit/src/index.ts'], ids, needs),
+      ['block:kit', 'block:viewer']
+    );
+    assert.deepEqual(
+      touchedParts(['templates/_scenes/sky/preview/App.tsx'], ids, needs),
+      ['scene:sky']
+    );
+  });
+
+  it('reaches none from a change outside the parts, or to a template', () => {
+    assert.deepEqual(
+      touchedParts(
+        ['templates/cv/src/App.tsx', 'templates/taxonomy.json', 'README.md'],
+        ids,
+        needs
+      ),
+      []
+    );
+  });
+
+  it('reaches one whose parts are not known from any part', () => {
+    const unknown = id => (id === 'scene:sky' ? null : holds[id]);
+    assert.deepEqual(
+      touchedParts(['templates/_blocks/kit/block.json'], ids, unknown),
+      all
+    );
+  });
+
+  it("reaches every part from the reader, the base, a shared folder, or the tool's code", () => {
+    for (const path of [
+      ...SOURCE_CODE,
+      'templates/_base/tsconfig.json',
+      'templates/_other/x.json',
+    ]) {
+      assert.deepEqual(touchedParts([path], ids, needs), all);
+    }
+    assert.deepEqual(
+      touchedParts(['docs/scripts/runner.mjs'], ids, needs, [
+        'docs/scripts/runner.mjs',
+      ]),
+      all
+    );
+    assert.deepEqual(touchedParts(['docs/scripts/runner.mjs'], ids, needs), []);
+  });
+});
+
 describe('touchedTemplates', () => {
   const slugs = ['tropico', 'cv', 'hotel'];
   const all = ['cv', 'hotel', 'tropico'];
@@ -453,6 +513,52 @@ describe('touchedTemplates', () => {
   it('makes every template a candidate from a shared folder or the reader', () => {
     for (const path of ['templates/_blocks/hero/Hero.tsx', ...SOURCE_CODE]) {
       assert.deepEqual(touchedTemplates([path], slugs), {
+        slugs: all,
+        recapture: false,
+      });
+    }
+  });
+
+  it('reaches the templates that hold a block or scene a change touched', () => {
+    const held = {
+      tropico: ['block:hero', 'scene:sky'],
+      cv: ['block:hero'],
+      hotel: [],
+    };
+    const partsOf = slug => held[slug];
+    assert.deepEqual(
+      touchedTemplates(['templates/_blocks/hero/src/Hero.tsx'], slugs, partsOf),
+      { slugs: ['cv', 'tropico'], recapture: false }
+    );
+    assert.deepEqual(
+      touchedTemplates(
+        ['templates/_scenes/sky/block.json', 'templates/hotel/README.md'],
+        slugs,
+        partsOf
+      ),
+      { slugs: ['hotel', 'tropico'], recapture: false }
+    );
+    // A template whose parts aren't known, as one failing its checks, is
+    // reached by a change to any part, and by nothing else it doesn't hold.
+    const unknown = slug => (slug === 'hotel' ? null : held[slug]);
+    assert.deepEqual(
+      touchedTemplates(['templates/_scenes/sky/src/index.tsx'], slugs, unknown),
+      { slugs: ['hotel', 'tropico'], recapture: false }
+    );
+    assert.deepEqual(
+      touchedTemplates(['templates/cv/src/App.tsx'], slugs, unknown),
+      { slugs: ['cv'], recapture: false }
+    );
+  });
+
+  it('reaches every template from the base or another shared folder', () => {
+    const partsOf = () => [];
+    for (const path of [
+      'templates/_base/tsconfig.json',
+      'templates/_blocks/README.md',
+      'templates/_other/x.json',
+    ]) {
+      assert.deepEqual(touchedTemplates([path], slugs, partsOf), {
         slugs: all,
         recapture: false,
       });

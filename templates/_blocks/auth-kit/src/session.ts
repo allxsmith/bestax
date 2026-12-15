@@ -1,5 +1,5 @@
 import {
-  createContext,
+  createContext as createRouterContext,
   data,
   redirect,
   useRouteLoaderData,
@@ -11,7 +11,7 @@ import { authConfig } from './config.ts';
 // Who is signed in, asked once per navigation by the root route's middleware
 // and read by every guard and loader below it. Middleware runs on the first
 // load as well as on client navigations, so the guards hold on a reload.
-export const sessionContext = createContext<SessionInfo | null>(null);
+export const sessionContext = createRouterContext<SessionInfo | null>(null);
 
 export const loadSession: MiddlewareFunction = async ({ context }) => {
   context.set(sessionContext, await authApi.session());
@@ -25,11 +25,17 @@ export function useSession() {
   return (useRouteLoaderData(ROOT_ROUTE_ID) as SessionInfo | null) ?? null;
 }
 
-// Only a path inside this app, so ?next= can't send anyone elsewhere. A
-// browser reads "/\host" as "//host", so a backslash after the first slash
-// is refused too.
+// Only a path inside this app, so ?next= can't send anyone elsewhere. The
+// value is read the way a browser reads an address, which drops tabs and
+// line breaks and takes a backslash for a slash, so "/\t/elsewhere" can't
+// pass as a path and land on another site, and only a path that stays on
+// this origin comes back.
 export function safeNext(value: string | null | undefined) {
-  return value && /^\/(?![/\\])/.test(value) ? value : authConfig.signedInPath;
+  if (!value?.startsWith('/')) return authConfig.signedInPath;
+  const url = new URL(value, location.origin);
+  return url.origin === location.origin
+    ? url.pathname + url.search + url.hash
+    : authConfig.signedInPath;
 }
 
 // The sign-in address that comes back to `url` afterwards.
@@ -56,8 +62,10 @@ export function requireRole(...roles: Role[]): MiddlewareFunction {
   return async ({ url, context }) => {
     const session = context.get(sessionContext);
     if (!session) throw redirect(signInUrl(url));
+    // The error carries who is signed in: a failed middleware runs no
+    // loader, so the 403 page has no session to read otherwise.
     if (!roles.includes(session.user.role)) {
-      throw data('Your role does not open this page.', { status: 403 });
+      throw data({ email: session.user.email }, { status: 403 });
     }
   };
 }

@@ -67,7 +67,7 @@ export function ForgotPassword() {
           autoComplete="email"
           required
         />
-        <Button type="submit" color="primary" isFullWidth isLoading={busy}>
+        <Button type="submit" color="primary" isFullwidth isLoading={busy}>
           Send the link
         </Button>
       </Form>
@@ -141,7 +141,7 @@ export function ResetPassword() {
           required
           message="At least 10 characters."
         />
-        <Button type="submit" color="primary" isFullWidth isLoading={busy}>
+        <Button type="submit" color="primary" isFullwidth isLoading={busy}>
           Save the new password
         </Button>
       </Form>

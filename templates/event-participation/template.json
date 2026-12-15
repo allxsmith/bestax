@@ -14,6 +14,9 @@
       "title": "Invitation"
     }
   ],
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  },
   "tags": ["invitation", "program", "theme-toggle"],
   "origin": {
     "type": "ported",

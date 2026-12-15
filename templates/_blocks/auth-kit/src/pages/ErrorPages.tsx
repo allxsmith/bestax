@@ -56,11 +56,19 @@ export function Unauthorized() {
 
 export function Forbidden() {
   const session = useSession();
+  // requireRole's error names who is signed in; the 403 page's own route
+  // has the session.
+  const error = useRouteError();
+  const email =
+    (isRouteErrorResponse(error) &&
+    typeof (error.data as { email?: unknown })?.email === 'string'
+      ? (error.data as { email: string }).email
+      : undefined) ?? session?.user.email;
   return (
     <AuthLayout title="You don't have access to this page">
       <Paragraph mb="4">
-        {session
-          ? `You're signed in as ${session.user.email}, whose role doesn't open this page. Ask an owner of the workspace for access.`
+        {email
+          ? `You're signed in as ${email}, whose role doesn't open this page. Ask an owner of the workspace for access.`
           : 'Your account does not open this page.'}
       </Paragraph>
       <Button as={Link} to={authConfig.signedInPath} color="primary">

@@ -105,7 +105,7 @@ export function SignIn() {
           name="intent"
           value="password"
           color="primary"
-          isFullWidth
+          isFullwidth
           isLoading={intent === 'password'}
         >
           Sign in
@@ -120,7 +120,7 @@ export function SignIn() {
           type="submit"
           name="intent"
           value="passkey"
-          isFullWidth
+          isFullwidth
           isLoading={intent === 'passkey' || intent === 'autofill'}
           data-testid="sign-in-passkey"
         >
@@ -128,10 +128,10 @@ export function SignIn() {
         </Button>
       </Form>
       <Buttons mt="3">
-        <Button as={Link} to={`/sign-in/link${keepNext}`} isFullWidth>
+        <Button as={Link} to={`/sign-in/link${keepNext}`} isFullwidth>
           Email me a sign-in link
         </Button>
-        <Button as={Link} to={`/sign-in/sso${keepNext}`} isFullWidth>
+        <Button as={Link} to={`/sign-in/sso${keepNext}`} isFullwidth>
           Continue with SSO
         </Button>
       </Buttons>

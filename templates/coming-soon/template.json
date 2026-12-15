@@ -13,6 +13,10 @@
       "title": "Coming soon"
     }
   ],
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "bulma-social": "^3.2.0"
+  },
   "tags": ["launch", "email-signup", "social-links"],
   "origin": {
     "type": "ported",
