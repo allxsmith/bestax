@@ -83,7 +83,7 @@ jobs:
         if: vars.TEMPLATE_DEMOS_ENABLED == 'true'
         run: |
           url=$(node --input-type=module -e "import('./scripts/lib/template-demos.mjs').then(m => console.log(m.DEMO_INDEX_URL))")
-          status=$(curl -sS --retry 3 -o docs/template-demos.json -w '%{http_code}' "$url") || status="curl exit $?"
+          status=$(curl -sS --retry 3 --connect-timeout 20 --max-time 120 -o docs/template-demos.json -w '%{http_code}' "$url") || status="curl exit $?"
           if [ "$status" != 200 ]; then
             rm -f docs/template-demos.json
             echo "::warning::$url answered ${status:-nothing}; building without the demo index."
