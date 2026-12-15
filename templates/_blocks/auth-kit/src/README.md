@@ -1,0 +1,124 @@
+# The auth kit
+
+Accounts for a React app: sign up, sign in with a password or a passkey, and the pages around
+them, built with [bestax](https://bestax.io) components on React Router in data mode. The flows
+are real. Only the backend is mocked: the app calls `fetch('/api/…')`, and an
+[MSW](https://mswjs.io) mock answers in the browser, keeping accounts, passkeys and sessions in
+IndexedDB so they survive a reload. Passkeys use the real WebAuthn API through
+[SimpleWebAuthn](https://simplewebauthn.dev), with the mock checking them the way a server would.
+
+## How an app uses it
+
+`src/main.tsx` names the app and starts it. `startApp` starts the mock API, then makes the router,
+then renders, in that order, because the router runs the first page's loaders straight away and
+they call the API.
+
+```tsx
+import '@allxsmith/bestax-bulma/bestax.css';
+import { configureAuth, startApp } from './blocks/auth-kit';
+import { createAppRouter } from './router.tsx';
+
+configureAuth({ appId: 'larkspur', appName: 'Larkspur', signedInPath: '/app' });
+void startApp(createAppRouter);
+```
+
+`src/router.tsx` puts the kit's routes beside the app's own under `authRoot`, whose middleware asks
+the API who is signed in on every navigation:
+
+```tsx
+export function createAppRouter() {
+  return createBrowserRouter([
+    authRoot([
+      { index: true, Component: Home, ...page('Home', 'Public') },
+      ...authRoutes,
+      {
+        path: 'app',
+        middleware: [requireSignedIn],
+        Component: AppLayout,
+        children: [
+          { index: true, Component: Dashboard, ...page('Dashboard', 'App') },
+        ],
+      },
+      ...errorRoutes,
+    ]),
+  ]);
+}
+```
+
+- `requireSignedIn` sends a signed-out visitor to `/sign-in?next=…` and back afterwards.
+  `requireRole('owner', 'admin')` also shows the 403 page to anyone else.
+- `useSession()` gives a page the signed-in user, or null.
+- `page(title, group)` gives a route its handle: the tab's title, and the group the page viewer
+  lists it under (`Public`, `App`, `Account` or `Errors`). Every page route has one, so the viewer
+  builds its page list from the router itself.
+
+## The pages
+
+| Path                                    | What it does                                                      |
+| --------------------------------------- | ----------------------------------------------------------------- |
+| `/sign-up`                              | Name, email and the terms, then a code is emailed                 |
+| `/sign-up/verify`                       | The six-digit code, and a new one on request                      |
+| `/sign-up/finish`                       | A passkey, or a password, which makes the account                 |
+| `/sign-in`                              | A password, the passkey button, or a passkey from email autofill  |
+| `/legal/terms`, `/legal/privacy`        | What the sign-up form's terms box links to                        |
+| `/errors/401`, `/errors/403`, any other | The 401 and 403 pages, and the 404 for an address nothing matches |
+
+Sign-up asks nothing that tells a stranger who has an account: an email that has one gets the same
+next page, and the email it receives says so instead of carrying a code.
+
+## The mock API
+
+`mocks/` is the whole backend: `handlers/` answers each request, `db.ts` is its IndexedDB, and
+`rp.ts` says who the passkeys belong to. Only the mock opens that database; the app reaches it over
+`fetch` like any server. The session is an `HttpOnly` cookie the app never reads, set host-only so
+a demo on a shared host keeps it to itself.
+
+msw normally answers from its service worker, which its Vite plugin writes into the build. Where a
+page can't register one, the same handlers run behind a patched `fetch` instead. StackBlitz keeps
+its own service worker in charge of its preview, so there that is the only path.
+
+`/api/demo/*` exists only in the mock, for the page viewer: `GET /api/demo/accounts` lists the
+demo accounts (invented people, with their passwords), `POST /api/demo/sign-in-as` signs in as
+one, `GET /api/demo/outbox` lists the emails and texts the API would have sent (`?to=` for one
+address), and `POST /api/demo/reset` puts everything back. `api/demo.ts` reads a missing endpoint
+as "nothing to show", so a real backend needs none of them.
+
+A template's own data API goes beside the kit's handlers:
+`startApp(createAppRouter, { mockHandlers: () => import('./mocks.ts').then(m => m.handlers) })`.
+
+## Passkeys
+
+- The relying party ID is the page's hostname, never a parent domain, so the same build works on
+  `localhost`, a demo's own subdomain and StackBlitz's preview.
+- A passkey made or used in a cross-origin frame reports the top-level site, and the mock accepts
+  only the ones `allowedTopOrigins` in `mocks/rp.ts` lists. It lists `https://stackblitz.com`,
+  whose editor shows the preview in such a frame.
+- The algorithms are pinned to ES256, EdDSA and RS256, so a passkey made in one browser verifies in
+  every other.
+- After each sign-in the app tells the browser which passkeys the account still has, and when the
+  API refuses a passkey it no longer knows (after a reset, say), the app tells the browser to stop
+  offering it. These are WebAuthn signals; a browser without them skips them.
+- Autofill starts again after every failed try, so the list is there for the next one.
+
+To try passkeys without saving a real one, use a virtual authenticator. In Chrome: DevTools, the ⋮
+menu, More tools, WebAuthn. Tick "Enable virtual authenticator environment", then add one with
+protocol ctap2, transport internal, and both "Supports resident keys" and "Supports user
+verification" ticked. Passkeys made while it's on live only in that panel.
+
+## Moving to a real backend
+
+1. Point `/api` at your server: in development, `server.proxy` in `vite.config.ts`; in production,
+   the same origin as the app, so the session cookie stays first-party.
+2. Set `VITE_API_MOCK=off` (in `.env`, say). `startApp` then skips the mock, and the build leaves it
+   out.
+3. Make your server answer the paths in `api/auth.ts` with the same JSON, and errors as
+   `{ "error": { "code", "message" } }`. `mocks/handlers/` is a working reference for each one,
+   including the SimpleWebAuthn server calls.
+4. Delete `mocks/`, then the packages only it used (`msw`, `@mswjs/interceptors`,
+   `@simplewebauthn/server`, `idb`), the `msw` plugin in `vite.config.ts`, and the
+   `@levischuck/tiny-cbor` override.
+
+That override pins a library SimpleWebAuthn's server code uses to 0.4.2. Its 0.2.13 reads
+`SharedArrayBuffer` without checking for it, which a browser only defines on a cross-origin
+isolated page, so every passkey failed in the mock. It can go once SimpleWebAuthn no longer
+resolves to that release.

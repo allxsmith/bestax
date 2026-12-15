@@ -120,6 +120,10 @@ export const ALLOWED_HOSTS = [
   'w3.org',
   // The scaffold's link to Vite's documentation, in vite.config.ts.
   'vite.dev',
+  // An identifier that is never fetched: the auth kit's mock API accepts a
+  // passkey made in a frame on this site, whose editor shows StackBlitz's
+  // preview in one (allowedTopOrigins in the kit's mocks/rp.ts).
+  'stackblitz.com',
   // Links that credit Bulma and the upstream authors.
   'aldi.github.io',
   'aldi.st',

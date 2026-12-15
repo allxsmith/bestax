@@ -1,0 +1,63 @@
+import {
+  createContext,
+  data,
+  redirect,
+  useRouteLoaderData,
+  type MiddlewareFunction,
+} from 'react-router';
+import { authApi, type Role, type SessionInfo } from './api/auth.ts';
+import { authConfig } from './config.ts';
+
+// Who is signed in, asked once per navigation by the root route's middleware
+// and read by every guard and loader below it. Middleware runs on the first
+// load as well as on client navigations, so the guards hold on a reload.
+export const sessionContext = createContext<SessionInfo | null>(null);
+
+export const loadSession: MiddlewareFunction = async ({ context }) => {
+  context.set(sessionContext, await authApi.session());
+};
+
+// The root route's loader hands the session to the pages, which read it
+// with useSession.
+export const ROOT_ROUTE_ID = 'root';
+
+export function useSession() {
+  return (useRouteLoaderData(ROOT_ROUTE_ID) as SessionInfo | null) ?? null;
+}
+
+// Only a path inside this app, so ?next= can't send anyone elsewhere. A
+// browser reads "/\host" as "//host", so a backslash after the first slash
+// is refused too.
+export function safeNext(value: string | null | undefined) {
+  return value && /^\/(?![/\\])/.test(value) ? value : authConfig.signedInPath;
+}
+
+// The sign-in address that comes back to `url` afterwards.
+export function signInUrl(url: URL) {
+  const next = encodeURIComponent(url.pathname + url.search);
+  return `/sign-in?next=${next}`;
+}
+
+// Guards the signed-in routes. Middleware runs before any loader below it,
+// so no protected loader starts for a visitor who is signed out.
+export const requireSignedIn: MiddlewareFunction = async ({ url, context }) => {
+  if (!context.get(sessionContext)) throw redirect(signInUrl(url));
+};
+
+// The sign-in and sign-up pages send a visitor who is already signed in on
+// to the app.
+export const requireSignedOut: MiddlewareFunction = async ({ context }) => {
+  if (context.get(sessionContext)) throw redirect(authConfig.signedInPath);
+};
+
+// Pages for some roles only. Anyone else gets the 403 page; a signed-out
+// visitor is sent to sign in first.
+export function requireRole(...roles: Role[]): MiddlewareFunction {
+  return async ({ url, context }) => {
+    const session = context.get(sessionContext);
+    if (!session) throw redirect(signInUrl(url));
+    if (!roles.includes(session.user.role)) {
+      throw data('Your role does not open this page.', { status: 403 });
+    }
+  };
+}
