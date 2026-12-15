@@ -231,6 +231,27 @@ async function encode(page, png, { width, height }, type = 'image/webp') {
   return Buffer.from(out, 'base64');
 }
 
+/** How long the network stays quiet before a capture, and the most to wait. */
+const QUIET_MS = 500;
+const QUIET_MAX_MS = 15_000;
+
+/**
+ * Waits until no request in `pending` has been open for QUIET_MS, so what
+ * the settle's timers started has loaded, or fails after QUIET_MAX_MS.
+ */
+async function quiet(pending) {
+  const deadline = Date.now() + QUIET_MAX_MS;
+  let calm = 0;
+  while (calm < QUIET_MS) {
+    if (Date.now() > deadline) {
+      const open = [...pending].map(request => request.url());
+      throw new Failure(`requests never finished: ${open.join(', ')}`);
+    }
+    await new Promise(resolve => setTimeout(resolve, 100));
+    calm = pending.size ? 0 : calm + 100;
+  }
+}
+
 /**
  * Opens `url` in a fresh page of `context` and waits for it to settle,
  * failing on an uncaught error in the page or a request to `origin` that
@@ -282,8 +303,14 @@ async function openPage(context, url, origin) {
   // until runFor moves it.
   await page.clock.install({ time: new Date(CLOCK.getTime() - 1000) });
   await page.clock.pauseAt(CLOCK);
+  const pending = new Set();
+  page.on('request', request => pending.add(request));
+  for (const done of ['requestfinished', 'requestfailed']) {
+    page.on(done, request => pending.delete(request));
+  }
   await page.goto(url, { waitUntil: 'networkidle' });
   await page.clock.runFor(SETTLE_MS);
+  await quiet(pending);
   await page.evaluate(async () => {
     await Promise.all(
       [...document.images].map(image => image.decode().catch(() => {}))
@@ -463,8 +490,13 @@ async function main() {
       `screenshot-template: ${slug}: ${known ? err.message : err.stack}`
     );
   };
+  // A problem that names no template's folder, such as one in the taxonomy,
+  // can refuse every template, so each refused template prints it too.
+  const anyTemplate = /templates\/[a-z0-9-]+\//;
   for (const slug of wanted.filter(slug => !bySlug.has(slug))) {
-    const own = problems.filter(p => p.includes(`templates/${slug}/`));
+    const own = problems.filter(
+      p => p.includes(`templates/${slug}/`) || !anyTemplate.test(p)
+    );
     failure(
       slug,
       new Failure(
@@ -539,10 +571,24 @@ async function main() {
     }
   }
 
+  // Moving the images to a new base keeps nothing from the old one, so a
+  // template that failed on the move has no screenshots until it passes.
+  const keep = previous?.base === opts.base ? previous : null;
+  if (previous && !keep) {
+    const lost = folders.filter(
+      slug => !captured[slug] && previous.templates[slug]
+    );
+    if (lost.length) {
+      console.error(
+        `screenshot-template: ${lost.join(', ')} keep no screenshots at ` +
+          `${opts.base} until a run captures them`
+      );
+    }
+  }
   if (previous || Object.keys(captured).length) {
     let index;
     try {
-      index = mergeShotIndex(previous, captured, folders, opts.base);
+      index = mergeShotIndex(keep, captured, folders, opts.base);
     } catch (err) {
       throw new Failure(err.message);
     }
