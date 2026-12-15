@@ -218,6 +218,7 @@ describe('checkShotIndex', () => {
     'https://cdn.example.com/shots/#x/',
     'https:shots/',
     'https:/shots/',
+    'https://bad host/',
     42,
   ]) {
     it(`refuses ${JSON.stringify(base)} for a base`, () => {
