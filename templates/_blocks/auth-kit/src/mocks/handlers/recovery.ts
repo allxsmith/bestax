@@ -18,7 +18,7 @@ import {
   newCode,
   passwordProblem,
 } from '../password.ts';
-import { issueToken, peekToken, takeToken } from '../tokens.ts';
+import { dropTokensOf, issueToken, peekToken, takeToken } from '../tokens.ts';
 
 // Account recovery, for someone who has lost every way in: their password,
 // their authenticator, their phone and their recovery codes. The email
@@ -162,6 +162,9 @@ export const recoveryHandlers = [
     const { password } = await body(request);
     const problem = passwordProblem(password, user.email);
     if (problem) return fail(400, 'password', problem);
+    // Used before anything is written, so two presses can't both finish it.
+    if (!(await takeToken(cookies[RECOVERY_COOKIE], 'recovery')))
+      return startOver();
     const { hash, salt } = await hashPassword(password as string);
     const database = await db();
     await database.put('users', {
@@ -183,7 +186,7 @@ export const recoveryHandlers = [
       ...passkeys.map(id => database.delete('credentials', id)),
       ...sessions.map(id => database.delete('sessions', id)),
     ]);
-    await takeToken(cookies[RECOVERY_COOKIE], 'recovery');
+    await dropTokensOf(user.id);
     await logEvent(user, 'Account recovered', request);
     await send({
       channel: 'email',

@@ -105,7 +105,7 @@ export function TwoFactorSignIn() {
       }
     >
       <Tabs
-        isFullWidth
+        isFullwidth
         value={methods.indexOf(method)}
         onChange={index => choose(methods[index])}
       >
@@ -144,7 +144,7 @@ function SecondFactorForm({
   method: MfaMethod;
   phoneHint: string | null;
   result: Awaited<ReturnType<typeof twoFactorAction>> | undefined;
-  intent: FormDataEntryValue | null | undefined;
+  intent: unknown;
 }) {
   return (
     <>

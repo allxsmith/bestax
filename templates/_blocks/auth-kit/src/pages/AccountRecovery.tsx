@@ -38,6 +38,9 @@ export async function accountRecoveryLoader() {
   const recovery = await authApi.recovery();
   return {
     recovery,
+    // Whether the hold is over, as of this load; the page loads again when
+    // it ends.
+    ready: recovery?.readyAt != null && recovery.readyAt <= Date.now(),
     demo: await demoApi.available(),
     inbox: recovery ? await demoApi.outbox(recovery.email) : null,
   };
@@ -68,12 +71,11 @@ export async function accountRecoveryAction({ request }: ActionFunctionArgs) {
 }
 
 export function AccountRecovery() {
-  const { recovery, demo, inbox } =
+  const { recovery, ready, demo, inbox } =
     useLoaderData<typeof accountRecoveryLoader>();
   const result = useActionData<typeof accountRecoveryAction>();
   const intent = useNavigation().formData?.get('intent');
   const error = result && 'error' in result ? result.error : undefined;
-  const ready = recovery?.readyAt != null && recovery.readyAt <= Date.now();
   const revalidator = useRevalidator();
 
   // On hold: look again once the hold ends.
@@ -109,7 +111,7 @@ export function AccountRecovery() {
             name="intent"
             value="start"
             color="primary"
-            isFullWidth
+            isFullwidth
             isLoading={intent === 'start'}
           >
             Send a code
@@ -208,7 +210,7 @@ export function AccountRecovery() {
           name="intent"
           value="complete"
           color="primary"
-          isFullWidth
+          isFullwidth
           isLoading={intent === 'complete'}
         >
           Recover my account
@@ -267,7 +269,7 @@ export function CancelRecovery() {
             you, cancel it, then change your password.
           </Paragraph>
           <input type="hidden" name="token" value={link.token} />
-          <Button type="submit" color="danger" isFullWidth isLoading={busy}>
+          <Button type="submit" color="danger" isFullwidth isLoading={busy}>
             Cancel the recovery
           </Button>
         </Form>
