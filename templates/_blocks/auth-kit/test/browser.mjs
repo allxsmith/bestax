@@ -1,5 +1,6 @@
 /**
- * The auth kit's flows, run in real browsers against a build of its preview.
+ * The auth kit's flows, run in real browsers against a build of its preview,
+ * by docs/scripts/part-browser-test.mjs (`browser-test block:auth-kit`).
  *
  * Chromium runs every flow, passkeys included, with a virtual authenticator
  * from the DevTools protocol (ctap2, internal transport, resident keys, user
@@ -19,8 +20,10 @@
  * needs none: the password, code and session flows, when their browsers are
  * installed.
  *
- * The runner hands in Playwright, so this file imports nothing to run.
+ * The runner hands in Playwright and the build, so this file imports only
+ * Node's own modules.
  */
+/* global document */
 import { existsSync, statSync } from 'node:fs';
 import { join, normalize, sep } from 'node:path';
 
@@ -36,9 +39,9 @@ const MEMBER = {
 };
 // Where the framed scenarios load the app. Both answer from the build, never
 // the network: Playwright fulfils every request to them.
-const FRAMED_APP = 'https://preview.example.com';
+const FRAMED_APP = 'https://preview.webcontainer.example';
 const STACKBLITZ = 'https://stackblitz.com';
-const UNLISTED = 'https://elsewhere.example.org';
+const UNLISTED = 'https://elsewhere.example';
 
 export const SCENARIOS = [
   'top',
@@ -51,11 +54,11 @@ export const SCENARIOS = [
 
 /**
  * Runs `scenarios` against the build in `dist`, served at `url` (the
- * preview's address on this machine, http://localhost:<port>/). Resolves to
+ * preview's address on this machine, on localhost). Resolves to
  * the results, one `{ scenario, step, ok, detail }` per check, where `ok`
  * is null for a fact worth printing that passes or fails nothing.
  */
-export async function runFlows({
+export async function run({
   playwright,
   url,
   dist,
@@ -433,7 +436,7 @@ async function passwordFlows(scenario, { frame, go, record }) {
   );
 
   // ?next= only goes somewhere inside the app.
-  await go('/sign-in?next=%2F%2Felsewhere.example.org');
+  await go('/sign-in?next=%2F%2Felsewhere.example');
   await frame.getByLabel('Email').fill(OWNER.email);
   await frame.getByLabel('Password', { exact: true }).fill(OWNER.password);
   await frame.getByRole('button', { name: 'Sign in', exact: true }).click();
@@ -441,7 +444,7 @@ async function passwordFlows(scenario, { frame, go, record }) {
   record(
     scenario,
     '?next= to another site lands in the app instead',
-    url.pathname === '/app' && url.hostname !== 'elsewhere.example.org',
+    url.pathname === '/app' && url.hostname !== 'elsewhere.example',
     url.href
   );
   await frame.getByTestId('sign-out').click();

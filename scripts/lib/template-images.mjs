@@ -140,6 +140,10 @@ export const ALLOWED_HOSTS = [
   // passkey made in a frame on this site, whose editor shows StackBlitz's
   // preview in one (allowedTopOrigins in the kit's mocks/rp.ts).
   'stackblitz.com',
+  // The top-level domain set aside for examples (RFC 2606): the stand-in
+  // sites a part's browser tests serve to the browser themselves, which
+  // never reach the network (the auth kit's test/browser.mjs).
+  'example',
   // Links that credit Bulma and the upstream authors.
   'aldi.github.io',
   'aldi.st',
