@@ -176,7 +176,8 @@ in every template that uses the piece, in one change.
 - **A project's `package.json` is written**, never copied: the base's, named after the template,
   with the packages of each part and of the template's manifest (`dependencies`,
   `devDependencies`, `overrides`). Two that name one package merge when both are carets on one
-  major, to the higher floor, and anything else is refused, naming both files. A part's Node floor
+  major (one minor below 1.0.0), to the higher floor, and anything else is refused, naming both
+  files. A part's Node floor
   (`engines.node`) raises the base's. Overrides are written for npm and yarn in `package.json` and
   for pnpm in a `pnpm-workspace.yaml` beside it, the one such file a project may have.
 - **Two layers never write one file**, but a part's `root/` over the base, and a part's preview
