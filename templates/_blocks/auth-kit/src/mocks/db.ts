@@ -242,6 +242,20 @@ async function seedOnce(database: MockDb) {
   await tx.done;
 }
 
+// Adds an account unless its email already has one, checking and adding in
+// one transaction, so two sign-ups (or a sign-up and a first single sign-on)
+// finishing at once for one email can't both pass the check. Returns the
+// account that holds the email, and whether it's the one just added.
+export async function addUserOnce(user: UserRecord) {
+  const tx = (await db()).transaction('users', 'readwrite');
+  const existing = await tx.store.index('email').get(user.email);
+  if (!existing) await tx.store.add(user);
+  await tx.done;
+  return existing
+    ? { user: existing, created: false }
+    : { user, created: true };
+}
+
 // Empties every store and puts the demo accounts back.
 export async function resetDb() {
   const database = await db();

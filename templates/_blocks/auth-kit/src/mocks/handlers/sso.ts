@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw/http';
-import { db, type UserRecord } from '../db.ts';
+import { addUserOnce } from '../db.ts';
 import {
   body,
   clearCookie,
@@ -125,7 +125,9 @@ export const ssoHandlers = [
     if (!name) return expired();
     let user = taken?.user;
     if (!user) {
-      user = {
+      // A sign-up finishing for this email meanwhile keeps its account,
+      // and single sign-on signs in to it.
+      const added = await addUserOnce({
         id: crypto.randomUUID(),
         email: code.email,
         name,
@@ -133,9 +135,10 @@ export const ssoHandlers = [
         sso: code.email.split('@')[1],
         webauthnUserId: newUserHandle(),
         createdAt: Date.now(),
-      } satisfies UserRecord;
-      await (await db()).add('users', user);
-      await logEvent(user, 'Account created', request, 'By single sign-on');
+      });
+      user = added.user;
+      if (added.created)
+        await logEvent(user, 'Account created', request, 'By single sign-on');
     }
     const response = await signedIn(
       user,
