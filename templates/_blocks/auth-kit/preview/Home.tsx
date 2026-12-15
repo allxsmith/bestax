@@ -1,6 +1,5 @@
 import { Link } from 'react-router';
 import {
-  Avatar,
   Box,
   Button,
   Buttons,
@@ -15,7 +14,7 @@ import {
   SubTitle,
   Title,
 } from '@allxsmith/bestax-bulma';
-import { authConfig, NightSky, useSession } from './blocks/auth-kit';
+import { authConfig, BrandMark, NightSky, useSession } from './blocks/auth-kit';
 import { KeyShield } from './scenes/key-shield';
 
 const FEATURES = [
@@ -54,13 +53,7 @@ export function Home() {
             <Columns isVCentered isDesktop>
               <Column size="7">
                 <Flex alignItems="center" gap="2" mb="5">
-                  <Avatar
-                    icon={<Icon name="key" />}
-                    shape="rounded"
-                    size="32x32"
-                    color="white"
-                    aria-hidden
-                  />
+                  <BrandMark onNight />
                   <Title as="h1" textSize="5">
                     {authConfig.appName}
                   </Title>

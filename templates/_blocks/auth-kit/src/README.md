@@ -30,7 +30,9 @@ void startApp(createAppRouter);
 `tagline` is optional: one line on what the app is, which the signed-out pages show beside their
 art. So is `art`, the picture beside them: the kit's mascot by default, a button that plays its
 trick, or the template's own (a scene from `src/scenes/`), or `false` for none, which centers the
-pages on their own.
+pages on their own. And `brand` sets the app's mark beside its name: `{ icon }` puts the template's
+own icon on the kit's tile in place of its key, and `{ logo }` puts the template's logo in place of
+the tile.
 
 `src/App.tsx` puts the kit's routes beside the app's own under `authRoot`, whose middleware asks
 the API who is signed in on every navigation:
@@ -67,9 +69,10 @@ export function createAppRouter() {
 Every signed-out page sits in `AuthLayout`: the art on one side and the page on the other from the
 tablet breakpoint up, or the art as a band above it on a phone. The art is the key-shield scene from
 `src/scenes/key-shield/`, on a night sky that `NightSky` paints in both color schemes, with a scoped
-`Theme`, so the app's own colors stay its own. `Brand` is the app's mark, `OrDivider` the line with
-a word in it between two ways in, and all three are exported for the app's own pages. Icons come
-from Font Awesome through bestax's `Icon`, and `startApp` loads its stylesheet.
+`Theme`, so the app's own colors stay its own. `Brand` is the app's mark and name, `BrandMark` the
+mark alone, `OrDivider` the line with a word in it between two ways in, and all four are exported
+for the app's own pages. Icons come from Font Awesome through bestax's `Icon`, and `startApp` loads
+its stylesheet.
 
 ## The pages
 

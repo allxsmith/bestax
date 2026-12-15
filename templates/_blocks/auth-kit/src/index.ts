@@ -27,6 +27,7 @@ export { demoApi, type DemoAccount, type OutboxMessage } from './api/demo.ts';
 export {
   AuthLayout,
   Brand,
+  BrandMark,
   FormError,
   FormNotice,
   NightSky,

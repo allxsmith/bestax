@@ -19,6 +19,10 @@ export interface AuthConfig {
   // that plays its trick, unless the template gives its own (a scene from
   // src/scenes/, say), or false for none, which centers the pages.
   art?: ReactNode | false;
+  // The app's mark beside its name: the kit's key tile, unless the template
+  // gives its own icon for the tile (an <Icon name="leaf" />, say) or a logo
+  // that takes the tile's place.
+  brand?: { icon?: ReactNode; logo?: ReactNode };
 }
 
 export const authConfig: AuthConfig = {

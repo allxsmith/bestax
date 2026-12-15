@@ -45,20 +45,31 @@ export function NightSky({
   );
 }
 
-// The app's mark: a key on a tile, and its name, linking home.
+// The app's mark: the template's logo, or a tile with its icon, a key
+// unless the template gives another (authConfig.brand).
+export function BrandMark({ onNight = false }: { onNight?: boolean }) {
+  const { icon, logo } = authConfig.brand ?? {};
+  if (logo) return logo;
+  return (
+    <Avatar
+      icon={icon ?? <Icon name="key" />}
+      shape="rounded"
+      size="32x32"
+      color={onNight ? 'white' : 'primary'}
+      aria-hidden
+      data-testid="brand-mark"
+    />
+  );
+}
+
+// The mark and the app's name, linking home.
 export function Brand({
   onNight = false,
   ...helpers
 }: { onNight?: boolean } & Omit<ComponentProps<typeof Flex>, 'children'>) {
   return (
     <Flex alignItems="center" gap="2" {...helpers}>
-      <Avatar
-        icon={<Icon name="key" />}
-        shape="rounded"
-        size="32x32"
-        color={onNight ? 'white' : 'primary'}
-        aria-hidden
-      />
+      <BrandMark onNight={onNight} />
       {/* A title, not plain text, so the name keeps the heading color
           rather than taking the link's. */}
       <Link to="/">

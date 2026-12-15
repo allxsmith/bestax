@@ -10,7 +10,7 @@ import {
   Section,
   Strong,
 } from '@allxsmith/bestax-bulma';
-import { authConfig, useSession } from './blocks/auth-kit';
+import { authConfig, BrandMark, useSession } from './blocks/auth-kit';
 
 // The signed-in app's frame: a navbar with the account and sign-out, and
 // the page under it, both held to the width Bulma gives the desktop
@@ -32,13 +32,7 @@ export function AppLayout() {
         <Container breakpoint="desktop" isMax>
           <Navbar.Brand>
             <Navbar.Item as={Link} to="/" onClick={closeMenu}>
-              <Avatar
-                icon={<Icon name="key" />}
-                shape="rounded"
-                size="32x32"
-                color="primary"
-                aria-hidden
-              />
+              <BrandMark />
               <Strong>{authConfig.appName}</Strong>
             </Navbar.Item>
             <Navbar.Burger
