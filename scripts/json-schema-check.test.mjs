@@ -72,6 +72,12 @@ describe('checkValue', () => {
     assertOne(checkValue('AB', schema), /is "AB", which does not match/);
   });
 
+  it('counts characters, not UTF-16 units', () => {
+    // Four characters, eight UTF-16 units.
+    assert.deepEqual(checkValue('🎉🎉🎉🎉', { maxLength: 4 }), []);
+    assertOne(checkValue('🎉', { minLength: 2 }), /shorter than 2/);
+  });
+
   it('checks the formats it knows', () => {
     assert.deepEqual(Object.keys(FORMATS).sort(), ['date', 'uri']);
     assert.deepEqual(checkValue('2026-02-28', { format: 'date' }), []);
