@@ -24,6 +24,7 @@ import {
   MARK,
   parseArgs,
   projectDir,
+  reloader,
   syncProject,
   workingListing,
 } from './template-run.mjs';
@@ -151,6 +152,96 @@ describe('the write', () => {
     expect(syncProject(dir, [file('a.txt', 'a')], 'login').written).toEqual([
       'a.txt',
     ]);
+  });
+});
+
+describe('the reload on a change', () => {
+  /** A reloader whose steps write what they do into `events`. */
+  const harness = ({ writes, installs = [] }) => {
+    const events = [];
+    const again = reloader({
+      sync: async () => {
+        const next = writes.shift();
+        if (next instanceof Error) throw next;
+        events.push(`sync ${next.join(',')}`);
+        return { written: next, removed: [] };
+      },
+      install: async () => {
+        events.push('install');
+        if (installs.shift() === 'fail') throw new Error('ETARGET');
+      },
+      stop: () => events.push('stop'),
+      start: () => events.push('start'),
+      log: () => {},
+      warn: message => events.push(`warn ${message.split('\n')[0]}`),
+    });
+    return { again, events };
+  };
+
+  it('restarts the server when package.json changes, and not otherwise', async () => {
+    const { again, events } = harness({
+      writes: [['src/App.tsx'], ['package.json']],
+    });
+    await again();
+    await again();
+    expect(events).toEqual([
+      'sync src/App.tsx',
+      'sync package.json',
+      'stop',
+      'install',
+      'start',
+    ]);
+  });
+
+  it('starts the server again when the install fails', async () => {
+    const { again, events } = harness({
+      writes: [['package.json'], ['package.json']],
+      installs: ['fail'],
+    });
+    await again();
+    await again();
+    expect(events).toEqual([
+      'sync package.json',
+      'stop',
+      'install',
+      'warn template-run: the install failed, so the last one serves:',
+      'start',
+      'sync package.json',
+      'stop',
+      'install',
+      'start',
+    ]);
+  });
+
+  it('runs one change after another, and keeps going past a failed write', async () => {
+    const { again, events } = harness({
+      writes: [['package.json'], new Failure('no such part'), ['src/a.tsx']],
+    });
+    await Promise.all([again(), again(), again()]);
+    expect(events).toEqual([
+      'sync package.json',
+      'stop',
+      'install',
+      'start',
+      'warn template-run: kept the last copy:',
+      'sync src/a.tsx',
+    ]);
+  });
+
+  it('prints the stack of a failure it did not expect', async () => {
+    const warned = [];
+    const again = reloader({
+      sync: async () => {
+        throw new TypeError('boom');
+      },
+      install: async () => {},
+      stop: () => {},
+      start: () => {},
+      log: () => {},
+      warn: message => warned.push(message),
+    });
+    await again();
+    expect(warned[0]).toMatch(/kept the last copy:\nTypeError: boom\n/);
   });
 });
 
