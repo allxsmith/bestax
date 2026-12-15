@@ -232,7 +232,10 @@ export function pruneCache(cache, now = Date.now()) {
   if (!existsSync(cache)) return;
   for (const entry of readdirSync(cache)) {
     const path = join(cache, entry);
-    if (now - statSync(path).mtimeMs > CACHE_DAYS * 86400000) {
+    // Another process pruning at once may have taken it already.
+    const age =
+      now - (statSync(path, { throwIfNoEntry: false })?.mtimeMs ?? now);
+    if (age > CACHE_DAYS * 86400000) {
       rmSync(path, { recursive: true, force: true });
     }
   }

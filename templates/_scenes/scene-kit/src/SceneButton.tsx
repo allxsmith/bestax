@@ -14,8 +14,10 @@ export const TRICK_MS = 1400;
 
 /**
  * The button's look, hoisted once into the page's head by React: no
- * border or fill of its own, the glow on hover, focus and while the trick
- * plays, and a focus ring in the same color.
+ * border or fill of its own, and the glow on hover, focus and while the
+ * trick plays. The focus ring is two bands: the page's strongest text color
+ * against the button, which reads on a light page and a dark one, and the
+ * glow color round it.
  */
 const BUTTON_CSS = [
   '.bxs-button{display:block;width:100%;padding:0;border:0;border-radius:1rem;',
@@ -23,7 +25,8 @@ const BUTTON_CSS = [
   '.bxs-button .bxs{transition:filter .4s ease}',
   '.bxs-button:hover .bxs,.bxs-button:focus-visible .bxs,.bxs-button[data-trick] .bxs',
   '{filter:drop-shadow(0 0 14px currentColor)}',
-  '.bxs-button:focus-visible{outline:2px solid currentColor;outline-offset:4px}',
+  '.bxs-button:focus-visible{outline:2px solid currentColor;outline-offset:2px;',
+  'box-shadow:0 0 0 2px var(--bulma-text-strong,#0a0a0a)}',
   '.bxs-status{position:absolute;width:1px;height:1px;margin:-1px;padding:0;',
   'overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}',
 ].join('');

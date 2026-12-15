@@ -215,8 +215,7 @@ mascot or hero object per template, seeded scatters of small lights, still under
   - Palettes: `night`, `aurora`, `dusk`, `day` and `sunlit`, each a deep or light field, a glow
     accent, a warm accent and pale highlights, written `#rrggbb`. A night scene keeps its own sky
     in both color modes, the way the art sits in its own panel. A day scene draws on a light field,
-    a template passes `palette="dusk"` on its dark pages, and the scene dims its white surfaces
-    when its palette is dark.
+    and a template passes `palette="dusk"` on its dark pages.
   - Paint: `Linear` and `Radial` gradients of two or three stops, `Glow` for a soft halo, `rim()`
     for the thin luminous outline round a hero object, `Field` for a sky, and `Stars` and `Sparkle`
     for the small lights in it.
