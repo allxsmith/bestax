@@ -9,6 +9,7 @@ import IconExternalLink from '@theme/Icon/ExternalLink';
 import {
   AXES,
   EMPTY_STATE,
+  SCANNED,
   filterFacets,
   toQuery,
   valueOf,
@@ -210,27 +211,48 @@ function Credit({ template }) {
   );
 }
 
-/** What has been checked for accessibility, value by value. */
+/** What a scan's result says, or that there is none yet. */
+const SCAN_STATES = new Map([
+  [true, 'Passes'],
+  [false, 'Fails'],
+  [null, 'No scan yet'],
+]);
+
+/**
+ * What has been checked for accessibility, value by value. The scan's row
+ * comes from the scan's result alone (`template.scan`, which the plugin's
+ * a11yScanOf gives), never from the manifest, which may not claim it; the
+ * others are checks a person makes, which the manifest records.
+ */
 function Accessibility({ template, labels }) {
   const facet = labels.facets.find(item => item.id === ACCESSIBILITY);
   if (!facet) return null;
-  const tested = template.accessibility;
+  const stateOf = value =>
+    value.id === SCANNED
+      ? {
+          text: SCAN_STATES.get(template.scan ?? null),
+          done: template.scan === true,
+        }
+      : {
+          text: template.accessibility.includes(value.id)
+            ? 'Tested'
+            : 'Not tested yet',
+          done: template.accessibility.includes(value.id),
+        };
   return (
     <ul className={clsx('clean-list', styles.checks)}>
-      {facet.values.map(value => (
-        <li key={value.id}>
-          <span className={styles.checkLabel}>{value.label}</span>
-          <span
-            className={clsx(
-              styles.checkState,
-              tested.includes(value.id) && styles.checkDone
-            )}
-          >
-            {tested.includes(value.id) ? 'Tested' : 'Not tested yet'}
-          </span>
-          <span className={styles.checkDescription}>{value.description}</span>
-        </li>
-      ))}
+      {facet.values.map(value => {
+        const { text, done } = stateOf(value);
+        return (
+          <li key={value.id}>
+            <span className={styles.checkLabel}>{value.label}</span>
+            <span className={clsx(styles.checkState, done && styles.checkDone)}>
+              {text}
+            </span>
+            <span className={styles.checkDescription}>{value.description}</span>
+          </li>
+        );
+      })}
     </ul>
   );
 }

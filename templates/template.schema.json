@@ -70,7 +70,7 @@
       "$ref": "#/$defs/id"
     },
     "accessibility": {
-      "description": "What has been tested beyond the checks every template passes: values of the Accessibility facet in templates/taxonomy.json. Leave it out until a value is true.",
+      "description": "What a person has tested beyond the checks every template passes: values of the Accessibility facet in templates/taxonomy.json. Leave it out until a value is true. `a11y-scan` is not one of them: only the scan of the template's pages gives it, and the gallery refuses it here.",
       "type": "array",
       "items": { "$ref": "#/$defs/id" },
       "uniqueItems": true

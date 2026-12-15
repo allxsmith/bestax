@@ -21,8 +21,8 @@
  * What a template's manifest leaves out and a tool works out comes in here,
  * each from one function, so a tool that starts producing it plugs in at one
  * point: previewOf (the screenshots), usageOf (the components and the Uses
- * facet, from the coverage scan) and lastUpdated (the day its files last
- * changed).
+ * facet, from the coverage scan), a11yScanOf (whether its pages pass the
+ * accessibility scan) and lastUpdated (the day its files last changed).
  */
 import { execFileSync } from 'node:child_process';
 import { docsRoute } from '../../scripts/lib/docs-url.mjs';
@@ -42,6 +42,7 @@ import {
 import {
   AXES,
   QUERY_KEYS,
+  SCANNED,
 } from '../src/components/TemplateGallery/gallery.mjs';
 import {
   GALLERY,
@@ -113,6 +114,16 @@ export async function usageOf(root, slug, context) {
 }
 
 /**
+ * Whether every page of a template passes the accessibility scan: true or
+ * false from a scan's result, or null where there is none. No tool scans a
+ * template's pages yet (#2700 plans one in CI), so a template's page says
+ * so, and the Accessibility facet's SCANNED value comes from here alone.
+ */
+export function a11yScanOf() {
+  return null;
+}
+
+/**
  * The day each template's files last changed in git, by folder
  * (`templates/<slug>`), as YYYY-MM-DD, read in one pass over the history of
  * templates/. A change to the manifest alone is no change to what a visitor
@@ -166,10 +177,17 @@ function wordsOf(record, usage) {
   );
 }
 
-/** A template's facets as the pages read them, the Uses facet included. */
-function facetsOf(record, usage) {
+/**
+ * A template's facets as the pages read them: the Uses facet from the scan
+ * of its imports, and SCANNED among its Accessibility values only when the
+ * accessibility scan passed.
+ */
+function facetsOf(record, usage, scan) {
   const facets = { ...record.facets };
   if (usage) facets.uses = usage.uses;
+  if (scan === true) {
+    facets.accessibility = [SCANNED, ...(facets.accessibility ?? [])];
+  }
   return Object.fromEntries(
     Object.entries(facets).filter(([, values]) => values.length > 0)
   );
@@ -179,7 +197,7 @@ function facetsOf(record, usage) {
  * A template's row in the compact index: what its card shows and the search
  * reads. Empty fields are left out, so a row stays a few hundred bytes.
  */
-export function rowOf(record, { usage = null, updated } = {}) {
+export function rowOf(record, { usage = null, updated, scan = null } = {}) {
   const words = wordsOf(record, usage);
   return {
     slug: record.slug,
@@ -187,7 +205,7 @@ export function rowOf(record, { usage = null, updated } = {}) {
     description: record.description,
     kind: record.kind,
     ...(record.industries.length > 0 && { industries: record.industries }),
-    facets: facetsOf(record, usage),
+    facets: facetsOf(record, usage, scan),
     ...(record.featured && { featured: true }),
     added: record.added,
     // Never before the day it was added, which the manifest gives by hand
@@ -303,7 +321,7 @@ export function landingPages(taxonomy, rows) {
  * tools read, with its preview, its links, what it uses and its related
  * templates' rows.
  */
-export function templateProps(record, { usage, row, related }) {
+export function templateProps(record, { usage, row, related, scan = null }) {
   const {
     slug,
     title,
@@ -342,6 +360,7 @@ export function templateProps(record, { usage, row, related }) {
       stackblitz: stackblitzUrl(slug),
       source: sourceUrl(slug),
       components: usage?.components,
+      scan,
     },
     related,
   };
@@ -351,6 +370,12 @@ export function templateProps(record, { usage, row, related }) {
 export function galleryProblems(taxonomy, records) {
   const problems = [];
   for (const record of records) {
+    if (record.accessibility.includes(SCANNED)) {
+      problems.push(
+        `${record.dir}/template.json: \`accessibility\` lists "${SCANNED}", ` +
+          "which only the scan of the template's pages gives; drop it"
+      );
+    }
     if (RESERVED_SLUGS.includes(record.slug)) {
       problems.push(
         `${record.dir}: ${GALLERY}/${record.slug} is where the gallery's ` +
@@ -377,12 +402,20 @@ export function galleryProblems(taxonomy, records) {
  * to what usageOf gives and a folder to what lastUpdated gives; `today` is
  * the day of the build, which the home page's New rail counts from.
  */
-export function buildGallery({ taxonomy, templates, usage, updated, today }) {
+export function buildGallery({
+  taxonomy,
+  templates,
+  usage,
+  updated,
+  scans = new Map(),
+  today,
+}) {
   const records = featuredFirst(templates);
   const rows = records.map(record =>
     rowOf(record, {
       usage: usage.get(record.slug) ?? null,
       updated: updated.get(record.dir),
+      scan: scans.get(record.slug) ?? null,
     })
   );
   const rowBySlug = new Map(rows.map(row => [row.slug, row]));
@@ -401,6 +434,7 @@ export function buildGallery({ taxonomy, templates, usage, updated, today }) {
       component: COMPONENTS.template,
       props: templateProps(record, {
         usage: usage.get(record.slug) ?? null,
+        scan: scans.get(record.slug) ?? null,
         row: rowBySlug.get(record.slug),
         related: relatedTo(record, records).map(other =>
           rowBySlug.get(other.slug)
@@ -430,15 +464,18 @@ export async function loadGallery(
     );
   }
   const usage = new Map();
+  const scans = new Map();
   const context = { tracked, taxonomy, index: readComponentIndex() };
   for (const record of templates) {
     usage.set(record.slug, await usageOf(root, record.slug, context));
+    scans.set(record.slug, a11yScanOf(root, record.slug));
   }
   return buildGallery({
     taxonomy,
     templates,
     usage,
     updated: lastUpdated(root),
+    scans,
     today,
   });
 }

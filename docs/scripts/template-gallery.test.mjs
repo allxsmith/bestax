@@ -273,6 +273,19 @@ describe('the pages', () => {
     );
   });
 
+  it('stop the build on a manifest that claims the accessibility scan', async () => {
+    const root = fixture();
+    addTemplate(root, 'login', {
+      ...PORT_MANIFEST,
+      accessibility: ['a11y-scan', 'rtl'],
+    });
+    stage(root);
+    await assert.rejects(
+      loadGallery(root),
+      /templates\/login\/template\.json: `accessibility` lists "a11y-scan", which only the scan/
+    );
+  });
+
   it("keep each kind of page's path in RESERVED_SLUGS", async () => {
     const { routes } = await loadGallery(REPO);
     for (const route of routes) {
@@ -438,6 +451,29 @@ describe('the build side', () => {
       { name: 'Card', page: 'components/card' },
     ]);
     assert.deepEqual(page.props.related, []);
+    assert.equal(page.props.template.scan, null, 'no scan, no result');
+    assert.ok(!routes[0].props.rows[0].facets.accessibility);
+    const scanned = buildGallery({
+      taxonomy,
+      templates: [
+        record('a', {
+          pages: [{ path: '/', title: 'Home' }],
+          facets: { accessibility: ['rtl'] },
+        }),
+      ],
+      usage: new Map(),
+      updated: new Map(),
+      scans: new Map([['a', true]]),
+      today: '2026-12-01',
+    }).routes;
+    assert.deepEqual(scanned[0].props.rows[0].facets.accessibility, [
+      'a11y-scan',
+      'rtl',
+    ]);
+    assert.equal(
+      scanned.find(route => route.path === `${GALLERY}/a`).props.template.scan,
+      true
+    );
     assert.deepEqual(labelsOf(taxonomy), labelsOf(taxonomy));
   });
 });

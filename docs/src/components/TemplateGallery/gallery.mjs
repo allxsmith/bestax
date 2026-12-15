@@ -25,6 +25,13 @@ export const SORTS = [
 
 export const DEFAULT_SORT = SORTS[0].id;
 
+/**
+ * The Accessibility facet's value that only a scan of a template's pages
+ * gives, never a manifest: plugins/template-gallery.mjs refuses it typed,
+ * and a template's page shows it from the scan's result alone.
+ */
+export const SCANNED = 'a11y-scan';
+
 /** Templates on one page of results. */
 export const PAGE_SIZE = 36;
 
