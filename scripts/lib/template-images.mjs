@@ -237,11 +237,17 @@ export const isImageHostUrl = url => {
   return parsed !== null && onHosts(parsed, IMAGE_HOSTS);
 };
 
-/** Whether ALLOWED_HOSTS lists the host of `url`, absolute. */
-export const isAllowedUrl = url => {
+/**
+ * Whether `url`, absolute, is on one of `hosts`, each written as
+ * ALLOWED_HOSTS's entries are.
+ */
+export const isUrlOnHosts = (url, hosts) => {
   const parsed = parseUrl(url);
-  return parsed !== null && onHosts(parsed, ALLOWED_HOSTS);
+  return parsed !== null && onHosts(parsed, hosts);
 };
+
+/** Whether ALLOWED_HOSTS lists the host of `url`, absolute. */
+export const isAllowedUrl = url => isUrlOnHosts(url, ALLOWED_HOSTS);
 
 /**
  * Each outside URL in `text`: an http(s) one, and a protocol-relative one

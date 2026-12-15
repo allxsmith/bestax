@@ -101,6 +101,11 @@ so whatever builds, screenshots or publishes one starts from that.
   A template on a router names its paths (`/services`), and a hash-routed port names the hash its
   router reads after the home path (`/#/fruits`). Every path stays inside the template's own
   folder of a host, so none starts `//` or climbs out with `..`.
+- **`flagship` and `skips`** feed the coverage check (**The checks**). A template marked
+  `flagship` is held to the share of the library flagships aim for, and `skips` names each
+  component the template leaves out on purpose, by its API page's title, with the reason, which
+  the coverage report shows.
+  An ordinary template needs neither.
 - **`tags`** are free words for search and never a filter. A word worth filtering on becomes a
   facet value instead.
 - **`origin`** says where the template comes from. A port keeps its upstream's credit there:
@@ -238,6 +243,8 @@ so whatever builds, screenshots or publishes one starts from that.
      checks read it (**What git tracks**, above).
    - Take the card's screenshot, which also proves the template installs and builds from its
      folder alone: `pnpm --filter @allxsmith/bestax-docs screenshot:template <slug>`.
+   - Run `pnpm gen:template-coverage`, which adds any component the template brings to the
+     gallery to the coverage baseline (**The checks**, below).
    - Run `pnpm format`, then `pnpm test:scripts` and `pnpm lint`.
 7. **File what the tools missed.** Anything the codemod should have converted, or a gap in the
    library, gets its own issue linked from #1118.
@@ -362,6 +369,16 @@ its own stylesheet:
   README, LICENSE) may link anywhere but shows no outside image, no SVG draws anything from
   outside its own file (each `href`, `src` and `url()` points at a `#fragment` of it), and a
   `data:image/` URI fails in any of them.
+- **`scripts/template-coverage.test.mjs`**, in `pnpm test:scripts`: which bestax components each
+  template uses, read from its imports by `scripts/lib/template-imports.mjs`, whose header says
+  what counts. `scripts/template-coverage.json` lists the components the gallery uses, and the
+  check fails when the gallery stops using one of them, or uses one it doesn't list yet, which
+  `pnpm gen` adds. `pnpm gen` never takes a component out, so dropping one on purpose is a hand
+  edit of that file, with the reason in the PR. An ordinary template is never held to a share of
+  the library. Each value of the Uses facet in `templates/taxonomy.json` carries the rule that
+  gives a template that value (`from`), whose keys `scripts/lib/template-imports.mjs` defines and
+  checks. `scripts/template-coverage.mjs`'s header lists the other failures, and running it prints
+  each template's share and the components no template uses yet.
 - **`scripts/skill-examples-typecheck.test.mjs`**: every template's `src/` compiles under the
   `vite-ts` template's compiler options against the built library. It resolves React and the
   library from this repo's install, so it holds the code, and the templates test holds the
