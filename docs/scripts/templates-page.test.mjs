@@ -1,6 +1,6 @@
 /**
  * The Templates page's data: what plugins/templates.js hands the page from
- * the repo's templates, and the chips src/pages/templates/_chips.js builds
+ * the repo's templates, and the chips src/components/TemplatesPage/chips.js builds
  * from it, with each chip's swatch readable on every background it sits on.
  */
 import assert from 'node:assert/strict';
@@ -125,6 +125,7 @@ describe('the plugin', () => {
     assert.deepEqual(instance.getPathsToWatch(), [
       join(REPO, 'templates', '*.json'),
       join(REPO, 'templates', '*', 'template.json'),
+      join(REPO, 'templates', '*', 'package.json'),
     ]);
   });
 });
@@ -204,6 +205,8 @@ describe('the chips', () => {
       }).map(t => t.slug);
     assert.equal(slugs({}).length, templates.length);
     assert.deepEqual(slugs({ name: ' TROPICO ' }), ['tropico']);
+    // A tag is for search: no description says "language-picker".
+    assert.deepEqual(slugs({ name: 'language-picker' }), ['login']);
     assert.deepEqual(slugs({ name: 'restylianos' }).sort(), [
       'tropico',
       'wedding-planner',

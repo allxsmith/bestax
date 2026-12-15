@@ -493,6 +493,33 @@ describe('a manifest', () => {
     );
   });
 
+  it('keeps every page inside the template', () => {
+    for (const path of ['//elsewhere', '/../rent', '/a/../../b', '/x?y=1']) {
+      assertOne(
+        readProblems(
+          withManifest({
+            ...PORT_MANIFEST,
+            pages: [...PORT_MANIFEST.pages, { path, title: 'Out' }],
+          })
+        ),
+        /`pages\[1\]\.path` is .*, which does not match/
+      );
+    }
+    const inside = ['/services', '/a/b', '/#/fruits', '/a..b'].map(path => ({
+      path,
+      title: path,
+    }));
+    assert.deepEqual(
+      readProblems(
+        withManifest({
+          ...PORT_MANIFEST,
+          pages: [...PORT_MANIFEST.pages, ...inside],
+        })
+      ),
+      []
+    );
+  });
+
   it('must be JSON in a regular file', () => {
     assertOne(
       readProblems(withManifest('{')),

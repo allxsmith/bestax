@@ -251,8 +251,8 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   build on one that breaks its rules, and adds the page's route with the result as a data
   module that route alone loads, never global data, which every page of the site would load.
   The filter chips are built from that data in `src/components/TemplatesPage/chips.js`, whose
-  palette `scripts/templates-page.test.mjs` holds to the contrast a swatch needs. Each card's screenshot is
-  `static/img/templates/<slug>.jpg`, written by
+  palette `scripts/templates-page.test.mjs` holds to the contrast a swatch needs. Each card's
+  screenshot is `static/img/templates/<slug>.jpg`, written by
   `pnpm --filter @allxsmith/bestax-docs screenshot:template <slug>`, which builds the template
   from a copy of the files git tracks in its folder and captures the preview: our capture of
   the port, never the

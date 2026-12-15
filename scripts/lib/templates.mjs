@@ -132,7 +132,7 @@ export const TAXONOMY_SCHEMA = 'templates/taxonomy.schema.json';
 export const GENERATED_FACETS = {
   pages: "scripts/lib/templates.mjs, from the manifest's pages",
   stack: "scripts/lib/templates.mjs, from the template's package.json",
-  uses: "scripts/lib/template-imports.mjs, from the template's imports",
+  uses: "the template's imports, read by the coverage scan (#2706)",
 };
 
 /**
