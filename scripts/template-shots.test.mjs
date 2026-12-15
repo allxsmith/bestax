@@ -459,6 +459,52 @@ describe('touchedTemplates', () => {
     }
   });
 
+  it('reaches the templates that hold a block or scene a change touched', () => {
+    const held = {
+      tropico: ['block:hero', 'scene:sky'],
+      cv: ['block:hero'],
+      hotel: [],
+    };
+    const partsOf = slug => held[slug];
+    assert.deepEqual(
+      touchedTemplates(['templates/_blocks/hero/src/Hero.tsx'], slugs, partsOf),
+      { slugs: ['cv', 'tropico'], recapture: false }
+    );
+    assert.deepEqual(
+      touchedTemplates(
+        ['templates/_scenes/sky/block.json', 'templates/hotel/README.md'],
+        slugs,
+        partsOf
+      ),
+      { slugs: ['hotel', 'tropico'], recapture: false }
+    );
+    // A template whose parts aren't known, as one failing its checks, is
+    // reached by a change to any part, and by nothing else it doesn't hold.
+    const unknown = slug => (slug === 'hotel' ? null : held[slug]);
+    assert.deepEqual(
+      touchedTemplates(['templates/_scenes/sky/src/index.tsx'], slugs, unknown),
+      { slugs: ['hotel', 'tropico'], recapture: false }
+    );
+    assert.deepEqual(
+      touchedTemplates(['templates/cv/src/App.tsx'], slugs, unknown),
+      { slugs: ['cv'], recapture: false }
+    );
+  });
+
+  it('reaches every template from the base or another shared folder', () => {
+    const partsOf = () => [];
+    for (const path of [
+      'templates/_base/tsconfig.json',
+      'templates/_blocks/README.md',
+      'templates/_other/x.json',
+    ]) {
+      assert.deepEqual(touchedTemplates([path], slugs, partsOf), {
+        slugs: all,
+        recapture: false,
+      });
+    }
+  });
+
   it('recaptures every template when the capture code changes', () => {
     for (const path of CAPTURE_CODE) {
       assert.deepEqual(

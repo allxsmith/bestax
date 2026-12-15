@@ -420,8 +420,8 @@ describe('the plugin', () => {
     assert.deepEqual(instance.getPathsToWatch(), [
       join(REPO, 'templates', '*.json'),
       join(REPO, 'templates', '*', 'template.json'),
-      join(REPO, 'templates', '*', 'package.json'),
       join(REPO, 'templates', '*', 'src', '**'),
+      join(REPO, 'templates', '_*', '**'),
       join(DOCS, SHOT_INDEX),
       join(DOCS, DEMO_INDEX),
     ]);

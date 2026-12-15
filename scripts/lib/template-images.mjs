@@ -18,6 +18,12 @@
  * no visitor's copy holds (projectFiles in scripts/lib/templates.mjs) and
  * whose links credit the upstream.
  *
+ * A block's and a scene's folder (#2721) are held to the same rules, with a
+ * record of their own whose `block` or `scene` names them in place of
+ * `template`. A part ships code alone, so it keeps an image only where
+ * nothing ships from (PART_IMAGE_DIRS), such as the drawing a scene's test
+ * holds it to.
+ *
  * A template is what git tracks under its folder, as scripts/lib/templates.mjs
  * defines it, so `root` must be a git checkout.
  */
@@ -25,10 +31,20 @@ import { createHash } from 'node:crypto';
 import { lstatSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { extname, join } from 'node:path';
-import { MANIFEST, templatePaths, trackedTemplates } from './templates.mjs';
+import {
+  BLOCK_MANIFEST,
+  MANIFEST,
+  PART_KINDS,
+  PROVENANCE,
+  TEMPLATES_DIR,
+  parsePartId,
+  sharedPaths,
+  templatePaths,
+  trackedTemplates,
+} from './templates.mjs';
 
-/** The record's name, at the top of a template's folder. */
-export const RECORD = 'image-provenance.json';
+/** The record's name, at the top of a template's, a block's or a scene's folder. */
+export const RECORD = PROVENANCE;
 
 /**
  * What a file is an image by: the formats a browser draws, with the other
@@ -452,16 +468,39 @@ export function entryFieldProblems(at, entry) {
 }
 
 /**
- * Problems with a template's record, read against `images`, a map from each
- * image file's path in the folder to its SHA-256. `record` is the parsed
- * JSON, or undefined for a folder without one.
+ * The folder a record belongs to: a template's, by its slug, or a block's
+ * or a scene's, by its part name (`scene:key-shield`). `{ dir, field, name }`:
+ * the folder, the record's field that names its owner, and that name.
  */
-export function recordProblems(slug, record, images) {
-  const at = `templates/${slug}/${RECORD}`;
+export function ownerOf(target) {
+  const part = parsePartId(target);
+  if (!part) {
+    return {
+      dir: `${TEMPLATES_DIR}/${target}`,
+      field: 'template',
+      name: target,
+    };
+  }
+  return {
+    dir: `${PART_KINDS[part.kind].dir}/${part.name}`,
+    field: part.kind,
+    name: part.name,
+  };
+}
+
+/**
+ * Problems with a folder's record, read against `images`, a map from each
+ * image file's path in the folder to its SHA-256. `target` is a template's
+ * slug or a part's name (ownerOf), and `record` the parsed JSON, or
+ * undefined for a folder without one.
+ */
+export function recordProblems(target, record, images) {
+  const { dir, field, name } = ownerOf(target);
+  const at = `${dir}/${RECORD}`;
   if (record === undefined) {
     if (images.size === 0) return [];
     return [
-      `templates/${slug} ships ${[...images.keys()].join(', ')} with no ` +
+      `${dir} holds ${[...images.keys()].join(', ')} with no ` +
         `${RECORD} to say where they came from; write one, an entry per ` +
         `image (${GUIDE})`,
     ];
@@ -470,8 +509,8 @@ export function recordProblems(slug, record, images) {
     return [`${at} must be an object with an \`images\` array (${GUIDE})`];
   }
   const problems = [];
-  if (record.template !== slug) {
-    problems.push(`${at}: \`template\` must be "${slug}", its folder's name`);
+  if (record[field] !== name) {
+    problems.push(`${at}: \`${field}\` must be "${name}", its folder's name`);
   }
   const recorded = new Set();
   record.images.forEach((entry, index) => {
@@ -492,9 +531,8 @@ export function recordProblems(slug, record, images) {
     recorded.add(path);
     if (!images.has(path)) {
       problems.push(
-        `${where} names no image git tracks in templates/${slug}; give the ` +
-          'path from the folder, as `public/...`, or drop an entry whose ' +
-          'image is gone'
+        `${where} names no image git tracks in ${dir}; give the path from ` +
+          'the folder, as `public/...`, or drop an entry whose image is gone'
       );
       return;
     }
@@ -510,7 +548,7 @@ export function recordProblems(slug, record, images) {
   for (const path of images.keys()) {
     if (!recorded.has(path)) {
       problems.push(
-        `templates/${slug}/${path} has no entry in ${at}; draw it for the ` +
+        `${dir}/${path} has no entry in ${at}; draw it for the ` +
           `port and record it, or drop it (${GUIDE})`
       );
     }
@@ -528,14 +566,33 @@ function readRegular(path) {
 }
 
 /**
- * Problems with one template's images. `files` are the paths git tracks in
- * its folder, relative to it.
+ * Where a part may keep an image: only in what it never ships, its tests and
+ * its preview, since a part ships code alone and its pictures are drawn
+ * inline (a scene) or are the template's own.
  */
-export function templateImageProblems(root, slug, files) {
-  const dir = join(root, 'templates', slug);
+const PART_IMAGE_DIRS = ['test/', 'preview/'];
+
+/**
+ * Problems with the images of one folder: a template's, by its slug, or a
+ * block's or a scene's, by its part name (ownerOf). `files` are the paths
+ * git tracks in the folder, relative to it.
+ */
+export function templateImageProblems(root, target, files) {
+  const owner = ownerOf(target);
+  const dir = join(root, owner.dir);
   const problems = [];
   const images = new Map();
   for (const file of files.filter(isImagePath)) {
+    if (
+      owner.field !== 'template' &&
+      !PART_IMAGE_DIRS.some(kept => file.startsWith(kept))
+    ) {
+      problems.push(
+        `${owner.dir}/${file}: a ${owner.field} ships no image file, so ` +
+          `keep a reference in ${PART_IMAGE_DIRS.join(' or ')}, draw the ` +
+          'picture as a scene, or leave the image to the template'
+      );
+    }
     const bytes = readRegular(join(dir, file));
     // A tracked file that is missing or a link is the templates test's to
     // report; with no bytes it has no hash, so its entry fails here too.
@@ -548,18 +605,18 @@ export function templateImageProblems(root, slug, files) {
     try {
       record = JSON.parse(readRegular(join(dir, RECORD)) ?? '');
     } catch {
-      problems.push(`templates/${slug}/${RECORD} is not valid JSON`);
+      problems.push(`${owner.dir}/${RECORD} is not valid JSON`);
       parsed = false;
     }
   }
-  if (parsed) problems.push(...recordProblems(slug, record, images));
+  if (parsed) problems.push(...recordProblems(target, record, images));
 
   for (const file of files) {
     const kind = readAs(file);
-    if (file === RECORD || file === MANIFEST || !kind) continue;
+    if ([RECORD, MANIFEST, BLOCK_MANIFEST].includes(file) || !kind) continue;
     const bytes = readRegular(join(dir, file));
     if (!bytes) continue;
-    const at = `templates/${slug}/${file}`;
+    const at = `${owner.dir}/${file}`;
     let text;
     try {
       text = (file.endsWith('.svgz') ? gunzipSync(bytes) : bytes).toString(
@@ -634,20 +691,26 @@ function textProblems(at, kind, text) {
 }
 
 /**
- * Every problem with the images of the templates in `tracked`, a listing of
- * what git tracks under templates/ in the checkout at `root`.
+ * Every problem with the images of the templates, blocks and scenes in
+ * `tracked`, a listing of what git tracks under templates/ in the checkout
+ * at `root`.
  */
 export function imagesProblems(root, tracked) {
   const { slugs, files } = templatePaths(tracked);
-  return slugs.flatMap(slug =>
-    templateImageProblems(
-      root,
-      slug,
-      files
-        .filter(file => file.path.startsWith(`${slug}/`))
-        .map(file => file.path.slice(slug.length + 1))
-    )
-  );
+  return [
+    ...slugs.flatMap(slug =>
+      templateImageProblems(
+        root,
+        slug,
+        files
+          .filter(file => file.path.startsWith(`${slug}/`))
+          .map(file => file.path.slice(slug.length + 1))
+      )
+    ),
+    ...[...sharedPaths(tracked).parts].flatMap(([id, partFiles]) =>
+      templateImageProblems(root, id, partFiles)
+    ),
+  ];
 }
 
 /** Every problem with the template images in the checkout at `root`. */

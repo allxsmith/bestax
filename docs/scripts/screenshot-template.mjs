@@ -13,9 +13,10 @@
  *
  *   --all            every template
  *   --since <ref>    the templates the changes since <ref> reach, committed
- *                    or not, less those whose source the index already
- *                    records (touchedTemplates and sourceHash in
- *                    scripts/lib/template-shots.mjs)
+ *                    or not, a change to a block or scene reaching each
+ *                    template that holds it, less those whose source the
+ *                    index already records (touchedTemplates and sourceHash
+ *                    in scripts/lib/template-shots.mjs)
  *   --out <dir>      where the images and index.json go; default
  *                    docs/static/template-shots, which git ignores and the
  *                    docs build serves
@@ -632,7 +633,8 @@ async function main() {
   else if (opts.since) {
     ({ slugs: wanted, recapture } = touchedTemplates(
       changedSince(opts.since),
-      folders
+      folders,
+      slug => bySlug.get(slug)?.parts ?? null
     ));
   }
 
