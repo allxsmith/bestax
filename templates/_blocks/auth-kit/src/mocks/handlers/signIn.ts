@@ -4,40 +4,11 @@ import {
   verifyAuthenticationResponse,
   type AuthenticationResponseJSON,
 } from '@simplewebauthn/server';
-import { db, type UserRecord } from '../db.ts';
-import {
-  body,
-  cookie,
-  fail,
-  logEvent,
-  passkeyState,
-  publicUser,
-  SESSION_COOKIE,
-  SESSION_TTL_MS,
-  startSession,
-  text,
-} from '../http.ts';
+import { db } from '../db.ts';
+import { body, fail, signedIn, text } from '../http.ts';
 import { verifyPassword } from '../password.ts';
 import { allowedTopOrigins, expectedOrigin, rpID } from '../rp.ts';
 import { saveChallenge, takeChallenge } from '../webauthn.ts';
-
-async function signedIn(
-  user: UserRecord,
-  method: 'password' | 'passkey',
-  request: Request,
-  detail?: string
-) {
-  const session = await startSession(user, method, request);
-  await logEvent(user, 'Signed in', request, detail);
-  return HttpResponse.json(
-    { user: publicUser(user), passkeys: await passkeyState(user, rpID()) },
-    {
-      headers: {
-        'Set-Cookie': cookie(SESSION_COOKIE, session.id, SESSION_TTL_MS),
-      },
-    }
-  );
-}
 
 export const signInHandlers = [
   // One answer for an unknown email and a wrong password, so the form never

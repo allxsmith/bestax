@@ -1,0 +1,63 @@
+import { isoBase64URL } from '@simplewebauthn/server/helpers';
+import { db, type TokenRecord } from './db.ts';
+import { hashCode } from './password.ts';
+
+// Single-use secrets: a sign-in link, a password reset, an SSO round trip.
+// The visitor gets the token; the store keeps only its hash, the purpose
+// and when it expires.
+
+type TokenFields = Omit<TokenRecord, 'id' | 'purpose' | 'expiresAt'>;
+
+export async function issueToken(
+  purpose: TokenRecord['purpose'],
+  fields: TokenFields,
+  ttlMs: number
+) {
+  const token = isoBase64URL.fromBuffer(
+    crypto.getRandomValues(new Uint8Array(32))
+  );
+  // Hashed before the transaction opens: a transaction ends when it waits
+  // on anything but itself, such as WebCrypto.
+  const id = await hashCode(token);
+  const database = await db();
+  // Expired tokens go first, so the store doesn't grow with every link
+  // nobody opened.
+  const now = Date.now();
+  const tx = database.transaction('tokens', 'readwrite');
+  let cursor = await tx.store.openCursor();
+  while (cursor) {
+    if (cursor.value.expiresAt < now) await cursor.delete();
+    cursor = await cursor.continue();
+  }
+  await tx.store.put({
+    ...fields,
+    id,
+    purpose,
+    expiresAt: now + ttlMs,
+  });
+  await tx.done;
+  return token;
+}
+
+// The token's record if it is live and for `purpose`, without using it up:
+// for a page that shows what the token is for before the visitor acts.
+export async function peekToken(
+  token: unknown,
+  purpose: TokenRecord['purpose']
+) {
+  if (typeof token !== 'string' || !token) return undefined;
+  const record = await (await db()).get('tokens', await hashCode(token));
+  if (!record || record.purpose !== purpose || record.expiresAt < Date.now())
+    return undefined;
+  return record;
+}
+
+// The same, and the token is used up.
+export async function takeToken(
+  token: unknown,
+  purpose: TokenRecord['purpose']
+) {
+  const record = await peekToken(token, purpose);
+  if (record) await (await db()).delete('tokens', record.id);
+  return record;
+}

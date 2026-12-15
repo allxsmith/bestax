@@ -1,7 +1,7 @@
 {
   "$schema": "../../block.schema.json",
   "title": "Auth kit",
-  "description": "Accounts on React Router in data mode: sign up with an emailed code, sign in with a password, a passkey or passkey autofill, the 401, 403 and 404 pages, and an MSW mock API in the browser.",
+  "description": "Accounts on React Router in data mode: sign up with an emailed code; sign in with a password, a passkey, passkey autofill, an emailed link or single sign-on; password resets; the 401, 403 and 404 pages; and an MSW mock API in the browser.",
   "group": "Accounts",
   "dependencies": {
     "@mswjs/interceptors": "^0.45.15",

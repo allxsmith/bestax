@@ -7,6 +7,7 @@ import {
   type SessionRecord,
   type UserRecord,
 } from './db.ts';
+import { rpID } from './rp.ts';
 
 // What every handler shares: errors, cookies, sessions, the outbox and the
 // activity log. msw keeps a mocked Set-Cookie in its own store and hands it
@@ -93,6 +94,32 @@ export async function passkeyState(user: UserRecord, rpID: string) {
     name: user.email,
     displayName: user.name,
   };
+}
+
+// Starts a session for `user` and answers with it, as every way of signing
+// in does: the user, the account's passkeys for the browser's signals, and
+// the session cookie, with `extra` fields for the caller.
+export async function signedIn(
+  user: UserRecord,
+  method: SessionMethod,
+  request: Request,
+  detail?: string,
+  extra: Record<string, unknown> = {}
+) {
+  const session = await startSession(user, method, request);
+  await logEvent(user, 'Signed in', request, detail);
+  return HttpResponse.json(
+    {
+      ...extra,
+      user: publicUser(user),
+      passkeys: await passkeyState(user, rpID()),
+    },
+    {
+      headers: {
+        'Set-Cookie': cookie(SESSION_COOKIE, session.id, SESSION_TTL_MS),
+      },
+    }
+  );
 }
 
 // "Sends" an email or a text: the demo inbox shows it.

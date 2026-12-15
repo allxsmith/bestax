@@ -37,7 +37,8 @@ export interface CredentialRecord {
   lastUsedAt?: number;
 }
 
-export type SessionMethod = 'password' | 'passkey' | 'sign-up' | 'demo';
+export type SessionMethod =
+  'password' | 'passkey' | 'magic-link' | 'sso' | 'sign-up' | 'demo';
 
 export interface SessionRecord {
   id: string;
@@ -100,6 +101,18 @@ export interface EventRecord {
   at: number;
 }
 
+// A single-use secret the API emailed or handed out: a sign-in link, a
+// password reset, an SSO round trip. Keyed by the token's SHA-256, so the
+// store never holds a token that works.
+export interface TokenRecord {
+  id: string;
+  purpose: 'magic-link' | 'reset-password' | 'sso-state' | 'sso-code';
+  userId?: string;
+  email?: string;
+  next?: string;
+  expiresAt: number;
+}
+
 interface MockApiSchema extends DBSchema {
   users: { key: string; value: UserRecord; indexes: { email: string } };
   credentials: {
@@ -116,6 +129,7 @@ interface MockApiSchema extends DBSchema {
   signUps: { key: string; value: SignUpRecord };
   outbox: { key: number; value: OutboxRecord; indexes: { to: string } };
   events: { key: number; value: EventRecord; indexes: { userId: string } };
+  tokens: { key: string; value: TokenRecord };
   meta: { key: string; value: { key: string; value: unknown } };
 }
 
@@ -128,6 +142,7 @@ export type StoreName =
   | 'signUps'
   | 'outbox'
   | 'events'
+  | 'tokens'
   | 'meta';
 
 export const STORES: StoreName[] = [
@@ -138,6 +153,7 @@ export const STORES: StoreName[] = [
   'signUps',
   'outbox',
   'events',
+  'tokens',
   'meta',
 ];
 
@@ -145,34 +161,43 @@ export const dbName = () => `${authConfig.appId}-mock-api`;
 
 let dbPromise: Promise<MockDb> | undefined;
 
-// The database, opened once, with the demo accounts in it.
+// The database, opened once, with the demo accounts in it. Each version
+// adds what it needs to the one before, so a visitor's data from an older
+// version of the app carries over.
 export function db() {
-  dbPromise ??= openDB<MockApiSchema>(dbName(), 1, {
-    upgrade(database) {
-      database
-        .createObjectStore('users', { keyPath: 'id' })
-        .createIndex('email', 'email', { unique: true });
-      database
-        .createObjectStore('credentials', { keyPath: 'id' })
-        .createIndex('userId', 'userId');
-      database
-        .createObjectStore('sessions', { keyPath: 'id' })
-        .createIndex('userId', 'userId');
-      database.createObjectStore('challenges', { keyPath: 'challenge' });
-      database.createObjectStore('signUps', { keyPath: 'id' });
-      database
-        .createObjectStore('outbox', { keyPath: 'id', autoIncrement: true })
-        .createIndex('to', 'to');
-      database
-        .createObjectStore('events', { keyPath: 'id', autoIncrement: true })
-        .createIndex('userId', 'userId');
-      database.createObjectStore('meta', { keyPath: 'key' });
+  dbPromise ??= openDB<MockApiSchema>(dbName(), 2, {
+    upgrade(database, oldVersion) {
+      if (oldVersion < 1) createFirstStores(database);
+      if (oldVersion < 2) {
+        database.createObjectStore('tokens', { keyPath: 'id' });
+      }
     },
   }).then(async database => {
     await seedOnce(database);
     return database;
   });
   return dbPromise;
+}
+
+function createFirstStores(database: IDBPDatabase<MockApiSchema>) {
+  database
+    .createObjectStore('users', { keyPath: 'id' })
+    .createIndex('email', 'email', { unique: true });
+  database
+    .createObjectStore('credentials', { keyPath: 'id' })
+    .createIndex('userId', 'userId');
+  database
+    .createObjectStore('sessions', { keyPath: 'id' })
+    .createIndex('userId', 'userId');
+  database.createObjectStore('challenges', { keyPath: 'challenge' });
+  database.createObjectStore('signUps', { keyPath: 'id' });
+  database
+    .createObjectStore('outbox', { keyPath: 'id', autoIncrement: true })
+    .createIndex('to', 'to');
+  database
+    .createObjectStore('events', { keyPath: 'id', autoIncrement: true })
+    .createIndex('userId', 'userId');
+  database.createObjectStore('meta', { keyPath: 'key' });
 }
 
 // Hashing the demo passwords takes a moment, so it happens after the

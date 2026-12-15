@@ -4,18 +4,24 @@ import {
   redirect,
   useActionData,
   useNavigation,
+  useSearchParams,
   type ActionFunctionArgs,
 } from 'react-router';
 import type { AuthenticationResponseJSON } from '@simplewebauthn/browser';
 import {
   Button,
+  Buttons,
   Divider,
   Input,
   Paragraph,
   PasswordInput,
 } from '@allxsmith/bestax-bulma';
 import { authApi } from '../api/auth.ts';
-import { AuthLayout, FormError } from '../components/AuthLayout.tsx';
+import {
+  AuthLayout,
+  FormError,
+  FormNotice,
+} from '../components/AuthLayout.tsx';
 import { errorMessage } from '../errors.ts';
 import {
   finishPasskeySignIn,
@@ -58,6 +64,14 @@ export function SignIn() {
   // Each answer from the action, a failed one included, starts autofill
   // again, so the list is there for the next try.
   usePasskeyAutofill(result);
+  // The other ways in keep ?next=, so each lands where this one would.
+  const [params] = useSearchParams();
+  const next = params.get('next');
+  const keepNext = next ? `?next=${encodeURIComponent(next)}` : '';
+  const notice =
+    params.get('reset') === 'done'
+      ? 'Your password is changed. Sign in with the new one.'
+      : undefined;
 
   return (
     <AuthLayout
@@ -69,6 +83,7 @@ export function SignIn() {
       }
     >
       <FormError error={result?.error} />
+      <FormNotice notice={result ? undefined : notice} />
       <Form method="post">
         <Input
           label="Email"
@@ -83,6 +98,7 @@ export function SignIn() {
           name="password"
           autoComplete="current-password"
           required
+          message={<Link to="/forgot-password">Forgot your password?</Link>}
         />
         <Button
           type="submit"
@@ -111,6 +127,14 @@ export function SignIn() {
           Sign in with a passkey
         </Button>
       </Form>
+      <Buttons mt="3">
+        <Button as={Link} to={`/sign-in/link${keepNext}`} isFullWidth>
+          Email me a sign-in link
+        </Button>
+        <Button as={Link} to={`/sign-in/sso${keepNext}`} isFullWidth>
+          Continue with SSO
+        </Button>
+      </Buttons>
     </AuthLayout>
   );
 }

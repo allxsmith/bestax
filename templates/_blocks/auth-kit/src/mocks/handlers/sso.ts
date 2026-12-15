@@ -1,0 +1,125 @@
+import { http, HttpResponse } from 'msw/http';
+import { db, type UserRecord } from '../db.ts';
+import { body, fail, isEmail, logEvent, signedIn, text } from '../http.ts';
+import { newUserHandle } from '../seed.ts';
+import { issueToken, peekToken, takeToken } from '../tokens.ts';
+
+// Single sign-on, mocked end to end. A real app sends the visitor to their
+// organization's identity provider and back with a code. Here the provider
+// is a page of the app (/sso/authorize) answered by /api/demo/sso/*, which
+// a real backend doesn't have, and the organizations are invented.
+
+export const SSO_ORGANIZATIONS: Record<
+  string,
+  { name: string; people: Record<string, string> }
+> = {
+  'ashgrove.example': {
+    name: 'Ashgrove Studio',
+    people: {
+      'sam.ortega@ashgrove.example': 'Sam Ortega',
+      'noor.haddad@ashgrove.example': 'Noor Haddad',
+    },
+  },
+};
+
+const STATE_TTL_MS = 1000 * 60 * 10;
+const CODE_TTL_MS = 1000 * 60;
+
+const organizationOf = (email: string) =>
+  SSO_ORGANIZATIONS[email.split('@')[1] ?? ''];
+
+const expired = () =>
+  fail(410, 'expired', 'This sign-in took too long. Start it again.');
+
+export const ssoHandlers = [
+  // Starts single sign-on for a work email, and answers with where to send
+  // the visitor: the identity provider.
+  http.post('/api/sign-in/sso', async ({ request }) => {
+    const input = await body(request);
+    const email = text(input.email).toLowerCase();
+    if (!isEmail(email))
+      return fail(400, 'email', 'Enter your work email address.');
+    if (!organizationOf(email))
+      return fail(
+        404,
+        'no_sso',
+        "Your organization hasn't set up single sign-on here. Sign in another way."
+      );
+    const state = await issueToken(
+      'sso-state',
+      { email, next: text(input.next) || undefined },
+      STATE_TTL_MS
+    );
+    return HttpResponse.json({
+      redirect: `/sso/authorize?state=${encodeURIComponent(state)}`,
+    });
+  }),
+
+  // The identity provider's side, for the demo: who is signing in, and
+  // their consent, which hands back a one-minute code.
+  http.get('/api/demo/sso/authorize', async ({ request }) => {
+    const state = new URL(request.url).searchParams.get('state');
+    const record = await peekToken(state, 'sso-state');
+    const organization = record?.email && organizationOf(record.email);
+    if (!record?.email || !organization) return expired();
+    return HttpResponse.json({
+      email: record.email,
+      name: organization.people[record.email] ?? null,
+      organization: organization.name,
+    });
+  }),
+
+  http.post('/api/demo/sso/authorize', async ({ request }) => {
+    const { state } = await body(request);
+    const record = await peekToken(state, 'sso-state');
+    const organization = record?.email && organizationOf(record.email);
+    if (!record?.email || !organization) return expired();
+    if (!organization.people[record.email])
+      return fail(
+        403,
+        'not_in_directory',
+        `${organization.name}'s directory has no one with that email.`
+      );
+    const code = await issueToken(
+      'sso-code',
+      { email: record.email },
+      CODE_TTL_MS
+    );
+    const query = new URLSearchParams({ code, state: String(state) });
+    return HttpResponse.json({ redirect: `/sso/callback?${query}` });
+  }),
+
+  // Back from the provider: the code proves who signed in there. The first
+  // time someone does, they get an account.
+  http.post('/api/sign-in/sso/callback', async ({ request }) => {
+    const input = await body(request);
+    const state = await takeToken(input.state, 'sso-state');
+    const code = await takeToken(input.code, 'sso-code');
+    if (!state?.email || !code?.email || state.email !== code.email)
+      return expired();
+    const organization = organizationOf(code.email);
+    const name = organization?.people[code.email];
+    if (!name) return expired();
+    const database = await db();
+    let user = await database.getFromIndex('users', 'email', code.email);
+    if (!user) {
+      user = {
+        id: crypto.randomUUID(),
+        email: code.email,
+        name,
+        role: 'member',
+        webauthnUserId: newUserHandle(),
+        createdAt: Date.now(),
+      } satisfies UserRecord;
+      await database.add('users', user);
+      await logEvent(user, 'Account created', request, 'By single sign-on');
+    }
+    return signedIn(
+      user,
+      'sso',
+      request,
+      `With single sign-on, through ${organization.name}`,
+      { next: state.next ?? null }
+    );
+  }),
+];

@@ -20,9 +20,32 @@ import {
   finishSignUpAction,
   finishSignUpLoader,
 } from './pages/FinishSignUp.tsx';
+import {
+  ConfirmEmailLink,
+  confirmEmailLinkAction,
+  confirmEmailLinkLoader,
+  EmailLink,
+  emailLinkAction,
+} from './pages/EmailLink.tsx';
 import { Privacy, Terms } from './pages/Legal.tsx';
+import {
+  ForgotPassword,
+  forgotPasswordAction,
+  ResetPassword,
+  resetPasswordAction,
+  resetPasswordLoader,
+} from './pages/ResetPassword.tsx';
 import { SignIn, signInAction } from './pages/SignIn.tsx';
 import { SignUp, signUpAction } from './pages/SignUp.tsx';
+import {
+  SsoAuthorize,
+  ssoAuthorizeAction,
+  ssoAuthorizeLoader,
+  SsoCallback,
+  ssoCallbackLoader,
+  SsoStart,
+  ssoStartAction,
+} from './pages/Sso.tsx';
 import {
   VerifyEmail,
   verifyEmailAction,
@@ -136,7 +159,54 @@ export const authRoutes: RouteObject[] = [
         action: signInAction,
         ...page('Sign in', 'Account'),
       },
+      {
+        path: 'sign-in/link',
+        Component: EmailLink,
+        action: emailLinkAction,
+        ...page('Email me a sign-in link', 'Account'),
+      },
+      {
+        path: 'sign-in/link/confirm',
+        Component: ConfirmEmailLink,
+        loader: confirmEmailLinkLoader,
+        action: confirmEmailLinkAction,
+        ...page('Sign in with this link', 'Account'),
+      },
+      {
+        path: 'sign-in/sso',
+        Component: SsoStart,
+        action: ssoStartAction,
+        ...page('Single sign-on', 'Account'),
+      },
+      {
+        path: 'sso/authorize',
+        Component: SsoAuthorize,
+        loader: ssoAuthorizeLoader,
+        action: ssoAuthorizeAction,
+        ...page('Identity provider (demo)', 'Account'),
+      },
+      {
+        path: 'sso/callback',
+        Component: SsoCallback,
+        loader: ssoCallbackLoader,
+        ...page('Single sign-on', 'Account'),
+      },
+      {
+        path: 'forgot-password',
+        Component: ForgotPassword,
+        action: forgotPasswordAction,
+        ...page('Reset your password', 'Account'),
+      },
     ],
+  },
+  // A reset link works signed in or out; a new password signs every
+  // device out.
+  {
+    path: 'reset-password',
+    Component: ResetPassword,
+    loader: resetPasswordLoader,
+    action: resetPasswordAction,
+    ...page('Choose a new password', 'Account'),
   },
   {
     path: 'sign-out',
