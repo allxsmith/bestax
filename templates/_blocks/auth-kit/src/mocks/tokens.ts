@@ -94,6 +94,31 @@ export async function takeTokenWithUser(
   return live && user ? { record, user } : undefined;
 }
 
+// Takes a single sign-on's state and code, and reads the account the code
+// names, in one transaction, as takeTokenWithUser does for a link. Each is
+// spent only if it's live and for its purpose, as takeToken spends one.
+export async function takeSsoTokens(state: unknown, code: unknown) {
+  if (typeof state !== 'string' || !state) return undefined;
+  if (typeof code !== 'string' || !code) return undefined;
+  const ids = await Promise.all([hashCode(state), hashCode(code)]);
+  const tx = (await db()).transaction(['tokens', 'users'], 'readwrite');
+  const tokens = tx.objectStore('tokens');
+  const take = async (id: string, purpose: TokenRecord['purpose']) => {
+    const record = await tokens.get(id);
+    if (!record || record.purpose !== purpose) return undefined;
+    if (record.expiresAt < Date.now()) return undefined;
+    await tokens.delete(id);
+    return record;
+  };
+  const stateRecord = await take(ids[0], 'sso-state');
+  const codeRecord = await take(ids[1], 'sso-code');
+  const user = codeRecord?.email
+    ? await tx.objectStore('users').index('email').get(codeRecord.email)
+    : undefined;
+  await tx.done;
+  return { state: stateRecord, code: codeRecord, user };
+}
+
 // Voids every link and code still out for `userId`, as a new password does.
 export async function dropTokensOf(userId: string) {
   const tx = (await db()).transaction('tokens', 'readwrite');

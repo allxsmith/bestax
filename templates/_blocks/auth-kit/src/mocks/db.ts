@@ -226,13 +226,17 @@ function createFirstStores(database: IDBPDatabase<MockApiSchema>) {
 // transaction, which can't wait on WebCrypto. The accounts and the marker
 // then go in together, after the marker is checked again, so two tabs
 // opening at once seed once, and an interrupted seed leaves nothing half
-// done.
+// done. An account whose email is already there is left as it is, so a
+// database an older build seeded part of still opens.
 async function seedOnce(database: MockDb) {
   if (await database.get('meta', 'seeded')) return;
   const users = await demoUsers();
   const tx = database.transaction(['users', 'meta'], 'readwrite');
+  const store = tx.objectStore('users');
   if (!(await tx.objectStore('meta').get('seeded'))) {
-    for (const user of users) await tx.objectStore('users').put(user);
+    for (const user of users)
+      if (!(await store.index('email').getKey(user.email)))
+        await store.put(user);
     await tx.objectStore('meta').put({ key: 'seeded', value: Date.now() });
   }
   await tx.done;
