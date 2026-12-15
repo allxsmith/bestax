@@ -6,14 +6,17 @@
  */
 import {
   chmodSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Failure, filesIn, run, serveBuild } from './template-build.mjs';
 
@@ -190,6 +193,43 @@ describe('run', () => {
       const kid = Number(readFileSync(pidFile, 'utf8'));
       await new Promise(resolve => setTimeout(resolve, 200));
       expect(() => process.kill(kid, 0)).toThrow();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('ends the process on a termination another listener would swallow, stopping its commands', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'template-signal-'));
+    const pidFile = join(dir, 'pid');
+    const module = pathToFileURL(
+      join(import.meta.dirname, 'template-build.mjs')
+    );
+    // A listener that does not exit, as Playwright's for its browser does,
+    // and then a command that writes its pid and waits forever.
+    const script = `
+      import { run } from ${JSON.stringify(module.href)};
+      process.on('SIGTERM', () => {});
+      run(process.execPath, ['-e', ${JSON.stringify(
+        `require('node:fs').writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); setInterval(() => {}, 1000)`
+      )}], ${JSON.stringify(dir)}, 60000).catch(() => {});
+    `;
+    try {
+      const parent = spawn(
+        process.execPath,
+        ['--input-type=module', '-e', script],
+        { stdio: 'ignore' }
+      );
+      const exited = new Promise(done =>
+        parent.on('exit', (code, signal) => done({ code, signal }))
+      );
+      for (let tries = 0; !existsSync(pidFile) && tries < 100; tries++) {
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+      const command = Number(readFileSync(pidFile, 'utf8'));
+      parent.kill('SIGTERM');
+      expect(await exited).toEqual({ code: 143, signal: null });
+      await new Promise(resolve => setTimeout(resolve, 200));
+      expect(() => process.kill(command, 0)).toThrow();
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
