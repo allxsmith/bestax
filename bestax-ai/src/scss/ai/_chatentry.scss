@@ -5,7 +5,7 @@
 
 @use 'bulma/sass/utilities/initial-variables' as iv;
 @use 'bulma/sass/utilities/css-variables' as cv;
-@use '@allxsmith/bestax-bulma/scss/mixins' as *;
+@use '@allxsmith/bestax-bulma/scss/mixins-only' as *;
 
 // ChatEntry-specific SCSS variables
 $chat-entry-spacing: cv.getVar('block-spacing') !default;
