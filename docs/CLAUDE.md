@@ -268,8 +268,9 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   the server renders each page unfiltered and the browser applies the query once it hydrates.
   The screenshot a card shows without the index below is `static/img/templates/<slug>.jpg`,
   written by `pnpm --filter @allxsmith/bestax-docs screenshot:template <slug>`, which builds the
-  project the reader writes for the template, from what git tracks, and captures the preview: our
-  capture of the port, never the upstream's image, and a manual step that CI does not run. The
+  project the reader writes for the template, from what git tracks, and captures the page its
+  manifest's `card` names, or its home page: our capture of the port, never the upstream's
+  image, and a manual step that CI does not run. The
   same script
   captures the gallery's own screenshots too, with an index of them, into
   `static/template-shots/`, which git ignores. `scripts/lib/template-shots.mjs` says what is

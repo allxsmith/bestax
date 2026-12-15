@@ -41,8 +41,8 @@ export const INDEX_FILE = 'index.json';
 
 /**
  * The windows each page is captured in, in CSS pixels, and the device pixel
- * ratio each is captured at. `tall` is the home page only, the page's whole
- * length up to `maxHeight`.
+ * ratio each is captured at. `tall` is the card's page only (cardPage), the
+ * page's whole length up to `maxHeight`.
  */
 export const VIEWPORTS = {
   desktop: { width: 1440, height: 900, scale: 1 },
@@ -50,8 +50,8 @@ export const VIEWPORTS = {
   tall: { width: 1440, height: 900, scale: 1, maxHeight: 7200 },
 };
 
-/** The viewport the home page alone is captured in. */
-const HOME_ONLY = ['tall'];
+/** The viewport the card's page alone is captured in. */
+const CARD_ONLY = ['tall'];
 
 /** Each image's sizes: the capture, and the card's at half each way. */
 export const SIZES = { full: 1, card: 0.5 };
@@ -102,23 +102,82 @@ export function schemesOf(record) {
 }
 
 /**
+ * The page a template's card shows, and the preview at the top of its own
+ * page: its manifest's `card`, or else its home page.
+ */
+export const cardPage = record => record.card ?? record.pages[0].path;
+
+/**
  * Every capture a template gets, in the order the index lists them: each
  * page in the manifest's order, in each viewport (the record's `viewports`,
- * or every one) and scheme, with the tall captures on the home page.
+ * or every one) and scheme, with the tall captures on the card's page.
  * `{ path, viewport, scheme }` each.
  */
 export function capturePlan(record) {
   const schemes = schemesOf(record);
   // A record may ask for fewer viewports, as a part's own project does.
   const viewports = record.viewports ?? Object.keys(VIEWPORTS);
+  const card = cardPage(record);
   const plan = [];
-  record.pages.forEach(({ path }, i) => {
+  for (const { path } of record.pages) {
     for (const viewport of viewports) {
-      if (i > 0 && HOME_ONLY.includes(viewport)) continue;
+      if (path !== card && CARD_ONLY.includes(viewport)) continue;
       for (const scheme of schemes) plan.push({ path, viewport, scheme });
     }
-  });
+  }
   return plan;
+}
+
+/**
+ * The part a template sits behind a sign-in with: the auth kit, whose mock
+ * API signs a visitor in as one of its demo accounts.
+ */
+export const SIGN_IN_PART = 'block:auth-kit';
+
+/** Whether a template's captures may sign in: it holds SIGN_IN_PART. */
+export const signsIn = record =>
+  [record.target, ...(record.parts ?? [])].includes(SIGN_IN_PART);
+
+/** A capture that could not be taken as its page should be seen. */
+export class CaptureError extends Error {}
+
+/**
+ * Whether a page opened at the URL `requested` is still there at `landed`:
+ * the same path, query and hash. A template that sends a visitor elsewhere,
+ * as a guard sends one who isn't signed in to its sign-in page, has moved.
+ */
+export function landedOn(requested, landed) {
+  const from = new URL(requested);
+  const to = new URL(landed);
+  return (
+    from.pathname === to.pathname &&
+    from.search === to.search &&
+    from.hash === to.hash
+  );
+}
+
+/**
+ * Opens `url` for a capture, signed out first: `open(url)` opens a fresh
+ * page and gives `{ page, check }`. With `signIn`, for a template that signs
+ * in (signsIn), a page that sends a signed-out visitor elsewhere is signed
+ * in on the page it sent them to (`signIn(page)`), and `url` is opened again
+ * in the same browser context, signed in. A page a signed-out visitor stays
+ * on, such as a sign-in page, is captured as they see it. A page that sends
+ * a signed-in visitor away too is a CaptureError.
+ */
+export async function openSignedIn(open, url, signIn) {
+  const first = await open(url);
+  if (!signIn || landedOn(url, first.page.url())) return first;
+  await signIn(first.page);
+  await first.page.close();
+  const again = await open(url);
+  if (!landedOn(url, again.page.url())) {
+    throw new CaptureError(
+      `${url} sends a signed-in visitor to ${again.page.url()} as well, so ` +
+        'no capture shows it; list the page that visitor sees'
+    );
+  }
+  return again;
 }
 
 /** A capture's size as the card shows it: half each way, rounded. */

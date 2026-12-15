@@ -907,6 +907,15 @@ function valueProblems(file, manifest, index) {
       );
     } else opens.set(href, path);
   }
+  if (
+    manifest.card !== undefined &&
+    !manifest.pages.some(({ path }) => path === manifest.card)
+  ) {
+    problems.push(
+      `${file}: \`card\` is "${manifest.card}", which \`pages\` does not ` +
+        'list; name one of its paths, or leave it out for the home page'
+    );
+  }
   return problems;
 }
 

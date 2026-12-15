@@ -2,8 +2,9 @@
 /**
  * Screenshots of the templates, for the gallery (#2704): every page each
  * manifest lists, at desktop and phone width, in each color scheme the
- * template shows, plus a tall capture of the home page, as WebP at full and
- * card size, with an index of them.
+ * template shows, plus a tall capture of the page its card shows (its
+ * manifest's `card`, or its home page), as WebP at full and card size, with
+ * an index of them.
  *
  * Usage:
  *   pnpm --filter @allxsmith/bestax-docs screenshot:template <slug>...
@@ -45,7 +46,12 @@
  * Each template is built as a visitor's copy builds (template-build.mjs) and
  * served on 127.0.0.1, then captured in headless Chromium with the clock
  * frozen, reduced motion, lazy images loaded, the network idle and the fonts
- * ready, so a capture changes when the template does. A capture fails on an
+ * ready, so a capture changes when the template does. A template that holds
+ * the auth kit (signsIn in scripts/lib/template-shots.mjs) is captured as a
+ * visitor sees each page: a page a signed-out visitor stays on, such as its
+ * sign-in page, signed out, and a page that sends them to sign in, signed in
+ * as the kit's first demo account, through the demo endpoints its mock API
+ * serves (openSignedIn). A capture fails on an
  * uncaught error in the page or on a request to the build that does not
  * succeed. These are our captures of each template, never an upstream's
  * preview images.
@@ -63,8 +69,8 @@
  *
  * Until the images have a home outside git, each template also keeps the
  * card the Templates page shows today, static/img/templates/<slug>.jpg,
- * which this writes at 1280x800 too, and scripts/templates.test.mjs holds
- * each template to.
+ * which this writes at 1280x800 too, of the card's page, and
+ * scripts/templates.test.mjs holds each template to.
  *
  * It needs the network for npm and a browser. If Chromium is missing,
  * install it once:
@@ -94,7 +100,11 @@ import {
   cardSize,
   checkShotIndex,
   emptyIndex,
+  CaptureError,
+  cardPage,
   filesHash,
+  openSignedIn,
+  signsIn,
   mergeShotIndex,
   schemesOf,
   shotFile,
@@ -437,6 +447,29 @@ async function openPage(context, url, origin) {
   return { page, check };
 }
 
+/**
+ * Signs the visitor of `page`, an auth kit template's, in as the kit's first
+ * demo account, through the endpoints the kit's mock API serves for the
+ * demo: the accounts it lists, and signing in as one by email.
+ */
+async function signInDemo(page) {
+  const problem = await page.evaluate(async () => {
+    const listed = await fetch('/api/demo/accounts');
+    if (!listed.ok) return `/api/demo/accounts answered ${listed.status}`;
+    const [first] = (await listed.json()).accounts ?? [];
+    if (!first) return 'the demo lists no account';
+    const signed = await fetch('/api/demo/sign-in-as', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: first.email }),
+    });
+    return signed.ok ? null : `/api/demo/sign-in-as answered ${signed.status}`;
+  });
+  if (problem) {
+    throw new Failure(`signing in to capture ${page.url()}: ${problem}`);
+  }
+}
+
 /** The context a capture runs in: its window, its scheme, reduced motion. */
 function contextFor(browser, viewport, scheme) {
   const { width, height, scale } = VIEWPORTS[viewport];
@@ -450,11 +483,18 @@ function contextFor(browser, viewport, scheme) {
   });
 }
 
-/** One capture as a PNG, with its size in pixels. */
-async function capture(browser, url, origin, { viewport, scheme }) {
+/**
+ * One capture as a PNG, with its size in pixels, signed in where the page
+ * needs it when `signIn` is given (openSignedIn).
+ */
+async function capture(browser, url, origin, { viewport, scheme }, signIn) {
   const context = await contextFor(browser, viewport, scheme);
   try {
-    const { page, check } = await openPage(context, url, origin);
+    const { page, check } = await openSignedIn(
+      address => openPage(context, address, origin),
+      url,
+      signIn
+    );
     const { width, height, scale, maxHeight } = VIEWPORTS[viewport];
     let clip;
     if (maxHeight) {
@@ -508,10 +548,11 @@ async function shootTemplate(
     const bestax = await buildProject(work);
     server = await serveBuild(join(work, 'dist'));
     const origin = new URL(server.url).origin;
+    const signIn = signsIn(record) ? signInDemo : null;
     const shots = [];
     for (const step of capturePlan(record)) {
       const url = pageUrl(server.url, step.path);
-      const { png, size } = await capture(browser, url, origin, step);
+      const { png, size } = await capture(browser, url, origin, step, signIn);
       const image = {};
       for (const [name, dims] of [
         ['full', size],
@@ -537,7 +578,11 @@ async function shootTemplate(
         reducedMotion: 'reduce',
       });
       try {
-        const { page, check } = await openPage(context, server.url, origin);
+        const { page, check } = await openSignedIn(
+          address => openPage(context, address, origin),
+          pageUrl(server.url, cardPage(record)),
+          signIn
+        );
         const png = await page.screenshot({
           type: 'png',
           animations: 'disabled',
@@ -684,7 +729,10 @@ async function main() {
    */
   const failure = (slug, err) => {
     failed.push(slug);
-    const known = err instanceof Failure || err instanceof TemplateError;
+    const known =
+      err instanceof Failure ||
+      err instanceof TemplateError ||
+      err instanceof CaptureError;
     console.error(
       `screenshot-template: ${slug}: ${known ? err.message : err.stack}`
     );

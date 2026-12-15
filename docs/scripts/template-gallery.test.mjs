@@ -773,6 +773,23 @@ describe('the screenshots and demos', () => {
     );
   });
 
+  it('take the card and the preview from the page the manifest names', () => {
+    const preview = previewOf({ ...record, card: '/#/fruits' }, shots);
+    const at = file => `/template-shots/${file}`;
+    // The fruits page has a desktop capture in light only, and no tall one.
+    assert.equal(preview.card.src, at(image('tropico', 3, 1, 1).file));
+    assert.equal(preview.full.src, at(image('tropico', 2, 1, 1).file));
+    assert.equal(preview.tall, null);
+    assert.deepEqual(
+      preview.views.map(view => [view.viewport, view.scheme]),
+      [['desktop', 'light']]
+    );
+    assert.deepEqual(
+      preview.pages.map(page => page.path),
+      ['/', '/#/fruits']
+    );
+  });
+
   it("read only the index's own entries, so no slug finds an inherited one", () => {
     const preview = previewOf({ ...record, slug: 'constructor' }, shots);
     assert.equal(preview.card.src, '/img/templates/constructor.jpg');

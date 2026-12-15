@@ -8,20 +8,26 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 import {
-  INDEX_VERSION,
   CAPTURE_CODE,
+  CaptureError,
+  INDEX_VERSION,
+  SIGN_IN_PART,
   SOURCE_CODE,
   VIEWPORTS,
   capturePlan,
+  cardPage,
   cardSize,
   checkShotIndex,
   emptyIndex,
+  landedOn,
   mergeShotIndex,
+  openSignedIn,
   schemesOf,
   sha256,
   shotFile,
   shotFiles,
   shotUrl,
+  signsIn,
   sourceHash,
   templateEntry,
   touchedParts,
@@ -75,7 +81,112 @@ describe('schemesOf', () => {
   });
 });
 
+describe('signing in for a capture', () => {
+  /**
+   * A browser that serves `pages`, a map from a path to where a visitor
+   * lands on it signed out and signed in, with what each step did.
+   */
+  function browser(pages) {
+    const steps = [];
+    let signedIn = false;
+    const open = async url => {
+      const { pathname } = new URL(url);
+      const landed = new URL(
+        pages[pathname][signedIn ? 'in' : 'out'],
+        url
+      ).toString();
+      steps.push(`open ${pathname} -> ${new URL(landed).pathname}`);
+      return {
+        page: {
+          url: () => landed,
+          close: async () => steps.push('close'),
+        },
+        check: () => {},
+      };
+    };
+    const signIn = async page => {
+      steps.push(`sign in at ${new URL(page.url()).pathname}`);
+      signedIn = true;
+    };
+    return { open, signIn, steps };
+  }
+  const KIT = {
+    '/': { out: '/', in: '/app' },
+    '/app': { out: '/sign-in?next=%2Fapp', in: '/app' },
+    '/settings': { out: '/sign-in', in: '/sign-in' },
+  };
+  const BASE = 'http://127.0.0.1:4000';
+
+  it('signs in for a template that holds the auth kit, and not otherwise', () => {
+    assert.equal(SIGN_IN_PART, 'block:auth-kit');
+    assert.ok(signsIn({ parts: ['block:hero', 'block:auth-kit'] }));
+    assert.ok(signsIn({ target: 'block:auth-kit', parts: [] }));
+    assert.ok(!signsIn({ parts: ['block:hero'] }));
+    assert.ok(!signsIn({ pages: [] }));
+  });
+
+  it('captures a page a signed-out visitor stays on as they see it', async () => {
+    const { open, signIn, steps } = browser(KIT);
+    const { page } = await openSignedIn(open, `${BASE}/`, signIn);
+    assert.equal(page.url(), `${BASE}/`);
+    assert.deepEqual(steps, ['open / -> /']);
+  });
+
+  it('signs in where a page sends a signed-out visitor away, then opens it again', async () => {
+    const { open, signIn, steps } = browser(KIT);
+    const { page } = await openSignedIn(open, `${BASE}/app`, signIn);
+    assert.equal(page.url(), `${BASE}/app`);
+    assert.deepEqual(steps, [
+      'open /app -> /sign-in',
+      'sign in at /sign-in',
+      'close',
+      'open /app -> /app',
+    ]);
+  });
+
+  it('leaves a template without the kit as it was: one visit, signed out', async () => {
+    const { open, steps } = browser(KIT);
+    const { page } = await openSignedIn(open, `${BASE}/app`, null);
+    // A redirect it can do nothing about is captured where it lands.
+    assert.equal(page.url(), `${BASE}/sign-in?next=%2Fapp`);
+    assert.deepEqual(steps, ['open /app -> /sign-in']);
+  });
+
+  it('fails on a page that sends a signed-in visitor away too', async () => {
+    const { open, signIn } = browser(KIT);
+    await assert.rejects(
+      openSignedIn(open, `${BASE}/settings`, signIn),
+      err =>
+        err instanceof CaptureError &&
+        /\/settings sends a signed-in visitor to http:\/\/127\.0\.0\.1:4000\/sign-in as well/.test(
+          err.message
+        )
+    );
+  });
+
+  it('reads a page as moved when its path, query or hash changes', () => {
+    assert.ok(landedOn(`${BASE}/app`, `${BASE}/app`));
+    assert.ok(!landedOn(`${BASE}/app`, `${BASE}/sign-in`));
+    assert.ok(!landedOn(`${BASE}/`, `${BASE}/?next=1`));
+    assert.ok(!landedOn(`${BASE}/#/a`, `${BASE}/#/b`));
+  });
+});
+
 describe('capturePlan', () => {
+  it("puts the tall captures on the card's page, which the manifest names", () => {
+    const shop = record('shop', 'light', ['/', '/app']);
+    assert.equal(cardPage(shop), '/');
+    const plan = capturePlan({ ...shop, card: '/app' });
+    assert.equal(cardPage({ ...shop, card: '/app' }), '/app');
+    assert.deepEqual(plan, [
+      { path: '/', viewport: 'desktop', scheme: 'light' },
+      { path: '/', viewport: 'phone', scheme: 'light' },
+      { path: '/app', viewport: 'desktop', scheme: 'light' },
+      { path: '/app', viewport: 'phone', scheme: 'light' },
+      { path: '/app', viewport: 'tall', scheme: 'light' },
+    ]);
+  });
+
   it('captures only the viewports a record asks for', () => {
     const plan = capturePlan({
       ...record('block-hero', 'both', ['/']),
