@@ -1,0 +1,52 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Dental Clinic",
+  "description": "A family dental practice's site, with its services and prices, its team and hours, and a booking form with a calendar and open times.",
+  "kind": "marketing-site/small-business",
+  "industries": ["health/dental"],
+  "style": ["minimal"],
+  "scheme": "both",
+  "layout": ["top-navbar"],
+  "level": "complete",
+  "pages": [
+    { "path": "/", "title": "Home" },
+    { "path": "/services", "title": "Services" },
+    { "path": "/book", "title": "Book a visit" },
+    { "path": "/book/confirmed", "title": "Booked" }
+  ],
+  "blocks": [
+    "color-scheme",
+    "site-navbar",
+    "hero",
+    "feature-grid",
+    "stats-band",
+    "testimonials",
+    "faq",
+    "call-to-action",
+    "site-footer",
+    "booking-form"
+  ],
+  "scenes": ["dental-office"],
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  },
+  "tags": [
+    "appointments",
+    "booking-form",
+    "calendar",
+    "clinic",
+    "services",
+    "team",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2026-12-15"
+}
