@@ -45,7 +45,7 @@
   "scripts/lib/tar-fixture.mjs": { "lines": 100, "branches": 100, "functions": 100 },
   "scripts/lib/template-fixture.mjs": { "lines": 100, "branches": 100, "functions": 100 },
   "scripts/lib/template-images.mjs": { "lines": 100, "branches": 100, "functions": 100 },
-  "scripts/lib/template-imports.mjs": { "lines": 100, "branches": 98, "functions": 100 },
+  "scripts/lib/template-imports.mjs": { "lines": 100, "branches": 100, "functions": 100 },
   "scripts/lib/template-tsconfig.mjs": { "lines": 100, "branches": 57, "functions": 100 },
   "scripts/lib/templates.mjs": { "lines": 100, "branches": 92, "functions": 100 },
   "scripts/lib/theme-vars.mjs": { "lines": 100, "branches": 100, "functions": 100 },
@@ -59,7 +59,7 @@
   "scripts/require-pnpm-publish.mjs": { "lines": 96, "branches": 78, "functions": 100 },
   "scripts/review-converged.mjs": { "lines": 100, "branches": 99, "functions": 100 },
   "scripts/sanitize-repro-draft.mjs": { "lines": 100, "branches": 100, "functions": 100 },
-  "scripts/template-coverage.mjs": { "lines": 100, "branches": 90, "functions": 100 },
+  "scripts/template-coverage.mjs": { "lines": 100, "branches": 92, "functions": 100 },
   "scripts/verify-attestation.mjs": { "lines": 98, "branches": 92, "functions": 100 },
   "scripts/verify-oidc-context.mjs": { "lines": 91, "branches": 75, "functions": 100 }
 }

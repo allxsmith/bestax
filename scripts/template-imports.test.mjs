@@ -1,55 +1,60 @@
 /**
  * What a template uses, read from its imports (#2706): the parser's reading
- * of each import form, the walk of a project, the rule that takes a name to
- * the API page that documents it, and the Uses facet's rules. Most tests
- * drive the functions with a small index of their own; the last ones hold
- * the rule to the real MCP index, so a change there that would move a part
- * off its component shows up here.
+ * of each import form, the rule that takes a name to the API page that
+ * documents it, the Uses facet's rules, and templateUsage over a fixture
+ * repository read through the reader. Most tests drive the functions with a
+ * small index of their own; the last ones hold the rules to the real MCP
+ * index and taxonomy, so a change in either that would move a part off its
+ * component, or leave a Uses value matching nothing, shows up here.
  */
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, describe, it } from 'vitest';
 import {
-  USES,
+  RULE_KEYS,
   componentIndex,
   fileImports,
-  projectSources,
   readComponentIndex,
   scanSources,
+  sourcesOf,
   templateUsage,
+  usageOf,
   usesRuleProblems,
+  usesRules,
 } from './lib/template-imports.mjs';
+import {
+  PORT_MANIFEST,
+  fixtureRepo,
+  stage,
+  writeFile,
+  writeManifest,
+} from './lib/template-fixture.mjs';
+import { TAXONOMY } from './lib/templates.mjs';
 
+const REPO = join(import.meta.dirname, '..');
 const LIB = '@allxsmith/bestax-bulma';
 const CHARTS = '@allxsmith/bestax-charts';
+
+/** A page of the cut-down index below. */
+const page = (name, category, kind = 'component', pkg = LIB) => ({
+  name,
+  kind,
+  package: pkg,
+  category,
+  slug: `${category}/${name.toLowerCase()}`,
+});
 
 /** An index shaped like the MCP index's catalog.json, cut down. */
 const CATALOG = {
   components: [
-    { name: 'Card', kind: 'component', package: LIB, category: 'components' },
-    { name: 'Input', kind: 'component', package: LIB, category: 'form' },
-    { name: 'Modal', kind: 'component', package: LIB, category: 'components' },
-    {
-      name: 'Numberinput',
-      kind: 'component',
-      package: LIB,
-      category: 'form',
-    },
-    { name: 'Toast', kind: 'component', package: LIB, category: 'components' },
-    {
-      name: 'useClipboard',
-      kind: 'helper',
-      package: LIB,
-      category: 'helpers',
-    },
-    {
-      name: 'BarChart',
-      kind: 'component',
-      package: CHARTS,
-      category: 'charts',
-    },
+    page('Card', 'components'),
+    page('Input', 'form'),
+    page('Modal', 'components'),
+    page('Numberinput', 'form'),
+    page('Toast', 'components'),
+    page('useClipboard', 'helpers', 'helper'),
+    page('BarChart', 'charts', 'component', CHARTS),
   ],
   documentedWith: {
     CardHeader: { component: 'Card', path: 'Card.Header' },
@@ -61,18 +66,19 @@ const CATALOG = {
 
 const index = componentIndex(CATALOG);
 
+/** A usage entry for `name`, as usageOf lists one from the index above. */
+const entry = (name, category, pkg = LIB) => ({
+  name,
+  package: pkg,
+  slug: `${category}/${name.toLowerCase()}`,
+});
+
 const roots = [];
 afterEach(() => {
   for (const root of roots.splice(0)) {
     rmSync(root, { recursive: true, force: true });
   }
 });
-
-function write(root, path, content) {
-  const file = join(root, path);
-  mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, content);
-}
 
 /** The names fileImports reads from `source`, by specifier, as arrays. */
 function namesIn(source, path = 'src/App.tsx') {
@@ -181,6 +187,8 @@ describe('fileImports', () => {
       'src/Map.tsx',
       [
         "const MAP = 'https://maps.example/const';",
+        "const TWICE = 'https://maps.example/one';",
+        "function other() { const TWICE = 'https://maps.example/two'; }",
         'let url = MAP;',
         "let LET = 'https://maps.example/let';",
         'export const A = () => (',
@@ -190,6 +198,7 @@ describe('fileImports', () => {
         '    <iframe title="c" src={`https://maps.example/c`} />',
         '    <iframe title="d" src={url} />',
         '    <iframe title="f" src={MAP} />',
+        '    <iframe title="h" src={TWICE} />',
         '    <iframe title="g" src={LET} />',
         '    <iframe title="e" />',
         '    <img src="https://maps.example/not-a-frame" alt="" />',
@@ -225,6 +234,8 @@ describe('scanSources', () => {
       ['src/node.ts', "import { join } from 'node:path';\nimport 'fs';"],
       ['vite.config.ts', "import { defineConfig } from 'vite';"],
       ['README.md', `import { Modal } from '${LIB}';`],
+      ['src/types.d.ts', `import { Toast } from '${LIB}';`],
+      ['src/env.d.mts', `import { Toast } from '${LIB}';`],
     ]);
     assert.deepEqual(
       Object.fromEntries(
@@ -242,28 +253,6 @@ describe('scanSources', () => {
       ['src/c.tsx', frame('https://a.example/')],
     ]);
     assert.deepEqual(scan.embeds, ['https://a.example/', 'https://b.example/']);
-  });
-});
-
-describe('projectSources', () => {
-  it('reads the source files of a project, not its install, build or dot entries', () => {
-    const root = mkdtempSync(join(tmpdir(), 'template-imports-'));
-    roots.push(root);
-    write(root, 'src/App.tsx', 'app');
-    write(root, 'src/sections/Hero.tsx', 'hero');
-    write(root, 'src/index.css', 'css');
-    write(root, 'vite.config.ts', 'config');
-    write(root, 'README.md', 'readme');
-    write(root, 'node_modules/pkg/index.js', 'installed');
-    write(root, 'src/node_modules/pkg/index.js', 'installed');
-    write(root, 'dist/assets/index.js', 'built');
-    write(root, '.cache/a.ts', 'hidden');
-    write(root, 'src/.draft.tsx', 'hidden');
-    assert.deepEqual(projectSources(root), [
-      ['src/App.tsx', 'app'],
-      ['src/sections/Hero.tsx', 'hero'],
-      ['vite.config.ts', 'config'],
-    ]);
   });
 });
 
@@ -293,37 +282,75 @@ describe('componentIndex', () => {
   });
 });
 
-describe('templateUsage', () => {
-  const usage = (files, rules) =>
-    templateUsage(scanSources(files), index, rules);
+describe('usesRules', () => {
+  it("reads each Uses value's rule, in the taxonomy's order", () => {
+    const taxonomy = {
+      facets: [
+        { id: 'style', values: [{ id: 'bold', from: { packages: ['x'] } }] },
+        {
+          id: 'uses',
+          values: [{ id: 'b', from: { packages: ['b'] } }, { id: 'a' }],
+        },
+      ],
+    };
+    assert.deepEqual(Object.entries(usesRules(taxonomy)), [
+      ['b', { packages: ['b'] }],
+      ['a', undefined],
+    ]);
+  });
+
+  it('gives no rules for a taxonomy with no Uses facet, or none at all', () => {
+    assert.deepEqual(usesRules({ facets: [] }), {});
+    assert.deepEqual(usesRules(null), {});
+  });
+});
+
+describe('usageOf', () => {
+  const usage = (files, rules = {}) =>
+    usageOf(scanSources(files), index, rules);
 
   it('splits what a template takes into components and helpers', () => {
-    const result = usage([
+    const result = usage(
       [
-        'src/App.tsx',
         [
-          `import { Card, CardHeader, toast, useClipboard } from '${LIB}';`,
-          `import { NumberInput, useInsideField } from '${LIB}';`,
-          `import { BarChart } from '${CHARTS}';`,
-          "import { useState } from 'react';",
-        ].join('\n'),
+          'src/App.tsx',
+          [
+            `import { Card, CardHeader, toast, useClipboard } from '${LIB}';`,
+            `import { NumberInput, useInsideField } from '${LIB}';`,
+            `import { BarChart } from '${CHARTS}';`,
+            "import { useState } from 'react';",
+          ].join('\n'),
+        ],
       ],
-    ]);
+      {
+        forms: { categories: ['form'] },
+        charts: { packages: [CHARTS] },
+      }
+    );
     assert.deepEqual(result, {
       packages: [LIB, CHARTS, 'react'],
-      components: ['BarChart', 'Card', 'Numberinput', 'Toast'],
-      helpers: ['useClipboard', 'useInsideField'],
-      uses: ['charts', 'forms'],
+      components: [
+        entry('BarChart', 'charts', CHARTS),
+        entry('Card', 'components'),
+        entry('Numberinput', 'form'),
+        entry('Toast', 'components'),
+      ],
+      helpers: [
+        entry('useClipboard', 'helpers'),
+        { name: 'useInsideField', package: LIB, slug: null },
+      ],
+      uses: ['forms', 'charts'],
     });
   });
 
   it('gives each Uses value its template by package, component, category or embed', () => {
     const rules = {
-      byPackage: { from: { packages: ['leaflet'] } },
-      byComponent: { from: { components: ['Modal'] } },
-      byCategory: { from: { categories: ['form'] } },
-      byEmbed: { from: { embeds: ['google.com/maps'] } },
-      never: { from: {} },
+      byPackage: { packages: ['leaflet'] },
+      byComponent: { components: ['Modal'] },
+      byCategory: { categories: ['form'] },
+      byEmbed: { embeds: ['google.com/maps'] },
+      empty: {},
+      none: undefined,
     };
     const frame = src => `export const A = () => <iframe src="${src}" />;`;
     const cases = [
@@ -339,6 +366,31 @@ describe('templateUsage', () => {
     }
   });
 
+  it('reads a rule written in the wrong shape as naming nothing', () => {
+    const source = [
+      `import { Card } from '${LIB}';`,
+      'export const A = () => <iframe src="https://www.google.com/maps/x" />;',
+    ].join('\n');
+    assert.deepEqual(
+      usage([['src/App.tsx', source]], {
+        components: { components: 'Card' },
+        categories: { categories: 'xcomponentsx' },
+        embeds: { embeds: 'google.com/maps' },
+        packages: { packages: LIB },
+      }).uses,
+      []
+    );
+  });
+
+  it('matches a category by any page in it, a hook included', () => {
+    assert.deepEqual(
+      usage([['src/App.tsx', `import { useClipboard } from '${LIB}';`]], {
+        helpers: { categories: ['helpers'] },
+      }).uses,
+      ['helpers']
+    );
+  });
+
   it('looks names up only in the packages the index documents', () => {
     assert.deepEqual(
       usage([['src/App.tsx', "import { Card } from 'other-ui';"]]),
@@ -348,33 +400,188 @@ describe('templateUsage', () => {
 });
 
 describe('usesRuleProblems', () => {
-  it('names a component or a category no API page has', () => {
+  const at = id => `the Uses value "${id}" in ${TAXONOMY}`;
+
+  it('passes rules that can match', () => {
     assert.deepEqual(
       usesRuleProblems(
         {
-          ok: { from: { components: ['Card'], categories: ['form'] } },
-          helper: { from: { components: ['useClipboard'] } },
-          typo: { from: { components: ['Crad'], categories: ['forms'] } },
+          ok: { components: ['Card'], categories: ['form'] },
+          pkg: { packages: [CHARTS], embeds: ['google.com/maps'] },
+        },
+        index
+      ),
+      []
+    );
+  });
+
+  it('names a value with no rule, or one that names nothing', () => {
+    assert.deepEqual(
+      usesRuleProblems({ none: undefined, empty: { packages: [] } }, index),
+      [
+        `${at('none')} has no \`from\`, so no template ever gets it; give ` +
+          `it the rule its value comes from (${RULE_KEYS.join(', ')})`,
+        `${at('empty')} has a \`from\` that names nothing, so no template ` +
+          `ever gets it; name what gives it (${RULE_KEYS.join(', ')})`,
+      ]
+    );
+  });
+
+  it('names a key no rule reads, and one that is not a list of names', () => {
+    assert.deepEqual(
+      usesRuleProblems(
+        {
+          odd: { packages: [CHARTS], imports: ['x'], embeds: 'google.com' },
+          blank: { packages: [''] },
         },
         index
       ),
       [
-        'the Uses value "helper" names the component useClipboard, which no ' +
-          'API page documents; name the component as its page is titled',
-        'the Uses value "typo" names the component Crad, which no API page ' +
+        `${at('odd')} has \`from.imports\`, which no rule reads; use ` +
+          RULE_KEYS.join(', '),
+        `${at('odd')}: \`from.embeds\` must be a list of names`,
+        `${at('blank')} has a \`from\` that names nothing, so no template ` +
+          `ever gets it; name what gives it (${RULE_KEYS.join(', ')})`,
+        `${at('blank')}: \`from.packages\` must be a list of names`,
+      ]
+    );
+  });
+
+  it('names a package no import names, or a bestax package the index lacks', () => {
+    assert.deepEqual(
+      usesRuleProblems(
+        {
+          sub: { packages: [`${LIB}/constants`, 'leaflet'] },
+          typo: { packages: ['@allxsmith/bestax-chart'] },
+        },
+        index
+      ),
+      [
+        `${at('sub')} names the package ${LIB}/constants, which no import ` +
+          'names that way; give the name npm installs it under',
+        `${at('typo')} names the package @allxsmith/bestax-chart, which is ` +
+          `no bestax package the MCP index documents (${LIB}, ${CHARTS})`,
+      ]
+    );
+  });
+
+  it('names an embed that is no host', () => {
+    const fix =
+      'which is no host; write a host and an optional path, as ' +
+      'ALLOWED_HOSTS in scripts/lib/template-images.mjs does ' +
+      '(`google.com/maps`)';
+    assert.deepEqual(
+      usesRuleProblems(
+        {
+          map: {
+            embeds: [
+              'google.com/maps',
+              'maps.example',
+              'https://google.com/maps',
+              'localhost',
+              'google.com/maps?embed',
+            ],
+          },
+        },
+        index
+      ),
+      [
+        `${at('map')} has the embed https://google.com/maps, ${fix}`,
+        `${at('map')} has the embed localhost, ${fix}`,
+        `${at('map')} has the embed google.com/maps?embed, ${fix}`,
+      ]
+    );
+  });
+
+  it('names a component or a category no API page has', () => {
+    assert.deepEqual(
+      usesRuleProblems(
+        {
+          helper: { components: ['useClipboard'] },
+          typo: { components: ['Crad'], categories: ['forms'] },
+        },
+        index
+      ),
+      [
+        `${at('helper')} names the component useClipboard, which no API ` +
+          'page documents; name the component as its page is titled',
+        `${at('typo')} names the component Crad, which no API page ` +
           'documents; name the component as its page is titled',
-        'the Uses value "typo" names the category forms, which holds no ' +
-          'component; name a folder under docs/docs/api/',
+        `${at('typo')} names the category forms, which holds no API ` +
+          'page; name a folder under docs/docs/api/',
       ]
     );
   });
 });
 
-describe('the MCP index', () => {
-  const real = readComponentIndex();
+describe('templateUsage', () => {
+  it('reads the standalone project, as the reader gives it', async () => {
+    const root = fixtureRepo();
+    roots.push(root);
+    writeManifest(root, 'login', PORT_MANIFEST);
+    writeFile(
+      root,
+      'templates/login/src/App.tsx',
+      `import { Card, Input } from '${LIB}';`
+    );
+    writeFile(
+      root,
+      'templates/login/src/Map.tsx',
+      'export const M = () => <iframe src="https://www.google.com/maps/x" />;'
+    );
+    writeFile(
+      root,
+      'templates/login/README.md',
+      `import { Modal } from '${LIB}';`
+    );
+    stage(root);
+    writeFile(
+      root,
+      'templates/login/src/Draft.tsx',
+      `import { Toast } from '${LIB}';`
+    );
+    assert.deepEqual(await templateUsage(root, 'login', { index }), {
+      packages: [LIB],
+      components: [entry('Card', 'components'), entry('Input', 'form')],
+      helpers: [],
+      uses: ['forms', 'map'],
+    });
+  });
 
-  it('holds every Uses rule to a real component or category', () => {
-    assert.deepEqual(usesRuleProblems(USES, real), []);
+  it('gives no Uses values when the taxonomy cannot be read', async () => {
+    const root = fixtureRepo({ taxonomy: { not: 'a taxonomy' } });
+    roots.push(root);
+    writeFile(
+      root,
+      'templates/a/src/App.tsx',
+      `import { Card } from '${LIB}';`
+    );
+    stage(root);
+    const usage = await templateUsage(root, 'a', { index });
+    assert.deepEqual(usage.uses, []);
+    assert.deepEqual(usage.components, [entry('Card', 'components')]);
+  });
+});
+
+describe('sourcesOf', () => {
+  it("decodes a project's source files and leaves the rest out", () => {
+    assert.deepEqual(
+      sourcesOf([
+        { path: 'src/App.tsx', content: Buffer.from('app'), mode: 0o644 },
+        { path: 'public/a.svg', content: Buffer.from('<svg/>'), mode: 0o644 },
+        { path: 'src/types.d.ts', content: Buffer.from('d'), mode: 0o644 },
+      ]),
+      [['src/App.tsx', 'app']]
+    );
+  });
+});
+
+describe('the MCP index and the taxonomy', () => {
+  const real = readComponentIndex();
+  const taxonomy = JSON.parse(readFileSync(join(REPO, TAXONOMY), 'utf8'));
+
+  it('holds every Uses value to a rule that can match', () => {
+    assert.deepEqual(usesRuleProblems(usesRules(taxonomy), real), []);
   });
 
   it('takes parts, escape hatches, aliases and companions to their component', () => {
@@ -388,10 +595,11 @@ describe('the MCP index', () => {
       toast: 'Toast',
       useDataTable: 'DataTable',
     };
-    for (const [name, page] of Object.entries(cases)) {
-      const found = real.lookup(LIB, name);
-      assert.equal(found?.name, page, name);
-      assert.equal(found.kind, 'component', name);
+    for (const [name, found] of Object.entries(cases)) {
+      const hit = real.lookup(LIB, name);
+      assert.equal(hit?.name, found, name);
+      assert.equal(hit.kind, 'component', name);
+      assert.match(hit.slug, /^[a-z]+\/[a-z-]+$/, name);
     }
   });
 

@@ -328,8 +328,10 @@ its own stylesheet:
   check fails when the gallery stops using one of them, or uses one it doesn't list yet, which
   `pnpm gen` adds. `pnpm gen` never takes a component out, so dropping one on purpose is a hand
   edit of that file, with the reason in the PR. An ordinary template is never held to a share of
-  the library. `scripts/template-coverage.mjs`'s header lists the other failures, and running it
-  prints each template's share and the components no template uses yet.
+  the library. Each value of the Uses facet in `templates/taxonomy.json` carries the rule that
+  gives a template that value (`from`), whose keys `scripts/lib/template-imports.mjs` defines and
+  checks. `scripts/template-coverage.mjs`'s header lists the other failures, and running it prints
+  each template's share and the components no template uses yet.
 - **`scripts/skill-examples-typecheck.test.mjs`**: every template's `src/` compiles under the
   `vite-ts` template's compiler options against the built library. It resolves React and the
   library from this repo's install, so it holds the code, and the templates test holds the

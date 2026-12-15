@@ -5,9 +5,9 @@
  * template's Uses values nor its list of components is typed by hand. The
  * coverage check (scripts/template-coverage.mjs) reads it too.
  *
- * It reads the standalone project a visitor gets, as source files, so
- * whatever writes that project decides what is scanned, and code a template
- * takes from elsewhere counts once it is in the project.
+ * It reads the standalone project a visitor gets (projectFiles in
+ * templates.mjs), so whatever writes that project decides what is scanned,
+ * and code a template takes from elsewhere counts once it is in the project.
  *
  * What counts as using a component:
  *
@@ -38,26 +38,40 @@
  *   documents. Helpers are listed, by the page's name or else their own, and
  *   never counted as coverage.
  * - A namespace import (`import * as B from …`) uses each name read off it
- *   (`B.Card`, `<B.Card>`, `B['Card']`, `const { Card } = B`). A dynamic
+ *   (`B.Card`, `<B.Card>`, `B['Card']`, `const { Card } = B`), anywhere in
+ *   the file, so a local of the same name would count too. A dynamic
  *   `import()` and an `export *` use the package only, since no name is
  *   written down.
  *
- * The Uses facet: each value has a rule, `from`, naming the packages,
- * components, component categories and map embeds (an `<iframe src>` on a
- * listed host, the way ALLOWED_HOSTS in template-images.mjs writes a host;
- * the src is read when it is a string, or a constant the file sets to one)
- * that give a template that value. A template gets it when anything it uses
- * matches. `USES` holds the rules until the taxonomy carries them on its
- * values (#2702).
+ * The Uses facet: each of its values in templates/taxonomy.json has a rule,
+ * `from`, whose keys this module defines (RULE_KEYS) and checks
+ * (usesRuleProblems): the packages, components, API categories (any page in
+ * that folder, a hook's included) and map embeds that give a template that
+ * value. An embed is an
+ * `<iframe src>` on a listed host, written the way ALLOWED_HOSTS in
+ * template-images.mjs writes one, and read when the src is a string or a
+ * constant the file sets to one. A template gets the value when anything it
+ * uses matches.
+ *
+ * `templateUsage(root, slug)` is the entry point, for the gallery's pages
+ * and the coverage check alike. It reads the template through the reader in
+ * templates.mjs, which never imports this module, so the mirror's generator
+ * stays free of it.
  *
  * TypeScript is loaded on the first scan rather than on import, so a script
  * that imports this module without scanning runs without an install.
  */
 import { createRequire } from 'node:module';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isUrlOnHosts } from './template-images.mjs';
-import { importedPackage } from './templates.mjs';
+import {
+  TAXONOMY,
+  importedPackage,
+  projectFiles,
+  readTaxonomy,
+  trackedTemplates,
+} from './templates.mjs';
 import { byCodePoint } from './skills.mjs';
 
 const require = createRequire(import.meta.url);
@@ -66,30 +80,14 @@ const REPO = join(import.meta.dirname, '..', '..');
 /** The MCP index, which records every API page and what each documents. */
 export const INDEX = join(REPO, 'bestax-mcp', 'data', 'catalog.json');
 
-/** A source file a template's code is in. */
-export const SOURCE_FILE = /\.(?:[cm]?[jt]sx?)$/;
-
-/** What a walk of a project leaves out: installs, builds and dot entries. */
-const SKIPPED_DIRS = new Set(['node_modules', 'dist']);
-
 /**
- * The Uses facet's values and the rule that gives each. Keys are the values'
- * ids; `from` lists `packages` (any package, by name), `components` (by
- * their API page's name), `categories` (an API category, such as the
- * library's `form`) and `embeds` (a host, with an optional path, that an
- * `<iframe src>` is on).
+ * A source file a template's code is in. A declaration file (`.d.ts`) runs
+ * nothing, so its imports use nothing either.
  */
-export const USES = {
-  charts: { from: { packages: ['@allxsmith/bestax-charts'] } },
-  ai: { from: { packages: ['@allxsmith/bestax-ai'] } },
-  forms: { from: { categories: ['form'] } },
-  carousel: { from: { components: ['Carousel'] } },
-  modal: { from: { components: ['Modal', 'Dialog'] } },
-  'data-table': { from: { components: ['DataTable'] } },
-  map: {
-    from: { components: ['ChoroplethChart'], embeds: ['google.com/maps'] },
-  },
-};
+export const SOURCE_FILE = /(?<!\.d)\.(?:[cm]?[jt]sx?)$/;
+
+/** The taxonomy's facet whose values this module works out. */
+export const USES_FACET = 'uses';
 
 let ts;
 function loadTs() {
@@ -136,10 +134,17 @@ function iframeSrc(node) {
 }
 
 /**
+ * The one value in `values`, or null for none or several. The constants a
+ * file sets are read by name alone, so a name set to two strings in two
+ * places could be either.
+ */
+const only = values => (values?.size === 1 ? [...values][0] : null);
+
+/**
  * What one file imports and embeds: `imports` maps each module specifier to
  * the names it takes from it (the exported name, not a local alias), and
  * `embeds` lists each `<iframe src>` written as a literal, or as a constant
- * the file sets to one.
+ * the file sets to one string.
  */
 export function fileImports(path, source) {
   const t = loadTs();
@@ -219,7 +224,12 @@ export function fileImports(path, source) {
         t.getCombinedNodeFlags(node) & t.NodeFlags.Const
       ) {
         const text = literalText(node.initializer);
-        if (text !== null) constants.set(node.name.text, text);
+        if (text !== null) {
+          if (!constants.has(node.name.text)) {
+            constants.set(node.name.text, new Set());
+          }
+          constants.get(node.name.text).add(text);
+        }
       } else if (
         t.isObjectBindingPattern(node.name) &&
         namespaceOf(node.initializer)
@@ -241,7 +251,7 @@ export function fileImports(path, source) {
   visit(sf);
   for (const src of srcs) {
     const text = t.isIdentifier(src)
-      ? (constants.get(src.text) ?? null)
+      ? only(constants.get(src.text))
       : literalText(src);
     if (text !== null) embeds.push(text);
   }
@@ -273,33 +283,10 @@ export function scanSources(files) {
 }
 
 /**
- * The source files of the project in `dir`, as `[path, source]` pairs with
- * `path` relative to it, leaving out installs, builds, dot entries and
- * symbolic links.
- */
-export function projectSources(dir) {
-  const out = [];
-  const walk = rel => {
-    const entries = readdirSync(join(dir, rel), { withFileTypes: true });
-    for (const entry of entries.sort((a, b) => byCodePoint(a.name, b.name))) {
-      if (entry.name.startsWith('.')) continue;
-      const path = rel ? `${rel}/${entry.name}` : entry.name;
-      if (entry.isDirectory()) {
-        if (!SKIPPED_DIRS.has(entry.name)) walk(path);
-      } else if (entry.isFile() && SOURCE_FILE.test(entry.name)) {
-        out.push([path, readFileSync(join(dir, path), 'utf8')]);
-      }
-    }
-  };
-  walk('');
-  return out;
-}
-
-/**
  * The index's pages, readable by any name a package exports: `pages` lists
  * every page as the index records it (`name`, `kind`, `package`,
- * `category`), and `lookup(pkg, name)` gives the page `name` reaches in
- * `pkg`, or null for a name no page documents and none matches.
+ * `category`, `slug`), and `lookup(pkg, name)` gives the page `name` reaches
+ * in `pkg`, or null for a name no page documents and none matches.
  *
  * A name is looked up alone, since no two packages export the same one:
  * gen-api-docs stops on such a name (`exportOwners` in props-extract.mjs).
@@ -309,11 +296,12 @@ export function projectSources(dir) {
  */
 export function componentIndex(catalog) {
   const pages = catalog.components.map(
-    ({ name, kind, package: pkg, category }) => ({
+    ({ name, kind, package: pkg, category, slug }) => ({
       name,
       kind,
       package: pkg,
       category,
+      slug,
     })
   );
   const byName = new Map(pages.map(page => [page.name, page]));
@@ -347,67 +335,198 @@ export function readComponentIndex(path = INDEX) {
 }
 
 /**
- * What a scan (scanSources) adds up to: every package imported, the
- * components and helpers it uses from the packages the index documents,
- * and the Uses values `rules` give it. Each list is sorted by code point.
+ * The Uses facet's rules, from the taxonomy: each value's id, in the
+ * taxonomy's order, with its `from` (undefined where it has none, which
+ * usesRuleProblems reports). Empty for a taxonomy with no Uses facet.
  */
-export function templateUsage(scan, index, rules = USES) {
+export function usesRules(taxonomy) {
+  const facet = taxonomy?.facets?.find(({ id }) => id === USES_FACET);
+  return Object.fromEntries(
+    (facet?.values ?? []).map(value => [value.id, value.from])
+  );
+}
+
+/**
+ * The names a rule lists under `key`, or none when it lists them in any
+ * other shape, which usesRuleProblems reports.
+ */
+const ruleList = (from, key) =>
+  Array.isArray(from?.[key])
+    ? from[key].filter(name => typeof name === 'string' && name !== '')
+    : [];
+
+/** How an embed is written: a host with a dot, then an optional path. */
+const EMBED = /^[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/[^\s?#:]*)?$/;
+
+/** A component or helper as a usage lists it: its page, or its own name. */
+const entryOf = (page, pkg, name) =>
+  page
+    ? { name: page.name, package: page.package, slug: page.slug }
+    : { name, package: pkg, slug: null };
+
+/**
+ * What a scan (scanSources) adds up to, by `rules` (usesRules) and `index`
+ * (componentIndex):
+ *
+ * - `packages`: every package imported, sorted;
+ * - `components`: each component used from a package the index documents,
+ *   as `{ name, package, slug }`, `slug` being its API page's
+ *   (`components/card`), sorted by name;
+ * - `helpers`: each hook, function or constant used, the same way, with a
+ *   null `slug` for an export no page documents;
+ * - `uses`: the Uses values whose rule matches, in the rules' order.
+ */
+export function usageOf(scan, index, rules) {
   const documented = new Set(index.pages.map(page => page.package));
   const components = new Map();
-  const helpers = new Set();
+  const helpers = new Map();
+  const pages = new Map();
   for (const [pkg, names] of scan.imports) {
     if (!documented.has(pkg)) continue;
     for (const name of names) {
       const page = index.lookup(pkg, name);
-      if (page?.kind === 'component') components.set(page.name, page);
-      else helpers.add(page?.name ?? name);
+      const entry = entryOf(page, pkg, name);
+      if (page) pages.set(page.name, page);
+      if (page?.kind === 'component') components.set(entry.name, page);
+      else helpers.set(entry.name, entry);
     }
   }
-  const packages = [...scan.imports.keys()].sort(byCodePoint);
-  const uses = Object.entries(rules)
-    .filter(([, { from }]) =>
-      [
-        (from.packages ?? []).some(pkg => scan.imports.has(pkg)),
-        (from.components ?? []).some(name => components.has(name)),
-        [...components.values()].some(page =>
-          (from.categories ?? []).includes(page.category)
-        ),
-        scan.embeds.some(src => isUrlOnHosts(src, from.embeds ?? [])),
-      ].some(Boolean)
-    )
-    .map(([id]) => id);
+  const matches = from =>
+    [
+      ruleList(from, 'packages').some(pkg => scan.imports.has(pkg)),
+      ruleList(from, 'components').some(name => components.has(name)),
+      [...pages.values()].some(page =>
+        ruleList(from, 'categories').includes(page.category)
+      ),
+      scan.embeds.some(src => isUrlOnHosts(src, ruleList(from, 'embeds'))),
+    ].some(Boolean);
+  const sorted = map =>
+    [...map.keys()]
+      .sort(byCodePoint)
+      .map(name => entryOf(map.get(name), null, name));
   return {
-    packages,
-    components: [...components.keys()].sort(byCodePoint),
-    helpers: [...helpers].sort(byCodePoint),
-    uses: uses.sort(byCodePoint),
+    packages: [...scan.imports.keys()].sort(byCodePoint),
+    components: sorted(components),
+    helpers: [...helpers.keys()]
+      .sort(byCodePoint)
+      .map(name => helpers.get(name)),
+    uses: Object.entries(rules)
+      .filter(([, from]) => matches(from))
+      .map(([id]) => id),
   };
 }
 
+/** The keys a Uses rule may have, each a list of names. */
+export const RULE_KEYS = ['packages', 'components', 'categories', 'embeds'];
+
 /**
- * Problems with `rules` against `index`: a rule that names a component, or
- * a category, the index has no component for, which would never match.
+ * Problems with `rules` (usesRules) against `index`, each a rule that could
+ * never match, or one that reads other than it is written: a value with no
+ * rule, or one that names nothing; a key the rule may not have, or one that
+ * is not a list of names; a component or category no API page has; a
+ * package written as no import names one, or a bestax package the index
+ * does not document; and an embed that is no host.
  */
 export function usesRuleProblems(rules, index) {
   const components = index.pages.filter(page => page.kind === 'component');
+  const bestax = new Set(index.pages.map(page => page.package));
   const problems = [];
-  for (const [id, { from }] of Object.entries(rules)) {
-    for (const name of from.components ?? []) {
+  for (const [id, from] of Object.entries(rules)) {
+    const at = `the Uses value "${id}" in ${TAXONOMY}`;
+    if (from === undefined) {
+      problems.push(
+        `${at} has no \`from\`, so no template ever gets it; give it the ` +
+          `rule its value comes from (${RULE_KEYS.join(', ')})`
+      );
+      continue;
+    }
+    if (!RULE_KEYS.some(key => ruleList(from, key).length)) {
+      problems.push(
+        `${at} has a \`from\` that names nothing, so no template ever gets ` +
+          `it; name what gives it (${RULE_KEYS.join(', ')})`
+      );
+    }
+    for (const [key, names] of Object.entries(from)) {
+      if (!RULE_KEYS.includes(key)) {
+        problems.push(
+          `${at} has \`from.${key}\`, which no rule reads; use ` +
+            RULE_KEYS.join(', ')
+        );
+      } else if (
+        !Array.isArray(names) ||
+        !names.every(name => typeof name === 'string' && name !== '')
+      ) {
+        problems.push(`${at}: \`from.${key}\` must be a list of names`);
+      }
+    }
+    for (const name of ruleList(from, 'components')) {
       if (!components.some(page => page.name === name)) {
         problems.push(
-          `the Uses value "${id}" names the component ${name}, which no API ` +
-            'page documents; name the component as its page is titled'
+          `${at} names the component ${name}, which no API page documents; ` +
+            'name the component as its page is titled'
         );
       }
     }
-    for (const category of from.categories ?? []) {
-      if (!components.some(page => page.category === category)) {
+    for (const category of ruleList(from, 'categories')) {
+      if (!index.pages.some(page => page.category === category)) {
         problems.push(
-          `the Uses value "${id}" names the category ${category}, which ` +
-            'holds no component; name a folder under docs/docs/api/'
+          `${at} names the category ${category}, which holds no API page; ` +
+            'name a folder under docs/docs/api/'
+        );
+      }
+    }
+    for (const name of ruleList(from, 'packages')) {
+      if (importedPackage(name) !== name) {
+        problems.push(
+          `${at} names the package ${name}, which no import names that way; ` +
+            'give the name npm installs it under'
+        );
+      } else if (name.startsWith('@allxsmith/') && !bestax.has(name)) {
+        problems.push(
+          `${at} names the package ${name}, which is no bestax package the ` +
+            `MCP index documents (${[...bestax].join(', ')})`
+        );
+      }
+    }
+    for (const embed of ruleList(from, 'embeds')) {
+      if (!EMBED.test(embed)) {
+        problems.push(
+          `${at} has the embed ${embed}, which is no host; write a host and ` +
+            'an optional path, as ALLOWED_HOSTS in ' +
+            'scripts/lib/template-images.mjs does (`google.com/maps`)'
         );
       }
     }
   }
   return problems;
+}
+
+/** A template's project files, as projectFiles gives them, as source text. */
+export const sourcesOf = files =>
+  files
+    .filter(file => SOURCE_FILE.test(file.path))
+    .map(file => [file.path, file.content.toString('utf8')]);
+
+/**
+ * What the template `slug` in the checkout at `root` uses (usageOf), read
+ * from the standalone project projectFiles gives, in memory. Pass `tracked`
+ * (trackedTemplates), `taxonomy` (readTaxonomy's) and `index`
+ * (readComponentIndex) to reuse them across templates; each is read when
+ * left out. A taxonomy that cannot be read gives no Uses values.
+ *
+ * @returns {Promise<{packages: string[], components: Array<{name: string,
+ *   package: string, slug: string}>, helpers: Array<{name: string, package:
+ *   string, slug: string|null}>, uses: string[]}>}
+ */
+export async function templateUsage(
+  root,
+  slug,
+  {
+    tracked = trackedTemplates(root),
+    taxonomy = readTaxonomy(root, { tracked }).taxonomy,
+    index = readComponentIndex(),
+  } = {}
+) {
+  const files = await projectFiles(root, slug, { tracked });
+  return usageOf(scanSources(sourcesOf(files)), index, usesRules(taxonomy));
 }

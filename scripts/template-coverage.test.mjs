@@ -1,38 +1,49 @@
 /**
  * The gallery's coverage of bestax (#2706): the report, and the check that
- * fails only when the gallery stops using a component it used, a flagship
- * falls under its target, a manifest's reason for leaving a component out
- * has gone stale, or a Uses rule names nothing.
+ * fails when the gallery stops using a component it used or uses one its
+ * baseline doesn't list, a flagship falls under its target, a manifest's
+ * reason for leaving a component out has gone stale, a Uses rule names
+ * nothing, or the reader cannot read every template.
  *
  * The first test is the check itself, run over the repo against the
- * committed baseline. The rest drive the functions with a small index and
- * fixture templates, and break one thing at a time.
+ * committed baseline. The rest drive the functions with a small index, and
+ * fixture repositories read through the reader, and break one thing at a
+ * time.
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, describe, it } from 'vitest';
 import {
   BASELINE,
   FLAGSHIP_TARGET,
+  UNREAD,
   baselineText,
+  checkCoverage,
   coverageProblems,
   coverageReport,
-  galleryTemplates,
+  galleryUsage,
   main,
   raiseBaseline,
   readBaseline,
   renderReport,
 } from './template-coverage.mjs';
-import { componentIndex, readComponentIndex } from './lib/template-imports.mjs';
+import {
+  componentIndex,
+  scanSources,
+  usageOf,
+} from './lib/template-imports.mjs';
+import {
+  PORT_MANIFEST,
+  fixtureRepo,
+  stage,
+  writeFile,
+  writeManifest,
+} from './lib/template-fixture.mjs';
+import { TAXONOMY } from './lib/templates.mjs';
+
+const REPO = join(import.meta.dirname, '..');
 
 const LIB = '@allxsmith/bestax-bulma';
 
@@ -41,6 +52,7 @@ const page = (name, category = 'components', kind = 'component') => ({
   kind,
   package: LIB,
   category,
+  slug: `${category}/${name.toLowerCase()}`,
 });
 
 /** Ten library components, so a share is easy to read, and a helper. */
@@ -65,19 +77,28 @@ const index = componentIndex({
       kind: 'component',
       package: '@allxsmith/bestax-charts',
       category: 'charts',
+      slug: 'charts/barchart',
     },
   ],
   documentedWith: { CardHeader: { component: 'Card', path: 'Card.Header' } },
 });
 
-/** A template importing `names` from the library, with `manifest`. */
-const template = (slug, names, manifest = {}) => ({
+/** A template importing `names` from the library, as galleryUsage gives one. */
+const template = (slug, names, { flagship = false, skips = {} } = {}) => ({
   slug,
-  manifest,
-  sources: [['src/App.tsx', `import { ${names.join(', ')} } from '${LIB}';`]],
+  flagship,
+  skips,
+  usage: usageOf(
+    scanSources([
+      ['src/App.tsx', `import { ${names.join(', ')} } from '${LIB}';`],
+    ]),
+    index,
+    {}
+  ),
 });
 
-const report = templates => coverageReport(templates, index, {});
+const report = templates => coverageReport(templates, index);
+
 /** The check's problems, against a baseline that matches by default. */
 const problems = (templates, baseline) => {
   const found = report(templates);
@@ -96,40 +117,50 @@ afterEach(() => {
   }
 });
 
-function write(root, path, content) {
-  const file = join(root, path);
-  mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, content);
+/**
+ * The repo's taxonomy with Uses rules the small index above can match: the
+ * carousel value for Hero, and every other value for a package no template
+ * imports.
+ */
+function taxonomy() {
+  const real = JSON.parse(readFileSync(join(REPO, TAXONOMY), 'utf8'));
+  for (const value of real.facets.find(facet => facet.id === 'uses').values) {
+    value.from =
+      value.id === 'carousel'
+        ? { components: ['Hero'] }
+        : { packages: ['none-such'] };
+  }
+  return real;
 }
 
-const git = (root, ...args) =>
-  execFileSync('git', ['-c', 'init.defaultBranch=main', '-C', root, ...args], {
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-
 /**
- * A repository with two templates, each file staged, and an untracked
- * source file in one, which the scan must not read.
+ * A repository with two templates read through the reader, `a` a flagship
+ * leaving Tag out, each file staged, and an untracked source file in `b`,
+ * which the scan must not read.
  */
-function fixtureRepo() {
-  const root = mkdtempSync(join(tmpdir(), 'template-coverage-'));
+function gallery() {
+  const root = fixtureRepo({ taxonomy: taxonomy() });
   roots.push(root);
-  write(root, 'templates/CLAUDE.md', 'guide');
-  write(root, 'templates/a/src/App.tsx', `import { Box } from '${LIB}';`);
-  write(root, 'templates/a/README.md', `import { Tag } from '${LIB}';`);
-  write(root, 'templates/b/src/App.tsx', `import { Hero } from '${LIB}';`);
-  git(root, 'init', '-q');
-  git(root, 'add', '--all');
-  write(root, 'templates/b/src/Draft.tsx', `import { Modal } from '${LIB}';`);
+  writeManifest(root, 'a', {
+    ...PORT_MANIFEST,
+    flagship: true,
+    skips: { Tag: 'No labels.' },
+  });
+  writeFile(root, 'templates/a/src/App.tsx', `import { Box } from '${LIB}';`);
+  writeManifest(root, 'b');
+  writeFile(root, 'templates/b/src/App.tsx', `import { Hero } from '${LIB}';`);
+  stage(root);
+  writeFile(
+    root,
+    'templates/b/src/Draft.tsx',
+    `import { Modal } from '${LIB}';`
+  );
   return root;
 }
 
 describe('the gallery', () => {
-  it('uses what its baseline lists, no more and no less', () => {
-    const real = readComponentIndex();
-    const found = coverageReport(galleryTemplates(), real);
-    assert.deepEqual(coverageProblems(found, readBaseline(), real), []);
+  it('uses what its baseline lists, no more and no less', async () => {
+    assert.deepEqual(await checkCoverage(), []);
   });
 
   it('has a baseline in the form --write writes, sorted and unique', () => {
@@ -169,7 +200,10 @@ describe('coverageReport', () => {
         },
       ]
     );
-    assert.deepEqual(found.templates[0].usage.helpers, ['useClipboard']);
+    assert.deepEqual(
+      found.templates[0].usage.helpers.map(helper => helper.name),
+      ['useClipboard']
+    );
     assert.deepEqual(found.gallery, {
       components: ['Box', 'Card', 'Hero', 'Modal'],
       used: 4,
@@ -182,26 +216,34 @@ describe('coverageReport', () => {
     const found = report([
       {
         slug: 'a',
-        sources: [
-          [
-            'src/App.tsx',
-            `import { Box } from '${LIB}';\n` +
-              "import { BarChart } from '@allxsmith/bestax-charts';",
-          ],
-        ],
+        flagship: false,
+        skips: {},
+        usage: usageOf(
+          scanSources([
+            [
+              'src/App.tsx',
+              `import { Box } from '${LIB}';\n` +
+                "import { BarChart } from '@allxsmith/bestax-charts';",
+            ],
+          ]),
+          index,
+          {}
+        ),
       },
     ]);
     assert.deepEqual(found.gallery.components, ['BarChart', 'Box']);
     assert.equal(found.gallery.used, 1);
     assert.equal(found.templates[0].used, 1);
-    assert.equal(found.templates[0].flagship, false);
   });
 
-  it('gives the Uses values its rules hold', () => {
-    const found = coverageReport([template('a', ['Input'])], index, {
-      forms: { from: { categories: ['form'] } },
+  it('gives a library with no component a share of 0', () => {
+    const empty = coverageReport([], componentIndex({ components: [] }));
+    assert.deepEqual(empty.gallery, {
+      components: [],
+      used: 0,
+      percent: 0,
+      unused: [],
     });
-    assert.deepEqual(found.templates[0].usage.uses, ['forms']);
   });
 });
 
@@ -285,11 +327,12 @@ describe('coverageProblems', () => {
   it('fails a Uses rule that names nothing', () => {
     assert.deepEqual(
       coverageProblems(report([]), [], index, {
-        typo: { from: { components: ['Crad'] } },
+        typo: { components: ['Crad'] },
       }),
       [
-        'the Uses value "typo" names the component Crad, which no API page ' +
-          'documents; name the component as its page is titled',
+        'the Uses value "typo" in templates/taxonomy.json names the ' +
+          'component Crad, which no API page documents; name the component ' +
+          'as its page is titled',
       ]
     );
   });
@@ -329,21 +372,88 @@ describe('renderReport', () => {
   });
 });
 
-describe('galleryTemplates', () => {
-  it('reads each template as git tracks it', () => {
-    const root = fixtureRepo();
-    assert.deepEqual(galleryTemplates(root), [
-      {
-        slug: 'a',
-        manifest: {},
-        sources: [['src/App.tsx', `import { Box } from '${LIB}';`]],
-      },
-      {
-        slug: 'b',
-        manifest: {},
-        sources: [['src/App.tsx', `import { Hero } from '${LIB}';`]],
-      },
+describe('galleryUsage', () => {
+  it('reads each template through the reader, with its manifest', async () => {
+    const root = gallery();
+    const found = await galleryUsage(root, { index });
+    assert.deepEqual(found.problems, []);
+    assert.deepEqual(Object.keys(found.rules), [
+      'charts',
+      'ai',
+      'forms',
+      'carousel',
+      'modal',
+      'data-table',
+      'map',
     ]);
+    assert.deepEqual(
+      found.templates.map(({ slug, flagship, skips, usage }) => ({
+        slug,
+        flagship,
+        skips,
+        components: usage.components.map(component => component.name),
+      })),
+      [
+        {
+          slug: 'a',
+          flagship: true,
+          skips: { Tag: 'No labels.' },
+          components: ['Box'],
+        },
+        { slug: 'b', flagship: false, skips: {}, components: ['Hero'] },
+      ]
+    );
+    assert.deepEqual(found.templates[1].usage.uses, ['carousel']);
+  });
+});
+
+describe('checkCoverage', () => {
+  it('checks a gallery the reader reads in full against its baseline', async () => {
+    const root = gallery();
+    const baseline = join(root, 'baseline.json');
+    writeFileSync(baseline, baselineText(['Box', 'Hero']));
+    assert.deepEqual(await checkCoverage(root, { baseline, index }), [
+      "templates/a is a flagship and uses 1 of the library's 10 components " +
+        `(10%), under the ${FLAGSHIP_TARGET}% a flagship aims for; ` +
+        '`node scripts/template-coverage.mjs` lists the ones it leaves out',
+    ]);
+    writeFileSync(baseline, baselineText(['Box']));
+    assert.match(
+      (await checkCoverage(root, { baseline, index }))[0],
+      /^the gallery uses Hero, which /
+    );
+  });
+
+  it('stops at one line when the reader cannot read a manifest', async () => {
+    const root = gallery();
+    writeManifest(root, 'c', '{ not json');
+    stage(root);
+    assert.deepEqual(await checkCoverage(root, { index }), [UNREAD]);
+    const found = await galleryUsage(root, { index });
+    assert.deepEqual(found.templates, []);
+    assert.equal(found.problems.length, 1);
+  });
+
+  it('stops at one line when a project file cannot be read', async () => {
+    const root = gallery();
+    rmSync(join(root, 'templates', 'b', 'src', 'App.tsx'));
+    assert.deepEqual(await checkCoverage(root, { index }), [UNREAD]);
+    const found = await galleryUsage(root, { index });
+    assert.deepEqual(found.templates, []);
+    assert.deepEqual(found.problems, [
+      'templates/b/src/App.tsx is tracked but missing on disk',
+    ]);
+  });
+});
+
+describe('the script', () => {
+  it('prints the report for the repo when run', () => {
+    const text = execFileSync(
+      process.execPath,
+      [join(REPO, 'scripts', 'template-coverage.mjs')],
+      { encoding: 'utf8' }
+    );
+    assert.match(text, /^# Template coverage\n\nThe gallery uses \d+ of the /);
   });
 });
 
@@ -353,20 +463,38 @@ describe('main', () => {
     return { write: chunk => (text += chunk), text: () => text };
   };
 
-  it('prints the report', () => {
-    const root = fixtureRepo();
+  it('prints the report', async () => {
+    const root = gallery();
     const out = sink();
-    main([], { root, index, out });
+    await main([], { root, index, out });
     assert.match(out.text(), /^# Template coverage\n/);
     assert.match(out.text(), /The gallery uses 2 of the 10 components/);
+    assert.match(out.text(), /\| a \(flagship\) \| 1 \| 10% \| none \|/);
+    assert.match(out.text(), /\| b \| 1 \| 10% \| carousel \|/);
   });
 
-  it('adds what the gallery uses to the baseline with --write', () => {
-    const root = fixtureRepo();
+  it('refuses to report or write when the reader cannot read every template', async () => {
+    const root = gallery();
+    writeManifest(root, 'c', '{ not json');
+    stage(root);
+    const baseline = join(root, 'baseline.json');
+    writeFileSync(baseline, baselineText(['Title']));
+    for (const argv of [[], ['--write']]) {
+      await assert.rejects(main(argv, { root, baseline, index, out: sink() }), {
+        message: new RegExp(
+          `^${UNREAD.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}:\n  templates/c/`
+        ),
+      });
+    }
+    assert.deepEqual(readBaseline(baseline), ['Title']);
+  });
+
+  it('adds what the gallery uses to the baseline with --write', async () => {
+    const root = gallery();
     const baseline = join(root, 'baseline.json');
     writeFileSync(baseline, baselineText(['Title']));
     const out = sink();
-    main(['--write'], { root, baseline, index, out });
+    await main(['--write'], { root, baseline, index, out });
     assert.deepEqual(readBaseline(baseline), ['Box', 'Hero', 'Title']);
     assert.match(out.text(), /\(3 components the gallery uses\)\n$/);
   });

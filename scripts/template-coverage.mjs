@@ -11,7 +11,7 @@
  * components of `@allxsmith/bestax-bulma` it uses out of all of them, with
  * the components no template uses yet. What a template uses comes from
  * scripts/lib/template-imports.mjs, whose header says what counts. The docs
- * can build the same report with `coverageReport`.
+ * can build the same report with galleryUsage and coverageReport.
  *
  * The check is the test sibling's run over the repo, in `pnpm test:scripts`.
  * It holds the gallery to its baseline, `scripts/template-coverage.json`, the
@@ -24,12 +24,17 @@
  *   repo's other generated files fail when they are stale: `pnpm gen` adds
  *   it. Without this, a component taken up in one PR and dropped in a later
  *   one would never reach the baseline, and nothing would notice the drop;
- * - a template its manifest marks a flagship uses less of the library than
+ * - a template whose manifest sets `flagship` uses less of the library than
  *   FLAGSHIP_TARGET;
- * - a manifest gives a reason for leaving out something that is no
+ * - a manifest's `skips` gives a reason for leaving out something that is no
  *   component of the library, or a component the template uses, so a reason
  *   can't outlive its component;
- * - a Uses rule names a component or category no API page has.
+ * - a Uses rule in templates/taxonomy.json would never match
+ *   (usesRuleProblems);
+ * - the reader cannot read every template, since the share of the ones it
+ *   can read would mislead; scripts/templates.test.mjs names what to fix,
+ *   and the script refuses to print a report or write the baseline until
+ *   then.
  *
  * An ordinary template is never held to a share of the library, so one that
  * has no use for a component is never blocked for leaving it out. A
@@ -41,14 +46,16 @@ import { join, relative } from 'node:path';
 import { isMainModule } from './lib/main-module.mjs';
 import { byCodePoint } from './lib/skills.mjs';
 import {
-  SOURCE_FILE,
-  USES,
   readComponentIndex,
-  scanSources,
   templateUsage,
   usesRuleProblems,
+  usesRules,
 } from './lib/template-imports.mjs';
-import { templatePaths, trackedTemplates } from './lib/templates.mjs';
+import {
+  TemplateError,
+  readTemplates,
+  trackedTemplates,
+} from './lib/templates.mjs';
 import { LIBRARY } from './lib/api-packages.mjs';
 
 const REPO = join(import.meta.dirname, '..');
@@ -61,66 +68,68 @@ export const FLAGSHIP_TARGET = 90;
 
 const percent = (used, total) => (total ? Math.floor((100 * used) / total) : 0);
 
+/** What a report run, or the check, says when the reader has problems. */
+export const UNREAD =
+  'the template reader reports problems, so the coverage of the templates ' +
+  'it could read would mislead; scripts/templates.test.mjs names each one ' +
+  'to fix';
+
 /**
- * The source files of the project a visitor gets for a template, as
- * `[path, source]` pairs, from `files`, the template's entries in a
- * templatePaths listing. Until the reader writes that project (#2702), they
- * are the files git tracks in the template's folder.
+ * What each template in the checkout at `root` uses, read through the
+ * reader: `{ rules, templates, problems }`, with `rules` the Uses facet's
+ * (usesRules), `templates` each template as `{ slug, flagship, skips, usage
+ * }` (usage from templateUsage), and `problems` what kept the reader from
+ * reading every template, in which case `templates` is empty.
  */
-export function templateSources(root, files) {
-  return files
-    .filter(file => SOURCE_FILE.test(file.path))
-    .map(file => [
-      file.path.slice(file.path.indexOf('/') + 1),
-      readFileSync(join(root, file.source), 'utf8'),
-    ]);
+export async function galleryUsage(root = REPO, { index } = {}) {
+  const tracked = trackedTemplates(root);
+  const { taxonomy, templates, problems } = readTemplates(root, { tracked });
+  const rules = usesRules(taxonomy);
+  if (problems.length) return { rules, templates: [], problems };
+  const options = { tracked, taxonomy, index: index ?? readComponentIndex() };
+  const rows = [];
+  for (const { slug, flagship, skips } of templates) {
+    try {
+      const usage = await templateUsage(root, slug, options);
+      rows.push({ slug, flagship, skips, usage });
+    } catch (err) {
+      if (!(err instanceof TemplateError)) throw err;
+      problems.push(...err.problems);
+    }
+  }
+  return { rules, templates: problems.length ? [] : rows, problems };
 }
 
 /**
- * Every template in the checkout at `root`, as `{ slug, manifest, sources }`.
- * A manifest's `flagship` and `skips` are what the check reads, and each
- * manifest is empty until the templates have them (#2702).
- */
-export function galleryTemplates(root = REPO) {
-  const { slugs, files } = templatePaths(trackedTemplates(root));
-  const filesOf = Map.groupBy(files, file => file.path.split('/')[0]);
-  return slugs.map(slug => ({
-    slug,
-    manifest: {},
-    sources: templateSources(root, filesOf.get(slug)),
-  }));
-}
-
-/**
- * The report's data for `templates` (galleryTemplates), against `index`
+ * The report's data for `templates` (galleryUsage's), against `index`
  * (readComponentIndex):
  *
  * - `library`: every component of the library, which each share is of;
- * - `templates`: each template's slug, whether it is a flagship, its usage
- *   (templateUsage), how many of the library's components it uses, that as
- *   a whole percent, and its skips;
+ * - `templates`: each template's slug, whether it is a flagship, its usage,
+ *   its skips, how many of the library's components it uses, and that as a
+ *   whole percent;
  * - `gallery`: every component any template uses, from any package, how
  *   many of the library's that is, the percent, and the library's
  *   components no template uses.
  */
-export function coverageReport(templates, index, rules = USES) {
+export function coverageReport(templates, index) {
   const library = index.pages
     .filter(page => page.kind === 'component' && page.package === LIBRARY.name)
     .map(page => page.name)
     .sort(byCodePoint);
   const inLibrary = new Set(library);
   const used = new Set();
-  const rows = templates.map(({ slug, manifest = {}, sources }) => {
-    const usage = templateUsage(scanSources(sources), index, rules);
-    for (const name of usage.components) used.add(name);
-    const count = usage.components.filter(name => inLibrary.has(name)).length;
+  const rows = templates.map(({ slug, flagship, skips, usage }) => {
+    const names = usage.components.map(component => component.name);
+    for (const name of names) used.add(name);
+    const count = names.filter(name => inLibrary.has(name)).length;
     return {
       slug,
-      flagship: manifest.flagship === true,
+      flagship,
+      skips,
       usage,
       used: count,
       percent: percent(count, library.length),
-      skips: manifest.skips ?? {},
     };
   });
   const components = [...used].sort(byCodePoint);
@@ -139,9 +148,10 @@ export function coverageReport(templates, index, rules = USES) {
 
 /**
  * Every problem the check fails on (see the header), from a `report`
- * (coverageReport), the `baseline`'s component names, and the `index`.
+ * (coverageReport), the `baseline`'s component names, the `index`, and the
+ * Uses facet's `rules`.
  */
-export function coverageProblems(report, baseline, index, rules = USES) {
+export function coverageProblems(report, baseline, index, rules) {
   const at = relative(REPO, BASELINE);
   const components = new Set(
     index.pages.filter(page => page.kind === 'component').map(p => p.name)
@@ -183,13 +193,14 @@ export function coverageProblems(report, baseline, index, rules = USES) {
           '`node scripts/template-coverage.mjs` lists the ones it leaves out'
       );
     }
+    const names = row.usage.components.map(component => component.name);
     for (const [name, reason] of Object.entries(row.skips)) {
       if (!library.has(name)) {
         problems.push(
           `${manifest} gives a reason for leaving out ${name}, which is no ` +
             `component of ${LIBRARY.name}; name one as its API page is titled`
         );
-      } else if (row.usage.components.includes(name)) {
+      } else if (names.includes(name)) {
         problems.push(
           `${manifest} gives a reason for leaving out ${name}, which the ` +
             'template uses; drop the reason'
@@ -204,6 +215,25 @@ export function coverageProblems(report, baseline, index, rules = USES) {
     }
   }
   return [...problems, ...usesRuleProblems(rules, index)];
+}
+
+/**
+ * Every problem with the gallery in the checkout at `root` against the
+ * baseline at `baseline`: the reader's, summed up in one line, or else
+ * coverageProblems'.
+ */
+export async function checkCoverage(
+  root = REPO,
+  { baseline = BASELINE, index = readComponentIndex() } = {}
+) {
+  const gallery = await galleryUsage(root, { index });
+  if (gallery.problems.length) return [UNREAD];
+  return coverageProblems(
+    coverageReport(gallery.templates, index),
+    readBaseline(baseline),
+    index,
+    gallery.rules
+  );
 }
 
 /** The baseline with every component the gallery uses now added, sorted. */
@@ -252,22 +282,26 @@ export function renderReport(report) {
       '',
       `## ${row.slug}`,
       '',
-      `- Components: ${list(row.usage.components)}`,
-      `- Helpers: ${list(row.usage.helpers)}`,
+      `- Components: ${list(row.usage.components.map(c => c.name))}`,
+      `- Helpers: ${list(row.usage.helpers.map(h => h.name))}`,
       `- Left out on purpose: ${list(skipped)}`
     );
   }
   return `${lines.join('\n')}\n`;
 }
 
-export function main(argv = process.argv.slice(2), options = {}) {
+export async function main(argv = process.argv.slice(2), options = {}) {
   const {
     root = REPO,
     baseline = BASELINE,
     index = readComponentIndex(),
     out = process.stdout,
   } = options;
-  const report = coverageReport(galleryTemplates(root), index);
+  const gallery = await galleryUsage(root, { index });
+  if (gallery.problems.length) {
+    throw new Error(`${UNREAD}:\n  ${gallery.problems.join('\n  ')}`);
+  }
+  const report = coverageReport(gallery.templates, index);
   if (!argv.includes('--write')) {
     out.write(renderReport(report));
     return report;
@@ -281,4 +315,5 @@ export function main(argv = process.argv.slice(2), options = {}) {
   return report;
 }
 
-if (isMainModule(import.meta.url)) main();
+// A failure rejects the top-level await, which Node reports and exits 1 on.
+if (isMainModule(import.meta.url)) await main();
