@@ -101,6 +101,10 @@ so whatever builds, screenshots or publishes one starts from that.
 - **`pages`** lists every page a visitor can open, the home page first at `/`, each with a title.
   The screenshots visit each one. A template on a router names its paths (`/services`), and a
   hash-routed port names the hash its router reads after the home path (`/#/fruits`).
+- **`flagship` and `skips`** feed the coverage check (**The checks**). A template marked
+  `flagship` is held to the share of the library flagships aim for, and `skips` names each
+  component the template leaves out on purpose, with the reason, which the coverage report shows.
+  An ordinary template needs neither.
 - **`tags`** are free words for search and never a filter. A word worth filtering on becomes a
   facet value instead.
 - **`origin`** says where the template comes from. A port keeps its upstream's credit there:
