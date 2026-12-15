@@ -293,17 +293,28 @@ export function checkShotIndex(value) {
  * The index after a run: `previous` (an index, or null for none), with each
  * template the run captured (`captured`, entries by slug) replaced, and
  * every template no longer in `slugs`, the templates the checkout has,
- * dropped. The run's `base` is the new index's. Throws when templates kept
- * from `previous` keep their images at another base, since their files are
- * not where the new index would send a reader.
+ * dropped. `newer` names the templates whose entries in `previous` come
+ * from commits the checkout doesn't reach, such as on a re-run of an old
+ * run: those stay as they are, captured or not, in the checkout or not. The
+ * run's `base` is the new index's. Throws when templates kept from
+ * `previous` keep their images at another base, since their files are not
+ * where the new index would send a reader.
  */
-export function mergeShotIndex(previous, captured, slugs, base) {
+export function mergeShotIndex(
+  previous,
+  captured,
+  slugs,
+  base,
+  newer = new Set()
+) {
   const index = emptyIndex(base);
   const kept = [];
-  for (const slug of [...slugs].sort()) {
-    if (Object.hasOwn(captured, slug)) {
+  const stored = slug => previous && Object.hasOwn(previous.templates, slug);
+  const ahead = [...newer].filter(stored);
+  for (const slug of [...new Set([...slugs, ...ahead])].sort()) {
+    if (Object.hasOwn(captured, slug) && !ahead.includes(slug)) {
       index.templates[slug] = captured[slug];
-    } else if (previous && Object.hasOwn(previous.templates, slug)) {
+    } else if (stored(slug)) {
       index.templates[slug] = previous.templates[slug];
       kept.push(slug);
     }

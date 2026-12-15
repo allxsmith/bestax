@@ -629,21 +629,26 @@ async function main() {
     }
   }
 
-  // A capture of an older commit than the entry it would replace, such as a
-  // re-run of an old run, leaves that newer entry in place.
-  for (const slug of Object.keys(captured)) {
-    const kept = previous?.templates[slug]?.commit;
-    if (kept && !atOrBeforeHead(kept)) {
-      console.log(
-        `screenshot-template: ${slug} keeps its captures from ${kept}, ` +
-          'which this checkout does not reach'
-      );
-      delete captured[slug];
-    }
-  }
   // Moving the images to a new base keeps nothing from the old one, so a
   // template that failed on the move has no screenshots until it passes.
   const keep = previous?.base === opts.base ? previous : null;
+  // An entry from a commit this checkout doesn't reach, such as on a re-run
+  // of an old run, stays as it is, so the run can't roll the index back.
+  const reaches = new Map();
+  const newer = new Set(
+    Object.entries(keep?.templates ?? {})
+      .filter(([, { commit }]) => {
+        if (!reaches.has(commit)) reaches.set(commit, atOrBeforeHead(commit));
+        return !reaches.get(commit);
+      })
+      .map(([slug]) => slug)
+  );
+  if (newer.size) {
+    console.log(
+      `screenshot-template: ${[...newer].join(', ')} keep their entries, ` +
+        'from commits this checkout does not reach'
+    );
+  }
   if (previous && !keep) {
     const lost = folders.filter(
       slug => !captured[slug] && previous.templates[slug]
@@ -658,7 +663,7 @@ async function main() {
   if (previous || Object.keys(captured).length) {
     let index;
     try {
-      index = mergeShotIndex(keep, captured, folders, opts.base);
+      index = mergeShotIndex(keep, captured, folders, opts.base, newer);
     } catch (err) {
       throw new Failure(err.message);
     }
