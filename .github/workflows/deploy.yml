@@ -72,6 +72,21 @@ jobs:
             echo "::warning::${BASE}index.json answered ${status:-nothing}; building without the template screenshots' index."
           fi
 
+      # The demo index, which says which templates have a live demo, for the
+      # gallery's demo links (#2703) to read at build time. It is read from
+      # DEMO_INDEX_URL in scripts/lib/template-demos.mjs, demo.bestax.io, the
+      # address Template previews reads it from too. As with the screenshots,
+      # a host that doesn't answer never stops the site's deploy.
+      - name: Fetch the template demo index
+        if: vars.TEMPLATE_DEMOS_ENABLED == 'true'
+        run: |
+          url=$(node --input-type=module -e "import('./scripts/lib/template-demos.mjs').then(m => console.log(m.DEMO_INDEX_URL))")
+          status=$(curl -sS --retry 3 -o docs/template-demos.json -w '%{http_code}' "$url" || true)
+          if [ "$status" != 200 ]; then
+            rm -f docs/template-demos.json
+            echo "::warning::$url answered ${status:-nothing}; building without the demo index."
+          fi
+
       - name: Build Docusaurus
         run: pnpm exec turbo run build --filter=@allxsmith/bestax-docs
 

@@ -1,11 +1,13 @@
 name: Template previews
 
-# Screenshots of the templates for the gallery (#2704).
-# docs/scripts/screenshot-template.mjs builds each template a change reaches
-# from the standalone project a visitor gets, captures every page its
+# Screenshots and live demos of the templates, for the gallery (#2704,
+# #2705). docs/scripts/screenshot-template.mjs builds each template a change
+# reaches from the standalone project a visitor gets, captures every page its
 # manifest lists, and writes WebP images named by their content's hash, with
 # the index the gallery reads (scripts/lib/template-shots.mjs holds its
-# shape). The images live in Cloudflare R2, never in git.
+# shape). The images live in Cloudflare R2, never in git. The same build is
+# the template's demo, which `deploy-demos` publishes to a Cloudflare Pages
+# branch of its own (scripts/lib/template-demos.mjs says where).
 #
 # Triggers.
 #
@@ -18,16 +20,21 @@ name: Template previews
 #     ranges admit, so a template a release broke fails here rather than in
 #     front of a visitor.
 #   workflow_dispatch: every template, on demand. Dispatch needs write
-#     access, and a ref other than main captures without uploading.
+#     access, and a ref other than main captures without uploading or
+#     deploying. Its `start-demo-index` input starts the demo index anew
+#     (see Demos, below).
 #
-# Two jobs, so the storage credential never shares a job with code a change
+# The jobs are split so no credential shares a job with code a change
 # brought in. `capture` checks out the event's code, installs the templates
 # from npm and runs them in a browser. It holds a read-only token and no
 # secret, like docs-a11y.yml, so it is one of the ordinary build jobs
 # .github/CLAUDE.md keeps outside rule 10. `upload` holds the R2 credential
 # in the `template-shots` environment, which admits main only, checks out
 # nothing, runs no repository code, checks the artifact's names, and copies
-# it to the bucket with the runner's own AWS CLI.
+# it to the bucket with the runner's own AWS CLI. `deploy-demos` holds the
+# Pages token in the `template-demos` environment, which admits main only,
+# checks out main for wrangler from the lockfile, as deploy.yml's wrangler
+# is, and publishes each demo the run built to the branch named by its slug.
 #
 # Storage. The images go to an R2 bucket that serves them publicly at its
 # custom domain. What this file reads:
@@ -45,6 +52,30 @@ name: Template previews
 # The bucket only grows: an image is never replaced, since its name is its
 # content's hash, and one the index stops naming stays until a lifecycle
 # rule on the bucket removes it. index.json is the one object rewritten.
+#
+# Demos. Each demo is a branch of the Pages project DEMO_PROJECT in
+# scripts/lib/template-demos.mjs names (bestax-demos), for direct upload,
+# with production branch main, whose custom domain, demo.bestax.io, serves
+# the demo index and the landing. What this file reads:
+#   - An environment `template-demos`, deployment branches main only, with
+#     secret CLOUDFLARE_PAGES_DEMOS_TOKEN: an API token with Cloudflare
+#     Pages Edit on the account.
+#   - The repository variable TEMPLATE_DEMOS_ENABLED. Anything but `true`,
+#     `false` or unset included, keeps every demo step off, so `capture`
+#     builds no demo and `deploy-demos` skips.
+# To start the demos: set TEMPLATE_DEMOS_ENABLED to true, then dispatch this
+# workflow once on main with `start-demo-index` ticked. That run builds every
+# template's demo and publishes the first index. Before the project's first
+# deploy its addresses answer 52x, not 404, so no ordinary run can tell a
+# missing index from an outage, and each one stops rather than start the
+# index anew and drop every demo it doesn't build.
+# Each demo is a preview deployment of its own branch, which Pages serves
+# with X-Robots-Tag: noindex, so search engines index the gallery's pages
+# rather than the demos. A deploy supersedes the branch's last one without
+# deleting it; an old deployment stays at its own address until someone
+# deletes it. So does the last demo of a template that leaves templates/:
+# it drops out of the index, and the gallery stops linking it, but its
+# branch serves it until its deployments are deleted.
 
 on:
   pull_request:
@@ -53,6 +84,7 @@ on:
       - 'templates/**'
       - 'docs/scripts/screenshot-template.mjs'
       - 'docs/scripts/template-build.mjs'
+      - 'scripts/lib/template-demos.mjs'
       - 'scripts/lib/template-shots.mjs'
       - 'scripts/lib/templates.mjs'
       - '.github/workflows/template-previews.yml'
@@ -62,6 +94,7 @@ on:
       - 'templates/**'
       - 'docs/scripts/screenshot-template.mjs'
       - 'docs/scripts/template-build.mjs'
+      - 'scripts/lib/template-demos.mjs'
       - 'scripts/lib/template-shots.mjs'
       - 'scripts/lib/templates.mjs'
       - '.github/workflows/template-previews.yml'
@@ -69,6 +102,11 @@ on:
     # Mondays, 06:17 UTC.
     - cron: '17 6 * * 1'
   workflow_dispatch:
+    inputs:
+      start-demo-index:
+        description: Start the demo index anew (the first deploy of the demos only)
+        type: boolean
+        default: false
 
 # No workflow-level grants; each job takes exactly what it needs.
 permissions: {}
@@ -92,6 +130,8 @@ jobs:
     timeout-minutes: 60
     permissions:
       contents: read # checkout of a public repository
+    outputs:
+      demos: ${{ steps.handed.outputs.demos }}
     steps:
       # The whole history, blobs on demand, so `--since` can find where the
       # change began; a tree read is all the diff needs.
@@ -162,6 +202,35 @@ jobs:
             *) echo "::error::Fetching ${BASE}index.json answered $status."; exit 1 ;;
           esac
 
+      # The demo index the last deploy published, so the run builds into it
+      # and hands on only the demos whose files changed. It is read from
+      # DEMO_INDEX_URL in scripts/lib/template-demos.mjs, demo.bestax.io, the
+      # one address the docs build reads it from too: the custom domain on the
+      # production branch serves the same deployment as the project's
+      # pages.dev address, and naming one keeps the two readers from
+      # disagreeing. Anything but the index fails the run, so a run never
+      # starts the index anew unless a dispatch asks it to.
+      - name: Fetch the demo index
+        if: vars.TEMPLATE_DEMOS_ENABLED == 'true'
+        env:
+          DEMOS: ${{ runner.temp }}/template-demos
+          START: ${{ github.event_name == 'workflow_dispatch' && inputs.start-demo-index }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$DEMOS"
+          if [ "$START" = true ]; then
+            echo "::warning::start-demo-index is set, so this run starts the demo index anew."
+            exit 0
+          fi
+          url=$(node --input-type=module -e "import('./scripts/lib/template-demos.mjs').then(m => console.log(m.DEMO_INDEX_URL))")
+          status=$(curl -sS --retry 3 -o "$DEMOS/demos.json" -w '%{http_code}' "$url")
+          if [ "$status" != 200 ]; then
+            rm -f "$DEMOS/demos.json"
+            echo "::error::Fetching $url answered $status. If the demos have never deployed, dispatch this workflow on main with start-demo-index ticked."
+            exit 1
+          fi
+          echo "Building into the demo index at $url."
+
       # Installs share the runner's npm cache, so after the first template
       # npm reads metadata it fetched minutes ago rather than asking again.
       - name: Capture
@@ -169,16 +238,44 @@ jobs:
           ARGS: ${{ steps.which.outputs.args }}
           BASE: ${{ vars.TEMPLATE_SHOTS_BASE || '/template-shots/' }}
           OUT: ${{ runner.temp }}/template-shots
+          DEMOS: ${{ runner.temp }}/template-demos
+          DEMOS_ENABLED: ${{ vars.TEMPLATE_DEMOS_ENABLED }}
           npm_config_prefer_offline: 'true'
         # $ARGS is one of the two shapes the step above writes, and splits
         # into its words on purpose.
-        run: node docs/scripts/screenshot-template.mjs $ARGS --out "$OUT" --base "$BASE" --no-card-jpg
+        run: |
+          demos=()
+          if [ "$DEMOS_ENABLED" = true ]; then demos=(--demos "$DEMOS"); fi
+          node docs/scripts/screenshot-template.mjs $ARGS --out "$OUT" --base "$BASE" "${demos[@]}" --no-card-jpg
 
       - name: Upload the captures
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: template-shots-${{ github.run_attempt }}
           path: ${{ runner.temp }}/template-shots
+          if-no-files-found: ignore
+          retention-days: 7
+
+      # The script leaves the folder empty when no demo and no entry of the
+      # index changed, so there is nothing to deploy.
+      - name: Note whether there are demos to deploy
+        id: handed
+        env:
+          DEMOS: ${{ runner.temp }}/template-demos
+        run: |
+          if [ -n "$(ls -A "$DEMOS" 2>/dev/null)" ]; then
+            echo "demos=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "demos=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # A build keeps its dotfiles, such as a _headers file, so they come along.
+      - name: Upload the demos
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: template-demos-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/template-demos
+          include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 7
 
@@ -312,3 +409,178 @@ jobs:
           aws s3 cp "$DIR/index.json" "s3://$BUCKET/index.json" --endpoint-url "$endpoint" \
             --no-progress --content-type application/json \
             --cache-control 'no-cache'
+
+  deploy-demos:
+    name: Deploy the demos to Cloudflare Pages
+    needs: capture
+    if: >-
+      github.event_name != 'pull_request' &&
+      github.ref == 'refs/heads/main' &&
+      vars.TEMPLATE_DEMOS_ENABLED == 'true' &&
+      needs.capture.outputs.demos == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: template-demos
+    permissions:
+      contents: read # checkout of main, for wrangler from the lockfile
+    steps:
+      # Rule 10: a new job ships at `block`, asserted in the default position.
+      # The same list as deploy-worker's `deploy`, which installs the
+      # workspace with pnpm and runs wrangler the same way, and the same
+      # REASONED, NOT MEASURED caveat until a run exists.
+      - name: Harden runner
+        timeout-minutes: 2
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: block
+          disable-sudo-and-containers: true
+          allowed-endpoints: >
+            api.cloudflare.com:443
+            api.github.com:443
+            github.com:443
+            objects.githubusercontent.com:443
+            release-assets.githubusercontent.com:443
+            nodejs.org:443
+            registry.npmjs.org:443
+
+      # Copied from templates-publish's `publish`, as rule 10 asks.
+      - name: Assert egress policy is enforced
+        timeout-minutes: 2
+        run: |
+          set -uo pipefail
+          # harden-runner has several deliberate "install nothing, exit 0" paths
+          # (StepSecurity unavailable, the skip-harden-runner repo property, a
+          # container or slim runner). None of them writes agent.json, so name
+          # that case rather than leaving a bare jq "could not open file".
+          if [ ! -e /home/agent/agent.json ]; then
+            echo "::error::harden-runner installed no agent, so nothing is enforcing egress. Usual causes: a StepSecurity outage (its pre-step returns green without installing), the skip-harden-runner repo property, or a container/slim runner. This job holds a credential and will not run unprotected (#487)."
+            exit 1
+          fi
+          if ! jq -e '.egress_policy == "block"' /home/agent/agent.json; then
+            echo "::error::effective egress policy is not block — harden-runner downgraded it (#487)."
+            exit 1
+          fi
+          if ! jq -e '.disable_sudo_and_containers == true' /home/agent/agent.json; then
+            echo "::error::this job sets disable-sudo-and-containers, but agent.json does not record it, so harden-runner did not take the input."
+            exit 1
+          fi
+          # Poll rather than test once: the pre-step waits only for the file to
+          # EXIST and gives up after ~9s, while the agent resolves every
+          # allow-listed host before writing its status, so a cold resolver or a
+          # long list can leave the file absent or still empty here.
+          for _ in $(seq 1 30); do
+            if grep -q '^Initialized' /home/agent/agent.status 2>/dev/null; then
+              # Proves sudo and docker.sock were closed when this ran. Rule 10 in
+              # .github/CLAUDE.md has what the flag and this check do not prove.
+              if sudo -n true 2>/dev/null; then
+                echo "::error::sudo still works although this job sets disable-sudo-and-containers. See harden-runner's post-step for the agent log."
+                exit 1
+              fi
+              if [ -w /var/run/docker.sock ]; then
+                echo "::error::/var/run/docker.sock is still writable although this job sets disable-sudo-and-containers. See harden-runner's post-step for the agent log."
+                exit 1
+              fi
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::agent.json reads block but the agent never reported Initialized — the firewall is not up. Check the agent log for 'Reverted changes' (usually an unresolvable allow-listed host)."
+          exit 1
+
+      # main, never the event's commit, so the code that runs beside the
+      # token is reviewed code behind the ruleset.
+      - name: Checkout main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      # For wrangler, the root devDependency deploy.yml deploys the docs with.
+      - name: Install dependencies
+        timeout-minutes: 10
+        run: pnpm install --frozen-lockfile
+
+      # The artifact's name carries the run attempt, so re-running this job
+      # alone fails here: re-run the whole run, which captures again.
+      - name: Download the demos
+        timeout-minutes: 5
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: template-demos-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/template-demos
+
+      # The builds are data, so they are checked before wrangler reads them:
+      # demos.json at the top, every other entry under a folder named by a
+      # slug a demo branch takes (demoSlugProblem in
+      # scripts/lib/template-demos.mjs), regular files and folders only.
+      - name: Check the demos
+        timeout-minutes: 2
+        env:
+          DIR: ${{ runner.temp }}/template-demos
+        run: |
+          set -euo pipefail
+          refuse() {
+            echo "::error::The demos are refused: $1"
+            exit 1
+          }
+          [ -f "$DIR/demos.json" ] || refuse "demos.json is missing."
+          odd=$(find "$DIR" -mindepth 1 ! -type f ! -type d -print)
+          [ -z "$odd" ] || refuse "they hold an entry that is neither a file nor a folder."
+          for path in "$DIR"/*; do
+            name=${path#"$DIR"/}
+            [ "$name" = demos.json ] && continue
+            [ -d "$path" ] || refuse "$(printf '%q' "$name") is not a folder."
+            [[ "$name" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ && ${#name} -le 28 && "$name" != main ]] \
+              || refuse "$(printf '%q' "$name") is not a slug a demo branch takes."
+            [ -f "$path/index.html" ] || refuse "$name has no index.html."
+          done
+          jq -e '.version == 1 and (.project | test("^[a-z0-9]([a-z0-9-]{0,56}[a-z0-9])?$")) and (.templates | type == "object")' "$DIR/demos.json" > /dev/null \
+            || refuse "demos.json is not a demo index of version 1."
+
+      # deploy_demo is the one place that knows where a demo is served: the
+      # branch named by the slug, whose alias Pages reports and the step
+      # holds to demoUrl's https://<slug>.<project>.pages.dev/. The index
+      # goes last, to the production branch, only once every demo is up, so
+      # it never names a demo that failed.
+      - name: Deploy
+        timeout-minutes: 25
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_DEMOS_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+          DIR: ${{ runner.temp }}/template-demos
+          WORK: ${{ runner.temp }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          project=$(jq -r .project "$DIR/demos.json")
+          deploy_demo() {
+            local slug=$1 out="$WORK/wrangler-$1.json"
+            WRANGLER_OUTPUT_FILE_PATH="$out" pnpm exec wrangler pages deploy "$DIR/$slug" \
+              --project-name "$project" --branch "$slug" --commit-hash "$SHA" --commit-dirty=true
+            alias=$(jq -r 'select(.type == "pages-deploy-detailed") | .alias // empty' "$out")
+            if [ "${alias%/}" != "https://$slug.$project.pages.dev" ]; then
+              echo "::error::Pages serves $slug's demo at '${alias:-no alias it reported}', not https://$slug.$project.pages.dev/."
+              return 1
+            fi
+          }
+          shopt -s nullglob
+          for path in "$DIR"/*/; do
+            deploy_demo "$(basename "$path")"
+          done
+          site="$WORK/template-demos-index"
+          mkdir "$site"
+          cp "$DIR/demos.json" "$site/"
+          # The production branch's root, demo.bestax.io, sends a visitor to
+          # the gallery.
+          printf '/ https://bestax.io/templates 302\n' > "$site/_redirects"
+          pnpm exec wrangler pages deploy "$site" --project-name "$project" \
+            --branch main --commit-hash "$SHA" --commit-dirty=true
