@@ -814,7 +814,7 @@ describe('lastUpdated', () => {
       }
     );
 
-  it("reads each folder's last change, leaving out the manifest's own", () => {
+  it("reads each folder's last change, its manifest's included", () => {
     const root = fixture();
     commit(root, '2026-01-01', 'taxonomy');
     writeFile(root, 'templates/a/index.html', '<p>a</p>');
@@ -824,12 +824,13 @@ describe('lastUpdated', () => {
     writeFile(root, 'templates/a/index.html', '<p>a2</p>');
     stage(root);
     commit(root, '2026-03-01', 'change a');
-    writeManifest(root, 'b');
+    writeManifest(root, 'b', { ...PORT_MANIFEST, tags: ['new'] });
     stage(root);
     commit(root, '2026-04-01', 'retag b');
     const dates = lastUpdated(root);
     assert.equal(dates.get('templates/a'), '2026-03-01');
-    assert.equal(dates.get('templates/b'), '2026-02-01');
+    // The manifest names the packages and parts b ships, so it counts.
+    assert.equal(dates.get('templates/b'), '2026-04-01');
   });
 
   it("reads a part's and the base's changes by their own folders", () => {
