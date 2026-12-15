@@ -107,7 +107,7 @@ and the fix.
   `<a>` styled as a button). The PR that adds one says what it is and why no bestax component
   fits. The coverage report lists each template's custom pieces beside the components it uses
   (**The checks**), and #2744 reviews what can't convert, for the library.
-- A project's `AGENTS.md` says the same to an agent working on it, from `_base/AGENTS.project.md`.
+- A project's `CLAUDE.md` says the same to an agent working on it, from `_base/CLAUDE.project.md`.
 
 ## The manifest and the taxonomy
 
@@ -197,7 +197,7 @@ in every template that uses the piece, in one change.
     the scene alone, at its first seed with no words, across the window, which is the picture
     the gallery's Blocks page shows for it: a mascot whole on the page, any other scene covering
     the window. The kit itself, which draws nothing, has no project.
-  - `test/` for its tests, `AGENTS.project.md` for its notes to the agent working in a project
+  - `test/` for its tests, `CLAUDE.project.md` for its notes to the agent working in a project
     that holds it, and `image-provenance.json` for the images its tests or its preview keep, with
     `block` or `scene` naming it in place of `template`. A part ships no image file. Tests that
     drive the part in a browser go in `test/browser.mjs`, which
@@ -217,7 +217,7 @@ in every template that uses the piece, in one change.
   the one such file a project may have, and never for a package the project depends on directly,
   which npm refuses.
 - **Two layers never write one file**, but a part's `root/` over the base, a part's preview over
-  the base's `preview/`, and a template's own `AGENTS.project.md` over the base's. The check
+  the base's `preview/`, and a template's own `CLAUDE.project.md` over the base's. The check
   names both. Nor do two paths in a project differ only in case, which a disk that ignores case,
   as macOS and Windows do by default, takes for one file.
 - **A part on its own.** `pnpm --filter @allxsmith/bestax-docs template dev block:<name>`, or
@@ -226,13 +226,17 @@ in every template that uses the piece, in one change.
   `preview.scripts` in its manifest gives, with the packages only its own project gets.
   For a test that drives one in a browser, `buildTemplate` in `docs/scripts/template-build.mjs`
   takes a part's name as it takes a slug, and `serveBuild` serves the `dist/` it builds.
-- **A project's `AGENTS.md` is written** too (#2700's rule 4), from `_base/AGENTS.project.md`,
-  or from the template's own `AGENTS.project.md` where it has notes of its own, which keeps every
-  `bestax:generated` region of the base's. Each region is filled from the manifest and the
-  parts: what the template is, how to run it, its pages, where its code and each part live, and
-  each part's own `AGENTS.project.md`, under a `##` of its own, with the notes' headings taken
-  down beneath it, so a part writes its notes as a document of their own. The name isn't `AGENTS.md` here, so an agent working in this repository
-  doesn't take a template's guide for its own.
+- **A project's `CLAUDE.md` is written** too (#2700's rule 4), the name the create-bestax
+  scaffolds give theirs, from `_base/CLAUDE.project.md`, or from the template's own
+  `CLAUDE.project.md` where it has notes of its own, which keeps every `bestax:generated` region
+  of the base's. Each region is filled from the manifest and the parts: what the template is,
+  how to run it, its pages, where its code and each part live, and each part's own
+  `CLAUDE.project.md`, under a `##` of its own, with the notes' headings taken down beneath it,
+  so a part writes its notes as a document of their own.
+- **No template, block or scene folder, nor `_base/`, holds a `CLAUDE.md` or an `AGENTS.md`**,
+  at any depth or in any case: an agent working in this repository loads one from the folder it
+  works in as its own instructions, so their notes are `CLAUDE.project.md`, and the check refuses
+  either name. This guide, at the top of `templates/`, is the one meant for that agent.
 - **A scene's provenance reaches each template that draws it.** A scene draws inline, so the
   `image-provenance.json` a template ships gets an entry for each scene it holds that has a
   record, naming the file that draws it, the scene's entry (`src/scenes/<name>/index.tsx`), with
@@ -259,7 +263,7 @@ mascot or hero object per template, seeded scatters of small lights, still under
   records that picture.
 - **Its description** in `block.json` is one plain sentence of what the picture shows, and the
   scene's default label says the same sentence, so a screen reader, the gallery, a template's
-  `AGENTS.md` and the provenance record all describe it alike. It names objects, never colors or
+  `CLAUDE.md` and the provenance record all describe it alike. It names objects, never colors or
   the time of day, since every scene takes a palette. A mascot's `mascot` gives the words its
   button says.
 - **`scene-kit`** is what every scene draws with, and draws nothing itself; a folder whose name
