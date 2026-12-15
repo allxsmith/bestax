@@ -1819,6 +1819,7 @@ describe('the page viewer every template holds', () => {
         { path: '/', title: 'Home' },
         { path: '/#/fruits', title: 'Fruits' },
       ],
+      demo: false,
     });
     assert.equal(
       stackblitzFolder('one'),
@@ -1833,6 +1834,7 @@ describe('the page viewer every template holds', () => {
       stackblitz: null,
       scheme: 'both',
       pages: [],
+      demo: false,
     });
     // A part's own project that doesn't hold the viewer gets no such file.
     const hero = tree({
@@ -1840,6 +1842,19 @@ describe('the page viewer every template holds', () => {
     });
     const paths = await listTemplateFiles(hero, 'block:hero');
     assert.ok(!paths.includes(PAGE_VIEWER_INFO), paths);
+  });
+
+  it('says the demo paths answer once a part it holds has a mock for them', async () => {
+    const root = viewerTree({ fields: { one: { blocks: ['accounts'] } } });
+    writePart(root, 'block:accounts', {
+      fields: { demoApi: true, blocks: ['page-viewer'] },
+      files: { 'preview/App.tsx': 'export default function App() {}\n' },
+    });
+    stage(root);
+    assert.deepEqual(problemsOf(root), []);
+    assert.equal(infoOf(await projectFiles(root, 'one')).demo, true);
+    assert.equal(infoOf(await projectFiles(root, 'block:accounts')).demo, true);
+    assert.equal(infoOf(await projectFiles(root, PAGE_VIEWER)).demo, false);
   });
 
   it('writes what a broken manifest leaves, for the checks to name', () => {

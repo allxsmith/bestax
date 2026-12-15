@@ -66,6 +66,11 @@
         }
       }
     },
+    "demoApi": {
+      "description": "Whether the part's mock API answers the page viewer's demo paths (`/api/demo/*`): the demo accounts, the messages it would have sent, and a reset. The viewer of a project that holds such a part shows them, and in any other it asks for none of them. Leave it out for a part with no mock API.",
+      "type": "boolean",
+      "default": false
+    },
     "internal": {
       "description": "Whether the part is no piece of the template's own design: plumbing other parts are built with, such as the scene kit, or the gallery's own tool every template holds, the page viewer. A template's list of its custom pieces leaves it out, and so do its components used and its coverage. Leave it out for every other part.",
       "type": "boolean",

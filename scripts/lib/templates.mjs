@@ -2049,9 +2049,11 @@ export function scenePreviewApp(part) {
  * color schemes and its pages. A part's own project, the one its preview
  * runs in, has no manifest and nothing in the mirror, so it gets the part's
  * `title`, both schemes, no link and no pages, and its preview passes the
- * viewer its own.
+ * viewer its own. `demo` says whether a part the project holds answers the
+ * demo paths (its manifest's `demoApi`), so the viewer asks for them only
+ * then.
  */
-export function pageViewerInfo(slug, manifest, title) {
+export function pageViewerInfo(slug, manifest, { title, demo = false } = {}) {
   const about = isObject(manifest) ? manifest : {};
   const pages = (Array.isArray(about.pages) ? about.pages : [])
     .filter(
@@ -2067,13 +2069,15 @@ export function pageViewerInfo(slug, manifest, title) {
         stackblitz: stackblitzFolder(slug),
         scheme: typeof about.scheme === 'string' ? about.scheme : 'both',
         pages,
+        demo,
       }
-    : { title, stackblitz: null, scheme: 'both', pages: [] };
+    : { title, stackblitz: null, scheme: 'both', pages: [], demo };
   return [
     '// What the page viewer knows about the template this project was made',
     '// from: its name, where its source opens in StackBlitz, the color',
-    "// schemes it shows and its pages. Written from the template's manifest",
-    '// when the project was made.',
+    '// schemes it shows, its pages, and whether its mock API answers the',
+    "// demo paths. Written from the template's manifest when the project was",
+    '// made.',
     "import type { TemplateInfo } from './info.ts';",
     '',
     `export const template: TemplateInfo = ${JSON.stringify(info, null, 2)};`,
@@ -2227,11 +2231,15 @@ export function composeProject(root, target, shared, manifest) {
   const parts = closure.ids.map(id => shared.parts.get(id));
   layers.push(...parts.map(partLayer), ownLayer);
   if (closure.ids.includes(PAGE_VIEWER)) {
+    const demo = parts.some(part => part.demoApi === true);
     generated.push([
       PAGE_VIEWER_INFO,
       asPart
-        ? pageViewerInfo(null, undefined, shared.parts.get(target).title)
-        : pageViewerInfo(target, manifest),
+        ? pageViewerInfo(null, undefined, {
+            title: shared.parts.get(target).title,
+            demo,
+          })
+        : pageViewerInfo(target, manifest, { demo }),
     ]);
   }
 

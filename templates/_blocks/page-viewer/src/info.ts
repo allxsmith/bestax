@@ -12,4 +12,8 @@ export interface TemplateInfo {
   // Its pages, for a template without a router; one with a router lists
   // its routes instead.
   pages: { path: string; title: string }[];
+  // Whether its mock API answers the demo paths (/api/demo/*), with the
+  // demo accounts and the messages it would have sent. Without one the
+  // viewer asks for none of them.
+  demo: boolean;
 }

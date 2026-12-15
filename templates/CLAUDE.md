@@ -184,7 +184,9 @@ in every template that uses the piece, in one change.
     adds. A scene that is a template's mascot gives the words its button says, and a part that
     is no piece of a template's own design says `internal`: plumbing other parts are built with,
     such as the scene kit, or the page viewer every template holds. A template's list of its
-    custom pieces leaves such a part out, and so do its components used and its coverage.
+    custom pieces leaves such a part out, and so do its components used and its coverage. A part
+    whose mock API answers the page viewer's demo paths (`/api/demo/*`), as the auth kit's does,
+    says `demoApi`, and the viewer asks for them only in a project that holds one.
   - `src/`, what ships, with `src/index.ts` or `src/index.tsx` as its entry. A block's lands in a
     project at `src/blocks/<name>/` and a scene's at `src/scenes/<name>/`.
   - `root/`, rarely, files a project takes at its root. One may replace a base file, as a block
