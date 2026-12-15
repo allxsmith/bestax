@@ -103,7 +103,8 @@ so whatever builds, screenshots or publishes one starts from that.
   folder of a host, so none starts `//` or climbs out with `..`.
 - **`flagship` and `skips`** feed the coverage check (**The checks**). A template marked
   `flagship` is held to the share of the library flagships aim for, and `skips` names each
-  component the template leaves out on purpose, with the reason, which the coverage report shows.
+  component the template leaves out on purpose, by its API page's title, with the reason, which
+  the coverage report shows.
   An ordinary template needs neither.
 - **`tags`** are free words for search and never a filter. A word worth filtering on becomes a
   facet value instead.
