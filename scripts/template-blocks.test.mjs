@@ -40,6 +40,7 @@ import {
   projectFiles,
   readParts,
   readShared,
+  partNotes,
   projectAgents,
   readTemplates,
   sceneRecord,
@@ -1129,12 +1130,12 @@ describe("a project's AGENTS.md", () => {
     );
   });
 
-  it("checks a part's notes once, used or not: headings and fences", () => {
+  it("checks a part's notes once, used or not, for a fence left open", () => {
     const root = tree({
       before: r => {
         writePart(r, 'block:high', {
           files: {
-            [PROJECT_AGENTS]: '## Too high\n\n```md\n# in a fence\n```\n',
+            [PROJECT_AGENTS]: '## High\n\n```md\n# in a fence\n```\n',
           },
         });
         writePart(r, 'block:open', {
@@ -1149,24 +1150,28 @@ describe("a project's AGENTS.md", () => {
       },
     });
     const { problems, broken } = readParts(root);
-    assert.equal(problems.length, 3, problems.join('\n'));
+    assert.equal(problems.length, 2, problems.join('\n'));
     assert.match(
       problems[0],
-      /high\/AGENTS\.project\.md heads a section above `###`/
-    );
-    assert.match(
-      problems[1],
       /last\/AGENTS\.project\.md opens a code fence on line 3 and never closes it/
     );
     assert.match(
-      problems[2],
+      problems[1],
       /open\/AGENTS\.project\.md opens a code fence on line 3/
     );
-    assert.deepEqual([...broken].sort(), [
-      'block:high',
-      'block:last',
-      'block:open',
-    ]);
+    assert.deepEqual([...broken].sort(), ['block:last', 'block:open']);
+  });
+
+  it("takes a part's headings down beneath its own section", () => {
+    // The highest heading lands at ###, and the rest keep their distance.
+    assert.equal(
+      partNotes('# Top\n\n## Next\n\nText #1\n\n```md\n# code\n```\n#### Deep'),
+      '### Top\n\n#### Next\n\nText #1\n\n```md\n# code\n```\n###### Deep'
+    );
+    assert.equal(partNotes('## A\n\n##### B\n'), '### A\n\n###### B\n');
+    // Notes already at ### or below, or with no heading, keep theirs.
+    assert.equal(partNotes('### A\n#### B'), '### A\n#### B');
+    assert.equal(partNotes('Plain text.\n#hashtag'), 'Plain text.\n#hashtag');
   });
 
   it("refuses a part's root/ that would be a project's guide or record", () => {

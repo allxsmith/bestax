@@ -1088,22 +1088,42 @@ function readBase(root, tracked, paths) {
   return { files, shell, pkg, problems };
 }
 
+/** A Markdown heading's line: its `#`s, then a space. */
+const HEADING = /^(#{1,6})(?=\s)/;
+
 /**
- * Problems with a part's notes (`file`, PROJECT_AGENTS), which each project
- * that holds the part lists under a `##` of the part's own: a heading above
- * `###`, and a code fence left open, which would turn the rest of the
- * project's guide into code.
+ * A part's notes as a project's guide gives them, under a `##` of the
+ * part's own: each heading outside a code fence taken down the levels that
+ * put the highest at `###`, so the notes read as their own document in the
+ * part's folder and as a section of the guide. A heading taken past `######`
+ * stays at `######`.
+ */
+export function partNotes(text) {
+  const lines = text.split('\n');
+  const fenced = fenceMask(lines);
+  const levels = lines
+    .filter((line, i) => !fenced[i])
+    .map(line => line.match(HEADING)?.[1].length)
+    .filter(Boolean);
+  const shift = Math.max(0, 3 - Math.min(...levels, 3));
+  return lines
+    .map((line, i) =>
+      fenced[i]
+        ? line
+        : line.replace(HEADING, marks =>
+            '#'.repeat(Math.min(6, marks.length + shift))
+          )
+    )
+    .join('\n');
+}
+
+/**
+ * Problems with a part's notes (`file`, PROJECT_AGENTS): a code fence left
+ * open, which would turn the rest of a project's guide into code.
  */
 function notesProblems(file, root) {
   const lines = (textOf(root, file) ?? '').split('\n');
-  const fenced = fenceMask(lines);
   const problems = [];
-  if (lines.some((line, i) => !fenced[i] && /^#{1,2}\s/.test(line))) {
-    problems.push(
-      `${file} heads a section above \`###\`; a project's ${AGENTS_FILE} ` +
-        "gives each part's notes a `##` of its own, so start at `###`"
-    );
-  }
   const last = fenceSpans(lines).at(-1);
   const closing = /^ {0,3}(?:`{3,}|~{3,})\s*$/;
   if (last && (last.close === last.open || !closing.test(lines[last.close]))) {
@@ -1722,10 +1742,9 @@ const partFolder = part => `${PART_KINDS[part.kind].into}/${part.name}/`;
  * base's or the template's own): `{ text, problems }`. Each region in
  * AGENTS_REGIONS is written from the manifest, the parts the project holds
  * and the paths it ships, and the markers go. The parts region gives each
- * part's own notes (its PROJECT_AGENTS) under a heading of its own, so a
- * part's notes head their sections at `###` or below. A guide missing a
- * region, or a part's notes with a heading above that, is a problem; the
- * guide is written all the same.
+ * part's own notes (its PROJECT_AGENTS) under a `##` of its own, their
+ * headings taken down beneath it (partNotes). A guide missing a region is a
+ * problem; the guide is written all the same.
  */
 export function projectAgents(root, source, { manifest, parts, paths }) {
   // A manifest that breaks its schema still writes a guide; the checks name it.
@@ -1753,7 +1772,7 @@ export function projectAgents(root, source, { manifest, parts, paths }) {
   for (const part of parts) {
     if (!part.files.includes(PROJECT_AGENTS)) continue;
     const file = `${part.dir}/${PROJECT_AGENTS}`;
-    const body = (textOf(root, file) ?? '').trim();
+    const body = partNotes((textOf(root, file) ?? '').trim());
     notes.push(`## ${part.title}\n\nIn \`${partFolder(part)}\`.\n\n${body}`);
   }
   const bodies = {

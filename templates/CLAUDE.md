@@ -222,8 +222,8 @@ in every template that uses the piece, in one change.
   or from the template's own `AGENTS.project.md` where it has notes of its own, which keeps every
   `bestax:generated` region of the base's. Each region is filled from the manifest and the
   parts: what the template is, how to run it, its pages, where its code and each part live, and
-  each part's own `AGENTS.project.md`, under a heading of its own, so a part's notes head their
-  sections at `###`. The name isn't `AGENTS.md` here, so an agent working in this repository
+  each part's own `AGENTS.project.md`, under a `##` of its own, with the notes' headings taken
+  down beneath it, so a part writes its notes as a document of their own. The name isn't `AGENTS.md` here, so an agent working in this repository
   doesn't take a template's guide for its own.
 - **A scene's provenance reaches each template that draws it.** A scene draws inline, so the
   `image-provenance.json` a template ships gets an entry for each scene it holds that has a
