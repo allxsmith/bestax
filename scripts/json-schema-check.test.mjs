@@ -226,6 +226,12 @@ describe('checkValue', () => {
       $ref: '#/$defs/a',
     };
     assertOne(checkValue(2, ifOnly), /leads back to itself/);
+    // An `if` that fails with a message that happens to read like a loop's
+    // is still just an `if` that failed.
+    assert.deepEqual(
+      checkValue('x', { if: { const: 'leads back to itself' }, then: false }),
+      []
+    );
     // Recursion that moves to a child value is no loop.
     const tree = {
       $defs: {

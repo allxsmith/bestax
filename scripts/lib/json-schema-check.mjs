@@ -159,9 +159,6 @@ function resolve(root, ref) {
   return isObject(node) || typeof node === 'boolean' ? node : undefined;
 }
 
-/** What a loop's problem says, so one inside `if` can be told apart. */
-const LOOP = 'leads back to itself';
-
 const isSchema = value => isObject(value) || typeof value === 'boolean';
 const isCount = value => Number.isInteger(value) && value >= 0;
 
@@ -286,23 +283,30 @@ export function schemaProblems(schema) {
 /**
  * Every problem with `value` against `schema`, `root` being the schema a
  * `$ref` resolves in. Each is one sentence, starting with where it is.
- * `active` is for its own recursion: the schemas already applied to this
- * same value, so a `$ref`, `if` or `then` that leads back to one of them is
- * reported rather than followed forever.
  */
-export function checkValue(
-  value,
-  schema,
-  root = schema,
-  path = [],
-  active = new Set()
-) {
+export function checkValue(value, schema, root = schema, path = []) {
+  return check(value, schema, root, path, new Set()).map(found => found.text);
+}
+
+/**
+ * checkValue's work: each problem as `{ text, loop }`, where `loop` marks the
+ * one a `$ref`, `if` or `then` raises when it leads back to a schema already
+ * applied to the same value (`active`), so a loop inside `if` is told apart
+ * from an `if` that simply failed to match.
+ */
+function check(value, schema, root, path, active) {
+  const found = text => ({ text, loop: false });
   if (schema === true) return [];
-  if (schema === false) return [`${at(path)} is not allowed`];
+  if (schema === false) return [found(`${at(path)} is not allowed`)];
   if (active.has(schema)) {
     return [
-      `${at(path)} meets a schema that ${LOOP} through $ref, if or then ` +
-        'without reaching a value, so it cannot be checked; fix the schema',
+      {
+        text:
+          `${at(path)} meets a schema that leads back to itself through ` +
+          '$ref, if or then without reaching a value, so it cannot be ' +
+          'checked; fix the schema',
+        loop: true,
+      },
     ];
   }
   const here = new Set(active).add(schema);
@@ -312,14 +316,14 @@ export function checkValue(
       Object.entries(schema).filter(([key]) => key !== '$ref')
     );
     return [
-      ...checkValue(value, target, root, path, here),
-      ...checkValue(value, rest, root, path, here),
+      ...check(value, target, root, path, here),
+      ...check(value, rest, root, path, here),
     ];
   }
   const problems = [];
   const fail = what => {
     const why = schema.description ? ` ${schema.description}` : '';
-    problems.push(`${at(path)} ${what}.${why}`);
+    problems.push(found(`${at(path)} ${what}.${why}`));
   };
 
   if (schema.type !== undefined) {
@@ -383,7 +387,9 @@ export function checkValue(
     value.forEach((item, i) => {
       const itemSchema = i < prefix.length ? prefix[i] : schema.items;
       if (itemSchema !== undefined) {
-        problems.push(...checkValue(item, itemSchema, root, [...path, i]));
+        problems.push(
+          ...check(item, itemSchema, root, [...path, i], new Set())
+        );
       }
     });
   }
@@ -394,7 +400,9 @@ export function checkValue(
         const child = schema.properties?.[name];
         const why = child?.description ? ` ${child.description}` : '';
         problems.push(
-          `${path.length ? at(path) : 'the file'} needs \`${name}\`.${why}`
+          found(
+            `${path.length ? at(path) : 'the file'} needs \`${name}\`.${why}`
+          )
         );
       }
     }
@@ -403,26 +411,40 @@ export function checkValue(
       if (schema.propertyNames !== undefined) {
         // Checked as a value at the top, then named as the key it is.
         const key = `${path.length ? at(path) : 'the file'}'s key`;
-        for (const problem of checkValue(name, schema.propertyNames, root)) {
-          problems.push(problem.replace(/^the file/, key));
+        for (const problem of check(
+          name,
+          schema.propertyNames,
+          root,
+          [],
+          new Set()
+        )) {
+          problems.push({
+            ...problem,
+            text: problem.text.replace(/^the file/, key),
+          });
         }
       }
       if (Object.hasOwn(properties, name)) {
         problems.push(
-          ...checkValue(child, properties[name], root, [...path, name])
+          ...check(child, properties[name], root, [...path, name], new Set())
         );
       } else if (schema.additionalProperties === false) {
         const known = Object.keys(properties);
         problems.push(
-          `${path.length ? at(path) : 'the file'} has the unknown field ` +
-            `\`${name}\`; the fields are ${known.join(', ')}.`
+          found(
+            `${path.length ? at(path) : 'the file'} has the unknown field ` +
+              `\`${name}\`; the fields are ${known.join(', ')}.`
+          )
         );
       } else if (isObject(schema.additionalProperties)) {
         problems.push(
-          ...checkValue(child, schema.additionalProperties, root, [
-            ...path,
-            name,
-          ])
+          ...check(
+            child,
+            schema.additionalProperties,
+            root,
+            [...path, name],
+            new Set()
+          )
         );
       }
     }
@@ -431,11 +453,11 @@ export function checkValue(
   if (schema.if !== undefined) {
     // A loop inside `if` is a fault in the schema, not an `if` that failed
     // to match, so it is reported rather than taken as a reason to skip.
-    const tried = checkValue(value, schema.if, root, path, here);
-    const loops = tried.filter(problem => problem.includes(LOOP));
+    const tried = check(value, schema.if, root, path, here);
+    const loops = tried.filter(problem => problem.loop);
     if (loops.length) problems.push(...loops);
     else if (tried.length === 0 && schema.then !== undefined) {
-      problems.push(...checkValue(value, schema.then, root, path, here));
+      problems.push(...check(value, schema.then, root, path, here));
     }
   }
   return problems;

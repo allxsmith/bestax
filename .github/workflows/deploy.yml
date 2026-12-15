@@ -7,6 +7,10 @@ on:
     paths:
       - 'docs/**'
       - 'bulma-ui/**'
+      # The template gallery's pages are built from the manifests and the
+      # taxonomy, read through the reader in scripts/lib/.
+      - 'templates/**'
+      - 'scripts/lib/**'
 
 permissions:
   contents: read
@@ -18,6 +22,12 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The template gallery dates each template by its folder's last
+          # commit, which a shallow clone has no history for. Its lookup reads
+          # commits and trees alone, so the old file contents stay behind.
+          fetch-depth: 0
+          filter: blob:none
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
