@@ -82,9 +82,13 @@ each used once. A passkey counts as two factors on its own, and single sign-on l
 factor to the organization's provider, so neither asks.
 
 **Account recovery** is for someone who has lost every factor. The code goes to the account's
-email, then the request waits a day while that email offers a link to cancel it, so someone who
-took over the mailbox can't finish before the owner hears. Finishing sets a new password and
-takes off two-factor and every passkey.
+email, then the request waits a day while a warning with a link to cancel it goes to that email and
+the backup phone, and the owner signing in cancels it too, so someone who took over the mailbox
+can't finish before the owner hears. Finishing sets a new password and takes off two-factor and
+every passkey.
+
+Wrong second factors count against the account, not one sign-in, so starting again doesn't buy
+more guesses, and texts and recovery emails go out at most once a half-minute.
 
 No form tells a stranger who has an account. A sign-up, a sign-in link or a reset for an email
 that has one gets the same next page as one that doesn't, and only the email it receives differs.
