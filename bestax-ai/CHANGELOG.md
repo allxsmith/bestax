@@ -1,3 +1,11 @@
+## [1.6.1](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-ai@1.6.0...@allxsmith/bestax-ai@1.6.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **bestax-ai:** follow a disabled Fieldset in Composer, as bestax-bulma's inputs do ([0745521](https://github.com/allxsmith/bestax/commit/0745521e8e9c370e6cd52ed381e089bd602eddbe))
+* **bestax-ai:** load bestax-bulma's mixins without its keyframes ([18ac8f4](https://github.com/allxsmith/bestax/commit/18ac8f4028efc1d0f6f09f54366758540812672a)), closes [#2628](https://github.com/allxsmith/bestax/issues/2628)
+
 # [1.6.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-ai@1.5.0...@allxsmith/bestax-ai@1.6.0) (2026-12-09)
 
 
