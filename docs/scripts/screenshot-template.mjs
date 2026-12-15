@@ -162,6 +162,12 @@ function options() {
     throw new Failure(`${err.message}\n${USAGE}`);
   }
   const { values, positionals } = parsed;
+  const odd = positionals.filter(
+    slug => !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)
+  );
+  if (odd.length) {
+    throw new Failure(`${odd.join(', ')}: not a template's slug\n${USAGE}`);
+  }
   const modes = [positionals.length > 0, values.all, values.since].filter(
     Boolean
   );
@@ -503,12 +509,15 @@ async function main() {
       `screenshot-template: ${slug}: ${known ? err.message : err.stack}`
     );
   };
-  // A problem that names no template's folder, such as one in the taxonomy,
-  // can refuse every template, so each refused template prints it too.
-  const anyTemplate = /templates\/[a-z0-9-]+\//;
+  // A problem is a template's when it names the template's folder, with or
+  // without a slash after it. One that names no template's folder, such as
+  // a schema's, can refuse every template, so each refused template prints
+  // it too.
+  const names = (problem, slug) =>
+    new RegExp(`templates/${slug}(?![a-z0-9-])`).test(problem);
   for (const slug of wanted.filter(slug => !bySlug.has(slug))) {
     const own = problems.filter(
-      p => p.includes(`templates/${slug}/`) || !anyTemplate.test(p)
+      p => names(p, slug) || !folders.some(other => names(p, other))
     );
     failure(
       slug,
