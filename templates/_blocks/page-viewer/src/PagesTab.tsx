@@ -98,7 +98,7 @@ export function PagesTab({
   onPick(page: ViewerPage): void;
 }) {
   const [query, setQuery] = useState('');
-  const field = useRef<HTMLInputElement>(null);
+  const fieldRef = useRef<HTMLInputElement>(null);
   const term = query.trim().toLowerCase();
   const hits = term
     ? pages.filter(
@@ -110,7 +110,7 @@ export function PagesTab({
   const grouped = groupPages(pages);
   const clear = () => {
     setQuery('');
-    field.current?.focus();
+    fieldRef.current?.focus();
   };
   const pick = (path: string) => {
     const page = pages.find(entry => entry.path === path);
@@ -126,7 +126,7 @@ export function PagesTab({
         onSelect={pick}
       >
         <Command.Input
-          ref={field}
+          ref={fieldRef}
           placeholder="Search pages by title or path"
           iconLeftName="magnifying-glass"
           iconRight={term ? undefined : <Kbd>/</Kbd>}

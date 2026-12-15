@@ -27,36 +27,44 @@ export interface Demo {
   // Messages newer than the newest one seen.
   unread: number;
   markSeen(): void;
-  reload(): Promise<void>;
+  reload(): void;
+}
+
+async function load() {
+  const [accounts, messages, user] = await Promise.all([
+    demoApi.accounts(),
+    demoApi.outbox(),
+    demoApi.session(),
+  ]);
+  return { accounts: accounts ?? [], messages: messages ?? [], user };
 }
 
 // What the mock API says about the demo: its accounts, what it sent and
 // who is signed in. Null for a template whose mock has no demo paths
 // (template.demo false), which asks for none of them. Read again each time
-// `settled` changes, which is each finished navigation.
+// `settled` changes, which is each finished navigation, and on `reload`.
 export function useDemo(settled: unknown): Demo | null {
-  const [data, setData] = useState<{
-    accounts: DemoAccount[];
-    messages: DemoMessage[];
-    user: DemoUser | null;
-  } | null>(null);
+  const [data, setData] = useState<Awaited<ReturnType<typeof load>> | null>(
+    null
+  );
+  // Bumped to read the demo again after the viewer's own change to it.
+  const [asked, setAsked] = useState(0);
   const [seen, setSeen] = useState(readSeen);
 
-  const reload = useCallback(async () => {
-    if (!template.demo) return;
-    const [accounts, messages, user] = await Promise.all([
-      demoApi.accounts(),
-      demoApi.outbox(),
-      demoApi.session(),
-    ]);
-    setData({ accounts: accounts ?? [], messages: messages ?? [], user });
-  }, []);
-
   useEffect(() => {
-    if (settled !== undefined) void reload();
-  }, [reload, settled]);
+    if (!template.demo || settled === undefined) return;
+    let live = true;
+    void load().then(next => {
+      if (live) setData(next);
+    });
+    return () => {
+      live = false;
+    };
+  }, [settled, asked]);
 
-  const newest = data?.messages.reduce((top, m) => Math.max(top, m.id), 0) ?? 0;
+  const reload = useCallback(() => setAsked(count => count + 1), []);
+  const newest =
+    data?.messages.reduce((top, message) => Math.max(top, message.id), 0) ?? 0;
   const markSeen = useCallback(() => {
     setSeen(newest);
     try {

@@ -17,6 +17,7 @@
  * The runner hands in Playwright and the build, so this file imports only
  * Node's own modules.
  */
+/* global document, location */
 import { existsSync } from 'node:fs';
 
 const BUTTON = 'Pages and demo tools';
@@ -103,7 +104,25 @@ async function open(browser, app, viewport) {
   return { context, page, button, asked };
 }
 
-const panelOf = page => page.getByRole('dialog', { name: 'Page viewer' });
+// The panel, found by the attribute the viewer gives it. Its role and name
+// are checked once; scoping each later query by them crashes Firefox's
+// content process under Playwright.
+const panelOf = page => page.locator('[data-page-viewer]');
+// Open or shut, by its role: a shut panel stays in the page, hidden from
+// assistive technology.
+const dialogOf = page => page.getByRole('dialog', { name: 'Page viewer' });
+
+// Waits until the panel has stopped sliding in, and returns where it stands.
+async function rested(page, panel) {
+  let last = null;
+  for (let tries = 0; tries < 40; tries++) {
+    const box = await panel.boundingBox();
+    if (box && last && box.x === last.x) return box;
+    last = box;
+    await page.waitForTimeout(100);
+  }
+  return last;
+}
 
 // Each listed page's title: the first part of its link's row.
 const titles = links =>
@@ -123,9 +142,18 @@ async function desktop({ browser, app, record, scenario }) {
   });
   try {
     record(scenario, 'the button has its name', true);
-    await button.click();
+    // From the keyboard, since Safari doesn't focus a button it clicks, and
+    // focus goes back to the button the panel was opened from.
+    await button.focus();
+    await page.keyboard.press('Enter');
     const panel = panelOf(page);
     await panel.waitFor();
+    await rested(page, panel);
+    record(
+      scenario,
+      'opens a dialog named after the template',
+      await dialogOf(page).isVisible()
+    );
     record(
       scenario,
       'the panel is no modal on a wide screen',
@@ -165,7 +193,7 @@ async function desktop({ browser, app, record, scenario }) {
     record(
       scenario,
       'stays open beside the page on a wide screen',
-      await panel.isVisible()
+      await dialogOf(page).isVisible()
     );
 
     const search = panel.getByRole('combobox');
@@ -197,10 +225,10 @@ async function desktop({ browser, app, record, scenario }) {
     record(
       scenario,
       'Escape clears a search first',
-      (await search.inputValue()) === '' && (await panel.isVisible())
+      (await search.inputValue()) === '' && (await dialogOf(page).isVisible())
     );
     await search.press('Escape');
-    await panel.waitFor({ state: 'hidden' });
+    await dialogOf(page).waitFor({ state: 'hidden' });
     record(scenario, 'and then closes the panel', true);
     record(
       scenario,
@@ -209,17 +237,18 @@ async function desktop({ browser, app, record, scenario }) {
     );
 
     await button.click();
+    await rested(page, panel);
     await panel.getByRole('radio', { name: /Dark/ }).click();
     const dark = await page.evaluate(
       () => document.documentElement.dataset.theme
     );
-    await panel.getByRole('radio', { name: /Auto/ }).click();
+    await panel.getByRole('radio', { name: /System/ }).click();
     const auto = await page.evaluate(
       () => document.documentElement.dataset.theme
     );
     record(
       scenario,
-      'switches the scheme, and Auto hands it back to the system',
+      'switches the scheme, and System hands it back to the system',
       dark === 'dark' && auto === undefined,
       { dark, auto }
     );
@@ -250,12 +279,7 @@ async function phone({ browser, app, record, scenario }) {
     const panel = panelOf(page);
     await panel.waitFor();
     // It slides in, so it covers the page once it has stopped.
-    let box = null;
-    for (let tries = 0; tries < 30; tries++) {
-      box = await panel.boundingBox();
-      if (box && Math.round(box.x) === 0) break;
-      await page.waitForTimeout(100);
-    }
+    const box = await rested(page, panel);
     record(
       scenario,
       'covers the page',
@@ -264,7 +288,7 @@ async function phone({ browser, app, record, scenario }) {
     );
     await panel.getByRole('link', { name: /Contact/ }).click();
     await page.waitForFunction(() => location.hash === '#/contact');
-    await panel.waitFor({ state: 'hidden' });
+    await dialogOf(page).waitFor({ state: 'hidden' });
     record(scenario, 'closes once a page is picked', true);
   } finally {
     await context.close();

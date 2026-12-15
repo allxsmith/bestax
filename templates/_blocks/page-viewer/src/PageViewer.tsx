@@ -22,7 +22,7 @@ import { AccountsTab } from './AccountsTab.tsx';
 import { InboxTab } from './InboxTab.tsx';
 import type { RouterLike } from './pages.ts';
 import { PagesTab } from './PagesTab.tsx';
-import { SchemeSwitch, useSchemeInEffect } from './scheme.tsx';
+import { SchemeSwitch, useColorMode, type Scheme } from '../color-scheme';
 import { sourceOf } from './sources.ts';
 import { template } from './template.ts';
 import { useDemo } from './useDemo.ts';
@@ -51,14 +51,31 @@ function usePhone() {
 // The file each template's pages are drawn in when no route names one.
 const APP_FILE = 'src/App.tsx';
 
-export function PageViewer({
+// The scheme on screen. A template that shows both follows the color-scheme
+// block's store, and its switch sets it. One built for a single scheme pins
+// it on <html>, which subscribing to the store would rewrite, so the viewer
+// leaves the store alone there and takes the scheme from the template.
+function FollowingScheme(props: PageViewerProps) {
+  const { scheme } = useColorMode();
+  return <Viewer {...props} scheme={scheme} />;
+}
+
+export function PageViewer(props: PageViewerProps) {
+  return template.scheme === 'both' ? (
+    <FollowingScheme {...props} />
+  ) : (
+    <Viewer {...props} scheme={template.scheme} />
+  );
+}
+
+function Viewer({
   router,
   pages: given,
   defaultOpen = false,
-}: PageViewerProps) {
+  scheme,
+}: PageViewerProps & { scheme: Scheme }) {
   const site = useSite(router, given);
   const demo = useDemo(site.settled);
-  const scheme = useSchemeInEffect();
   const phone = usePhone();
   const [open, setOpen] = useState(defaultOpen);
   // The panel's content is drawn from the first time it opens, so a page
@@ -277,7 +294,7 @@ export function PageViewer({
                         demo={demo}
                         onChange={() => {
                           site.reopen();
-                          void demo.reload();
+                          demo.reload();
                           afterPick();
                         }}
                       />
