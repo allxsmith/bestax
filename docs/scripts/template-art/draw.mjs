@@ -2,7 +2,9 @@
 /**
  * Draw the ported templates' images from their scenes.
  *
- * Every image in `templates/<slug>/` is drawn by code: `scenes/<slug>.mjs`
+ * Every image in a ported template's `templates/<slug>/` is drawn by code
+ * (a template made for the gallery draws from the scene library instead,
+ * which `portedSlugs` says): `scenes/<slug>.mjs`
  * here lists the template's images, each with the path it is written to, one
  * plain sentence on what it shows, and a `draw()` that builds the scene with
  * the voxel renderer (`voxel.mjs`, the block library in `blocks.mjs`, the
@@ -31,6 +33,11 @@ import {
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import {
+  readTemplates,
+  templatePaths,
+  trackedTemplates,
+} from '../../../scripts/lib/templates.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const REPO = dirname(dirname(dirname(HERE)));
@@ -47,6 +54,24 @@ export function method(slug) {
     'generated from a palette and a seed. No photograph, stock image or other third-party ' +
     'image was used as an input or as a tracing reference.'
   );
+}
+
+/**
+ * The templates whose images a scene module here draws: the ported ones. A
+ * template made for the gallery rather than ported draws its pictures from
+ * the scene library (templates/_scenes), which
+ * scripts/template-scenes.test.mjs holds, so it has no module here. A
+ * template whose manifest the reader couldn't read stays on the list, so its
+ * images are still held to a module while the reader names its problem.
+ */
+export function portedSlugs(root = REPO) {
+  const tracked = trackedTemplates(root);
+  const origin = new Map(
+    readTemplates(root, { tracked }).templates.map(t => [t.slug, t.origin.type])
+  );
+  return templatePaths(tracked)
+    .slugs.filter(slug => (origin.get(slug) ?? 'ported') === 'ported')
+    .sort();
 }
 
 /** The slugs that have a scene module. */

@@ -42,10 +42,11 @@ parity decisions, show the recipes below worked out.
   only images drawn for it, in one style no photo resembles: blocky voxel scenes, inspired by
   Minecraft but never taken from it, so no texture, mob, character, logo, font or UI from the
   game, and no template uses its name. The people in them are invented and resemble no one.
-  `docs/scripts/template-art/scenes/<slug>.mjs` draws a template's images with the renderer
-  beside it, which writes SVG, and `docs/scripts/template-art.test.mjs` holds every image a
-  template ships to what its scene draws, byte for byte. So the scene is each image's source, and
-  anyone can run it again. Whatever the original ships or hot-links is drawn anew, licensed stock
+  `docs/scripts/template-art/scenes/<slug>.mjs` draws a ported template's images with the
+  renderer beside it, which writes SVG, and `docs/scripts/template-art.test.mjs` holds every image
+  a ported template ships to what its scene draws, byte for byte. So the scene is each image's
+  source, and anyone can run it again. A template made for the gallery, whose `origin.type` isn't
+  `ported`, draws its pictures from the scene library instead and has no module there. Whatever the original ships or hot-links is drawn anew, licensed stock
   (Unsplash, unDraw, Icons8) included, since a license is one more thing to defend. A trademark such as
   Bulma's logo or its "made with Bulma" badge is not redrawn: a text wordmark, or a text link,
   takes its place. An SVG a component draws inline is held to the same rule. A scene from the
