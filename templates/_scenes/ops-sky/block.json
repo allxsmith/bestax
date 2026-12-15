@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Ops sky",
+  "description": "A sky with a constellation of linked lights in its upper corners, over a glowing grid that runs to the horizon, where two signal lines cross.",
+  "scenes": ["scene-kit"]
+}

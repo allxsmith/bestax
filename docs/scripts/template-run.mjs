@@ -238,10 +238,12 @@ async function install(dir) {
  * What `dev` does on a change, as a function that queues each run behind
  * the last, so two never overlap: `sync()` writes the project again and
  * returns `{ written, removed }`; when `needsInstall()` says so, as after a
- * change to package.json or an install that failed, it stops the server,
- * installs, and starts the server again, the last install serving when the
- * new one fails. A run that fails says why, keeps the last copy, and waits
- * for the next change. `log` and `warn` hear what happened. Returns a
+ * change to package.json, it stops the server, installs, and starts the
+ * server again, the last install serving when the new one fails. After an
+ * install fails, only a change to package.json tries again, or the next run
+ * of the command, so a save that leaves it alone reloads in place rather
+ * than waiting on npm. A run that fails says why, keeps the last copy, and
+ * waits for the next change. `log` and `warn` hear what happened. Returns a
  * function that queues a run and returns the queue's promise.
  */
 export function reloader({
@@ -254,18 +256,23 @@ export function reloader({
   warn,
 }) {
   let queue = Promise.resolve();
+  let failed = false;
   const once = async () => {
     try {
       const { written, removed } = await sync();
       for (const path of written) log(`template-run: wrote ${path}`);
       for (const path of removed) log(`template-run: removed ${path}`);
       if (!needsInstall()) return;
+      if (failed && !written.includes('package.json')) return;
       stop();
       try {
         await install();
+        failed = false;
       } catch (err) {
+        failed = true;
         warn(
-          `template-run: the install failed, so the last one serves:\n${err.message}`
+          'template-run: the install failed, so the last one serves until ' +
+            `package.json changes or the command runs again:\n${err.message}`
         );
       } finally {
         start();
