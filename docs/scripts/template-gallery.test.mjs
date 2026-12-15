@@ -246,6 +246,32 @@ describe('the pages', () => {
     assert.ok(components > 0, 'the templates use components');
   });
 
+  it('give each collection a page with its templates, and list them at home', async () => {
+    const { routes } = await loadGallery(REPO);
+    const { collections } = readTemplates(REPO);
+    assert.ok(collections.length > 0);
+    for (const collection of collections) {
+      const page = routes.find(
+        route => route.path === `${GALLERY}/collections/${collection.id}`
+      );
+      assert.equal(page.component, COMPONENTS.collection);
+      assert.equal(page.props.intro, collection.intro);
+      assert.deepEqual(
+        page.props.rows.map(row => row.slug).sort(),
+        [...collection.templates].sort()
+      );
+    }
+    assert.deepEqual(
+      routes[0].props.collections,
+      collections.map(({ id, title, description, templates }) => ({
+        id,
+        title,
+        description,
+        count: templates.length,
+      }))
+    );
+  });
+
   it('hand every page the labels without the intros', async () => {
     const { labels } = await loadGallery(REPO);
     assert.ok(!JSON.stringify(labels).includes('"intro"'));

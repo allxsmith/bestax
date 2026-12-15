@@ -10,6 +10,7 @@
  * - a landing page for each kind and industry a template carries, and each
  *   subkind and subindustry, opening with the value's intro from
  *   templates/taxonomy.json (a value no template carries gets no page);
+ * - a page for each hand-picked collection in templates/collections.json;
  * - a page for each template.
  *
  * A listing page gets the rows of its own templates, a compact index of what
@@ -48,6 +49,7 @@ import {
   GALLERY,
   RESERVED_SLUGS,
   axisPath,
+  collectionPath,
   templatePath,
 } from '../src/components/TemplateGallery/paths.mjs';
 
@@ -55,6 +57,7 @@ import {
 export const COMPONENTS = {
   home: '@site/src/components/TemplateGallery/HomePage',
   landing: '@site/src/components/TemplateGallery/LandingPage',
+  collection: '@site/src/components/TemplateGallery/CollectionPage',
   template: '@site/src/components/TemplateGallery/TemplatePage',
 };
 
@@ -317,6 +320,23 @@ export function landingPages(taxonomy, rows) {
 }
 
 /**
+ * A page for each collection: `{ path, props }`, the props holding its
+ * title, description and intro and the rows of its templates.
+ */
+export function collectionPages(collections, rows) {
+  return collections.map(collection => ({
+    path: collectionPath(collection.id),
+    props: {
+      id: collection.id,
+      title: collection.title,
+      description: collection.description,
+      intro: collection.intro,
+      rows: rows.filter(row => collection.templates.includes(row.slug)),
+    },
+  }));
+}
+
+/**
  * A template's own page's props: the manifest's fields, less what only the
  * tools read, with its preview, its links, what it uses and its related
  * templates' rows.
@@ -397,14 +417,16 @@ export function galleryProblems(taxonomy, records) {
 }
 
 /**
- * The gallery's pages from the templates' records: `{ labels, routes }`,
- * each route `{ path, component, props }`. `usage` and `updated` map a slug
- * to what usageOf gives and a folder to what lastUpdated gives; `today` is
- * the day of the build, which the home page's New rail counts from.
+ * The gallery's pages from the templates' records and the collections:
+ * `{ labels, routes }`, each route `{ path, component, props }`. `usage`,
+ * `scans` and `updated` map a slug to what usageOf and a11yScanOf give and a
+ * folder to what lastUpdated gives; `today` is the day of the build, which
+ * the home page's New rail counts from.
  */
 export function buildGallery({
   taxonomy,
   templates,
+  collections = [],
   usage,
   updated,
   scans = new Map(),
@@ -423,11 +445,24 @@ export function buildGallery({
     {
       path: GALLERY,
       component: COMPONENTS.home,
-      props: { rows, today },
+      props: {
+        rows,
+        today,
+        collections: collections.map(collection => ({
+          id: collection.id,
+          title: collection.title,
+          description: collection.description,
+          count: collection.templates.length,
+        })),
+      },
     },
     ...landingPages(taxonomy, rows).map(page => ({
       ...page,
       component: COMPONENTS.landing,
+    })),
+    ...collectionPages(collections, rows).map(page => ({
+      ...page,
+      component: COMPONENTS.collection,
     })),
     ...records.map(record => ({
       path: templatePath(record.slug),
@@ -454,7 +489,9 @@ export async function loadGallery(
   { today = new Date().toISOString().slice(0, 10) } = {}
 ) {
   const tracked = trackedTemplates(root);
-  const { taxonomy, templates, problems } = readTemplates(root, { tracked });
+  const { taxonomy, templates, collections, problems } = readTemplates(root, {
+    tracked,
+  });
   if (!problems.length) problems.push(...galleryProblems(taxonomy, templates));
   if (problems.length) {
     throw new Error(
@@ -473,6 +510,7 @@ export async function loadGallery(
   return buildGallery({
     taxonomy,
     templates,
+    collections,
     usage,
     updated: lastUpdated(root),
     scans,

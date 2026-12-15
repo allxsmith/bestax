@@ -249,8 +249,8 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   industries and facets in `templates/taxonomy.json`. `plugins/templates.js` reads them through
   `scripts/lib/templates.mjs`, the one reader of `templates/`, fails the build on one that
   breaks its rules, and adds a static page for the gallery's home, for each kind and industry a
-  template carries (and each subkind and subindustry), and for each template, so a search engine
-  indexes each one. `plugins/template-gallery.mjs` works the pages out, and
+  template carries (and each subkind and subindustry), for each hand-picked collection in
+  `templates/collections.json`, and for each template, so a search engine indexes each one. `plugins/template-gallery.mjs` works the pages out, and
   `src/components/TemplateGallery/paths.mjs` says where each lives, for the plugin and the links
   alike. Each page's data is a module its route alone loads, never global data, which every page
   of the site would load: a listing page gets a compact row per template rather than the

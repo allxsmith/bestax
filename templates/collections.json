@@ -1,0 +1,21 @@
+{
+  "$schema": "./collections.schema.json",
+  "collections": [
+    {
+      "id": "awesome-bulma-templates",
+      "title": "Ported from awesome-bulma-templates",
+      "description": "Free Bulma templates from aldi's awesome-bulma-templates, rebuilt with bestax components.",
+      "intro": "The gallery began with these: free Bulma templates from aldi's awesome-bulma-templates, each rebuilt with bestax components and crediting its original author. A port keeps the original's layout and look, so it shows what moving a Bulma site to bestax changes (the markup becomes components, and every picture is drawn by code) and what it leaves alone.",
+      "templates": [
+        "coming-soon",
+        "cv",
+        "event-participation",
+        "hotel",
+        "login",
+        "rent",
+        "tropico",
+        "wedding-planner"
+      ]
+    }
+  ]
+}
