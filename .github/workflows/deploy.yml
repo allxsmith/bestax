@@ -12,7 +12,7 @@ on:
       - 'templates/**'
       - 'scripts/lib/**'
   # A run of Template previews on main uploads new screenshots and a new
-  # index, which the gallery reads when the site builds.
+  # index, so the site builds again with that index.
   workflow_run:
     workflows: ['Template previews']
     types: [completed]
@@ -56,11 +56,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # The template screenshots' index, which the gallery reads at build
-      # time; the images stay in R2, where the index names them. Without it
-      # the cards show the screenshots git still holds, so a bucket with no
-      # index yet (404), or one that doesn't answer in time, never stops the
-      # site's deploy: the build goes on without it, with a warning.
+      # The template screenshots' index, fetched into the build; the images
+      # stay in R2, where the index names them. A bucket with no index yet
+      # (404), or one that doesn't answer in time, never stops the site's
+      # deploy: the build goes on without it, with a warning.
       - name: Fetch the template screenshots' index
         if: vars.TEMPLATE_SHOTS_BASE != ''
         env:

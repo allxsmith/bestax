@@ -4,8 +4,8 @@ name: Template previews
 # docs/scripts/screenshot-template.mjs builds each template a change reaches
 # from the standalone project a visitor gets, captures every page its
 # manifest lists, and writes WebP images named by their content's hash, with
-# the index the gallery reads (scripts/lib/template-shots.mjs holds its
-# shape). The images live in Cloudflare R2, never in git.
+# an index of them (scripts/lib/template-shots.mjs holds its shape). The
+# images live in Cloudflare R2, never in git.
 #
 # Triggers.
 #
@@ -307,8 +307,8 @@ jobs:
 
       # The captures are data, so they are checked before anything reads
       # them: regular files only, each index.json at the top or
-      # <slug>/<16 hex>.webp, and an index whose shape the gallery reads,
-      # whose images are at the bucket's own address.
+      # <slug>/<16 hex>.webp, and an index in the shape template-shots.mjs
+      # holds, whose images are at the bucket's own address.
       - name: Check the captures
         timeout-minutes: 2
         env:
