@@ -144,7 +144,7 @@ export const COLLECTIONS_SCHEMA = 'templates/collections.schema.json';
 export const GENERATED_FACETS = {
   pages: "scripts/lib/templates.mjs, from the manifest's pages",
   stack: "scripts/lib/templates.mjs, from the template's package.json",
-  uses: "the template's imports, read by the coverage scan (#2706)",
+  uses: "scripts/lib/template-imports.mjs, from the template's imports",
 };
 
 /**
