@@ -3,10 +3,10 @@ import {
   authRoot,
   authRoutes,
   errorRoutes,
-  page,
   requireRole,
   requireSignedIn,
 } from './blocks/auth-kit';
+import { page } from './blocks/page-viewer';
 import { AppLayout } from './AppLayout.tsx';
 import { Dashboard } from './Dashboard.tsx';
 import { Home } from './Home.tsx';
@@ -23,13 +23,15 @@ export function createAppRouter() {
         path: 'app',
         middleware: [requireSignedIn],
         Component: AppLayout,
+        // Who may open the pages under it, for the page viewer's locks.
+        handle: { access: 'signed-in' },
         children: [
           { index: true, Component: Dashboard, ...page('Dashboard', 'App') },
           {
             path: 'team',
             middleware: [requireRole('owner', 'admin')],
             Component: Team,
-            ...page('Team', 'App'),
+            ...page('Team', 'App', { role: ['owner', 'admin'] }),
           },
         ],
       },
