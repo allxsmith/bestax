@@ -161,6 +161,11 @@ describe('part names and paths', () => {
     for (const id of ['hero', 'widget:hero', '', undefined]) {
       assert.equal(parsePartId(id), null, String(id));
     }
+    // A name with a newline is still a name, for the slug check to refuse.
+    assert.deepEqual(parsePartId('block:a\nb'), {
+      kind: 'block',
+      name: 'a\nb',
+    });
   });
 
   it("gives a part's folder, and the folders a template is made from", () => {
@@ -313,6 +318,16 @@ describe('a part', () => {
       /_scenes\/sky\/ has no block\.json that git tracks/
     );
     assert.deepEqual([...broken].sort(), ['block:hero', 'scene:sky']);
+  });
+
+  it("takes a lockfile's name inside root/, where it is no project's", () => {
+    const root = tree({
+      before: r =>
+        writePart(r, 'block:hero', {
+          files: { 'root/public/package-lock.json': '{}' },
+        }),
+    });
+    assert.deepEqual(readParts(root).problems, []);
   });
 
   it('refuses a tracked file that is gone or a link', () => {
@@ -605,8 +620,21 @@ describe('the package merge', () => {
     ]);
     assertOne(
       clash.problems,
-      /odd\.json asks for Node \^23\.0\.0, and kit\.json for >=22\.22\.0/
+      /odd\.json asks for Node \^23\.0\.0; a part gives its Node floor as `>=` a full release/
     );
+    // The highest floor decides, whatever order the parts come in.
+    for (const order of [
+      ['>=20.20.0', '>=22.12.0'],
+      ['>=22.12.0', '>=20.20.0'],
+    ]) {
+      const merged = mergePackage(
+        BASE,
+        'x',
+        order.map((node, i) => ({ at: `${i}.json`, engines: { node } }))
+      );
+      assert.deepEqual(merged.problems, [], order.join(' '));
+      assert.deepEqual(merged.pkg.engines, { node: '>=22.12.0' });
+    }
     const inside = mergePackage(BASE, 'x', [
       { at: 'mid.json', engines: { node: '>=20.20.0' } },
     ]);
@@ -623,6 +651,21 @@ describe('the package merge', () => {
         .engines,
       { node: '>=22.0.0' }
     );
+  });
+
+  it('refuses an override of a package the project depends on directly', () => {
+    const { problems } = mergePackage(BASE, 'x', [
+      { at: 'kit.json', overrides: { react: '19.2.7', 'tiny-cbor': '0.4.2' } },
+    ]);
+    assertOne(
+      problems,
+      /kit\.json overrides react, which the project depends on directly \(dependencies, \^19\.2\.7 from templates\/_base\/package\.json\); npm refuses that/
+    );
+    // The same range is no override npm refuses.
+    const same = mergePackage(BASE, 'x', [
+      { at: 'kit.json', overrides: { react: BASE.dependencies.react } },
+    ]);
+    assert.deepEqual(same.problems, []);
   });
 
   it('gives pnpm the same overrides in a workspace file of their own', () => {
@@ -728,6 +771,31 @@ describe('a template built from parts', () => {
       problems[1],
       /_blocks\/other\/root\/index\.html and templates\/login\/index\.html both land at index\.html/
     );
+  });
+
+  it('refuses a path that is a file in one layer and a folder in another', () => {
+    const root = tree({
+      ...kit,
+      before: r => {
+        kit.before(r);
+        write(r, 'templates/_blocks/hero/root/public/icons', 'a file');
+      },
+    });
+    write(root, 'templates/login/public/icons/logo.svg', '<svg/>');
+    stage(root);
+    assertOne(
+      readTemplates(root).problems,
+      /_blocks\/hero\/root\/public\/icons is a file at public\/icons, and templates\/login\/public\/icons\/logo\.svg puts public\/icons\/logo\.svg inside it/
+    );
+  });
+
+  it("writes no project from a base whose package.json can't be read", async () => {
+    const root = tree({ slugs: ['login'] });
+    write(root, `${BASE_DIR}/${BASE_PACKAGE}`, '{');
+    stage(root);
+    const err = await projectFiles(root, 'login').catch(e => e);
+    assert.ok(err instanceof TemplateError);
+    assert.match(err.message, /_base\/package\.json is not valid JSON/);
   });
 
   it('refuses a merge that fails, naming both manifests', () => {
@@ -889,6 +957,17 @@ describe("a part's own project", () => {
     assertOne(
       problemsOf(root),
       /package\.json templates\/_blocks\/hero ships does not declare msw, and templates\/_blocks\/hero\/preview\/App\.tsx imports 'msw'/
+    );
+  });
+
+  it('checks the packages its tests import, which its project runs', () => {
+    const root = withHero({
+      ...HERO,
+      'test/hero.test.ts': "import { render } from '@testing-library/react';\n",
+    });
+    assertOne(
+      problemsOf(root),
+      /does not declare @testing-library\/react, and templates\/_blocks\/hero\/test\/hero\.test\.ts imports/
     );
   });
 

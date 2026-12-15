@@ -132,7 +132,12 @@ async function projectSources(root) {
       onOwn.push({ target, beyond, pkg: JSON.parse(pkg.content) });
       continue;
     }
-    const dir = join(root, target.replace(':', '-'));
+    // Templates and parts in folders of their own, so no two meet.
+    const dir = join(
+      root,
+      target.includes(':') ? 'parts' : 'templates',
+      target.replace(':', '-')
+    );
     for (const file of code) {
       const full = join(dir, ...file.path.split('/'));
       mkdirSync(dirname(full), { recursive: true });
