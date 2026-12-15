@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "City skyline",
+  "description": "A city skyline by the water: towers with lit windows and a light on each mast, a moon and stars above, and the city reflected in the water.",
+  "scenes": ["scene-kit"]
+}

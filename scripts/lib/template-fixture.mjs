@@ -20,10 +20,16 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  BASE_DIR,
+  BLOCK_MANIFEST,
+  BLOCK_SCHEMA,
   MANIFEST,
   MANIFEST_SCHEMA,
+  PART_KINDS,
   TAXONOMY,
   TAXONOMY_SCHEMA,
+  parsePartId,
+  trackedTemplates,
 } from './templates.mjs';
 
 const REPO = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
@@ -75,18 +81,66 @@ export function writeManifest(root, slug, manifest = PORT_MANIFEST) {
   );
 }
 
+/**
+ * Copies the repo's own base, templates/_base/ as git tracks it, into the
+ * fixture at `root`, so a fixture's projects are composed from the files
+ * every real template ships.
+ */
+export function writeBase(root) {
+  for (const file of trackedTemplates(REPO)) {
+    if (!file.startsWith(`${BASE_DIR}/`)) continue;
+    mkdirSync(dirname(join(root, file)), { recursive: true });
+    copyFileSync(join(REPO, file), join(root, file));
+  }
+}
+
+/** A block's or a scene's manifest that passes, for `id` (`block:hero`). */
+export const partManifest = (id, fields = {}) => ({
+  $schema: '../../block.schema.json',
+  title: parsePartId(id).name,
+  description: `The ${parsePartId(id).name} ${parsePartId(id).kind}.`,
+  ...fields,
+});
+
+/**
+ * Writes a part's folder for `id` (`block:hero`): its manifest, with
+ * `fields`, and `files` (path to content, relative to the folder), with a
+ * src/index.tsx unless `files` gives an entry.
+ */
+export function writePart(root, id, { fields, files = {} } = {}) {
+  const { kind, name } = parsePartId(id);
+  const dir = `${PART_KINDS[kind].dir}/${name}`;
+  writeFile(
+    root,
+    `${dir}/${BLOCK_MANIFEST}`,
+    JSON.stringify(partManifest(id, fields))
+  );
+  const entry = Object.keys(files).some(f => /^src\/index\.tsx?$/.test(f));
+  const all = entry
+    ? files
+    : { 'src/index.tsx': `export const name = '${name}';\n`, ...files };
+  for (const [path, content] of Object.entries(all)) {
+    writeFile(root, `${dir}/${path}`, content);
+  }
+}
+
 /** Stages every addition and deletion under `root`. */
 export const stage = root => git(root, 'add', '--all');
 
 /**
  * A new git repository in a temporary folder, holding the repo's taxonomy
- * and both schemas, staged. `taxonomy`, given, replaces the real taxonomy.
+ * and the schemas, staged. `taxonomy`, given, replaces the real taxonomy.
  * The caller removes the folder.
  */
 export function fixtureRepo({ taxonomy } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'templates-'));
   git(root, 'init', '--quiet');
-  for (const file of [MANIFEST_SCHEMA, TAXONOMY_SCHEMA, TAXONOMY]) {
+  for (const file of [
+    MANIFEST_SCHEMA,
+    TAXONOMY_SCHEMA,
+    TAXONOMY,
+    BLOCK_SCHEMA,
+  ]) {
     mkdirSync(dirname(join(root, file)), { recursive: true });
     copyFileSync(join(REPO, file), join(root, file));
   }

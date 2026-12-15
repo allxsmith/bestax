@@ -1,6 +1,8 @@
 /**
- * Lint for the ported templates' `src/` (templates/CLAUDE.md), run by the root
- * `pnpm lint`.
+ * Lint for the code templates ship (templates/CLAUDE.md), run by the root
+ * `pnpm lint`: each template's `src/`, each block's and scene's `src/`, its
+ * preview and its tests, and the base's preview shell. A block's `root/`
+ * holds config, like a template's top, and is left out with it.
  *
  * ESLint reads the config nearest each file, so this one, not the root's,
  * covers everything under templates/. It is the root config plus the bestax
@@ -28,12 +30,28 @@ if (!existsSync(PLUGIN)) {
 }
 const { default: bestax } = await import(PLUGIN.href);
 
-const SOURCES = ['*/src/**/*.{ts,tsx}'];
+const SOURCES = [
+  '*/src/**/*.{ts,tsx}',
+  '_blocks/*/{src,preview,test}/**/*.{ts,tsx}',
+  '_scenes/*/{src,preview,test}/**/*.{ts,tsx}',
+  '_base/preview/**/*.{ts,tsx}',
+];
 
 export default [
   ...root,
-  // A template's own config files are not linted, only what it ships in src/.
-  { ignores: ['*/*', '!*/src'] },
+  // A template's own config files are not linted, only what it ships in src/,
+  // and the same for each part and the base.
+  {
+    ignores: [
+      '*/*',
+      '!*/src',
+      '!_blocks/*',
+      '!_scenes/*',
+      '!_base/preview',
+      '_blocks/*/root',
+      '_scenes/*/root',
+    ],
+  },
   { ...bestax.configs.recommended, files: SOURCES },
   {
     files: SOURCES,

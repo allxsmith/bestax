@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Dental office",
+  "description": "A dental treatment room: a reclined chair under its lamp, a window with a plant, a stool, a cabinet and a framed smiling tooth among sparkles.",
+  "scenes": ["scene-kit"]
+}

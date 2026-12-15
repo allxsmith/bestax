@@ -102,11 +102,16 @@ export const LOCAL_INSTALL_FILES = [
 export const REQUIRED_SCRIPTS = ['dev', 'build', 'preview'];
 
 /**
- * The package each command a template's scripts may run comes from. A script
- * that runs a command not listed here is refused until it is added, so a new
- * tool cannot ship without its package declared.
+ * The package each command a project's scripts may run comes from: a
+ * template's, and a part's own project's, whose tests may have a runner. A
+ * script that runs a command not listed here is refused until it is added,
+ * so a new tool cannot ship without its package declared.
  */
-export const SCRIPT_BINARIES = { vite: 'vite', tsc: 'typescript' };
+export const SCRIPT_BINARIES = {
+  vite: 'vite',
+  tsc: 'typescript',
+  vitest: 'vitest',
+};
 
 /** Where a template's code imports packages from: its sources and its Vite config. */
 const SOURCE_FILE = /\.(?:[cm]?[jt]sx?)$/;
@@ -134,6 +139,80 @@ export const COLLECTIONS = 'templates/collections.json';
 
 /** The collections' JSON Schema. */
 export const COLLECTIONS_SCHEMA = 'templates/collections.schema.json';
+
+/**
+ * What every project shares (#2721): the files each one has at its root,
+ * such as the tsconfigs and the Vite config, and the package.json that each
+ * project's package.json starts from (BASE_PACKAGE). No template carries a
+ * copy, so a fix here reaches every template at once.
+ */
+export const BASE_DIR = `${TEMPLATES_DIR}/_base`;
+
+/** The base's package.json, in BASE_DIR, which mergePackage starts from. */
+export const BASE_PACKAGE = 'package.json';
+
+/**
+ * The base's folder that only a block's or a scene's own project gets: a
+ * page and an entry that render the part's preview/ (composeProject).
+ */
+export const BASE_SHELL = 'preview/';
+
+/** A block's or a scene's manifest, at the top of its folder. */
+export const BLOCK_MANIFEST = 'block.json';
+
+/** The JSON Schema of a block's or a scene's manifest. */
+export const BLOCK_SCHEMA = 'templates/block.schema.json';
+
+/** The record of the images a folder holds (scripts/lib/template-images.mjs). */
+export const PROVENANCE = 'image-provenance.json';
+
+/**
+ * A part's notes for the AGENTS.md of each project that holds it (#2700's
+ * rule 4). It is never named AGENTS.md here, so an agent working in this
+ * repository doesn't read a project's notes as its own.
+ */
+export const PROJECT_AGENTS = 'AGENTS.project.md';
+
+/**
+ * The parts a project is built from, by kind: blocks, the sections templates
+ * share, and scenes, the drawings. A part is named by its kind and its
+ * folder's name, `block:auth-kit` or `scene:shield` (partId), and its folder
+ * is `<dir>/<name>`. A manifest lists the names it uses under `field`, and
+ * the part's src/ lands in a project at `<into>/<name>/`.
+ */
+export const PART_KINDS = {
+  block: {
+    dir: `${TEMPLATES_DIR}/_blocks`,
+    field: 'blocks',
+    into: 'src/blocks',
+  },
+  scene: {
+    dir: `${TEMPLATES_DIR}/_scenes`,
+    field: 'scenes',
+    into: 'src/scenes',
+  },
+};
+
+/**
+ * What a part's folder holds at its top. src/ ships, to `<into>/<name>/`,
+ * and root/ ships at the project's root; the rest is the part's own: its
+ * manifest, its part of a template's AGENTS.md, the record of the images its
+ * tests and preview hold, the preview that shows it in a project of its own,
+ * and its tests.
+ */
+export const PART_ENTRIES = [
+  PROJECT_AGENTS,
+  BLOCK_MANIFEST,
+  PROVENANCE,
+  'preview/',
+  'root/',
+  'src/',
+  'test/',
+];
+
+/** The files a project's package.json and its overrides are written as. */
+const PACKAGE_FILE = 'package.json';
+const PNPM_WORKSPACE = 'pnpm-workspace.yaml';
 
 /**
  * The facets no manifest types, with what works each one out. readTemplates
@@ -325,13 +404,15 @@ const INSTALLED_SECTIONS = [
 ];
 
 /**
- * Problems with the packages a template needs and its manifest leaves out.
- * A template needs every package its scripts run (SCRIPT_BINARIES) and every
+ * Problems with the packages a project needs and its package.json, `pkg`,
+ * leaves out, each said as from `at`, the label of that package.json. A
+ * project needs every package its scripts run (SCRIPT_BINARIES) and every
  * package its sources and its Vite config import, stylesheets included, and
- * StackBlitz installs only what the manifest declares. The monorepo's gates
- * cannot see a gap: the type-check resolves React and the library from
+ * StackBlitz installs only what the package.json declares. The monorepo's
+ * gates cannot see a gap: the type-check resolves React and the library from
  * bulma-ui's install, and vite/client's `declare module '*.css'` stands in
- * for any stylesheet, so this is the check that reads the manifest.
+ * for any stylesheet, so this is the check that reads the package.json.
+ * `sources` are `[file, text]`, `file` the repo path a message names.
  */
 export function undeclaredProblems(at, pkg, sources) {
   const declared = new Set(
@@ -350,9 +431,9 @@ export function undeclaredProblems(at, pkg, sources) {
         need(SCRIPT_BINARIES[command], `the "${name}" script runs ${command}`);
       } else {
         problems.push(
-          `${at}/package.json: the "${name}" script runs ${command}, which ` +
-            'no row in SCRIPT_BINARIES in scripts/lib/templates.mjs maps to ' +
-            'a package; add one, so the check can hold the manifest to it'
+          `${at}: the "${name}" script runs ${command}, which no row in ` +
+            'SCRIPT_BINARIES in scripts/lib/templates.mjs maps to a ' +
+            'package; add one, so the check can hold the manifest to it'
         );
       }
     }
@@ -366,8 +447,8 @@ export function undeclaredProblems(at, pkg, sources) {
   for (const [name, why] of needs) {
     if (!declared.has(name)) {
       problems.push(
-        `${at}/package.json does not declare ${name}, and ${why}; ` +
-          'StackBlitz installs from this manifest alone'
+        `${at} does not declare ${name}, and ${why}; StackBlitz installs ` +
+          'from it alone, so name the package in the manifest beside that code'
       );
     }
   }
@@ -384,131 +465,42 @@ function lstatOrNull(path) {
 }
 
 /**
- * Problems with one template folder's project files, read against its
- * manifest's credit. `files` are the paths git tracks in the folder, relative
- * to it; `manifest` is the parsed manifest, whatever its shape, or undefined.
+ * Problems with the files git tracks in a folder that ships into a project,
+ * `dir` (relative to `root`), with `files` relative to it: `{ problems,
+ * readable }`, `readable` the files that are regular files on disk, as
+ * projectFiles reads them. No lockfile, pnpm workspace or ESLint config sits
+ * at its top.
  */
-export function folderProblems(
-  root,
-  slug,
-  manifest,
-  bestaxVersion,
-  files = []
-) {
-  const dir = join(root, TEMPLATES_DIR, slug);
-  const at = `${TEMPLATES_DIR}/${slug}`;
+function trackedFileProblems(root, dir, files, { tooling = true } = {}) {
   const problems = [];
-  const tracked = new Set(files);
-
-  // Each tracked file as projectFiles reads it: a regular file on disk.
   const readable = new Set();
   for (const file of files) {
-    const info = lstatOrNull(join(dir, file));
-    if (!info) problems.push(`${at}/${file} is tracked but missing on disk`);
+    const info = lstatOrNull(join(root, dir, file));
+    if (!info) problems.push(`${dir}/${file} is tracked but missing on disk`);
     else if (info.isSymbolicLink()) {
-      problems.push(`${at}/${file} is a symbolic link; commit a regular file`);
+      problems.push(`${dir}/${file} is a symbolic link; commit a regular file`);
     } else if (!info.isFile()) {
-      problems.push(`${at}/${file} is tracked but not a regular file`);
+      problems.push(`${dir}/${file} is tracked but not a regular file`);
     } else readable.add(file);
   }
+  for (const name of files.filter(file => tooling && !file.includes('/'))) {
+    const problem = toolingProblem(dir, name);
+    if (problem) problems.push(problem);
+  }
+  return { problems, readable };
+}
+
+/**
+ * Problems with one template folder's own files, read against its
+ * manifest's credit. `files` are the paths git tracks in the folder, relative
+ * to it; `manifest` is the parsed manifest, whatever its shape, or undefined.
+ * The project it ships is checked by projectProblems.
+ */
+export function folderProblems(root, slug, manifest, files = []) {
+  const at = `${TEMPLATES_DIR}/${slug}`;
+  const { problems, readable } = trackedFileProblems(root, at, files);
   const read = file =>
-    readable.has(file) ? readFileSync(join(dir, file), 'utf8') : undefined;
-
-  for (const file of REQUIRED_FILES) {
-    const ok = file.endsWith('/')
-      ? files.some(f => f.startsWith(file))
-      : tracked.has(file);
-    if (!ok) problems.push(`${at} is missing ${file}, as git tracks it`);
-  }
-  for (const name of files.filter(file => !file.includes('/'))) {
-    if (LOCKFILES.includes(name)) {
-      problems.push(
-        `${at} carries ${name}; a template is installed from its ranges ` +
-          'alone, so drop the lockfile'
-      );
-    }
-    if (name === 'pnpm-workspace.yaml') {
-      problems.push(
-        `${at} carries pnpm-workspace.yaml, which a local pnpm install ` +
-          'writes; it would set pnpm for everyone who opens the mirror, so ' +
-          'drop it'
-      );
-    }
-    if (/^eslint\.config\.[cm]?[jt]s$/.test(name)) {
-      problems.push(
-        `${at} carries ${name}; ESLint would read it in place of ` +
-          "templates/eslint.config.js, so drop it with the scaffold's lint setup"
-      );
-    }
-  }
-
-  let pkg;
-  const packageJson = read('package.json');
-  if (packageJson !== undefined) {
-    try {
-      pkg = JSON.parse(packageJson);
-    } catch {
-      problems.push(`${at}/package.json is not valid JSON`);
-    }
-  }
-  if (pkg !== undefined && !isObject(pkg)) {
-    problems.push(`${at}/package.json is not a JSON object`);
-  } else if (isObject(pkg)) {
-    if (pkg.private !== true) {
-      problems.push(`${at}/package.json must set "private": true`);
-    }
-    for (const script of REQUIRED_SCRIPTS) {
-      if (!nonEmpty(pkg.scripts?.[script])) {
-        problems.push(`${at}/package.json needs a "${script}" script`);
-      }
-    }
-    if (pkg.scripts?.lint !== undefined) {
-      problems.push(
-        `${at}/package.json keeps the scaffold's "lint" script; drop it ` +
-          'with the lint packages'
-      );
-    }
-    for (const section of DEP_SECTIONS) {
-      for (const [name, spec] of Object.entries(pkg[section] ?? {})) {
-        if (!isRegistrySpecifier(spec)) {
-          problems.push(
-            `${at}/package.json: ${section}.${name} is "${spec}", which ` +
-              'does not resolve for a folder opened on its own; give it a ' +
-              'registry range'
-          );
-        }
-        if (isLintPackage(name)) {
-          problems.push(
-            `${at}/package.json keeps the lint package ${name}; strip it ` +
-              'as the docs StackBlitz builder does, so the sandbox installs ' +
-              'quickly'
-          );
-        }
-        if (name === 'bulma') {
-          problems.push(
-            `${at}/package.json still depends on bulma; the library ships ` +
-              'it, so the port drops it'
-          );
-        }
-      }
-    }
-    const range = pkg.dependencies?.[LIBRARY];
-    if (range === undefined) {
-      problems.push(`${at}/package.json must depend on ${LIBRARY}`);
-    } else {
-      const problem = bestaxRangeProblem(range, bestaxVersion);
-      if (problem) problems.push(`${at}/package.json: ${LIBRARY} ${problem}`);
-    }
-    const sources = files
-      .filter(
-        file =>
-          (file.startsWith('src/') && SOURCE_FILE.test(file)) ||
-          /^vite\.config\.[cm]?[jt]s$/.test(file)
-      )
-      .filter(file => readable.has(file))
-      .map(file => [`${at}/${file}`, read(file)]);
-    problems.push(...undeclaredProblems(at, pkg, sources));
-  }
+    readable.has(file) ? readFileSync(join(root, at, file), 'utf8') : undefined;
 
   // A port's LICENSE and README repeat the credit its manifest gives.
   const origin = isObject(manifest?.origin) ? manifest.origin : {};
@@ -532,6 +524,94 @@ export function folderProblems(
       }
     }
   }
+  return problems;
+}
+
+/** A planned file's text, or undefined for one that is not a regular file. */
+function planText(root, file) {
+  return lstatOrNull(join(root, file.source))?.isFile()
+    ? readFileSync(join(root, file.source), 'utf8')
+    : undefined;
+}
+
+/**
+ * Problems with the standalone project `label` ships, as composeProject
+ * plans it (`project`): every file in `required` is there, and its
+ * package.json is one StackBlitz installs and runs, declaring every package
+ * its code imports.
+ */
+export function projectProblems(
+  root,
+  label,
+  project,
+  bestaxVersion,
+  required = REQUIRED_FILES
+) {
+  const problems = [];
+  const paths = project.files.map(file => file.path);
+  for (const file of required) {
+    const ok = file.endsWith('/')
+      ? paths.some(path => path.startsWith(file))
+      : paths.includes(file);
+    if (!ok) {
+      problems.push(
+        `${label} is missing ${file} in the project it ships, as git tracks it`
+      );
+    }
+  }
+  const pkg = project.pkg;
+  if (!pkg) return problems;
+  const at = `the package.json ${label} ships`;
+  if (pkg.private !== true) problems.push(`${at} must set "private": true`);
+  for (const script of REQUIRED_SCRIPTS) {
+    if (!nonEmpty(pkg.scripts?.[script])) {
+      problems.push(`${at} needs a "${script}" script`);
+    }
+  }
+  if (pkg.scripts?.lint !== undefined) {
+    problems.push(
+      `${at} keeps the scaffold's "lint" script; drop it with the lint ` +
+        'packages'
+    );
+  }
+  for (const section of DEP_SECTIONS) {
+    for (const [name, spec] of Object.entries(pkg[section] ?? {})) {
+      if (!isRegistrySpecifier(spec)) {
+        problems.push(
+          `${at}: ${section}.${name} is "${spec}", which does not resolve ` +
+            'for a folder opened on its own; give it a registry range'
+        );
+      }
+      if (isLintPackage(name)) {
+        problems.push(
+          `${at} keeps the lint package ${name}; strip it as the docs ` +
+            'StackBlitz builder does, so the sandbox installs quickly'
+        );
+      }
+      if (name === 'bulma') {
+        problems.push(
+          `${at} still depends on bulma; the library ships it, so drop it`
+        );
+      }
+    }
+  }
+  const range = pkg.dependencies?.[LIBRARY];
+  if (range === undefined) {
+    problems.push(`${at} must depend on ${LIBRARY}`);
+  } else {
+    const problem = bestaxRangeProblem(range, bestaxVersion);
+    if (problem) problems.push(`${at}: ${LIBRARY} ${problem}`);
+  }
+  // Only package.json and the overrides are written, so the code is copied.
+  const sources = project.files
+    .filter(
+      file =>
+        (file.path.startsWith('src/') && SOURCE_FILE.test(file.path)) ||
+        /^vite\.config\.[cm]?[jt]s$/.test(file.path)
+    )
+    .map(file => [file.source, planText(root, file)])
+    .filter(([, text]) => text !== undefined);
+  problems.push(...undeclaredProblems(at, pkg, sources));
   return problems;
 }
 
@@ -707,7 +787,7 @@ const PAGE_BASE = 'https://template.invalid/slug/';
 const fieldOf = (object, path) =>
   path.split('.').reduce((node, part) => node?.[part], object);
 
-/** The Stack facet's values, from a template's package.json. */
+/** The Stack facet's values, from the package.json a template ships. */
 function stackOf(pkg) {
   const has = name =>
     ['dependencies', 'devDependencies'].some(section =>
@@ -718,18 +798,6 @@ function stackOf(pkg) {
     ...(has('next') ? ['next'] : []),
     has('typescript') ? 'typescript' : 'javascript',
   ];
-}
-
-/** The parsed package.json of a template, or undefined. */
-function packageOf(root, slug, files) {
-  if (!files.includes('package.json')) return undefined;
-  try {
-    return JSON.parse(
-      readFileSync(join(root, TEMPLATES_DIR, slug, 'package.json'), 'utf8')
-    );
-  } catch {
-    return undefined;
-  }
 }
 
 /**
@@ -777,8 +845,12 @@ function valueProblems(file, manifest, index) {
   return problems;
 }
 
-/** A template's record, from its checked manifest. */
-function recordOf(slug, manifest, pkg, index) {
+/**
+ * A template's record, from its checked manifest and the project it ships
+ * (composeProject): its package.json and every part it holds.
+ */
+function recordOf(slug, manifest, project, index) {
+  const pkg = project.pkg;
   // `$schema` points an editor at the schema and means nothing past it.
   const fields = Object.fromEntries(
     Object.entries(manifest).filter(([key]) => key !== '$schema')
@@ -792,7 +864,10 @@ function recordOf(slug, manifest, pkg, index) {
     featured: false,
     flagship: false,
     skips: {},
+    blocks: [],
+    scenes: [],
     ...fields,
+    parts: project.parts,
   };
   // Every facet in the taxonomy's order, but those another module works out.
   const generated = {
@@ -857,6 +932,774 @@ export function readCollections(
   };
 }
 
+/** A part's name: its kind and its folder's name, `block:hero`. */
+export const partId = (kind, name) => `${kind}:${name}`;
+
+/** `{ kind, name }` from a part's name, or null for what is not one. */
+export function parsePartId(id) {
+  const match = /^([a-z]+):(.+)$/.exec(id ?? '');
+  return match && Object.hasOwn(PART_KINDS, match[1])
+    ? { kind: match[1], name: match[2] }
+    : null;
+}
+
+/** A part's folder in the repo, from its name: `templates/_blocks/hero`. */
+export function partDir(id) {
+  const { kind, name } = parsePartId(id);
+  return `${PART_KINDS[kind].dir}/${name}`;
+}
+
+/**
+ * The repo folders a template's project is written from: its own, the
+ * base, and each part it holds (a record's `parts`). A change in any of
+ * them is a change to what the template ships.
+ */
+export const projectDirs = record => [
+  record.dir,
+  BASE_DIR,
+  ...(record.parts ?? []).map(partDir),
+];
+
+/** The part a repo path belongs to, by its name, or null. */
+export function partOfPath(path) {
+  for (const [kind, { dir }] of Object.entries(PART_KINDS)) {
+    if (!path.startsWith(`${dir}/`)) continue;
+    const rest = path.slice(dir.length + 1);
+    return rest.includes('/') ? partId(kind, rest.split('/')[0]) : null;
+  }
+  return null;
+}
+
+/**
+ * The tracked files templates share, from a `git ls-files` listing of the
+ * repo: `{ base, parts, stray }`. `base` are the paths under BASE_DIR,
+ * relative to it; `parts` the files of each part's folder, relative to it,
+ * by part name; `stray` every other path in a folder of templates/ whose name
+ * starts with `_`, which no tool reads.
+ */
+export function sharedPaths(tracked) {
+  const base = [];
+  const parts = new Map();
+  const stray = [];
+  for (const source of tracked) {
+    if (!source.startsWith(`${TEMPLATES_DIR}/_`)) continue;
+    if (source.startsWith(`${BASE_DIR}/`)) {
+      base.push(source.slice(BASE_DIR.length + 1));
+      continue;
+    }
+    const id = partOfPath(source);
+    if (!id) {
+      stray.push(source);
+      continue;
+    }
+    const { kind, name } = parsePartId(id);
+    const files = parts.get(id) ?? [];
+    files.push(source.slice(`${PART_KINDS[kind].dir}/${name}/`.length));
+    parts.set(id, files);
+  }
+  for (const files of parts.values()) files.sort(byCodePoint);
+  return {
+    base: base.sort(byCodePoint),
+    parts: new Map([...parts].sort(([a], [b]) => byCodePoint(a, b))),
+    stray: stray.sort(byCodePoint),
+  };
+}
+
+/**
+ * The files a local install or a project's own tooling writes, which no
+ * folder that ships into a project may carry, by the reason each is refused.
+ */
+function toolingProblem(at, name) {
+  if (LOCKFILES.includes(name)) {
+    return (
+      `${at} carries ${name}; a project is installed from its ranges ` +
+      'alone, so drop the lockfile'
+    );
+  }
+  if (name === PNPM_WORKSPACE) {
+    return (
+      `${at} carries ${PNPM_WORKSPACE}, which a local pnpm install writes ` +
+      "with that machine's settings; it would set them for everyone who " +
+      'opens the mirror with pnpm, so drop it (a project whose packages ' +
+      'have overrides gets one written, holding only those)'
+    );
+  }
+  if (/^eslint\.config\.[cm]?[jt]s$/.test(name)) {
+    return (
+      `${at} carries ${name}; ESLint would read it in place of ` +
+      "templates/eslint.config.js, so drop it with the scaffold's lint setup"
+    );
+  }
+  return null;
+}
+
+/**
+ * The base, read and checked: `{ files, shell, pkg, problems }`. `files`
+ * are the paths every project gets at its root, `shell` the paths under
+ * BASE_SHELL a part's own project gets as well, each relative to BASE_DIR,
+ * and `pkg` the parsed BASE_PACKAGE, or undefined when it can't be used.
+ */
+function readBase(root, tracked, paths) {
+  const { problems } = trackedFileProblems(root, BASE_DIR, paths);
+  const files = [];
+  const shell = [];
+  for (const path of paths) {
+    if (path === BASE_PACKAGE) continue;
+    if (path.startsWith(BASE_SHELL)) shell.push(path);
+    else if (!toolingProblem(BASE_DIR, path)) files.push(path);
+  }
+  let pkg;
+  if (paths.length) {
+    const read = readJson(root, `${BASE_DIR}/${BASE_PACKAGE}`, tracked);
+    if (read.problem) problems.push(read.problem);
+    else if (!isObject(read.value)) {
+      problems.push(`${BASE_DIR}/${BASE_PACKAGE} is not a JSON object`);
+    } else pkg = read.value;
+  }
+  return { files, shell, pkg, problems };
+}
+
+/** The base's problems for a root/ path of a part, or null. */
+function rootFileProblem(at, path) {
+  if (path === PACKAGE_FILE) {
+    return (
+      `${at}root/${PACKAGE_FILE}: a project's package.json is written from ` +
+      `the manifests, so name its packages in ${BLOCK_MANIFEST}`
+    );
+  }
+  if (path.startsWith('src/')) {
+    return `${at}root/${path}: code that ships goes in src/, not root/src/`;
+  }
+  return toolingProblem(`${at}root/`, path.split('/').pop());
+}
+
+/**
+ * Every block and scene, read and checked: `{ parts, broken, problems }`.
+ * `parts` holds the record of each part whose folder and manifest pass, by
+ * part name, and `broken` the names of the parts whose folders are there
+ * but fail. A part's record is its manifest's fields with the optional ones
+ * filled in, plus `id`, `kind`, `name`, `dir`, `requires` (the parts it
+ * names, by part name) and `files` (what git tracks in its folder).
+ */
+export function readParts(root, { tracked = trackedTemplates(root) } = {}) {
+  const { parts: folders, stray } = sharedPaths(tracked);
+  const problems = stray.map(
+    source =>
+      `${source} belongs to no template, block or scene: what templates ` +
+      `share goes in ${BASE_DIR}/, ${PART_KINDS.block.dir}/<name>/ or ` +
+      `${PART_KINDS.scene.dir}/<name>/`
+  );
+  const parts = new Map();
+  const broken = new Set();
+  if (folders.size === 0) return { parts, broken, problems };
+  const schema = readSchema(root, BLOCK_SCHEMA, tracked);
+  problems.push(...schema.problems);
+  for (const [id, files] of folders) {
+    const { kind, name } = parsePartId(id);
+    const dir = `${PART_KINDS[kind].dir}/${name}`;
+    const own = trackedFileProblems(root, dir, files, {
+      tooling: false,
+    }).problems;
+    if (!SLUG.test(name)) {
+      problems.push(
+        `${dir}/ is not a ${kind}'s name: a folder's name is its name, ` +
+          'lowercase words joined by hyphens, so rename it'
+      );
+      broken.add(id);
+      continue;
+    }
+    for (const file of files) {
+      const top = file.includes('/') ? `${file.split('/')[0]}/` : file;
+      if (!PART_ENTRIES.includes(top)) {
+        own.push(
+          `${dir}/${file} is not part of a ${kind}'s folder, which holds ` +
+            `${PART_ENTRIES.join(', ')}: code that ships goes in src/`
+        );
+      } else if (file.startsWith('root/')) {
+        const problem = rootFileProblem(`${dir}/`, file.slice('root/'.length));
+        if (problem) own.push(problem);
+      }
+    }
+    if (!files.some(file => /^src\/index\.tsx?$/.test(file))) {
+      own.push(
+        `${dir} has no src/index.ts or src/index.tsx, the entry a project ` +
+          `imports it by (./${PART_KINDS[kind].field}/${name})`
+      );
+    }
+    const file = `${dir}/${BLOCK_MANIFEST}`;
+    let manifest;
+    if (!files.includes(BLOCK_MANIFEST)) {
+      own.push(
+        `${dir}/ has no ${BLOCK_MANIFEST} that git tracks; write one, ` +
+          `checked against ${BLOCK_SCHEMA}, and \`git add\` it`
+      );
+    } else {
+      const read = readJson(root, file, tracked);
+      if (read.problem) own.push(read.problem);
+      else if (schema.schema) {
+        const shape = checkValue(read.value, schema.schema).map(
+          p => `${file}: ${p}`
+        );
+        own.push(...shape);
+        if (shape.length === 0 && kind !== 'scene' && read.value.mascot) {
+          own.push(
+            `${file}: \`mascot\` is a scene's, and ${name} is a ${kind}; ` +
+              'drop it, or make the picture a scene'
+          );
+        } else if (shape.length === 0) manifest = read.value;
+      }
+    }
+    problems.push(...own);
+    if (own.length || !manifest) {
+      broken.add(id);
+      continue;
+    }
+    // `$schema` points an editor at the schema and means nothing past it.
+    const fields = Object.fromEntries(
+      Object.entries(manifest).filter(([key]) => key !== '$schema')
+    );
+    const preview = {
+      dependencies: {},
+      devDependencies: {},
+      scripts: {},
+      ...fields.preview,
+    };
+    parts.set(id, {
+      id,
+      kind,
+      name,
+      dir,
+      blocks: [],
+      scenes: [],
+      dependencies: {},
+      devDependencies: {},
+      overrides: {},
+      ...fields,
+      preview,
+      requires: requiresOf(fields),
+      files,
+    });
+  }
+  for (const part of parts.values()) {
+    problems.push(
+      ...partClosure(
+        part.requires,
+        parts,
+        broken,
+        `${part.dir}/${BLOCK_MANIFEST}`
+      ).problems
+    );
+  }
+  return { parts, broken, problems: [...new Set(problems)] };
+}
+
+/** The part names a manifest's `blocks` and `scenes` give. */
+function requiresOf(manifest) {
+  return Object.entries(PART_KINDS).flatMap(([kind, { field }]) =>
+    (Array.isArray(manifest?.[field]) ? manifest[field] : []).map(name =>
+      partId(kind, name)
+    )
+  );
+}
+
+/**
+ * The parts `ids` need, themselves included, each once and sorted:
+ * `{ ids, problems }`. The problems, said as from `at`, name a part that has
+ * no folder, one whose folder fails its checks (`broken`), and a loop of
+ * parts that need each other.
+ */
+export function partClosure(ids, parts, broken, at) {
+  const problems = [];
+  const seen = new Set();
+  const missing = new Set();
+  const visit = (id, chain) => {
+    if (chain.includes(id)) {
+      problems.push(
+        `${at}: ${[...chain.slice(chain.indexOf(id)), id].join(' needs ')}, ` +
+          'a loop; a part never needs itself, so drop one of them'
+      );
+      return;
+    }
+    if (seen.has(id)) return;
+    const part = parts.get(id);
+    if (!part) {
+      if (missing.has(id)) return;
+      missing.add(id);
+      const { kind, name } = parsePartId(id);
+      const { dir, field } = PART_KINDS[kind];
+      const via = chain.length ? ` (${[...chain, id].join(' needs ')})` : '';
+      problems.push(
+        broken.has(id)
+          ? `${at} uses ${id}${via}, whose folder fails its checks; fix ` +
+              `${dir}/${name}/`
+          : `${at} uses ${id}${via}, and ${dir}/ has no folder "${name}" ` +
+              `for it; fix the name in \`${field}\` or add the ${kind}`
+      );
+      return;
+    }
+    seen.add(id);
+    for (const next of part.requires) visit(next, [...chain, id]);
+  };
+  for (const id of ids) visit(id, []);
+  return { ids: [...seen].sort(byCodePoint), problems };
+}
+
+/** The sections of package.json a layer's packages merge into. */
+const DEP_FIELDS = ['dependencies', 'devDependencies'];
+
+const CARET = /^\^(\d+)\.(\d+)\.(\d+)$/;
+
+/**
+ * What a caret range keeps fixed, the releases it calls compatible: the
+ * major, or below 1.0.0 the minor too, and below 0.1.0 the patch too, as
+ * semver's caret reads them. Null for a range that is no caret.
+ */
+function caretLine(range) {
+  const match = CARET.exec(range);
+  if (!match) return null;
+  const [, major, minor, patch] = match;
+  if (major !== '0') return major;
+  return minor !== '0' ? `0.${minor}` : `0.0.${patch}`;
+}
+
+/**
+ * The higher of two caret ranges on one line of compatible releases
+ * (caretLine), as the merged range, or null when they are not, and so
+ * can't merge: two majors, two minors below 1.0.0, or no caret.
+ */
+export function higherCaret(a, b) {
+  const line = caretLine(a);
+  if (line === null || line !== caretLine(b)) return null;
+  return compareVersions(a.slice(1), b.slice(1)) >= 0 ? a : b;
+}
+
+const NODE_FLOOR = /^>=(\d+\.\d+\.\d+)$/;
+const NODE_CLAUSE = /^(\^|>=)((\d+)\.\d+\.\d+)$/;
+
+/**
+ * The stricter of two Node ranges, `have` (the base's, or what a layer
+ * before raised it to) and `want`, a part's `>=` floor, as the merged range:
+ * what is left of each of `have`'s clauses (`^` or `>=` a release) above
+ * the floor. A clause wholly below it goes, one that starts at or above it
+ * stays, and a `>=` clause below it starts at the floor. Null when they
+ * can't be compared that simply: a floor inside a `^` clause, which would
+ * need a range of a new shape, a clause of another shape, or nothing left.
+ */
+export function stricterNode(have, want) {
+  const floor = NODE_FLOOR.exec(want);
+  if (!floor) return null;
+  if (have === undefined || have === want) return want;
+  const clauses = have
+    .split('||')
+    .map(clause => NODE_CLAUSE.exec(clause.trim()));
+  if (clauses.some(clause => !clause)) return null;
+  const left = [];
+  for (const [clause, op, start, major] of clauses) {
+    const above = compareVersions(start, floor[1]) >= 0;
+    if (op === '>=') left.push(above ? clause.trim() : want);
+    else if (above) left.push(clause.trim());
+    else if (compareVersions(`${Number(major) + 1}.0.0`, floor[1]) > 0) {
+      return null;
+    }
+  }
+  return left.length ? [...new Set(left)].join(' || ') : null;
+}
+
+/** An object's entries sorted by key, as npm writes a package's sections. */
+const sortedObject = object =>
+  Object.fromEntries(
+    Object.entries(object).sort(([a], [b]) => byCodePoint(a, b))
+  );
+
+/**
+ * A project's package.json, as an object: `{ pkg, problems }`. It is
+ * `base`, BASE_PACKAGE, named `name`, with each of `layers` merged in, in
+ * order: `{ at, dependencies, devDependencies, overrides, scripts, engines }`,
+ * `at` naming the file each comes from.
+ *
+ * A package two layers name merges when the two ranges are the same, or
+ * carets on one major, to the higher floor. Anything else is refused,
+ * naming both files: two majors, a range that is no caret, one package in
+ * two sections, an override or a script given two values. `engines.node`
+ * takes the stricter of the base's and each layer's floor (stricterNode). `overrides` is
+ * written twice, as npm's `overrides` and yarn's `resolutions`; pnpm reads
+ * it from the pnpm-workspace.yaml composeProject writes beside it
+ * (pnpmWorkspace). Each section's packages are sorted, and the keys keep
+ * the base's order, with `name` first and the overrides after
+ * devDependencies; a section left empty is left out.
+ */
+export function mergePackage(base, name, layers) {
+  const baseAt = `${BASE_DIR}/${BASE_PACKAGE}`;
+  const problems = [];
+  const pkg = {};
+  for (const [key, value] of Object.entries(base)) {
+    if (key !== 'name') pkg[key] = isObject(value) ? { ...value } : value;
+  }
+  const owners = new Map();
+  for (const section of DEP_FIELDS) {
+    pkg[section] = isObject(pkg[section]) ? pkg[section] : {};
+    for (const dep of Object.keys(pkg[section])) {
+      owners.set(dep, { section, at: baseAt });
+    }
+  }
+  const overrides = { ...(isObject(base.overrides) ? base.overrides : {}) };
+  const overrideAt = new Map(Object.keys(overrides).map(dep => [dep, baseAt]));
+  pkg.scripts = isObject(pkg.scripts) ? pkg.scripts : {};
+  let nodeAt = baseAt;
+  const scriptAt = new Map(
+    Object.keys(pkg.scripts).map(script => [script, baseAt])
+  );
+  const entries = value => Object.entries(isObject(value) ? value : {});
+  for (const layer of layers) {
+    for (const section of DEP_FIELDS) {
+      for (const [dep, range] of entries(layer[section])) {
+        const owner = owners.get(dep);
+        if (!owner) {
+          pkg[section][dep] = range;
+          owners.set(dep, { section, at: layer.at });
+          continue;
+        }
+        if (owner.section !== section) {
+          problems.push(
+            `${layer.at} puts ${dep} in ${section}, and ${owner.at} in ` +
+              `${owner.section}; a package sits in one section, so move one`
+          );
+          continue;
+        }
+        const have = pkg[section][dep];
+        if (have === range) continue;
+        const merged = higherCaret(have, range);
+        if (!merged) {
+          problems.push(
+            `${layer.at} asks for ${dep} ${range}, and ${owner.at} for ` +
+              `${have}; two ranges merge only as carets on one major (one ` +
+              'minor below 1.0.0), so give both the same one'
+          );
+          continue;
+        }
+        if (merged !== have) {
+          pkg[section][dep] = merged;
+          owners.set(dep, { section, at: layer.at });
+        }
+      }
+    }
+    for (const [dep, version] of entries(layer.overrides)) {
+      if (Object.hasOwn(overrides, dep) && overrides[dep] !== version) {
+        problems.push(
+          `${layer.at} overrides ${dep} with ${version}, and ` +
+            `${overrideAt.get(dep)} with ${overrides[dep]}; give both one release`
+        );
+        continue;
+      }
+      overrides[dep] = version;
+      if (!overrideAt.has(dep)) overrideAt.set(dep, layer.at);
+    }
+    const node = layer.engines?.node;
+    if (node !== undefined) {
+      const have = pkg.engines?.node;
+      const merged = stricterNode(have, node);
+      if (merged === null) {
+        problems.push(
+          `${layer.at} asks for Node ${node}, and ${nodeAt} for ${have}; ` +
+            'a part gives a `>=` floor that sits above or below each of ' +
+            "the base's ranges, so the two compare"
+        );
+      } else if (merged !== have) {
+        pkg.engines = {
+          ...(isObject(pkg.engines) ? pkg.engines : {}),
+          node: merged,
+        };
+        nodeAt = layer.at;
+      }
+    }
+    for (const [script, command] of entries(layer.scripts)) {
+      if (
+        Object.hasOwn(pkg.scripts, script) &&
+        pkg.scripts[script] !== command
+      ) {
+        problems.push(
+          `${layer.at} gives the "${script}" script, which ` +
+            `${scriptAt.get(script)} gives already; name it anew`
+        );
+        continue;
+      }
+      pkg.scripts[script] = command;
+      scriptAt.set(script, layer.at);
+    }
+  }
+  const out = { name };
+  const placeOverrides = () => {
+    if (Object.keys(overrides).length === 0 || out.overrides) return;
+    out.overrides = sortedObject(overrides);
+    out.resolutions = sortedObject(overrides);
+  };
+  for (const [key, value] of Object.entries(pkg)) {
+    if (key === 'overrides' || key === 'resolutions') continue;
+    if (DEP_FIELDS.includes(key)) {
+      if (Object.keys(value).length) out[key] = sortedObject(value);
+      if (key === 'devDependencies') placeOverrides();
+    } else if (key !== 'scripts' || Object.keys(value).length) out[key] = value;
+  }
+  placeOverrides();
+  return { pkg: out, problems };
+}
+
+/**
+ * The pnpm-workspace.yaml a project with overrides gets, holding them
+ * alone, since pnpm reads overrides from that file and not package.json.
+ */
+export function pnpmWorkspace(overrides) {
+  const quote = value => `'${String(value).replaceAll("'", "''")}'`;
+  return [
+    '# The overrides in package.json, for pnpm, which reads them from here.',
+    'overrides:',
+    ...Object.entries(overrides).map(
+      ([dep, version]) => `  ${quote(dep)}: ${quote(version)}`
+    ),
+    '',
+  ].join('\n');
+}
+
+/**
+ * The shared pieces every project is composed from, read once:
+ * `{ tracked, templates, own, base, parts, broken, problems }`, `templates`
+ * being templatePaths' listing and `own` each template's files from it, by
+ * slug, as `{ path, source }` with `path` relative to its folder.
+ */
+export function readShared(root, tracked = trackedTemplates(root)) {
+  const paths = sharedPaths(tracked);
+  const base = readBase(root, tracked, paths.base);
+  const parts = readParts(root, { tracked });
+  const templates = templatePaths(tracked);
+  const own = new Map(templates.slugs.map(slug => [slug, []]));
+  for (const { path, source } of templates.files) {
+    const slug = path.slice(0, path.indexOf('/'));
+    own.get(slug).push({ path: path.slice(slug.length + 1), source });
+  }
+  return {
+    tracked,
+    templates,
+    own,
+    base,
+    parts: parts.parts,
+    broken: parts.broken,
+    problems: [...base.problems, ...parts.problems],
+  };
+}
+
+/** A map a manifest gives, read loosely, for composing a project. */
+const mapOf = value => (isObject(value) ? value : {});
+
+/**
+ * One layer's files, as composeProject stacks them: `{ path, source }` each,
+ * the path in the project and the repo path it comes from.
+ */
+const placed = (dir, files, from, to) =>
+  files
+    .filter(file => file.startsWith(from))
+    .map(file => ({
+      path: `${to}${file.slice(from.length)}`,
+      source: `${dir}/${file}`,
+    }));
+
+/** The layers a part's files make in a project: its src/ and its root/. */
+const partLayer = part => ({
+  at: `${part.dir}/`,
+  mayReplace: true,
+  files: [
+    ...placed(
+      part.dir,
+      part.files,
+      'src/',
+      `${PART_KINDS[part.kind].into}/${part.name}/`
+    ),
+    ...placed(part.dir, part.files, 'root/', ''),
+  ],
+});
+
+/** A part's packages, as mergePackage takes a layer. */
+const partPackages = part => ({
+  at: `${part.dir}/${BLOCK_MANIFEST}`,
+  dependencies: part.dependencies,
+  devDependencies: part.devDependencies,
+  overrides: part.overrides,
+  engines: part.engines,
+});
+
+/**
+ * The standalone project `target` is, planned: `{ files, pkg, parts,
+ * problems }`. `target` is a template's slug, with its parsed `manifest`,
+ * or a part's name (`block:hero`), for the project its preview/ runs in.
+ *
+ * A project stacks layers: the base's files, then a part's project's shell
+ * (BASE_SHELL), then each part it uses, then the template's own files less
+ * its manifest, or the part's preview/ as src/. A part's root/ may replace
+ * a base file and its preview a shell file; any other path two layers both
+ * write is refused, naming both, so no template keeps a copy of a part or of
+ * the base. package.json is written by mergePackage, and pnpm-workspace.yaml
+ * beside it when the packages have overrides. `files` are `{ path, source }`
+ * or, for those written, `{ path, content }`, sorted by path, and `parts`
+ * every part the project holds, by name.
+ */
+export function composeProject(root, target, shared, manifest) {
+  const problems = [];
+  const asPart = parsePartId(target);
+  const layers = [
+    {
+      at: `${BASE_DIR}/`,
+      replaceable: true,
+      files: placed(BASE_DIR, shared.base.files, '', ''),
+    },
+  ];
+  let label;
+  let ownLayer;
+  let ownPackages;
+  let wanted;
+  if (asPart) {
+    const part = shared.parts.get(target);
+    if (!part) {
+      const { kind, name } = asPart;
+      return {
+        files: [],
+        parts: [],
+        problems: [
+          shared.broken.has(target)
+            ? `${PART_KINDS[kind].dir}/${name}/ fails its checks, so it has no project`
+            : `${target} is no ${kind}: ${PART_KINDS[kind].dir}/${name}/ holds no file git tracks`,
+        ],
+      };
+    }
+    label = part.dir;
+    wanted = [target];
+    layers.push({
+      at: `${BASE_DIR}/${BASE_SHELL}`,
+      replaceable: true,
+      files: placed(BASE_DIR, shared.base.shell, BASE_SHELL, ''),
+    });
+    ownLayer = {
+      at: `${part.dir}/preview/`,
+      mayReplace: true,
+      files: placed(part.dir, part.files, 'preview/', 'src/'),
+    };
+    // Its own tests, which its `test` script runs, beside its preview.
+    layers.push({
+      at: `${part.dir}/test/`,
+      files: placed(part.dir, part.files, 'test/', 'test/'),
+    });
+    if (ownLayer.files.length === 0) {
+      problems.push(
+        `${part.dir}/ has no preview/, so it has no project of its own; add ` +
+          'a preview/App.tsx that shows it'
+      );
+    }
+    ownPackages = { at: `${part.dir}/${BLOCK_MANIFEST}`, ...part.preview };
+  } else {
+    label = `${TEMPLATES_DIR}/${target}`;
+    wanted = requiresOf(manifest);
+    const own = [];
+    for (const { path, source } of shared.own.get(target) ?? []) {
+      if (path === MANIFEST) continue;
+      if (path === PACKAGE_FILE) {
+        problems.push(
+          `${label}/${PACKAGE_FILE}: a template's package.json is written ` +
+            `from ${BASE_DIR}/${BASE_PACKAGE}, its parts' manifests and its ` +
+            `own, so move its packages into ${MANIFEST}'s \`dependencies\` ` +
+            'and `devDependencies`, and delete it'
+        );
+        continue;
+      }
+      const into = Object.values(PART_KINDS).find(kind =>
+        path.startsWith(`${kind.into}/`)
+      );
+      if (into) {
+        problems.push(
+          `${label}/${path}: ${into.into}/ is written from ${into.dir}/, so ` +
+            `name the ${into.field.slice(0, -1)} in ${MANIFEST}'s ` +
+            `\`${into.field}\` and delete the template's copy`
+        );
+        continue;
+      }
+      own.push({ path, source });
+    }
+    ownLayer = { at: `${label}/`, files: own };
+    ownPackages = {
+      at: `${label}/${MANIFEST}`,
+      dependencies: mapOf(manifest?.dependencies),
+      devDependencies: mapOf(manifest?.devDependencies),
+      overrides: mapOf(manifest?.overrides),
+    };
+  }
+  const closure = partClosure(
+    wanted,
+    shared.parts,
+    shared.broken,
+    asPart ? `${label}/${BLOCK_MANIFEST}` : `${label}/${MANIFEST}`
+  );
+  problems.push(...closure.problems);
+  const parts = closure.ids.map(id => shared.parts.get(id));
+  layers.push(...parts.map(partLayer), ownLayer);
+
+  const files = new Map();
+  for (const layer of layers) {
+    for (const file of layer.files) {
+      const prior = files.get(file.path);
+      if (!prior) {
+        files.set(file.path, { ...file, layer });
+      } else if (prior.layer.replaceable && layer.mayReplace) {
+        files.set(file.path, { ...file, layer });
+      } else if (prior.layer.at === `${BASE_DIR}/` && !layer.mayReplace) {
+        problems.push(
+          `${file.source}: every template takes ${file.path} from ` +
+            `${prior.source}, so delete the template's copy`
+        );
+      } else {
+        problems.push(
+          `${prior.source} and ${file.source} both land at ${file.path} in ` +
+            `the project of ${label}; a project takes each file from one ` +
+            'place, so keep one'
+        );
+      }
+    }
+  }
+  // A base without a package.json is the base's problem, which readShared
+  // reports; its projects then lack one, which the project check names.
+  const written = [];
+  let pkg;
+  if (shared.base.pkg) {
+    const name = asPart ? `${asPart.kind}-${asPart.name}` : target;
+    const merged = mergePackage(shared.base.pkg, name, [
+      ...parts.map(partPackages),
+      ownPackages,
+    ]);
+    problems.push(...merged.problems);
+    pkg = merged.pkg;
+    written.push([PACKAGE_FILE, `${JSON.stringify(pkg, null, 2)}\n`]);
+    if (pkg.overrides) {
+      written.push([PNPM_WORKSPACE, pnpmWorkspace(pkg.overrides)]);
+    }
+  }
+  for (const [path] of written) {
+    if (!files.has(path)) continue;
+    problems.push(
+      `${files.get(path).source}: ${path} is written for each project from ` +
+        'the manifests, so delete this one'
+    );
+    files.delete(path);
+  }
+  return {
+    files: [
+      ...[...files.values()].map(({ path, source }) => ({ path, source })),
+      ...written.map(([path, content]) => ({
+        path,
+        content: Buffer.from(content),
+      })),
+    ].sort((a, b) => byCodePoint(a.path, b.path)),
+    pkg,
+    parts: closure.ids,
+    problems: [...new Set(problems)],
+  };
+}
+
 /**
  * Every template folder, read: its tracked files, its manifest as parsed
  * (undefined when it has none that parses) and its problems, with the
@@ -866,13 +1709,12 @@ function scan(root, tracked) {
   const { taxonomy, problems } = readTaxonomy(root, { tracked });
   const schema = readSchema(root, MANIFEST_SCHEMA, tracked).schema;
   const index = taxonomy ? taxonomyIndex(taxonomy) : null;
-  const { slugs, files } = templatePaths(tracked);
+  const shared = readShared(root, tracked);
+  problems.push(...shared.problems);
   const entries = [];
-  for (const slug of slugs) {
+  for (const slug of shared.templates.slugs) {
     const at = `${TEMPLATES_DIR}/${slug}`;
-    const own = files
-      .filter(file => file.path.startsWith(`${slug}/`))
-      .map(file => file.path.slice(slug.length + 1));
+    const own = shared.own.get(slug).map(file => file.path);
     if (!SLUG.test(slug)) {
       problems.push(
         `${at}/ is not a template's name: a folder's name is its slug, ` +
@@ -903,13 +1745,10 @@ function scan(root, tracked) {
     entry.problems.push(...shape);
     if (shape.length) continue;
     entry.problems.push(...valueProblems(file, read.value, index));
+    entry.project = composeProject(root, slug, shared, read.value);
+    entry.problems.push(...entry.project.problems);
     if (entry.problems.length === 0) {
-      entry.record = recordOf(
-        slug,
-        read.value,
-        packageOf(root, slug, own),
-        index
-      );
+      entry.record = recordOf(slug, read.value, entry.project, index);
     }
   }
 
@@ -970,16 +1809,23 @@ function scan(root, tracked) {
     slugs: entries.map(entry => entry.slug),
   });
   problems.push(...collections.problems);
-  return { taxonomy, problems, entries, collections: collections.collections };
+  return {
+    taxonomy,
+    problems,
+    entries,
+    shared,
+    collections: collections.collections,
+  };
 }
 
 /**
  * The taxonomy, every template and the collections, read and checked:
- * `{ taxonomy, templates, collections, problems }`. `templates` holds the
- * record of each template whose manifest passed, by slug, and `collections`
- * each collection as templates/collections.json gives it; `problems` names
- * the file and the fix for everything that did not pass. Pass `tracked` to
- * reuse a listing already made.
+ * `{ taxonomy, templates, collections, problems, shared }`. `templates` holds
+ * the record of each template whose manifest passed, by slug, and
+ * `collections` each collection as templates/collections.json gives it;
+ * `problems` names the file and the fix for everything that did not pass.
+ * `shared` is what readShared read, for projectFiles to reuse across
+ * templates. Pass `tracked` to reuse a listing already made.
  *
  * A template whose kind, industry or facet values the taxonomy cannot show
  * (a missing intro, a missing generated value) has no record either, and the
@@ -993,60 +1839,84 @@ function scan(root, tracked) {
  * other generated facets come from their own modules (GENERATED_FACETS).
  */
 export function readTemplates(root, { tracked = trackedTemplates(root) } = {}) {
-  const { taxonomy, problems, entries, collections } = scan(root, tracked);
+  const { taxonomy, problems, entries, collections, shared } = scan(
+    root,
+    tracked
+  );
   return {
     taxonomy,
     templates: entries.map(entry => entry.record).filter(Boolean),
     collections,
     problems: [...problems, ...entries.flatMap(entry => entry.problems)],
+    shared,
   };
 }
 
 /**
- * The files of the standalone project a template is: each path in the
- * project, and the repo path it comes from, by path. Today that is what git
- * tracks in the template's folder, less its manifest, which describes the
- * template to the gallery and means nothing in a visitor's copy.
+ * The files of the standalone project `target` is, as composeProject plans
+ * them: `{ path, source }` or `{ path, content }` each, sorted by path.
+ * `target` is a template's slug, or a part's name (`block:hero`) for the
+ * project its preview runs in. Throws a TemplateError naming every problem
+ * that keeps the project from being written, or a target with nothing
+ * tracked. Pass `shared` (readShared) to reuse it across targets.
  */
-function projectPlan(slug, tracked) {
-  return templatePaths(tracked)
-    .files.filter(file => file.path.startsWith(`${slug}/`))
-    .map(file => ({
-      path: file.path.slice(slug.length + 1),
-      source: file.source,
-    }))
-    .filter(file => file.path !== MANIFEST);
+function projectPlan(
+  root,
+  target,
+  tracked,
+  shared = readShared(root, tracked)
+) {
+  let manifest;
+  if (!parsePartId(target)) {
+    if (!shared.own.has(target)) {
+      throw new TemplateError([
+        `${TEMPLATES_DIR}/${target}/ holds no file git tracks, so it is no template`,
+      ]);
+    }
+    // A folder with no manifest uses no part and adds no package, which the
+    // checks name; one that can't be read can't say which it uses.
+    const file = `${TEMPLATES_DIR}/${target}/${MANIFEST}`;
+    if (tracked.includes(file)) {
+      const read = readJson(root, file, tracked);
+      if (read.problem) throw new TemplateError([read.problem]);
+      manifest = read.value;
+    }
+  }
+  const project = composeProject(root, target, shared, manifest);
+  if (project.problems.length) throw new TemplateError(project.problems);
+  return project.files;
 }
 
-/** The paths of a template's standalone project, as projectFiles gives them. */
+/** The paths of a standalone project, as projectFiles gives them. */
 export function listTemplateFiles(
   root,
-  slug,
-  { tracked = trackedTemplates(root) } = {}
+  target,
+  { tracked = trackedTemplates(root), shared } = {}
 ) {
-  return projectPlan(slug, tracked).map(file => file.path);
+  return projectPlan(root, target, tracked, shared).map(file => file.path);
 }
 
 /**
- * A template's standalone project in memory: `{ path, content, mode }` for
- * each file, `content` a Buffer and `mode` 0o755 for a file executable on
- * disk, which a checkout takes from git, else 0o644. Throws a TemplateError naming every file that is
- * not a regular file on disk, or a slug with no tracked files.
+ * A standalone project in memory: `{ path, content, mode }` for each file,
+ * `content` a Buffer and `mode` 0o755 for a file executable on disk, which a
+ * checkout takes from git, else 0o644. `target` is a template's slug, or a
+ * part's name (`block:hero`) for the project its preview runs in, as
+ * projectPlan takes it. Throws a TemplateError naming every file that is not
+ * a regular file on disk, and every problem the plan has.
  */
 export async function projectFiles(
   root,
-  slug,
-  { tracked = trackedTemplates(root) } = {}
+  target,
+  { tracked = trackedTemplates(root), shared } = {}
 ) {
-  const plan = projectPlan(slug, tracked);
-  if (plan.length === 0) {
-    throw new TemplateError([
-      `${TEMPLATES_DIR}/${slug}/ holds no file git tracks, so it is no template`,
-    ]);
-  }
+  const plan = projectPlan(root, target, tracked, shared);
   const problems = [];
   const files = [];
-  for (const { path, source } of plan) {
+  for (const { path, source, content } of plan) {
+    if (content) {
+      files.push({ path, content, mode: 0o644 });
+      continue;
+    }
     const full = join(root, source);
     const info = await lstat(full).catch(() => null);
     if (!info) problems.push(`${source} is tracked but missing on disk`);
@@ -1067,18 +1937,19 @@ export async function projectFiles(
 }
 
 /**
- * Writes a template's standalone project into `outDir`, which must be new
- * or empty so nothing else ends up in it, and returns the paths it wrote.
- * This is the copy a visitor gets, and what builds, screenshots and demos
- * start from.
+ * Writes a standalone project into `outDir`, which must be new or empty so
+ * nothing else ends up in it, and returns the paths it wrote. For a
+ * template's slug, this is the copy a visitor gets, and what builds,
+ * screenshots and demos start from; for a part's name (`block:hero`), the
+ * project its preview runs in.
  */
 export async function materializeTemplate(
   root,
-  slug,
+  target,
   outDir,
-  { tracked = trackedTemplates(root) } = {}
+  { tracked = trackedTemplates(root), shared } = {}
 ) {
-  const files = await projectFiles(root, slug, { tracked });
+  const files = await projectFiles(root, target, { tracked, shared });
   const existing = await readdir(outDir).catch(err => {
     if (err?.code === 'ENOENT') return [];
     throw err;
@@ -1089,11 +1960,11 @@ export async function materializeTemplate(
     ]);
   }
   for (const { path, content, mode } of files) {
-    const target = join(outDir, ...path.split('/'));
-    await mkdir(dirname(target), { recursive: true });
-    await writeFile(target, content);
+    const file = join(outDir, ...path.split('/'));
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, content);
     // chmod rather than writeFile's mode, which the umask would trim.
-    await chmod(target, mode);
+    await chmod(file, mode);
   }
   return files.map(file => file.path);
 }
@@ -1105,31 +1976,38 @@ function screenshots(root) {
   return readdirSync(dir).filter(name => !name.startsWith('.'));
 }
 
+/** What a part's own project needs: a template's files but its credit. */
+export const PART_PROJECT_FILES = REQUIRED_FILES.filter(
+  file => !['LICENSE', 'README.md', 'public/'].includes(file)
+);
+
 /**
  * Every problem with the templates in the checkout at `root`: what
- * readTemplates finds, each folder's project files (folderProblems), and each
- * template's screenshot for the docs page, with any screenshot that belongs
- * to no template.
+ * readTemplates finds, each folder's own files (folderProblems), the project
+ * each template ships and the one each part's preview runs in
+ * (projectProblems), and each template's screenshot for the docs page, with
+ * any screenshot that belongs to no template.
  */
 export function checkTemplates(
   root,
   { tracked = trackedTemplates(root) } = {}
 ) {
-  const { problems, entries } = scan(root, tracked);
+  const { problems, entries, shared } = scan(root, tracked);
   const { version } = JSON.parse(
     readFileSync(join(root, 'bulma-ui', 'package.json'), 'utf8')
   );
   const all = [...problems];
   const shots = screenshots(root);
   for (const entry of entries) {
+    const at = `${TEMPLATES_DIR}/${entry.slug}`;
     all.push(...entry.problems);
-    all.push(
-      ...folderProblems(root, entry.slug, entry.manifest, version, entry.files)
-    );
+    all.push(...folderProblems(root, entry.slug, entry.manifest, entry.files));
+    if (entry.project) {
+      all.push(...projectProblems(root, at, entry.project, version));
+    }
     if (!shots.includes(`${entry.slug}.jpg`)) {
       all.push(
-        `${TEMPLATES_DIR}/${entry.slug} has no docs/static/img/templates/` +
-          `${entry.slug}.jpg; run ` +
+        `${at} has no docs/static/img/templates/${entry.slug}.jpg; run ` +
           '`pnpm --filter @allxsmith/bestax-docs screenshot:template ' +
           `${entry.slug}\``
       );
@@ -1140,5 +2018,13 @@ export function checkTemplates(
       all.push(`docs/static/img/templates/${shot} belongs to no template`);
     }
   }
-  return all;
+  for (const part of shared.parts.values()) {
+    if (!part.files.some(file => file.startsWith('preview/'))) continue;
+    const project = composeProject(root, part.id, shared);
+    all.push(
+      ...project.problems,
+      ...projectProblems(root, part.dir, project, version, PART_PROJECT_FILES)
+    );
+  }
+  return [...new Set(all)];
 }
