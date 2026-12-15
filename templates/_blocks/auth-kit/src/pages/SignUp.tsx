@@ -57,7 +57,7 @@ export function SignUp() {
             the <Link to="/legal/privacy">privacy policy</Link>.
           </Checkbox>
         </Field>
-        <Button type="submit" color="primary" isFullWidth isLoading={busy}>
+        <Button type="submit" color="primary" isFullwidth isLoading={busy}>
           Continue
         </Button>
       </Form>

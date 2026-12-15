@@ -16,13 +16,13 @@ they call the API.
 ```tsx
 import '@allxsmith/bestax-bulma/bestax.css';
 import { configureAuth, startApp } from './blocks/auth-kit';
-import { createAppRouter } from './router.tsx';
+import { createAppRouter } from './App.tsx';
 
 configureAuth({ appId: 'larkspur', appName: 'Larkspur', signedInPath: '/app' });
 void startApp(createAppRouter);
 ```
 
-`src/router.tsx` puts the kit's routes beside the app's own under `authRoot`, whose middleware asks
+`src/App.tsx` puts the kit's routes beside the app's own under `authRoot`, whose middleware asks
 the API who is signed in on every navigation:
 
 ```tsx

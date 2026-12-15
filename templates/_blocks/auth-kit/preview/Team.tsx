@@ -1,6 +1,6 @@
 import { Container, Content, Section, Title } from '@allxsmith/bestax-bulma';
 
-// Open to owners and admins only (requireRole in router.tsx), so a member
+// Open to owners and admins only (requireRole in App.tsx), so a member
 // sees the 403 page here.
 export function Team() {
   return (

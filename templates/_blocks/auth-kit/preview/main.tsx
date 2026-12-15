@@ -1,6 +1,6 @@
 import '@allxsmith/bestax-bulma/bestax.css';
 import { configureAuth, startApp } from './blocks/auth-kit';
-import { createAppRouter } from './router.tsx';
+import { createAppRouter } from './App.tsx';
 
 // The auth kit on its own, in an invented workspace app.
 configureAuth({ appId: 'auth-kit-preview', appName: 'Larkspur' });

@@ -14,13 +14,16 @@ export class ApiError extends Error {
   }
 }
 
+// fetch's options, named from fetch itself.
+type RequestOptions = NonNullable<Parameters<typeof fetch>[1]>;
+
 interface ErrorBody {
   error?: { code?: string; message?: string };
 }
 
 export async function request<T>(
   path: string,
-  init: RequestInit = {}
+  init: RequestOptions = {}
 ): Promise<T> {
   const response = await fetch(path, {
     credentials: 'same-origin',

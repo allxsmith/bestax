@@ -1,8 +1,7 @@
 {
   "$schema": "../../block.schema.json",
   "title": "Auth kit",
-  "description": "Accounts on React Router in data mode: sign up with an emailed code, sign in with a password, a passkey or passkey autofill, the 401, 403 and 404 pages, and an MSW mock API in the browser.",
-  "group": "Accounts",
+  "description": "Accounts on React Router 8: sign-up with an emailed code, passwords, passkeys with autofill, guards, error pages and an MSW mock API in the browser.",
   "dependencies": {
     "@mswjs/interceptors": "^0.45.15",
     "@simplewebauthn/browser": "^14.2.0",
@@ -13,5 +12,8 @@
   },
   "overrides": {
     "@levischuck/tiny-cbor": "0.4.2"
+  },
+  "engines": {
+    "node": ">=22.22.0"
   }
 }

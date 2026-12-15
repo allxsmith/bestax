@@ -1,5 +1,5 @@
 import {
-  createContext,
+  createContext as createRouterContext,
   data,
   redirect,
   useRouteLoaderData,
@@ -11,7 +11,7 @@ import { authConfig } from './config.ts';
 // Who is signed in, asked once per navigation by the root route's middleware
 // and read by every guard and loader below it. Middleware runs on the first
 // load as well as on client navigations, so the guards hold on a reload.
-export const sessionContext = createContext<SessionInfo | null>(null);
+export const sessionContext = createRouterContext<SessionInfo | null>(null);
 
 export const loadSession: MiddlewareFunction = async ({ context }) => {
   context.set(sessionContext, await authApi.session());
@@ -25,9 +25,9 @@ export function useSession() {
   return (useRouteLoaderData(ROOT_ROUTE_ID) as SessionInfo | null) ?? null;
 }
 
-// Only a path inside this app, so ?next= can't send anyone elsewhere. A
-// browser reads "/\host" as "//host", so a backslash after the first slash
-// is refused too.
+// Only a path inside this app, so ?next= can't send anyone elsewhere. Two
+// slashes start another site's address, and a browser reads a backslash
+// after the first slash as a second slash, so both are refused.
 export function safeNext(value: string | null | undefined) {
   return value && /^\/(?![/\\])/.test(value) ? value : authConfig.signedInPath;
 }

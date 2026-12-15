@@ -89,7 +89,7 @@ export function SignIn() {
           name="intent"
           value="password"
           color="primary"
-          isFullWidth
+          isFullwidth
           isLoading={intent === 'password'}
         >
           Sign in
@@ -104,7 +104,7 @@ export function SignIn() {
           type="submit"
           name="intent"
           value="passkey"
-          isFullWidth
+          isFullwidth
           isLoading={intent === 'passkey' || intent === 'autofill'}
           data-testid="sign-in-passkey"
         >
