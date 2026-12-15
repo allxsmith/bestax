@@ -65,6 +65,12 @@ export async function run({
   scenarios = SCENARIOS,
   log = console.log,
 }) {
+  const unknown = scenarios.filter(name => !SCENARIOS.includes(name));
+  if (unknown.length) {
+    throw new Error(
+      `No scenario ${unknown.join(', ')}; the scenarios are ${SCENARIOS.join(', ')}`
+    );
+  }
   const results = [];
   const record = (scenario, step, ok, detail = '') => {
     results.push({ scenario, step, ok, detail });
@@ -441,20 +447,26 @@ async function passwordFlows(scenario, { frame, go, record }) {
     await errorText(frame)
   );
 
-  // ?next= only goes somewhere inside the app.
-  await go('/sign-in?next=%2F%2Felsewhere.example');
-  await frame.getByLabel('Email').fill(OWNER.email);
-  await frame.getByLabel('Password', { exact: true }).fill(OWNER.password);
-  await frame.getByRole('button', { name: 'Sign in', exact: true }).click();
-  url = await waitForPath(frame, u => u.pathname === '/app');
-  record(
-    scenario,
-    '?next= to another site lands in the app instead',
-    url.pathname === '/app' && url.hostname !== 'elsewhere.example',
-    url.href
-  );
-  await frame.getByTestId('sign-out').click();
-  await waitForPath(frame, u => u.pathname === '/sign-in');
+  // ?next= only goes somewhere inside the app, however it's disguised.
+  for (const next of [
+    '%2F%2Felsewhere.example',
+    '%2F%09%2Felsewhere.example',
+    '%2F%5Celsewhere.example',
+  ]) {
+    await go(`/sign-in?next=${next}`);
+    await frame.getByLabel('Email').fill(OWNER.email);
+    await frame.getByLabel('Password', { exact: true }).fill(OWNER.password);
+    await frame.getByRole('button', { name: 'Sign in', exact: true }).click();
+    const landed = await waitForPath(frame, u => u.pathname === '/app');
+    record(
+      scenario,
+      `?next=${next} lands in the app instead`,
+      landed.pathname === '/app' && landed.hostname !== 'elsewhere.example',
+      landed.href
+    );
+    await frame.getByTestId('sign-out').click();
+    await waitForPath(frame, u => u.pathname === '/sign-in');
+  }
 
   // Signing up with an email that has an account looks the same here; the
   // email says so, and carries no code.
@@ -471,6 +483,15 @@ async function passwordFlows(scenario, { frame, go, record }) {
     /already have/.test(inbox) &&
       (await frame.getByTestId('demo-code').count()) === 0,
     inbox.slice(0, 80)
+  );
+  await frame.getByLabel('Verification code').fill('000000');
+  await frame.getByRole('button', { name: 'Verify email' }).click();
+  await frame.getByTestId('error').waitFor();
+  record(
+    scenario,
+    "a taken email's code is refused as any wrong code is",
+    /doesn't match/.test(await errorText(frame)),
+    await errorText(frame)
   );
 
   // Sign up with a password: a wrong code first, then the right one.

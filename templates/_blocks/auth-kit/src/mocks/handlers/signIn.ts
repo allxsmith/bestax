@@ -17,7 +17,7 @@ import {
   startSession,
   text,
 } from '../http.ts';
-import { verifyPassword } from '../password.ts';
+import { hashPassword, verifyPassword } from '../password.ts';
 import { allowedTopOrigins, expectedOrigin, rpID } from '../rp.ts';
 import { saveChallenge, takeChallenge } from '../webauthn.ts';
 
@@ -39,6 +39,9 @@ async function signedIn(
   );
 }
 
+let standIn: ReturnType<typeof hashPassword> | undefined;
+const standInHash = () => (standIn ??= hashPassword(crypto.randomUUID()));
+
 export const signInHandlers = [
   // One answer for an unknown email and a wrong password, so the form never
   // tells a stranger who has an account.
@@ -49,11 +52,15 @@ export const signInHandlers = [
     const user = email
       ? await (await db()).getFromIndex('users', 'email', email)
       : undefined;
-    const ok =
-      user?.passwordHash &&
-      user.passwordSalt &&
-      (await verifyPassword(password, user.passwordHash, user.passwordSalt));
-    if (!user || !ok)
+    // An email with no password to check is checked against a stand-in
+    // hash, so the answer takes as long, and its timing doesn't tell a
+    // stranger which emails have accounts.
+    const stored =
+      user?.passwordHash && user.passwordSalt
+        ? { hash: user.passwordHash, salt: user.passwordSalt }
+        : await standInHash();
+    const ok = await verifyPassword(password, stored.hash, stored.salt);
+    if (!user?.passwordHash || !ok)
       return fail(
         401,
         'credentials',
@@ -89,6 +96,15 @@ export const signInHandlers = [
         404,
         'unknown_credential',
         "That passkey isn't registered here anymore."
+      );
+    // A discoverable passkey names its account too, and it has to be the
+    // one that owns the credential.
+    const handle = response.response.userHandle;
+    if (handle && handle !== user.webauthnUserId)
+      return fail(
+        400,
+        'passkey',
+        "That passkey doesn't belong to this account."
       );
     let verification;
     try {

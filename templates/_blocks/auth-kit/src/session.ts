@@ -25,11 +25,17 @@ export function useSession() {
   return (useRouteLoaderData(ROOT_ROUTE_ID) as SessionInfo | null) ?? null;
 }
 
-// Only a path inside this app, so ?next= can't send anyone elsewhere. Two
-// slashes start another site's address, and a browser reads a backslash
-// after the first slash as a second slash, so both are refused.
+// Only a path inside this app, so ?next= can't send anyone elsewhere. The
+// value is read the way a browser reads an address, which drops tabs and
+// line breaks and takes a backslash for a slash, so "/\t/elsewhere" can't
+// pass as a path and land on another site, and only a path that stays on
+// this origin comes back.
 export function safeNext(value: string | null | undefined) {
-  return value && /^\/(?![/\\])/.test(value) ? value : authConfig.signedInPath;
+  if (!value?.startsWith('/')) return authConfig.signedInPath;
+  const url = new URL(value, location.origin);
+  return url.origin === location.origin
+    ? url.pathname + url.search + url.hash
+    : authConfig.signedInPath;
 }
 
 // The sign-in address that comes back to `url` afterwards.

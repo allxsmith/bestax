@@ -6,7 +6,7 @@ import { signUpHandlers } from './signUp.ts';
 // The mock API. Each handler plays the server: it reads the request, checks
 // it against IndexedDB, and answers the way a real backend would, with a
 // session cookie the app never reads. A template adds its own data handlers
-// beside these in startApp's `handlers`.
+// beside these with startApp's `mockHandlers`.
 export const authHandlers = [
   ...sessionHandlers,
   ...signUpHandlers,
