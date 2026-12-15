@@ -1,15 +1,8 @@
 import { http, HttpResponse } from 'msw/http';
 import { authConfig } from '../../config.ts';
 import { db } from '../db.ts';
-import {
-  body,
-  fail,
-  isEmail,
-  logEvent,
-  send,
-  signedIn,
-  text,
-} from '../http.ts';
+import { body, fail, isEmail, logEvent, send, text } from '../http.ts';
+import { signedInOrSecondFactor } from '../mfa.ts';
 import { hashPassword, passwordProblem } from '../password.ts';
 import { issueToken, peekToken, takeToken } from '../tokens.ts';
 
@@ -71,9 +64,13 @@ export const linkHandlers = [
     const user =
       record?.userId && (await (await db()).get('users', record.userId));
     if (!user) return expired();
-    return signedIn(user, 'magic-link', request, 'With an emailed link', {
-      next: record.next ?? null,
-    });
+    return signedInOrSecondFactor(
+      user,
+      'magic-link',
+      request,
+      'With an emailed link',
+      { next: record.next ?? null }
+    );
   }),
 
   http.post('/api/password/forgot', async ({ request }) => {

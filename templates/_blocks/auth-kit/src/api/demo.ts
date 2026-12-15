@@ -11,6 +11,14 @@ export interface DemoAccount {
   role: string;
   password: string;
   about: string;
+  // One unused recovery code, for an account with two-factor on.
+  recoveryCode?: string;
+}
+
+export interface DemoAuthenticatorCode {
+  email: string;
+  code: string;
+  secondsLeft: number;
 }
 
 export interface OutboxMessage {
@@ -60,6 +68,23 @@ export const demoApi = {
 
   approveSso: (state: string) =>
     post<{ redirect: string }>('/api/demo/sso/authorize', { state }),
+
+  // The demo's authenticator app: the current code for the account signing
+  // in, the one signed in, or `email`.
+  authenticator: (email?: string) =>
+    unlessMissing(() =>
+      get<DemoAuthenticatorCode>(
+        `/api/demo/authenticator${email ? `?email=${encodeURIComponent(email)}` : ''}`
+      )
+    ),
+
+  skipRecoveryHold: () => post('/api/demo/recovery/skip-hold'),
+
+  available: () =>
+    get<{ ok?: boolean }>('/api/demo/health').then(
+      body => body.ok === true,
+      () => false
+    ),
 
   reset: () => post('/api/demo/reset'),
 };

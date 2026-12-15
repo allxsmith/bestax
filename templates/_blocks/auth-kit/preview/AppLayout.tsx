@@ -13,6 +13,7 @@ export function AppLayout() {
   const links = [
     { to: '/app', label: 'Dashboard' },
     { to: '/app/team', label: 'Team' },
+    { to: '/app/account/two-factor', label: 'Two-factor' },
   ];
 
   return (

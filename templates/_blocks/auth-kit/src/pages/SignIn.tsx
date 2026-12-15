@@ -16,7 +16,7 @@ import {
   Paragraph,
   PasswordInput,
 } from '@allxsmith/bestax-bulma';
-import { authApi } from '../api/auth.ts';
+import { authApi, needsSecondFactor } from '../api/auth.ts';
 import {
   AuthLayout,
   FormError,
@@ -26,6 +26,7 @@ import { errorMessage } from '../errors.ts';
 import {
   finishPasskeySignIn,
   signInWithPasskey,
+  syncPasskeys,
   usePasskeyAutofill,
 } from '../passkeys.ts';
 import { safeNext } from '../session.ts';
@@ -45,10 +46,16 @@ export async function signInAction({ request }: ActionFunctionArgs) {
     } else if (intent === 'passkey') {
       await signInWithPasskey();
     } else {
-      await authApi.signInWithPassword({
+      const result = await authApi.signInWithPassword({
         email: String(form.get('email') ?? ''),
         password: String(form.get('password') ?? ''),
       });
+      // Two-factor is on: the second factor gets its own page, which keeps
+      // ?next=.
+      if (needsSecondFactor(result)) {
+        return redirect(`/sign-in/two-factor${new URL(request.url).search}`);
+      }
+      syncPasskeys(result.passkeys);
     }
   } catch (error) {
     return { error: errorMessage(error) };
@@ -71,7 +78,9 @@ export function SignIn() {
   const notice =
     params.get('reset') === 'done'
       ? 'Your password is changed. Sign in with the new one.'
-      : undefined;
+      : params.get('recovered') === 'done'
+        ? 'Your account is recovered. Sign in with your new password, then set up two-factor and a passkey again.'
+        : undefined;
 
   return (
     <AuthLayout

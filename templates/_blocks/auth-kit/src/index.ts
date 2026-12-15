@@ -5,6 +5,7 @@
 export { configureAuth, authConfig, type AuthConfig } from './config.ts';
 export { startApp, type StartOptions } from './start.tsx';
 export {
+  accountRoutes,
   authRoot,
   authRoutes,
   errorRoutes,
@@ -23,6 +24,7 @@ export {
 } from './session.ts';
 export { request, get, post, del, ApiError } from './api/client.ts';
 export { authApi, type Role, type SessionInfo, type User } from './api/auth.ts';
+export { accountApi, type TwoFactorState } from './api/account.ts';
 export { demoApi, type DemoAccount, type OutboxMessage } from './api/demo.ts';
 export { AuthLayout, FormError, FormNotice } from './components/AuthLayout.tsx';
 export { DemoInbox } from './components/DemoInbox.tsx';

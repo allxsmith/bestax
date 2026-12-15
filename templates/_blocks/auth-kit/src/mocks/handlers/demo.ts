@@ -12,7 +12,7 @@ import {
   startSession,
   text,
 } from '../http.ts';
-import { DEMO_ACCOUNTS } from '../seed.ts';
+import { demoAccountList } from '../seed.ts';
 
 // Endpoints only the mock has, for the page viewer: the demo accounts, the
 // inbox of what the API would have sent, and a reset. A real backend has
@@ -22,7 +22,7 @@ export const demoHandlers = [
   http.get('/api/demo/health', () => HttpResponse.json({ ok: true })),
 
   http.get('/api/demo/accounts', () =>
-    HttpResponse.json({ accounts: DEMO_ACCOUNTS })
+    HttpResponse.json({ accounts: demoAccountList() })
   ),
 
   http.post('/api/demo/sign-in-as', async ({ request }) => {

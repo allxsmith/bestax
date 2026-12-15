@@ -1,0 +1,214 @@
+import {
+  Form,
+  Link,
+  redirect,
+  useActionData,
+  useLoaderData,
+  useNavigation,
+  useSearchParams,
+  type ActionFunctionArgs,
+} from 'react-router';
+import {
+  Button,
+  Buttons,
+  Input,
+  Paragraph,
+  PinInput,
+  Tabs,
+} from '@allxsmith/bestax-bulma';
+import { authApi, type MfaMethod } from '../api/auth.ts';
+import { demoApi } from '../api/demo.ts';
+import {
+  AuthLayout,
+  FormError,
+  FormNotice,
+} from '../components/AuthLayout.tsx';
+import { DemoAuthenticator } from '../components/DemoAuthenticator.tsx';
+import { DemoInbox } from '../components/DemoInbox.tsx';
+import { errorMessage } from '../errors.ts';
+import { syncPasskeys } from '../passkeys.ts';
+import { safeNext } from '../session.ts';
+
+// The second step of a two-factor sign-in: a code from the authenticator
+// app, a texted code, or a recovery code.
+
+export async function twoFactorLoader() {
+  try {
+    return await authApi.secondFactor();
+  } catch {
+    // No sign-in in progress, or it ran out: start again.
+    throw redirect('/sign-in');
+  }
+}
+
+export async function twoFactorAction({ request }: ActionFunctionArgs) {
+  const form = await request.formData();
+  const method = String(form.get('method')) as MfaMethod;
+  try {
+    if (form.get('intent') === 'text') {
+      const { phoneHint } = await authApi.textSignInCode();
+      return {
+        method: 'sms' as const,
+        notice: `We texted a code to your phone ${phoneHint}.`,
+        inbox: await demoApi.outbox(),
+      };
+    }
+    const result = await authApi.verifySecondFactor(
+      method,
+      String(form.get('code') ?? '')
+    );
+    syncPasskeys(result.passkeys);
+    const next =
+      new URL(request.url).searchParams.get('next') ?? result.next ?? null;
+    return redirect(safeNext(next));
+  } catch (error) {
+    return { method, error: errorMessage(error) };
+  }
+}
+
+const LABELS: Record<MfaMethod, string> = {
+  totp: 'Authenticator app',
+  sms: 'Text message',
+  recovery: 'Recovery code',
+};
+
+export function TwoFactorSignIn() {
+  const { methods, phoneHint } = useLoaderData<typeof twoFactorLoader>();
+  const result = useActionData<typeof twoFactorAction>();
+  const [params, setParams] = useSearchParams();
+  const intent = useNavigation().formData?.get('intent');
+  const chosen = (params.get('method') as MfaMethod | null) ?? 'totp';
+  const method =
+    result?.method && result.method === chosen
+      ? result.method
+      : methods.includes(chosen)
+        ? chosen
+        : 'totp';
+  const choose = (next: MfaMethod) =>
+    setParams(
+      current => {
+        current.set('method', next);
+        return current;
+      },
+      { replace: true }
+    );
+
+  return (
+    <AuthLayout
+      title="Two-factor sign-in"
+      intro="Your password checked out. Now confirm it's you with a second step."
+      footer={
+        <>
+          Lost all of these?{' '}
+          <Link to="/account-recovery">Recover your account</Link>
+        </>
+      }
+    >
+      <Tabs
+        isFullWidth
+        value={methods.indexOf(method)}
+        onChange={index => choose(methods[index])}
+      >
+        <Tabs.List>
+          {methods.map((each, index) => (
+            <Tabs.Tab key={each} index={index}>
+              {LABELS[each]}
+            </Tabs.Tab>
+          ))}
+        </Tabs.List>
+        <Tabs.Content>
+          {methods.map((each, index) => (
+            <Tabs.Content.Item key={each} index={index}>
+              {each === method && (
+                <SecondFactorForm
+                  method={method}
+                  phoneHint={phoneHint}
+                  result={result}
+                  intent={intent}
+                />
+              )}
+            </Tabs.Content.Item>
+          ))}
+        </Tabs.Content>
+      </Tabs>
+    </AuthLayout>
+  );
+}
+
+function SecondFactorForm({
+  method,
+  phoneHint,
+  result,
+  intent,
+}: {
+  method: MfaMethod;
+  phoneHint: string | null;
+  result: Awaited<ReturnType<typeof twoFactorAction>> | undefined;
+  intent: FormDataEntryValue | null | undefined;
+}) {
+  return (
+    <>
+      <FormError
+        error={result && 'error' in result ? result.error : undefined}
+      />
+      <FormNotice
+        notice={result && 'notice' in result ? result.notice : undefined}
+      />
+      <Form method="post">
+        <input type="hidden" name="method" value={method} />
+        {method === 'totp' && (
+          <PinInput
+            label="The six-digit code from your authenticator app"
+            name="code"
+            length={6}
+            required
+          />
+        )}
+        {method === 'sms' && (
+          <>
+            <Paragraph mb="3">
+              We'll text a code to your phone {phoneHint}.
+            </Paragraph>
+            <PinInput label="Texted code" name="code" length={6} />
+          </>
+        )}
+        {method === 'recovery' && (
+          <Input
+            label="Recovery code"
+            name="code"
+            autoComplete="off"
+            spellCheck={false}
+            required
+            message="One of the codes you saved when you turned on two-factor. Each works once."
+          />
+        )}
+        <Buttons>
+          <Button
+            type="submit"
+            name="intent"
+            value="verify"
+            color="primary"
+            isLoading={intent === 'verify'}
+          >
+            Verify
+          </Button>
+          {method === 'sms' && (
+            <Button
+              type="submit"
+              name="intent"
+              value="text"
+              formNoValidate
+              isLoading={intent === 'text'}
+            >
+              Text me a code
+            </Button>
+          )}
+        </Buttons>
+      </Form>
+      {method === 'totp' && <DemoAuthenticator />}
+      {method === 'sms' && result && 'inbox' in result && (
+        <DemoInbox messages={result.inbox} limit={1} />
+      )}
+    </>
+  );
+}
