@@ -227,7 +227,7 @@ async function chromiumScenario(scenario, { browser, app, dist, record }) {
   if (framed) {
     await page.goto(`${top}/`);
     await page.waitForTimeout(500);
-    frame = page.frames().find(f => f.url().startsWith(FRAMED_APP));
+    frame = page.frames().find(f => new URL(f.url()).origin === FRAMED_APP);
     if (!frame) throw new Error('the app frame never loaded');
   } else {
     frame = page.mainFrame();
@@ -452,6 +452,8 @@ async function passwordFlows(scenario, { frame, go, record }) {
     '%2F%2Felsewhere.example',
     '%2F%09%2Felsewhere.example',
     '%2F%5Celsewhere.example',
+    '%2F.%2F%2Felsewhere.example',
+    '%2F..%2F%2Felsewhere.example',
   ]) {
     await go(`/sign-in?next=${next}`);
     await frame.getByLabel('Email').fill(OWNER.email);

@@ -1,0 +1,15 @@
+{
+  "scene": "key-shield",
+  "images": [
+    {
+      "path": "test/key-shield.svg",
+      "sha256": "3c20076dfa593ebd639663c1620f9359032c853ebf18fecf25bd2f1f22165b29",
+      "origin": "original",
+      "made": "2026-12-15",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/key-shield/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A friendly shield with a smiling face holding a key in both hands, ringed by sparkles on a soft glow.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}

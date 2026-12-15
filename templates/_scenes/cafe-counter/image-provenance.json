@@ -1,0 +1,15 @@
+{
+  "scene": "cafe-counter",
+  "images": [
+    {
+      "path": "test/cafe-counter.svg",
+      "sha256": "774945fb2a0c8cdf9e795de925b6ed8f1c0bd7e9317e9abf79319b1166a052ed",
+      "origin": "original",
+      "made": "2026-12-15",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/cafe-counter/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A cafe counter with an espresso machine and a case of pastries under pendant lamps, a menu board and shelves, and a big smiling cup steaming.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}

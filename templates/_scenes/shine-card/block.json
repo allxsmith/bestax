@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Shine card",
+  "description": "An invented payment card with a chip, a sparkle mark of its own and a band of light across its face, tilted over a soft glow among sparkles.",
+  "scenes": ["scene-kit"],
+  "mascot": {
+    "label": "Make the card shine",
+    "says": "Light sweeps across the card"
+  }
+}
