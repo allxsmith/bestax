@@ -1626,12 +1626,14 @@ export function projectAgents(root, source, { manifest = {}, parts, paths }) {
   for (const id of AGENTS_REGIONS) {
     text = replaceRegion(text, id, bodies[id], source);
   }
-  return {
-    text: `${stripGeneratedMarkers(text)
-      .replace(/\n{3,}/g, '\n\n')
-      .trim()}\n`,
-    problems,
-  };
+  // An empty region leaves blank lines behind; one stays between blocks,
+  // and every one inside a fence, which is a part's notes' code.
+  const lines = stripGeneratedMarkers(text).trim().split('\n');
+  const fenced = fenceMask(lines);
+  const kept = lines.filter(
+    (line, i) => fenced[i] || line !== '' || lines[i - 1] !== ''
+  );
+  return { text: `${kept.join('\n')}\n`, problems };
 }
 
 /**

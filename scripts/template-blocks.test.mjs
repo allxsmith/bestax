@@ -138,7 +138,8 @@ const HERO = {
     '',
   ].join('\n'),
   'test/hero.test.ts': '',
-  'AGENTS.project.md': '### Props\n\nIt takes a `title`.\n',
+  'AGENTS.project.md':
+    '### Props\n\nIt takes a `title`.\n\n```tsx\n<Hero />\n\n\n<Hero />\n```\n',
 };
 
 /** The problems with the fixture, each once. */
@@ -944,6 +945,10 @@ describe("a project's AGENTS.md", () => {
       /## hero\n\nIn `src\/blocks\/hero\/`\.\n\n### Props\n\nIt takes a `title`\./
     );
     assert.doesNotMatch(guide, /bestax:generated/);
+    // Blank lines inside a part's code stay as written, and none doubles
+    // outside it.
+    assert.match(guide, /```tsx\n<Hero \/>\n\n\n<Hero \/>\n```/);
+    assert.doesNotMatch(guide.replace(/```tsx[\s\S]*?```/, 'code'), /\n\n\n/);
     assert.ok(guide.endsWith('\n') && !guide.endsWith('\n\n'));
     const paths = listTemplateFiles(root, 'login');
     assert.ok(!paths.includes(PROJECT_AGENTS));
