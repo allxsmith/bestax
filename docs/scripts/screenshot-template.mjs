@@ -67,6 +67,7 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  renameSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -183,6 +184,12 @@ function options() {
     throw new Failure(`${err.message}\n${USAGE}`);
   }
   const { values, positionals } = parsed;
+  const odd = positionals.filter(
+    slug => !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)
+  );
+  if (odd.length) {
+    throw new Failure(`${odd.join(', ')}: not a template's slug\n${USAGE}`);
+  }
   const modes = [positionals.length > 0, values.all, values.since].filter(
     Boolean
   );
@@ -474,8 +481,7 @@ async function shootTemplate(
       ]) {
         const bytes = await encode(encoder, png, dims);
         const file = shotFile(record.slug, bytes);
-        mkdirSync(join(out, record.slug), { recursive: true });
-        writeFileSync(join(out, file), bytes);
+        writeOnce(join(out, file), bytes);
         image[name] = { file, ...dims };
       }
       shots.push({ ...step, ...image });
@@ -522,6 +528,19 @@ async function shootTemplate(
     await server?.close();
     rmSync(work, { recursive: true, force: true });
   }
+}
+
+/**
+ * Writes an image named by its content's hash, unless the file is there,
+ * which is then the same image. A new one is written beside its name and
+ * renamed into place, so a failed write never leaves a broken file at it.
+ */
+function writeOnce(target, bytes) {
+  if (existsSync(target)) return;
+  mkdirSync(dirname(target), { recursive: true });
+  const partial = `${target}.partial`;
+  writeFileSync(partial, bytes);
+  renameSync(partial, target);
 }
 
 /** Removes the images in `out` that `index` no longer names. */
@@ -578,12 +597,15 @@ async function main() {
       `screenshot-template: ${slug}: ${known ? err.message : err.stack}`
     );
   };
-  // A problem that names no template's folder, such as one in the taxonomy,
-  // can refuse every template, so each refused template prints it too.
-  const anyTemplate = /templates\/[a-z0-9-]+\//;
+  // A problem is a template's when it names the template's folder, with or
+  // without a slash after it. One that names no template's folder, such as
+  // a schema's, can refuse every template, so each refused template prints
+  // it too.
+  const names = (problem, slug) =>
+    new RegExp(`templates/${slug}(?![a-z0-9-])`).test(problem);
   for (const slug of wanted.filter(slug => !bySlug.has(slug))) {
     const own = problems.filter(
-      p => p.includes(`templates/${slug}/`) || !anyTemplate.test(p)
+      p => names(p, slug) || !folders.some(other => names(p, other))
     );
     failure(
       slug,
