@@ -617,10 +617,11 @@ export function projectProblems(
     if (problem) problems.push(`${at}: ${LIBRARY} ${problem}`);
   }
   // Only package.json and the overrides are written, so the code is copied.
+  // A part's own project runs its tests too, which import what they use.
   const sources = project.files
     .filter(
       file =>
-        (file.path.startsWith('src/') && SOURCE_FILE.test(file.path)) ||
+        (/^(?:src|test)\//.test(file.path) && SOURCE_FILE.test(file.path)) ||
         /^vite\.config\.[cm]?[jt]s$/.test(file.path)
     )
     .map(file => [file.source, planText(root, file)])
@@ -951,7 +952,9 @@ export const partId = (kind, name) => `${kind}:${name}`;
 
 /** `{ kind, name }` from a part's name, or null for what is not one. */
 export function parsePartId(id) {
-  const match = /^([a-z]+):(.+)$/.exec(id ?? '');
+  // Any character after the colon, so a folder name with a newline still
+  // reaches the slug check that refuses it.
+  const match = /^([a-z]+):([\s\S]+)$/.exec(id ?? '');
   return match && Object.hasOwn(PART_KINDS, match[1])
     ? { kind: match[1], name: match[2] }
     : null;
@@ -1101,7 +1104,8 @@ function rootFileProblem(at, path) {
   if (path.startsWith('src/')) {
     return `${at}root/${path}: code that ships goes in src/, not root/src/`;
   }
-  return toolingProblem(`${at}root/`, path.split('/').pop());
+  // Only at the project's root is such a file the project's own tooling.
+  return path.includes('/') ? null : toolingProblem(`${at}root/`, path);
 }
 
 /**
@@ -1376,7 +1380,9 @@ export function mergePackage(base, name, layers) {
   const overrides = { ...(isObject(base.overrides) ? base.overrides : {}) };
   const overrideAt = new Map(Object.keys(overrides).map(dep => [dep, baseAt]));
   pkg.scripts = isObject(pkg.scripts) ? pkg.scripts : {};
-  let nodeAt = baseAt;
+  // The layers' Node floors, met all at once by the highest of them, so the
+  // order of the parts never changes the result.
+  const floors = [];
   const scriptAt = new Map(
     Object.keys(pkg.scripts).map(script => [script, baseAt])
   );
@@ -1426,22 +1432,13 @@ export function mergePackage(base, name, layers) {
       if (!overrideAt.has(dep)) overrideAt.set(dep, layer.at);
     }
     const node = layer.engines?.node;
-    if (node !== undefined) {
-      const have = pkg.engines?.node;
-      const merged = stricterNode(have, node);
-      if (merged === null) {
-        problems.push(
-          `${layer.at} asks for Node ${node}, and ${nodeAt} for ${have}; ` +
-            'a part gives a `>=` floor that sits above or below each of ' +
-            "the base's ranges, so the two compare"
-        );
-      } else if (merged !== have) {
-        pkg.engines = {
-          ...(isObject(pkg.engines) ? pkg.engines : {}),
-          node: merged,
-        };
-        nodeAt = layer.at;
-      }
+    if (node !== undefined && NODE_FLOOR.test(node)) {
+      floors.push({ at: layer.at, node });
+    } else if (node !== undefined) {
+      problems.push(
+        `${layer.at} asks for Node ${node}; a part gives its Node floor as ` +
+          '`>=` a full release, so it compares with the others'
+      );
     }
     for (const [script, command] of entries(layer.scripts)) {
       if (
@@ -1456,6 +1453,38 @@ export function mergePackage(base, name, layers) {
       }
       pkg.scripts[script] = command;
       scriptAt.set(script, layer.at);
+    }
+  }
+  if (floors.length) {
+    const highest = floors.reduce((top, floor) =>
+      compareVersions(floor.node.slice(2), top.node.slice(2)) > 0 ? floor : top
+    );
+    const have = pkg.engines?.node;
+    const merged = stricterNode(have, highest.node);
+    if (merged === null) {
+      problems.push(
+        `${highest.at} asks for Node ${highest.node}, and ${baseAt} for ` +
+          `${have}; a part gives a \`>=\` floor that sits above or below each ` +
+          "of the base's ranges, so the two compare"
+      );
+    } else {
+      pkg.engines = {
+        ...(isObject(pkg.engines) ? pkg.engines : {}),
+        node: merged,
+      };
+    }
+  }
+  // npm refuses an override of a package the project depends on directly
+  // unless the two ranges match, so the override is the dependency's own.
+  for (const [dep, version] of Object.entries(overrides)) {
+    const section = DEP_FIELDS.find(field => Object.hasOwn(pkg[field], dep));
+    if (section && pkg[section][dep] !== version) {
+      problems.push(
+        `${overrideAt.get(dep)} overrides ${dep}, which the project depends ` +
+          `on directly (${section}, ${pkg[section][dep]} from ` +
+          `${owners.get(dep).at}); npm refuses that, so set its range there ` +
+          'and drop the override'
+      );
     }
   }
   const out = { name };
@@ -1782,8 +1811,13 @@ export function composeProject(root, target, shared, manifest) {
       }
     }
   }
-  // A base without a package.json is the base's problem, which readShared
-  // reports; its projects then lack one, which the project check names.
+  // A base that has files but no package.json it can use writes no
+  // project, so a run that writes one keeps its last copy. A checkout with
+  // no base at all, such as a test's, composes projects without one, which
+  // the project check names.
+  if (!shared.base.pkg && shared.base.problems.length) {
+    problems.push(...shared.base.problems);
+  }
   const written = [];
   let pkg;
   if (shared.base.pkg) {
@@ -1807,6 +1841,19 @@ export function composeProject(root, target, shared, manifest) {
         'the manifests, so delete this one'
     );
     files.delete(path);
+  }
+  // A path can't be a file and a folder at once in the project.
+  for (const [path, file] of files) {
+    const parts = path.split('/');
+    for (let i = 1; i < parts.length; i++) {
+      const above = files.get(parts.slice(0, i).join('/'));
+      if (above) {
+        problems.push(
+          `${above.source} is a file at ${above.path}, and ${file.source} ` +
+            `puts ${path} inside it in the project of ${label}; rename one`
+        );
+      }
+    }
   }
   return {
     files: [

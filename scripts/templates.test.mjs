@@ -357,12 +357,16 @@ describe('a manifest', () => {
       ),
       ['vite', 'next', 'javascript']
     );
-    // With no base package.json, a project has none, and so no stack.
+    // A base with files and no package.json writes no project, so the
+    // template has no record until the base is fixed.
     const root = tree();
     git(root, 'rm', '--quiet', '--force', `${BASE_DIR}/${BASE_PACKAGE}`);
-    assert.deepEqual(readTemplates(root).templates[0].facets.stack, [
-      'javascript',
-    ]);
+    const broken = readTemplates(root);
+    assert.deepEqual(broken.templates, []);
+    assert.ok(
+      broken.problems.some(p => /_base\/package\.json is not tracked/.test(p)),
+      broken.problems.join('\n')
+    );
   });
 
   it('names a generated value the taxonomy lacks', () => {

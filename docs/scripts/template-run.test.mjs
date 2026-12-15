@@ -20,8 +20,10 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Failure } from './template-build.mjs';
 import {
+  INSTALLED,
   KEPT,
   MARK,
+  needsInstall,
   parseArgs,
   projectDir,
   reloader,
@@ -122,7 +124,13 @@ describe('the write', () => {
     );
     expect(second.written).toEqual(['src/App.tsx', 'bin/run.sh']);
     expect(second.removed).toEqual(['src/old.tsx']);
-    expect(KEPT).toEqual(['node_modules', 'dist', 'package-lock.json', MARK]);
+    expect(KEPT).toEqual([
+      'node_modules',
+      'dist',
+      'package-lock.json',
+      MARK,
+      INSTALLED,
+    ]);
     expect(readFileSync(join(dir, MARK), 'utf8')).toBe('login');
     expect(readFileSync(join(dir, 'src/App.tsx'), 'utf8')).toBe('b');
     for (const kept of [
@@ -147,6 +155,17 @@ describe('the write', () => {
     expect(syncProject(dir, [], 'hotel').removed).toEqual(['notes.md']);
   });
 
+  it('puts a file where a folder was, and a folder where a file was', () => {
+    const dir = scratch();
+    syncProject(dir, [file('public/piece/index.html', 'a')], 'login');
+    syncProject(dir, [file('public/piece', 'b')], 'login');
+    expect(readFileSync(join(dir, 'public/piece'), 'utf8')).toBe('b');
+    syncProject(dir, [file('public/piece/index.html', 'c')], 'login');
+    expect(readFileSync(join(dir, 'public/piece/index.html'), 'utf8')).toBe(
+      'c'
+    );
+  });
+
   it('makes the folder it is given', () => {
     const dir = join(scratch(), 'new', 'folder');
     expect(syncProject(dir, [file('a.txt', 'a')], 'login').written).toEqual([
@@ -155,20 +174,42 @@ describe('the write', () => {
   });
 });
 
+describe('the install', () => {
+  it('is needed until one passes for the package.json there', () => {
+    const dir = scratch();
+    writeFileSync(join(dir, 'package.json'), '{"a":1}');
+    expect(needsInstall(dir)).toBe(true);
+    mkdirSync(join(dir, 'node_modules'));
+    expect(needsInstall(dir)).toBe(true);
+    writeFileSync(join(dir, INSTALLED), '{"a":1}');
+    expect(needsInstall(dir)).toBe(false);
+    writeFileSync(join(dir, 'package.json'), '{"a":2}');
+    expect(needsInstall(dir)).toBe(true);
+  });
+});
+
 describe('the reload on a change', () => {
-  /** A reloader whose steps write what they do into `events`. */
+  /**
+   * A reloader whose steps write what they do into `events`. A run needs an
+   * install when it wrote package.json, or the last install failed.
+   */
   const harness = ({ writes, installs = [] }) => {
     const events = [];
+    let installed = true;
+    let wrote = [];
     const again = reloader({
       sync: async () => {
         const next = writes.shift();
         if (next instanceof Error) throw next;
         events.push(`sync ${next.join(',')}`);
+        wrote = next;
         return { written: next, removed: [] };
       },
+      needsInstall: () => !installed || wrote.includes('package.json'),
       install: async () => {
         events.push('install');
-        if (installs.shift() === 'fail') throw new Error('ETARGET');
+        installed = installs.shift() !== 'fail';
+        if (!installed) throw new Error('ETARGET');
       },
       stop: () => events.push('stop'),
       start: () => events.push('start'),
@@ -193,9 +234,9 @@ describe('the reload on a change', () => {
     ]);
   });
 
-  it('starts the server again when the install fails', async () => {
+  it('starts the server again when the install fails, and retries it', async () => {
     const { again, events } = harness({
-      writes: [['package.json'], ['package.json']],
+      writes: [['package.json'], ['src/App.tsx']],
       installs: ['fail'],
     });
     await again();
@@ -206,7 +247,8 @@ describe('the reload on a change', () => {
       'install',
       'warn template-run: the install failed, so the last one serves:',
       'start',
-      'sync package.json',
+      // The next change installs again, though package.json is the same.
+      'sync src/App.tsx',
       'stop',
       'install',
       'start',
@@ -234,6 +276,7 @@ describe('the reload on a change', () => {
       sync: async () => {
         throw new TypeError('boom');
       },
+      needsInstall: () => false,
       install: async () => {},
       stop: () => {},
       start: () => {},

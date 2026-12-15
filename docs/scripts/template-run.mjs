@@ -65,8 +65,20 @@ export const COMMANDS = {
  */
 export const MARK = '.template-run';
 
+/**
+ * The file that records the package.json the last install that passed was
+ * of, so a run installs again after one that failed, or after a change.
+ */
+export const INSTALLED = '.template-run-installed';
+
 /** What an install or a build writes in the folder, which a write keeps. */
-export const KEPT = ['node_modules', 'dist', 'package-lock.json', MARK];
+export const KEPT = [
+  'node_modules',
+  'dist',
+  'package-lock.json',
+  MARK,
+  INSTALLED,
+];
 
 /** The folder a target's project goes in unless --dir names one. */
 export const projectDir = target =>
@@ -133,6 +145,22 @@ function filesUnder(dir, prefix = '') {
 }
 
 /**
+ * Removes every folder under `dir` that holds nothing, but those under
+ * KEPT, so a path a project had as a folder can take a file of that name.
+ */
+function removeEmptyFolders(dir, prefix = '') {
+  for (const entry of readdirSync(join(dir, prefix), { withFileTypes: true })) {
+    if (!entry.isDirectory() || (!prefix && KEPT.includes(entry.name)))
+      continue;
+    const path = prefix ? `${prefix}/${entry.name}` : entry.name;
+    removeEmptyFolders(dir, path);
+    if (readdirSync(join(dir, path)).length === 0) {
+      rmSync(join(dir, path), { recursive: true });
+    }
+  }
+}
+
+/**
  * Makes the folder `dir` hold `files` (`{ path, content, mode }`, as
  * projectFiles gives them) for `target`: writes each one whose bytes or mode
  * differ, and removes every other file but those under KEPT. Returns the
@@ -158,11 +186,13 @@ export function syncProject(dir, files, target) {
     rmSync(join(dir, ...path.split('/')));
     removed.push(path);
   }
+  removeEmptyFolders(dir);
   const written = [];
   for (const { path, content, mode } of files) {
     const file = join(dir, ...path.split('/'));
     const same =
       existsSync(file) &&
+      statSync(file).isFile() &&
       readFileSync(file).equals(content) &&
       (statSync(file).mode & 0o777) === mode;
     if (same) continue;
@@ -182,27 +212,54 @@ async function write(root, target, dir) {
   return syncProject(dir, files, target);
 }
 
-/** Installs the project in `dir`, as StackBlitz would. */
-const install = dir => run('npm', ['install', '--no-audit', '--no-fund'], dir);
+/**
+ * Whether the project in `dir` needs an install: it has none, or the last
+ * one that passed was of another package.json (INSTALLED).
+ */
+export function needsInstall(dir) {
+  const installed = join(dir, INSTALLED);
+  return (
+    !existsSync(join(dir, 'node_modules')) ||
+    !existsSync(installed) ||
+    !readFileSync(installed).equals(readFileSync(join(dir, 'package.json')))
+  );
+}
+
+/**
+ * Installs the project in `dir`, as StackBlitz would, and records the
+ * package.json it installed once the install passes.
+ */
+async function install(dir) {
+  await run('npm', ['install', '--no-audit', '--no-fund'], dir);
+  writeFileSync(join(dir, INSTALLED), readFileSync(join(dir, 'package.json')));
+}
 
 /**
  * What `dev` does on a change, as a function that queues each run behind
  * the last, so two never overlap: `sync()` writes the project again and
- * returns `{ written, removed }`; when package.json is among what it
- * wrote, `restart(install)` stops the server, installs, and starts the
- * server again, the last copy's install kept when the new one fails. A
- * run that fails says why, keeps the last copy, and waits for the next
- * change. `log` and `warn` hear what happened. Returns a function that
- * queues a run and returns the queue's promise.
+ * returns `{ written, removed }`; when `needsInstall()` says so, as after a
+ * change to package.json or an install that failed, it stops the server,
+ * installs, and starts the server again, the last install serving when the
+ * new one fails. A run that fails says why, keeps the last copy, and waits
+ * for the next change. `log` and `warn` hear what happened. Returns a
+ * function that queues a run and returns the queue's promise.
  */
-export function reloader({ sync, install, stop, start, log, warn }) {
+export function reloader({
+  sync,
+  needsInstall,
+  install,
+  stop,
+  start,
+  log,
+  warn,
+}) {
   let queue = Promise.resolve();
   const once = async () => {
     try {
       const { written, removed } = await sync();
       for (const path of written) log(`template-run: wrote ${path}`);
       for (const path of removed) log(`template-run: removed ${path}`);
-      if (!written.includes('package.json')) return;
+      if (!needsInstall()) return;
       stop();
       try {
         await install();
@@ -231,17 +288,25 @@ export function reloader({ sync, install, stop, start, log, warn }) {
 async function dev(root, target, dir) {
   let server = null;
   let finish;
-  const finished = new Promise(done => (finish = done));
-  // The server ends the run, unless it was stopped to install again.
+  let fail;
+  const finished = new Promise((done, failed) => {
+    finish = done;
+    fail = failed;
+  });
+  // The server ends the run, unless it was stopped to install again, and a
+  // server that fails fails the run.
   const start = () => {
     const child = spawn('npm', COMMANDS.dev, { cwd: dir, stdio: 'inherit' });
-    child.once('close', () => {
-      if (child === server) finish();
+    child.once('close', code => {
+      if (child !== server) return;
+      if (code) fail(new Failure(`the dev server exited with ${code}`));
+      else finish();
     });
     server = child;
   };
   const again = reloader({
     sync: () => write(root, target, dir),
+    needsInstall: () => needsInstall(dir),
     install: () => install(dir),
     stop: () => {
       const stopped = server;
@@ -258,21 +323,20 @@ async function dev(root, target, dir) {
     clearTimeout(timer);
     timer = setTimeout(again, 100);
   });
-  await finished;
-  watcher.close();
+  try {
+    await finished;
+  } finally {
+    watcher.close();
+  }
 }
 
 export async function main(argv = process.argv.slice(2), root = REPO) {
   const { command, target, dir } = parseArgs(argv);
-  const before = existsSync(join(dir, 'package.json'))
-    ? readFileSync(join(dir, 'package.json'))
-    : null;
   await write(root, target, dir);
   console.log(
     `template-run: ${target} is in ${relative(process.cwd(), dir) || '.'}`
   );
-  const changed = !before?.equals(readFileSync(join(dir, 'package.json')));
-  if (changed || !existsSync(join(dir, 'node_modules'))) await install(dir);
+  if (needsInstall(dir)) await install(dir);
   if (command === 'dev') await dev(root, target, dir);
   else await run('npm', COMMANDS[command], dir);
 }
