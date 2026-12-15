@@ -103,14 +103,17 @@ export function schemesOf(record) {
 
 /**
  * Every capture a template gets, in the order the index lists them: each
- * page in the manifest's order, in each viewport and scheme, with the tall
- * captures on the home page. `{ path, viewport, scheme }` each.
+ * page in the manifest's order, in each viewport (the record's `viewports`,
+ * or every one) and scheme, with the tall captures on the home page.
+ * `{ path, viewport, scheme }` each.
  */
 export function capturePlan(record) {
   const schemes = schemesOf(record);
+  // A record may ask for fewer viewports, as a part's own project does.
+  const viewports = record.viewports ?? Object.keys(VIEWPORTS);
   const plan = [];
   record.pages.forEach(({ path }, i) => {
-    for (const viewport of Object.keys(VIEWPORTS)) {
+    for (const viewport of viewports) {
       if (i > 0 && HOME_ONLY.includes(viewport)) continue;
       for (const scheme of schemes) plan.push({ path, viewport, scheme });
     }

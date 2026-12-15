@@ -152,10 +152,18 @@ describe('the pages', () => {
     }
   });
 
-  it('give the Blocks page its route once there is a part', async () => {
+  it('give the Blocks page its route once there is a part to show', async () => {
     const root = fixture();
     addTemplate(root, 'login');
-    writePart(root, 'block:hero');
+    // A part with no project of its own has nothing to show.
+    writePart(root, 'block:bare');
+    stage(root);
+    const none = await loadGallery(root, NO_INDEXES);
+    assert.ok(!none.routes.some(route => route.path === `${GALLERY}/blocks`));
+    assert.equal(none.routes[0].props.blocks, false);
+    writePart(root, 'block:hero', {
+      files: { 'preview/App.tsx': 'export default () => null;\n' },
+    });
     stage(root);
     const { routes } = await loadGallery(root, NO_INDEXES);
     const blocks = routes.find(route => route.path === `${GALLERY}/blocks`);

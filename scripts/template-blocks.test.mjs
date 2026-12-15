@@ -997,8 +997,11 @@ describe("a scene's own project, written when it has no preview", () => {
     );
     assert.ok(byPath['src/ScenePreview.tsx']);
     const app = byPath['src/App.tsx'].content.toString();
-    assert.match(app, /import \{ NightSky \} from '\.\/scenes\/night-sky';/);
-    assert.match(app, /scene=\{NightSky\}/);
+    assert.match(
+      app,
+      /import \{ NightSky as Scene \} from '\.\/scenes\/night-sky';/
+    );
+    assert.match(app, /scene=\{Scene\}/);
     assert.doesNotMatch(app, /SceneButton/);
     // No template gets the scene's preview.
     const template = tree({
@@ -1056,6 +1059,20 @@ describe("a scene's own project, written when it has no preview", () => {
     assert.match(block.message, /hero\/ has no preview\//);
   });
 
+  it('refuses a scene whose component would start with a digit', async () => {
+    const root = tree({
+      before: r =>
+        writePart(r, 'scene:8bit-sky', {
+          files: { 'src/index.tsx': 'export const x = 1;\n' },
+        }),
+    });
+    const err = await projectFiles(root, 'scene:8bit-sky').catch(e => e);
+    assert.match(
+      err.message,
+      /8bit-sky\/: a scene exports a component named after its folder \(8bitSky\)/
+    );
+  });
+
   it('names a component after its folder', () => {
     assert.equal(pascalName('key-shield'), 'KeyShield');
     assert.equal(pascalName('ops-sky'), 'OpsSky');
@@ -1105,6 +1122,7 @@ describe("a part's own project, listed for its captures", () => {
         description: 'The hero block.',
         pages: [{ path: '/', title: 'hero' }],
         scheme: 'both',
+        viewports: ['desktop'],
         parts: [],
       },
       {
@@ -1115,9 +1133,20 @@ describe("a part's own project, listed for its captures", () => {
         description: 'The sky scene.',
         pages: [{ path: '/', title: 'sky' }],
         scheme: 'both',
+        viewports: ['desktop'],
         parts: [SCENE_KIT],
       },
     ]);
+    // A mascot whose preview is written needs the kit, though it names none.
+    const mascot = tree({
+      before: r => {
+        writePart(r, SCENE_KIT);
+        writePart(r, 'scene:shield', {
+          fields: { mascot: { label: 'Turn', says: 'Turned' } },
+        });
+      },
+    });
+    assert.deepEqual(partPreviews(readShared(mascot))[0].parts, [SCENE_KIT]);
   });
 });
 

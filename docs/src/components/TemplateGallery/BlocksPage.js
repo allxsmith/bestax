@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import Link from '@docusaurus/Link';
 import Layout from '@theme/Layout';
 import Heading from '@theme/Heading';
+import ThemedImage from '@theme/ThemedImage';
 import { GALLERY } from './paths.mjs';
 import Breadcrumbs from './Breadcrumbs';
 import styles from './styles.module.css';
@@ -12,15 +13,17 @@ const DESCRIPTION =
 
 /** One block or scene: its capture, what it is, and who uses it. */
 function Part({ part, kind }) {
-  const image = part.preview?.light ?? part.preview?.dark;
+  // The capture in the reader's own color mode, when the part has both.
+  const light = part.preview?.light ?? part.preview?.dark;
+  const dark = part.preview?.dark ?? light;
   return (
     <li className={styles.card}>
       <div className={styles.shot}>
-        {image ? (
-          <img
-            src={image.src}
-            width={image.width}
-            height={image.height}
+        {light ? (
+          <ThemedImage
+            sources={{ light: light.src, dark: dark.src }}
+            width={light.width}
+            height={light.height}
             alt={`${part.title}, shown on its own`}
             loading="lazy"
           />

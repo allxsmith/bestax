@@ -106,11 +106,16 @@ import {
 import {
   TemplateError,
   materializeTemplate,
+  hasPreview,
   pageUrl,
+  parsePartId,
+  partDir,
   partPreviews,
+  partSlug,
   projectDirs,
   projectFiles,
   readTemplates,
+  sharedPaths,
   templatePaths,
   trackedTemplates,
 } from '../../scripts/lib/templates.mjs';
@@ -642,13 +647,16 @@ async function main() {
   // Each block's and scene's own project is captured beside the templates,
   // under its partSlug, for the gallery's Blocks page; none gets a demo.
   const previews = partPreviews(shared);
-  // Every template folder, whether its checks pass or not, so one that
-  // fails them keeps its entry rather than losing it to the merge, and each
-  // part with a project of its own.
-  const folders = [
-    ...templatePaths(tracked).slugs,
-    ...previews.map(record => record.slug),
-  ];
+  // Every template folder, and every part folder with a project of its own,
+  // whether its checks pass or not, so one that fails them keeps its entry
+  // rather than losing it to the merge.
+  const partFolders = new Map(
+    [...sharedPaths(tracked).parts]
+      .map(([id, files]) => ({ id, kind: parsePartId(id).kind, files }))
+      .filter(hasPreview)
+      .map(part => [partSlug(part.id), partDir(part.id)])
+  );
+  const folders = [...templatePaths(tracked).slugs, ...partFolders.keys()];
   const bySlug = new Map(
     [...templates, ...previews].map(record => [record.slug, record])
   );
@@ -682,12 +690,12 @@ async function main() {
     );
   };
   // A problem is a template's when it names the template's folder, with or
-  // without a slash after it. One that names no template's folder, such as
-  // a schema's, can refuse every template, so each refused template prints
-  // it too.
+  // without a slash after it, and a part's when it names the part's. One
+  // that names no such folder, such as a schema's, can refuse every
+  // template, so each refused template prints it too.
   const names = (problem, slug) =>
     new RegExp(
-      `templates/${slug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9-])`
+      `${(partFolders.get(slug) ?? `templates/${slug}`).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9-])`
     ).test(problem);
   for (const slug of wanted.filter(slug => !bySlug.has(slug))) {
     const own = problems.filter(
@@ -732,10 +740,13 @@ async function main() {
     // A change that reached a template without changing its source leaves
     // the captures the index holds, and its demo, once the demo index
     // records the same source.
+    // A part has no demo, so only its captures decide.
     const kept =
       !recapture &&
       previous?.templates[slug]?.source === sources.get(slug) &&
-      (!opts.demos || lastDemos?.templates[slug]?.source === sources.get(slug));
+      (!opts.demos ||
+        bySlug.get(slug).target ||
+        lastDemos?.templates[slug]?.source === sources.get(slug));
     if (kept) console.log(`screenshot-template: ${slug} is unchanged`);
     return !kept;
   });

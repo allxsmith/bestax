@@ -44,6 +44,7 @@ import {
 import {
   TEMPLATES_DIR,
   featuredFirst,
+  hasPreview,
   pageUrl,
   partDir,
   partOfPath,
@@ -736,7 +737,8 @@ export async function loadGallery(
     taxonomy,
     templates,
     collections,
-    parts: [...shared.parts.values()],
+    // A part the Blocks page can show: one with a project of its own.
+    parts: [...shared.parts.values()].filter(hasPreview),
     usage,
     updated: lastUpdated(root),
     scans,

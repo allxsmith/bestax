@@ -1611,14 +1611,30 @@ export function partPreviews(shared) {
     description: part.description,
     pages: [{ path: '/', title: part.title }],
     scheme: 'both',
+    // The Blocks page shows a part on a desktop, so that is all it needs.
+    viewports: ['desktop'],
     parts: partClosure(
-      [part.id],
+      [part.id, ...previewNeeds(part)],
       shared.parts,
       shared.broken,
       part.dir
     ).ids.filter(id => id !== part.id),
   }));
 }
+
+/** Whether a part's preview is the one the reader writes (scenePreviewApp). */
+const writtenPreview = part =>
+  part.kind === 'scene' &&
+  part.id !== SCENE_KIT &&
+  !part.files.some(file => file.startsWith('preview/'));
+
+/**
+ * The parts a part's own project needs beyond its own, for its preview: the
+ * scene kit, for a mascot whose preview is written, which puts it in the
+ * kit's button.
+ */
+export const previewNeeds = part =>
+  writtenPreview(part) && part.mascot ? [SCENE_KIT] : [];
 
 /** A part's name as its component is named: `key-shield` is KeyShield. */
 export const pascalName = name =>
@@ -1649,13 +1665,13 @@ export function scenePreviewApp(part) {
     `// ${part.title} on its own, written for a scene with no preview of its own.`,
     "import { ScenePreview } from './ScenePreview.tsx';",
     ...(part.mascot ? [`import { SceneButton } from './scenes/${kit}';`] : []),
-    `import { ${scene} } from './scenes/${part.name}';`,
+    `import { ${scene} as Scene } from './scenes/${part.name}';`,
     '',
     'export default function App() {',
     '  return (',
     '    <ScenePreview',
     `      title={${JSON.stringify(part.title)}}`,
-    `      scene={${scene}}`,
+    '      scene={Scene}',
     ...mascot,
     '    />',
     '  );',
@@ -1726,7 +1742,7 @@ export function composeProject(root, target, shared, manifest) {
       at: `${part.dir}/test/`,
       files: placed(part.dir, part.files, 'test/', 'test/'),
     });
-    if (ownLayer.files.length === 0 && hasPreview(part)) {
+    if (writtenPreview(part)) {
       // A scene shows itself the way every scene does, unless it says how.
       ownLayer.files = placed(
         BASE_DIR,
@@ -1735,7 +1751,14 @@ export function composeProject(root, target, shared, manifest) {
         'src/'
       );
       generated.push(['src/App.tsx', scenePreviewApp(part)]);
-      if (part.mascot) wanted.push(SCENE_KIT);
+      wanted.push(...previewNeeds(part));
+      if (!/^[a-z]/.test(part.name)) {
+        problems.push(
+          `${part.dir}/: a scene exports a component named after its folder ` +
+            `(${pascalName(part.name)}), which can't start with a digit, so ` +
+            'rename it or give it a preview/ of its own'
+        );
+      }
     } else if (ownLayer.files.length === 0) {
       problems.push(
         `${part.dir}/ has no preview/, so it has no project of its own; add ` +
