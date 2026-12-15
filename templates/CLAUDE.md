@@ -42,8 +42,10 @@ parity decisions, show the recipes below worked out.
   anyone can run it again. Whatever the original ships or hot-links is drawn anew, licensed stock
   (Unsplash, unDraw, Icons8) included, since a license is one more thing to defend. A trademark such as
   Bulma's logo or its "made with Bulma" badge is not redrawn: a text wordmark, or a text link,
-  takes its place. An SVG a component draws inline is held to the same rule, and since no check
-  can read one, the README says it was drawn for the port.
+  takes its place. An SVG a component draws inline is held to the same rule. A scene from the
+  scene library, `templates/_scenes/` (its own CLAUDE.md is the guide), is held to the picture it
+  draws by `scripts/template-scenes.test.mjs`. No check can read any other inline drawing, so the
+  README says it was drawn for the port.
 - **`image-provenance.json` records each image**, an entry per image file git tracks in the
   folder, favicons included. The command that draws the images (step 4) writes their entries
   too, and keeps the `replaces` an entry already has:

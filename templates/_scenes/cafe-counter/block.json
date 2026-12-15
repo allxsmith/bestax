@@ -1,0 +1,6 @@
+{
+  "title": "Cafe counter",
+  "description": "A cafe counter: an espresso machine and a glass case of pastries under two pendant lamps, a chalk menu board and shelves of jars, cups, plants and teapots on the wall, and a big smiling cup of coffee steaming at the end of the counter.",
+  "group": "Places",
+  "scenes": ["scene-kit"]
+}

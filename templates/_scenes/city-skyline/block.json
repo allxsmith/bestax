@@ -1,0 +1,6 @@
+{
+  "title": "City skyline",
+  "description": "A city skyline by the water: three layers of towers with lit windows and a light on each mast, a moon and stars over them, and the towers and the moon reflected in the water below.",
+  "group": "Places",
+  "scenes": ["scene-kit"]
+}
