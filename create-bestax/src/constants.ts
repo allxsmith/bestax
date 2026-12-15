@@ -157,7 +157,9 @@ export const ROUTER_SETUPS: Record<RouterName, RouterSetup> = {
     dependencies: { 'react-router': '^8.5.0' },
     // React Router 8 needs Node 22.22 or later, past the templates' own floor.
     nodeEngine: '>=22.22.0',
-    providerModule: 'react-router',
+    // React Router's RouterProvider for the browser. The one in react-router
+    // itself warns and ignores a navigation's flushSync option.
+    providerModule: 'react-router/dom',
     readme: ext => `
 ## Routing
 
@@ -302,9 +304,9 @@ export const MESSAGES = {
   STARTER_NOT_ADAPTED: (starter: string, pattern: string) =>
     `templates/${starter}'s starter page no longer matches ${pattern}, so the Next.js starter can't be made from it. ` +
     'This is a bug in create-bestax: https://github.com/allxsmith/bestax/issues',
-  REACT_ROUTER_NOT_ADDED: (file: string) =>
+  REACT_ROUTER_NOT_ADDED: (file: string, providerModule: string) =>
     `  Warning: ${file} is not shaped the way the scaffolder expects, so it still renders App rather than the router. ` +
-    'Render <RouterProvider router={router} /> from ./router there by hand.',
+    `Import RouterProvider from ${providerModule} and router from ./router, and render <RouterProvider router={router} /> there by hand.`,
   HAPPY_CODING: 'Happy coding! 🎉',
   SKILLS_ADDED:
     '✔ Installed bestax AI skills into .claude/skills/ (+ CLAUDE.md, .claude/launch.json)',

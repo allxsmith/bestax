@@ -660,7 +660,12 @@ export class ProjectCreator {
         );
       } else {
         console.log(
-          chalk.yellow(MESSAGES.REACT_ROUTER_NOT_ADDED(`src/${mainFileName}`))
+          chalk.yellow(
+            MESSAGES.REACT_ROUTER_NOT_ADDED(
+              `src/${mainFileName}`,
+              setup.providerModule
+            )
+          )
         );
       }
     }

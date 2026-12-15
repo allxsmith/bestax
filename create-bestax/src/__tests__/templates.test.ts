@@ -569,6 +569,7 @@ describe.each([
     directory: 'vite',
     ext: 'jsx',
     router: 'react-router',
+    providerModule: 'react-router/dom',
     files: ['src/Layout.jsx', 'src/router.jsx', 'src/pages/About.jsx'],
     homeRoute: '{ index: true, element: <App /> }',
   },
@@ -577,6 +578,7 @@ describe.each([
     directory: 'vite-ts',
     ext: 'tsx',
     router: 'react-router',
+    providerModule: 'react-router/dom',
     files: ['src/Layout.tsx', 'src/router.tsx', 'src/pages/About.tsx'],
     homeRoute: '{ index: true, element: <App /> }',
   },
@@ -585,6 +587,7 @@ describe.each([
     directory: 'vite-ts',
     ext: 'tsx',
     router: 'tanstack-router',
+    providerModule: '@tanstack/react-router',
     files: [
       'src/Layout.tsx',
       'src/NavbarLink.tsx',
@@ -595,7 +598,7 @@ describe.each([
   },
 ] as const)(
   '$template template',
-  ({ template, directory, ext, router, files, homeRoute }) => {
+  ({ template, directory, ext, router, providerModule, files, homeRoute }) => {
     const setup = ROUTER_SETUPS[router];
     const read = (target: string, file: string) =>
       fs.readFile(path.join(target, file), 'utf8');
@@ -638,8 +641,10 @@ describe.each([
       await projectCreator.setupRouter(target, template);
 
       const main = await read(target, `src/main.${ext}`);
+      // The module is spelled out in each case above, not read from
+      // ROUTER_SETUPS, so this holds which RouterProvider a browser app gets.
       expect(main).toContain(
-        `import { RouterProvider } from '${setup.providerModule}';\n` +
+        `import { RouterProvider } from '${providerModule}';\n` +
           `import { router } from './router.${ext}';`
       );
       expect(main).not.toMatch(/import App\b/);
