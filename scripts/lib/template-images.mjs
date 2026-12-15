@@ -18,6 +18,9 @@
  * no visitor's copy holds (projectFiles in scripts/lib/templates.mjs) and
  * whose links credit the upstream.
  *
+ * The base (#2721), which ships into every template, keeps no image but in
+ * its preview shell, and its files are read as a template's are.
+ *
  * A block's and a scene's folder (#2721) are held to the same rules, with a
  * record of their own whose `block` or `scene` names them in place of
  * `template`. A part ships code alone, so it keeps an image only where
@@ -32,6 +35,8 @@ import { lstatSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { extname, join } from 'node:path';
 import {
+  BASE_DIR,
+  BASE_SHELL,
   BLOCK_MANIFEST,
   MANIFEST,
   PART_KINDS,
@@ -614,13 +619,23 @@ export function templateImageProblems(root, target, files) {
     }
   }
   if (parsed) problems.push(...recordProblems(target, record, images));
+  problems.push(...filesTextProblems(dir, owner.dir, files));
+  return problems;
+}
 
+/**
+ * What the files of the folder `dir` (named `label` in messages) name
+ * outside it, each read as textProblems reads it, but the record and the
+ * manifests.
+ */
+function filesTextProblems(dir, label, files) {
+  const problems = [];
   for (const file of files) {
     const kind = readAs(file);
     if ([RECORD, MANIFEST, BLOCK_MANIFEST].includes(file) || !kind) continue;
     const bytes = readRegular(join(dir, file));
     if (!bytes) continue;
-    const at = `${owner.dir}/${file}`;
+    const at = `${label}/${file}`;
     let text;
     try {
       text = (file.endsWith('.svgz') ? gunzipSync(bytes) : bytes).toString(
@@ -636,6 +651,25 @@ export function templateImageProblems(root, target, files) {
     problems.push(...textProblems(at, kind, text));
   }
   return problems;
+}
+
+/**
+ * Problems with the base (templates/_base/), which ships into every
+ * template: it keeps no image file but under its preview shell (BASE_SHELL),
+ * which only a part's own project gets, and its files name nothing outside
+ * them that a template's may not.
+ */
+export function baseImageProblems(root, files) {
+  return [
+    ...files
+      .filter(file => isImagePath(file) && !file.startsWith(BASE_SHELL))
+      .map(
+        file =>
+          `${BASE_DIR}/${file}: the base ships into every template, so it ` +
+          'keeps no image file; leave the image to the template that shows it'
+      ),
+    ...filesTextProblems(join(root, BASE_DIR), BASE_DIR, files),
+  ];
 }
 
 /** How a file is read: as an SVG's markup, as code, as prose, or not. */
@@ -714,6 +748,7 @@ export function imagesProblems(root, tracked) {
     ...[...sharedPaths(tracked).parts].flatMap(([id, partFiles]) =>
       templateImageProblems(root, id, partFiles)
     ),
+    ...baseImageProblems(root, sharedPaths(tracked).base),
   ];
 }
 

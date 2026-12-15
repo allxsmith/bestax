@@ -176,17 +176,19 @@ in every template that uses the piece, in one change.
 - **A project's `package.json` is written**, never copied: the base's, named after the template,
   with the packages of each part and of the template's manifest (`dependencies`,
   `devDependencies`, `overrides`). Two that name one package merge when both are carets on one
-  major, to the higher floor, and anything else is refused, naming both files. A part's Node floor
-  (`engines.node`) raises the base's. Overrides are written for npm and yarn in `package.json` and
-  for pnpm in a `pnpm-workspace.yaml` beside it, the one such file a project may have.
+  major (one minor below 1.0.0), to the higher floor, and anything else is refused, naming both
+  files. The highest of the parts' Node floors (`engines.node`) raises the base's. Overrides are
+  written for npm and yarn in `package.json` and for pnpm in a `pnpm-workspace.yaml` beside it,
+  the one such file a project may have, and never for a package the project depends on directly,
+  which npm refuses.
 - **Two layers never write one file**, but a part's `root/` over the base, and a part's preview
   over the base's `preview/`. The check names both.
 - **A part on its own.** `pnpm --filter @allxsmith/bestax-docs template dev block:<name>`, or
   `scene:<name>`, runs the project its preview is the `src/` of, with no template, as `dev` runs
   a template by its slug. `build` builds either one and `test` runs its `test` script, which
   `preview.scripts` in its manifest gives, with the packages only its own project gets.
-  `buildTemplate` and `serveBuild` in `docs/scripts/template-build.mjs` take a part's name as
-  they take a slug, for a test that drives one in a browser.
+  For a test that drives one in a browser, `buildTemplate` in `docs/scripts/template-build.mjs`
+  takes a part's name as it takes a slug, and `serveBuild` serves the `dist/` it builds.
 - **A change to a part reaches every template that uses it**: their screenshots and demos are
   taken again (`touchedTemplates` in `scripts/lib/template-shots.mjs`), and the mirror publishes
   them with it. A change to the base reaches every template.
