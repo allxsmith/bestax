@@ -455,6 +455,11 @@ describe('touchedParts', () => {
       touchedParts(['templates/_blocks/kit/block.json'], ids, unknown),
       all
     );
+    // With no `needs`, no part's holdings are known.
+    assert.deepEqual(
+      touchedParts(['templates/_blocks/kit/block.json'], ids),
+      all
+    );
   });
 
   it("reaches every part from the reader, the base, a shared folder, or the tool's code", () => {

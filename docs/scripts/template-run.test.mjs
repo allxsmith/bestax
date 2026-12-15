@@ -21,6 +21,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { Failure } from './template-build.mjs';
 import {
   KEPT,
+  MARK,
   parseArgs,
   projectDir,
   syncProject,
@@ -87,12 +88,18 @@ describe('the write', () => {
       writeFileSync(join(dir, path), '');
     }
     writeFileSync(join(dir, 'package-lock.json'), '{}');
-    const first = syncProject(dir, [
-      file('package.json', '{}'),
-      file('src/App.tsx', 'a'),
-      file('src/old.tsx', 'old'),
-      file('bin/run.sh', '#!/bin/sh\n', 0o755),
-    ]);
+    // An earlier run's, so the folder is this script's to write.
+    writeFileSync(join(dir, MARK), 'login');
+    const first = syncProject(
+      dir,
+      [
+        file('package.json', '{}'),
+        file('src/App.tsx', 'a'),
+        file('src/old.tsx', 'old'),
+        file('bin/run.sh', '#!/bin/sh\n', 0o755),
+      ],
+      'login'
+    );
     expect(first.written).toEqual([
       'package.json',
       'src/App.tsx',
@@ -103,14 +110,19 @@ describe('the write', () => {
     expect(statSync(join(dir, 'bin/run.sh')).mode & 0o777).toBe(0o755);
 
     chmodSync(join(dir, 'bin/run.sh'), 0o644);
-    const second = syncProject(dir, [
-      file('package.json', '{}'),
-      file('src/App.tsx', 'b'),
-      file('bin/run.sh', '#!/bin/sh\n', 0o755),
-    ]);
+    const second = syncProject(
+      dir,
+      [
+        file('package.json', '{}'),
+        file('src/App.tsx', 'b'),
+        file('bin/run.sh', '#!/bin/sh\n', 0o755),
+      ],
+      'login'
+    );
     expect(second.written).toEqual(['src/App.tsx', 'bin/run.sh']);
     expect(second.removed).toEqual(['src/old.tsx']);
-    expect(KEPT).toEqual(['node_modules', 'dist', 'package-lock.json']);
+    expect(KEPT).toEqual(['node_modules', 'dist', 'package-lock.json', MARK]);
+    expect(readFileSync(join(dir, MARK), 'utf8')).toBe('login');
     expect(readFileSync(join(dir, 'src/App.tsx'), 'utf8')).toBe('b');
     for (const kept of [
       'node_modules/x',
@@ -121,9 +133,24 @@ describe('the write', () => {
     }
   });
 
+  it("refuses a folder of someone's own, or another target's", () => {
+    const dir = scratch();
+    writeFileSync(join(dir, 'notes.md'), 'mine');
+    expect(() => syncProject(dir, [file('a.txt', 'a')], 'login')).toThrow(
+      /holds files this script didn't write for login/
+    );
+    expect(existsSync(join(dir, MARK))).toBe(false);
+    expect(readFileSync(join(dir, 'notes.md'), 'utf8')).toBe('mine');
+    writeFileSync(join(dir, MARK), 'hotel');
+    expect(() => syncProject(dir, [], 'login')).toThrow(Failure);
+    expect(syncProject(dir, [], 'hotel').removed).toEqual(['notes.md']);
+  });
+
   it('makes the folder it is given', () => {
     const dir = join(scratch(), 'new', 'folder');
-    expect(syncProject(dir, [file('a.txt', 'a')]).written).toEqual(['a.txt']);
+    expect(syncProject(dir, [file('a.txt', 'a')], 'login').written).toEqual([
+      'a.txt',
+    ]);
   });
 });
 

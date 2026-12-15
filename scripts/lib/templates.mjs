@@ -167,6 +167,13 @@ export const BLOCK_SCHEMA = 'templates/block.schema.json';
 export const PROVENANCE = 'image-provenance.json';
 
 /**
+ * A part's notes for the AGENTS.md of each project that holds it (#2700's
+ * rule 4). It is never named AGENTS.md here, so an agent working in this
+ * repository doesn't read a project's notes as its own.
+ */
+export const PROJECT_AGENTS = 'AGENTS.project.md';
+
+/**
  * The parts a project is built from, by kind: blocks, the sections templates
  * share, and scenes, the drawings. A part is named by its kind and its
  * folder's name, `block:auth-kit` or `scene:shield` (partId), and its folder
@@ -194,7 +201,7 @@ export const PART_KINDS = {
  * and its tests.
  */
 export const PART_ENTRIES = [
-  'AGENTS.md',
+  PROJECT_AGENTS,
   BLOCK_MANIFEST,
   PROVENANCE,
   'preview/',
@@ -522,7 +529,6 @@ export function folderProblems(root, slug, manifest, files = []) {
 
 /** A planned file's text, or undefined for one that is not a regular file. */
 function planText(root, file) {
-  if (file.content) return file.content.toString('utf8');
   return lstatOrNull(join(root, file.source))?.isFile()
     ? readFileSync(join(root, file.source), 'utf8')
     : undefined;
@@ -596,13 +602,14 @@ export function projectProblems(
     const problem = bestaxRangeProblem(range, bestaxVersion);
     if (problem) problems.push(`${at}: ${LIBRARY} ${problem}`);
   }
+  // Only package.json and the overrides are written, so the code is copied.
   const sources = project.files
     .filter(
       file =>
         (file.path.startsWith('src/') && SOURCE_FILE.test(file.path)) ||
         /^vite\.config\.[cm]?[jt]s$/.test(file.path)
     )
-    .map(file => [file.source ?? file.path, planText(root, file)])
+    .map(file => [file.source, planText(root, file)])
     .filter(([, text]) => text !== undefined);
   problems.push(...undeclaredProblems(at, pkg, sources));
   return problems;
@@ -936,6 +943,23 @@ export function parsePartId(id) {
     : null;
 }
 
+/** A part's folder in the repo, from its name: `templates/_blocks/hero`. */
+export function partDir(id) {
+  const { kind, name } = parsePartId(id);
+  return `${PART_KINDS[kind].dir}/${name}`;
+}
+
+/**
+ * The repo folders a template's project is written from: its own, the
+ * base, and each part it holds (a record's `parts`). A change in any of
+ * them is a change to what the template ships.
+ */
+export const projectDirs = record => [
+  record.dir,
+  BASE_DIR,
+  ...(record.parts ?? []).map(partDir),
+];
+
 /** The part a repo path belongs to, by its name, or null. */
 export function partOfPath(path) {
   for (const [kind, { dir }] of Object.entries(PART_KINDS)) {
@@ -994,9 +1018,10 @@ function toolingProblem(at, name) {
   }
   if (name === PNPM_WORKSPACE) {
     return (
-      `${at} carries ${PNPM_WORKSPACE}, which a local pnpm install writes; ` +
-      'it would set pnpm for everyone who opens the mirror, so drop it ' +
-      '(a project whose packages have overrides gets one written for it)'
+      `${at} carries ${PNPM_WORKSPACE}, which a local pnpm install writes ` +
+      "with that machine's settings; it would set them for everyone who " +
+      'opens the mirror with pnpm, so drop it (a project whose packages ' +
+      'have overrides gets one written, holding only those)'
     );
   }
   if (/^eslint\.config\.[cm]?[jt]s$/.test(name)) {
@@ -1222,16 +1247,29 @@ export function partClosure(ids, parts, broken, at) {
 /** The sections of package.json a layer's packages merge into. */
 const DEP_FIELDS = ['dependencies', 'devDependencies'];
 
-const CARET = /^\^(\d+)\.\d+\.\d+$/;
+const CARET = /^\^(\d+)\.(\d+)\.(\d+)$/;
 
 /**
- * The higher of two caret ranges on one major, as the merged range, or
- * null when the two are not carets on one major and so can't merge.
+ * What a caret range keeps fixed, the releases it calls compatible: the
+ * major, or below 1.0.0 the minor too, and below 0.1.0 the patch too, as
+ * semver's caret reads them. Null for a range that is no caret.
+ */
+function caretLine(range) {
+  const match = CARET.exec(range);
+  if (!match) return null;
+  const [, major, minor, patch] = match;
+  if (major !== '0') return major;
+  return minor !== '0' ? `0.${minor}` : `0.0.${patch}`;
+}
+
+/**
+ * The higher of two caret ranges on one line of compatible releases
+ * (caretLine), as the merged range, or null when they are not, and so
+ * can't merge: two majors, two minors below 1.0.0, or no caret.
  */
 export function higherCaret(a, b) {
-  const ma = CARET.exec(a);
-  const mb = CARET.exec(b);
-  if (!ma || !mb || ma[1] !== mb[1]) return null;
+  const line = caretLine(a);
+  if (line === null || line !== caretLine(b)) return null;
   return compareVersions(a.slice(1), b.slice(1)) >= 0 ? a : b;
 }
 
@@ -1241,10 +1279,11 @@ const NODE_CLAUSE = /^(\^|>=)((\d+)\.\d+\.\d+)$/;
 /**
  * The stricter of two Node ranges, `have` (the base's, or what a layer
  * before raised it to) and `want`, a part's `>=` floor, as the merged range:
- * `have` when every clause of it starts at or above the floor, `want` when
- * the floor sits above all of `have` but its last `>=` clause, which it
- * raises. Null when they can't be compared that simply, such as a floor
- * inside a `^` clause, which would need a range of a new shape.
+ * what is left of each of `have`'s clauses (`^` or `>=` a release) above
+ * the floor. A clause wholly below it goes, one that starts at or above it
+ * stays, and a `>=` clause below it starts at the floor. Null when they
+ * can't be compared that simply: a floor inside a `^` clause, which would
+ * need a range of a new shape, a clause of another shape, or nothing left.
  */
 export function stricterNode(have, want) {
   const floor = NODE_FLOOR.exec(want);
@@ -1254,17 +1293,16 @@ export function stricterNode(have, want) {
     .split('||')
     .map(clause => NODE_CLAUSE.exec(clause.trim()));
   if (clauses.some(clause => !clause)) return null;
-  if (clauses.every(([, , start]) => compareVersions(start, floor[1]) >= 0)) {
-    return have;
+  const left = [];
+  for (const [clause, op, start, major] of clauses) {
+    const above = compareVersions(start, floor[1]) >= 0;
+    if (op === '>=') left.push(above ? clause.trim() : want);
+    else if (above) left.push(clause.trim());
+    else if (compareVersions(`${Number(major) + 1}.0.0`, floor[1]) > 0) {
+      return null;
+    }
   }
-  const [, wantMajor] = /^(\d+)/.exec(floor[1]);
-  const below = ([, op, start, major]) =>
-    op === '>='
-      ? compareVersions(start, floor[1]) <= 0
-      : Number(major) < Number(wantMajor);
-  return clauses.every(below) && clauses.some(([, op]) => op === '>=')
-    ? want
-    : null;
+  return left.length ? [...new Set(left)].join(' || ') : null;
 }
 
 /** An object's entries sorted by key, as npm writes a package's sections. */
@@ -1334,8 +1372,8 @@ export function mergePackage(base, name, layers) {
         if (!merged) {
           problems.push(
             `${layer.at} asks for ${dep} ${range}, and ${owner.at} for ` +
-              `${have}; two ranges merge only as carets on one major, so ` +
-              'give both the same major'
+              `${have}; two ranges merge only as carets on one major (one ` +
+              'minor below 1.0.0), so give both the same one'
           );
           continue;
         }
@@ -1543,6 +1581,11 @@ export function composeProject(root, target, shared, manifest) {
       mayReplace: true,
       files: placed(part.dir, part.files, 'preview/', 'src/'),
     };
+    // Its own tests, which its `test` script runs, beside its preview.
+    layers.push({
+      at: `${part.dir}/test/`,
+      files: placed(part.dir, part.files, 'test/', 'test/'),
+    });
     if (ownLayer.files.length === 0) {
       problems.push(
         `${part.dir}/ has no preview/, so it has no project of its own; add ` +
@@ -1777,11 +1820,12 @@ function scan(root, tracked) {
 
 /**
  * The taxonomy, every template and the collections, read and checked:
- * `{ taxonomy, templates, collections, problems }`. `templates` holds the
- * record of each template whose manifest passed, by slug, and `collections`
- * each collection as templates/collections.json gives it; `problems` names
- * the file and the fix for everything that did not pass. Pass `tracked` to
- * reuse a listing already made.
+ * `{ taxonomy, templates, collections, problems, shared }`. `templates` holds
+ * the record of each template whose manifest passed, by slug, and
+ * `collections` each collection as templates/collections.json gives it;
+ * `problems` names the file and the fix for everything that did not pass.
+ * `shared` is what readShared read, for projectFiles to reuse across
+ * templates. Pass `tracked` to reuse a listing already made.
  *
  * A template whose kind, industry or facet values the taxonomy cannot show
  * (a missing intro, a missing generated value) has no record either, and the
@@ -1795,12 +1839,16 @@ function scan(root, tracked) {
  * other generated facets come from their own modules (GENERATED_FACETS).
  */
 export function readTemplates(root, { tracked = trackedTemplates(root) } = {}) {
-  const { taxonomy, problems, entries, collections } = scan(root, tracked);
+  const { taxonomy, problems, entries, collections, shared } = scan(
+    root,
+    tracked
+  );
   return {
     taxonomy,
     templates: entries.map(entry => entry.record).filter(Boolean),
     collections,
     problems: [...problems, ...entries.flatMap(entry => entry.problems)],
+    shared,
   };
 }
 

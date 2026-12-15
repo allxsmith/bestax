@@ -23,9 +23,10 @@
  * vite-ts scaffold, and StackBlitz runs its build, so a template that does
  * not compile here does not open there either. A project whose code imports
  * a package beyond React and the library, other than a stylesheet or an
- * asset, can't resolve it here, so it is left to its own build's `tsc -b`,
- * which Template previews runs on every change that reaches it; a test
- * names each one and holds its build to that.
+ * asset, can't resolve it here, so it is left to its own build's `tsc -b`;
+ * a test names each one and holds its build to that. Template previews runs
+ * that build for each template a change reaches, which compiles the parts it
+ * holds; a part's own preview builds with `template build` in docs.
  */
 import assert from 'node:assert/strict';
 import {

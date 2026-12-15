@@ -28,9 +28,11 @@ import {
   mergePackage,
   parsePartId,
   partClosure,
+  partDir,
   partId,
   partOfPath,
   pnpmWorkspace,
+  projectDirs,
   projectFiles,
   readParts,
   readShared,
@@ -131,7 +133,7 @@ const HERO = {
     '',
   ].join('\n'),
   'test/hero.test.ts': '',
-  'AGENTS.md': '# Hero\n',
+  'AGENTS.project.md': '### Props\n\nIt takes a `title`.\n',
 };
 
 /** The problems with the fixture, each once. */
@@ -153,6 +155,19 @@ describe('part names and paths', () => {
     for (const id of ['hero', 'widget:hero', '', undefined]) {
       assert.equal(parsePartId(id), null, String(id));
     }
+  });
+
+  it("gives a part's folder, and the folders a template is made from", () => {
+    assert.equal(partDir('block:hero'), 'templates/_blocks/hero');
+    assert.equal(partDir('scene:sky'), 'templates/_scenes/sky');
+    assert.deepEqual(
+      projectDirs({ dir: 'templates/a', parts: ['block:hero'] }),
+      ['templates/a', 'templates/_base', 'templates/_blocks/hero']
+    );
+    assert.deepEqual(projectDirs({ dir: 'templates/a' }), [
+      'templates/a',
+      'templates/_base',
+    ]);
   });
 
   it('finds the part a repo path belongs to', () => {
@@ -398,10 +413,16 @@ describe('the package merge', () => {
   it('takes the higher of two carets on one major', () => {
     assert.equal(higherCaret('^19.2.3', '^19.2.7'), '^19.2.7');
     assert.equal(higherCaret('^19.3.0', '^19.2.7'), '^19.3.0');
+    // Below 1.0.0 a caret keeps the minor too, and below 0.1.0 the patch.
+    assert.equal(higherCaret('^0.4.2', '^0.4.9'), '^0.4.9');
+    assert.equal(higherCaret('^0.0.3', '^0.0.3'), '^0.0.3');
     for (const [a, b] of [
       ['^18.0.0', '^19.0.0'],
       ['~19.2.3', '^19.2.7'],
       ['^19.2.3', '19.2.7'],
+      ['^0.1.4', '^0.2.0'],
+      ['^0.0.3', '^0.0.4'],
+      ['^0.1.0', '^1.0.0'],
     ]) {
       assert.equal(higherCaret(a, b), null, `${a} ${b}`);
     }
@@ -427,6 +448,13 @@ describe('the package merge', () => {
       'zod',
     ]);
     assert.equal(pkg.dependencies.react, '^19.3.0');
+    // The same range twice is one.
+    const same = mergePackage(BASE, 'x', [
+      { at: 'a', dependencies: { zod: '^4.0.0' } },
+      { at: 'b', dependencies: { zod: '^4.0.0' } },
+    ]);
+    assert.deepEqual(same.problems, []);
+    assert.equal(same.pkg.dependencies.zod, '^4.0.0');
     // A lower floor leaves the higher one.
     const lower = mergePackage(BASE, 'x', [
       { at: 'a', dependencies: { react: '^19.0.0' } },
@@ -535,8 +563,12 @@ describe('the package merge', () => {
     const base = '^20.19.0 || >=22.12.0';
     // React Router 8's floor sits above the whole base, so it wins.
     assert.equal(stricterNode(base, '>=22.22.0'), '>=22.22.0');
+    // A floor between the base's clauses drops the one below it.
+    assert.equal(stricterNode(base, '>=22.0.0'), '>=22.12.0');
+    assert.equal(stricterNode(base, '>=21.0.0'), '>=22.12.0');
     // A floor the base already meets leaves the base's range.
     assert.equal(stricterNode(base, '>=18.0.0'), base);
+    assert.equal(stricterNode(base, '>=20.19.0'), base);
     assert.equal(stricterNode('>=22.22.0', '>=22.12.0'), '>=22.22.0');
     assert.equal(stricterNode('>=22.12.0', '>=22.22.0'), '>=22.22.0');
     assert.equal(stricterNode(undefined, '>=22.0.0'), '>=22.0.0');
@@ -545,6 +577,7 @@ describe('the package merge', () => {
     for (const [have, want] of [
       [base, '>=20.20.0'],
       ['^20.19.0', '>=22.0.0'],
+      ['^20.19.0 || ^22.0.0', '>=24.0.0'],
       ['20.x', '>=22.0.0'],
       [base, '^22.0.0'],
     ]) {
@@ -795,6 +828,8 @@ describe("a part's own project", () => {
     assert.equal(pkg.scripts.test, 'vitest run');
     assert.equal(pkg.devDependencies.vitest, '^4.0.0');
     assert.equal(pkg.dependencies['react-router'], '^8.5.4');
+    // Its tests come with it, for its test script to run.
+    assert.ok(files.includes('test/hero.test.ts'));
     const out = scratch();
     const written = await materializeTemplate(root, 'block:hero', out);
     assert.deepEqual(written, files);

@@ -58,8 +58,15 @@ export const COMMANDS = {
   test: ['test'],
 };
 
+/**
+ * The file that marks a folder as one this script writes, naming the
+ * target it holds. A folder without it that holds anything is refused, so
+ * `--dir` never empties a folder of someone's own.
+ */
+export const MARK = '.template-run';
+
 /** What an install or a build writes in the folder, which a write keeps. */
-export const KEPT = ['node_modules', 'dist', 'package-lock.json'];
+export const KEPT = ['node_modules', 'dist', 'package-lock.json', MARK];
 
 /** The folder a target's project goes in unless --dir names one. */
 export const projectDir = target =>
@@ -127,12 +134,23 @@ function filesUnder(dir, prefix = '') {
 
 /**
  * Makes the folder `dir` hold `files` (`{ path, content, mode }`, as
- * projectFiles gives them): writes each one whose bytes or mode differ, and
- * removes every other file but those under KEPT. Returns the paths it wrote
- * and removed.
+ * projectFiles gives them) for `target`: writes each one whose bytes or mode
+ * differ, and removes every other file but those under KEPT. Returns the
+ * paths it wrote and removed. Throws a Failure, touching nothing, for a
+ * folder that holds anything and wasn't written for `target` (MARK).
  */
-export function syncProject(dir, files) {
+export function syncProject(dir, files, target) {
+  const mark = join(dir, MARK);
+  const held = existsSync(dir) ? readdirSync(dir) : [];
+  const marked = existsSync(mark) ? readFileSync(mark, 'utf8') : null;
+  if (held.length && marked !== target) {
+    throw new Failure(
+      `${dir} holds files this script didn't write for ${target}; give a ` +
+        'new or empty folder with --dir, or the one an earlier run used'
+    );
+  }
   mkdirSync(dir, { recursive: true });
+  writeFileSync(mark, target);
   const wanted = new Map(files.map(file => [file.path, file]));
   const removed = [];
   for (const path of filesUnder(dir)) {
@@ -161,12 +179,30 @@ async function write(root, target, dir) {
   const files = await projectFiles(root, target, {
     tracked: workingListing(root),
   });
-  return syncProject(dir, files);
+  return syncProject(dir, files, target);
 }
 
-/** Runs the dev server, and writes the project again on each change. */
+/** Installs the project in `dir`, as StackBlitz would. */
+const install = dir => run('npm', ['install', '--no-audit', '--no-fund'], dir);
+
+/**
+ * Runs the dev server, and writes the project again on each change, which
+ * the server reloads; a change to package.json installs again and starts
+ * the server anew. A write that fails keeps the last copy, says why, and
+ * waits for the next change.
+ */
 async function dev(root, target, dir) {
-  const server = spawn('npm', COMMANDS.dev, { cwd: dir, stdio: 'inherit' });
+  let server;
+  let finish;
+  const finished = new Promise(done => (finish = done));
+  // The server ends the run, unless it was stopped to install again.
+  const start = () => {
+    const child = spawn('npm', COMMANDS.dev, { cwd: dir, stdio: 'inherit' });
+    child.once('close', () => {
+      if (child === server) finish();
+    });
+    server = child;
+  };
   let timer;
   const again = () => {
     clearTimeout(timer);
@@ -174,16 +210,27 @@ async function dev(root, target, dir) {
       try {
         const { written, removed } = await write(root, target, dir);
         for (const path of written) console.log(`template-run: wrote ${path}`);
-        for (const path of removed)
+        for (const path of removed) {
           console.log(`template-run: removed ${path}`);
+        }
+        if (written.includes('package.json')) {
+          const stopped = server;
+          server = null;
+          stopped.kill();
+          await install(dir);
+          start();
+        }
       } catch (err) {
-        if (!(err instanceof TemplateError)) throw err;
-        console.error(`template-run: kept the last copy:\n${err.message}`);
+        const known = err instanceof TemplateError || err instanceof Failure;
+        console.error(
+          `template-run: kept the last copy:\n${known ? err.message : err.stack}`
+        );
       }
     }, 100);
   };
+  start();
   const watcher = watch(join(root, TEMPLATES_DIR), { recursive: true }, again);
-  await new Promise(done => server.on('close', done));
+  await finished;
   watcher.close();
 }
 
@@ -197,9 +244,7 @@ export async function main(argv = process.argv.slice(2), root = REPO) {
     `template-run: ${target} is in ${relative(process.cwd(), dir) || '.'}`
   );
   const changed = !before?.equals(readFileSync(join(dir, 'package.json')));
-  if (changed || !existsSync(join(dir, 'node_modules'))) {
-    await run('npm', ['install', '--no-audit', '--no-fund'], dir);
-  }
+  if (changed || !existsSync(join(dir, 'node_modules'))) await install(dir);
   if (command === 'dev') await dev(root, target, dir);
   else await run('npm', COMMANDS[command], dir);
 }
