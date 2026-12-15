@@ -4,8 +4,9 @@
  * and the Sass they're built from, beside bestax-bulma's. These hold the
  * package to what an app relies on: each stylesheet the exports map names is
  * built where the map points, the tarball `pnpm publish` packs carries the
- * stylesheets and their Sass, `sideEffects` keeps an import of either, and the
- * prefixed build is the plain one with every class prefixed.
+ * stylesheets and their Sass, `sideEffects` keeps an import of either, the
+ * prefixed build is the plain one with every class prefixed, and neither
+ * repeats a keyframe bestax-bulma's stylesheet has (#2628).
  *
  * A check over the built sheets passes on whatever rules they hold, none
  * included, so the prefix is also checked on a fixture partial run through
@@ -81,6 +82,41 @@ const filesUnder = dir =>
     .filter(file => statSync(join(dir, file)).isFile())
     .map(file => file.split('\\').join('/'))
     .sort();
+
+/**
+ * A stylesheet bestax-bulma's build writes, read by its export as an app
+ * reads it, asserted to be there like the kit's own.
+ */
+const libraryStylesheet = subpath => {
+  const id = `@allxsmith/bestax-bulma/${subpath}`;
+  let file;
+  try {
+    file = createRequire(MANIFEST).resolve(id);
+  } catch {
+    assert.fail(
+      `${id} resolves to no file, so this suite cannot read the keyframes ` +
+        'it holds the kit to. Run `pnpm --filter @allxsmith/bestax-bulma ' +
+        'build` first, or the whole gate with `pnpm all`.'
+    );
+  }
+  return readFileSync(file, 'utf8');
+};
+
+/**
+ * The name of each `@keyframes` rule in a stylesheet, leaving out any a
+ * comment names.
+ */
+const keyframeNames = css =>
+  [
+    ...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/@keyframes\s+([\w-]+)/g),
+  ].map(([, name]) => name);
+
+/**
+ * The same for a partial, whose `//` comments end at the line's end. Only
+ * here: a built sheet can hold `//` in a URL, with rules after it on the line.
+ */
+const partialKeyframeNames = scss =>
+  keyframeNames(scss.replace(/\/\/.*$/gm, ''));
 
 /** The CSS a built stylesheet holds, without its source map comment. */
 const withoutMapComment = css =>
@@ -227,6 +263,39 @@ describe("bestax-ai's stylesheets", () => {
     );
     assert.deepEqual(prefixProblems(plain, prefixed), []);
   });
+
+  it("keep the kit's own keyframes and repeat none of bestax-bulma's", () => {
+    requireBuilt();
+    // An app loads bestax-bulma's stylesheet first, so a copy of one of its
+    // keyframes here only adds bytes, and an older kit's copy overrides a
+    // newer library's under the same name.
+    const library = new Set(
+      ['bestax.css', 'versions/bestax-prefixed.css'].flatMap(sheet =>
+        keyframeNames(libraryStylesheet(sheet))
+      )
+    );
+    const scss = join(PACKAGE, 'src', 'scss');
+    const own = filesUnder(scss).flatMap(file =>
+      partialKeyframeNames(readFileSync(join(scss, file), 'utf8'))
+    );
+    for (const sheet of Object.values(STYLESHEETS)) {
+      const names = keyframeNames(
+        readFileSync(join(PACKAGE, 'dist', sheet), 'utf8')
+      );
+      assert.deepEqual(
+        names.filter(name => library.has(name)),
+        [],
+        `${sheet} repeats these keyframes of bestax-bulma's stylesheet, so a ` +
+          'partial loads Sass of the library that writes them, such as ' +
+          '`scss/mixins`. For the mixins alone, load `scss/mixins-only`.'
+      );
+      assert.deepEqual(
+        own.filter(name => !names.includes(name)),
+        [],
+        `${sheet} is missing keyframes the kit's partials write`
+      );
+    }
+  });
 });
 
 describe('the prefixed build, on a fixture partial', () => {
@@ -246,7 +315,7 @@ describe('the prefixed build, on a fixture partial', () => {
       [
         "@use 'bulma/sass/utilities/initial-variables' as iv;",
         "@use 'bulma/sass/utilities/css-variables' as cv;",
-        "@use '@allxsmith/bestax-bulma/scss/mixins' as *;",
+        "@use '@allxsmith/bestax-bulma/scss/mixins-only' as *;",
         "@use '@allxsmith/bestax-bulma/scss/color-classes' as *;",
         '.#{iv.$class-prefix}fixture {',
         "  @include cv.register-vars(('fixture-gap': 0.5rem));",
@@ -301,8 +370,8 @@ describe("the build's loader for bestax-bulma's Sass", () => {
   );
 
   it('maps a partial to the path its exports map gives it', () => {
-    assert.deepEqual(libraryScss('@allxsmith/bestax-bulma/scss/mixins'), {
-      file: join(LIBRARY_SCSS, 'mixins'),
+    assert.deepEqual(libraryScss('@allxsmith/bestax-bulma/scss/mixins-only'), {
+      file: join(LIBRARY_SCSS, 'mixins-only'),
     });
     assert.deepEqual(
       libraryScss('@allxsmith/bestax-bulma/scss/components/collapse'),
@@ -311,7 +380,7 @@ describe("the build's loader for bestax-bulma's Sass", () => {
     // Where Sass finds the partial from that path, so a map that moves its
     // Sass can't leave the loader pointing at an old folder.
     for (const [url, partial] of [
-      ['mixins', '_mixins.scss'],
+      ['mixins-only', '_mixins-only.scss'],
       ['components/collapse', 'components/_collapse.scss'],
     ]) {
       const { file } = libraryScss(`@allxsmith/bestax-bulma/scss/${url}`);
@@ -437,7 +506,7 @@ describe('each partial of the kit, built alone', () => {
   it('names the partial a bare class is in', async () => {
     const fixture = [
       "@use 'bulma/sass/utilities/initial-variables' as iv;",
-      "@use '@allxsmith/bestax-bulma/scss/mixins' as *;",
+      "@use '@allxsmith/bestax-bulma/scss/mixins-only' as *;",
       '.#{iv.$class-prefix}fixture {',
       '  &:focus-visible { @include extras-focus-outline; }',
       '  .bare { color: inherit; }',

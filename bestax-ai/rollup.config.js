@@ -52,7 +52,7 @@ const libraryManifest = () => {
 
 /**
  * Loads bestax-bulma's Sass for a partial that names it by a path its exports
- * map gives it, such as `@allxsmith/bestax-bulma/scss/mixins`, as an app's
+ * map gives it, such as `@allxsmith/bestax-bulma/scss/mixins-only`, as an app's
  * Sass does. Sass on its own looks for that path on disk, where the file sits
  * under `src/scss` instead. A path the map names outright resolves through
  * it. A partial, which `./scss/*` names without Sass's `_` and extension,

@@ -46,17 +46,21 @@ type ListKind = 'addEventListener' | 'addListener' | 'neither';
 /**
  * Stubs `window.matchMedia` to answer as a window `width` pixels wide, with
  * lists that take a listener through `kind`. `resize` changes the width and
- * tells the listeners; `listening` counts the ones still attached.
+ * tells the listeners; `listening` gives how many each list made so far still
+ * holds. Each list keeps its own listeners, so a hook that follows only some
+ * of its lists shows up as a list with none.
  */
 function stubMatchMedia(width: number, kind: ListKind) {
   let current = width;
-  const listeners: Array<() => void> = [];
-  const add = (fn: () => void) => listeners.push(fn);
-  const remove = (fn: () => void) => {
-    const at = listeners.indexOf(fn);
-    if (at >= 0) listeners.splice(at, 1);
-  };
+  const lists: Array<Array<() => void>> = [];
   window.matchMedia = ((query: string) => {
+    const listeners: Array<() => void> = [];
+    lists.push(listeners);
+    const add = (fn: () => void) => listeners.push(fn);
+    const remove = (fn: () => void) => {
+      const at = listeners.indexOf(fn);
+      if (at >= 0) listeners.splice(at, 1);
+    };
     const list: Record<string, unknown> = {
       media: query,
       get matches() {
@@ -75,9 +79,9 @@ function stubMatchMedia(width: number, kind: ListKind) {
   return {
     resize(next: number) {
       current = next;
-      act(() => listeners.slice().forEach(fn => fn()));
+      act(() => lists.flat().forEach(fn => fn()));
     },
-    listening: () => listeners.length,
+    listening: () => lists.map(listeners => listeners.length),
   };
 }
 
@@ -93,11 +97,13 @@ describe('the viewport hooks', () => {
     kind => {
       const media = stubMatchMedia(1100, kind);
       const { result, unmount } = renderHook(() => useBulmaViewport(true));
+      // One listener on every list it made, so no breakpoint goes unwatched.
+      expect(new Set(media.listening())).toEqual(new Set([1]));
       expect(result.current).toBe(2);
       media.resize(500);
       expect(result.current).toBe(MOBILE);
       unmount();
-      expect(media.listening()).toBe(0);
+      expect(new Set(media.listening())).toEqual(new Set([0]));
     }
   );
 
@@ -108,11 +114,12 @@ describe('the viewport hooks', () => {
       const { result, unmount } = renderHook(() =>
         useBulmaBreakpoint('desktop')
       );
+      expect(new Set(media.listening())).toEqual(new Set([1]));
       expect(result.current).toBe(true);
       media.resize(800);
       expect(result.current).toBe(false);
       unmount();
-      expect(media.listening()).toBe(0);
+      expect(new Set(media.listening())).toEqual(new Set([0]));
     }
   );
 
