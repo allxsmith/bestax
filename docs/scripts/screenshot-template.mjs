@@ -3,7 +3,7 @@
  * Screenshots of the templates, for the gallery (#2704): every page each
  * manifest lists, at desktop and phone width, in each color scheme the
  * template shows, plus a tall capture of the home page, as WebP at full and
- * card size, with the index the gallery finds them by.
+ * card size, with an index of them.
  *
  * Usage:
  *   pnpm --filter @allxsmith/bestax-docs screenshot:template <slug>...

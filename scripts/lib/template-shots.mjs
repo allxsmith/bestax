@@ -1,8 +1,8 @@
 /**
  * The templates' screenshots, worked out from their manifests (#2704, from
  * the plan in #2700): which captures a template gets, what each image is
- * called, which templates a change reaches, and the index the gallery finds
- * the images by. docs/scripts/screenshot-template.mjs takes the captures;
+ * called, which templates a change reaches, and the index of the images.
+ * docs/scripts/screenshot-template.mjs takes the captures;
  * everything it decides without a browser is here, where the root scripts
  * suite tests it.
  *
@@ -37,8 +37,7 @@ export const INDEX_FILE = 'index.json';
 /**
  * The windows each page is captured in, in CSS pixels, and the device pixel
  * ratio each is captured at. `tall` is the home page only, the page's whole
- * length up to `maxHeight`, which the gallery's card scrolls through on
- * hover.
+ * length up to `maxHeight`.
  */
 export const VIEWPORTS = {
   desktop: { width: 1440, height: 900, scale: 1 },
@@ -218,8 +217,8 @@ function isBase(base) {
 
 /**
  * Problems with an index, as JSON gives it, against the shape this module
- * writes; empty when it is one. An index read from storage is data, so the
- * gallery checks it before it builds a URL from it.
+ * writes; empty when it is one. An index read from storage is data, so
+ * whatever reads it checks it first.
  */
 export function checkShotIndex(value) {
   if (!isObject(value)) return ['the index is not a JSON object'];
