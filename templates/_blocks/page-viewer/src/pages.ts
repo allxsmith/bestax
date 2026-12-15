@@ -34,19 +34,30 @@ export interface RouteLike {
   path?: string;
   index?: boolean;
   handle?: unknown;
+  // A route's component, as written. The router keeps it as `element`, a
+  // React element whose `type` it is, once it has made its routes.
   Component?: unknown;
+  element?: unknown;
   children?: RouteLike[];
 }
+
+// The component a route renders, as written or as the router keeps it.
+const componentOf = (route: RouteLike) =>
+  route.Component ??
+  (typeof route.element === 'object' && route.element !== null
+    ? (route.element as { type?: unknown }).type
+    : undefined);
 
 export interface RouterLike {
   routes: readonly RouteLike[];
   state: {
-    location: { pathname: string; search: string; hash: string };
+    location: { pathname: string; search: string; hash: string; key?: string };
     matches: readonly { route: RouteLike }[];
+    navigation?: { state: string };
   };
   navigate(to: string): unknown;
-  subscribe(listener: () => void): () => void;
   revalidate(): unknown;
+  subscribe(listener: () => void): () => void;
 }
 
 const handleOf = (route: RouteLike): RouteHandle =>
@@ -93,7 +104,7 @@ export function pagesFromRoutes(routes: readonly RouteLike[]): ViewerPage[] {
           group: isPageGroup(handle.group) ? handle.group : undefined,
           access,
           routeId: route.id,
-          component: route.Component,
+          component: componentOf(route),
         });
       }
       if (route.children) walk(route.children, path, access);
@@ -147,17 +158,20 @@ export function currentRouterPage(
 }
 
 // The page open now in a hash-routed template: the one whose hash is the
-// address's, the home page for none.
+// address's, or the home page for a hash no page has, which such a router
+// shows in its place.
 export function currentHashPage(
   pages: readonly ViewerPage[],
   hash: string
 ): ViewerPage | undefined {
-  const want = hash === '' || hash === '#' || hash === '#/' ? '' : hash;
-  return pages.find(page => {
+  const own = (page: ViewerPage) => {
     const at = page.path.indexOf('#');
-    const own = at < 0 ? '' : page.path.slice(at);
-    return own === want;
-  });
+    return at < 0 ? '' : page.path.slice(at);
+  };
+  return (
+    pages.find(page => own(page) === hash && hash !== '') ??
+    pages.find(page => own(page) === '')
+  );
 }
 
 // The pages under each group, in the groups' order, for the menu. A

@@ -1,0 +1,294 @@
+/**
+ * The page viewer on its own, in real browsers, against a build of its
+ * preview: a stand-in site routed on the address's hash, as a ported
+ * template is, with no mock API. Run by docs/scripts/part-browser-test.mjs
+ * (`browser-test block:page-viewer`). The viewer over the auth kit, with its
+ * accounts and inbox, is the kit's own `page-viewer` scenario.
+ *
+ * - `desktop`: the button and its name, the panel and its pages in order,
+ *   the page open marked, opening a page, the search and its empty state,
+ *   Escape clearing a search and then closing the panel, the page's source,
+ *   the scheme switch, and that it asks no demo path of a site with no mock.
+ * - `phone`: the panel covers the page, and picking a page closes it.
+ * - `hidden`: a browser that keeps the viewer's hidden flag shows no button.
+ * - `firefox` and `webkit`: `desktop` again, when their browsers are
+ *   installed.
+ *
+ * The runner hands in Playwright and the build, so this file imports only
+ * Node's own modules.
+ */
+import { existsSync } from 'node:fs';
+
+const BUTTON = 'Pages and demo tools';
+const PAGES = ['Home', 'Our work', 'The studio', 'Contact'];
+// The viewer's hidden flag (HIDE_KEY in src/index.ts).
+const HIDE_KEY = 'bestax-page-viewer';
+
+export const SCENARIOS = ['desktop', 'phone', 'hidden', 'firefox', 'webkit'];
+
+export async function run({
+  playwright,
+  url,
+  scenarios = SCENARIOS,
+  log = console.log,
+}) {
+  const unknown = scenarios.filter(name => !SCENARIOS.includes(name));
+  if (unknown.length) {
+    throw new Error(
+      `No scenario ${unknown.join(', ')}; the scenarios are ${SCENARIOS.join(', ')}`
+    );
+  }
+  const results = [];
+  const record = (scenario, step, ok, detail = '') => {
+    results.push({ scenario, step, ok, detail });
+    const mark = ok === true ? 'PASS' : ok === false ? 'FAIL' : 'INFO';
+    const text = typeof detail === 'string' ? detail : JSON.stringify(detail);
+    log(`${mark} [${scenario}] ${step}${text ? ` :: ${text}` : ''}`);
+  };
+  const app = url.replace(/\/$/, '');
+  const chromiumRuns = scenarios.filter(s =>
+    ['desktop', 'phone', 'hidden'].includes(s)
+  );
+  if (chromiumRuns.length) {
+    const browser = await playwright.chromium.launch();
+    try {
+      for (const scenario of chromiumRuns) {
+        await guarded(record, scenario, () =>
+          SCENES[scenario]({ browser, app, record, scenario })
+        );
+      }
+    } finally {
+      await browser.close();
+    }
+  }
+  for (const name of ['firefox', 'webkit']) {
+    if (!scenarios.includes(name)) continue;
+    const type = playwright[name];
+    if (!existsSync(type.executablePath())) {
+      record(name, 'browser installed', null, 'not installed, skipped');
+      continue;
+    }
+    const browser = await type.launch();
+    try {
+      await guarded(record, name, () =>
+        desktop({ browser, app, record, scenario: name })
+      );
+    } finally {
+      await browser.close();
+    }
+  }
+  return results;
+}
+
+async function guarded(record, scenario, run) {
+  try {
+    await run();
+  } catch (error) {
+    record(scenario, 'ran to the end', false, String(error?.stack ?? error));
+  }
+}
+
+// The page's own address, the panel and the requests it made, fresh.
+async function open(browser, app, viewport) {
+  const context = await browser.newContext({ viewport });
+  const page = await context.newPage();
+  const asked = [];
+  page.on('request', request => {
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith('/api/')) asked.push(pathname);
+  });
+  await page.goto(`${app}/`);
+  const button = page.getByRole('button', { name: BUTTON });
+  await button.waitFor();
+  return { context, page, button, asked };
+}
+
+const panelOf = page => page.getByRole('dialog', { name: 'Page viewer' });
+
+// Each listed page's title: the first part of its link's row.
+const titles = links =>
+  links.evaluateAll(all =>
+    all.map(link => link.querySelector('span')?.textContent ?? '')
+  );
+
+const listed = panel =>
+  titles(panel.getByRole('navigation', { name: 'Pages' }).getByRole('link'));
+
+const current = panel => titles(panel.locator('[aria-current="page"]'));
+
+async function desktop({ browser, app, record, scenario }) {
+  const { context, page, button, asked } = await open(browser, app, {
+    width: 1280,
+    height: 800,
+  });
+  try {
+    record(scenario, 'the button has its name', true);
+    await button.click();
+    const panel = panelOf(page);
+    await panel.waitFor();
+    record(
+      scenario,
+      'the panel is no modal on a wide screen',
+      (await panel.getAttribute('aria-modal')) !== 'true',
+      String(await panel.getAttribute('aria-modal'))
+    );
+    const names = await listed(panel);
+    record(
+      scenario,
+      'lists the pages in order',
+      JSON.stringify(names) === JSON.stringify(PAGES),
+      names
+    );
+    record(
+      scenario,
+      'marks the page open',
+      JSON.stringify(await current(panel)) === '["Home"]',
+      await current(panel)
+    );
+    const source = await panel.getByTestId('source').textContent();
+    record(
+      scenario,
+      "names the page's source, the file a router-less site draws in",
+      source?.trim() === 'src/App.tsx',
+      source
+    );
+
+    await panel.getByRole('link', { name: /Our work/ }).click();
+    await page.waitForFunction(() => location.hash === '#/work');
+    record(scenario, 'opens a page', true);
+    record(
+      scenario,
+      'marks the page it opened',
+      JSON.stringify(await current(panel)) === '["Our work"]',
+      await current(panel)
+    );
+    record(
+      scenario,
+      'stays open beside the page on a wide screen',
+      await panel.isVisible()
+    );
+
+    const search = panel.getByRole('combobox');
+    await search.fill('stu');
+    const options = await panel.getByRole('option').allTextContents();
+    record(
+      scenario,
+      'searches titles and paths',
+      options.length === 1 && options[0].includes('The studio'),
+      options
+    );
+    await search.press('Enter');
+    await page.waitForFunction(() => location.hash === '#/studio');
+    record(scenario, 'Enter opens the top match', true);
+
+    await search.fill('invoice');
+    const empty = panel.getByText(/No page matches/);
+    record(scenario, 'says when nothing matches', await empty.isVisible());
+    await panel.getByRole('button', { name: 'Clear the search' }).click();
+    record(
+      scenario,
+      'clears the search, and focus goes back to it',
+      (await search.inputValue()) === '' &&
+        (await search.evaluate(field => field === document.activeElement))
+    );
+
+    await search.fill('con');
+    await search.press('Escape');
+    record(
+      scenario,
+      'Escape clears a search first',
+      (await search.inputValue()) === '' && (await panel.isVisible())
+    );
+    await search.press('Escape');
+    await panel.waitFor({ state: 'hidden' });
+    record(scenario, 'and then closes the panel', true);
+    record(
+      scenario,
+      'gives focus back to the button',
+      await button.evaluate(node => node === document.activeElement)
+    );
+
+    await button.click();
+    await panel.getByRole('radio', { name: /Dark/ }).click();
+    const dark = await page.evaluate(
+      () => document.documentElement.dataset.theme
+    );
+    await panel.getByRole('radio', { name: /Auto/ }).click();
+    const auto = await page.evaluate(
+      () => document.documentElement.dataset.theme
+    );
+    record(
+      scenario,
+      'switches the scheme, and Auto hands it back to the system',
+      dark === 'dark' && auto === undefined,
+      { dark, auto }
+    );
+
+    record(
+      scenario,
+      'asks no demo path of a site with no mock',
+      asked.length === 0,
+      asked
+    );
+    record(
+      scenario,
+      'shows no accounts or inbox there',
+      (await panel.getByRole('tab').count()) === 0
+    );
+  } finally {
+    await context.close();
+  }
+}
+
+async function phone({ browser, app, record, scenario }) {
+  const { context, page, button } = await open(browser, app, {
+    width: 390,
+    height: 844,
+  });
+  try {
+    await button.click();
+    const panel = panelOf(page);
+    await panel.waitFor();
+    // It slides in, so it covers the page once it has stopped.
+    let box = null;
+    for (let tries = 0; tries < 30; tries++) {
+      box = await panel.boundingBox();
+      if (box && Math.round(box.x) === 0) break;
+      await page.waitForTimeout(100);
+    }
+    record(
+      scenario,
+      'covers the page',
+      box !== null && Math.round(box.x) === 0 && Math.round(box.width) === 390,
+      box
+    );
+    await panel.getByRole('link', { name: /Contact/ }).click();
+    await page.waitForFunction(() => location.hash === '#/contact');
+    await panel.waitFor({ state: 'hidden' });
+    record(scenario, 'closes once a page is picked', true);
+  } finally {
+    await context.close();
+  }
+}
+
+async function hidden({ browser, app, record, scenario }) {
+  const context = await browser.newContext();
+  await context.addInitScript(key => {
+    localStorage.setItem(key, 'hidden');
+  }, HIDE_KEY);
+  const page = await context.newPage();
+  try {
+    await page.goto(`${app}/`);
+    await page.getByRole('heading', { name: 'Home' }).waitFor();
+    await page.waitForTimeout(1000);
+    record(
+      scenario,
+      'shows no button where the browser keeps the hidden flag',
+      (await page.getByRole('button', { name: BUTTON }).count()) === 0
+    );
+  } finally {
+    await context.close();
+  }
+}
+
+const SCENES = { desktop, phone, hidden };
