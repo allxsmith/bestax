@@ -165,6 +165,20 @@ export const BASE_PACKAGE = 'package.json';
  */
 export const BASE_SHELL = 'preview/';
 
+/**
+ * The base's folder a scene's own project takes as its src/ when the scene
+ * has no preview/ of its own: a page that shows any scene (ScenePreview),
+ * which an App.tsx the reader writes hands the scene (scenePreviewApp).
+ */
+export const BASE_SCENE_SHELL = 'scene-preview/';
+
+/**
+ * The scene that holds the scene kit, whose SceneButton a mascot's preview
+ * puts the mascot in. It draws nothing of its own, so it is the one scene
+ * that gets no preview written for it (hasPreview).
+ */
+export const SCENE_KIT = 'scene:scene-kit';
+
 /** A block's or a scene's manifest, at the top of its folder. */
 export const BLOCK_MANIFEST = 'block.json';
 
@@ -986,6 +1000,19 @@ export const projectDirs = record => [
   ...(record.parts ?? []).map(partDir),
 ];
 
+/**
+ * The slug a part's own project goes by where templates are listed by slug,
+ * such as the screenshot index: `block-hero` for `block:hero`. No template
+ * takes a slug that starts with a kind and a hyphen (PART_SLUG_PREFIXES),
+ * so the two never meet.
+ */
+export const partSlug = id => id.replace(':', '-');
+
+/** The starts of a slug no template may take, being parts' (partSlug). */
+export const PART_SLUG_PREFIXES = Object.keys(PART_KINDS).map(
+  kind => `${kind}-`
+);
+
 /** The part a repo path belongs to, by its name, or null. */
 export function partOfPath(path) {
   for (const [kind, { dir }] of Object.entries(PART_KINDS)) {
@@ -1060,18 +1087,22 @@ function toolingProblem(at, name) {
 }
 
 /**
- * The base, read and checked: `{ files, shell, pkg, problems }`. `files`
- * are the paths every project gets at its root, `shell` the paths under
- * BASE_SHELL a part's own project gets as well, each relative to BASE_DIR,
- * and `pkg` the parsed BASE_PACKAGE, or undefined when it can't be used.
+ * The base, read and checked: `{ files, shell, sceneShell, pkg, problems }`.
+ * `files` are the paths every project gets at its root, `shell` the paths
+ * under BASE_SHELL a part's own project gets as well, `sceneShell` those
+ * under BASE_SCENE_SHELL a scene's project with no preview gets, each
+ * relative to BASE_DIR, and `pkg` the parsed BASE_PACKAGE, or undefined
+ * when it can't be used.
  */
 function readBase(root, tracked, paths) {
   const { problems } = trackedFileProblems(root, BASE_DIR, paths);
   const files = [];
   const shell = [];
+  const sceneShell = [];
   for (const path of paths) {
     if (path === BASE_PACKAGE) continue;
     if (path.startsWith(BASE_SHELL)) shell.push(path);
+    else if (path.startsWith(BASE_SCENE_SHELL)) sceneShell.push(path);
     else if (!toolingProblem(BASE_DIR, path)) files.push(path);
   }
   let pkg;
@@ -1085,7 +1116,7 @@ function readBase(root, tracked, paths) {
       problems.push(...bannedProblems(`${BASE_DIR}/${BASE_PACKAGE}`, pkg));
     }
   }
-  return { files, shell, pkg, problems };
+  return { files, shell, sceneShell, pkg, problems };
 }
 
 /** A Markdown heading's line: its `#`s, then a space. */
@@ -1879,6 +1910,113 @@ export function sceneRecord(root, slug, own, parts) {
 }
 
 /**
+ * Whether a part has a project of its own: one with a preview/, and every
+ * scene but the kit, whose preview is written when it has none.
+ */
+export const hasPreview = part =>
+  part.files.some(file => file.startsWith('preview/')) ||
+  (part.kind === 'scene' && part.id !== SCENE_KIT);
+
+/**
+ * The page of a written scene preview that shows the scene alone, at its
+ * first seed, across the window: the picture the gallery's Blocks page
+ * shows for the scene (`#card` in `_base/scene-preview/ScenePreview.tsx`).
+ */
+export const CARD_PAGE = '/#card';
+
+/**
+ * Each part with a project of its own, as a record the screenshot script
+ * captures like a template's: a part with a preview/, and every scene, whose
+ * preview is written when it has none. `{ slug, target, dir, title,
+ * description, pages, scheme, viewports, parts }`, with `slug` its partSlug,
+ * `target` its name, its page at `/` and, for a written scene preview, its
+ * card's (CARD_PAGE), both color schemes, and `parts` the parts it needs,
+ * so projectDirs names every folder its project comes from.
+ */
+export function partPreviews(shared) {
+  return [...shared.parts.values()].filter(hasPreview).map(part => ({
+    slug: partSlug(part.id),
+    target: part.id,
+    dir: part.dir,
+    title: part.title,
+    description: part.description,
+    pages: [
+      { path: '/', title: part.title },
+      ...(writtenPreview(part)
+        ? [{ path: CARD_PAGE, title: `${part.title}, alone` }]
+        : []),
+    ],
+    scheme: 'both',
+    // The Blocks page shows a part on a desktop, so that is all it needs.
+    viewports: ['desktop'],
+    parts: partClosure(
+      [part.id, ...previewNeeds(part)],
+      shared.parts,
+      shared.broken,
+      part.dir
+    ).ids.filter(id => id !== part.id),
+  }));
+}
+
+/** Whether a part's preview is the one the reader writes (scenePreviewApp). */
+const writtenPreview = part =>
+  part.kind === 'scene' &&
+  part.id !== SCENE_KIT &&
+  !part.files.some(file => file.startsWith('preview/'));
+
+/**
+ * The parts a part's own project needs beyond its own, for its preview: the
+ * scene kit, for a mascot whose preview is written, which puts it in the
+ * kit's button.
+ */
+export const previewNeeds = part =>
+  writtenPreview(part) && part.mascot ? [SCENE_KIT] : [];
+
+/** A part's name as its component is named: `key-shield` is KeyShield. */
+export const pascalName = name =>
+  name
+    .split('-')
+    .map(word => `${word[0].toUpperCase()}${word.slice(1)}`)
+    .join('');
+
+/**
+ * The App.tsx of the project of a scene with no preview of its own: the
+ * base's ScenePreview, handed the scene, which exports a component named
+ * after its folder (pascalName), and a mascot's words with the scene kit's
+ * SceneButton.
+ */
+export function scenePreviewApp(part) {
+  const scene = pascalName(part.name);
+  const kit = parsePartId(SCENE_KIT).name;
+  const mascot = part.mascot
+    ? [
+        '      mascot={{',
+        `        label: ${JSON.stringify(part.mascot.label)},`,
+        `        says: ${JSON.stringify(part.mascot.says)},`,
+        '        button: SceneButton,',
+        '      }}',
+      ]
+    : [];
+  return [
+    `// ${part.title} on its own, written for a scene with no preview of its own.`,
+    "import { ScenePreview } from './ScenePreview.tsx';",
+    ...(part.mascot ? [`import { SceneButton } from './scenes/${kit}';`] : []),
+    `import { ${scene} as Scene } from './scenes/${part.name}';`,
+    '',
+    'export default function App() {',
+    '  return (',
+    '    <ScenePreview',
+    `      title={${JSON.stringify(part.title)}}`,
+    '      scene={Scene}',
+    ...mascot,
+    '    />',
+    '  );',
+    '}',
+    '',
+  ].join('\n');
+}
+
+/**
  * The standalone project `target` is, planned: `{ files, pkg, parts,
  * problems }`. `target` is a template's slug, with its parsed `manifest`,
  * or a part's name (`block:hero`), for the project its preview/ runs in.
@@ -1898,6 +2036,8 @@ export function sceneRecord(root, slug, own, parts) {
  */
 export function composeProject(root, target, shared, manifest) {
   const problems = [];
+  // Files written for the project rather than copied, beside package.json.
+  const generated = [];
   const asPart = parsePartId(target);
   const layers = [
     {
@@ -1941,7 +2081,24 @@ export function composeProject(root, target, shared, manifest) {
       at: `${part.dir}/test/`,
       files: placed(part.dir, part.files, 'test/', 'test/'),
     });
-    if (ownLayer.files.length === 0) {
+    if (writtenPreview(part)) {
+      // A scene shows itself the way every scene does, unless it says how.
+      ownLayer.files = placed(
+        BASE_DIR,
+        shared.base.sceneShell,
+        BASE_SCENE_SHELL,
+        'src/'
+      );
+      generated.push(['src/App.tsx', scenePreviewApp(part)]);
+      wanted.push(...previewNeeds(part));
+      if (!/^[a-z]/.test(part.name)) {
+        problems.push(
+          `${part.dir}/: a scene exports a component named after its folder ` +
+            `(${pascalName(part.name)}), which can't start with a digit, so ` +
+            'rename it or give it a preview/ of its own'
+        );
+      }
+    } else if (ownLayer.files.length === 0) {
       problems.push(
         `${part.dir}/ has no preview/, so it has no project of its own; add ` +
           'a preview/App.tsx that shows it'
@@ -2037,6 +2194,7 @@ export function composeProject(root, target, shared, manifest) {
     problems.push(...merged.problems);
     pkg = merged.pkg;
     written.push([PACKAGE_FILE, `${JSON.stringify(pkg, null, 2)}\n`]);
+    written.push(...generated);
     if (pkg.overrides) {
       written.push([PNPM_WORKSPACE, pnpmWorkspace(pkg.overrides)]);
     }
@@ -2152,6 +2310,14 @@ function scan(root, tracked) {
     }
     const entry = { slug, files: own, manifest: undefined, problems: [] };
     entries.push(entry);
+    const taken = PART_SLUG_PREFIXES.find(prefix => slug.startsWith(prefix));
+    if (taken) {
+      entry.problems.push(
+        `${at}/ starts with "${taken}", which a part's own project goes by ` +
+          '(partSlug in scripts/lib/templates.mjs), so rename it'
+      );
+      continue;
+    }
     const file = `${at}/${MANIFEST}`;
     if (!own.includes(MANIFEST)) {
       entry.problems.push(

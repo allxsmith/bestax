@@ -20,6 +20,7 @@ import {
   AGENTS_REGIONS,
   BANNED_PACKAGES,
   BASE_DIR,
+  CARD_PAGE,
   BASE_PACKAGE,
   BLOCK_SCHEMA,
   PROJECT_AGENTS,
@@ -31,9 +32,16 @@ import {
   materializeTemplate,
   mergePackage,
   parsePartId,
+  PART_SLUG_PREFIXES,
+  SCENE_KIT,
+  hasPreview,
   partClosure,
   partDir,
   partId,
+  partPreviews,
+  partSlug,
+  pascalName,
+  scenePreviewApp,
   partOfPath,
   pnpmWorkspace,
   projectDirs,
@@ -1025,6 +1033,190 @@ describe("a part's own project", () => {
         )
       )
     );
+  });
+});
+
+describe("a scene's own project, written when it has no preview", () => {
+  const sky = {
+    'src/index.tsx':
+      'export const NightSky = ({ seed }: { seed?: number }) => seed;\n',
+  };
+  const mascot = { label: 'Turn the key', says: 'The shield turns its key' };
+
+  it("is the base's ScenePreview, handed the scene", async () => {
+    const root = tree({
+      before: r => writePart(r, 'scene:night-sky', { files: sky }),
+    });
+    assert.deepEqual(problemsOf(root), []);
+    const byPath = Object.fromEntries(
+      (await projectFiles(root, 'scene:night-sky')).map(f => [f.path, f])
+    );
+    assert.ok(byPath['src/ScenePreview.tsx']);
+    const app = byPath['src/App.tsx'].content.toString();
+    assert.match(
+      app,
+      /import \{ NightSky as Scene \} from '\.\/scenes\/night-sky';/
+    );
+    assert.match(app, /scene=\{Scene\}/);
+    assert.doesNotMatch(app, /SceneButton/);
+    // No template gets the scene's preview.
+    const template = tree({
+      before: r => writePart(r, 'scene:night-sky', { files: sky }),
+      slugs: ['login'],
+      fields: { login: { scenes: ['night-sky'] } },
+    });
+    const paths = listTemplateFiles(template, 'login');
+    assert.ok(!paths.includes('src/ScenePreview.tsx'));
+    assert.ok(paths.includes('src/scenes/night-sky/index.tsx'));
+  });
+
+  it("puts a mascot in the scene kit's button, with its words", async () => {
+    const root = tree({
+      before: r => {
+        writePart(r, SCENE_KIT, {
+          files: { 'src/index.ts': 'export const SceneButton = () => null;\n' },
+        });
+        writePart(r, 'scene:key-shield', {
+          files: { 'src/index.tsx': 'export const KeyShield = () => null;\n' },
+          fields: { mascot, scenes: ['scene-kit'] },
+        });
+      },
+    });
+    assert.deepEqual(problemsOf(root), []);
+    const files = await projectFiles(root, 'scene:key-shield');
+    const app = files.find(f => f.path === 'src/App.tsx').content.toString();
+    assert.match(app, /import \{ SceneButton \} from '\.\/scenes\/scene-kit';/);
+    assert.match(
+      app,
+      /label: "Turn the key",\n {8}says: "The shield turns its key",/
+    );
+    assert.ok(files.some(f => f.path === 'src/scenes/scene-kit/index.ts'));
+    // The kit draws nothing of its own, so it has no project.
+    const kit = await projectFiles(root, SCENE_KIT).catch(e => e);
+    assert.match(kit.message, /scene-kit\/ has no preview\//);
+  });
+
+  it("keeps a scene's own preview, and a block still needs one", async () => {
+    const root = tree({
+      before: r => {
+        writePart(r, 'scene:night-sky', {
+          files: { ...sky, 'preview/App.tsx': 'export default () => null;\n' },
+        });
+        writePart(r, 'block:hero');
+      },
+    });
+    const files = await projectFiles(root, 'scene:night-sky');
+    assert.equal(
+      files.find(f => f.path === 'src/App.tsx').content.toString(),
+      'export default () => null;\n'
+    );
+    assert.ok(!files.some(f => f.path === 'src/ScenePreview.tsx'));
+    const block = await projectFiles(root, 'block:hero').catch(e => e);
+    assert.match(block.message, /hero\/ has no preview\//);
+  });
+
+  it('refuses a scene whose component would start with a digit', async () => {
+    const root = tree({
+      before: r =>
+        writePart(r, 'scene:8bit-sky', {
+          files: { 'src/index.tsx': 'export const x = 1;\n' },
+        }),
+    });
+    const err = await projectFiles(root, 'scene:8bit-sky').catch(e => e);
+    assert.match(
+      err.message,
+      /8bit-sky\/: a scene exports a component named after its folder \(8bitSky\)/
+    );
+  });
+
+  it("draws the scene alone at the card's page, which the shell reads", () => {
+    const shell = readFileSync(
+      join(REPO, BASE_DIR, 'scene-preview', 'ScenePreview.tsx'),
+      'utf8'
+    );
+    const hash = CARD_PAGE.slice(1);
+    assert.match(hash, /^#[a-z]+$/);
+    assert.ok(shell.includes(`const CARD = '${hash}';`), shell);
+  });
+
+  it('names a component after its folder', () => {
+    assert.equal(pascalName('key-shield'), 'KeyShield');
+    assert.equal(pascalName('ops-sky'), 'OpsSky');
+    assert.equal(pascalName('sky'), 'Sky');
+    assert.match(
+      scenePreviewApp({ name: 'sky', title: 'Sky "night"' }),
+      /title=\{"Sky \\"night\\""\}/
+    );
+  });
+});
+
+describe("a part's own project, listed for its captures", () => {
+  it('goes by a slug no template takes', () => {
+    assert.equal(partSlug('block:hero'), 'block-hero');
+    assert.equal(partSlug('scene:night-sky'), 'scene-night-sky');
+    assert.deepEqual(PART_SLUG_PREFIXES, ['block-', 'scene-']);
+    const root = tree({ slugs: ['block-party', 'scene-setter'] });
+    const problems = readTemplates(root).problems;
+    assert.equal(problems.length, 2, problems.join('\n'));
+    assert.match(
+      problems[0],
+      /block-party\/ starts with "block-", which a part's own project goes by/
+    );
+    assert.match(problems[1], /scene-setter\/ starts with "scene-"/);
+  });
+
+  it('is every part with a preview, and every scene but the kit', () => {
+    const root = tree({
+      before: r => {
+        writePart(r, 'block:hero', { files: HERO });
+        writePart(r, 'block:bare');
+        writePart(r, SCENE_KIT);
+        writePart(r, 'scene:sky', { fields: { scenes: ['scene-kit'] } });
+      },
+    });
+    const shared = readShared(root);
+    assert.deepEqual(
+      [...shared.parts.values()].filter(hasPreview).map(p => p.id),
+      ['block:hero', 'scene:sky']
+    );
+    assert.deepEqual(partPreviews(shared), [
+      {
+        slug: 'block-hero',
+        target: 'block:hero',
+        dir: 'templates/_blocks/hero',
+        title: 'hero',
+        description: 'The hero block.',
+        pages: [{ path: '/', title: 'hero' }],
+        scheme: 'both',
+        viewports: ['desktop'],
+        parts: [],
+      },
+      {
+        slug: 'scene-sky',
+        target: 'scene:sky',
+        dir: 'templates/_scenes/sky',
+        title: 'sky',
+        description: 'The sky scene.',
+        // A written preview has the card's page too.
+        pages: [
+          { path: '/', title: 'sky' },
+          { path: CARD_PAGE, title: 'sky, alone' },
+        ],
+        scheme: 'both',
+        viewports: ['desktop'],
+        parts: [SCENE_KIT],
+      },
+    ]);
+    // A mascot whose preview is written needs the kit, though it names none.
+    const mascot = tree({
+      before: r => {
+        writePart(r, SCENE_KIT);
+        writePart(r, 'scene:shield', {
+          fields: { mascot: { label: 'Turn', says: 'Turned' } },
+        });
+      },
+    });
+    assert.deepEqual(partPreviews(readShared(mascot))[0].parts, [SCENE_KIT]);
   });
 });
 
