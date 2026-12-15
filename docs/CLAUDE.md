@@ -264,15 +264,23 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   `src/components/TemplateGallery/gallery.mjs`, which `scripts/template-gallery.test.mjs` tests
   with the plugin. Their state lives in the query string, so a filtered view is a link to share;
   the server renders each page unfiltered and the browser applies the query once it hydrates.
-  Each card's fallback screenshot is `static/img/templates/<slug>.jpg`.
-  `pnpm --filter @allxsmith/bestax-docs screenshot:template <slug>` builds the template from a
-  copy of the files git tracks in its folder and captures that card, and the gallery's own
-  screenshots with the index it finds them by, in `static/template-shots/`, which git ignores.
-  `scripts/lib/template-shots.mjs` says what is captured and holds the index's shape, and the
-  script's header says how it captures. They are our captures of the template, never the
-  upstream's image. With `--demos <dir>` the same build becomes the template's live demo, and
+  The screenshot a card shows without the index below is `static/img/templates/<slug>.jpg`,
+  written by `pnpm --filter @allxsmith/bestax-docs screenshot:template <slug>`, which builds the
+  template from a copy of the files git tracks in its folder and captures the preview: our
+  capture of the port, never the upstream's image, and a manual step that CI does not run. The
+  same script
+  captures the gallery's own screenshots too, with an index of them, into
+  `static/template-shots/`, which git ignores. `scripts/lib/template-shots.mjs` says what is
+  captured and holds the index's shape, and the script's header says how it captures. CI runs
+  that part only: `.github/workflows/template-previews.yml` passes `--no-card-jpg`. With
+  `--demos <dir>` the same build becomes the template's live demo, and
   `scripts/lib/template-demos.mjs` says where a demo is served and which have one. The gallery
-  reads both indexes when the build finds them, and a template with no shot keeps its fallback.
+  reads both indexes when the build has them, where the deploy fetches them
+  (`static/template-shots/index.json` and `template-demos.json`): `previewOf` takes a card's
+  picture and hover scroll, and a template page's views and page thumbnails, from the screenshot
+  index, and `demoOf` takes a template's live demo from the demo index. A template an index
+  doesn't name keeps its JPEG or has no demo, and so does every template when an index is
+  missing; an index that isn't what its module writes stops the build.
   `scripts/templates.test.mjs` at the repo root holds every template to its manifest and its
   screenshot and back, so a template and its screenshot land in one PR. A card opens the
   template's own page, which opens StackBlitz through a plain anchor rather than the SDK the live

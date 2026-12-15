@@ -7,7 +7,7 @@
 
 @use 'bulma/sass/utilities/initial-variables' as iv;
 @use 'bulma/sass/utilities/css-variables' as cv;
-@use '@allxsmith/bestax-bulma/scss/mixins' as *;
+@use '@allxsmith/bestax-bulma/scss/mixins-only' as *;
 
 // Composer-specific SCSS variables
 $composer-background: cv.getVar('scheme-main') !default;

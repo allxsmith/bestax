@@ -263,6 +263,25 @@ function example() {
 }
 ```
 
+### Disabled
+
+`disabled` disables the text box and the buttons, dims the box, hides each file's remove button
+and takes no files. A disabled [`Fieldset`](../form/fieldset.md) around the composer does the same,
+so it switches off with the rest of a form. A plain `<fieldset disabled>` disables the text box and
+the buttons, and the composer then takes no files, but it doesn't dim the box or hide the remove
+buttons, so use `Fieldset`, or pass `disabled`, for the whole disabled look.
+
+```tsx live
+<Fieldset legend="Chat" disabled>
+  <Composer
+    placeholder="Ask anything"
+    defaultFiles={[
+      new globalThis.File(['x'], 'notes.txt', { type: 'text/plain' }),
+    ]}
+  />
+</Fieldset>
+```
+
 ### Translating
 
 `labels` replaces the words the composer adds and announces, and `fileCardProps` passes the
@@ -319,6 +338,9 @@ locale.
   polite status region, in words `labels.added`, `labels.removed` and `labels.rejected` replace.
 - **Refusals** show in words under the box, not only in color, and describe the text box through
   `aria-describedby` until the next files arrive or the message is sent.
+- **Disabled:** with `disabled`, or in a disabled `Fieldset` while `disabled` is unset, the text
+  box, the paper clip and the submit button are disabled, so they leave the tab order, and each
+  card's remove button is gone rather than disabled, since it would do nothing.
 - **Dragging files over it** dashes the box's border and shows "Drop files to attach", which is
   hidden from screen readers, since it only shows while a mouse drags.
 - **Focus:** the box draws Bulma's focus border and ring while focus is anywhere in it, and in
@@ -334,6 +356,8 @@ locale.
 - [`TextArea`](../form/textarea.md): The field the text box is, with `hasAutoSize`.
 - [`Dropzone`](../form/dropzone.md): A form's file picker and drop zone, with the same checks.
 - [`IconButton`](../elements/iconbutton.md): The paper clip and the submit button.
+- [`Fieldset`](../form/fieldset.md): A section of a form, whose `disabled` disables the composer
+  with the rest.
 - [`LocaleProvider`](../helpers/localeprovider.md): Sets the locale sizes and counts are written in.
 - [Helper Props](../helpers/usebulmaclasses.md): Bulma helper props for spacing, color, etc.
 
@@ -374,7 +398,7 @@ locale.
 | `onReject`      | `(rejections: DropzoneRejection[]) => void`                                                                                             | —         | Called with the files a pick, paste or drop refused, and why.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `fileCardProps` | `ComposerFileCardProps` \| `((file: File) => ComposerFileCardProps)`                                                                    | —         | Props for each attachment's `FileCard`, or a function of the file that returns them, such as `isUploading` and `progress` for an upload that starts as soon as the file is attached, or `labels` in your language.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `labels`        | `ComposerLabels`                                                                                                                        | —         | Translations for the text the composer adds.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `disabled`      | `boolean`                                                                                                                               | `false`   | Disables the text box and the buttons, dims the box, hides the remove buttons and takes no files. A disabled `<fieldset>` around it disables the text box and the buttons too, and the composer then takes no files, but only `disabled` dims the box and hides the remove buttons.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `disabled`      | `boolean`                                                                                                                               | `false`   | Disables the text box and the buttons, dims the box, hides the remove buttons and takes no files. A disabled `Fieldset` around it does the same, unless `disabled` is set: then the prop wins, `false` included, though the browser still disables the text box and the buttons in a disabled fieldset. A plain `<fieldset disabled>`, with no bestax `Fieldset`, disables those too, and the composer then takes no files, but it doesn't dim the box or hide the remove buttons, so use bestax's `Fieldset`, or pass `disabled`, for the whole disabled look.                                                                                                                                                                                                                                                |
 | `textColor`     | [Bulma color](../helpers/valid-values.md) \| `'inherit'` \| `'current'`                                                                 | —         | Text color helper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `bgColor`       | [Bulma color](../helpers/valid-values.md) \| `'inherit'` \| `'current'`                                                                 | —         | Background color helper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `placeholder`   | `string`                                                                                                                                | —         | Shown in the empty text box, such as "Ask anything". It doesn't name the box: `labels.message` does.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |

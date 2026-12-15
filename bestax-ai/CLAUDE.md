@@ -174,11 +174,14 @@ The kit ships a stylesheet of its own, and nothing of it goes into bestax-bulma'
   `.#{iv.$class-prefix}…`; every value comes from a Bulma token through `cv.getVar()`; and every
   themable value is registered on the component's root class. Nothing goes on `:root`.
 - A partial loads bestax-bulma's Sass by its package path, as an app's Sass does:
-  `@use '@allxsmith/bestax-bulma/scss/mixins' as *;` for `extras-focus-outline` and the rest.
-  Vite and webpack resolve that path through bestax-bulma's exports, and the build maps it to the
-  file (`libraryScss` in `rollup.config.js`). `mixins` brings bestax-bulma's keyframes along, the
-  same rules its own stylesheet has. Bulma loads as `bulma/sass/…`: a dev dependency here, for the
-  build, and an app that builds the kit's Sass lists `bulma` itself.
+  `@use '@allxsmith/bestax-bulma/scss/mixins-only' as *;` for `extras-focus-outline` and the
+  rest. Vite and webpack resolve that path through bestax-bulma's exports, and the build maps it to
+  the file (`libraryScss` in `rollup.config.js`). `mixins-only` writes no CSS, so the kit's
+  stylesheet carries no copy of bestax-bulma's keyframes, which `bestax.css` already has and which
+  an older kit's copy would override under the same names. `mixins` writes them, so a partial
+  doesn't load it, and a mixin that runs one, such as `extras-loading-animation`, finds it in
+  bestax-bulma's stylesheet. Bulma loads as `bulma/sass/…`: a dev dependency here, for the build,
+  and an app that builds the kit's Sass lists `bulma` itself.
 - The docs' live previews load the stylesheet after `bestax.css`, and the prefixed build in an
   example that imports it (`docs/src/components/ShadowPreview/shadowStyles.js`). Storybook loads
   both after the library's (`bulma-ui/.storybook/preview.ts`).
@@ -191,7 +194,9 @@ The kit ships a stylesheet of its own, and nothing of it goes into bestax-bulma'
 - `scripts/bestax-ai-stylesheet.test.mjs` holds the exports map, the tarball and `sideEffects` to
   the builds, and checks that the prefixed build is the plain one with every class prefixed, on the
   built sheets, on a fixture partial run through the same build, and on each partial in
-  `src/scss/ai` built alone, so a class left without the prefix names its partial.
+  `src/scss/ai` built alone, so a class left without the prefix names its partial. It also checks
+  that each built sheet keeps the keyframes the kit's partials write and has none of bestax-bulma's
+  stylesheet's.
 - The tools that read bestax-bulma's partials read these too: `PARTIAL_FOLDERS` in
   `scripts/lib/scss-partials.mjs` lists `src/scss/ai` beside bestax-bulma's folders, and each tool
   reports a partial by its path from the repo (`bestax-ai/src/scss/ai/_filecard.scss`). So a

@@ -3,7 +3,7 @@
  * Screenshots of the templates, for the gallery (#2704): every page each
  * manifest lists, at desktop and phone width, in each color scheme the
  * template shows, plus a tall capture of the home page, as WebP at full and
- * card size, with the index the gallery finds them by.
+ * card size, with an index of them.
  *
  * Usage:
  *   pnpm --filter @allxsmith/bestax-docs screenshot:template <slug>...
@@ -27,7 +27,9 @@
  *                    demo index in <dir> does not already record, and that
  *                    index, demos.json (scripts/lib/template-demos.mjs), when
  *                    it changed. The folder starts new, empty, or with the
- *                    last demos.json, and ends empty when nothing changed
+ *                    last demos.json, and ends empty when nothing changed.
+ *                    A template whose demo comes from a commit the checkout
+ *                    doesn't reach, as on a re-run of an old run, keeps it
  *   --no-card-jpg    leave docs/static/img/templates/<slug>.jpg alone
  *
  * scripts/lib/template-shots.mjs decides what is captured, names each image
@@ -35,7 +37,9 @@
  * already in <out> for the templates it does not capture, drops the
  * templates the checkout no longer has, and removes the images in <out> the
  * index no longer names. A run with a template that fails its checks, its
- * build or a capture exits 1 once the rest are done.
+ * build or a capture exits 1 once the rest are done. One run at a time
+ * writes to an <out> folder: two at once would each merge into the index
+ * the other is replacing, which is why CI runs them one after another.
  *
  * Each template is built as a visitor's copy builds (template-build.mjs) and
  * served on 127.0.0.1, then captured in headless Chromium with the clock
@@ -61,7 +65,6 @@
 /* global document, createImageBitmap, MutationObserver, OffscreenCanvas -- page.evaluate() callbacks execute in the browser */
 import { spawnSync } from 'node:child_process';
 import {
-  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -94,6 +97,7 @@ import {
 } from '../../scripts/lib/template-shots.mjs';
 import {
   TemplateError,
+  materializeTemplate,
   pageUrl,
   projectFiles,
   readTemplates,
@@ -109,7 +113,13 @@ import {
   indexAction,
   mergeDemoIndex,
 } from '../../scripts/lib/template-demos.mjs';
-import { Failure, buildTemplate, serveBuild } from './template-build.mjs';
+import {
+  Failure,
+  buildProject,
+  copyBuild,
+  filesIn,
+  serveBuild,
+} from './template-build.mjs';
 
 const DOCS = dirname(dirname(fileURLToPath(import.meta.url)));
 const REPO = dirname(DOCS);
@@ -315,19 +325,19 @@ const QUIET_MS = 500;
 const QUIET_MAX_MS = 15_000;
 
 /**
- * Waits until no request in `pending` has been open for QUIET_MS, so what
- * the settle's timers started has loaded, or fails after QUIET_MAX_MS.
+ * Waits until no request has started or finished for QUIET_MS, with none
+ * open, so what the settle's timers started has loaded, or fails after
+ * QUIET_MAX_MS. `network` is `{ open, last }`: the open requests, and when
+ * one last started or finished.
  */
-async function quiet(pending) {
+async function quiet(network) {
   const deadline = Date.now() + QUIET_MAX_MS;
-  let calm = 0;
-  while (calm < QUIET_MS) {
+  while (network.open.size || Date.now() - network.last < QUIET_MS) {
     if (Date.now() > deadline) {
-      const open = [...pending].map(request => request.url());
+      const open = [...network.open].map(request => request.url());
       throw new Failure(`requests never finished: ${open.join(', ')}`);
     }
-    await new Promise(resolve => setTimeout(resolve, 100));
-    calm = pending.size ? 0 : calm + 100;
+    await new Promise(resolve => setTimeout(resolve, 50));
   }
 }
 
@@ -382,14 +392,20 @@ async function openPage(context, url, origin) {
   // until runFor moves it.
   await page.clock.install({ time: new Date(CLOCK.getTime() - 1000) });
   await page.clock.pauseAt(CLOCK);
-  const pending = new Set();
-  page.on('request', request => pending.add(request));
+  const network = { open: new Set(), last: Date.now() };
+  page.on('request', request => {
+    network.open.add(request);
+    network.last = Date.now();
+  });
   for (const done of ['requestfinished', 'requestfailed']) {
-    page.on(done, request => pending.delete(request));
+    page.on(done, request => {
+      network.open.delete(request);
+      network.last = Date.now();
+    });
   }
   await page.goto(url, { waitUntil: 'networkidle' });
   await page.clock.runFor(SETTLE_MS);
-  await quiet(pending);
+  await quiet(network);
   await page.evaluate(async () => {
     await Promise.all(
       [...document.images].map(image => image.decode().catch(() => {}))
@@ -451,23 +467,24 @@ async function capture(browser, url, origin, { viewport, scheme }) {
 
 /**
  * Captures one template's pages into `out`, and returns its index entry as
- * `shots`. With `demos`, a folder, its build is that template's demo too:
- * `demo` is its entry in the demo index, and the build is copied to
- * `demos`/<slug> unless `deployed`, the demo index's entry, already has the
- * same files.
+ * `shots`, whose source is the hash of the files the build was made from.
+ * With `demos`, a folder, its build is that template's demo too: `demo` is
+ * its entry in the demo index, and the build is copied to `demos`/<slug>
+ * unless `deployed`, the demo index's entry, already has the same files.
  */
 async function shootTemplate(
   browser,
   encoder,
   record,
-  source,
   { out, cardJpg, demos },
   deployed
 ) {
   const work = mkdtempSync(join(tmpdir(), `template-${record.slug}-`));
   let server;
   try {
-    const bestax = await buildTemplate(REPO, record.slug, work);
+    await materializeTemplate(REPO, record.slug, work);
+    const source = sourceHash(filesIn(work), capturePlan(record));
+    const bestax = await buildProject(work);
     server = await serveBuild(join(work, 'dist'));
     const origin = new URL(server.url).origin;
     const shots = [];
@@ -506,8 +523,7 @@ async function shootTemplate(
         });
         check();
         const jpg = await encode(encoder, png, CARD_JPG, 'image/jpeg');
-        mkdirSync(CARDS, { recursive: true });
-        writeFileSync(join(CARDS, `${record.slug}.jpg`), jpg);
+        writeAtomic(join(CARDS, `${record.slug}.jpg`), jpg);
       } finally {
         await context.close();
       }
@@ -519,7 +535,7 @@ async function shootTemplate(
       const build = filesHash(treeFiles(dist));
       const change = demoChange(deployed, { source, build });
       if (change.copy) {
-        cpSync(dist, join(demos, record.slug), { recursive: true });
+        copyBuild(dist, join(demos, record.slug));
       }
       if (change.record) demo = { source, build, commit, bestax };
     }
@@ -531,16 +547,51 @@ async function shootTemplate(
 }
 
 /**
+ * Writes `bytes` beside `target` and renames them into place, so a failed
+ * write leaves whatever was at `target` as it was, and no part-written file
+ * beside it.
+ */
+function writeAtomic(target, bytes) {
+  mkdirSync(dirname(target), { recursive: true });
+  const partial = `${target}.${process.pid}.partial`;
+  try {
+    writeFileSync(partial, bytes);
+    renameSync(partial, target);
+  } catch (err) {
+    rmSync(partial, { force: true });
+    throw err;
+  }
+}
+
+/**
  * Writes an image named by its content's hash, unless the file is there,
- * which is then the same image. A new one is written beside its name and
- * renamed into place, so a failed write never leaves a broken file at it.
+ * which is then the same image.
  */
 function writeOnce(target, bytes) {
-  if (existsSync(target)) return;
-  mkdirSync(dirname(target), { recursive: true });
-  const partial = `${target}.partial`;
-  writeFileSync(partial, bytes);
-  renameSync(partial, target);
+  if (!existsSync(target)) writeAtomic(target, bytes);
+}
+
+const reaches = new Map();
+
+/**
+ * The templates of `templates`, an index's entries by slug, whose commits
+ * the checkout doesn't reach, such as on a re-run of an old run. A commit
+ * git can't place, such as one this clone lacks, counts as one it reaches.
+ */
+function newerThanHead(templates = {}) {
+  const newer = new Set();
+  for (const [slug, { commit }] of Object.entries(templates)) {
+    if (!reaches.has(commit)) {
+      const result = spawnSync(
+        'git',
+        ['merge-base', '--is-ancestor', commit.replace(/-dirty$/, ''), 'HEAD'],
+        { cwd: REPO }
+      );
+      reaches.set(commit, result.status !== 1);
+    }
+    if (!reaches.get(commit)) newer.add(slug);
+  }
+  return newer;
 }
 
 /** Removes the images in `out` that `index` no longer names. */
@@ -602,7 +653,9 @@ async function main() {
   // a schema's, can refuse every template, so each refused template prints
   // it too.
   const names = (problem, slug) =>
-    new RegExp(`templates/${slug}(?![a-z0-9-])`).test(problem);
+    new RegExp(
+      `templates/${slug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9-])`
+    ).test(problem);
   for (const slug of wanted.filter(slug => !bySlug.has(slug))) {
     const own = problems.filter(
       p => names(p, slug) || !folders.some(other => names(p, other))
@@ -650,6 +703,16 @@ async function main() {
     console.log('screenshot-template: no template to capture');
   }
 
+  // A demo from a commit this checkout doesn't reach stays as it is, so the
+  // run neither deploys an older build over it nor records an older entry.
+  const demosNewer = newerThanHead(lastDemos?.templates);
+  if (demosNewer.size) {
+    console.log(
+      `screenshot-template: ${[...demosNewer].join(', ')} keep their demos, ` +
+        'from commits this checkout does not reach'
+    );
+  }
+
   const captured = {};
   const built = {};
   if (wanted.length) {
@@ -680,8 +743,7 @@ async function main() {
             browser,
             encoder,
             bySlug.get(slug),
-            sources.get(slug),
-            opts,
+            { ...opts, demos: demosNewer.has(slug) ? null : opts.demos },
             lastDemos?.templates[slug]
           );
           captured[slug] = shots;
@@ -698,6 +760,15 @@ async function main() {
   // Moving the images to a new base keeps nothing from the old one, so a
   // template that failed on the move has no screenshots until it passes.
   const keep = previous?.base === opts.base ? previous : null;
+  // An entry from a commit this checkout doesn't reach, such as on a re-run
+  // of an old run, stays as it is, so the run can't roll the index back.
+  const newer = newerThanHead(keep?.templates);
+  if (newer.size) {
+    console.log(
+      `screenshot-template: ${[...newer].join(', ')} keep their entries, ` +
+        'from commits this checkout does not reach'
+    );
+  }
   if (previous && !keep) {
     const lost = folders.filter(
       slug => !captured[slug] && previous.templates[slug]
@@ -712,7 +783,7 @@ async function main() {
   if (previous || Object.keys(captured).length) {
     let index;
     try {
-      index = mergeShotIndex(keep, captured, folders, opts.base);
+      index = mergeShotIndex(keep, captured, folders, opts.base, newer);
     } catch (err) {
       throw new Failure(err.message);
     }
@@ -720,8 +791,7 @@ async function main() {
     if (shape.length) {
       throw new Failure(`the index came out wrong:\n  ${shape.join('\n  ')}`);
     }
-    mkdirSync(opts.out, { recursive: true });
-    writeFileSync(
+    writeAtomic(
       join(opts.out, INDEX_FILE),
       `${JSON.stringify(index, null, 2)}\n`
     );
@@ -733,7 +803,13 @@ async function main() {
   if (opts.demos) {
     let demos;
     try {
-      demos = mergeDemoIndex(lastDemos, built, folders, DEMO_PROJECT);
+      demos = mergeDemoIndex(
+        lastDemos,
+        built,
+        folders,
+        DEMO_PROJECT,
+        demosNewer
+      );
     } catch (err) {
       throw new Failure(err.message);
     }

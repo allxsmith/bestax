@@ -11,6 +11,12 @@ on:
       # taxonomy, read through the reader in scripts/lib/.
       - 'templates/**'
       - 'scripts/lib/**'
+  # A run of Template previews on main uploads new screenshots and a new
+  # index, so the site builds again with that index.
+  workflow_run:
+    workflows: ['Template previews']
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
@@ -18,6 +24,24 @@ permissions:
 jobs:
   build-and-deploy:
     name: Build and Deploy to Cloudflare Pages
+    # One deploy at a time, in the order they start, so a push's run and the
+    # run Template previews starts after it can't upload out of order and
+    # leave the older screenshot index live. A newer deploy waiting replaces
+    # an older one that hasn't started, which is fine: it builds main as it
+    # then stands. The group is the job's, not the workflow's, so a run whose
+    # job its `if:` skips never takes the waiting place from a deploy.
+    concurrency:
+      group: deploy-pages
+      cancel-in-progress: false
+    # After Template previews, a run on main that finished, whether it
+    # succeeded or failed, since a run whose capture failed on one template
+    # still uploads the rest; never one a pull request started, whatever its
+    # branch is called. The checkout is main's either way.
+    if: >-
+      github.event_name != 'workflow_run' ||
+      ((github.event.workflow_run.conclusion == 'success' ||
+        github.event.workflow_run.conclusion == 'failure') &&
+       github.event.workflow_run.event != 'pull_request')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -40,6 +64,38 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      # The template screenshots' index, fetched into the build; the images
+      # stay in R2, where the index names them. A bucket with no index yet
+      # (404), or one that doesn't answer in time, never stops the site's
+      # deploy: the build goes on without it, with a warning.
+      - name: Fetch the template screenshots' index
+        if: vars.TEMPLATE_SHOTS_BASE != ''
+        env:
+          BASE: ${{ vars.TEMPLATE_SHOTS_BASE }}
+        run: |
+          mkdir -p docs/static/template-shots
+          file=docs/static/template-shots/index.json
+          status=$(curl -sS --retry 3 --connect-timeout 20 --max-time 120 -o "$file" -w '%{http_code}' "${BASE}index.json") || status="curl exit $?"
+          if [ "$status" != 200 ]; then
+            rm -f "$file"
+            echo "::warning::${BASE}index.json answered ${status:-nothing}; building without the template screenshots' index."
+          fi
+
+      # The demo index, which says which templates have a live demo, fetched
+      # into the build. It is read from DEMO_INDEX_URL in
+      # scripts/lib/template-demos.mjs, demo.bestax.io, the address Template
+      # previews reads it from too. As with the screenshots, a host that
+      # doesn't answer never stops the site's deploy.
+      - name: Fetch the template demo index
+        if: vars.TEMPLATE_DEMOS_ENABLED == 'true'
+        run: |
+          url=$(node --input-type=module -e "import('./scripts/lib/template-demos.mjs').then(m => console.log(m.DEMO_INDEX_URL))")
+          status=$(curl -sS --retry 3 --connect-timeout 20 --max-time 120 -o docs/template-demos.json -w '%{http_code}' "$url") || status="curl exit $?"
+          if [ "$status" != 200 ]; then
+            rm -f docs/template-demos.json
+            echo "::warning::$url answered ${status:-nothing}; building without the demo index."
+          fi
 
       - name: Build Docusaurus
         run: pnpm exec turbo run build --filter=@allxsmith/bestax-docs

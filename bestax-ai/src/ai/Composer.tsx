@@ -11,6 +11,7 @@ import {
   useBulmaClasses,
   useConfig,
   useControlled,
+  useFieldsetDisabled,
   useFileSizeFormat,
   useMergedRef,
   useNumberFormat,
@@ -235,9 +236,13 @@ export interface ComposerProps
   labels?: ComposerLabels;
   /**
    * Disables the text box and the buttons, dims the box, hides the remove
-   * buttons and takes no files. A disabled `<fieldset>` around it disables
-   * the text box and the buttons too, and the composer then takes no files,
-   * but only `disabled` dims the box and hides the remove buttons.
+   * buttons and takes no files. A disabled `Fieldset` around it does the
+   * same, unless `disabled` is set: then the prop wins, `false` included,
+   * though the browser still disables the text box and the buttons in a
+   * disabled fieldset. A plain `<fieldset disabled>`, with no bestax
+   * `Fieldset`, disables those too, and the composer then takes no files,
+   * but it doesn't dim the box or hide the remove buttons, so use bestax's
+   * `Fieldset`, or pass `disabled`, for the whole disabled look.
    */
   disabled?: boolean | undefined;
   /** Text color helper. */
@@ -414,7 +419,7 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
       onReject,
       fileCardProps,
       labels,
-      disabled = false,
+      disabled: disabledProp,
       className,
       style,
       textColor,
@@ -428,6 +433,10 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
     },
     ref
   ) {
+    // The prop, else a disabled `Fieldset` around the composer, for what the
+    // browser doesn't reach: the box's dimmed look, whether it can send, and
+    // the remove buttons.
+    const disabled = useFieldsetDisabled(disabledProp);
     const [text, setOwnText] = useControlled(value, defaultValue ?? '');
     const [files, setOwnFiles] = useControlled(filesProp, defaultFiles ?? []);
     const [refusals, setRefusals] = useState<Refusal[]>(noRefusals);
@@ -467,8 +476,9 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(
       onFilesChange?.(next);
     };
 
-    // A disabled `<fieldset>` around the composer disables its controls
-    // without telling it, so a drop or a paste asks the text box.
+    // A disabled `<fieldset>` the hook doesn't count, a plain one or a
+    // `Fieldset` that `disabled={false}` overrides, still disables the
+    // controls, so a drop or a paste asks the text box.
     const isDisabled = () =>
       disabled || !!textareaRef.current?.matches(':disabled');
     const takesFiles = () => allowFiles && !isDisabled();

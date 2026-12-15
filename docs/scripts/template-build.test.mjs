@@ -4,11 +4,28 @@
  * the build does not have. buildTemplate needs npm and the network, so it is
  * run by screenshot-template.mjs, not here.
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { serveBuild } from './template-build.mjs';
+import {
+  Failure,
+  copyBuild,
+  filesIn,
+  run,
+  serveBuild,
+} from './template-build.mjs';
 
 let root;
 
@@ -65,14 +82,36 @@ describe('serveBuild', () => {
 
   it("answers a router's page with the app, and a missing file with 404", async () => {
     await served('/', async ({ url }) => {
-      for (const path of ['services', 'shop/cart']) {
+      for (const path of ['services', 'shop/cart', 'services/', 'shop/cart/']) {
         const page = await fetch(`${url}${path}`);
         expect(page.status).toBe(200);
         expect(await page.text()).toBe('<p>home</p>');
       }
       expect((await fetch(`${url}media/missing.svg`)).status).toBe(404);
+      expect(await (await fetch(`${url}about/`)).text()).toBe('<p>about</p>');
     });
   });
+
+  it.skipIf(process.getuid?.() === 0)(
+    'answers 500 for a file it cannot read, and goes on serving',
+    async () => {
+      const locked = join(root, 'media', 'locked.svg');
+      writeFileSync(locked, '<svg/>');
+      chmodSync(locked, 0o000);
+      try {
+        await served('/', async ({ url, requests }) => {
+          expect((await fetch(`${url}media/locked.svg`)).status).toBe(500);
+          expect((await fetch(url)).status).toBe(200);
+          expect(requests).toEqual([
+            { path: '/media/locked.svg', status: 500 },
+            { path: '/', status: 200 },
+          ]);
+        });
+      } finally {
+        rmSync(locked, { force: true });
+      }
+    }
+  );
 
   it('serves the build under a base path, and nothing outside it', async () => {
     await served('/hotel/', async ({ url, requests }) => {
@@ -112,5 +151,127 @@ describe('serveBuild', () => {
       expect(head.status).toBe(200);
       expect(await head.text()).toBe('');
     });
+  });
+});
+
+describe('filesIn', () => {
+  it('lists every file under a folder, with its content and mode', () => {
+    const files = filesIn(root).sort((a, b) => (a.path < b.path ? -1 : 1));
+    expect(files.map(({ path, mode }) => [path, mode])).toEqual([
+      ['about/index.html', 0o644],
+      ['index.html', 0o644],
+      ['media/hero image.svg', 0o644],
+    ]);
+    expect(files[1].content.toString()).toBe('<p>home</p>');
+  });
+});
+
+describe('run', () => {
+  const node = process.execPath;
+
+  it('resolves once the command succeeds', async () => {
+    await expect(run(node, ['-e', ''], root)).resolves.toBeUndefined();
+  });
+
+  it('fails when the command fails or does not start', async () => {
+    await expect(run(node, ['-e', 'process.exit(3)'], root)).rejects.toThrow(
+      /`.+ -e process\.exit\(3\)` failed in /
+    );
+    await expect(run('no-such-command-here', [], root)).rejects.toThrow(
+      Failure
+    );
+  });
+
+  it('stops a command that runs too long, and what it started', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'template-run-'));
+    const pidFile = join(dir, 'pid');
+    // The command starts a process of its own that writes its pid, then both
+    // wait forever.
+    const script = `
+      const { spawn } = require('node:child_process');
+      const kid = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+      require('node:fs').writeFileSync(${JSON.stringify(pidFile)}, String(kid.pid));
+      setInterval(() => {}, 1000);
+    `;
+    try {
+      await expect(run(node, ['-e', script], dir, 1500)).rejects.toThrow(
+        /ran longer than 1500 ms in .*, so it was stopped/
+      );
+      const kid = Number(readFileSync(pidFile, 'utf8'));
+      await new Promise(resolve => setTimeout(resolve, 200));
+      expect(() => process.kill(kid, 0)).toThrow();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('ends the process on a termination another listener would swallow, stopping its commands', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'template-signal-'));
+    const pidFile = join(dir, 'pid');
+    const module = pathToFileURL(
+      join(import.meta.dirname, 'template-build.mjs')
+    );
+    // A listener that does not exit, as Playwright's for its browser does,
+    // and then a command that writes its pid and waits forever.
+    const script = `
+      import { run } from ${JSON.stringify(module.href)};
+      process.on('SIGTERM', () => {});
+      run(process.execPath, ['-e', ${JSON.stringify(
+        `require('node:fs').writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); setInterval(() => {}, 1000)`
+      )}], ${JSON.stringify(dir)}, 60000).catch(() => {});
+    `;
+    try {
+      const parent = spawn(
+        process.execPath,
+        ['--input-type=module', '-e', script],
+        { stdio: 'ignore' }
+      );
+      const exited = new Promise(done =>
+        parent.on('exit', (code, signal) => done({ code, signal }))
+      );
+      for (let tries = 0; !existsSync(pidFile) && tries < 100; tries++) {
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+      const command = Number(readFileSync(pidFile, 'utf8'));
+      parent.kill('SIGTERM');
+      expect(await exited).toEqual({ code: 143, signal: null });
+      await new Promise(resolve => setTimeout(resolve, 200));
+      expect(() => process.kill(command, 0)).toThrow();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('copyBuild', () => {
+  it('copies a build to a new folder, leaving nothing beside it', () => {
+    const out = mkdtempSync(join(tmpdir(), 'template-copy-'));
+    try {
+      copyBuild(root, join(out, 'demos', 'hotel'));
+      expect(readdirSync(join(out, 'demos'))).toEqual(['hotel']);
+      expect(
+        filesIn(join(out, 'demos', 'hotel'))
+          .map(({ path }) => path)
+          .sort()
+      ).toEqual(['about/index.html', 'index.html', 'media/hero image.svg']);
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
+  });
+
+  it('leaves nothing behind when the copy fails', () => {
+    const out = mkdtempSync(join(tmpdir(), 'template-copy-'));
+    try {
+      expect(() =>
+        copyBuild(join(out, 'no-build'), join(out, 'demos', 'hotel'))
+      ).toThrow();
+      expect(readdirSync(join(out, 'demos'))).toEqual([]);
+      mkdirSync(join(out, 'demos', 'cv', 'taken'), { recursive: true });
+      expect(() => copyBuild(root, join(out, 'demos', 'cv'))).toThrow();
+      expect(readdirSync(join(out, 'demos'))).toEqual(['cv']);
+      expect(existsSync(join(out, 'demos', 'cv', 'index.html'))).toBe(false);
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
   });
 });

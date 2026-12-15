@@ -1,8 +1,8 @@
 /**
  * The templates' screenshots, worked out from their manifests (#2704, from
  * the plan in #2700): which captures a template gets, what each image is
- * called, which templates a change reaches, and the index the gallery finds
- * the images by. docs/scripts/screenshot-template.mjs takes the captures;
+ * called, which templates a change reaches, and the index of the images.
+ * docs/scripts/screenshot-template.mjs takes the captures;
  * everything it decides without a browser is here, where the root scripts
  * suite tests it.
  *
@@ -37,8 +37,7 @@ export const INDEX_FILE = 'index.json';
 /**
  * The windows each page is captured in, in CSS pixels, and the device pixel
  * ratio each is captured at. `tall` is the home page only, the page's whole
- * length up to `maxHeight`, which the gallery's card scrolls through on
- * hover.
+ * length up to `maxHeight`.
  */
 export const VIEWPORTS = {
   desktop: { width: 1440, height: 900, scale: 1 },
@@ -206,8 +205,11 @@ function isBase(base) {
   // A query or a fragment would take in the file named after it.
   if (/[?#]/.test(base)) return false;
   if (base.startsWith('/')) return !base.startsWith('//');
+  // An https URL with its host: one written `https:x/` would resolve
+  // against the page that names it rather than reach a host.
+  if (!base.startsWith('https://')) return false;
   try {
-    return new URL(base).protocol === 'https:';
+    return new URL(base).hostname !== '';
   } catch {
     return false;
   }
@@ -215,8 +217,8 @@ function isBase(base) {
 
 /**
  * Problems with an index, as JSON gives it, against the shape this module
- * writes; empty when it is one. An index read from storage is data, so the
- * gallery checks it before it builds a URL from it.
+ * writes; empty when it is one. An index read from storage is data, so
+ * whatever reads it checks it first.
  */
 export function checkShotIndex(value) {
   if (!isObject(value)) return ['the index is not a JSON object'];
@@ -299,15 +301,24 @@ export function checkShotIndex(value) {
  * The index after a run: `previous` (an index, or null for none), with each
  * template the run captured (`captured`, entries by slug) replaced, and
  * every template no longer in `slugs`, the templates the checkout has,
- * dropped. The run's `base` is the new index's. Throws when templates kept
- * from `previous` keep their images at another base, since their files are
- * not where the new index would send a reader.
+ * dropped. `newer` names the templates whose entries in `previous` come
+ * from commits the checkout doesn't reach, such as on a re-run of an old
+ * run: those stay as they are, captured or not, in the checkout or not. The
+ * run's `base` is the new index's. Throws when templates kept from
+ * `previous` keep their images at another base, since their files are not
+ * where the new index would send a reader.
  */
-export function mergeShotIndex(previous, captured, slugs, base) {
+export function mergeShotIndex(
+  previous,
+  captured,
+  slugs,
+  base,
+  newer = new Set()
+) {
   const index = emptyIndex(base);
-  index.templates = mergeEntries(previous?.templates, captured, slugs);
+  index.templates = mergeEntries(previous?.templates, captured, slugs, newer);
   const kept = Object.keys(index.templates).filter(
-    slug => !Object.hasOwn(captured, slug)
+    slug => index.templates[slug] !== captured[slug]
   );
   if (kept.length && previous.base !== base) {
     throw new Error(
@@ -322,12 +333,19 @@ export function mergeShotIndex(previous, captured, slugs, base) {
 /**
  * An index's templates after a run, by slug: each in `fresh` (what the run
  * made) or else in `previous` (the index's templates before, or undefined),
- * for each of `slugs`, the templates the checkout has, sorted.
+ * for each of `slugs`, the templates the checkout has, sorted. Each of
+ * `newer`, the templates whose entries in `previous` come from commits the
+ * checkout doesn't reach, keeps that entry, in `fresh` or not, in `slugs`
+ * or not.
  */
-export function mergeEntries(previous = {}, fresh, slugs) {
+export function mergeEntries(previous = {}, fresh, slugs, newer = new Set()) {
   const merged = {};
-  for (const slug of [...slugs].sort()) {
-    if (Object.hasOwn(fresh, slug)) merged[slug] = fresh[slug];
+  const ahead = new Set(
+    [...newer].filter(slug => Object.hasOwn(previous, slug))
+  );
+  for (const slug of [...new Set([...slugs, ...ahead])].sort()) {
+    if (Object.hasOwn(fresh, slug) && !ahead.has(slug))
+      merged[slug] = fresh[slug];
     else if (Object.hasOwn(previous, slug)) merged[slug] = previous[slug];
   }
   return merged;
@@ -340,7 +358,7 @@ export function shotFiles(index) {
     for (const viewports of Object.values(entry.pages)) {
       for (const schemes of Object.values(viewports)) {
         for (const sizes of Object.values(schemes)) {
-          for (const image of Object.values(sizes)) files.add(image.file);
+          for (const size of Object.keys(SIZES)) files.add(sizes[size].file);
         }
       }
     }
