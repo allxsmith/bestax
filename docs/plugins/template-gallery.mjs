@@ -21,12 +21,22 @@
  *
  * What a template's manifest leaves out and a tool works out comes in here,
  * each from one function, so a tool that starts producing it plugs in at one
- * point: previewOf (the screenshots), usageOf (the components and the Uses
- * facet, from the coverage scan), a11yScanOf (whether its pages pass the
- * accessibility scan) and lastUpdated (the day its files last changed).
+ * point: previewOf (the screenshots, from #2704's index), demoOf (the live
+ * demo, from #2705's), usageOf (the components and the Uses facet, from the
+ * coverage scan), a11yScanOf (whether its pages pass the accessibility scan)
+ * and lastUpdated (the day its files last changed).
  */
 import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { docsRoute } from '../../scripts/lib/docs-url.mjs';
+import { checkDemoIndex, demoUrl } from '../../scripts/lib/template-demos.mjs';
+import {
+  INDEX_FILE,
+  checkShotIndex,
+  schemesOf,
+  shotUrl,
+} from '../../scripts/lib/template-shots.mjs';
 import {
   readComponentIndex,
   templateUsage,
@@ -35,6 +45,7 @@ import {
   MANIFEST,
   TEMPLATES_DIR,
   featuredFirst,
+  pageUrl,
   readTemplates,
   sourceUrl,
   stackblitzUrl,
@@ -85,18 +96,108 @@ export function labelsOf(taxonomy) {
 }
 
 /**
- * A template's pictures: `{ card, full, tall, pages }`, each image `{ src,
- * width, height }`. `card` is the home page's picture on a card, `full` the
- * same at its full size, `tall` the whole home page for a card's hover
- * scroll (or null), and `pages` a `{ path, card, full }` per page that has
- * its own. Today that is the one screenshot the docs keep per template, at
- * the size docs/scripts/screenshot-template.mjs captures; the generated
- * screenshots (#2704) come in here.
+ * Where the docs build finds the generated indexes, relative to the docs
+ * folder, when it has them: the screenshots' (#2704), which the screenshot
+ * script writes beside its images, and the demos' (#2705), which the deploy
+ * fetches. Git ignores both, so a checkout without them builds the gallery
+ * with its fallback pictures and no demos.
  */
-export function previewOf(slug) {
-  const shot = { src: `/img/templates/${slug}.jpg`, width: 1280, height: 800 };
-  return { card: shot, full: shot, tall: null, pages: [] };
+export const SHOT_INDEX = join('static', 'template-shots', INDEX_FILE);
+export const DEMO_INDEX = 'template-demos.json';
+
+/**
+ * A generated index, read and checked with `check`, or null when the build
+ * has none. One that is not what its module writes stops the build, since
+ * every address built from it would be wrong.
+ */
+export function readIndex(file, check) {
+  if (!existsSync(file)) return null;
+  let value;
+  try {
+    value = JSON.parse(readFileSync(file, 'utf8'));
+  } catch (err) {
+    throw new Error(`${file} is not valid JSON: ${err.message}`, {
+      cause: err,
+    });
+  }
+  const problems = check(value);
+  if (problems.length) {
+    throw new Error(
+      `${file} is not the index the gallery reads:\n` +
+        `${problems.map(p => `  ${p}`).join('\n')}\n` +
+        'Write it again with its script, or delete it to build without it.'
+    );
+  }
+  return value;
 }
+
+/** The card screenshot every template keeps in the docs, the fallback. */
+const fallbackShot = slug => ({
+  src: `/img/templates/${slug}.jpg`,
+  width: 1280,
+  height: 800,
+});
+
+/**
+ * A template's pictures, from the screenshot index `shots` (or none):
+ * `{ card, full, tall, views, pages }`, each image `{ src, width, height }`.
+ *
+ * - `card` and `full`: the home page on a desktop, in the first scheme the
+ *   template shows, at a card's size and at its own. Without a capture,
+ *   both are the card screenshot the docs keep.
+ * - `tall`: the whole home page at a card's width, for the card's hover
+ *   scroll, or null.
+ * - `views`: the home page in each viewport and scheme captured, `{
+ *   viewport, scheme, image }`, for the template page's preview to switch
+ *   between; empty without captures.
+ * - `pages`: each page with a capture, `{ path, card }`, in the manifest's
+ *   order.
+ */
+export function previewOf(record, shots = null) {
+  const fallback = fallbackShot(record.slug);
+  const entry = shots?.templates?.[record.slug];
+  const none = {
+    card: fallback,
+    full: fallback,
+    tall: null,
+    views: [],
+    pages: [],
+  };
+  if (!entry) return none;
+  const image = shot => ({
+    src: shotUrl(shots, shot),
+    width: shot.width,
+    height: shot.height,
+  });
+  const [scheme] = schemesOf(record);
+  const home = entry.pages['/'] ?? {};
+  const desktop = home.desktop?.[scheme];
+  const views = [];
+  for (const viewport of ['desktop', 'phone']) {
+    for (const each of schemesOf(record)) {
+      const shot = home[viewport]?.[each];
+      if (shot) views.push({ viewport, scheme: each, image: image(shot.full) });
+    }
+  }
+  return {
+    card: desktop ? image(desktop.card) : fallback,
+    full: desktop ? image(desktop.full) : fallback,
+    tall: home.tall?.[scheme] ? image(home.tall[scheme].card) : null,
+    views,
+    pages: record.pages
+      .filter(page => entry.pages[page.path]?.desktop?.[scheme])
+      .map(page => ({
+        path: page.path,
+        card: image(entry.pages[page.path].desktop[scheme].card),
+      })),
+  };
+}
+
+/**
+ * A template's live demo, from the demo index `demos` (or none): its
+ * address, or null for a template with no demo.
+ */
+export const demoOf = (slug, demos = null) => demoUrl(demos, slug);
 
 /**
  * What a template uses, read from its imports by the coverage scan in
@@ -200,7 +301,10 @@ function facetsOf(record, usage, scan) {
  * A template's row in the compact index: what its card shows and the search
  * reads. Empty fields are left out, so a row stays a few hundred bytes.
  */
-export function rowOf(record, { usage = null, updated, scan = null } = {}) {
+export function rowOf(
+  record,
+  { usage = null, updated, scan = null, preview = previewOf(record) } = {}
+) {
   const words = wordsOf(record, usage);
   return {
     slug: record.slug,
@@ -214,7 +318,8 @@ export function rowOf(record, { usage = null, updated, scan = null } = {}) {
     // Never before the day it was added, which the manifest gives by hand
     // and its files can predate.
     updated: updated && updated > record.added ? updated : record.added,
-    image: previewOf(record.slug).card,
+    image: preview.card,
+    ...(preview.tall && { tall: preview.tall }),
     ...(words && { words }),
   };
 }
@@ -338,10 +443,13 @@ export function collectionPages(collections, rows) {
 
 /**
  * A template's own page's props: the manifest's fields, less what only the
- * tools read, with its preview, its links, what it uses and its related
- * templates' rows.
+ * tools read, with its pictures, its live demo and each page's address in
+ * it, its links, what it uses and its related templates' rows.
  */
-export function templateProps(record, { usage, row, related, scan = null }) {
+export function templateProps(
+  record,
+  { usage, row, related, scan = null, preview = previewOf(record), demo = null }
+) {
   const {
     slug,
     title,
@@ -369,14 +477,19 @@ export function templateProps(record, { usage, row, related, scan = null }) {
       industries,
       facets: row.facets,
       tags,
-      pages,
       origin: credit,
       license,
       accessibility,
       featured,
       added,
       updated: row.updated,
-      preview: previewOf(slug),
+      preview,
+      demo,
+      // Each page's address in the live demo, where there is one.
+      pages: pages.map(page => ({
+        ...page,
+        ...(demo && { url: pageUrl(demo, page.path) }),
+      })),
       stackblitz: stackblitzUrl(slug),
       source: sourceUrl(slug),
       components: usage?.components,
@@ -420,8 +533,9 @@ export function galleryProblems(taxonomy, records) {
  * The gallery's pages from the templates' records and the collections:
  * `{ labels, routes }`, each route `{ path, component, props }`. `usage`,
  * `scans` and `updated` map a slug to what usageOf and a11yScanOf give and a
- * folder to what lastUpdated gives; `today` is the day of the build, which
- * the home page's New rail counts from.
+ * folder to what lastUpdated gives; `shots` and `demos` are the generated
+ * indexes, or null; `today` is the day of the build, which the home page's
+ * New rail counts from.
  */
 export function buildGallery({
   taxonomy,
@@ -430,14 +544,20 @@ export function buildGallery({
   usage,
   updated,
   scans = new Map(),
+  shots = null,
+  demos = null,
   today,
 }) {
   const records = featuredFirst(templates);
+  const previews = new Map(
+    records.map(record => [record.slug, previewOf(record, shots)])
+  );
   const rows = records.map(record =>
     rowOf(record, {
       usage: usage.get(record.slug) ?? null,
       updated: updated.get(record.dir),
       scan: scans.get(record.slug) ?? null,
+      preview: previews.get(record.slug),
     })
   );
   const rowBySlug = new Map(rows.map(row => [row.slug, row]));
@@ -470,6 +590,8 @@ export function buildGallery({
       props: templateProps(record, {
         usage: usage.get(record.slug) ?? null,
         scan: scans.get(record.slug) ?? null,
+        preview: previews.get(record.slug),
+        demo: demoOf(record.slug, demos),
         row: rowBySlug.get(record.slug),
         related: relatedTo(record, records).map(other =>
           rowBySlug.get(other.slug)
@@ -481,12 +603,16 @@ export function buildGallery({
 }
 
 /**
- * The gallery for the repo at `root`, read through the reader, or a thrown
- * error naming every problem and its fix.
+ * The gallery for the repo at `root`, read through the reader, with the
+ * generated indexes the docs folder `docs` holds, or a thrown error naming
+ * every problem and its fix.
  */
 export async function loadGallery(
   root,
-  { today = new Date().toISOString().slice(0, 10) } = {}
+  {
+    today = new Date().toISOString().slice(0, 10),
+    docs = join(root, 'docs'),
+  } = {}
 ) {
   const tracked = trackedTemplates(root);
   const { taxonomy, templates, collections, problems } = readTemplates(root, {
@@ -514,6 +640,8 @@ export async function loadGallery(
     usage,
     updated: lastUpdated(root),
     scans,
+    shots: readIndex(join(docs, SHOT_INDEX), checkShotIndex),
+    demos: readIndex(join(docs, DEMO_INDEX), checkDemoIndex),
     today,
   });
 }

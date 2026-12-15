@@ -65,6 +65,9 @@ function templatesPlugin(context) {
         // the Uses facet and the components from its sources.
         path.join(root, 'templates', '*', 'package.json'),
         path.join(root, 'templates', '*', 'src', '**'),
+        // The screenshots' and the demos' indexes, when the build has them.
+        path.join(context.siteDir, 'static', 'template-shots', 'index.json'),
+        path.join(context.siteDir, 'template-demos.json'),
       ];
     },
   };

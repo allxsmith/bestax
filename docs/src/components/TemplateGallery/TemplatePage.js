@@ -16,6 +16,7 @@ import {
 } from './gallery.mjs';
 import { GALLERY, axisPath } from './paths.mjs';
 import Breadcrumbs from './Breadcrumbs';
+import Preview from './Preview';
 import TemplateCard, { badgesOf } from './TemplateCard';
 import styles from './styles.module.css';
 
@@ -43,8 +44,8 @@ function NewTab({ href, className, children }) {
   );
 }
 
-/** An image of the site, its full size, under the base URL. */
-function Shot({ image, alt, className, eager = false }) {
+/** A picture of one of the template's pages, under the base URL. */
+function Shot({ image, alt, className }) {
   const src = useBaseUrl(image.src);
   return (
     <img
@@ -53,7 +54,7 @@ function Shot({ image, alt, className, eager = false }) {
       width={image.width}
       height={image.height}
       className={className}
-      loading={eager ? 'eager' : 'lazy'}
+      loading="lazy"
       decoding="async"
     />
   );
@@ -147,7 +148,10 @@ function Details({ template, labels }) {
   );
 }
 
-/** The template's pages, each with its own picture where there is one. */
+/**
+ * The template's pages, each with its own picture where there is one, and a
+ * link to it in the live demo where there is one.
+ */
 function Pages({ template }) {
   const shots = new Map(template.preview.pages.map(page => [page.path, page]));
   const withShots = template.pages.some(page => shots.has(page.path));
@@ -158,18 +162,31 @@ function Pages({ template }) {
         withShots ? styles.pageShots : styles.pageList
       )}
     >
-      {template.pages.map(page => (
-        <li key={page.path}>
-          {shots.has(page.path) && (
-            <Shot
-              image={shots.get(page.path).card}
-              alt=""
-              className={styles.pageShot}
-            />
-          )}
-          <span>{page.title}</span>
-        </li>
-      ))}
+      {template.pages.map(page => {
+        const body = (
+          <>
+            {shots.has(page.path) && (
+              <Shot
+                image={shots.get(page.path).card}
+                alt=""
+                className={styles.pageShot}
+              />
+            )}
+            <span>{page.title}</span>
+          </>
+        );
+        return (
+          <li key={page.path}>
+            {page.url ? (
+              <NewTab href={page.url} className={styles.pageLink}>
+                {body}
+              </NewTab>
+            ) : (
+              body
+            )}
+          </li>
+        );
+      })}
     </ol>
   );
 }
@@ -297,13 +314,7 @@ export default function TemplatePage({ labels, template, related }) {
           ]}
         />
         <div className={styles.hero}>
-          <div className={styles.preview}>
-            <Shot
-              image={template.preview.full}
-              alt={`The home page of the ${template.title} template`}
-              eager
-            />
-          </div>
+          <Preview template={template} />
           <div className={styles.summary}>
             <Heading as="h1">{template.title}</Heading>
             <p className={styles.lead}>{template.description}</p>
@@ -328,6 +339,14 @@ export default function TemplatePage({ labels, template, related }) {
               >
                 Open in StackBlitz <IconExternalLink width={12} height={12} />
               </NewTab>
+              {template.demo && (
+                <NewTab
+                  href={template.demo}
+                  className="button button--secondary"
+                >
+                  Open the live demo <IconExternalLink width={12} height={12} />
+                </NewTab>
+              )}
               <NewTab
                 href={template.source}
                 className="button button--secondary"

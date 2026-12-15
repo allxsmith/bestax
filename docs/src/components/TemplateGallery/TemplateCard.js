@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import clsx from 'clsx';
 import Link from '@docusaurus/Link';
 import useBaseUrl from '@docusaurus/useBaseUrl';
@@ -50,13 +51,22 @@ export function badgesOf(row, labels) {
 /**
  * One template in a grid: its screenshot, title, description and badges.
  * The title's link covers the whole card, so the card opens the template's
- * page from anywhere on it with one stop for the keyboard.
+ * page from anywhere on it with one stop for the keyboard. Where the
+ * template has a capture of its whole home page, hovering the card scrolls
+ * slowly down it. That capture is the largest picture a card has, so it
+ * loads on the first hover, not with the grid.
  */
 export default function TemplateCard({ row, labels, headingLevel = 'h3' }) {
-  const { slug, title, description, image } = row;
+  const { slug, title, description, image, tall } = row;
   const src = useBaseUrl(image.src);
+  const tallSrc = useBaseUrl(tall?.src ?? '');
+  const [hovered, setHovered] = useState(false);
   return (
-    <li className={styles.card}>
+    <li
+      className={styles.card}
+      // On the card, which the title's link covers, not on the picture.
+      onMouseEnter={tall ? () => setHovered(true) : undefined}
+    >
       <div className={styles.shot}>
         <img
           src={src}
@@ -66,6 +76,16 @@ export default function TemplateCard({ row, labels, headingLevel = 'h3' }) {
           loading="lazy"
           decoding="async"
         />
+        {tall && hovered && (
+          <img
+            className={styles.tall}
+            src={tallSrc}
+            alt=""
+            width={tall.width}
+            height={tall.height}
+            decoding="async"
+          />
+        )}
       </div>
       <div className={styles.body}>
         <Heading as={headingLevel} className={styles.cardTitle}>
