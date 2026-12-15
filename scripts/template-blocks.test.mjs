@@ -791,6 +791,32 @@ describe('a template built from parts', () => {
     );
   });
 
+  it('refuses two paths that differ only in case, naming both', () => {
+    const root = tree({
+      ...kit,
+      before: r => {
+        kit.before(r);
+        write(r, 'templates/_blocks/hero/root/public/Logo.svg', '<svg/>');
+      },
+    });
+    write(root, 'templates/login/public/logo.svg', '<svg/>');
+    // Against a file the reader writes, too.
+    write(root, 'templates/login/agents.md', '# Mine\n');
+    stage(root);
+    const problems = readTemplates(root).problems.filter(p =>
+      /differ only in case/.test(p)
+    );
+    assert.equal(problems.length, 2, problems.join('\n'));
+    assert.match(
+      problems[0],
+      /^In the project of templates\/login, public\/Logo\.svg \(from templates\/_blocks\/hero\/root\/public\/Logo\.svg\) and public\/logo\.svg \(from templates\/login\/public\/logo\.svg\) differ only in case, so on a disk that ignores case/
+    );
+    assert.match(
+      problems[1],
+      /templates\/login, agents\.md \(from templates\/login\/agents\.md\) and AGENTS\.md \(which the reader writes\) differ only in case/
+    );
+  });
+
   it("writes no project from a base whose package.json can't be read", async () => {
     const root = tree({ slugs: ['login'] });
     write(root, `${BASE_DIR}/${BASE_PACKAGE}`, '{');

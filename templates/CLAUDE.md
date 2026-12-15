@@ -179,7 +179,10 @@ in every template that uses the piece, in one change.
   folder:
   - `block.json`, its manifest, checked by `templates/block.schema.json`: a title and a
     description, the blocks and scenes it uses, the packages it needs, and what its own project
-    adds. A scene that is a template's mascot gives the words its button says.
+    adds. A scene that is a template's mascot gives the words its button says, and a part that
+    is plumbing other parts are built with, which a visitor never sees as a piece of its own,
+    such as the scene kit, says `internal`, so a template's list of its custom pieces leaves it
+    out.
   - `src/`, what ships, with `src/index.ts` or `src/index.tsx` as its entry. A block's lands in a
     project at `src/blocks/<name>/` and a scene's at `src/scenes/<name>/`.
   - `root/`, rarely, files a project takes at its root. One may replace a base file, as a block
@@ -203,7 +206,8 @@ in every template that uses the piece, in one change.
   which npm refuses.
 - **Two layers never write one file**, but a part's `root/` over the base, a part's preview over
   the base's `preview/`, and a template's own `AGENTS.project.md` over the base's. The check
-  names both.
+  names both. Nor do two paths in a project differ only in case, which a disk that ignores case,
+  as macOS and Windows do by default, takes for one file.
 - **A part on its own.** `pnpm --filter @allxsmith/bestax-docs template dev block:<name>`, or
   `scene:<name>`, runs the project its preview is the `src/` of, with no template, as `dev` runs
   a template by its slug. `build` builds either one and `test` runs its `test` script, which

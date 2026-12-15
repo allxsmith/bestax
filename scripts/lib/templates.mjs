@@ -2041,6 +2041,28 @@ export function composeProject(root, target, shared, manifest) {
     );
     files.delete(path);
   }
+  // Two paths that differ only in case are one file on a disk that ignores
+  // case, as macOS's and Windows' do by default, so one would overwrite the
+  // other there.
+  const byCase = new Map();
+  const named = ({ path, source }) =>
+    `${path} (${source ? `from ${source}` : 'which the reader writes'})`;
+  for (const file of [
+    ...files.values(),
+    ...written.map(([path]) => ({ path })),
+  ]) {
+    const key = file.path.toLowerCase();
+    const other = byCase.get(key);
+    if (!other) {
+      byCase.set(key, file);
+      continue;
+    }
+    problems.push(
+      `In the project of ${label}, ${named(other)} and ${named(file)} ` +
+        'differ only in case, so on a disk that ignores case, as macOS and ' +
+        'Windows do by default, one overwrites the other; rename one'
+    );
+  }
   // A path can't be a file and a folder at once in the project.
   for (const [path, file] of files) {
     const parts = path.split('/');
