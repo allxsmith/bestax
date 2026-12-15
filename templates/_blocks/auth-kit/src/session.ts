@@ -28,9 +28,10 @@ export function useSession() {
 // Only a path inside this app, so ?next= can't send anyone elsewhere. The
 // value is read the way a browser reads an address, which drops tabs and
 // line breaks, takes a backslash for a slash and folds "." and ".."
-// segments, so "/\t/elsewhere" can't pass as a path. What comes back is a
-// path on this origin that doesn't start with two slashes, which a router
-// reads as another site's address ("/.//elsewhere" folds to "//elsewhere").
+// segments, so a tab or a backslash can't disguise another site as a path.
+// What comes back is a path on this origin that doesn't start with two
+// slashes, which a router reads as another site's address, and which a
+// "." segment followed by two slashes folds to.
 export function safeNext(value: string | null | undefined) {
   if (!value?.startsWith('/')) return authConfig.signedInPath;
   const url = new URL(value, location.origin);
