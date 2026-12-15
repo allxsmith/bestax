@@ -21,6 +21,14 @@ on:
 permissions:
   contents: read
 
+# One deploy at a time, in the order they start, so a push's run and the
+# run Template previews starts after it can't upload out of order and leave
+# the older screenshot index live. A newer run waiting replaces an older one
+# that hasn't started, which is fine: it builds main as it then stands.
+concurrency:
+  group: deploy-pages
+  cancel-in-progress: false
+
 jobs:
   build-and-deploy:
     name: Build and Deploy to Cloudflare Pages

@@ -21,8 +21,8 @@ name: Template previews
 #     front of a visitor.
 #   workflow_dispatch: every template, on demand. Dispatch needs write
 #     access, and a ref other than main captures without uploading or
-#     deploying. Its `start-demo-index` input starts the demo index anew
-#     (see Demos, below).
+#     deploying. Its `start-demo-index` input lets a run that can't read
+#     the demo index start it anew (see Demos, below).
 #
 # The jobs are split so no credential shares a job with code a change
 # brought in. `capture` checks out the event's code, installs the templates
@@ -69,7 +69,9 @@ name: Template previews
 #     builds no demo and `deploy-demos` skips.
 # To start the demos: set TEMPLATE_DEMOS_ENABLED to true, then dispatch this
 # workflow once on main with `start-demo-index` ticked. That run builds every
-# template's demo and publishes the first index. Before the project's first
+# template's demo and publishes the first index. Ticked, a run still builds
+# into an index it can read, so re-running that dispatch later rolls no demo
+# back; it starts anew only when it can't read one. Before the project's first
 # deploy its addresses answer 52x, not 404, so no ordinary run can tell a
 # missing index from an outage. Such a run builds no demo rather than start
 # the index anew and drop every demo it doesn't build, hands its screenshots
@@ -110,7 +112,7 @@ on:
   workflow_dispatch:
     inputs:
       start-demo-index:
-        description: Start the demo index anew (the first deploy of the demos only)
+        description: Start the demo index anew if it can't be read (the first deploy of the demos only)
         type: boolean
         default: false
 
@@ -227,31 +229,43 @@ jobs:
       # one address the docs build reads it from too: the custom domain on the
       # production branch serves the same deployment as the project's
       # pages.dev address, and naming one keeps the two readers from
-      # disagreeing. Anything but the index leaves this run without demos,
+      # disagreeing. Anything but a demo index, including a 200 holding
+      # something else, such as an error page, leaves this run without demos,
       # so a run never starts the index anew unless a dispatch asks it to,
-      # and a demo host that's down never holds the screenshots back.
+      # and a demo host that's down never holds the screenshots back. A
+      # dispatch that asks still builds into an index it can read.
       - name: Fetch the demo index
         id: demo-index
         if: vars.TEMPLATE_DEMOS_ENABLED == 'true'
         env:
           DEMOS: ${{ runner.temp }}/template-demos
           START: ${{ github.event_name == 'workflow_dispatch' && inputs.start-demo-index }}
+          # Succeeds only when the file it is given holds a demo index this
+          # checkout's checkDemoIndex accepts.
+          CHECK: >-
+            const { readFileSync } = await import('node:fs');
+            const { checkDemoIndex } = await import('./scripts/lib/template-demos.mjs');
+            let index;
+            try { index = JSON.parse(readFileSync(process.argv[1], 'utf8')); } catch { process.exit(1); }
+            process.exit(checkDemoIndex(index).length ? 1 : 0);
         run: |
           set -euo pipefail
           mkdir -p "$DEMOS"
-          if [ "$START" = true ]; then
-            echo "::warning::start-demo-index is set, so this run starts the demo index anew."
-            exit 0
-          fi
           url=$(node --input-type=module -e "import('./scripts/lib/template-demos.mjs').then(m => console.log(m.DEMO_INDEX_URL))")
-          status=$(curl -sS --retry 3 --connect-timeout 20 --max-time 120 -o "$DEMOS/demos.json" -w '%{http_code}' "$url")
-          if [ "$status" != 200 ]; then
+          status=$(curl -sS --retry 3 --connect-timeout 20 --max-time 120 -o "$DEMOS/demos.json" -w '%{http_code}' "$url") || status="curl exit $?"
+          if [ "$status" = 200 ] && ! node --input-type=module -e "$CHECK" "$DEMOS/demos.json"; then
+            status="200 with no demo index"
+          fi
+          if [ "$status" = 200 ]; then
+            echo "Building into the demo index at $url."
+          elif [ "$START" = true ]; then
+            rm -f "$DEMOS/demos.json"
+            echo "::warning::Fetching $url answered $status, and start-demo-index is set, so this run starts the demo index anew."
+          else
             rm -f "$DEMOS/demos.json"
             echo "failed=true" >> "$GITHUB_OUTPUT"
             echo "::warning::Fetching $url answered $status, so this run builds no demo. If the demos have never deployed, dispatch this workflow on main with start-demo-index ticked."
-            exit 0
           fi
-          echo "Building into the demo index at $url."
 
       # Installs share the runner's npm cache, so after the first template
       # npm reads metadata it fetched minutes ago rather than asking again.
