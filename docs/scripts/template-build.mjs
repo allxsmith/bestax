@@ -11,7 +11,7 @@
  * that here: its release-age cooldown holds a release published since the
  * cooldown began back to an older one in range.
  */
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import {
   cpSync,
   mkdirSync,
@@ -28,12 +28,88 @@ import { materializeTemplate } from '../../scripts/lib/templates.mjs';
 /** A failure the message explains, so it prints without a stack. */
 export class Failure extends Error {}
 
-/** Runs `command` in `cwd`, its output shown, and fails when it fails. */
-export function run(command, args, cwd) {
-  const result = spawnSync(command, args, { cwd, stdio: 'inherit' });
-  if (result.status !== 0) {
-    throw new Failure(`\`${command} ${args.join(' ')}\` failed in ${cwd}`);
+/** How long an install or a build may run before it counts as stuck. */
+export const STEP_MS = 10 * 60 * 1000;
+
+/** The process groups of the commands running now, by their leader's pid. */
+const running = new Set();
+
+/** Stops every process `run` started that is still running. */
+function stopAll() {
+  for (const pid of running) {
+    try {
+      process.kill(-pid, 'SIGKILL');
+    } catch {
+      // Already gone.
+    }
   }
+}
+
+let hooked = false;
+
+/**
+ * Makes an interrupt or a termination stop the commands `run` started too,
+ * which run in process groups of their own and so don't get the signal.
+ */
+function hookSignals() {
+  if (hooked) return;
+  hooked = true;
+  for (const signal of ['SIGINT', 'SIGTERM']) {
+    process.once(signal, () => {
+      stopAll();
+      process.kill(process.pid, signal);
+    });
+  }
+}
+
+/**
+ * Runs `command` in `cwd`, its output shown, and resolves once it succeeds.
+ * It fails when the command fails, and when it runs past `limit`
+ * milliseconds, which stops it and every process it started, so one stuck
+ * template fails on its own rather than holding up the rest.
+ */
+export function run(command, args, cwd, limit = STEP_MS) {
+  const shown = `\`${command} ${args.join(' ')}\``;
+  hookSignals();
+  return new Promise((done, fail) => {
+    const child = spawn(command, args, {
+      cwd,
+      stdio: 'inherit',
+      detached: true,
+    });
+    if (child.pid) running.add(child.pid);
+    let late = false;
+    const timer = setTimeout(() => {
+      late = true;
+      try {
+        process.kill(-child.pid, 'SIGKILL');
+      } catch {
+        // Already gone.
+      }
+    }, limit);
+    const settle = () => {
+      clearTimeout(timer);
+      running.delete(child.pid);
+    };
+    child.on('error', err => {
+      settle();
+      fail(new Failure(`${shown} did not start in ${cwd}: ${err.message}`));
+    });
+    child.on('close', status => {
+      settle();
+      if (late) {
+        fail(
+          new Failure(
+            `${shown} ran longer than ${limit} ms in ${cwd}, so it was stopped`
+          )
+        );
+      } else if (status !== 0) {
+        fail(new Failure(`${shown} failed in ${cwd}`));
+      } else {
+        done();
+      }
+    });
+  });
 }
 
 /**
@@ -48,12 +124,12 @@ export async function buildTemplate(repo, slug, dir) {
 
 /**
  * Installs the project a template was written out to in `dir` with npm and
- * builds it with its own `build` script, into `dir`/dist. Returns the
- * release of the library the install resolved.
+ * builds it with its own `build` script, into `dir`/dist, each within
+ * STEP_MS. Resolves to the release of the library the install resolved.
  */
-export function buildProject(dir) {
-  run('npm', ['install', '--no-audit', '--no-fund'], dir);
-  run('npm', ['run', 'build'], dir);
+export async function buildProject(dir) {
+  await run('npm', ['install', '--no-audit', '--no-fund'], dir);
+  await run('npm', ['run', 'build'], dir);
   const pkg = join(dir, 'node_modules', '@allxsmith', 'bestax-bulma');
   return JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8')).version;
 }
@@ -163,8 +239,8 @@ function answer(root, base, pathname) {
  * on a port the system picks on 127.0.0.1, as a static host serves a
  * single-page app: a folder's index.html for the folder (a path naming the
  * folder without its last `/` redirects to it), the app's index.html for a
- * path with no extension that names no file, and a 404 for anything else.
- * Resolves to `{ url, requests, close }`: the base's address, every request
+ * path with no extension that names no file, a 404 for anything else, and a
+ * 500 for a file it can't read. Resolves to `{ url, requests, close }`: the base's address, every request
  * it answered as `{ path, status }`, and a function that stops it.
  */
 export function serveBuild(root, base = '/') {
@@ -172,24 +248,34 @@ export function serveBuild(root, base = '/') {
   const requests = [];
   const server = createServer((req, res) => {
     const { pathname } = new URL(req.url, 'http://127.0.0.1');
-    const reply =
+    let reply =
       req.method === 'GET' || req.method === 'HEAD'
         ? answer(dir, base, pathname)
         : { status: 404 };
+    let body;
+    if (reply.file) {
+      try {
+        body = readFileSync(reply.file);
+      } catch {
+        // A file it can't read fails that request, which fails the capture
+        // that asked for it, rather than the process and every capture.
+        reply = { status: 500 };
+      }
+    }
     requests.push({ path: pathname, status: reply.status });
     if (reply.location) {
       res.writeHead(reply.status, { location: reply.location });
       res.end();
     } else if (!reply.file) {
-      res.writeHead(404, { 'content-type': TYPES['.txt'] });
-      res.end('Not found');
+      res.writeHead(reply.status, { 'content-type': TYPES['.txt'] });
+      res.end(reply.status === 500 ? 'Unreadable' : 'Not found');
     } else {
       res.writeHead(200, {
         'content-type':
           TYPES[extname(reply.file).toLowerCase()] ??
           'application/octet-stream',
       });
-      res.end(req.method === 'HEAD' ? undefined : readFileSync(reply.file));
+      res.end(req.method === 'HEAD' ? undefined : body);
     }
   });
   return new Promise((done, fail) => {
