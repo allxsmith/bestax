@@ -106,8 +106,9 @@ so whatever builds, screenshots or publishes one starts from that.
 - **`origin`** says where the template comes from. A port keeps its upstream's credit there:
   `author`, `source`, `sourceSha`, `demo` (the upstream's live site, for checking parity, which
   nothing links) and `copyright`, which its LICENSE and README repeat.
-- **A new taxonomy value** goes into `templates/taxonomy.json` before a manifest names it. A new
-  kind or industry is the maintainer's call. A child value goes in once five templates would carry
+- **A new taxonomy value** goes into `templates/taxonomy.json` before a manifest names it. The
+  taxonomy started from the values the gallery's plan, #2700, sets out. A kind or industry beyond
+  those is the maintainer's call, and a new child value goes in once five templates would carry
   it, so no landing page sits nearly empty.
 - **Intros.** Each kind and industry has a landing page in the gallery once a template carries
   it, and the page opens with the value's `intro`: what this sort of site has to do well, or what
@@ -231,12 +232,12 @@ so whatever builds, screenshots or publishes one starts from that.
 6. **Finish up.**
    - Add a `replaces` to each new image's entry in `image-provenance.json`, saying what upstream
      image it stands in for; drawing the images again keeps it.
-   - `git add` the folder first. The screenshot builds what git tracks, as the checks read it
-     (**What git tracks**, above).
-   - Take the card's screenshot, which also proves the template installs and builds from its
-     folder alone: `pnpm --filter @allxsmith/bestax-docs screenshot:template <slug>`.
    - Write the template's `template.json` (**The manifest and the taxonomy**, above), and add
      its line to the Templates section of the root `NOTICE`.
+   - `git add` the folder, manifest included. The screenshot builds what git tracks, as the
+     checks read it (**What git tracks**, above).
+   - Take the card's screenshot, which also proves the template installs and builds from its
+     folder alone: `pnpm --filter @allxsmith/bestax-docs screenshot:template <slug>`.
    - Run `pnpm format`, then `pnpm test:scripts` and `pnpm lint`.
 7. **File what the tools missed.** Anything the codemod should have converted, or a gap in the
    library, gets its own issue linked from #1118.

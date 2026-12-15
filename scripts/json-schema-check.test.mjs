@@ -37,7 +37,10 @@ describe('checkValue', () => {
     ];
     for (const [type, good, bad] of cases) {
       assert.deepEqual(checkValue(good, { type }), [], type);
-      assertOne(checkValue(bad, { type }), new RegExp(`must be a ${type}\\.`));
+      assertOne(
+        checkValue(bad, { type }),
+        new RegExp(`must be an? ${type}\\.`)
+      );
     }
     assert.deepEqual(checkValue(2, { type: 'number' }), []);
     assertOne(
@@ -182,6 +185,53 @@ describe('checkValue', () => {
     assertOne(checkValue(2, escaped), /must be 1/);
   });
 
+  it('follows a $ref to a boolean schema or into an array', () => {
+    const root = {
+      $defs: { never: false, always: true },
+      prefixItems: [{ const: 'first' }],
+      properties: {
+        a: { $ref: '#/$defs/never' },
+        b: { $ref: '#/$defs/always' },
+        c: { $ref: '#/prefixItems/0' },
+      },
+    };
+    assert.deepEqual(schemaProblems(root), []);
+    assertOne(checkValue({ a: 1 }, root), /^`a` is not allowed$/);
+    assert.deepEqual(checkValue({ b: 1, c: 'first' }, root), []);
+    assertOne(checkValue({ c: 'second' }, root), /^`c` must be "first"/);
+  });
+
+  it('reports a schema that leads back to itself, rather than looping', () => {
+    const direct = {
+      $defs: { id: { $ref: '#/$defs/id' } },
+      $ref: '#/$defs/id',
+    };
+    assertOne(checkValue('x', direct), /leads back to itself/);
+    const pair = {
+      $defs: { a: { $ref: '#/$defs/b' }, b: { $ref: '#/$defs/a' } },
+      properties: { v: { $ref: '#/$defs/a' } },
+    };
+    assertOne(
+      checkValue({ v: 1 }, pair),
+      /^`v` meets a schema that leads back/
+    );
+    // Recursion that moves to a child value is no loop.
+    const tree = {
+      $defs: {
+        node: {
+          type: 'object',
+          properties: { kids: { items: { $ref: '#/$defs/node' } } },
+        },
+      },
+      $ref: '#/$defs/node',
+    };
+    assert.deepEqual(checkValue({ kids: [{ kids: [{}] }] }, tree), []);
+    assertOne(
+      checkValue({ kids: [{ kids: [1] }] }, tree),
+      /kids\[0\]\.kids\[0\]` must be an object/
+    );
+  });
+
   it('applies then when the value passes if', () => {
     const schema = {
       if: { required: ['type'], properties: { type: { const: 'port' } } },
@@ -243,6 +293,41 @@ describe('schemaProblems', () => {
     assert.equal(problems.length, 2, problems.join('\n'));
     assert.match(problems[0], /^#\/properties\/a\/items uses `oneOf`/);
     assert.match(problems[1], /^#\/\$defs\/b uses `minimum`/);
+  });
+
+  it('refuses a keyword whose value it cannot use', () => {
+    const problems = schemaProblems({
+      required: true,
+      properties: [],
+      prefixItems: {},
+      enum: 'a',
+      minLength: -1,
+      maxLength: 1.5,
+      minItems: '2',
+      uniqueItems: 'yes',
+      type: [],
+      pattern: 7,
+      format: 1,
+      $ref: 2,
+      items: 'string',
+      $defs: [],
+    });
+    assert.deepEqual(problems, [
+      '#/required must be an array of field names',
+      '#/properties must be an object of schemas',
+      '#/prefixItems must be an array of schemas',
+      '#/enum must be a non-empty array',
+      '#/minLength must be a whole number, 0 or more',
+      '#/maxLength must be a whole number, 0 or more',
+      '#/minItems must be a whole number, 0 or more',
+      '#/uniqueItems must be a boolean',
+      '#/type must be a type name or an array of them',
+      '#/pattern must be a string',
+      '#/format must be a string',
+      '#/$ref must be a string',
+      '#/items must be a schema or a boolean',
+      '#/$defs must be an object of schemas',
+    ]);
   });
 
   it('refuses a $ref, type, format or pattern it cannot use', () => {

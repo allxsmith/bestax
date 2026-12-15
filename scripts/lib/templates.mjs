@@ -152,6 +152,12 @@ export const sourceUrl = slug =>
   `https://github.com/allxsmith/bestax/tree/main/${TEMPLATES_DIR}/${slug}`;
 
 /**
+ * A page path resolved against a base ending in `/`, with `./` in front so
+ * a path such as `/docs:api` stays a path rather than a scheme.
+ */
+const resolvePage = (root, path) => new URL(`./${path.slice(1)}`, root).href;
+
+/**
  * The address of one of a template's pages, where the template is served at
  * `base`: a manifest's page `path` with its leading `/` resolved against the
  * base, so `/services` and a hash-routed `/#/fruits` both land under the
@@ -161,7 +167,7 @@ export const sourceUrl = slug =>
  */
 export function pageUrl(base, path) {
   const root = new URL(base.endsWith('/') ? base : `${base}/`).href;
-  const href = new URL(path.slice(1), root).href;
+  const href = resolvePage(root, path);
   if (!href.startsWith(root)) {
     throw new TemplateError([
       `the page ${JSON.stringify(path)} resolves to ${href}, outside ${root}`,
@@ -682,6 +688,9 @@ export function taxonomyIndex(taxonomy) {
   };
 }
 
+/** A base URL to resolve page paths against, to compare where they lead. */
+const PAGE_BASE = 'https://template.invalid/slug/';
+
 /** The value at a dotted `path` in `object`, or undefined. */
 const fieldOf = (object, path) =>
   path.split('.').reduce((node, part) => node?.[part], object);
@@ -739,12 +748,20 @@ function valueProblems(file, manifest, index) {
       }
     }
   }
-  const paths = manifest.pages.map(page => page.path);
-  paths.forEach((path, i) => {
-    if (paths.indexOf(path) < i) {
-      problems.push(`${file}: \`pages\` lists "${path}" twice`);
-    }
-  });
+  // Two paths are one page when they open the same address (`/` and `/.`).
+  const opens = new Map();
+  // The schema has already kept every path inside the template, so each is
+  // resolved without pageUrl's check, only to compare them.
+  for (const { path } of manifest.pages) {
+    const href = resolvePage(PAGE_BASE, path);
+    if (opens.has(href)) {
+      const first = opens.get(href);
+      problems.push(
+        `${file}: \`pages\` lists "${path}", which opens the same page as ` +
+          `"${first}"; list it once`
+      );
+    } else opens.set(href, path);
+  }
   return problems;
 }
 
@@ -839,39 +856,51 @@ function scan(root, tracked) {
   }
 
   // A kind or industry a template carries has a landing page, which opens
-  // with the value's intro.
+  // with the value's intro. A template whose values the taxonomy cannot
+  // show keeps no record, so no tool uses it until the taxonomy is fixed.
   if (index) {
-    const records = entries.map(entry => entry.record).filter(Boolean);
+    // Each passing template with its record, read before any is blocked.
+    const withRecords = entries
+      .filter(entry => entry.record)
+      .map(entry => ({ entry, record: entry.record }));
+    const block = (entry, problem) => {
+      entry.record = undefined;
+      return problem;
+    };
     for (const [axis, field, values] of [
       ['kinds', 'kind', index.kinds],
       ['industries', 'industries', index.industries],
     ]) {
       const carried = new Map();
-      for (const record of records) {
+      for (const { entry, record } of withRecords) {
         for (const value of [record[field]].flat()) {
-          for (const id of [value.split('/')[0], value]) {
-            if (!carried.has(id)) carried.set(id, record.slug);
+          for (const id of new Set([value.split('/')[0], value])) {
+            carried.set(id, [...(carried.get(id) ?? []), entry]);
           }
         }
       }
-      for (const [id, slug] of carried) {
-        if (!nonEmpty(values.get(id)?.intro)) {
-          problems.push(
-            `${TAXONOMY}: ${axis} "${id}" has no \`intro\`, and ` +
-              `${TEMPLATES_DIR}/${slug} carries it, so its landing page ` +
-              'needs the paragraph it opens with; write one (templates/' +
-              'CLAUDE.md says what it covers)'
-          );
-        }
+      for (const [id, carriers] of carried) {
+        if (nonEmpty(values.get(id)?.intro)) continue;
+        const dirs = carriers.map(entry => `${TEMPLATES_DIR}/${entry.slug}`);
+        problems.push(
+          `${TAXONOMY}: ${axis} "${id}" has no \`intro\`, and ` +
+            `${dirs.join(', ')} ${dirs.length > 1 ? 'carry' : 'carries'} it, ` +
+            'so its landing page needs the paragraph it opens with; write ' +
+            'one (templates/CLAUDE.md says what it covers)'
+        );
+        for (const entry of carriers) block(entry);
       }
     }
-    for (const record of records) {
+    for (const { entry, record } of withRecords) {
       for (const [facet, values] of Object.entries(record.facets)) {
         for (const value of values) {
           if (!index.facets.get(facet)?.values.has(value)) {
             problems.push(
-              `${TAXONOMY}: facet "${facet}" has no value "${value}", which ` +
-                `${record.dir} has; add it`
+              block(
+                entry,
+                `${TAXONOMY}: facet "${facet}" has no value "${value}", ` +
+                  `which ${TEMPLATES_DIR}/${entry.slug} has; add it`
+              )
             );
           }
         }
@@ -886,6 +915,10 @@ function scan(root, tracked) {
  * templates, problems }`. `templates` holds the record of each template
  * whose manifest passed, by slug; `problems` names the file and the fix for
  * everything that did not. Pass `tracked` to reuse a listing already made.
+ *
+ * A template whose kind, industry or facet values the taxonomy cannot show
+ * (a missing intro, a missing generated value) has no record either, and the
+ * problem names it.
  *
  * A record is the manifest's fields, with the optional ones filled in
  * (`industries`, `accessibility`, `tags` empty, `featured` and `flagship`
@@ -930,8 +963,8 @@ export function listTemplateFiles(
 
 /**
  * A template's standalone project in memory: `{ path, content, mode }` for
- * each file, `content` a Buffer and `mode` 0o755 for a file git marks
- * executable, else 0o644. Throws a TemplateError naming every file that is
+ * each file, `content` a Buffer and `mode` 0o755 for a file executable on
+ * disk, which a checkout takes from git, else 0o644. Throws a TemplateError naming every file that is
  * not a regular file on disk, or a slug with no tracked files.
  */
 export async function projectFiles(

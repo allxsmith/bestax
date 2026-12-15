@@ -39,7 +39,8 @@
       "description": "The value's name, as a filter or a page heading shows it.",
       "type": "string",
       "minLength": 1,
-      "maxLength": 40
+      "maxLength": 40,
+      "pattern": "^\\S(?:.*\\S)?$"
     },
     "summary": {
       "description": "One line on what the value means, as a filter's tooltip gives it.",
