@@ -42,7 +42,6 @@ import {
   templateUsage,
 } from '../../scripts/lib/template-imports.mjs';
 import {
-  MANIFEST,
   TEMPLATES_DIR,
   featuredFirst,
   pageUrl,
@@ -259,11 +258,11 @@ export function a11yScanOf() {
  * The day the files of each folder a project is written from last changed
  * in git, by folder, as YYYY-MM-DD, read in one pass over the history of
  * templates/: each template's (`templates/<slug>`), each block's and
- * scene's (`templates/_blocks/<name>`), and the base's. A change to a
- * template's manifest alone is no change to what a visitor gets, so it is
- * left out. A shallow clone, or a repository with no commit, has no history
- * to read, so it gives nothing and each template falls back to the day it
- * was added.
+ * scene's (`templates/_blocks/<name>`), and the base's. A template's
+ * manifest counts too, since it names the packages and the parts its
+ * project ships, so a change to its tags alone moves the day as well. A
+ * shallow clone, or a repository with no commit, has no history to read, so
+ * it gives nothing and each template falls back to the day it was added.
  */
 export function lastUpdated(root) {
   const git = (...args) =>
@@ -301,7 +300,7 @@ export function lastUpdated(root) {
     for (const file of files) {
       const part = partOfPath(file);
       const match = /^([^/]+\/[^/]+)\/(.+)$/.exec(file);
-      if (!match || match[2] === MANIFEST) continue;
+      if (!match) continue;
       const dir = part ? partDir(part) : match[1];
       if (!dates.has(dir)) dates.set(dir, date);
     }

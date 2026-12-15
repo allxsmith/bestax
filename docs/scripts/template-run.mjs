@@ -186,13 +186,50 @@ async function write(root, target, dir) {
 const install = dir => run('npm', ['install', '--no-audit', '--no-fund'], dir);
 
 /**
+ * What `dev` does on a change, as a function that queues each run behind
+ * the last, so two never overlap: `sync()` writes the project again and
+ * returns `{ written, removed }`; when package.json is among what it
+ * wrote, `restart(install)` stops the server, installs, and starts the
+ * server again, the last copy's install kept when the new one fails. A
+ * run that fails says why, keeps the last copy, and waits for the next
+ * change. `log` and `warn` hear what happened. Returns a function that
+ * queues a run and returns the queue's promise.
+ */
+export function reloader({ sync, install, stop, start, log, warn }) {
+  let queue = Promise.resolve();
+  const once = async () => {
+    try {
+      const { written, removed } = await sync();
+      for (const path of written) log(`template-run: wrote ${path}`);
+      for (const path of removed) log(`template-run: removed ${path}`);
+      if (!written.includes('package.json')) return;
+      stop();
+      try {
+        await install();
+      } catch (err) {
+        warn(
+          `template-run: the install failed, so the last one serves:\n${err.message}`
+        );
+      } finally {
+        start();
+      }
+    } catch (err) {
+      const known = err instanceof TemplateError || err instanceof Failure;
+      warn(
+        `template-run: kept the last copy:\n${known ? err.message : err.stack}`
+      );
+    }
+  };
+  return () => (queue = queue.then(once));
+}
+
+/**
  * Runs the dev server, and writes the project again on each change, which
  * the server reloads; a change to package.json installs again and starts
- * the server anew. A write that fails keeps the last copy, says why, and
- * waits for the next change.
+ * the server anew (reloader).
  */
 async function dev(root, target, dir) {
-  let server;
+  let server = null;
   let finish;
   const finished = new Promise(done => (finish = done));
   // The server ends the run, unless it was stopped to install again.
@@ -203,33 +240,24 @@ async function dev(root, target, dir) {
     });
     server = child;
   };
+  const again = reloader({
+    sync: () => write(root, target, dir),
+    install: () => install(dir),
+    stop: () => {
+      const stopped = server;
+      server = null;
+      stopped?.kill();
+    },
+    start,
+    log: message => console.log(message),
+    warn: message => console.error(message),
+  });
   let timer;
-  const again = () => {
-    clearTimeout(timer);
-    timer = setTimeout(async () => {
-      try {
-        const { written, removed } = await write(root, target, dir);
-        for (const path of written) console.log(`template-run: wrote ${path}`);
-        for (const path of removed) {
-          console.log(`template-run: removed ${path}`);
-        }
-        if (written.includes('package.json')) {
-          const stopped = server;
-          server = null;
-          stopped.kill();
-          await install(dir);
-          start();
-        }
-      } catch (err) {
-        const known = err instanceof TemplateError || err instanceof Failure;
-        console.error(
-          `template-run: kept the last copy:\n${known ? err.message : err.stack}`
-        );
-      }
-    }, 100);
-  };
   start();
-  const watcher = watch(join(root, TEMPLATES_DIR), { recursive: true }, again);
+  const watcher = watch(join(root, TEMPLATES_DIR), { recursive: true }, () => {
+    clearTimeout(timer);
+    timer = setTimeout(again, 100);
+  });
   await finished;
   watcher.close();
 }
