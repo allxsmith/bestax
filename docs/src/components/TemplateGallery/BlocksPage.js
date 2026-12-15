@@ -32,7 +32,7 @@ function Part({ part, kind }) {
         )}
       </div>
       <div className={styles.partBody}>
-        <Heading as="h3" className={styles.partTitle}>
+        <Heading as="h3" id={part.slug} className={styles.partTitle}>
           {part.title}
         </Heading>
         <p className={styles.partDescription}>{part.description}</p>

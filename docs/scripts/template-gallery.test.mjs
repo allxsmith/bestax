@@ -45,6 +45,7 @@ import {
   DEMO_INDEX,
   SHOT_INDEX,
   buildGallery,
+  customPiecesOf,
   demoOf,
   previewOf,
   readIndex,
@@ -173,6 +174,93 @@ describe('the pages', () => {
       ['block:hero']
     );
     assert.equal(routes[0].props.blocks, true);
+  });
+
+  it("list a template's custom pieces apart from its components", async () => {
+    const root = fixture();
+    writePart(root, 'block:hero', {
+      fields: { title: 'Hero' },
+      files: { 'preview/App.tsx': 'export default () => null;\n' },
+    });
+    writePart(root, 'block:bare', { fields: { title: 'Bare' } });
+    writePart(root, 'scene:kit', { fields: { internal: true } });
+    writePart(root, 'scene:sky', {
+      fields: { title: 'Sky', scenes: ['kit'] },
+      files: { 'preview/App.tsx': 'export default () => null;\n' },
+    });
+    addTemplate(root, 'login', {
+      ...PORT_MANIFEST,
+      blocks: ['hero', 'bare'],
+      scenes: ['sky'],
+    });
+    writeFile(
+      root,
+      'templates/login/src/composites/Stars.tsx',
+      'export const Stars = () => <button>Rate</button>;\n'
+    );
+    writeFile(root, 'templates/login/src/index.css', '.a { margin: 0; }\n');
+    stage(root);
+    const { routes } = await loadGallery(root, NO_INDEXES);
+    const page = routes.find(route => route.path === `${GALLERY}/login`);
+    const file = path =>
+      `https://github.com/allxsmith/bestax/blob/main/templates/login/${path}`;
+    assert.deepEqual(page.props.template.custom, [
+      {
+        key: 'blocks',
+        label: 'Blocks',
+        // Only a part with an entry on the Blocks page links to it.
+        items: [
+          { name: 'Bare' },
+          { name: 'Hero', to: `${GALLERY}/blocks#block-hero` },
+        ],
+      },
+      {
+        key: 'scenes',
+        label: 'Scenes',
+        items: [{ name: 'Sky', to: `${GALLERY}/blocks#scene-sky` }],
+      },
+      {
+        key: 'composites',
+        label: 'Composites',
+        items: [
+          {
+            name: 'src/composites/Stars.tsx',
+            href: file('src/composites/Stars.tsx'),
+          },
+        ],
+      },
+      {
+        key: 'styles',
+        label: 'Custom styles',
+        items: [
+          {
+            name: 'src/index.css',
+            detail: '1 rule',
+            href: file('src/index.css'),
+          },
+        ],
+      },
+      {
+        key: 'controls',
+        label: 'Hand-built controls',
+        items: [{ name: '<button>', detail: '1 in src/composites/Stars.tsx' }],
+      },
+    ]);
+    // The Blocks page names each entry's anchor.
+    const blocks = routes.find(route => route.path === `${GALLERY}/blocks`);
+    assert.deepEqual(
+      blocks.props.blocks.map(part => part.slug),
+      ['block-hero']
+    );
+    // A template with none lists no category.
+    const none = {
+      blocks: [],
+      scenes: [],
+      composites: [],
+      styles: [],
+      controls: [],
+    };
+    assert.deepEqual(customPiecesOf(none, 'login', new Map()), []);
   });
 
   it('give no page to a value no template carries', async () => {

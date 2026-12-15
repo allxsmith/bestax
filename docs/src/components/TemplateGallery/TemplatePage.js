@@ -149,6 +149,49 @@ function Details({ template, labels }) {
 }
 
 /**
+ * The template's custom pieces, by category (customPiecesOf in the plugin):
+ * a block or scene linked to its entry on the Blocks page, a file linked to
+ * it in the repo, with what more there is to say of each.
+ */
+function CustomPieces({ custom }) {
+  const name = item => {
+    if (item.to) return <Link to={item.to}>{item.name}</Link>;
+    if (item.href) {
+      return (
+        <Link href={item.href}>
+          <code>{item.name}</code>
+        </Link>
+      );
+    }
+    return <code>{item.name}</code>;
+  };
+  return (
+    <dl className={styles.details}>
+      {custom.map(category => (
+        <div key={category.key} className={styles.detailRow}>
+          <dt>{category.label}</dt>
+          <dd>
+            <ul className={clsx('clean-list', styles.customList)}>
+              {category.items.map(item => (
+                <li key={item.name}>
+                  {name(item)}
+                  {item.detail && (
+                    <span className={styles.customDetail}>
+                      {' '}
+                      ({item.detail})
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/**
  * The template's pages, each with its own picture where there is one, and a
  * link to it in the live demo where there is one.
  */
@@ -288,9 +331,9 @@ function Section({ id, title, children }) {
 
 /**
  * A template's page, at /templates/<slug>: a look at it, the ways to start
- * from it that work today, its pages, the components it uses, how it is
- * tagged, its credit and license, what has been tested for accessibility,
- * and the templates nearest to it.
+ * from it that work today, its pages, the components it uses and its custom
+ * pieces apart from them, how it is tagged, its credit and license, what has
+ * been tested for accessibility, and the templates nearest to it.
  */
 export default function TemplatePage({ labels, template, related }) {
   const kindId = template.kind.split('/')[0];
@@ -374,6 +417,16 @@ export default function TemplatePage({ labels, template, related }) {
                   </li>
                 ))}
               </ul>
+            </Section>
+          )}
+          {template.custom?.length > 0 && (
+            <Section id="custom" title="Custom pieces">
+              <p className={styles.customIntro}>
+                What the template brings beyond the bestax-bulma components: the
+                shared blocks and scenes it holds, and what it builds or styles
+                on its own.
+              </p>
+              <CustomPieces custom={template.custom} />
             </Section>
           )}
           <Section id="details" title="About this template">
