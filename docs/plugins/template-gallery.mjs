@@ -1,0 +1,426 @@
+/**
+ * The template gallery's pages and their data, built from the templates as
+ * scripts/lib/templates.mjs reads them. plugins/templates.js calls
+ * loadGallery and adds a route for each page it returns.
+ *
+ * Every page is a static page the build writes, so a search engine indexes
+ * each one:
+ *
+ * - the gallery's home, at /templates;
+ * - a landing page for each kind and industry a template carries, and each
+ *   subkind and subindustry, opening with the value's intro from
+ *   templates/taxonomy.json (a value no template carries gets no page);
+ * - a page for each template.
+ *
+ * A listing page gets the rows of its own templates, a compact index of what
+ * a card shows and the search reads, never the full records, and every page
+ * shares one module of the taxonomy's labels. The shapes are in
+ * src/components/TemplateGallery/gallery.mjs, which works with them in the
+ * browser, and paths.mjs there says where each page lives.
+ *
+ * What a template's manifest leaves out and a tool works out comes in here,
+ * each from one function, so a tool that starts producing it plugs in at one
+ * point: previewOf (the screenshots), usageOf (the components and the Uses
+ * facet) and lastUpdated (the day its files last changed).
+ */
+import { execFileSync } from 'node:child_process';
+import {
+  MANIFEST,
+  TEMPLATES_DIR,
+  featuredFirst,
+  readTemplates,
+  sourceUrl,
+  stackblitzUrl,
+} from '../../scripts/lib/templates.mjs';
+import {
+  AXES,
+  QUERY_KEYS,
+} from '../src/components/TemplateGallery/gallery.mjs';
+import {
+  GALLERY,
+  RESERVED_SLUGS,
+  axisPath,
+  templatePath,
+} from '../src/components/TemplateGallery/paths.mjs';
+
+/** The component each kind of page renders. */
+export const COMPONENTS = {
+  home: '@site/src/components/TemplateGallery/HomePage',
+  landing: '@site/src/components/TemplateGallery/LandingPage',
+  template: '@site/src/components/TemplateGallery/TemplatePage',
+};
+
+/** Related templates a template's page shows, at most. */
+export const RELATED_SIZE = 4;
+
+/**
+ * What the pages need of the taxonomy: each value's id, label and
+ * description. The intros go only to the landing page that opens with one.
+ */
+export function labelsOf(taxonomy) {
+  const value = ({ id, label, description }) => ({ id, label, description });
+  const group = item => ({
+    ...value(item),
+    children: item.children.map(value),
+  });
+  return {
+    kinds: taxonomy.kinds.map(group),
+    industries: taxonomy.industries.map(group),
+    facets: taxonomy.facets.map(facet => ({
+      ...value(facet),
+      values: facet.values.map(value),
+    })),
+  };
+}
+
+/**
+ * A template's pictures: `{ card, full, tall, pages }`, each image `{ src,
+ * width, height }`. `card` is the home page's picture on a card, `full` the
+ * same at its full size, `tall` the whole home page for a card's hover
+ * scroll (or null), and `pages` a `{ path, card, full }` per page that has
+ * its own. Today that is the one screenshot the docs keep per template, at
+ * the size docs/scripts/screenshot-template.mjs captures; the generated
+ * screenshots (#2704) come in here.
+ */
+export function previewOf(slug) {
+  const shot = { src: `/img/templates/${slug}.jpg`, width: 1280, height: 800 };
+  return { card: shot, full: shot, tall: null, pages: [] };
+}
+
+/**
+ * What a template uses, read from its imports (#2706): `{ components,
+ * uses }`, each component `{ name, slug }` with the slug of its API page.
+ * Null until that scan lands, and the pages leave out what it would show.
+ */
+export async function usageOf() {
+  return null;
+}
+
+/**
+ * The day each template's files last changed in git, by folder
+ * (`templates/<slug>`), as YYYY-MM-DD, read in one pass over the history of
+ * templates/. A change to the manifest alone is no change to what a visitor
+ * gets, so it is left out. A shallow clone, or a repository with no commit,
+ * has no history to read, so it gives nothing and each template falls back
+ * to the day it was added.
+ */
+export function lastUpdated(root) {
+  const git = (...args) =>
+    execFileSync('git', ['-C', root, ...args], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      maxBuffer: 256 * 1024 * 1024,
+    });
+  const dates = new Map();
+  if (git('rev-parse', '--is-shallow-repository').trim() === 'true') {
+    return dates;
+  }
+  // A repository with no commit yet has no history either.
+  try {
+    git('rev-parse', '--verify', '--quiet', 'HEAD');
+  } catch {
+    return dates;
+  }
+  // No rename detection, which reads file contents: a clone without blobs
+  // (the deploy's) then reads commits and trees alone, fetching nothing.
+  const log = git(
+    'log',
+    '--format=%x00%cs',
+    '--name-only',
+    '--no-renames',
+    '--',
+    TEMPLATES_DIR
+  );
+  for (const entry of log.split('\0').slice(1)) {
+    const [date, ...files] = entry.split('\n').filter(Boolean);
+    for (const file of files) {
+      const match = /^([^/]+\/[^/]+)\/(.+)$/.exec(file);
+      if (!match || match[2] === MANIFEST) continue;
+      if (!dates.has(match[1])) dates.set(match[1], date);
+    }
+  }
+  return dates;
+}
+
+/** The words the search reads beyond a row's text: tags and components. */
+function wordsOf(record, usage) {
+  return [...record.tags, ...(usage?.components ?? []).map(c => c.name)].join(
+    ' '
+  );
+}
+
+/** A template's facets as the pages read them, the Uses facet included. */
+function facetsOf(record, usage) {
+  const facets = { ...record.facets };
+  if (usage) facets.uses = usage.uses;
+  return Object.fromEntries(
+    Object.entries(facets).filter(([, values]) => values.length > 0)
+  );
+}
+
+/**
+ * A template's row in the compact index: what its card shows and the search
+ * reads. Empty fields are left out, so a row stays a few hundred bytes.
+ */
+export function rowOf(record, { usage = null, updated } = {}) {
+  const words = wordsOf(record, usage);
+  return {
+    slug: record.slug,
+    title: record.title,
+    description: record.description,
+    kind: record.kind,
+    ...(record.industries.length > 0 && { industries: record.industries }),
+    facets: facetsOf(record, usage),
+    ...(record.featured && { featured: true }),
+    added: record.added,
+    updated: updated ?? record.added,
+    image: previewOf(record.slug).card,
+    ...(words && { words }),
+  };
+}
+
+/** A kind or industry value and its parent, `store/storefront` and `store`. */
+const familyOf = value => [value, value.split('/')[0]];
+
+/**
+ * How near another template is to one: the same kind counts most, then a
+ * shared industry, each a little more for the subkind or subindustry too.
+ */
+function nearness(record, other) {
+  const kinds = familyOf(record.kind);
+  const otherKinds = familyOf(other.kind);
+  let score = 0;
+  if (kinds[0] === otherKinds[0]) score += 4;
+  else if (kinds[1] === otherKinds[1]) score += 3;
+  const industries = new Set(record.industries.flatMap(familyOf));
+  for (const value of other.industries) {
+    if (industries.has(value)) score += 2;
+    else if (industries.has(value.split('/')[0])) score += 1;
+  }
+  return score;
+}
+
+/**
+ * The templates related to one, nearest first (same kind, then same
+ * industry), then featured first and by title. One with nothing in common
+ * is no relation, so a template can have none.
+ */
+export function relatedTo(record, records, size = RELATED_SIZE) {
+  return featuredFirst(records)
+    .filter(other => other.slug !== record.slug)
+    .map(other => ({ other, score: nearness(record, other) }))
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, size)
+    .map(({ other }) => other);
+}
+
+/** A value of an axis, with its parent when it is a child. */
+function axisValue(groups, value) {
+  const [parentId, childId] = value.split('/');
+  const parent = groups.find(group => group.id === parentId);
+  const child = childId
+    ? parent?.children.find(item => item.id === childId)
+    : undefined;
+  return { parent, child, own: child ?? parent };
+}
+
+/**
+ * A landing page for each value of each axis a template carries, parent and
+ * child alike: `{ path, props }`, the props holding the value's label,
+ * description and intro, where it sits on its axis, the values below it (or
+ * beside it, for a child) that have pages, and the rows of its templates.
+ */
+export function landingPages(taxonomy, rows) {
+  const pages = [];
+  for (const axis of AXES) {
+    const groups = taxonomy[axis.from];
+    const valuesOf = row =>
+      axis.id === 'kind' ? [row.kind] : (row.industries ?? []);
+    const carried = new Set(
+      rows.flatMap(row => valuesOf(row).flatMap(familyOf))
+    );
+    const rowsOf = value =>
+      rows.filter(row =>
+        valuesOf(row).some(own => own === value || own.startsWith(`${value}/`))
+      );
+    const childLinks = parent =>
+      parent.children
+        .map(child => `${parent.id}/${child.id}`)
+        .filter(value => carried.has(value))
+        .map(value => ({
+          value,
+          label: axisValue(groups, value).own.label,
+          count: rowsOf(value).length,
+        }));
+    for (const group of groups) {
+      for (const value of [
+        group.id,
+        ...group.children.map(child => `${group.id}/${child.id}`),
+      ]) {
+        if (!carried.has(value)) continue;
+        const { parent, child, own } = axisValue(groups, value);
+        pages.push({
+          path: axisPath(axis.id, value),
+          props: {
+            axis: axis.id,
+            value,
+            label: own.label,
+            description: own.description,
+            intro: own.intro,
+            parent: child ? { value: parent.id, label: parent.label } : null,
+            children: childLinks(parent),
+            rows: rowsOf(value),
+          },
+        });
+      }
+    }
+  }
+  return pages;
+}
+
+/**
+ * A template's own page's props: the manifest's fields, less what only the
+ * tools read, with its preview, its links, what it uses and its related
+ * templates' rows.
+ */
+export function templateProps(record, { usage, row, related }) {
+  const {
+    slug,
+    title,
+    description,
+    kind,
+    industries,
+    tags,
+    pages,
+    origin,
+    license,
+    accessibility,
+    featured,
+    added,
+  } = record;
+  // The upstream's live site is there to check a port against, and nothing
+  // links it, so it stays out of the page.
+  const credit = { ...origin };
+  delete credit.demo;
+  return {
+    template: {
+      slug,
+      title,
+      description,
+      kind,
+      industries,
+      facets: row.facets,
+      tags,
+      pages,
+      origin: credit,
+      license,
+      accessibility,
+      featured,
+      added,
+      updated: row.updated,
+      preview: previewOf(slug),
+      stackblitz: stackblitzUrl(slug),
+      source: sourceUrl(slug),
+      components: usage?.components.map(({ name, slug: page }) => ({
+        name,
+        page,
+      })),
+    },
+    related,
+  };
+}
+
+/** Why the gallery cannot be built from these templates, if it cannot. */
+export function galleryProblems(taxonomy, records) {
+  const problems = [];
+  for (const record of records) {
+    if (RESERVED_SLUGS.includes(record.slug)) {
+      problems.push(
+        `${record.dir}: ${GALLERY}/${record.slug} is where the gallery's ` +
+          `${record.slug} pages live, so rename the folder`
+      );
+    }
+  }
+  const taken = [...AXES.map(axis => axis.id), ...QUERY_KEYS];
+  for (const facet of taxonomy.facets) {
+    if (taken.includes(facet.id)) {
+      problems.push(
+        `templates/taxonomy.json: facet "${facet.id}" would share its ` +
+          'query string key with the gallery, which keeps ' +
+          `${taken.join(', ')}; give it another id`
+      );
+    }
+  }
+  return problems;
+}
+
+/**
+ * The gallery's pages from the templates' records: `{ labels, routes }`,
+ * each route `{ path, component, props }`. `usage` and `updated` map a slug
+ * to what usageOf gives and a folder to what lastUpdated gives; `today` is
+ * the day of the build, which the home page's New rail counts from.
+ */
+export function buildGallery({ taxonomy, templates, usage, updated, today }) {
+  const records = featuredFirst(templates);
+  const rows = records.map(record =>
+    rowOf(record, {
+      usage: usage.get(record.slug) ?? null,
+      updated: updated.get(record.dir),
+    })
+  );
+  const rowBySlug = new Map(rows.map(row => [row.slug, row]));
+  const routes = [
+    {
+      path: GALLERY,
+      component: COMPONENTS.home,
+      props: { rows, today },
+    },
+    ...landingPages(taxonomy, rows).map(page => ({
+      ...page,
+      component: COMPONENTS.landing,
+    })),
+    ...records.map(record => ({
+      path: templatePath(record.slug),
+      component: COMPONENTS.template,
+      props: templateProps(record, {
+        usage: usage.get(record.slug) ?? null,
+        row: rowBySlug.get(record.slug),
+        related: relatedTo(record, records).map(other =>
+          rowBySlug.get(other.slug)
+        ),
+      }),
+    })),
+  ];
+  return { labels: labelsOf(taxonomy), routes };
+}
+
+/**
+ * The gallery for the repo at `root`, read through the reader, or a thrown
+ * error naming every problem and its fix.
+ */
+export async function loadGallery(
+  root,
+  { today = new Date().toISOString().slice(0, 10) } = {}
+) {
+  const { taxonomy, templates, problems } = readTemplates(root);
+  if (!problems.length) problems.push(...galleryProblems(taxonomy, templates));
+  if (problems.length) {
+    throw new Error(
+      `The templates under ${root}/${TEMPLATES_DIR} failed their checks:\n` +
+        `${problems.map(p => `  ${p}`).join('\n')}\n` +
+        'Run `pnpm test:scripts`, whose templates test names each fix.'
+    );
+  }
+  const usage = new Map();
+  for (const record of templates) {
+    usage.set(record.slug, await usageOf(root, record.slug));
+  }
+  return buildGallery({
+    taxonomy,
+    templates,
+    usage,
+    updated: lastUpdated(root),
+    today,
+  });
+}

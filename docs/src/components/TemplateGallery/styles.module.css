@@ -1,0 +1,638 @@
+/* The template gallery's pages. Colors, borders and type come from Infima's
+   variables, so the pages follow the site's theme in both color modes. The
+   panel and card look follow the Templates page and CategoryCards. */
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- page heads -------------------------------------------------------- */
+.header {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+.header p {
+  max-width: 44rem;
+  margin-inline: auto;
+}
+.lead {
+  font-size: 1.1rem;
+}
+.credit {
+  color: var(--ifm-color-content-secondary);
+  font-size: 0.9rem;
+}
+.landingHeader {
+  max-width: 48rem;
+  margin-bottom: 1.5rem;
+}
+.eyebrow {
+  margin: 0 0 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ifm-color-content-secondary);
+}
+.intro {
+  font-size: 1.05rem;
+}
+
+/* ---- search ------------------------------------------------------------ */
+.search input {
+  width: 100%;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--ifm-color-emphasis-400);
+  border-radius: 6px;
+  background: var(--ifm-background-color);
+  color: var(--ifm-color-content);
+  font: inherit;
+}
+.search input:focus-visible {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: 2px;
+}
+.homeSearch {
+  max-width: 36rem;
+  margin: 1.25rem auto 0;
+}
+.homeSearch input {
+  padding: 0.7rem 1rem;
+  font-size: 1.05rem;
+}
+.results > .search {
+  margin-bottom: 0.75rem;
+}
+
+/* ---- home sections ----------------------------------------------------- */
+.homeSection {
+  margin-bottom: 2.5rem;
+}
+.sectionTitle {
+  margin-bottom: 0.9rem;
+  font-size: 1.35rem;
+}
+.railHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: 0.9rem;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  height: 100%;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--ifm-color-emphasis-200);
+  border-radius: 12px;
+  background: var(--ifm-background-surface-color);
+  color: var(--ifm-color-content);
+}
+.tile:hover {
+  border-color: var(--ifm-color-primary);
+  color: var(--ifm-color-content);
+  text-decoration: none;
+}
+[data-theme='dark'] .tile {
+  border-color: var(--ifm-color-emphasis-300);
+  background: var(--ifm-color-emphasis-100);
+}
+.tileLabel {
+  font-weight: 700;
+  color: var(--ifm-link-color);
+}
+.tileCount {
+  font-size: 0.8rem;
+  color: var(--ifm-color-content-secondary);
+}
+.tileDescription {
+  font-size: 0.85rem;
+  color: var(--ifm-color-content-secondary);
+}
+
+.chipLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.chipLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 999px;
+  background: var(--ifm-background-color);
+  color: var(--ifm-color-content);
+  font-size: 0.85rem;
+}
+.chipLink:hover {
+  border-color: var(--ifm-color-primary);
+  color: var(--ifm-color-content);
+  text-decoration: none;
+}
+.chipLinkOn {
+  border-color: var(--ifm-color-primary);
+  background: var(--ifm-color-emphasis-100);
+  font-weight: 600;
+}
+.count {
+  font-size: 0.75rem;
+  color: var(--ifm-color-content-secondary);
+}
+
+/* ---- the browser: filters beside the grid ------------------------------ */
+.browser {
+  scroll-margin-top: calc(var(--ifm-navbar-height) + 1rem);
+}
+.browserTitle {
+  font-size: 1.35rem;
+}
+.browserLayout {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+.sidebar {
+  position: sticky;
+  top: calc(var(--ifm-navbar-height) + 1rem);
+  max-height: calc(100vh - var(--ifm-navbar-height) - 2rem);
+  overflow-y: auto;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--ifm-color-emphasis-200);
+  border-radius: 8px;
+  background: var(--ifm-background-surface-color);
+}
+.panelHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.panelTitle {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.linkButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ifm-link-color);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.linkButton:hover {
+  text-decoration: underline;
+}
+.linkButton:focus-visible,
+.pickedChip:focus-visible,
+.drawerClose:focus-visible {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: 2px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+}
+.filtersButton {
+  display: none;
+}
+.resultCount {
+  flex: 1;
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ifm-color-content-secondary);
+}
+.sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+.sort select {
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--ifm-color-emphasis-400);
+  border-radius: 6px;
+  background: var(--ifm-background-color);
+  color: var(--ifm-color-content);
+  font: inherit;
+}
+.sort select:focus-visible {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: 2px;
+}
+
+.picked {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+.pickedChip {
+  padding: 0.2rem 0.7rem;
+  border: 1px solid var(--ifm-color-primary);
+  border-radius: 999px;
+  background: var(--ifm-color-emphasis-100);
+  color: var(--ifm-color-content);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+/* ---- the filter panel -------------------------------------------------- */
+.facets {
+  display: flex;
+  flex-direction: column;
+}
+.facet {
+  border-top: 1px solid var(--ifm-color-emphasis-200);
+  padding: 0.5rem 0;
+}
+.facet summary {
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.facet summary:focus-visible {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: 2px;
+}
+.pickedCount {
+  font-weight: 400;
+  color: var(--ifm-color-content-secondary);
+}
+.values {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin-top: 0.4rem;
+}
+.values li {
+  margin: 0;
+}
+.children {
+  margin: 0.1rem 0 0.2rem 1.4rem;
+}
+.value {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.88rem;
+}
+.value input {
+  margin: 0;
+  accent-color: var(--ifm-color-primary);
+}
+.value input:focus-visible {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: 2px;
+}
+.value label {
+  flex: 1;
+  cursor: pointer;
+}
+.value .count {
+  margin-left: auto;
+}
+/* A value no template would show, greyed out and disabled. */
+.valueEmpty {
+  opacity: 0.55;
+}
+.valueEmpty label {
+  cursor: default;
+}
+
+/* ---- the drawer, on narrow screens ------------------------------------- */
+.drawer {
+  width: min(22rem, 100vw);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0 auto 0 0;
+  padding: 0;
+  border: 0;
+  background: var(--ifm-background-surface-color);
+  color: var(--ifm-color-content);
+}
+.drawer[open] {
+  display: flex;
+  flex-direction: column;
+}
+.drawer::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+.drawerHead,
+.drawerFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+}
+.drawerHead {
+  border-bottom: 1px solid var(--ifm-color-emphasis-200);
+}
+.drawerFoot {
+  border-top: 1px solid var(--ifm-color-emphasis-200);
+}
+.drawerBody {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.5rem 1rem;
+}
+.drawerClose {
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ifm-color-content);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+@media (max-width: 996px) {
+  .browserLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sidebar {
+    display: none;
+  }
+  .filtersButton {
+    display: inline-flex;
+  }
+}
+
+/* ---- cards ------------------------------------------------------------- */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 1.25rem;
+}
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--ifm-color-emphasis-200);
+  border-radius: 16px;
+  background: var(--ifm-background-surface-color);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+  transition: border-color 0.15s;
+}
+[data-theme='dark'] .card {
+  border-color: var(--ifm-color-emphasis-300);
+  background: var(--ifm-color-emphasis-100);
+}
+.card:hover {
+  border-color: var(--ifm-color-primary);
+}
+/* The title's link covers the card, so the card shows its focus. */
+.card:has(.cardLink:focus-visible) {
+  outline: 3px solid var(--ifm-color-primary);
+  outline-offset: 2px;
+}
+.shot {
+  border-bottom: 1px solid var(--ifm-color-emphasis-200);
+}
+.shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top;
+  background: var(--ifm-color-emphasis-100);
+}
+.body {
+  flex: 1;
+  padding: 0.9rem 1.1rem 1rem;
+}
+.cardTitle {
+  margin: 0 0 0.35rem;
+  font-size: 1.1rem;
+}
+.cardLink {
+  color: var(--ifm-heading-color);
+}
+.cardLink:hover {
+  color: var(--ifm-link-color);
+}
+.cardLink:focus-visible {
+  outline: none;
+}
+.cardLink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.cardDescription {
+  margin: 0 0 0.7rem;
+  color: var(--ifm-color-content-secondary);
+  font-size: 0.88rem;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.badges li {
+  margin: 0;
+}
+.badge {
+  padding: 0.05rem 0.55rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 999px;
+  color: var(--ifm-color-content-secondary);
+  font-size: 0.75rem;
+}
+.kindBadge {
+  border-color: var(--ifm-color-primary);
+  color: var(--ifm-color-content);
+  font-weight: 600;
+}
+
+/* ---- no results and pages ---------------------------------------------- */
+.empty {
+  padding: 1.5rem 1rem;
+  border: 1px dashed var(--ifm-color-emphasis-300);
+  border-radius: 8px;
+  text-align: center;
+}
+.emptyTitle {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.emptyActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.pager {
+  display: flex;
+  justify-content: center;
+  margin-top: 1.5rem;
+}
+.pager :global(.pagination) {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* ---- a template's page ------------------------------------------------- */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 2rem;
+  align-items: start;
+  margin-bottom: 2.5rem;
+}
+.preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--ifm-color-emphasis-200);
+  border-radius: 12px;
+  background: var(--ifm-color-emphasis-100);
+}
+.summary .badges {
+  margin-bottom: 1.25rem;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.detailBody {
+  max-width: 56rem;
+}
+.detailSection {
+  margin-bottom: 2.25rem;
+}
+.details {
+  margin: 0;
+}
+.detailRow {
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr);
+  gap: 1rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--ifm-color-emphasis-200);
+}
+.detailRow dt {
+  font-weight: 600;
+}
+.detailRow dd {
+  margin: 0;
+}
+.pageList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.pageList li {
+  margin: 0;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 6px;
+  font-size: 0.9rem;
+}
+.pageShots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+  gap: 1rem;
+}
+.pageShots li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: 0.9rem;
+}
+.pageShot {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--ifm-color-emphasis-200);
+  border-radius: 8px;
+}
+.checks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.checks li {
+  display: grid;
+  grid-template-columns: 12rem 8rem minmax(0, 1fr);
+  gap: 0.25rem 1rem;
+  margin: 0;
+}
+.checkLabel {
+  font-weight: 600;
+}
+.checkState {
+  color: var(--ifm-color-content-secondary);
+}
+.checkDone {
+  color: var(--ifm-color-content);
+  font-weight: 600;
+}
+.checkDescription {
+  color: var(--ifm-color-content-secondary);
+  font-size: 0.9rem;
+}
+
+/* Two compact tiles a row on a phone, so the kinds don't push the
+   templates a screen down. */
+@media (max-width: 600px) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+  .tile {
+    padding: 0.7rem 0.8rem;
+  }
+  .tileDescription {
+    display: none;
+  }
+}
+
+@media (max-width: 996px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .detailRow,
+  .checks li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.1rem;
+  }
+}

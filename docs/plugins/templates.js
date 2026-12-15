@@ -8,10 +8,11 @@
  * uses, and fails the build, naming the file and the fix, on a manifest or a
  * taxonomy that breaks its rules.
  *
- * It adds the /templates route, whose component (src/components/
- * TemplatesPage) gets the data as its `data` prop. The data goes to that
- * route alone, as a module the route loads, rather than into global data,
- * which every page of the site would load.
+ * plugins/template-gallery.mjs works out the pages: the gallery's home, a
+ * landing page per kind and industry, and a page per template. Each page's
+ * data goes to its route alone, as a module the route loads, with the
+ * taxonomy's labels in one module every gallery page shares, rather than
+ * into global data, which every page of the site would load.
  *
  * The reader lists what git tracks, so the site builds from a checkout, as
  * the deploy workflow's is, and a template folder not yet added is not
@@ -23,69 +24,10 @@ const path = require('path');
 /** The plugin's name. */
 const NAME = 'bestax-templates';
 
-/** The gallery's home, under the site's base URL. */
-const ROUTE = 'templates';
-
-/** The component the gallery's home renders. */
-const PAGE = '@site/src/components/TemplatesPage';
-
-/**
- * What the pages need of the taxonomy: each value's id, label and
- * description, without the landing pages' intros.
- */
-function labelsOf(taxonomy) {
-  const value = ({ id, label, description }) => ({ id, label, description });
-  const group = item => ({
-    ...value(item),
-    children: item.children.map(value),
-  });
-  return {
-    kinds: taxonomy.kinds.map(group),
-    industries: taxonomy.industries.map(group),
-    facets: taxonomy.facets.map(facet => ({
-      ...value(facet),
-      values: facet.values.map(value),
-    })),
-  };
-}
-
-/** What a card needs of a template, with the link it opens. */
-function cardOf(record, stackblitzUrl, sourceUrl) {
-  const { slug, title, description, kind, industries, featured, origin } =
-    record;
-  return {
-    slug,
-    title,
-    description,
-    kind,
-    industries,
-    featured,
-    facets: record.facets,
-    tags: record.tags,
-    origin: { type: origin.type, author: origin.author, source: origin.source },
-    stackblitz: stackblitzUrl(slug),
-    code: sourceUrl(slug),
-  };
-}
-
-/** The gallery's data for the repo at `root`, or a thrown list of problems. */
+/** The gallery's pages and their data, for the repo at `root`. */
 async function loadTemplates(root) {
-  const { featuredFirst, readTemplates, sourceUrl, stackblitzUrl } =
-    await import('../../scripts/lib/templates.mjs');
-  const { taxonomy, templates, problems } = readTemplates(root);
-  if (problems.length) {
-    throw new Error(
-      `The templates under ${path.join(root, 'templates')} failed their ` +
-        `checks:\n${problems.map(p => `  ${p}`).join('\n')}\n` +
-        'Run `pnpm test:scripts`, whose templates test names each fix.'
-    );
-  }
-  return {
-    taxonomy: labelsOf(taxonomy),
-    templates: featuredFirst(templates).map(record =>
-      cardOf(record, stackblitzUrl, sourceUrl)
-    ),
-  };
+  const { loadGallery } = await import('./template-gallery.mjs');
+  return loadGallery(root);
 }
 
 function templatesPlugin(context) {
@@ -98,16 +40,20 @@ function templatesPlugin(context) {
     },
 
     async contentLoaded({ content, actions }) {
-      const data = await actions.createData(
-        'templates.json',
-        JSON.stringify(content)
+      const labels = await actions.createData(
+        'labels.json',
+        JSON.stringify(content.labels)
       );
-      actions.addRoute({
-        path: `${context.baseUrl}${ROUTE}`,
-        component: PAGE,
-        modules: { data },
-        exact: true,
-      });
+      for (const route of content.routes) {
+        actions.addRoute({
+          // Every path starts with `/`, and the base URL ends with one.
+          path: `${context.baseUrl}${route.path.slice(1)}`,
+          component: route.component,
+          modules: { labels },
+          props: route.props,
+          exact: true,
+        });
+      }
     },
 
     getPathsToWatch() {
@@ -121,6 +67,4 @@ function templatesPlugin(context) {
 
 module.exports = templatesPlugin;
 module.exports.NAME = NAME;
-module.exports.ROUTE = ROUTE;
-module.exports.PAGE = PAGE;
 module.exports.loadTemplates = loadTemplates;
