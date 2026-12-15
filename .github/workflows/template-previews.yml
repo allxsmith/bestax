@@ -36,6 +36,10 @@ name: Template previews
 # checks out main for wrangler from the lockfile, as deploy.yml's wrangler
 # is, and publishes each demo the run built to the branch named by its slug.
 #
+# A template that fails turns the run red without holding back the rest:
+# the script writes the merged index, and the demos it built, before it
+# exits, and what it wrote still goes on to the bucket and to Pages.
+#
 # Storage. The images go to an R2 bucket that serves them publicly at its
 # custom domain. What this file reads:
 #   - Repository variables TEMPLATE_SHOTS_BASE, the bucket's public URL
@@ -131,6 +135,7 @@ jobs:
     permissions:
       contents: read # checkout of a public repository
     outputs:
+      index: ${{ steps.wrote.outputs.index }}
       demos: ${{ steps.handed.outputs.demos }}
     steps:
       # The whole history, blobs on demand, so `--since` can find where the
@@ -248,7 +253,22 @@ jobs:
           if [ "$DEMOS_ENABLED" = true ]; then demos=(--demos "$DEMOS"); fi
           node docs/scripts/screenshot-template.mjs $ARGS --out "$OUT" --base "$BASE" "${demos[@]}" --no-card-jpg
 
+      # The script writes the merged index before it exits 1 on a template
+      # that failed, so these steps run after a failed capture too.
+      - name: Note whether an index was written
+        id: wrote
+        if: ${{ !cancelled() }}
+        env:
+          OUT: ${{ runner.temp }}/template-shots
+        run: |
+          if [ -f "$OUT/index.json" ]; then
+            echo "index=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "index=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Upload the captures
+        if: ${{ !cancelled() && steps.wrote.outputs.index == 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: template-shots-${{ github.run_attempt }}
@@ -260,6 +280,7 @@ jobs:
       # index changed, so there is nothing to deploy.
       - name: Note whether there are demos to deploy
         id: handed
+        if: ${{ !cancelled() }}
         env:
           DEMOS: ${{ runner.temp }}/template-demos
         run: |
@@ -271,6 +292,7 @@ jobs:
 
       # A build keeps its dotfiles, such as a _headers file, so they come along.
       - name: Upload the demos
+        if: ${{ !cancelled() && steps.handed.outputs.demos == 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: template-demos-${{ github.run_attempt }}
@@ -282,7 +304,10 @@ jobs:
   upload:
     name: Upload to R2
     needs: capture
+    # After a failed capture too, when it wrote an index (see the header).
     if: >-
+      !cancelled() &&
+      needs.capture.outputs.index == 'true' &&
       github.event_name != 'pull_request' &&
       github.ref == 'refs/heads/main' &&
       vars.TEMPLATE_SHOTS_BASE != ''
@@ -364,11 +389,13 @@ jobs:
 
       # The captures are data, so they are checked before anything reads
       # them: regular files only, each index.json at the top or
-      # <slug>/<16 hex>.webp, and an index whose shape the gallery reads.
+      # <slug>/<16 hex>.webp, and an index whose shape the gallery reads,
+      # whose images are at the bucket's own address.
       - name: Check the captures
         timeout-minutes: 2
         env:
           DIR: ${{ runner.temp }}/template-shots
+          BASE: ${{ vars.TEMPLATE_SHOTS_BASE }}
         run: |
           set -euo pipefail
           refuse() {
@@ -383,8 +410,8 @@ jobs:
             [[ "$rel" == index.json || "$rel" =~ ^[a-z0-9]+(-[a-z0-9]+)*/[0-9a-f]{16}\.webp$ ]] \
               || refuse "$(printf '%q' "$rel") is not index.json or <slug>/<16 hex>.webp."
           done < <(find "$DIR" -type f -print0)
-          jq -e '.version == 1 and (.base | type == "string") and (.templates | type == "object")' "$DIR/index.json" > /dev/null \
-            || refuse "index.json is not an index of version 1."
+          jq -e --arg base "$BASE" '.version == 1 and .base == $base and (.templates | type == "object")' "$DIR/index.json" > /dev/null \
+            || refuse "index.json is not an index of version 1 with its images at $BASE."
 
       # The images first and the index last, so the index never names an
       # image the bucket does not have yet. --size-only skips an image the
@@ -413,11 +440,13 @@ jobs:
   deploy-demos:
     name: Deploy the demos to Cloudflare Pages
     needs: capture
+    # After a failed capture too, when it handed on demos (see the header).
     if: >-
+      !cancelled() &&
+      needs.capture.outputs.demos == 'true' &&
       github.event_name != 'pull_request' &&
       github.ref == 'refs/heads/main' &&
-      vars.TEMPLATE_DEMOS_ENABLED == 'true' &&
-      needs.capture.outputs.demos == 'true'
+      vars.TEMPLATE_DEMOS_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: template-demos
