@@ -645,6 +645,21 @@ async function linkFlows(scenario, { frame, go, record }) {
     await errorText(frame)
   );
 
+  // An account single sign-on made gets no reset link: it has no password,
+  // and one of its own would be a way in its organization can't close.
+  await go('/forgot-password');
+  await frame.getByLabel('Email').fill('sam.ortega@ashgrove.example');
+  await frame.getByRole('button', { name: 'Send the link' }).click();
+  await frame.getByTestId('demo-inbox').waitFor();
+  const ssoReset = await frame.getByTestId('demo-inbox').textContent();
+  record(
+    scenario,
+    'an account single sign-on made is pointed back to it, with no link',
+    /signs in with single sign-on/.test(ssoReset) &&
+      (await frame.getByTestId('demo-link').count()) === 0,
+    ssoReset.slice(0, 80)
+  );
+
   // A forgotten password: the reset link, a new password, then sign in.
   const fresh = 'a brand new password 4';
   await go('/sign-in');

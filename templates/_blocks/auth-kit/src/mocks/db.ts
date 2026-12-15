@@ -19,6 +19,9 @@ export interface UserRecord {
   webauthnUserId: string;
   passwordHash?: string;
   passwordSalt?: string;
+  // The domain of the organization whose single sign-on made the account,
+  // which signs in there rather than with a password of its own.
+  sso?: string;
   createdAt: number;
 }
 
@@ -110,6 +113,8 @@ export interface TokenRecord {
   userId?: string;
   email?: string;
   next?: string;
+  // Another token's id: an SSO code names the sign-in it was issued for.
+  ref?: string;
   expiresAt: number;
 }
 

@@ -94,9 +94,11 @@ export const ssoHandlers = [
         'not_in_directory',
         `${organization.name}'s directory has no one with that email.`
       );
+    // The code names the sign-in it was issued for, so it works only with
+    // that sign-in's state.
     const code = await issueToken(
       'sso-code',
-      { email: record.email },
+      { email: record.email, ref: record.id },
       CODE_TTL_MS
     );
     const query = new URLSearchParams({ code, state: String(state) });
@@ -111,12 +113,11 @@ export const ssoHandlers = [
       return fail(
         403,
         'other_browser',
-        'This sign-in was started somewhere else. Start it again here.'
+        'This sign-in was started somewhere else, or started again since. Start it again here.'
       );
     const state = await takeToken(input.state, 'sso-state');
     const code = await takeToken(input.code, 'sso-code');
-    if (!state?.email || !code?.email || state.email !== code.email)
-      return expired();
+    if (!state || !code?.email || code.ref !== state.id) return expired();
     const organization = organizationOf(code.email);
     const name = organization?.people[code.email];
     if (!name) return expired();
@@ -128,6 +129,7 @@ export const ssoHandlers = [
         email: code.email,
         name,
         role: 'member',
+        sso: code.email.split('@')[1],
         webauthnUserId: newUserHandle(),
         createdAt: Date.now(),
       } satisfies UserRecord;

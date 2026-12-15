@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw/http';
 import { authConfig } from '../../config.ts';
-import { db, type OutboxRecord } from '../db.ts';
+import { db } from '../db.ts';
 import {
   body,
   fail,
@@ -36,20 +36,19 @@ const expired = () =>
 // The app's own address for a path, for the email's text.
 const address = (path: string) => `${location.origin}${path}`;
 
-// Sends `message` unless the same kind went to the same address within the
-// last half-minute. Either way the caller answers the same.
-async function sendAtMostOften(
-  kind: string,
-  message: Omit<OutboxRecord, 'id' | 'sentAt'>
-) {
-  const database = await db();
-  const key = `sent:${kind}:${message.to}`;
-  const last = (await database.get('meta', key))?.value;
-  if (typeof last === 'number' && Date.now() - last < SEND_AGAIN_AFTER_MS)
-    return false;
-  await database.put('meta', { key, value: Date.now() });
-  await send(message);
-  return true;
+// Whether an email of this kind may go to `to` now: at most one a
+// half-minute. The check and the claim share one transaction, so requests
+// at the same moment can't all pass it. A request that may not send issues
+// nothing either, and answers the same.
+async function maySend(kind: string, to: string) {
+  const key = `sent:${kind}:${to}`;
+  const tx = (await db()).transaction('meta', 'readwrite');
+  const last = (await tx.store.get(key))?.value;
+  const may =
+    typeof last !== 'number' || Date.now() - last >= SEND_AGAIN_AFTER_MS;
+  if (may) await tx.store.put({ key, value: Date.now() });
+  await tx.done;
+  return may;
 }
 
 export const linkHandlers = [
@@ -58,9 +57,11 @@ export const linkHandlers = [
     const email = text(input.email).toLowerCase();
     if (!isEmail(email))
       return fail(400, 'email', 'Enter a valid email address.');
+    if (!(await maySend('sign-in-link', email)))
+      return HttpResponse.json({ email });
     const user = await (await db()).getFromIndex('users', 'email', email);
     if (!user) {
-      await sendAtMostOften('sign-in-link', {
+      await send({
         channel: 'email',
         to: email,
         subject: `${authConfig.appName} sign-in link`,
@@ -77,7 +78,7 @@ export const linkHandlers = [
       LINK_TTL_MS
     );
     const link = `/sign-in/link/confirm?token=${token}`;
-    await sendAtMostOften('sign-in-link', {
+    await send({
       channel: 'email',
       to: email,
       subject: `Sign in to ${authConfig.appName}`,
@@ -110,9 +111,24 @@ export const linkHandlers = [
     const email = text((await body(request)).email).toLowerCase();
     if (!isEmail(email))
       return fail(400, 'email', 'Enter a valid email address.');
+    if (!(await maySend('reset', email))) return HttpResponse.json({ email });
     const user = await (await db()).getFromIndex('users', 'email', email);
+    // An account single sign-on made signs in there, so a password of its
+    // own would be a way in its organization can't close.
+    if (user?.sso && !user.passwordHash) {
+      await send({
+        channel: 'email',
+        to: email,
+        subject: `${authConfig.appName} password reset`,
+        text:
+          'Your account signs in with single sign-on, so it has no password ' +
+          'to reset. Choose "Continue with SSO" on the sign-in page, and ask ' +
+          "your organization's IT team if that doesn't work.",
+      });
+      return HttpResponse.json({ email });
+    }
     if (!user) {
-      await sendAtMostOften('reset', {
+      await send({
         channel: 'email',
         to: email,
         subject: `${authConfig.appName} password reset`,
@@ -129,7 +145,7 @@ export const linkHandlers = [
       RESET_TTL_MS
     );
     const link = `/reset-password?token=${token}`;
-    await sendAtMostOften('reset', {
+    await send({
       channel: 'email',
       to: email,
       subject: `Reset your ${authConfig.appName} password`,
@@ -149,8 +165,8 @@ export const linkHandlers = [
   }),
 
   // A new password signs the account out everywhere, since whoever knew
-  // the old one may hold a session, and voids every other link sent to
-  // it. The password is checked before the link is used, so a weak one
+  // the old one may hold a session, and voids every other link sent to it.
+  // Its passkeys stay, so the email asks the owner to check them. The password is checked before the link is used, so a weak one
   // doesn't spend it, and the link is used before anything is written, so
   // two presses of one link can't both set a password.
   http.post('/api/password/reset', async ({ request }) => {
@@ -185,7 +201,8 @@ export const linkHandlers = [
       subject: `Your ${authConfig.appName} password was changed`,
       text:
         'Your password was just changed, and every device was signed out. ' +
-        "If this wasn't you, reset it again straight away.",
+        "If this wasn't you, reset it again straight away, and check the " +
+        "account's passkeys for one you didn't add.",
     });
     return HttpResponse.json({ ok: true });
   }),
