@@ -888,10 +888,20 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
     .fill(codes[1]);
   await frame.getByRole('button', { name: 'Turn off two-factor' }).click();
   await frame.getByTestId('notice').waitFor();
+  // The notice can show before the page's loader has read the account
+  // again, so wait for the state to say Off rather than read it once.
+  const mfaOff = await frame
+    .getByTestId('mfa-state')
+    .filter({ hasText: /^\s*Off\s*$/ })
+    .waitFor({ timeout: 10000 })
+    .then(
+      () => true,
+      () => false
+    );
   record(
     scenario,
     'a recovery code turns two-factor off',
-    (await frame.getByTestId('mfa-state').textContent()).trim() === 'Off',
+    mfaOff,
     await frame.getByTestId('mfa-state').textContent()
   );
 }
