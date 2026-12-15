@@ -4,9 +4,9 @@ name: Template previews
 # #2705). docs/scripts/screenshot-template.mjs builds each template a change
 # reaches from the standalone project a visitor gets, captures every page its
 # manifest lists, and writes WebP images named by their content's hash, with
-# the index the gallery reads (scripts/lib/template-shots.mjs holds its
-# shape). The images live in Cloudflare R2, never in git. The same build is
-# the template's demo, which `deploy-demos` publishes to a Cloudflare Pages
+# an index of them (scripts/lib/template-shots.mjs holds its shape). The
+# images live in Cloudflare R2, never in git. The same build is the
+# template's demo, which `deploy-demos` publishes to a Cloudflare Pages
 # branch of its own (scripts/lib/template-demos.mjs says where).
 #
 # Triggers.
@@ -82,8 +82,8 @@ name: Template previews
 # rather than the demos. A deploy supersedes the branch's last one without
 # deleting it; an old deployment stays at its own address until someone
 # deletes it. So does the last demo of a template that leaves templates/:
-# it drops out of the index, and the gallery stops linking it, but its
-# branch serves it until its deployments are deleted.
+# it drops out of the index, but its branch serves it until its
+# deployments are deleted.
 
 on:
   pull_request:
@@ -435,8 +435,8 @@ jobs:
 
       # The captures are data, so they are checked before anything reads
       # them: regular files only, each index.json at the top or
-      # <slug>/<16 hex>.webp, and an index whose shape the gallery reads,
-      # whose images are at the bucket's own address.
+      # <slug>/<16 hex>.webp, and an index in the shape template-shots.mjs
+      # holds, whose images are at the bucket's own address.
       - name: Check the captures
         timeout-minutes: 2
         env:
