@@ -45,7 +45,7 @@
       "$ref": "#/$defs/ranges"
     },
     "overrides": {
-      "description": "npm overrides: a package the block's dependencies pull in, held to an exact release, with the reason in the block's AGENTS.project.md. They merge into each template that uses the block.",
+      "description": "npm overrides: a package the block's dependencies pull in, held to an exact release, with the reason in the block's CLAUDE.project.md. They merge into each template that uses the block.",
       "type": "object",
       "propertyNames": { "$ref": "#/$defs/package" },
       "additionalProperties": {

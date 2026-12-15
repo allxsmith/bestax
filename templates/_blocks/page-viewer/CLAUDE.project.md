@@ -1,8 +1,6 @@
-# The page viewer
-
-`src/blocks/page-viewer/` is the button in the bottom-right corner of every page. It opens a panel
-listing every page, with a search box, the demo accounts and the messages the app would have sent.
-It is a demo tool from the bestax template gallery, not part of the app's design.
+The button in the bottom-right corner of every page. It opens a panel listing every page, with a
+search box, the demo accounts and the messages the app would have sent. It is a demo tool from the
+bestax template gallery, not part of the app's design.
 
 - `src/main.tsx` starts it with one line, once the app has started:
 
@@ -22,6 +20,7 @@ It is a demo tool from the bestax template gallery, not part of the app's design
   `{ role: ['owner'] }`, and a route that guards the pages under it can say so once in its own
   `handle: { access }`. A route with no title in its handle isn't listed.
 - `template.ts` beside it is written from the template when the project is made: its name, where
-  its source opens in StackBlitz, its color schemes and its pages for a template without a router.
+  its source opens in StackBlitz, its color schemes, its pages for a template without a router,
+  and whether its mock API answers the demo paths.
 - It reads the demo accounts and the messages from `/api/demo/*` with `fetch`, and shows them only
   when a mock answers there, so a real backend needs none of those paths.

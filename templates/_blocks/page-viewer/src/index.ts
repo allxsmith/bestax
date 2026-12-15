@@ -1,6 +1,6 @@
 // The page viewer: a button in the corner that opens a panel listing every
 // page of the template, its demo accounts and the messages it would have
-// sent. AGENTS.project.md beside the project's guide says how a template
+// sent. The project's CLAUDE.md, under "Page viewer", says how a template
 // starts it and turns it off.
 //
 // Its route helpers are here too, since every project holds this block:

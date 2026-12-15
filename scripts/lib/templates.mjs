@@ -189,19 +189,46 @@ export const BLOCK_SCHEMA = 'templates/block.schema.json';
 export const PROVENANCE = 'image-provenance.json';
 
 /**
- * What each project's AGENTS.md is written from (#2700's rule 4): the
+ * What each project's CLAUDE.md is written from (#2700's rule 4): the
  * base's guide, which a template's own takes the place of, with its
- * regions (AGENTS_REGIONS) filled in, and a part's notes, which the guide
- * lists. It is never named AGENTS.md here, so an agent working in this
+ * regions (GUIDE_REGIONS) filled in, and a part's notes, which the guide
+ * lists. It is never named CLAUDE.md here, so an agent working in this
  * repository doesn't read a project's guide as its own.
  */
-export const PROJECT_AGENTS = 'AGENTS.project.md';
+export const PROJECT_GUIDE = 'CLAUDE.project.md';
 
-/** What a project's guide is called in the project. */
-export const AGENTS_FILE = 'AGENTS.md';
+/**
+ * What a project's guide is called in the project: the name Claude Code
+ * reads, as the create-bestax scaffolds name theirs.
+ */
+export const GUIDE_FILE = 'CLAUDE.md';
 
-/** The regions of a project's guide that projectAgents writes. */
-export const AGENTS_REGIONS = [
+/**
+ * The guides a coding agent loads from the folder it works in, which no
+ * template, block or scene folder here may hold, at any depth and in any
+ * case, as a disk that ignores case finds `claude.md` for `CLAUDE.md`: an
+ * agent working in this repository would take one for its own instructions.
+ */
+export const AGENT_GUIDES = ['CLAUDE.md', 'AGENTS.md'];
+
+/**
+ * The problem with the file at `path` in the folder `at` when it is an
+ * agent's guide (AGENT_GUIDES), or null.
+ */
+function agentGuideProblem(at, path) {
+  const name = path.split('/').pop();
+  const lower = name.toLowerCase();
+  if (!AGENT_GUIDES.some(guide => guide.toLowerCase() === lower)) return null;
+  return (
+    `${at}${path}: an agent working in this repository loads any ${name} ` +
+    'as its own instructions, so no template, block or scene folder holds ' +
+    `one; a project's ${GUIDE_FILE} is written from ${PROJECT_GUIDE}, so ` +
+    'give its notes that name'
+  );
+}
+
+/** The regions of a project's guide that projectGuide writes. */
+export const GUIDE_REGIONS = [
   'title',
   'about',
   'run',
@@ -252,12 +279,12 @@ export const PAGE_VIEWER_CALL = 'showPageViewer(';
 /**
  * What a part's folder holds at its top. src/ ships, to `<into>/<name>/`,
  * and root/ ships at the project's root; the rest is the part's own: its
- * manifest, its part of a template's AGENTS.md, the record of the images its
+ * manifest, its part of a template's CLAUDE.md, the record of the images its
  * tests and preview hold, the preview that shows it in a project of its own,
  * and its tests.
  */
 export const PART_ENTRIES = [
-  PROJECT_AGENTS,
+  PROJECT_GUIDE,
   BLOCK_MANIFEST,
   PROVENANCE,
   'preview/',
@@ -1127,7 +1154,9 @@ function readBase(root, tracked, paths) {
   const sceneShell = [];
   for (const path of paths) {
     if (path === BASE_PACKAGE) continue;
-    if (path.startsWith(BASE_SHELL)) shell.push(path);
+    const guide = agentGuideProblem(`${BASE_DIR}/`, path);
+    if (guide) problems.push(guide);
+    else if (path.startsWith(BASE_SHELL)) shell.push(path);
     else if (path.startsWith(BASE_SCENE_SHELL)) sceneShell.push(path);
     else if (!toolingProblem(BASE_DIR, path)) files.push(path);
   }
@@ -1175,7 +1204,7 @@ export function partNotes(text) {
 }
 
 /**
- * Problems with a part's notes (`file`, PROJECT_AGENTS): a code fence left
+ * Problems with a part's notes (`file`, PROJECT_GUIDE): a code fence left
  * open, which would turn the rest of a project's guide into code.
  */
 function notesProblems(file, root) {
@@ -1204,10 +1233,10 @@ function rootFileProblem(at, path) {
     return `${at}root/${path}: code that ships goes in src/, not root/src/`;
   }
   // The guide and the record of images are written for each project.
-  if ([PROJECT_AGENTS, AGENTS_FILE, PROVENANCE].includes(path)) {
+  if ([PROJECT_GUIDE, PROVENANCE].includes(path)) {
     return (
       `${at}root/${path}: a project's ${path} is written for it, so a part ` +
-      `gives its notes in ${PROJECT_AGENTS} and its images' record in ` +
+      `gives its notes in ${PROJECT_GUIDE} and its images' record in ` +
       `${PROVENANCE} at the top of its folder`
     );
   }
@@ -1252,7 +1281,9 @@ export function readParts(root, { tracked = trackedTemplates(root) } = {}) {
     }
     for (const file of files) {
       const top = file.includes('/') ? `${file.split('/')[0]}/` : file;
-      if (!PART_ENTRIES.includes(top)) {
+      const guide = agentGuideProblem(`${dir}/`, file);
+      if (guide) own.push(guide);
+      else if (!PART_ENTRIES.includes(top)) {
         own.push(
           `${dir}/${file} is not part of a ${kind}'s folder, which holds ` +
             `${PART_ENTRIES.join(', ')}: code that ships goes in src/`
@@ -1262,8 +1293,8 @@ export function readParts(root, { tracked = trackedTemplates(root) } = {}) {
         if (problem) own.push(problem);
       }
     }
-    if (files.includes(PROJECT_AGENTS)) {
-      own.push(...notesProblems(`${dir}/${PROJECT_AGENTS}`, root));
+    if (files.includes(PROJECT_GUIDE)) {
+      own.push(...notesProblems(`${dir}/${PROJECT_GUIDE}`, root));
     }
     if (!files.some(file => /^src\/index\.tsx?$/.test(file))) {
       own.push(
@@ -1795,15 +1826,15 @@ function textOf(root, source) {
 const partFolder = part => `${PART_KINDS[part.kind].into}/${part.name}/`;
 
 /**
- * A project's AGENTS.md, from the guide at `source` (PROJECT_AGENTS, the
+ * A project's CLAUDE.md, from the guide at `source` (PROJECT_GUIDE, the
  * base's or the template's own): `{ text, problems }`. Each region in
- * AGENTS_REGIONS is written from the manifest, the parts the project holds
+ * GUIDE_REGIONS is written from the manifest, the parts the project holds
  * and the paths it ships, and the markers go. The parts region gives each
- * part's own notes (its PROJECT_AGENTS) under a `##` of its own, their
+ * part's own notes (its PROJECT_GUIDE) under a `##` of its own, their
  * headings taken down beneath it (partNotes). A guide missing a region is a
  * problem; the guide is written all the same.
  */
-export function projectAgents(root, source, { manifest, parts, paths }) {
+export function projectGuide(root, source, { manifest, parts, paths }) {
   // A manifest that breaks its schema still writes a guide; the checks name it.
   const about = isObject(manifest) ? manifest : {};
   const problems = [];
@@ -1814,12 +1845,12 @@ export function projectAgents(root, source, { manifest, parts, paths }) {
   } catch (err) {
     return { text, problems: [err.message] };
   }
-  const missing = AGENTS_REGIONS.filter(id => !regions.has(id));
+  const missing = GUIDE_REGIONS.filter(id => !regions.has(id));
   if (missing.length) {
     problems.push(
       `${source} has no region for ${missing.join(', ')}; keep every one ` +
-        `of ${BASE_DIR}/${PROJECT_AGENTS}'s regions, which the project's ` +
-        `${AGENTS_FILE} is written into`
+        `of ${BASE_DIR}/${PROJECT_GUIDE}'s regions, which the project's ` +
+        `${GUIDE_FILE} is written into`
     );
   }
   const pages = (Array.isArray(about.pages) ? about.pages : []).filter(
@@ -1827,8 +1858,8 @@ export function projectAgents(root, source, { manifest, parts, paths }) {
   );
   const notes = [];
   for (const part of parts) {
-    if (!part.files.includes(PROJECT_AGENTS)) continue;
-    const file = `${part.dir}/${PROJECT_AGENTS}`;
+    if (!part.files.includes(PROJECT_GUIDE)) continue;
+    const file = `${part.dir}/${PROJECT_GUIDE}`;
     const body = partNotes((textOf(root, file) ?? '').trim());
     notes.push(`## ${part.title}\n\nIn \`${partFolder(part)}\`.\n\n${body}`);
   }
@@ -1858,7 +1889,7 @@ export function projectAgents(root, source, { manifest, parts, paths }) {
     ].join('\n'),
     parts: notes.join('\n\n'),
   };
-  for (const id of AGENTS_REGIONS) {
+  for (const id of GUIDE_REGIONS) {
     text = replaceRegion(text, id, bodies[id], source);
   }
   // An empty region leaves blank lines behind; one stays between blocks,
@@ -2094,11 +2125,11 @@ export function pageViewerInfo(slug, manifest, { title, demo = false } = {}) {
  * (BASE_SHELL), then each part it uses, then the template's own files less
  * its manifest, or the part's preview/ as src/. A part's root/ may replace
  * a base file, its preview a shell file, and a template's own guide
- * (PROJECT_AGENTS) the base's; any other path two layers both write is
+ * (PROJECT_GUIDE) the base's; any other path two layers both write is
  * refused, naming both, so no template keeps a copy of a part or of the
  * base. package.json is written by mergePackage, and pnpm-workspace.yaml
- * beside it when the packages have overrides. A template's AGENTS.md is
- * written from its guide (projectAgents), and its image-provenance.json
+ * beside it when the packages have overrides. A template's CLAUDE.md is
+ * written from its guide (projectGuide), and its image-provenance.json
  * with its scenes' entries (sceneRecord). `files` are `{ path, source }`
  * or, for those written, `{ path, content }`, sorted by path, and `parts`
  * every part the project holds, by name.
@@ -2191,6 +2222,11 @@ export function composeProject(root, target, shared, manifest) {
     const own = [];
     for (const { path, source } of shared.own.get(target) ?? []) {
       if (path === MANIFEST) continue;
+      const guide = agentGuideProblem(`${label}/`, path);
+      if (guide) {
+        problems.push(guide);
+        continue;
+      }
       if (path === PACKAGE_FILE) {
         problems.push(
           `${label}/${PACKAGE_FILE}: a template's package.json is written ` +
@@ -2251,7 +2287,7 @@ export function composeProject(root, target, shared, manifest) {
         files.set(file.path, { ...file, layer });
       } else if (
         prior.layer.replaceable &&
-        (layer.mayReplace || (layer.own && file.path === PROJECT_AGENTS))
+        (layer.mayReplace || (layer.own && file.path === PROJECT_GUIDE))
       ) {
         files.set(file.path, { ...file, layer });
       } else if (prior.layer.at === `${BASE_DIR}/` && !layer.mayReplace) {
@@ -2293,16 +2329,16 @@ export function composeProject(root, target, shared, manifest) {
   }
   // A template's guide and its record of images are written, from its own
   // or the base's and from its scenes'; no part's project has either.
-  const guide = files.get(PROJECT_AGENTS);
-  files.delete(PROJECT_AGENTS);
+  const guide = files.get(PROJECT_GUIDE);
+  files.delete(PROJECT_GUIDE);
   if (!asPart && guide) {
-    const made = projectAgents(root, guide.source, {
+    const made = projectGuide(root, guide.source, {
       manifest,
       parts,
       paths: [...files.keys()],
     });
     problems.push(...made.problems);
-    written.push([AGENTS_FILE, made.text]);
+    written.push([GUIDE_FILE, made.text]);
   }
   if (!asPart) {
     const record = sceneRecord(root, target, files.get(PROVENANCE), parts);
@@ -2706,7 +2742,7 @@ export function checkTemplates(
     if (viewer && !startsPageViewer(root, shared.own.get(entry.slug) ?? [])) {
       all.push(
         `${at}/src/ never starts the page viewer, which every template ` +
-          `ships: add the line ${partDir(PAGE_VIEWER)}/${PROJECT_AGENTS} ` +
+          `ships: add the line ${partDir(PAGE_VIEWER)}/${PROJECT_GUIDE} ` +
           'gives to src/main.tsx, once the app has started'
       );
     }

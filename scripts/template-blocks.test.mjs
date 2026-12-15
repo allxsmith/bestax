@@ -17,7 +17,7 @@ import { afterEach, describe, it } from 'vitest';
 import { buildTree, readSources } from './gen-templates-repo.mjs';
 import { sourceHash, touchedTemplates } from './lib/template-shots.mjs';
 import {
-  AGENTS_REGIONS,
+  GUIDE_REGIONS,
   BANNED_PACKAGES,
   BASE_DIR,
   CARD_PAGE,
@@ -25,7 +25,7 @@ import {
   BLOCK_SCHEMA,
   PAGE_VIEWER,
   PAGE_VIEWER_INFO,
-  PROJECT_AGENTS,
+  PROJECT_GUIDE,
   TemplateError,
   checkTemplates,
   composeProject,
@@ -52,7 +52,7 @@ import {
   readParts,
   readShared,
   partNotes,
-  projectAgents,
+  projectGuide,
   readTemplates,
   sceneRecord,
   styleProblems,
@@ -153,7 +153,7 @@ const HERO = {
     '',
   ].join('\n'),
   'test/hero.test.ts': '',
-  'AGENTS.project.md':
+  'CLAUDE.project.md':
     '### Props\n\nIt takes a `title`.\n\n```tsx\n<Hero />\n\n\n<Hero />\n```\n',
 };
 
@@ -732,7 +732,7 @@ describe('a template built from parts', () => {
     for (const path of Object.keys(byPath)) {
       assert.doesNotMatch(
         path,
-        /preview|test\/|AGENTS\.project|block\.json/,
+        /preview|test\/|CLAUDE\.project|block\.json/,
         path
       );
     }
@@ -814,7 +814,7 @@ describe('a template built from parts', () => {
     });
     write(root, 'templates/login/public/logo.svg', '<svg/>');
     // Against a file the reader writes, too.
-    write(root, 'templates/login/agents.md', '# Mine\n');
+    write(root, 'templates/login/Package.json', '{}');
     stage(root);
     const problems = readTemplates(root).problems.filter(p =>
       /differ only in case/.test(p)
@@ -826,7 +826,7 @@ describe('a template built from parts', () => {
     );
     assert.match(
       problems[1],
-      /templates\/login, agents\.md \(from templates\/login\/agents\.md\) and AGENTS\.md \(which the reader writes\) differ only in case/
+      /templates\/login, Package\.json \(from templates\/login\/Package\.json\) and package\.json \(which the reader writes\) differ only in case/
     );
   });
 
@@ -1224,17 +1224,17 @@ describe("a part's own project, listed for its captures", () => {
   });
 });
 
-describe("a project's AGENTS.md", () => {
+describe("a project's CLAUDE.md", () => {
   const kit = root => {
     writePart(root, 'block:hero', { files: HERO });
     writePart(root, 'scene:sky', {
       fields: { description: 'A night sky over a city.' },
     });
   };
-  /** The AGENTS.md the project of `slug` in `root` ships, as text. */
+  /** The CLAUDE.md the project of `slug` in `root` ships, as text. */
   const guideOf = async (root, slug = 'login') =>
     (await projectFiles(root, slug))
-      .find(file => file.path === 'AGENTS.md')
+      .find(file => file.path === 'CLAUDE.md')
       ?.content.toString();
 
   it("is the base's guide, written from the manifest and the parts", async () => {
@@ -1271,9 +1271,9 @@ describe("a project's AGENTS.md", () => {
     assert.doesNotMatch(guide.replace(/```tsx[\s\S]*?```/, 'code'), /\n\n\n/);
     assert.ok(guide.endsWith('\n') && !guide.endsWith('\n\n'));
     const paths = listTemplateFiles(root, 'login');
-    assert.ok(!paths.includes(PROJECT_AGENTS));
+    assert.ok(!paths.includes(PROJECT_GUIDE));
     // A part's own project has none.
-    assert.ok(!listTemplateFiles(root, 'block:hero').includes('AGENTS.md'));
+    assert.ok(!listTemplateFiles(root, 'block:hero').includes('CLAUDE.md'));
   });
 
   it("is a template's own guide in the base's place, regions kept", async () => {
@@ -1284,25 +1284,25 @@ describe("a project's AGENTS.md", () => {
       '',
       'Our own words.',
       '',
-      ...AGENTS_REGIONS.filter(id => id !== 'title').flatMap(id => [
+      ...GUIDE_REGIONS.filter(id => id !== 'title').flatMap(id => [
         `<!-- bestax:generated ${id} -->`,
         `<!-- /bestax:generated ${id} -->`,
       ]),
       '',
     ].join('\n');
-    write(root, `templates/login/${PROJECT_AGENTS}`, own);
+    write(root, `templates/login/${PROJECT_GUIDE}`, own);
     stage(root);
     assert.deepEqual(problemsOf(root), []);
     assert.ok((await guideOf(root)).startsWith('# Login\n\nOur own words.\n'));
-    write(root, `templates/login/${PROJECT_AGENTS}`, 'No regions.\n');
+    write(root, `templates/login/${PROJECT_GUIDE}`, 'No regions.\n');
     stage(root);
     assertOne(
       problemsOf(root),
-      /login\/AGENTS\.project\.md has no region for title, about, run, pages, layout, parts/
+      /login\/CLAUDE\.project\.md has no region for title, about, run, pages, layout, parts/
     );
     write(
       root,
-      `templates/login/${PROJECT_AGENTS}`,
+      `templates/login/${PROJECT_GUIDE}`,
       '<!-- bestax:generated about -->\n'
     );
     stage(root);
@@ -1312,17 +1312,43 @@ describe("a project's AGENTS.md", () => {
     );
   });
 
-  it("refuses an AGENTS.md of a template's own", () => {
+  it("refuses an agent's guide in any folder, at any depth and in any case", () => {
     const root = tree({
-      before: r => writePart(r, 'block:hero', { files: HERO }),
+      before: r => {
+        writePart(r, 'block:hero', {
+          files: { ...HERO, 'CLAUDE.md': '', 'src/claude.md': '' },
+        });
+        writePart(r, 'scene:sky', { files: { 'root/AGENTS.md': '' } });
+        write(r, `${BASE_DIR}/preview/CLAUDE.md`, '');
+      },
       slugs: ['login'],
       fields: { login: { blocks: ['hero'] } },
     });
-    write(root, 'templates/login/AGENTS.md', '# Mine\n');
+    write(root, 'templates/login/CLAUDE.md', '# Mine\n');
+    write(root, 'templates/login/src/AGENTS.md', '# Mine\n');
     stage(root);
-    assertOne(
-      problemsOf(root),
-      /login\/AGENTS\.md: AGENTS\.md is written for each project, so delete this one/
+    const problems = problemsOf(root);
+    const guides = problems.filter(p =>
+      /an agent working in this repository loads any (CLAUDE|AGENTS|claude)\.md as its own instructions/.test(
+        p
+      )
+    );
+    assert.deepEqual(guides.map(p => p.split(':')[0]).sort(), [
+      'templates/_base/preview/CLAUDE.md',
+      'templates/_blocks/hero/CLAUDE.md',
+      'templates/_blocks/hero/src/claude.md',
+      'templates/_scenes/sky/root/AGENTS.md',
+      'templates/login/CLAUDE.md',
+      'templates/login/src/AGENTS.md',
+    ]);
+    assert.match(guides[0], /so give its notes that name$/);
+    assert.match(guides[0], /written from CLAUDE\.project\.md/);
+    // Each is named once, as a guide, and nothing else says it again.
+    assert.ok(
+      !problems.some(p =>
+        /written for each project|is not part of a block's folder/.test(p)
+      ),
+      problems.join('\n')
     );
   });
 
@@ -1331,17 +1357,17 @@ describe("a project's AGENTS.md", () => {
       before: r => {
         writePart(r, 'block:high', {
           files: {
-            [PROJECT_AGENTS]: '## High\n\n```md\n# in a fence\n```\n',
+            [PROJECT_GUIDE]: '## High\n\n```md\n# in a fence\n```\n',
           },
         });
         writePart(r, 'block:open', {
-          files: { [PROJECT_AGENTS]: '### Usage\n\n```tsx\n<Open />\n' },
+          files: { [PROJECT_GUIDE]: '### Usage\n\n```tsx\n<Open />\n' },
         });
         writePart(r, 'block:last', {
-          files: { [PROJECT_AGENTS]: '### Usage\n\n```' },
+          files: { [PROJECT_GUIDE]: '### Usage\n\n```' },
         });
         writePart(r, 'block:fine', {
-          files: { [PROJECT_AGENTS]: '### Usage\n\n```tsx\n<Fine />\n```\n' },
+          files: { [PROJECT_GUIDE]: '### Usage\n\n```tsx\n<Fine />\n```\n' },
         });
       },
     });
@@ -1349,11 +1375,11 @@ describe("a project's AGENTS.md", () => {
     assert.equal(problems.length, 2, problems.join('\n'));
     assert.match(
       problems[0],
-      /last\/AGENTS\.project\.md opens a code fence on line 3 and never closes it/
+      /last\/CLAUDE\.project\.md opens a code fence on line 3 and never closes it/
     );
     assert.match(
       problems[1],
-      /open\/AGENTS\.project\.md opens a code fence on line 3/
+      /open\/CLAUDE\.project\.md opens a code fence on line 3/
     );
     assert.deepEqual([...broken].sort(), ['block:last', 'block:open']);
   });
@@ -1375,17 +1401,16 @@ describe("a project's AGENTS.md", () => {
       before: r =>
         writePart(r, 'block:hero', {
           files: {
-            'root/AGENTS.project.md': '',
-            'root/AGENTS.md': '',
+            'root/CLAUDE.project.md': '',
             'root/image-provenance.json': '{}',
           },
         }),
     });
     const problems = readParts(root).problems;
-    assert.equal(problems.length, 3, problems.join('\n'));
+    assert.equal(problems.length, 2, problems.join('\n'));
     assert.ok(
       problems.every(p =>
-        /is written for it, so a part gives its notes in AGENTS\.project\.md/.test(
+        /is written for it, so a part gives its notes in CLAUDE\.project\.md/.test(
           p
         )
       )
@@ -1393,7 +1418,7 @@ describe("a project's AGENTS.md", () => {
   });
 
   it('writes a guide from a manifest that breaks its schema', () => {
-    const made = projectAgents(REPO, `${BASE_DIR}/${PROJECT_AGENTS}`, {
+    const made = projectGuide(REPO, `${BASE_DIR}/${PROJECT_GUIDE}`, {
       manifest: { title: 'T', pages: [null, { path: '/', title: 'Home' }] },
       parts: [],
       paths: [],
@@ -1401,7 +1426,7 @@ describe("a project's AGENTS.md", () => {
     assert.match(made.text, /^# T\n/);
     assert.match(made.text, /- `\/`: Home/);
     assert.match(
-      projectAgents(REPO, `${BASE_DIR}/${PROJECT_AGENTS}`, {
+      projectGuide(REPO, `${BASE_DIR}/${PROJECT_GUIDE}`, {
         manifest: null,
         parts: [],
         paths: [],
@@ -1411,7 +1436,7 @@ describe("a project's AGENTS.md", () => {
   });
 
   it('reads a guide that is gone as empty', () => {
-    const made = projectAgents(scratch(), 'nowhere.md', {
+    const made = projectGuide(scratch(), 'nowhere.md', {
       parts: [],
       paths: [],
     });
@@ -1887,7 +1912,7 @@ describe('the page viewer every template holds', () => {
   it('names a template whose own code never starts it', () => {
     assertOne(
       problemsOf(viewerTree({ slugs: ['one', 'two'], idle: ['two'] })),
-      /^templates\/two\/src\/ never starts the page viewer, which every template ships: add the line templates\/_blocks\/page-viewer\/AGENTS\.project\.md gives/
+      /^templates\/two\/src\/ never starts the page viewer, which every template ships: add the line templates\/_blocks\/page-viewer\/CLAUDE\.project\.md gives/
     );
     // A call in a file outside src/, or in a stylesheet, starts nothing.
     const root = viewerTree({ idle: ['one'] });
@@ -2023,17 +2048,17 @@ describe('the gate: one block change reaches every template that uses it', () =>
     ]);
   });
 
-  it("ships an AGENTS.md in each of the repo's templates, from the base", async () => {
+  it("ships a CLAUDE.md in each of the repo's templates, from the base", async () => {
     const tracked = trackedTemplates(REPO);
     const { templates, shared } = readTemplates(REPO, { tracked });
     for (const record of templates) {
       const files = await projectFiles(REPO, record.slug, { tracked, shared });
-      const guide = files.find(file => file.path === 'AGENTS.md');
+      const guide = files.find(file => file.path === 'CLAUDE.md');
       assert.ok(
         guide?.content.toString().startsWith(`# ${record.title}\n`),
         `${record.slug} ships its guide`
       );
-      assert.ok(!files.some(file => file.path === PROJECT_AGENTS));
+      assert.ok(!files.some(file => file.path === PROJECT_GUIDE));
     }
   });
 
