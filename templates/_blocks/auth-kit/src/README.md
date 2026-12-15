@@ -70,10 +70,13 @@ export function createAppRouter() {
 Every signed-out page sits in `AuthLayout`: the art on one side and the page on the other from the
 tablet breakpoint up, or the art as a band above it on a phone. The art is the key-shield scene from
 `src/scenes/key-shield/`, on a night sky that `NightSky` paints in both color schemes, with a scoped
-`Theme`, so the app's own colors stay its own. `Brand` is the app's mark and name, `BrandMark` the
-mark alone, `OrDivider` the line with a word in it between two ways in, and all four are exported
-for the app's own pages. Icons come from Font Awesome through bestax's `Icon`, and `startApp` loads
-its stylesheet.
+`Theme`, so the app's own colors stay its own. `AuthLayout` takes an `icon` and a `tone` for the
+tile over its heading. `Brand` is the app's mark and name, `BrandMark` the mark alone, `OrDivider`
+the line with a word in it between two ways in, `IconTile` an icon on a tinted tile, `Callout` a
+tinted panel with an icon (the form's errors and notices are ones), `AccountRow` an account's
+avatar, name and email, and `BackLink` a link with an arrow. All of them are exported for the app's
+own pages. Icons come from Font Awesome through bestax's `Icon`, and `startApp` loads its
+stylesheet.
 
 ## The pages
 

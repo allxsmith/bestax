@@ -20,6 +20,9 @@ import { KeyShield } from '../../../scenes/key-shield';
 import { SceneButton } from '../../../scenes/scene-kit';
 import { authConfig } from '../config.ts';
 
+// Whether the mock API answers, as startApp decides.
+const DEMO = import.meta.env.VITE_API_MOCK !== 'off';
+
 // The night sky the art sits on, in both color schemes: the field of the
 // scene kit's night palette (#060a1d) as Bulma's hue, saturation and
 // lightness. The panel takes it as its own primary color, so a primary Hero
@@ -111,12 +114,22 @@ function ArtPanel() {
     <NightSky fullHeight>
       <Hero color="primary" size="fullheight" fullHeight>
         <Hero.Head p="6">
-          <Flex justifyContent="space-between" alignItems="center" gap="3">
+          <Flex
+            justifyContent="space-between"
+            alignItems="center"
+            flexWrap="wrap"
+            gap="3"
+          >
             <Brand onNight />
-            <Tag isRounded>
-              <Icon name="shield-halved" size="small" />
-              <span>A demo: nothing leaves your browser</span>
-            </Tag>
+            {/* Only while the mock answers: on a real backend, things do
+                leave the browser. Hidden at tablet width, where the panel
+                is too narrow for it. */}
+            {DEMO && (
+              <Tag isRounded visibilityTabletOnly="hidden">
+                <Icon name="shield-halved" size="small" />
+                <span>A demo: nothing leaves your browser</span>
+              </Tag>
+            )}
           </Flex>
         </Hero.Head>
         <Hero.Body>

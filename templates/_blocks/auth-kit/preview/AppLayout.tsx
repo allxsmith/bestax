@@ -4,6 +4,7 @@ import {
   Avatar,
   Button,
   Container,
+  Flex,
   Icon,
   Navbar,
   Hero,
@@ -64,14 +65,14 @@ export function AppLayout() {
                   color="primary"
                   aria-hidden
                 />
-                <span>
+                <Flex flexDirection="column">
                   <Paragraph textWeight="semibold" textSize="7">
                     {session?.user.name}
                   </Paragraph>
                   <Paragraph textColor="grey" textSize="7">
                     {session?.user.email}
                   </Paragraph>
-                </span>
+                </Flex>
               </Navbar.Item>
               <Navbar.Item as="div">
                 <Form method="post" action="/sign-out">
