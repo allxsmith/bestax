@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Cafe counter",
+  "description": "A cafe counter with an espresso machine and a case of pastries under pendant lamps, a menu board and shelves, and a big smiling cup steaming.",
+  "scenes": ["scene-kit"]
+}
