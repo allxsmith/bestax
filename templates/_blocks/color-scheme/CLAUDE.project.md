@@ -8,7 +8,9 @@ keeps every control and every open tab in step.
   (`SCHEME_KEY`), follows the `storage` event from other tabs and the OS's own scheme, and
   writes Bulma's `data-theme` on `<html>` the way `Theme colorMode` does with no class prefix:
   `light` or `dark`, and no attribute for `system`, so Bulma follows the OS. Its first
-  subscriber writes the saved mode too, so a page with no `Theme` gets it after a reload.
+  subscriber writes a saved `light` or `dark` too, so a page with no `Theme` gets it after a
+  reload, and leaves the attribute alone when nothing is saved, so a page that pins one scheme
+  in its `index.html` keeps it.
 - `useColorMode()` is the hook on that store. Hand its `mode` to the root `Theme`:
   `<Theme isRoot colorMode={mode}>`, and keep that `Theme` mounted for the life of the app: a
   `Theme` that unmounts puts back the attribute it found.

@@ -116,13 +116,16 @@ function onSystemChange(event: MediaQueryListEvent) {
 /**
  * Call `listener` whenever the mode or the scheme on screen changes, here,
  * in another tab, or in the OS. Returns the function that stops it. The
- * first subscriber also writes the saved mode on `<html>`, for a project
- * with no Theme to write it.
+ * first subscriber also writes a saved light or dark mode on `<html>`, for
+ * a project with no Theme to write it.
  */
 export function subscribe(listener: () => void): () => void {
   if (listeners.size === 0 && typeof window !== 'undefined') {
     refresh();
-    writeAttribute(mode);
+    // A saved light or dark mode goes on <html>; with nothing saved the
+    // attribute is left as the page has it, so a page that pins one scheme
+    // in its index.html keeps it.
+    if (mode !== 'system') writeAttribute(mode);
     window.addEventListener('storage', onStorage);
     query = darkQuery();
     query?.addEventListener('change', onSystemChange);
