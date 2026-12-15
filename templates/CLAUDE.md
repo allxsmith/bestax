@@ -191,7 +191,11 @@ in every template that uses the piece, in one change.
     and a `main.tsx` when the part has to start something before it renders.
   - `test/` for its tests, `AGENTS.project.md` for its notes to the agent working in a project
     that holds it, and `image-provenance.json` for the images its tests or its preview keep, with
-    `block` or `scene` naming it in place of `template`. A part ships no image file.
+    `block` or `scene` naming it in place of `template`. A part ships no image file. Tests that
+    drive the part in a browser go in `test/browser.mjs`, which
+    `pnpm --filter @allxsmith/bestax-docs browser-test block:<name>` runs against a build of its
+    own project, handing it the docs package's Playwright; the runner's header,
+    `docs/scripts/part-browser-test.mjs`, says what the file exports.
 - **A template names the parts it uses** in its manifest, under `blocks` and `scenes`, and gets
   the parts they use too. Its code imports them by plain relative paths, written as they resolve
   in the project: `./blocks/hero` from `src/App.tsx`, `../page-viewer` from one block to
