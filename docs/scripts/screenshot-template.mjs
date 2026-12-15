@@ -54,6 +54,13 @@
  * captures cleanly has loaded every page its manifest lists from that build,
  * served here, with no failed request to it.
  *
+ * Each block and scene with a project of its own (partPreviews in
+ * scripts/lib/templates.mjs) is captured the same way, its one page in both
+ * color schemes, under its partSlug (`block-hero`), for the gallery's Blocks
+ * page. A part gets no demo and no card, and a change to it, or to a part it
+ * needs, captures it again as it does the templates that hold it. Building
+ * it is also what checks the types of a part's own preview.
+ *
  * Until the images have a home outside git, each template also keeps the
  * card the Templates page shows today, static/img/templates/<slug>.jpg,
  * which this writes at 1280x800 too, and scripts/templates.test.mjs holds
@@ -100,6 +107,7 @@ import {
   TemplateError,
   materializeTemplate,
   pageUrl,
+  partPreviews,
   projectDirs,
   projectFiles,
   readTemplates,
@@ -490,7 +498,7 @@ async function shootTemplate(
   const work = mkdtempSync(join(tmpdir(), `template-${record.slug}-`));
   let server;
   try {
-    await materializeTemplate(REPO, record.slug, work);
+    await materializeTemplate(REPO, record.target ?? record.slug, work);
     const source = sourceHash(filesIn(work), capturePlan(record));
     const bestax = await buildProject(work);
     server = await serveBuild(join(work, 'dist'));
@@ -515,7 +523,8 @@ async function shootTemplate(
           `${step.viewport} ${step.scheme}`
       );
     }
-    if (cardJpg) {
+    // A part has no card of its own on the Templates page.
+    if (cardJpg && !record.target) {
       const context = await browser.newContext({
         viewport: CARD_JPG,
         deviceScaleFactor: 1,
@@ -629,19 +638,34 @@ async function main() {
     );
   }
   const tracked = trackedTemplates(REPO);
-  // Every template folder, whether its checks pass or not, so one that
-  // fails them keeps its entry rather than losing it to the merge.
-  const folders = templatePaths(tracked).slugs;
   const { templates, problems, shared } = readTemplates(REPO, { tracked });
-  const bySlug = new Map(templates.map(record => [record.slug, record]));
+  // Each block's and scene's own project is captured beside the templates,
+  // under its partSlug, for the gallery's Blocks page; none gets a demo.
+  const previews = partPreviews(shared);
+  // Every template folder, whether its checks pass or not, so one that
+  // fails them keeps its entry rather than losing it to the merge, and each
+  // part with a project of its own.
+  const folders = [
+    ...templatePaths(tracked).slugs,
+    ...previews.map(record => record.slug),
+  ];
+  const bySlug = new Map(
+    [...templates, ...previews].map(record => [record.slug, record])
+  );
   let wanted = opts.slugs;
   let recapture = true;
   if (opts.all) wanted = folders;
   else if (opts.since) {
+    // A part's own captures change with it as well as with what it needs.
+    const partsOf = slug => {
+      const record = bySlug.get(slug);
+      if (!record) return null;
+      return record.target ? [record.target, ...record.parts] : record.parts;
+    };
     ({ slugs: wanted, recapture } = touchedTemplates(
       changedSince(opts.since),
       folders,
-      slug => bySlug.get(slug)?.parts ?? null
+      partsOf
     ));
   }
 
@@ -680,17 +704,24 @@ async function main() {
   }
   wanted = wanted.filter(slug => bySlug.has(slug));
   if (opts.demos) {
+    // A part's own project gets captures and no demo.
+    const demoProblem = slug =>
+      bySlug.get(slug).target ? null : demoSlugProblem(slug);
     for (const slug of wanted) {
-      const problem = demoSlugProblem(slug);
+      const problem = demoProblem(slug);
       if (problem) failure(slug, new Failure(`has no demo: ${problem}`));
     }
-    wanted = wanted.filter(slug => !demoSlugProblem(slug));
+    wanted = wanted.filter(slug => !demoProblem(slug));
   }
 
   const sources = new Map();
   for (const slug of wanted) {
     try {
-      const files = await projectFiles(REPO, slug, { tracked, shared });
+      const record = bySlug.get(slug);
+      const files = await projectFiles(REPO, record.target ?? slug, {
+        tracked,
+        shared,
+      });
       sources.set(slug, sourceHash(files, capturePlan(bySlug.get(slug))));
     } catch (err) {
       failure(slug, err);
@@ -748,11 +779,15 @@ async function main() {
       const encoder = await browser.newPage();
       for (const slug of wanted) {
         try {
+          const record = bySlug.get(slug);
           const { shots, demo } = await shootTemplate(
             browser,
             encoder,
-            bySlug.get(slug),
-            { ...opts, demos: demosNewer.has(slug) ? null : opts.demos },
+            record,
+            {
+              ...opts,
+              demos: record.target || demosNewer.has(slug) ? null : opts.demos,
+            },
             lastDemos?.templates[slug]
           );
           captured[slug] = shots;
@@ -815,7 +850,7 @@ async function main() {
       demos = mergeDemoIndex(
         lastDemos,
         built,
-        folders,
+        folders.filter(slug => !bySlug.get(slug)?.target),
         DEMO_PROJECT,
         demosNewer
       );

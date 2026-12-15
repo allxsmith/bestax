@@ -48,6 +48,7 @@ import {
   pageUrl,
   partDir,
   partOfPath,
+  partSlug,
   projectDirs,
   readTemplates,
   sourceUrl,
@@ -60,6 +61,7 @@ import {
   SCANNED,
 } from '../src/components/TemplateGallery/gallery.mjs';
 import {
+  BLOCKS,
   GALLERY,
   RESERVED_SLUGS,
   axisPath,
@@ -73,6 +75,7 @@ export const COMPONENTS = {
   landing: '@site/src/components/TemplateGallery/LandingPage',
   collection: '@site/src/components/TemplateGallery/CollectionPage',
   template: '@site/src/components/TemplateGallery/TemplatePage',
+  blocks: '@site/src/components/TemplateGallery/BlocksPage',
 };
 
 /** Related templates a template's page shows, at most. */
@@ -217,6 +220,49 @@ export function previewOf(record, shots = null) {
         path: page.path,
         card: image(entry.pages[page.path].desktop[scheme].card),
       })),
+  };
+}
+
+/**
+ * The Blocks page's data: each block and each scene, `{ id, title,
+ * description, preview, templates }`, in the order of their names. `preview`
+ * is the capture of the part's own project (its partSlug's entry in the
+ * screenshot index `shots`) on a desktop, `{ light, dark }` images, or null
+ * before one is taken; `templates` are the rows (title and path) of the
+ * templates that hold the part, by title.
+ */
+export function partsOf(parts, records, shots = null) {
+  const image = shot =>
+    shot
+      ? { src: shotUrl(shots, shot), width: shot.width, height: shot.height }
+      : null;
+  const part = item => {
+    const slug = partSlug(item.id);
+    const entry =
+      shots?.templates && Object.hasOwn(shots.templates, slug)
+        ? shots.templates[slug]
+        : undefined;
+    const desktop = entry?.pages['/']?.desktop;
+    return {
+      id: item.id,
+      title: item.title,
+      description: item.description,
+      preview: desktop
+        ? { light: image(desktop.light?.card), dark: image(desktop.dark?.card) }
+        : null,
+      templates: records
+        .filter(record => record.parts.includes(item.id))
+        .map(record => ({
+          title: record.title,
+          path: templatePath(record.slug),
+        }))
+        .sort((a, b) => a.title.localeCompare(b.title, 'en')),
+    };
+  };
+  const sorted = [...parts].sort((a, b) => a.name.localeCompare(b.name, 'en'));
+  return {
+    blocks: sorted.filter(item => item.kind === 'block').map(part),
+    scenes: sorted.filter(item => item.kind === 'scene').map(part),
   };
 }
 
@@ -577,6 +623,7 @@ export function buildGallery({
   taxonomy,
   templates,
   collections = [],
+  parts = [],
   usage,
   updated,
   scans = new Map(),
@@ -608,6 +655,7 @@ export function buildGallery({
       props: {
         rows,
         today,
+        blocks: parts.length > 0,
         collections: collections.map(collection => ({
           id: collection.id,
           title: collection.title,
@@ -624,6 +672,16 @@ export function buildGallery({
       ...page,
       component: COMPONENTS.collection,
     })),
+    // The Blocks page, once there is a part to show.
+    ...(parts.length
+      ? [
+          {
+            path: BLOCKS,
+            component: COMPONENTS.blocks,
+            props: partsOf(parts, records, shots),
+          },
+        ]
+      : []),
     ...records.map(record => ({
       path: templatePath(record.slug),
       component: COMPONENTS.template,
@@ -679,6 +737,7 @@ export async function loadGallery(
     taxonomy,
     templates,
     collections,
+    parts: [...shared.parts.values()],
     usage,
     updated: lastUpdated(root),
     scans,

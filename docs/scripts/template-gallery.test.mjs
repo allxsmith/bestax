@@ -27,6 +27,7 @@ import {
   stage,
   writeFile,
   writeManifest,
+  writePart,
 } from '../../scripts/lib/template-fixture.mjs';
 import { templateUsage } from '../../scripts/lib/template-imports.mjs';
 import { readTemplates } from '../../scripts/lib/templates.mjs';
@@ -51,6 +52,7 @@ import {
   labelsOf,
   lastUpdated,
   loadGallery,
+  partsOf,
   relatedTo,
   rowOf,
 } from '../plugins/template-gallery.mjs';
@@ -150,6 +152,21 @@ describe('the pages', () => {
     }
   });
 
+  it('give the Blocks page its route once there is a part', async () => {
+    const root = fixture();
+    addTemplate(root, 'login');
+    writePart(root, 'block:hero');
+    stage(root);
+    const { routes } = await loadGallery(root, NO_INDEXES);
+    const blocks = routes.find(route => route.path === `${GALLERY}/blocks`);
+    assert.equal(blocks.component, COMPONENTS.blocks);
+    assert.deepEqual(
+      blocks.props.blocks.map(part => part.id),
+      ['block:hero']
+    );
+    assert.equal(routes[0].props.blocks, true);
+  });
+
   it('give no page to a value no template carries', async () => {
     const root = fixture();
     addTemplate(root, 'login');
@@ -164,6 +181,7 @@ describe('the pages', () => {
         `${GALLERY}/login`,
       ]
     );
+    assert.equal(routes[0].props.blocks, false);
   });
 
   it('open a landing page with its intro, its children and its rows', async () => {
@@ -618,6 +636,76 @@ describe('the screenshots and demos', () => {
       ]),
     },
   };
+
+  it('give the Blocks page each part, its capture and who uses it', () => {
+    const parts = [
+      {
+        id: 'scene:sky',
+        kind: 'scene',
+        name: 'sky',
+        title: 'Sky',
+        description: 'A sky.',
+      },
+      {
+        id: 'block:hero',
+        kind: 'block',
+        name: 'hero',
+        title: 'Hero',
+        description: 'A hero.',
+      },
+      {
+        id: 'block:footer',
+        kind: 'block',
+        name: 'footer',
+        title: 'Footer',
+        description: 'A footer.',
+      },
+    ];
+    const index = {
+      ...shots,
+      templates: {
+        ...shots.templates,
+        'block-hero': templateEntry(
+          { commit: 'c', bestax: '5.0.0', source: HEX },
+          [
+            shot('block-hero', '/', 'desktop', 'light', 1),
+            shot('block-hero', '/', 'desktop', 'dark', 3),
+          ]
+        ),
+      },
+    };
+    assert.deepEqual(checkShotIndex(index), []);
+    const records = [
+      { slug: 'b', title: 'Bakery', parts: ['block:hero'] },
+      { slug: 'a', title: 'Agency', parts: ['block:hero', 'scene:sky'] },
+    ];
+    const { blocks, scenes } = partsOf(parts, records, index);
+    assert.deepEqual(
+      blocks.map(part => part.id),
+      ['block:footer', 'block:hero']
+    );
+    const hero = blocks[1];
+    assert.equal(
+      hero.preview.light.src,
+      `/template-shots/${image('block-hero', 2, 1, 1).file}`
+    );
+    assert.equal(
+      hero.preview.dark.src,
+      `/template-shots/${image('block-hero', 4, 1, 1).file}`
+    );
+    assert.deepEqual(hero.templates, [
+      { title: 'Agency', path: `${GALLERY}/a` },
+      { title: 'Bakery', path: `${GALLERY}/b` },
+    ]);
+    assert.equal(blocks[0].preview, null);
+    assert.deepEqual(blocks[0].templates, []);
+    assert.deepEqual(
+      scenes.map(part => part.id),
+      ['scene:sky']
+    );
+    // Without an index, no part has a capture.
+    assert.equal(partsOf(parts, records).blocks[1].preview, null);
+  });
 
   it('take each picture from the screenshot index', () => {
     assert.deepEqual(checkShotIndex(shots), []);

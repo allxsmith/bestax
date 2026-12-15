@@ -11,7 +11,13 @@ import {
   toQuery,
   EMPTY_STATE,
 } from './gallery.mjs';
-import { GALLERY, collectionPath, industryPath, kindPath } from './paths.mjs';
+import {
+  BLOCKS,
+  GALLERY,
+  collectionPath,
+  industryPath,
+  kindPath,
+} from './paths.mjs';
 import SearchBox from './SearchBox';
 import TemplateBrowser from './TemplateBrowser';
 import TemplateCard from './TemplateCard';
@@ -152,7 +158,7 @@ function Rails({ rows, labels, today, facets }) {
  * industries, the collections, the rails, then every template in the grid. Once a search or a filter is set,
  * the grid is all it shows.
  */
-export default function HomePage({ labels, rows, today, collections }) {
+export default function HomePage({ labels, rows, today, collections, blocks }) {
   const facets = useMemo(() => filterFacets(labels), [labels]);
   const [state, setState] = useGalleryState(facets);
   const filtered = isFiltered(state);
@@ -167,6 +173,13 @@ export default function HomePage({ labels, rows, today, collections }) {
             ports are free Bulma templates from aldi&apos;s{' '}
             <Link href={AWESOME}>awesome-bulma-templates</Link>, rebuilt with
             bestax components.
+            {blocks && (
+              <>
+                {' '}
+                Templates share their sections and pictures as{' '}
+                <Link to={BLOCKS}>blocks and scenes</Link>.
+              </>
+            )}
           </p>
           <SearchBox
             state={state}
