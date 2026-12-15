@@ -1,7 +1,7 @@
 {
   "$schema": "../../block.schema.json",
   "title": "Auth kit",
-  "description": "Accounts on React Router 8: sign-up with an emailed code, passwords, passkeys, emailed links, SSO, resets, error pages and an MSW mock API.",
+  "description": "Accounts on React Router 8: sign-up, passwords, passkeys, emailed links, SSO, two-factor, resets, recovery and error pages, on an MSW mock API.",
   "dependencies": {
     "@mswjs/interceptors": "^0.45.15",
     "@simplewebauthn/browser": "^14.2.0",
