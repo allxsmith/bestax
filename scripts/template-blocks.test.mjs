@@ -1071,29 +1071,97 @@ describe("a project's AGENTS.md", () => {
     );
   });
 
-  it("refuses an AGENTS.md of a template's own, and notes headed too high", () => {
+  it("refuses an AGENTS.md of a template's own", () => {
     const root = tree({
-      before: r =>
-        writePart(r, 'block:hero', {
-          files: {
-            ...HERO,
-            [PROJECT_AGENTS]: '## Too high\n\n```md\n# in a fence\n```\n',
-          },
-        }),
+      before: r => writePart(r, 'block:hero', { files: HERO }),
       slugs: ['login'],
       fields: { login: { blocks: ['hero'] } },
     });
     write(root, 'templates/login/AGENTS.md', '# Mine\n');
     stage(root);
-    const problems = problemsOf(root);
-    assert.equal(problems.length, 2, problems.join('\n'));
+    assertOne(
+      problemsOf(root),
+      /login\/AGENTS\.md: AGENTS\.md is written for each project, so delete this one/
+    );
+  });
+
+  it("checks a part's notes once, used or not: headings and fences", () => {
+    const root = tree({
+      before: r => {
+        writePart(r, 'block:high', {
+          files: {
+            [PROJECT_AGENTS]: '## Too high\n\n```md\n# in a fence\n```\n',
+          },
+        });
+        writePart(r, 'block:open', {
+          files: { [PROJECT_AGENTS]: '### Usage\n\n```tsx\n<Open />\n' },
+        });
+        writePart(r, 'block:last', {
+          files: { [PROJECT_AGENTS]: '### Usage\n\n```' },
+        });
+        writePart(r, 'block:fine', {
+          files: { [PROJECT_AGENTS]: '### Usage\n\n```tsx\n<Fine />\n```\n' },
+        });
+      },
+    });
+    const { problems, broken } = readParts(root);
+    assert.equal(problems.length, 3, problems.join('\n'));
     assert.match(
       problems[0],
-      /hero\/AGENTS\.project\.md heads a section above `###`/
+      /high\/AGENTS\.project\.md heads a section above `###`/
     );
     assert.match(
       problems[1],
-      /login\/AGENTS\.md: AGENTS\.md is written for each project/
+      /last\/AGENTS\.project\.md opens a code fence on line 3 and never closes it/
+    );
+    assert.match(
+      problems[2],
+      /open\/AGENTS\.project\.md opens a code fence on line 3/
+    );
+    assert.deepEqual([...broken].sort(), [
+      'block:high',
+      'block:last',
+      'block:open',
+    ]);
+  });
+
+  it("refuses a part's root/ that would be a project's guide or record", () => {
+    const root = tree({
+      before: r =>
+        writePart(r, 'block:hero', {
+          files: {
+            'root/AGENTS.project.md': '',
+            'root/AGENTS.md': '',
+            'root/image-provenance.json': '{}',
+          },
+        }),
+    });
+    const problems = readParts(root).problems;
+    assert.equal(problems.length, 3, problems.join('\n'));
+    assert.ok(
+      problems.every(p =>
+        /is written for it, so a part gives its notes in AGENTS\.project\.md/.test(
+          p
+        )
+      )
+    );
+  });
+
+  it('writes a guide from a manifest that breaks its schema', () => {
+    const made = projectAgents(REPO, `${BASE_DIR}/${PROJECT_AGENTS}`, {
+      manifest: { title: 'T', pages: [null, { path: '/', title: 'Home' }] },
+      parts: [],
+      paths: [],
+    });
+    assert.match(made.text, /^# T\n/);
+    assert.match(made.text, /- `\/`: Home/);
+    assert.match(
+      projectAgents(REPO, `${BASE_DIR}/${PROJECT_AGENTS}`, {
+        manifest: null,
+        parts: [],
+        paths: [],
+      }).text,
+      /^# \n/
     );
   });
 
@@ -1157,6 +1225,36 @@ describe("a template's record of images, with its scenes'", () => {
       template: 'login',
       images: [shipped],
     });
+  });
+
+  it("carries every field of a third-party drawing's entry", async () => {
+    const credited = {
+      path: 'test/sky.svg',
+      sha256: 'a'.repeat(64),
+      origin: 'third-party',
+      source: 'https://example.com/sky',
+      author: 'A. Painter',
+      licenseName: 'CC0 1.0',
+      licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
+      retrieved: '2026-12-15',
+      depicts: 'A sky.',
+      license: 'CC0 1.0',
+    };
+    const root = withSky({ scene: 'sky', images: [credited] });
+    assert.deepEqual((await recordOf(root)).images, [
+      { ...credited, path: shipped.path, sha256: shipped.sha256 },
+    ]);
+  });
+
+  it("ships a template's record that is no record as it is", async () => {
+    for (const own of ['null', '[]', '"x"']) {
+      const root = withSky({ scene: 'sky', images: [drawing] }, own);
+      const files = await projectFiles(root, 'login');
+      assert.equal(
+        files.find(f => f.path === 'image-provenance.json').content.toString(),
+        own
+      );
+    }
   });
 
   it("keeps the template's own entries ahead of them", async () => {

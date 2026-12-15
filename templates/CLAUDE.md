@@ -175,8 +175,9 @@ in every template that uses the piece, in one change.
   written for npm and yarn in `package.json` and for pnpm in a `pnpm-workspace.yaml` beside it,
   the one such file a project may have, and never for a package the project depends on directly,
   which npm refuses.
-- **Two layers never write one file**, but a part's `root/` over the base, and a part's preview
-  over the base's `preview/`. The check names both.
+- **Two layers never write one file**, but a part's `root/` over the base, a part's preview over
+  the base's `preview/`, and a template's own `AGENTS.project.md` over the base's. The check
+  names both.
 - **A part on its own.** `pnpm --filter @allxsmith/bestax-docs template dev block:<name>`, or
   `scene:<name>`, runs the project its preview is the `src/` of, with no template, as `dev` runs
   a template by its slug. `build` builds either one and `test` runs its `test` script, which
@@ -191,9 +192,10 @@ in every template that uses the piece, in one change.
   sections at `###`. The name isn't `AGENTS.md` here, so an agent working in this repository
   doesn't take a template's guide for its own.
 - **A scene's provenance reaches each template that draws it.** A scene draws inline, so the
-  `image-provenance.json` a template ships gets an entry for each scene it holds, naming the
-  file that draws it (`src/scenes/<name>/index.tsx`) with that file's hash, and taking the
-  rest from the entry of the scene's own record for its reference drawing, `test/<name>.svg`.
+  `image-provenance.json` a template ships gets an entry for each scene it holds that has a
+  record, naming the file that draws it, the scene's entry (`src/scenes/<name>/index.tsx`), with
+  that file's hash, and every other field of the scene's entry for its reference drawing,
+  `test/<name>.svg`. The scene kit, which draws nothing, has none.
 - **A change to a part reaches every template that uses it**: their screenshots and demos are
   taken again (`touchedTemplates` in `scripts/lib/template-shots.mjs`), and the mirror publishes
   them with it. A change to the base reaches every template.

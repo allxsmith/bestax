@@ -47,7 +47,12 @@ import { builtinModules } from 'node:module';
 import { dirname, join } from 'node:path';
 import { stripGeneratedMarkers } from '../../docs/scripts/generated-markers-lib.mjs';
 import { isLintPackage } from '../../docs/src/theme/CodeBlock/sandbox/projects.mjs';
-import { fenceMask, readRegions, replaceRegion } from './api-page.mjs';
+import {
+  fenceMask,
+  fenceSpans,
+  readRegions,
+  replaceRegion,
+} from './api-page.mjs';
 import { checkValue, schemaProblems } from './json-schema-check.mjs';
 import { DEP_SECTIONS } from './pack-time-protocols.mjs';
 import { byCodePoint, trackedRepoPaths } from './skills.mjs';
@@ -620,7 +625,7 @@ export function projectProblems(
     const problem = bestaxRangeProblem(range, bestaxVersion);
     if (problem) problems.push(`${at}: ${LIBRARY} ${problem}`);
   }
-  // Only package.json and the overrides are written, so the code is copied.
+  // What the reader writes for a project is no code, so the code is copied.
   // A part's own project runs its tests too, which import what they use.
   const sources = project.files
     .filter(
@@ -1080,6 +1085,33 @@ function readBase(root, tracked, paths) {
   return { files, shell, pkg, problems };
 }
 
+/**
+ * Problems with a part's notes (`file`, PROJECT_AGENTS), which each project
+ * that holds the part lists under a `##` of the part's own: a heading above
+ * `###`, and a code fence left open, which would turn the rest of the
+ * project's guide into code.
+ */
+function notesProblems(file, root) {
+  const lines = (textOf(root, file) ?? '').split('\n');
+  const fenced = fenceMask(lines);
+  const problems = [];
+  if (lines.some((line, i) => !fenced[i] && /^#{1,2}\s/.test(line))) {
+    problems.push(
+      `${file} heads a section above \`###\`; a project's ${AGENTS_FILE} ` +
+        "gives each part's notes a `##` of its own, so start at `###`"
+    );
+  }
+  const last = fenceSpans(lines).at(-1);
+  const closing = /^ {0,3}(?:`{3,}|~{3,})\s*$/;
+  if (last && (last.close === last.open || !closing.test(lines[last.close]))) {
+    problems.push(
+      `${file} opens a code fence on line ${last.open + 1} and never closes ` +
+        'it; close it, or the rest of the guide reads as code'
+    );
+  }
+  return problems;
+}
+
 /** The base's problems for a root/ path of a part, or null. */
 function rootFileProblem(at, path) {
   if (path === PACKAGE_FILE) {
@@ -1090,6 +1122,14 @@ function rootFileProblem(at, path) {
   }
   if (path.startsWith('src/')) {
     return `${at}root/${path}: code that ships goes in src/, not root/src/`;
+  }
+  // The guide and the record of images are written for each project.
+  if ([PROJECT_AGENTS, AGENTS_FILE, PROVENANCE].includes(path)) {
+    return (
+      `${at}root/${path}: a project's ${path} is written for it, so a part ` +
+      `gives its notes in ${PROJECT_AGENTS} and its images' record in ` +
+      `${PROVENANCE} at the top of its folder`
+    );
   }
   // Only at the project's root is such a file the project's own tooling.
   return path.includes('/') ? null : toolingProblem(`${at}root/`, path);
@@ -1141,6 +1181,9 @@ export function readParts(root, { tracked = trackedTemplates(root) } = {}) {
         const problem = rootFileProblem(`${dir}/`, file.slice('root/'.length));
         if (problem) own.push(problem);
       }
+    }
+    if (files.includes(PROJECT_AGENTS)) {
+      own.push(...notesProblems(`${dir}/${PROJECT_AGENTS}`, root));
     }
     if (!files.some(file => /^src\/index\.tsx?$/.test(file))) {
       own.push(
@@ -1593,7 +1636,9 @@ const partFolder = part => `${PART_KINDS[part.kind].into}/${part.name}/`;
  * region, or a part's notes with a heading above that, is a problem; the
  * guide is written all the same.
  */
-export function projectAgents(root, source, { manifest = {}, parts, paths }) {
+export function projectAgents(root, source, { manifest, parts, paths }) {
+  // A manifest that breaks its schema still writes a guide; the checks name it.
+  const about = isObject(manifest) ? manifest : {};
   const problems = [];
   let text = textOf(root, source) ?? '';
   let regions;
@@ -1610,25 +1655,19 @@ export function projectAgents(root, source, { manifest = {}, parts, paths }) {
         `${AGENTS_FILE} is written into`
     );
   }
-  const pages = Array.isArray(manifest.pages) ? manifest.pages : [];
+  const pages = (Array.isArray(about.pages) ? about.pages : []).filter(
+    isObject
+  );
   const notes = [];
   for (const part of parts) {
     if (!part.files.includes(PROJECT_AGENTS)) continue;
     const file = `${part.dir}/${PROJECT_AGENTS}`;
     const body = (textOf(root, file) ?? '').trim();
-    const lines = body.split('\n');
-    const fenced = fenceMask(lines);
-    if (lines.some((line, i) => !fenced[i] && /^#{1,2}\s/.test(line))) {
-      problems.push(
-        `${file} heads a section above \`###\`; a project's ${AGENTS_FILE} ` +
-          "gives each part's notes a `##` of its own, so start at `###`"
-      );
-    }
     notes.push(`## ${part.title}\n\nIn \`${partFolder(part)}\`.\n\n${body}`);
   }
   const bodies = {
-    title: `# ${manifest.title ?? ''}`,
-    about: manifest.description ?? '',
+    title: `# ${about.title ?? ''}`,
+    about: about.description ?? '',
     run: [
       '```bash',
       'npm install',
@@ -1701,15 +1740,12 @@ export function sceneRecord(root, slug, own, parts) {
       continue;
     }
     const bytes = readFileSync(join(root, part.dir, code));
+    // Every field the drawing's entry has, such as a third-party image's
+    // credit, with the file that draws it in the project and its hash.
     entries.push({
+      ...entry,
       path: `${partFolder(part)}${code.slice('src/'.length)}`,
       sha256: createHash('sha256').update(bytes).digest('hex'),
-      origin: entry.origin,
-      made: entry.made,
-      madeBy: entry.madeBy,
-      method: entry.method,
-      depicts: entry.depicts,
-      license: entry.license,
     });
   }
   if (entries.length === 0) return { text: undefined, problems };
@@ -1721,7 +1757,11 @@ export function sceneRecord(root, slug, own, parts) {
       return { text: undefined, problems };
     }
   }
-  const images = Array.isArray(record.images) ? record.images : [];
+  // A record that is no record ships as it is, for the image check to name.
+  if (!isObject(record) || !Array.isArray(record.images)) {
+    return { text: undefined, problems };
+  }
+  const images = record.images;
   return {
     text: `${JSON.stringify({ ...record, images: [...images, ...entries] }, null, 2)}\n`,
     problems,
@@ -1736,10 +1776,13 @@ export function sceneRecord(root, slug, own, parts) {
  * A project stacks layers: the base's files, then a part's project's shell
  * (BASE_SHELL), then each part it uses, then the template's own files less
  * its manifest, or the part's preview/ as src/. A part's root/ may replace
- * a base file and its preview a shell file; any other path two layers both
- * write is refused, naming both, so no template keeps a copy of a part or of
- * the base. package.json is written by mergePackage, and pnpm-workspace.yaml
- * beside it when the packages have overrides. `files` are `{ path, source }`
+ * a base file, its preview a shell file, and a template's own guide
+ * (PROJECT_AGENTS) the base's; any other path two layers both write is
+ * refused, naming both, so no template keeps a copy of a part or of the
+ * base. package.json is written by mergePackage, and pnpm-workspace.yaml
+ * beside it when the packages have overrides. A template's AGENTS.md is
+ * written from its guide (projectAgents), and its image-provenance.json
+ * with its scenes' entries (sceneRecord). `files` are `{ path, source }`
  * or, for those written, `{ path, content }`, sorted by path, and `parts`
  * every part the project holds, by name.
  */
@@ -1823,7 +1866,7 @@ export function composeProject(root, target, shared, manifest) {
       }
       own.push({ path, source });
     }
-    ownLayer = { at: `${label}/`, files: own };
+    ownLayer = { at: `${label}/`, own: true, files: own };
     ownPackages = {
       at: `${label}/${MANIFEST}`,
       dependencies: mapOf(manifest?.dependencies),
@@ -1849,7 +1892,7 @@ export function composeProject(root, target, shared, manifest) {
         files.set(file.path, { ...file, layer });
       } else if (
         prior.layer.replaceable &&
-        (layer.mayReplace || file.path === PROJECT_AGENTS)
+        (layer.mayReplace || (layer.own && file.path === PROJECT_AGENTS))
       ) {
         files.set(file.path, { ...file, layer });
       } else if (prior.layer.at === `${BASE_DIR}/` && !layer.mayReplace) {
@@ -1912,8 +1955,8 @@ export function composeProject(root, target, shared, manifest) {
   for (const [path] of written) {
     if (!files.has(path)) continue;
     problems.push(
-      `${files.get(path).source}: ${path} is written for each project from ` +
-        'the manifests, so delete this one'
+      `${files.get(path).source}: ${path} is written for each project, so ` +
+        'delete this one'
     );
     files.delete(path);
   }
