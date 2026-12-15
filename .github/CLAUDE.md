@@ -567,7 +567,8 @@ scope here.
   `claude-implement` (`implement`), `bestaxbot-reply` (`respond`), `claude-review` (`review`),
   `claude-pr-loop` (`fix` and `verify`), `mcp-registry` (`publish`), `codemod-registry`
   (`validate` and `publish`), `review-converged` (`sync`), `skills-publish` (`relay`, `generate`
-  and `publish`), `templates-publish` (`generate` and `publish`). The command below lists them, and
+  and `publish`), `templates-publish` (`generate` and `publish`), `template-previews` (`upload`). The
+  command below lists them, and
   `grep -rn "disable-sudo-and-containers: true" .github/workflows/` lists the jobs that set
   `disable-sudo-and-containers`.
 - **Audit, deliberately, pending a measured allowlist** — none, as of #578. That issue closed the
@@ -641,9 +642,10 @@ included), and it does nothing about what a session does with an allow-listed ho
 Widening an allowlist remains a security change under rule 2, and `sign-sbom`'s list is still
 assembled by reading the actions rather than from a measured run.
 So are `mcp-registry`'s `publish` list, `codemod-registry`'s `validate` and `publish` lists,
-`skills-publish`'s `relay`, `generate` and `publish` lists and `templates-publish`'s `generate`
-and `publish` lists, which no run had exercised when they were written.
-The codemod-registry, skills-publish and templates-publish comments give the reason for each host.
+`skills-publish`'s `relay`, `generate` and `publish` lists, `templates-publish`'s `generate`
+and `publish` lists and `template-previews`' `upload` list, which no run had exercised when they
+were written. The codemod-registry, skills-publish, templates-publish and template-previews
+comments give the reason for each host.
 
 Verify rather than assume, on any run: the assertion step passes, and harden-runner's post-step
 prints the effective `EgressPolicy:`.
