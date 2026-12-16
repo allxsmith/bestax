@@ -12,8 +12,8 @@ import { nearestTables } from '../schedule';
 const weekday = (day: Date) =>
   day.toLocaleDateString('en-US', { weekday: 'long' });
 
-const short = (day: Date) =>
-  day.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric' });
+/** "Sunday 20": the weekday, then the date. */
+const short = (day: Date) => `${weekday(day)} ${day.getDate()}`;
 
 /**
  * What a day with no table left shows in the reservation form: the nearest

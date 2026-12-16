@@ -3,13 +3,11 @@ import {
   Button,
   Buttons,
   Card,
-  Cell,
   Column,
   Columns,
   DescriptionList,
   EmptyState,
   Flex,
-  Grid,
   Icon,
   IconText,
   Span,
@@ -214,9 +212,9 @@ export function Reserved() {
                     <span>Good to know</span>
                   </IconText>
                 </Title>
-                <Grid isFixed fixedCols={1} fixedColsTablet={2} gap={4}>
+                <Columns isMultiline gap="4">
                   {goodToKnow.map(([icon, title, text]) => (
-                    <Cell key={title}>
+                    <Column sizeTablet="half" key={title}>
                       <Flex gap="3">
                         <IconTile name={icon} />
                         <div>
@@ -224,9 +222,9 @@ export function Reserved() {
                           <Span>{text}</Span>
                         </div>
                       </Flex>
-                    </Cell>
+                    </Column>
                   ))}
-                </Grid>
+                </Columns>
               </Card.Content>
             </Card>
           </Column>

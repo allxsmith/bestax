@@ -5,14 +5,12 @@ import {
   Button,
   Buttons,
   Card,
-  Cell,
   Checkbox,
   Column,
   Columns,
   DateInput,
   Divider,
   Flex,
-  Grid,
   Icon,
   IconText,
   Input,
@@ -258,14 +256,14 @@ export function InquirySent({ inquiry }: { inquiry: Inquiry }) {
           textAlign="left"
           mt="5"
         >
-          <Grid isFixed fixedCols={1} fixedColsTablet={2} gap={3}>
+          <Columns isMultiline gap="3">
             {[
               ['calendar-day', inquiry.date ? formatDay(inquiry.date) : ''],
               ['user-group', `${inquiry.guests} guests`],
               ['door-open', inquiry.room],
               ['utensils', inquiry.menu],
             ].map(([icon, text]) => (
-              <Cell key={icon}>
+              <Column sizeTablet="half" key={icon}>
                 <IconText textWeight="semibold">
                   <Icon
                     name={icon}
@@ -274,9 +272,9 @@ export function InquirySent({ inquiry }: { inquiry: Inquiry }) {
                   />
                   <span>{text}</span>
                 </IconText>
-              </Cell>
+              </Column>
             ))}
-          </Grid>
+          </Columns>
         </Box>
         <Buttons isCentered mt="5">
           <Button as={Link} to="/menu" color="primary">
