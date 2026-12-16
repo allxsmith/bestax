@@ -102,7 +102,14 @@ export async function confirmEmailLinkAction({ request }: ActionFunctionArgs) {
     const result = await authApi.confirmSignInLink(
       String(form.get('token') ?? '')
     );
-    if (needsSecondFactor(result)) return redirect('/sign-in/two-factor');
+    // The second step keeps where the link was going, so if it runs out,
+    // signing in again still goes there.
+    if (needsSecondFactor(result))
+      return redirect(
+        result.next
+          ? `/sign-in/two-factor?next=${encodeURIComponent(result.next)}`
+          : '/sign-in/two-factor'
+      );
     syncPasskeys(result.passkeys);
     return redirect(safeNext(result.next));
   } catch (error) {

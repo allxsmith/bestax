@@ -93,11 +93,12 @@ export async function countWrongFactor(user: UserRecord) {
   return (after.until ?? 0) > Date.now();
 }
 
-// Writes what a factor spent, in one transaction with the check that it's
-// still unspent, so two requests with one code can't both use it. `change`
-// answers the account as it should be after, or null when the factor is
-// already spent.
-async function spend(
+// Writes a change to the account in one transaction with the check that it
+// still applies, on the account as it is now: two requests with one code
+// can't both use it, and a write never puts back what another change (a new
+// password, say) replaced meanwhile. `change` answers the account as it
+// should be after, or null when the change no longer applies.
+async function changeAccount(
   userId: string,
   change: (stored: UserRecord) => UserRecord | null
 ) {
@@ -126,7 +127,7 @@ export async function checkFactor(
       const step = await matchTotp(secret, code, user.totpLastStep);
       if (
         step !== null &&
-        (await spend(user.id, stored =>
+        (await changeAccount(user.id, stored =>
           stored.totpSecret === secret && (stored.totpLastStep ?? -1) < step
             ? { ...stored, totpLastStep: step }
             : null
@@ -148,7 +149,7 @@ export async function checkFactor(
     if (method === 'recovery') {
       const hash = await hashCode(normalizeRecoveryCode(code));
       if (
-        await spend(user.id, stored =>
+        await changeAccount(user.id, stored =>
           (stored.recoveryCodes ?? []).includes(hash)
             ? {
                 ...stored,
@@ -287,7 +288,12 @@ export const mfaHandlers = [
         'For your safety, sign out and sign in again, then set up two-factor.'
       );
     const secret = newTotpSecret();
-    await (await db()).put('users', { ...user, pendingTotpSecret: secret });
+    if (
+      !(await changeAccount(user.id, stored =>
+        stored.mfaEnabledAt ? null : { ...stored, pendingTotpSecret: secret }
+      ))
+    )
+      return fail(409, 'enabled', 'Two-factor is already on.');
     return HttpResponse.json({
       secret,
       uri: otpauthUri(secret, user.email, authConfig.appName),
@@ -312,17 +318,25 @@ export const mfaHandlers = [
         "That code doesn't match. Check the app shows this account, and try the newest code."
       );
     const { codes, hashes } = await newRecoveryCodes();
-    await (
-      await db()
-    ).put('users', {
-      ...user,
-      mfaEnabledAt: Date.now(),
-      totpSecret: user.pendingTotpSecret,
-      totpLastStep: step,
-      pendingTotpSecret: undefined,
-      phone: phone || undefined,
-      recoveryCodes: hashes,
-    });
+    // Only the setup this code was checked against, still waiting: of two
+    // confirmations at once, one turns it on.
+    const secret = user.pendingTotpSecret;
+    if (
+      !(await changeAccount(user.id, stored =>
+        stored.pendingTotpSecret === secret && !stored.mfaEnabledAt
+          ? {
+              ...stored,
+              mfaEnabledAt: Date.now(),
+              totpSecret: secret,
+              totpLastStep: step,
+              pendingTotpSecret: undefined,
+              phone: phone || undefined,
+              recoveryCodes: hashes,
+            }
+          : null
+      ))
+    )
+      return fail(409, 'not_started', 'Start the setup again.');
     await logEvent(user, 'Two-factor turned on', request);
     await send({
       channel: 'email',
@@ -352,8 +366,12 @@ export const mfaHandlers = [
           "That isn't a current authenticator code or an unused recovery code."
         );
       const { codes, hashes } = await newRecoveryCodes();
-      const latest = (await (await db()).get('users', user.id)) ?? user;
-      await (await db()).put('users', { ...latest, recoveryCodes: hashes });
+      if (
+        !(await changeAccount(user.id, stored =>
+          stored.mfaEnabledAt ? { ...stored, recoveryCodes: hashes } : null
+        ))
+      )
+        return fail(409, 'disabled', 'Two-factor is off.');
       await logEvent(user, 'New recovery codes', request);
       return HttpResponse.json({ recoveryCodes: codes });
     }
@@ -374,17 +392,21 @@ export const mfaHandlers = [
         result.refused,
         "That isn't a current authenticator code or an unused recovery code."
       );
-    const latest = (await (await db()).get('users', user.id)) ?? user;
-    await (
-      await db()
-    ).put('users', {
-      ...latest,
-      mfaEnabledAt: undefined,
-      totpSecret: undefined,
-      totpLastStep: undefined,
-      phone: undefined,
-      recoveryCodes: undefined,
-    });
+    if (
+      !(await changeAccount(user.id, stored =>
+        stored.mfaEnabledAt
+          ? {
+              ...stored,
+              mfaEnabledAt: undefined,
+              totpSecret: undefined,
+              totpLastStep: undefined,
+              phone: undefined,
+              recoveryCodes: undefined,
+            }
+          : null
+      ))
+    )
+      return fail(409, 'disabled', 'Two-factor is off.');
     await logEvent(user, 'Two-factor turned off', request);
     await send({
       channel: 'email',
@@ -411,11 +433,22 @@ export const mfaHandlers = [
     if (!user || !secret)
       return fail(404, 'no_authenticator', 'No authenticator for this.');
     // Once the current code is spent, the next one, which the API takes
-    // already, so the code shown always works.
+    // already, so the code shown always works. The API takes a code at most
+    // one step ahead, so when that one is spent too there's no code to show
+    // until the next one comes in range.
     const now = Date.now();
     const step = user.pendingTotpSecret
       ? stepAt(now)
       : Math.max(stepAt(now), (user.totpLastStep ?? -1) + 1);
+    if (step > stepAt(now) + 1)
+      return HttpResponse.json({
+        email: user.email,
+        code: null,
+        secondsLeft: Math.max(
+          1,
+          Math.ceil(((step - 1) * STEP_SECONDS * 1000 - now) / 1000)
+        ),
+      });
     const at = step * STEP_SECONDS * 1000;
     return HttpResponse.json({
       email: user.email,

@@ -1441,8 +1441,9 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
     }
   }
 
-  // An emailed link asks for the second factor too.
-  await go('/sign-in/link');
+  // An emailed link asks for the second factor too, keeping where it was
+  // going, and a second step that has run out starts again with it.
+  await go('/sign-in/link?next=%2Fapp%2Fteam');
   await frame.getByLabel('Email').fill(TWO_FACTOR.email);
   await frame.getByRole('button', { name: 'Send the link' }).click();
   await frame.getByTestId('demo-link').click();
@@ -1456,6 +1457,36 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
     'an emailed link asks for the second factor too',
     url.pathname === '/sign-in/two-factor',
     url.pathname
+  );
+  record(
+    scenario,
+    "a link's second step keeps where it was going",
+    url.searchParams.get('next') === '/app/team',
+    url.search
+  );
+  await frame.evaluate(async name => {
+    const ask = request =>
+      new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    const database = await ask(indexedDB.open(name));
+    const tx = database.transaction('tokens', 'readwrite');
+    const tokens = tx.objectStore('tokens');
+    for (const token of await ask(tokens.getAll()))
+      if (token.purpose === 'mfa')
+        tokens.put({ ...token, expiresAt: Date.now() - 1000 });
+    await new Promise(resolve => (tx.oncomplete = resolve));
+    database.close();
+  }, `${APP_ID}-mock-api`);
+  await go('/sign-in/two-factor?next=%2Fapp%2Fteam');
+  url = await waitForPath(frame, u => u.pathname === '/sign-in');
+  record(
+    scenario,
+    'a second step that ran out starts again, keeping where it was going',
+    url.searchParams.get('next') === '/app/team' &&
+      url.searchParams.get('again') === 'expired',
+    url.search
   );
 
   // Turning it on: the app's code, a backup phone, then the recovery codes,
@@ -1597,6 +1628,35 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
       { name: `${APP_ID}-mock-api`, email: OWNER.email }
     );
   await liftLock();
+  // With the current code and the next both spent, the demo authenticator
+  // shows none rather than one the API won't take yet.
+  const spentAhead = await frame.evaluate(
+    async ({ name, email }) => {
+      const ask = request =>
+        new Promise((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      const database = await ask(indexedDB.open(name));
+      const tx = database.transaction('users', 'readwrite');
+      const users = tx.objectStore('users');
+      const user = await ask(users.index('email').get(email));
+      users.put({
+        ...user,
+        totpLastStep: Math.floor(Date.now() / 30000) + 1,
+      });
+      await new Promise(resolve => (tx.oncomplete = resolve));
+      database.close();
+      return (await fetch('/api/demo/authenticator').then(r => r.json())).code;
+    },
+    { name: `${APP_ID}-mock-api`, email: OWNER.email }
+  );
+  record(
+    scenario,
+    'the demo authenticator shows no code the API would refuse',
+    spentAhead === null,
+    String(spentAhead)
+  );
   // Wrong codes sent all at once: the one that sets the lock isn't undone by
   // another counted alongside it, so the next try is still locked out.
   const burst = await frame.evaluate(async () => {
@@ -1639,6 +1699,33 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
     await frame.getByTestId('mfa-state').textContent()
   );
 
+  // Two confirmations of one setup sent at once: one turns two-factor on,
+  // and the other is told to start again. Two-factor goes off after.
+  const confirms = await frame.evaluate(async () => {
+    const post = (path, json) =>
+      fetch(path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(json),
+      });
+    await post('/api/account/two-factor/start', {});
+    const { code } = await fetch('/api/demo/authenticator').then(r => r.json());
+    const answers = await Promise.all(
+      [1, 2].map(() => post('/api/account/two-factor/confirm', { code }))
+    );
+    const codes = (
+      await Promise.all(answers.map(answer => answer.clone().json()))
+    ).find(json => json.recoveryCodes)?.recoveryCodes;
+    if (codes)
+      await post('/api/account/two-factor/disable', { code: codes[0] });
+    return answers.map(answer => answer.status).sort();
+  });
+  record(
+    scenario,
+    'two confirmations of one setup turn two-factor on once',
+    confirms.join(',') === '200,409',
+    confirms.join(',')
+  );
 }
 
 /** Account recovery: cancelled once, then finished. */
@@ -1701,6 +1788,12 @@ async function recoveryFlows(scenario, { frame, go, record }) {
     .waitFor();
   await frame.getByRole('button', { name: 'Cancel the recovery' }).click();
   await frame.getByTestId('notice').waitFor();
+  record(
+    scenario,
+    'a cancelled recovery shows no error beside its notice',
+    (await frame.getByTestId('error').count()) === 0,
+    await errorText(frame)
+  );
   await go('/account-recovery');
   await frame.getByRole('heading', { name: 'Recover your account' }).waitFor();
   record(scenario, "the email's link cancels the recovery", true);
@@ -1761,6 +1854,28 @@ async function recoveryFlows(scenario, { frame, go, record }) {
     (await errorText(frame)) || url.pathname
   );
 
+  // Guesses at a recovery code sent all at once each take a try first, so
+  // no more than five are ever compared.
+  const guesses = await frame.evaluate(async () => {
+    const post = (path, json) =>
+      fetch(path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(json),
+      }).then(response => response.status);
+    await post('/api/recovery', { email: 'nobody.here@example.com' });
+    return Promise.all(
+      Array.from({ length: 8 }, () =>
+        post('/api/recovery/verify', { code: '000000' })
+      )
+    );
+  });
+  record(
+    scenario,
+    'recovery code guesses sent at once stop at five',
+    guesses.filter(status => status === 400).length <= 5,
+    guesses.join(',')
+  );
 }
 
 /** Firefox and WebKit: everything but a passkey ceremony. */

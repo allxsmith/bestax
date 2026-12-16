@@ -50,6 +50,8 @@ export type MfaMethod = 'totp' | 'sms' | 'recovery';
 
 export interface MfaRequired {
   mfa: { methods: MfaMethod[]; phoneHint: string | null };
+  // The page the sign-in was going to, for one that carries one.
+  next?: string | null;
 }
 
 export const needsSecondFactor = (result: object): result is MfaRequired =>

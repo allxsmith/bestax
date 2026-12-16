@@ -5,10 +5,10 @@ import {
   type OutboxRecord,
   type SessionMethod,
   type SessionRecord,
+  type TokenRecord,
   type UserRecord,
 } from './db.ts';
 import { rpID } from './rp.ts';
-import { dropTokensOf } from './tokens.ts';
 
 // What every handler shares: errors, cookies, sessions, the outbox and the
 // activity log. msw keeps a mocked Set-Cookie in its own store and hands it
@@ -56,7 +56,9 @@ export function publicUser(user: UserRecord) {
 export async function startSession(
   user: UserRecord,
   method: SessionMethod,
-  request: Request
+  request: Request,
+  // Links of these kinds stop working as the session starts.
+  ending: TokenRecord['purpose'][] = []
 ) {
   const now = Date.now();
   const session: SessionRecord = {
@@ -73,12 +75,30 @@ export async function startSession(
   // read it, checked in the same transaction: a reset that landed meanwhile
   // makes this sign-in fail, rather than succeed with a session that the
   // next request refuses.
-  const tx = (await db()).transaction(['users', 'sessions'], 'readwrite');
+  // Ending the links in the same transaction means a recovery can't finish
+  // between the session starting and its links going.
+  const tx = (await db()).transaction(
+    ['users', 'sessions', 'tokens'],
+    'readwrite'
+  );
   const stored = await tx.objectStore('users').get(user.id);
   const current =
     stored &&
     (stored.credentialsVersion ?? 0) === (user.credentialsVersion ?? 0);
-  if (current) await tx.objectStore('sessions').put(session);
+  if (current) {
+    await tx.objectStore('sessions').put(session);
+    if (ending.length) {
+      let cursor = await tx.objectStore('tokens').openCursor();
+      while (cursor) {
+        if (
+          cursor.value.userId === user.id &&
+          ending.includes(cursor.value.purpose)
+        )
+          await cursor.delete();
+        cursor = await cursor.continue();
+      }
+    }
+  }
   await tx.done;
   return current ? session : null;
 }
@@ -133,11 +153,13 @@ export async function signedIn(
   detail?: string,
   extra: Record<string, unknown> = {}
 ) {
-  const session = await startSession(user, method, request);
-  if (!session) return staleSignIn();
   // Signing in proves the owner still has a way in, so an account recovery
   // someone else started stops here.
-  await dropTokensOf(user.id, ['recovery', 'recovery-cancel']);
+  const session = await startSession(user, method, request, [
+    'recovery',
+    'recovery-cancel',
+  ]);
+  if (!session) return staleSignIn();
   await logEvent(user, 'Signed in', request, detail);
   return HttpResponse.json(
     {

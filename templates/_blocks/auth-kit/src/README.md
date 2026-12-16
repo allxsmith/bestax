@@ -116,9 +116,11 @@ factor to the organization's provider, so neither asks.
 
 **Account recovery** is for someone who has lost every factor. The code goes to the account's
 email, then the request waits a day while a warning with a link to cancel it goes to that email and
-the backup phone, and the owner signing in cancels it too, so someone who took over the mailbox
-can't finish before the owner hears. Finishing sets a new password and takes off two-factor and
-every passkey.
+to the backup phone, if the account has one, and the owner signing in cancels it too. The hold
+gives the owner a day to see the warning and stop someone who took over the mailbox. It can't make
+sure they do: without a backup phone the warning goes only to that mailbox, and the recovery
+finishes after the day whether or not anyone read it. Finishing sets a new password and takes off
+two-factor and every passkey.
 
 **The security center** lists the account's passkeys, with when each was added and last used, to
 add, rename or remove; whether two-factor is on; the password, to change; each device signed in,

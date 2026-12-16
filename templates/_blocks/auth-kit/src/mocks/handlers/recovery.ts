@@ -133,8 +133,17 @@ export const recoveryHandlers = [
     const record = await peekToken(cookies[RECOVERY_COOKIE], 'recovery');
     if (!record) return startOver();
     const database = await db();
+    // Each guess takes a try before it's compared, counted in one
+    // transaction, so guesses sent at once can't all slip under the limit.
+    const tx = database.transaction('tokens', 'readwrite');
+    const latest = await tx.store.get(record.id);
+    const tries = latest?.attempts ?? 0;
+    if (latest && tries < MAX_ATTEMPTS)
+      await tx.store.put({ ...latest, attempts: tries + 1 });
+    await tx.done;
+    if (!latest) return startOver();
     // Out of tries, the recovery ends, so the page offers a fresh start.
-    if ((record.attempts ?? 0) >= MAX_ATTEMPTS) {
+    if (tries >= MAX_ATTEMPTS) {
       await takeToken(cookies[RECOVERY_COOKIE], 'recovery');
       return HttpResponse.json(
         {
@@ -156,18 +165,12 @@ export const recoveryHandlers = [
     const user = record.userId
       ? await database.get('users', record.userId)
       : undefined;
-    if (!ok || !user) {
-      // Counted on the token as it is now, so guesses at the same moment
-      // all count, and a token cancelled meanwhile stays gone.
-      await updateToken(record.id, latest => ({
-        attempts: (latest.attempts ?? 0) + 1,
-      }));
+    if (!ok || !user)
       return fail(
         400,
         'code',
         "That code doesn't match. Check the email and try again."
       );
-    }
     const readyAt = Date.now() + RECOVERY_HOLD_MS;
     // Only while the recovery is still there: one the owner cancelled
     // meanwhile doesn't come back.

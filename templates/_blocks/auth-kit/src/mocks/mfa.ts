@@ -49,8 +49,13 @@ export async function signedInOrSecondFactor(
     },
     MFA_TTL_MS
   );
+  // The page it was going to rides along too, so a second step that runs
+  // out can start the sign-in again with it.
   return HttpResponse.json(
-    { mfa: { methods: mfaMethods(user), phoneHint: phoneHint(user.phone) } },
+    {
+      mfa: { methods: mfaMethods(user), phoneHint: phoneHint(user.phone) },
+      next: extra.next ?? null,
+    },
     { headers: { 'Set-Cookie': cookie(MFA_COOKIE, token, MFA_TTL_MS) } }
   );
 }
