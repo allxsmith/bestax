@@ -2102,6 +2102,32 @@ async function recoveryFlows(scenario, { frame, go, record }) {
       twice.warnings === 1,
     JSON.stringify(twice)
   );
+
+  // The warning's cancel link, once the recovery is over (dropped for
+  // another email here), says so rather than reporting a cancel.
+  const lateCancel = await frame.evaluate(async email => {
+    const post = (path, json) =>
+      fetch(path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(json),
+      });
+    const { messages } = await fetch(
+      `/api/demo/outbox?to=${encodeURIComponent(email)}`
+    ).then(response => response.json());
+    const link = messages.find(m =>
+      m.link?.startsWith('/account-recovery/cancel')
+    )?.link;
+    const token = new URL(link, location.origin).searchParams.get('token');
+    await post('/api/recovery/restart', {});
+    return (await post('/api/recovery/cancel', { token })).status;
+  }, OWNER.email);
+  record(
+    scenario,
+    'a cancel link for a recovery already over says so',
+    lateCancel === 410,
+    lateCancel
+  );
 }
 
 // The API's answer to a password sign-in, from the page.

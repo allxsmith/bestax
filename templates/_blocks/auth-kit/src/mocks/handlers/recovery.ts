@@ -325,18 +325,28 @@ export const recoveryHandlers = [
     return HttpResponse.json({ email: user.email });
   }),
 
+  // One transaction uses the link and ends the recovery it names, so a
+  // recovery already over (finished, or dropped for another email) isn't
+  // reported cancelled.
   http.post('/api/recovery/cancel', async ({ request }) => {
-    const record = await takeToken(
-      (await body(request)).token,
-      'recovery-cancel'
-    );
-    const database = await db();
-    const user = record?.userId
-      ? await database.get('users', record.userId)
-      : undefined;
-    if (!record?.ref || !user)
+    const token = (await body(request)).token;
+    const id = typeof token === 'string' && token ? await hashCode(token) : '';
+    const tx = (await db()).transaction(['tokens', 'users'], 'readwrite');
+    const tokens = tx.objectStore('tokens');
+    const record = id ? await tokens.get(id) : undefined;
+    const live =
+      record?.purpose === 'recovery-cancel' && record.expiresAt >= Date.now();
+    if (live) await tokens.delete(id);
+    const recovery =
+      live && record.ref ? await tokens.get(record.ref) : undefined;
+    const user =
+      recovery && record?.userId
+        ? await tx.objectStore('users').get(record.userId)
+        : undefined;
+    if (recovery && user) await tokens.delete(recovery.id);
+    await tx.done;
+    if (!recovery || !user)
       return fail(410, 'expired', 'This request is already over or cancelled.');
-    await database.delete('tokens', record.ref);
     await logEvent(user, 'Account recovery cancelled', request);
     return HttpResponse.json({ ok: true });
   }),
