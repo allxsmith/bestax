@@ -846,6 +846,45 @@ async function securityFlows(
   await frame.getByRole('button', { name: 'Done' }).click();
   await frame.getByTestId('passkeys').getByText('Test key').waitFor();
   record(scenario, 'a passkey is added after a fresh check, and named', true);
+  // Once the check has run out, the step-up offers the passkey. The prompt
+  // it opens spends the click, so adding another then waits for Continue.
+  await frame.evaluate(
+    async ({ name, email }) => {
+      const ask = request =>
+        new Promise((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      const database = await ask(indexedDB.open(name));
+      const tx = database.transaction(['users', 'sessions'], 'readwrite');
+      const user = await ask(tx.objectStore('users').index('email').get(email));
+      const sessions = tx.objectStore('sessions');
+      for (const session of await ask(sessions.index('userId').getAll(user.id)))
+        sessions.put({ ...session, steppedUpAt: Date.now() - 10 * 60 * 1000 });
+      await new Promise(resolve => (tx.oncomplete = resolve));
+      database.close();
+    },
+    { name: `${APP_ID}-mock-api`, email: account.email }
+  );
+  await go('/app/account/security');
+  await frame.getByRole('heading', { name: 'Security' }).waitFor();
+  await frame.getByRole('button', { name: 'Add a passkey' }).click();
+  await frame.getByRole('button', { name: 'Use your passkey' }).click();
+  const waitsForContinue = await frame
+    .getByRole('dialog', { name: 'Add a passkey' })
+    .getByRole('button', { name: 'Continue' })
+    .waitFor({ timeout: 10000 })
+    .then(
+      () => true,
+      async () => (await errorText(frame)) || false
+    );
+  record(
+    scenario,
+    'after a passkey check, adding one waits for Continue',
+    waitsForContinue === true,
+    String(waitsForContinue)
+  );
+  await frame.getByRole('button', { name: 'Cancel' }).click();
   await frame.getByRole('button', { name: 'Actions for Test key' }).click();
   await frame.getByRole('menuitem', { name: 'Remove' }).click();
   await frame.getByRole('button', { name: 'Remove passkey' }).click();
