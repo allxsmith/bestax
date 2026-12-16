@@ -142,6 +142,32 @@ const SCENARIOS = {
     );
   },
 
+  // A seat the party outgrows can't be picked, and a seat picked before the
+  // party grew drops out of the summary.
+  async 'a-seat-too-small-for-the-party'({ page, url, expect }) {
+    await page.goto(url);
+    await page.getByText('By the window').first().click();
+    expect('fits two', (await summary(page)).includes('By the window'));
+    await page.getByRole('radio', { name: '3', exact: true }).click();
+    expect(
+      'disabled for three',
+      await page.getByRole('radio', { name: /By the window/ }).isDisabled()
+    );
+    expect('says why', await page.getByText('Up to 2 guests').isVisible());
+    expect(
+      'out of the summary',
+      !(await summary(page)).includes('By the window'),
+      await summary(page)
+    );
+  },
+
+  // The waitlist's button doesn't send the reservation form.
+  async 'the-waitlist-does-not-send-the-form'({ page, url, expect }) {
+    await page.goto(`${url}?day=${next(6)}`);
+    await page.getByRole('button', { name: 'Join the waitlist' }).click();
+    expect('no problems shown', (await page.getByRole('alert').count()) === 0);
+  },
+
   // A party too big for the form sees the template's word in place of the Calendar.
   async 'a-big-party-is-sent-elsewhere'({ page, url, expect }) {
     await page.goto(url);

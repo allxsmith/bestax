@@ -33,6 +33,7 @@ import {
   BookingSection,
   BookingSummary,
   DayAndTime,
+  bookable,
   bookingId,
   formatDay,
   formatTime,
@@ -55,6 +56,8 @@ export interface Seat {
   icon: string;
   /** Why it can't be booked now, such as `Closed for winter`, which takes it out of the choice. */
   closed?: string;
+  /** The most guests it seats, such as 4 at a counter; a bigger party can't pick it. */
+  maxParty?: number;
 }
 
 /** A dietary need the guest can name, as a ToggleButton. */
@@ -217,7 +220,11 @@ export function ReservationForm({
   const [problems, setProblems] = useState<Problems>({});
 
   const big = party > maxParty;
-  const seat = seats.find(s => s.value === seatValue && !s.closed) ?? null;
+  // A seat the party has outgrown is out of the choice, and a seat picked
+  // before the party grew no longer counts.
+  const fits = (s: Seat) =>
+    !s.closed && (s.maxParty === undefined || party <= s.maxParty);
+  const seat = seats.find(s => s.value === seatValue && fits(s)) ?? null;
   const ready = Boolean(!big && day && time && seat);
   const found = Object.values(problems).filter(Boolean) as string[];
 
@@ -346,6 +353,8 @@ export function ReservationForm({
                     (day =>
                       noTimes(day, {
                         pick: (next, nextTime) => {
+                          // Only a day the Calendar would let the guest pick.
+                          if (!bookable(next, first, last, isClosed)) return;
                           slots.pickDay(next);
                           slots.pickTime(nextTime);
                         },
@@ -376,7 +385,7 @@ export function ReservationForm({
                       <RadioCard
                         value={s.value}
                         color="primary"
-                        disabled={Boolean(s.closed)}
+                        disabled={!fits(s)}
                         title={
                           <Flex
                             justifyContent="space-between"
@@ -384,8 +393,10 @@ export function ReservationForm({
                             gap="2"
                           >
                             <span>{s.title}</span>
-                            {s.closed ? (
-                              <Tag isRounded>{s.closed}</Tag>
+                            {!fits(s) ? (
+                              <Tag isRounded>
+                                {s.closed ?? `Up to ${s.maxParty} guests`}
+                              </Tag>
                             ) : (
                               <Icon
                                 name={s.icon}

@@ -74,6 +74,7 @@ export default function App() {
               value: 'window',
               title: 'By the window',
               text: 'Two seats facing the street',
+              maxParty: 2,
               icon: 'store',
             },
             {
@@ -113,9 +114,11 @@ export default function App() {
             const sunday = new Date(day);
             sunday.setDate(day.getDate() + 1);
             const free =
-              openTimes(sunday)
-                .flatMap(group => group.times)
-                .find(slot => !slot.taken)?.time ?? '19:00';
+              sunday <= last
+                ? openTimes(sunday)
+                    .flatMap(group => group.times)
+                    .find(slot => !slot.taken)?.time
+                : undefined;
             return (
               <EmptyState
                 size="small"
@@ -123,11 +126,17 @@ export default function App() {
                 title="That day is fully booked"
                 description="Join the waitlist and we text you if a table opens."
               >
-                <Button size="small" onClick={() => pick(sunday, free)}>
-                  <Icon name="clock" />
-                  <span>Sunday at {formatTime(free)}</span>
-                </Button>
-                <Button color="primary" size="small">
+                {free && (
+                  <Button
+                    type="button"
+                    size="small"
+                    onClick={() => pick(sunday, free)}
+                  >
+                    <Icon name="clock" />
+                    <span>Sunday at {formatTime(free)}</span>
+                  </Button>
+                )}
+                <Button type="button" color="primary" size="small">
                   <Icon name="bell" />
                   <span>Join the waitlist</span>
                 </Button>
