@@ -13,6 +13,11 @@ import {
   startSession,
   text,
 } from '../http.ts';
+import {
+  hashCode,
+  normalizeRecoveryCode,
+  verifyPassword,
+} from '../password.ts';
 import { demoAccountList } from '../seed.ts';
 
 // Endpoints only the mock has, for the page viewer: the demo accounts, the
@@ -22,9 +27,43 @@ import { demoAccountList } from '../seed.ts';
 export const demoHandlers = [
   http.get('/api/demo/health', () => HttpResponse.json({ ok: true })),
 
-  http.get('/api/demo/accounts', () =>
-    HttpResponse.json({ accounts: demoAccountList() })
-  ),
+  // Each account as it stands now: its seeded password and recovery code
+  // only while they still sign in, so the viewer never offers one the demo
+  // has changed, spent or replaced. A reset brings them back.
+  http.get('/api/demo/accounts', async () => {
+    const database = await db();
+    const accounts = await Promise.all(
+      demoAccountList().map(async account => {
+        const user = await database.getFromIndex(
+          'users',
+          'email',
+          account.email
+        );
+        const passwordWorks = Boolean(
+          account.password &&
+          user?.passwordHash &&
+          user.passwordSalt &&
+          (await verifyPassword(
+            account.password,
+            user.passwordHash,
+            user.passwordSalt
+          ))
+        );
+        const codeWorks = Boolean(
+          account.recoveryCode &&
+          user?.recoveryCodes?.includes(
+            await hashCode(normalizeRecoveryCode(account.recoveryCode))
+          )
+        );
+        return {
+          ...account,
+          password: passwordWorks ? account.password : undefined,
+          recoveryCode: codeWorks ? account.recoveryCode : undefined,
+        };
+      })
+    );
+    return HttpResponse.json({ accounts });
+  }),
 
   http.post('/api/demo/sign-in-as', async ({ request }) => {
     const email = text((await body(request)).email).toLowerCase();

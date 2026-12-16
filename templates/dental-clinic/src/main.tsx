@@ -10,3 +10,9 @@ createRoot(document.getElementById('root')!).render(
     <RouterProvider router={router} />
   </StrictMode>
 );
+
+// The page viewer, the bestax template gallery's button in the corner
+// that lists every page. Delete this line to turn it off.
+void import('./blocks/page-viewer').then(viewer =>
+  viewer.showPageViewer({ router })
+);
