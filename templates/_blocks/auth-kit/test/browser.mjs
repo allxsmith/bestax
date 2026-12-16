@@ -2195,11 +2195,13 @@ async function lockFlows(scenario, { frame, go, record, presence, linden }) {
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ email, password }),
         }).then(response => response.status);
-      const answers = await Promise.all([
-        ...Array.from({ length: 20 }, () => send('all at once')),
-        send(right),
-      ]);
-      return { right: answers.at(-1), next: await send('one more') };
+      // The right one goes a moment after the wrong ones, so one of them
+      // has taken the last try, but while they're still being checked.
+      const wrong = Array.from({ length: 20 }, () => send('all at once'));
+      await new Promise(resolve => setTimeout(resolve, 50));
+      const answer = await send(right);
+      await Promise.all(wrong);
+      return { right: answer, next: await send('one more') };
     },
     { email: linden.email, right: linden.reset }
   );
