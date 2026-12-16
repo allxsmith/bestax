@@ -281,15 +281,20 @@ export const authRoutes: RouteObject[] = [
     action: unlockAction,
     ...page('Unlock your account', 'Account'),
   },
-  // Signed out by SessionTimeout, signing in again goes back where the
-  // visitor was, and after inactivity the sign-in page says so.
+  // Signed out by SessionTimeout, the session is over or going, so the page
+  // goes on to sign in even when the API can't take the sign-out; signing
+  // in again goes back where the visitor was, and after inactivity the
+  // sign-in page says so.
   {
     path: 'sign-out',
     action: async ({ request }: ActionFunctionArgs) => {
       const form = await request.formData();
-      await authApi.signOut();
+      const reason = form.get('reason');
+      await authApi.signOut().catch((error: unknown) => {
+        if (reason !== 'idle' && reason !== 'ended') throw error;
+      });
       const query = new URLSearchParams();
-      if (form.get('reason') === 'idle') query.set('timedout', '1');
+      if (reason === 'idle') query.set('timedout', '1');
       const next = String(form.get('next') ?? '');
       if (next) query.set('next', next);
       const search = String(query);

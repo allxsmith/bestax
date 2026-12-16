@@ -2550,12 +2550,13 @@ async function idleFlows(scenario, { frame, go, record, account }) {
     url.pathname + url.search
   );
 
-  // With the API out of reach, "Stay signed in" can't reach it, and the
-  // warning still ends on time.
+  // With the API out of reach, sign-out included, "Stay signed in" can't
+  // reach it, and the warning still ends on time, on the sign-in page.
   await passwordSignIn(frame, go, account, '/sign-in?idle-seconds=10');
   await waitForPath(frame, u => u.pathname === '/app');
   await warns();
   await unreachable('/api/session/');
+  await unreachable('/api/sign-out');
   await warning.getByRole('button', { name: 'Stay signed in' }).click();
   url = await waitForPath(frame, u => u.pathname === '/sign-in', 20000);
   record(

@@ -76,10 +76,10 @@ export function SessionTimeout() {
       clearTimeout(telling);
       quiet();
       const next = location.pathname + location.search;
-      void submit(idle ? { reason: 'idle', next } : { next }, {
-        method: 'post',
-        action: '/sign-out',
-      });
+      void submit(
+        { reason: idle ? 'idle' : 'ended', next },
+        { method: 'post', action: '/sign-out' }
+      );
     };
     // What the API says is left decides: wait, warn, or sign out.
     const heard = ({ idleMs, timedOut }: IdleLeft, told: boolean) => {
