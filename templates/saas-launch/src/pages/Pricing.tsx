@@ -21,7 +21,6 @@ import {
   PAGEVIEWS,
   PLANS,
   PRODUCT,
-  priceScale,
 } from '../content';
 import { useTrial } from '../composites/Trial';
 
@@ -42,7 +41,7 @@ export function Pricing() {
         <PageviewSlider step={step} onChange={setStep} />
         <PricingPlans
           plans={PLANS}
-          scale={priceScale(PAGEVIEWS[step].views)}
+          scale={PAGEVIEWS[step].scale}
           action={plan => (
             <Button
               color={plan.popular ? 'white' : 'primary'}

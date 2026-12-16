@@ -142,13 +142,7 @@ export const PLANS: Plan[] = [
     icon: 'seedling',
     monthly: 9,
     blurb: 'For a personal site or a side project.',
-    features: [
-      '10k pageviews a month',
-      '3 sites',
-      '1 year of history',
-      'Goals',
-      'The Monday email',
-    ],
+    features: ['3 sites', '1 year of history', 'Goals', 'The Monday email'],
   },
   {
     name: 'Growth',
@@ -157,7 +151,6 @@ export const PLANS: Plan[] = [
     blurb: 'For growing teams and busy sites.',
     popular: true,
     features: [
-      '100k pageviews a month',
       '25 sites',
       '3 years of history',
       'Funnels and custom events',
@@ -171,7 +164,6 @@ export const PLANS: Plan[] = [
     monthly: 79,
     blurb: 'For companies with many sites and teams.',
     features: [
-      '1M pageviews a month',
       'Unlimited sites',
       'Unlimited history',
       'Single sign-on and audit log',
@@ -186,7 +178,6 @@ export const COMPARE: CompareGroup[] = [
     icon: 'gauge',
     title: 'Usage',
     rows: [
-      { label: 'Pageviews a month', values: ['10k', '100k', '1M'] },
       { label: 'Sites', values: ['3', '25', 'Unlimited'] },
       { label: 'History kept', values: ['1 year', '3 years', 'Unlimited'] },
       { label: 'Team members', values: ['1', '5', 'Unlimited'] },
@@ -215,31 +206,20 @@ export const COMPARE: CompareGroup[] = [
   },
 ];
 
-/** The pageview steps on the pricing page's slider. */
-export const PAGEVIEWS: { label: string; views: number }[] = [
-  { label: '10k', views: 10_000 },
-  { label: '50k', views: 50_000 },
-  { label: '100k', views: 100_000 },
-  { label: '500k', views: 500_000 },
-  { label: '1M', views: 1_000_000 },
-  { label: '5M', views: 5_000_000 },
-  { label: '10M', views: 10_000_000 },
-];
-
-/** The pageviews each plan's price covers. */
-export const INCLUDED: Record<string, number> = {
-  Starter: 10_000,
-  Growth: 100_000,
-  Business: 1_000_000,
-};
-
 /**
- * What a plan costs at a month's pageviews: its price up to what it
- * includes, and past that, more by the square root of how far past, so the
- * price rises with traffic but each extra visit costs less.
+ * The pageview steps on the pricing page's slider, and what each multiplies
+ * every plan's price by. The plans differ in what they do, and traffic sets
+ * the price of each alike, so they keep their order at every step.
  */
-export const priceScale = (views: number) => (plan: Plan) =>
-  Math.max(1, Math.sqrt(views / (INCLUDED[plan.name] ?? views)));
+export const PAGEVIEWS: { label: string; scale: number }[] = [
+  { label: '10k', scale: 1 },
+  { label: '50k', scale: 1.5 },
+  { label: '100k', scale: 2 },
+  { label: '500k', scale: 3.5 },
+  { label: '1M', scale: 5 },
+  { label: '5M', scale: 10 },
+  { label: '10M', scale: 15 },
+];
 
 export const QUESTIONS: Question[] = [
   {
@@ -265,7 +245,7 @@ export const QUESTIONS: Question[] = [
   {
     question: 'What if I go over my pageviews?',
     answer:
-      'We keep counting and never cut you off. If you stay over for two months, we suggest the next plan.',
+      'We keep counting and never cut you off. If you stay over for two months, we tell you, and your price moves up a step from the next month.',
   },
   {
     question: 'Where is my data kept?',

@@ -139,7 +139,7 @@ export function Home() {
           icon="tags"
           eyebrow="Pricing"
           title="Simple pricing that grows with you"
-          text="Every plan starts with 30 days free. Change or cancel whenever you like."
+          text="Prices for up to 10k pageviews a month. Every plan starts with 30 days free, and you can change or cancel whenever you like."
         />
         <PricingPlans
           plans={PLANS}
@@ -156,10 +156,10 @@ export function Home() {
           )}
         />
         <Paragraph textAlign="centered" mt="5">
-          Counting more than 10 million pageviews?{' '}
+          More traffic than that?{' '}
           <Link to="/pricing">
             <IconText>
-              <span>Compare every plan</span>
+              <span>See the price for yours</span>
               <Icon name="arrow-right" />
             </IconText>
           </Link>

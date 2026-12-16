@@ -39,13 +39,7 @@ export function NightHero({
           }
         />
       }
-      backdrop={
-        <Stargazer
-          fit="cover"
-          still
-          style={{ width: '100%', height: '100%' }}
-        />
-      }
+      backdrop={<Stargazer fit="cover" still />}
       phoneArt={
         <Box p="0" mb="0" overflow="clipped">
           <Stargazer still />

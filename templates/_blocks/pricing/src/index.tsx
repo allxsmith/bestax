@@ -39,18 +39,15 @@ export interface Plan {
 export type Period = 'monthly' | 'yearly';
 
 /** Yearly billing gives two months free: ten months' price over twelve. */
-export const monthlyPrice = (plan: Plan, period: Period, scale = 1) =>
-  Math.round(plan.monthly * scale * (period === 'yearly' ? 10 / 12 : 1));
-
-/** A yearly bill: ten months of the monthly price, rounded once. */
+/** A yearly bill: ten of the monthly prices the plan shows, two months free. */
 export const yearlyTotal = (plan: Plan, scale = 1) =>
-  Math.round(plan.monthly * scale * 10);
+  Math.round(plan.monthly * scale) * 10;
 
-/** How much a plan's price is multiplied by: one number for every plan, or one per plan. */
-export type PriceScale = number | ((plan: Plan) => number);
-
-const scaleOf = (scale: PriceScale, plan: Plan) =>
-  typeof scale === 'function' ? scale(plan) : scale;
+/** What a plan costs a month: billed monthly, or its yearly bill spread over twelve. */
+export const monthlyPrice = (plan: Plan, period: Period, scale = 1) =>
+  period === 'yearly'
+    ? Math.round(yearlyTotal(plan, scale) / 12)
+    : Math.round(plan.monthly * scale);
 
 /** Monthly or yearly, with a tag that says what yearly saves. */
 export function BillingSwitch({
@@ -186,8 +183,7 @@ function PlanBody({
 
 /**
  * The plans side by side, one column on a phone and three from the desktop,
- * with the billing switch above them. `scale` multiplies the prices, one
- * number for every plan or a function giving each plan's, for a
+ * with the billing switch above them. `scale` multiplies every price, for a
  * page that sizes plans by usage. `action` is each plan's button.
  */
 export function PricingPlans({
@@ -196,7 +192,7 @@ export function PricingPlans({
   action,
 }: {
   plans: Plan[];
-  scale?: PriceScale;
+  scale?: number;
   action: (plan: Plan) => ReactNode;
 }) {
   const [period, setPeriod] = useState<Period>('monthly');
@@ -217,7 +213,7 @@ export function PricingPlans({
                 <PlanBody
                   plan={plan}
                   period={period}
-                  scale={scaleOf(scale, plan)}
+                  scale={scale}
                   action={action(plan)}
                 />
               </Box>
@@ -227,7 +223,7 @@ export function PricingPlans({
                   <PlanBody
                     plan={plan}
                     period={period}
-                    scale={scaleOf(scale, plan)}
+                    scale={scale}
                     action={action(plan)}
                   />
                 </Card.Content>
