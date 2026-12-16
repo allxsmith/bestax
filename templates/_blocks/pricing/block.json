@@ -1,7 +1,7 @@
 {
   "$schema": "../../block.schema.json",
   "title": "Pricing",
-  "description": "Plans side by side with a monthly or yearly switch and the popular one on primary, and a table comparing every plan.",
+  "description": "Plans side by side with the popular one on primary, priced by the month with a monthly or yearly switch or by any other unit, and a table comparing every plan.",
   "dependencies": {
     "@fortawesome/fontawesome-free": "^7.2.0"
   }
