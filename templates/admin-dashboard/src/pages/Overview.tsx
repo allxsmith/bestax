@@ -237,7 +237,7 @@ function PlanMixPanel({ planMix }: { planMix: Data['planMix'] }) {
               </Table.Td>
               <Table.Td textAlign="right">
                 <Span textColor="grey">
-                  {Math.round((p.count / total) * 100)}%
+                  {total ? Math.round((p.count / total) * 100) : 0}%
                 </Span>
               </Table.Td>
             </Table.Tr>

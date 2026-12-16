@@ -26,6 +26,17 @@ export function AddCustomer({
 }) {
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  // The modal stays mounted while it's closed, so each opening starts a
+  // fresh form, with no last entry and no last error.
+  const [opening, setOpening] = useState(0);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setOpening(n => n + 1);
+      setError(undefined);
+    }
+  }
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -66,7 +77,7 @@ export function AddCustomer({
         </Buttons>
       }
     >
-      <form id="add-customer" onSubmit={submit}>
+      <form id="add-customer" key={opening} onSubmit={submit}>
         {error && (
           <Notification color="danger" isLight role="alert">
             {error}

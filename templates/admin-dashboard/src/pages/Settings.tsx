@@ -115,7 +115,9 @@ export function Settings() {
         title="General"
         description="Your workspace's name and address, and the alerts the team gets."
       />
-      <Form method="post">
+      {/* Keyed on what's saved, so its fields follow a save or a reset of the
+          demo data rather than keep what they first showed. */}
+      <Form method="post" key={JSON.stringify(settings)}>
         <Columns>
           <Column sizeDesktop="two-thirds">
             <SectionBox

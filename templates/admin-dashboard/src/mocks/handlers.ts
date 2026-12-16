@@ -224,6 +224,8 @@ export const adminHandlers = [
                   ? PLAN_PRICE[plan]
                   : 0,
               seatLimit: SEAT_LIMIT[plan],
+              // A smaller plan holds fewer seats.
+              seats: Math.min(c.seats, SEAT_LIMIT[plan]),
             }
           : c
       )

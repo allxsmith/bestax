@@ -134,7 +134,11 @@ export function Team() {
         {result && 'inbox' in result && (
           <DemoInbox messages={result.inbox} limit={1} />
         )}
-        <Form method="post">
+        {/* A new form once an invite goes out, so the address is cleared. */}
+        <Form
+          method="post"
+          key={result && 'invited' in result ? result.invited : 'invite'}
+        >
           <Flex flexWrap="wrap" gap="2" alignItems="flex-start">
             <Block mb="0" flexGrow="1">
               <Input
