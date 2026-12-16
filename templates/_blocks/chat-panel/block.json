@@ -1,0 +1,9 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Chat panel",
+  "description": "A chat app's side panel for what a reply made: each version's changes to the code, a live preview of a drafted component, and the files it touched.",
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.88.0",
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}
