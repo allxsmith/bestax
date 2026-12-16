@@ -1,0 +1,9 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Marketing kit",
+  "description": "What the marketing blocks are built with: a page band, the head each section opens with, its eyebrow tag and the icon tile.",
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  },
+  "internal": true
+}

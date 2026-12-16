@@ -9,6 +9,9 @@ says how to move to a real backend.
   Build a new account page inside it, from bestax components, and reuse `Brand`, `BrandMark`,
   `NightSky`, `OrDivider`, `IconTile`, `Callout`, `AccountRow` and `BackLink` rather than drawing
   those again.
+- To put the app's own scene beside those pages, pass it to `configureAuth` as `art`. A landscape
+  scene takes `artFit: 'cover'` too, which fills the whole art panel with it, behind the brand and
+  the pitch. Cover only a scene, not a button, and one whose top and bottom stay dark.
 - Routes go in `src/App.tsx` under `authRoot`. Give every page route a `page(title, group)`
   handle, and guard signed-in routes with `requireSignedIn` or `requireRole`.
 - Pages read the user with `useSession()` and call the API through `src/blocks/auth-kit/api/`,

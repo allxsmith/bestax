@@ -98,7 +98,9 @@ export interface SceneFrameProps extends SceneProps {
 /**
  * The root of every scene: an `<svg>` with `role="img"` and its label,
  * sized by its viewBox to the width of its box, with the motion rules unless
- * the scene is still.
+ * the scene is still. The drawing sits in an inner `<svg>` the size of the
+ * viewBox, which clips it there: a glow a scene lets run past its edge would
+ * otherwise show in the margin a box of another shape leaves round it.
  */
 export function SceneFrame({
   name,
@@ -128,7 +130,9 @@ export function SceneFrame({
       }}
     >
       {still ? null : <style>{MOTION + motion}</style>}
-      {children}
+      <svg width={width} height={height} overflow="hidden">
+        {children}
+      </svg>
     </svg>
   );
 }

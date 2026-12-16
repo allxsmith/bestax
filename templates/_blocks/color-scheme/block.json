@@ -1,0 +1,8 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Color scheme",
+  "description": "Light, dark or the system's scheme, kept between visits and tabs: a store, a navbar toggle and a footer switch for bestax's Theme.",
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}

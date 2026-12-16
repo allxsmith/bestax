@@ -33,6 +33,7 @@ import { docsRoute } from '../../scripts/lib/docs-url.mjs';
 import { checkDemoIndex, demoUrl } from '../../scripts/lib/template-demos.mjs';
 import {
   INDEX_FILE,
+  cardPage,
   checkShotIndex,
   schemesOf,
   shotUrl,
@@ -167,14 +168,17 @@ const fallbackShot = slug => ({
  * A template's pictures, from the screenshot index `shots` (or none):
  * `{ card, full, tall, views, pages }`, each image `{ src, width, height }`.
  *
- * - `card` and `full`: the home page on a desktop, in the first scheme the
- *   template shows, at a card's size and at its own. Without a capture,
- *   both are the card screenshot the docs keep.
- * - `tall`: the whole home page at a card's width, for the card's hover
+ * - `card` and `full`: the card's page (cardPage: the manifest's `card`, or
+ *   the home page) on a desktop, in the first scheme the template shows, at
+ *   a card's size and at its own. Without a capture, both are the card
+ *   screenshot the docs keep.
+ * - `tall`: the whole card's page at a card's width, for the card's hover
  *   scroll, or null.
- * - `views`: the home page in each viewport and scheme captured, `{
+ * - `views`: the card's page in each viewport and scheme captured, `{
  *   viewport, scheme, image }`, for the template page's preview to switch
  *   between; empty without captures.
+ * - `page`: the card's page itself, `{ path, title }` from the manifest, for
+ *   the preview's description and its live demo's first page.
  * - `pages`: each page with a capture, `{ path, card }`, in the manifest's
  *   order.
  * - `social`: the picture a link to the page unfurls with: the docs' JPEG,
@@ -188,7 +192,9 @@ export function previewOf(record, shots = null) {
     shots?.templates && Object.hasOwn(shots.templates, record.slug)
       ? shots.templates[record.slug]
       : undefined;
+  const page = record.pages.find(item => item.path === cardPage(record));
   const none = {
+    page,
     card: fallback,
     full: fallback,
     tall: null,
@@ -203,7 +209,7 @@ export function previewOf(record, shots = null) {
     height: shot.height,
   });
   const [scheme] = schemesOf(record);
-  const home = entry.pages['/'] ?? {};
+  const home = entry.pages[page.path] ?? {};
   const desktop = home.desktop?.[scheme];
   const views = [];
   for (const viewport of ['desktop', 'phone']) {
@@ -213,6 +219,7 @@ export function previewOf(record, shots = null) {
     }
   }
   return {
+    page,
     social: fallback,
     card: desktop ? image(desktop.card) : fallback,
     full: desktop ? image(desktop.full) : fallback,

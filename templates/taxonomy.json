@@ -202,11 +202,13 @@
       "id": "dashboard",
       "label": "Dashboard and admin",
       "description": "The signed-in side of an app: numbers, tables and the tools to manage them.",
+      "intro": "The signed-in side of an app, where a team reads how things are going and manages its records. It has to show the important numbers at a glance and keep every list a click away, so it sits in an AppFrame with its pages in the nav column, figures in Stats, charts from bestax-charts, and records in a DataTable.",
       "children": [
         {
           "id": "admin",
           "label": "Admin",
-          "description": "A sidebar shell with tables and forms for managing an app's records."
+          "description": "A sidebar shell with tables and forms for managing an app's records.",
+          "intro": "The back office of an app: its records, its numbers and its settings, for the people who run it. A sidebar of pages in an AppFrame, key figures as Stats in Boxes, a DataTable that searches, filters and pages, and forms in Modals for the changes."
         },
         {
           "id": "analytics",
@@ -366,11 +368,13 @@
       "id": "technology",
       "label": "Technology",
       "description": "Software, services and devices.",
+      "intro": "Software, services and devices, sold to people who compare features before they sign up. A technology site shows what the product does and what it costs, and its app screens are the product itself.",
       "children": [
         {
           "id": "saas",
           "label": "SaaS",
-          "description": "Web services people sign up for."
+          "description": "Web services people sign up for.",
+          "intro": "A web service people sign up for and pay for each month. Its site sells the plans, and its own admin watches signups, revenue and churn, so it leans on Stats and charts for the numbers and a DataTable for the customers."
         },
         {
           "id": "ai",
@@ -467,6 +471,7 @@
       "id": "health",
       "label": "Health and wellness",
       "description": "Care for body and mind.",
+      "intro": "Care for body and mind. Visitors want to know what is treated, who does it, what it costs and whether their insurance covers it, and then a time that suits them, so a booking form with a Calendar and open times carries most of the weight.",
       "children": [
         {
           "id": "clinic",
@@ -476,7 +481,8 @@
         {
           "id": "dental",
           "label": "Dental",
-          "description": "Dentists and orthodontists."
+          "description": "Dentists and orthodontists.",
+          "intro": "Dentists and orthodontists: the treatments with their prices, the team, the hours and the insurance taken, and a way to book a visit or call about tooth pain the same day."
         },
         {
           "id": "therapy",

@@ -43,6 +43,7 @@ import {
   listTemplateFiles,
   materializeTemplate,
   pageUrl,
+  partDir,
   projectFiles,
   readTaxonomy,
   readTemplates,
@@ -445,6 +446,25 @@ describe('a manifest', () => {
     );
   });
 
+  it("names one of its pages as its card's, or none", () => {
+    const pages = [
+      { path: '/', title: 'Sign in' },
+      { path: '/app', title: 'Overview' },
+    ];
+    assert.deepEqual(
+      readProblems(withManifest({ ...PORT_MANIFEST, pages, card: '/app' })),
+      []
+    );
+    assertOne(
+      readProblems(withManifest({ ...PORT_MANIFEST, pages, card: '/admin' })),
+      /`card` is "\/admin", which `pages` does not list; name one of its paths/
+    );
+    assertOne(
+      readProblems(withManifest({ ...PORT_MANIFEST, pages, card: 7 })),
+      /`card` must be a string/
+    );
+  });
+
   it('lists each page once, the home page first', () => {
     const home = { path: '/', title: 'Home' };
     assertOne(
@@ -780,15 +800,30 @@ describe("the repo's templates on the base", () => {
     }
   });
 
-  it('ships them in every template, from the base alone', async () => {
+  it("ships them in every template, from the base or a part's root", async () => {
     const tracked = trackedTemplates(REPO);
+    // The parts each template holds, those its parts need included.
+    const partsOf = new Map(
+      readTemplates(REPO, { tracked }).templates.map(t => [t.slug, t.parts])
+    );
     for (const slug of templatePaths(tracked).slugs) {
       const files = await projectFiles(REPO, slug, { tracked });
       for (const file of Object.keys(CONFIGS)) {
         const shipped = files.find(f => f.path === file);
+        // A part may bring its own in its root/, as the auth kit brings a
+        // vite.config.ts, and then a template that holds it ships that one.
+        // Only a part it holds: another part's would be a stray copy.
+        const sources = [
+          join(BASE_DIR, file),
+          ...(partsOf.get(slug) ?? [])
+            .map(id => `${partDir(id)}/root/${file}`)
+            .filter(path => tracked.includes(path)),
+        ];
         assert.ok(
-          shipped?.content.equals(readFileSync(join(REPO, BASE_DIR, file))),
-          `${slug} ships the base's ${file}`
+          sources.some(source =>
+            shipped?.content.equals(readFileSync(join(REPO, source)))
+          ),
+          `${slug} ships the base's ${file}, or a part's that replaces it`
         );
         assert.ok(
           !tracked.includes(`templates/${slug}/${file}`),
