@@ -1,5 +1,12 @@
 import type { ReactNode } from 'react';
-import { Media, Paragraph, Title } from '@allxsmith/bestax-bulma';
+import {
+  Flex,
+  Group,
+  Icon,
+  Media,
+  Paragraph,
+  Title,
+} from '@allxsmith/bestax-bulma';
 import { IconTile } from './AuthLayout.tsx';
 
 // A signed-in page's heading: an icon on a tile, the title, a line under it.
@@ -27,5 +34,37 @@ export function PageHeading({
         {children && <Paragraph textColor="grey">{children}</Paragraph>}
       </Media.Content>
     </Media>
+  );
+}
+
+// A card's title on the account pages: its icon, the title, and an action
+// on the right if it has one. Pass it as a Card's `header`.
+export function CardTitle({
+  icon,
+  action,
+  children,
+}: {
+  icon: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  const title = (
+    <Group gap="2" alignItems="center">
+      <Icon name={icon} textColor="grey" />
+      <span>{children}</span>
+    </Group>
+  );
+  if (!action) return title;
+  return (
+    <Flex
+      justifyContent="space-between"
+      alignItems="center"
+      gap="3"
+      flexGrow="1"
+      flexWrap="wrap"
+    >
+      {title}
+      {action}
+    </Flex>
   );
 }

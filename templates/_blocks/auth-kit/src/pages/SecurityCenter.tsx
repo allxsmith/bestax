@@ -1,4 +1,10 @@
-import { useState, type ReactNode } from 'react';
+import {
+  cloneElement,
+  useId,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import {
   Form,
   Link,
@@ -16,6 +22,8 @@ import {
   Button,
   Buttons,
   Card,
+  Column,
+  Columns,
   Dropdown,
   Flex,
   Group,
@@ -38,7 +46,7 @@ import {
   FormNotice,
   OrDivider,
 } from '../components/AuthLayout.tsx';
-import { PageHeading } from '../components/PageHeading.tsx';
+import { CardTitle, PageHeading } from '../components/PageHeading.tsx';
 import { errorMessage } from '../errors.ts';
 
 // The security center: how the account signs in, where it's signed in, and
@@ -136,32 +144,13 @@ function when(at: number) {
     : date.toLocaleDateString([], { day: 'numeric', month: 'short' });
 }
 
-// A card's title, with its icon, and an action on the right.
-function CardHeader({
-  icon,
-  title,
-  action,
-}: {
-  icon: string;
-  title: string;
-  action?: ReactNode;
-}) {
-  return (
-    <Flex
-      justifyContent="space-between"
-      alignItems="center"
-      gap="3"
-      flexGrow="1"
-      flexWrap="wrap"
-    >
-      <Group gap="2" alignItems="center">
-        <Icon name={icon} textColor="grey" />
-        <span>{title}</span>
-      </Group>
-      {action}
-    </Flex>
-  );
-}
+// What a step-up is for, in the dialog's first line.
+const STEP_UP_FOR: Record<string, string> = {
+  'add-passkey': 'Adding a passkey',
+  'remove-passkey': 'Removing a passkey',
+  'change-password': 'A new password',
+  'sign-out-others': 'Signing out everywhere else',
+};
 
 export function SecurityCenter() {
   const state = useLoaderData<typeof securityLoader>();
@@ -172,28 +161,33 @@ export function SecurityCenter() {
   }).pathname;
   const result = useActionData<typeof securityAction>();
   const navigation = useNavigation();
-  const busy = navigation.state === 'submitting';
-  const submitting = busy ? navigation.formData?.get('intent') : undefined;
-  // Which dialog is open, and for which passkey.
+  const sent = navigation.state === 'submitting' ? navigation.formData : null;
+  const submitting = sent?.get('intent');
+  // The change being made, through a step-up or not.
+  const doing =
+    submitting === 'step-up'
+      ? (JSON.parse(String(sent?.get('retry'))) as Fields).intent
+      : submitting;
+  // Which dialog is open, and for which passkey. A dialog closes as its form
+  // is sent, and the page shows how it went.
   const [dialog, setDialog] = useState<
     | { kind: 'rename' | 'remove'; id: string; name: string }
     | { kind: 'password' }
     | null
   >(null);
+  const close = () => setDialog(null);
   // The added passkey's dialog shows until it's put away.
   const [dismissed, setDismissed] = useState<string | null>(null);
   const added = result && 'added' in result ? result.added : undefined;
-
-  const error = result && 'error' in result && !('stepUp' in result);
+  const stepUp = result && 'stepUp' in result ? result.stepUp : undefined;
+  const error = result && 'error' in result && !stepUp ? result.error : '';
 
   return (
     <>
       <PageHeading icon="shield-halved" title="Security">
         How you sign in, where you're signed in, and what happened lately.
       </PageHeading>
-      <FormError
-        error={error ? (result as { error: string }).error : undefined}
-      />
+      <FormError error={error || undefined} />
       <FormNotice
         notice={result && 'notice' in result ? result.notice : undefined}
       />
@@ -201,9 +195,8 @@ export function SecurityCenter() {
       <Card
         mb="5"
         header={
-          <CardHeader
+          <CardTitle
             icon="fingerprint"
-            title="Passkeys"
             action={
               <Form method="post">
                 <Button
@@ -212,16 +205,21 @@ export function SecurityCenter() {
                   value="add-passkey"
                   color="primary"
                   size="small"
-                  isLoading={submitting === 'add-passkey'}
+                  isLoading={doing === 'add-passkey'}
                 >
                   <Icon name="plus" />
                   <span>Add a passkey</span>
                 </Button>
               </Form>
             }
-          />
+          >
+            Passkeys
+          </CardTitle>
         }
       >
+        <Paragraph textColor="grey" mb="3">
+          Sign in with your fingerprint, face or screen lock.
+        </Paragraph>
         {state.passkeys.length ? (
           <Table isFullwidth data-testid="passkeys">
             <Table.Thead>
@@ -237,21 +235,24 @@ export function SecurityCenter() {
             <Table.Tbody>
               {state.passkeys.map(passkey => (
                 <Table.Tr key={passkey.id}>
-                  <Table.Td>
-                    <Group gap="2" alignItems="center" flexWrap="wrap">
-                      <Strong>{passkey.name}</Strong>
-                      <Tag isRounded>
-                        {passkey.synced ? 'Synced' : 'This device'}
-                      </Tag>
-                    </Group>
+                  <Table.Td isVcentered>
+                    <Flex gap="2" alignItems="center">
+                      <Icon name="fingerprint" textColor="grey" />
+                      <Group gap="2" alignItems="center" flexWrap="wrap">
+                        <Strong>{passkey.name}</Strong>
+                        <Tag isRounded>
+                          {passkey.synced ? 'Synced' : 'This device'}
+                        </Tag>
+                      </Group>
+                    </Flex>
                   </Table.Td>
-                  <Table.Td visibilityMobile="hidden">
+                  <Table.Td visibilityMobile="hidden" isVcentered>
                     {when(passkey.createdAt)}
                   </Table.Td>
-                  <Table.Td visibilityMobile="hidden">
+                  <Table.Td visibilityMobile="hidden" isVcentered>
                     {passkey.lastUsedAt ? when(passkey.lastUsedAt) : 'Never'}
                   </Table.Td>
-                  <Table.Td textAlign="right">
+                  <Table.Td textAlign="right" isVcentered isNarrow>
                     <Dropdown
                       right
                       closeOnClick
@@ -293,74 +294,70 @@ export function SecurityCenter() {
             </Table.Tbody>
           </Table>
         ) : (
-          <Paragraph textColor="grey">
-            No passkeys yet. Add one to sign in with your fingerprint, face or
-            screen lock.
+          <Paragraph>
+            No passkeys yet. Add one and it signs you in from then on.
           </Paragraph>
         )}
       </Card>
 
-      <Card
-        mb="5"
-        header={
-          <CardHeader
-            icon="mobile-screen"
-            title="Two-factor"
-            action={
+      <Columns mb="2">
+        <Column>
+          <Card
+            fullHeight
+            header={<CardTitle icon="mobile-screen">Two-factor</CardTitle>}
+          >
+            <Paragraph textColor="grey" mb="3">
+              A code after a password or an emailed link.
+            </Paragraph>
+            <Flex
+              justifyContent="space-between"
+              alignItems="center"
+              gap="3"
+              flexWrap="wrap"
+            >
+              <Group gap="2" alignItems="center">
+                <Icon
+                  name={state.twoFactor ? 'shield-halved' : 'circle-minus'}
+                  textColor={state.twoFactor ? 'success' : 'grey'}
+                />
+                <span>
+                  {state.twoFactor ? 'On, with an authenticator app' : 'Off'}
+                </span>
+              </Group>
               <Button as={Link} to={twoFactorPath} size="small">
-                <span>Manage</span>
+                <span>{state.twoFactor ? 'Manage' : 'Turn on'}</span>
                 <Icon name="arrow-right" />
               </Button>
-            }
-          />
-        }
-      >
-        <Group gap="2" alignItems="center">
-          <Icon
-            name={state.twoFactor ? 'circle-check' : 'circle-minus'}
-            textColor={state.twoFactor ? 'success' : 'grey'}
-          />
-          <span>
-            {state.twoFactor
-              ? 'On, with an authenticator app'
-              : 'Off: a password or an emailed link signs in on its own'}
-          </span>
-        </Group>
-      </Card>
+            </Flex>
+          </Card>
+        </Column>
+        <Column>
+          <Card fullHeight header={<CardTitle icon="key">Password</CardTitle>}>
+            <Paragraph textColor="grey" mb="3">
+              {!state.password
+                ? 'This account signs in without one.'
+                : state.passwordChangedAt
+                  ? `Last changed ${when(state.passwordChangedAt)}.`
+                  : 'Changing it signs out every other device.'}
+            </Paragraph>
+            <Button
+              size="small"
+              onClick={() => setDialog({ kind: 'password' })}
+            >
+              <Icon name="key" />
+              <span>
+                {state.password ? 'Change password' : 'Set a password'}
+              </span>
+            </Button>
+          </Card>
+        </Column>
+      </Columns>
 
       <Card
         mb="5"
         header={
-          <CardHeader
-            icon="key"
-            title="Password"
-            action={
-              <Button
-                size="small"
-                onClick={() => setDialog({ kind: 'password' })}
-              >
-                <Icon name="key" />
-                <span>
-                  {state.password ? 'Change password' : 'Set a password'}
-                </span>
-              </Button>
-            }
-          />
-        }
-      >
-        <Paragraph textColor="grey">
-          {state.password
-            ? 'Changing it signs out every other device.'
-            : 'This account signs in without one.'}
-        </Paragraph>
-      </Card>
-
-      <Card
-        mb="5"
-        header={
-          <CardHeader
+          <CardTitle
             icon="laptop"
-            title="Where you're signed in"
             action={
               state.sessions.length > 1 && (
                 <Form method="post">
@@ -369,7 +366,7 @@ export function SecurityCenter() {
                     name="intent"
                     value="sign-out-others"
                     size="small"
-                    isLoading={submitting === 'sign-out-others'}
+                    isLoading={doing === 'sign-out-others'}
                   >
                     <Icon name="right-from-bracket" />
                     <span>Sign out everywhere else</span>
@@ -377,11 +374,21 @@ export function SecurityCenter() {
                 </Form>
               )
             }
-          />
+          >
+            Where you're signed in
+          </CardTitle>
         }
       >
+        <Paragraph textColor="grey" mb="3">
+          Sign out of a device you don't recognise.
+        </Paragraph>
         {state.sessions.map(session => (
-          <Media key={session.id} data-testid="session">
+          <Media
+            key={session.id}
+            display="flex"
+            alignItems="center"
+            data-testid="session"
+          >
             <Media.Left>
               <Icon
                 name={session.device.phone ? 'mobile-screen' : 'laptop'}
@@ -389,158 +396,141 @@ export function SecurityCenter() {
               />
             </Media.Left>
             <Media.Content>
-              <Group gap="2" alignItems="center">
-                <Strong>{session.device.label}</Strong>
-                {session.current && (
-                  <Tag color="success" isRounded>
-                    This device
-                  </Tag>
-                )}
-              </Group>
+              <Strong>{session.device.label}</Strong>
               <Paragraph textColor="grey" textSize="7">
                 {session.current
-                  ? 'Now'
+                  ? 'This device · now'
                   : `Last seen ${when(session.lastSeenAt)}`}
-                {' · '}
-                Signed in {when(session.createdAt)}
               </Paragraph>
             </Media.Content>
-            {!session.current && (
-              <Media.Right>
-                <Form method="post">
-                  <input type="hidden" name="id" value={session.id} />
-                  <Button
-                    type="submit"
-                    name="intent"
-                    value="sign-out-device"
-                    size="small"
-                    color="ghost"
-                  >
-                    Sign out
-                  </Button>
-                </Form>
-              </Media.Right>
-            )}
+            <Media.Right>
+              {/* This device signs out the way the app does; another one
+                  ends its session here. */}
+              <Form
+                method="post"
+                action={session.current ? '/sign-out' : undefined}
+              >
+                <input type="hidden" name="id" value={session.id} />
+                <Button
+                  type="submit"
+                  name="intent"
+                  value="sign-out-device"
+                  size="small"
+                  color="ghost"
+                  textColor="inherit"
+                >
+                  Sign out
+                </Button>
+              </Form>
+            </Media.Right>
           </Media>
         ))}
       </Card>
 
       <Card
         mb="5"
-        header={<CardHeader icon="clock-rotate-left" title="Activity" />}
+        header={<CardTitle icon="clock-rotate-left">Activity</CardTitle>}
       >
-        {state.activity.length ? (
-          state.activity.map(event => (
-            <Media key={`${event.at}-${event.type}`}>
-              <Media.Left>
-                <Icon name="circle" size="small" textColor="primary" />
-              </Media.Left>
-              <Media.Content>
-                <Strong>{event.type}</Strong>
-                <Paragraph textColor="grey" textSize="7">
-                  {when(event.at)} · {event.device}
-                  {event.detail ? ` · ${event.detail}` : ''}
-                </Paragraph>
-              </Media.Content>
-            </Media>
-          ))
-        ) : (
-          <Paragraph textColor="grey">Nothing in the last 30 days.</Paragraph>
-        )}
-        <Paragraph textColor="grey" textSize="7" mt="3">
+        <Paragraph textColor="grey" mb="3">
           The last 30 days.
         </Paragraph>
+        {state.activity.length ? (
+          <Flex flexDirection="column" gap="3" data-testid="activity">
+            {state.activity.map(event => (
+              <Flex key={`${event.at}-${event.type}`} gap="2">
+                <Icon
+                  name="circle"
+                  features="fa-2xs"
+                  size="small"
+                  textColor="primary"
+                />
+                <div>
+                  <Paragraph textWeight="semibold">{event.type}</Paragraph>
+                  <Paragraph textColor="grey" textSize="7">
+                    {when(event.at)} · {event.device}
+                    {event.detail ? ` · ${event.detail}` : ''}
+                  </Paragraph>
+                </div>
+              </Flex>
+            ))}
+          </Flex>
+        ) : (
+          <Paragraph>Nothing in the last 30 days.</Paragraph>
+        )}
       </Card>
 
       {dialog?.kind === 'rename' && (
-        <Dialog
+        <FormDialog
           icon="fingerprint"
           title="Rename passkey"
           intro="A name that tells you which device or password manager holds it."
-          onClose={() => setDialog(null)}
+          onClose={close}
+          action={
+            <Button
+              name="intent"
+              value="rename-passkey"
+              color="primary"
+              isLoading={doing === 'rename-passkey'}
+            >
+              Save
+            </Button>
+          }
         >
-          <Form method="post">
-            <input type="hidden" name="id" value={dialog.id} />
-            <Input
-              label="Name"
-              name="name"
-              defaultValue={dialog.name}
-              required
-            />
-            <DialogButtons onCancel={() => setDialog(null)}>
-              <Button
-                type="submit"
-                name="intent"
-                value="rename-passkey"
-                color="primary"
-                isLoading={submitting === 'rename-passkey'}
-              >
-                Save
-              </Button>
-            </DialogButtons>
-          </Form>
-        </Dialog>
+          <input type="hidden" name="id" value={dialog.id} />
+          <Input
+            label="Name"
+            name="name"
+            defaultValue={dialog.name}
+            maxLength={60}
+            required
+          />
+        </FormDialog>
       )}
 
       {dialog?.kind === 'remove' && (
-        <Dialog
+        <FormDialog
           icon="trash"
           tone="danger"
           title="Remove this passkey?"
           intro={`“${dialog.name}” will no longer sign you in. You can add it again later.`}
-          onClose={() => setDialog(null)}
+          onClose={close}
+          cancel="Keep it"
+          action={
+            <Button name="intent" value="remove-passkey" color="danger">
+              <Icon name="trash" />
+              <span>Remove passkey</span>
+            </Button>
+          }
         >
-          <Form method="post" onSubmit={() => setDialog(null)}>
-            <input type="hidden" name="id" value={dialog.id} />
-            <DialogButtons cancel="Keep it" onCancel={() => setDialog(null)}>
-              <Button
-                type="submit"
-                name="intent"
-                value="remove-passkey"
-                color="danger"
-                isLoading={submitting === 'remove-passkey'}
-              >
-                <Icon name="trash" />
-                <span>Remove passkey</span>
-              </Button>
-            </DialogButtons>
-          </Form>
-        </Dialog>
+          <input type="hidden" name="id" value={dialog.id} />
+        </FormDialog>
       )}
 
       {dialog?.kind === 'password' && (
-        <Dialog
+        <FormDialog
           icon="key"
           title={state.password ? 'Change your password' : 'Set a password'}
           intro="Every other device signed in to your account will be signed out."
-          onClose={() => setDialog(null)}
+          onClose={close}
+          action={
+            <Button name="intent" value="change-password" color="primary">
+              <Icon name="key" />
+              <span>Save the new password</span>
+            </Button>
+          }
         >
-          <Form method="post" onSubmit={() => setDialog(null)}>
-            <PasswordInput
-              label="New password"
-              name="password"
-              autoComplete="new-password"
-              minLength={10}
-              required
-              message="At least 10 characters."
-            />
-            <DialogButtons onCancel={() => setDialog(null)}>
-              <Button
-                type="submit"
-                name="intent"
-                value="change-password"
-                color="primary"
-                isLoading={submitting === 'change-password'}
-              >
-                <Icon name="key" />
-                <span>Save the new password</span>
-              </Button>
-            </DialogButtons>
-          </Form>
-        </Dialog>
+          <PasswordInput
+            label="New password"
+            name="password"
+            autoComplete="new-password"
+            minLength={10}
+            required
+            message="At least 10 characters."
+          />
+        </FormDialog>
       )}
 
-      {submitting === 'add-passkey' && (
+      {doing === 'add-passkey' && (
         <Dialog
           icon="fingerprint"
           title="Add a passkey"
@@ -559,11 +549,17 @@ export function SecurityCenter() {
       )}
 
       {added && dismissed !== added.id && (
-        <Dialog
+        <FormDialog
           icon="fingerprint"
           title="Add a passkey"
           intro="It signs you in from now on. Give it a name you'll recognise."
           onClose={() => setDismissed(added.id)}
+          cancel={null}
+          action={
+            <Button name="intent" value="rename-passkey" color="primary">
+              Done
+            </Button>
+          }
         >
           <Callout
             icon="circle-check"
@@ -573,34 +569,23 @@ export function SecurityCenter() {
           >
             We emailed you to say so.
           </Callout>
-          <Form method="post">
-            <input type="hidden" name="id" value={added.id} />
-            <Input
-              label="Name"
-              name="name"
-              defaultValue={added.name}
-              required
-            />
-            <DialogButtons>
-              <Button
-                type="submit"
-                name="intent"
-                value="rename-passkey"
-                color="primary"
-              >
-                Done
-              </Button>
-            </DialogButtons>
-          </Form>
-        </Dialog>
+          <input type="hidden" name="id" value={added.id} />
+          <Input
+            label="Name"
+            name="name"
+            defaultValue={added.name}
+            maxLength={60}
+            required
+          />
+        </FormDialog>
       )}
 
-      {result && 'stepUp' in result && result.stepUp && (
+      {stepUp && doing !== 'add-passkey' && (
         <StepUpDialog
           key={JSON.stringify(result)}
-          methods={result.stepUp.methods}
-          retry={result.stepUp.retry}
-          error={'error' in result ? result.error : undefined}
+          methods={stepUp.methods}
+          retry={stepUp.retry}
+          error={result && 'error' in result ? result.error : undefined}
           busy={submitting === 'step-up'}
         />
       )}
@@ -609,13 +594,14 @@ export function SecurityCenter() {
 }
 
 // A dialog in the security center's look: an icon by the title, a line
-// under it, and its form.
+// under it, what it asks, and its actions at the foot.
 function Dialog({
   icon,
   tone,
   title,
   intro,
   onClose,
+  footer,
   children,
 }: {
   icon: string;
@@ -623,7 +609,8 @@ function Dialog({
   title: string;
   intro?: string;
   onClose?: () => void;
-  children: ReactNode;
+  footer?: ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <Modal
@@ -632,14 +619,15 @@ function Dialog({
       onClose={onClose}
       closeOnEscape={Boolean(onClose)}
       modalCardTitle={
-        <Group gap="2" alignItems="center">
+        <Group gap="2" alignItems="center" textSize="5" textWeight="semibold">
           <Icon name={icon} textColor={tone ?? 'primary'} />
           <span>{title}</span>
         </Group>
       }
+      modalCardFoot={footer}
     >
       {intro && (
-        <Paragraph textColor="grey" mb="4">
+        <Paragraph textColor="grey" mb={children ? '4' : undefined}>
           {intro}
         </Paragraph>
       )}
@@ -648,25 +636,73 @@ function Dialog({
   );
 }
 
-function DialogButtons({
-  cancel = 'Cancel',
+// The foot's buttons, on the right: a way back, and the dialog's action.
+function DialogActions({
+  cancel,
   onCancel,
   children,
 }: {
-  cancel?: string;
+  cancel?: string | null;
   onCancel?: () => void;
   children: ReactNode;
 }) {
   return (
-    <Buttons mt="5" display="flex" justifyContent="flex-end">
-      {onCancel && (
-        <Button type="button" color="ghost" onClick={onCancel}>
-          {cancel}
+    <Buttons isRight flexGrow="1">
+      {cancel !== null && onCancel && (
+        <Button type="button" onClick={onCancel}>
+          {cancel ?? 'Cancel'}
         </Button>
       )}
       {children}
     </Buttons>
   );
+}
+
+// A dialog whose body is a form, sent by the action at its foot. Sending it
+// closes the dialog.
+function FormDialog({
+  action,
+  cancel,
+  onClose,
+  children,
+  ...dialog
+}: {
+  icon: string;
+  tone?: 'danger';
+  title: string;
+  intro?: string;
+  onClose: () => void;
+  cancel?: string | null;
+  action: ReactElement<{ form?: string; type?: string }>;
+  children: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <Dialog
+      {...dialog}
+      onClose={onClose}
+      footer={
+        <DialogActions cancel={cancel} onCancel={onClose}>
+          <Submit form={id}>{action}</Submit>
+        </DialogActions>
+      }
+    >
+      <Form method="post" id={id} onSubmit={onClose}>
+        {children}
+      </Form>
+    </Dialog>
+  );
+}
+
+// The action button, made the submit button of the dialog's form.
+function Submit({
+  form,
+  children,
+}: {
+  form: string;
+  children: ReactElement<{ form?: string; type?: string }>;
+}) {
+  return cloneElement(children, { form, type: 'submit' });
 }
 
 // Confirm it's you: a passkey first, then an app code or the password,
@@ -683,17 +719,42 @@ function StepUpDialog({
   busy: boolean;
 }) {
   const [open, setOpen] = useState(true);
+  const id = useId();
   if (!open) return null;
   const close = () => setOpen(false);
   const carry = (
     <input type="hidden" name="retry" value={JSON.stringify(retry)} />
   );
+  const typed = methods.code || methods.password;
+  const ways = [
+    methods.passkey && 'your passkey',
+    methods.code
+      ? 'a code from your authenticator app'
+      : methods.password && 'your password',
+  ].filter(Boolean);
   return (
     <Dialog
       icon="shield-halved"
       title="Confirm it's you"
-      intro="This change needs a fresh check."
+      intro={`${STEP_UP_FOR[retry.intent] ?? 'This change'} needs a fresh check. Use ${ways.join(', or ')}.`}
       onClose={close}
+      footer={
+        <DialogActions onCancel={close}>
+          {typed && (
+            <Button
+              type="submit"
+              form={id}
+              name="intent"
+              value="step-up"
+              isLoading={busy}
+            >
+              {methods.code
+                ? 'Confirm with the code'
+                : 'Confirm with your password'}
+            </Button>
+          )}
+        </DialogActions>
+      }
     >
       <FormError error={error} />
       {methods.passkey && (
@@ -713,11 +774,9 @@ function StepUpDialog({
           </Button>
         </Form>
       )}
-      {methods.passkey && (methods.code || methods.password) && (
-        <OrDivider>Or</OrDivider>
-      )}
-      {(methods.code || methods.password) && (
-        <Form method="post">
+      {methods.passkey && typed && <OrDivider>Or</OrDivider>}
+      {typed && (
+        <Form method="post" id={id}>
           {carry}
           <input
             type="hidden"
@@ -739,18 +798,6 @@ function StepUpDialog({
               required
             />
           )}
-          <DialogButtons onCancel={close}>
-            <Button
-              type="submit"
-              name="intent"
-              value="step-up"
-              isLoading={busy}
-            >
-              {methods.code
-                ? 'Confirm with the code'
-                : 'Confirm with your password'}
-            </Button>
-          </DialogButtons>
         </Form>
       )}
     </Dialog>

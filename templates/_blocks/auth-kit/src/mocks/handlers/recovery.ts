@@ -243,6 +243,7 @@ export const recoveryHandlers = [
         ...stored,
         passwordHash: hash,
         passwordSalt: salt,
+        passwordChangedAt: Date.now(),
         credentialsVersion: (stored.credentialsVersion ?? 0) + 1,
         mfaEnabledAt: undefined,
         totpSecret: undefined,

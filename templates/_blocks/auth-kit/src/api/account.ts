@@ -101,6 +101,8 @@ export interface SecurityState {
     at: number;
   }[];
   password: boolean;
+  // When it was last set, if the record knows.
+  passwordChangedAt: number | null;
   twoFactor: boolean;
   // While a fresh check covers sensitive changes, when it runs out.
   steppedUpUntil: number | null;

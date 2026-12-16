@@ -107,7 +107,10 @@ async function sendCode(record: SignUpRecord) {
 async function finish(
   record: SignUpRecord,
   request: Request,
-  credentials: Pick<UserRecord, 'passwordHash' | 'passwordSalt'>
+  credentials: Pick<
+    UserRecord,
+    'passwordHash' | 'passwordSalt' | 'passwordChangedAt'
+  >
 ) {
   const user: UserRecord = {
     id: crypto.randomUUID(),
@@ -298,6 +301,7 @@ export const signUpHandlers = [
     const done = await finish(record, request, {
       passwordHash: hash,
       passwordSalt: salt,
+      passwordChangedAt: Date.now(),
     });
     if (done.problem) return done.problem;
     return HttpResponse.json(

@@ -19,6 +19,8 @@ export interface UserRecord {
   webauthnUserId: string;
   passwordHash?: string;
   passwordSalt?: string;
+  // When the password was last set, for the security center.
+  passwordChangedAt?: number;
   // Goes up each time the password is reset, so a session started with
   // the account as it was before stops working.
   credentialsVersion?: number;

@@ -145,6 +145,9 @@ export const securityHandlers = [
           at: event.at,
         })),
       password: Boolean(user.passwordHash),
+      passwordChangedAt: user.passwordHash
+        ? (user.passwordChangedAt ?? null)
+        : null,
       twoFactor: Boolean(user.mfaEnabledAt),
       steppedUpUntil: steppedUp(session)
         ? (session.steppedUpAt ?? 0) + STEP_UP_MS
@@ -370,6 +373,7 @@ export const securityHandlers = [
         ...stored,
         passwordHash: hash,
         passwordSalt: salt,
+        passwordChangedAt: Date.now(),
         credentialsVersion,
       });
       const sessions = tx.objectStore('sessions');

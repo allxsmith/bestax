@@ -197,6 +197,7 @@ export const linkHandlers = [
         ...user,
         passwordHash: hash,
         passwordSalt: salt,
+        passwordChangedAt: Date.now(),
         credentialsVersion: (user.credentialsVersion ?? 0) + 1,
       });
       let cursor = await tokens.openCursor();
