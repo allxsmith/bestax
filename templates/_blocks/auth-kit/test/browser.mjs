@@ -2044,6 +2044,64 @@ async function recoveryFlows(scenario, { frame, go, record }) {
     lasts.expiresAt - lasts.readyAt >= 47 * 60 * 60 * 1000,
     `${Math.round((lasts.expiresAt - lasts.readyAt) / 3600000)}h after the hold${lasts.seen}`
   );
+
+  // A recovery confirmed by two right codes at once starts its hold once,
+  // and warns the owner once.
+  const twice = await frame.evaluate(
+    async ({ name, email }) => {
+      const ask = request =>
+        new Promise((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      const post = (path, json) =>
+        fetch(path, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(json),
+        });
+      const outbox = () =>
+        fetch(`/api/demo/outbox?to=${encodeURIComponent(email)}`)
+          .then(response => response.json())
+          .then(body => body.messages);
+      // The flows before sent this address a recovery email moments ago.
+      const database = await ask(indexedDB.open(name));
+      const waiving = database.transaction('meta', 'readwrite');
+      waiving.objectStore('meta').delete(`sent:recovery:${email}`);
+      await new Promise(resolve => (waiving.oncomplete = resolve));
+      database.close();
+      await post('/api/recovery/restart', {});
+      const since = Date.now();
+      await post('/api/recovery', { email });
+      const code = (await outbox()).find(m => m.code)?.code;
+      const answers = await Promise.all(
+        [1, 2].map(() =>
+          post('/api/recovery/verify', { code }).then(response =>
+            response.json().then(body => ({
+              status: response.status,
+              readyAt: body.readyAt,
+            }))
+          )
+        )
+      );
+      const warnings = (await outbox()).filter(
+        m =>
+          m.channel === 'email' &&
+          m.sentAt >= since &&
+          m.subject.startsWith('Someone is recovering')
+      ).length;
+      return { answers, warnings };
+    },
+    { name: `${APP_ID}-mock-api`, email: OWNER.email }
+  );
+  record(
+    scenario,
+    'two right recovery codes at once start the hold once',
+    twice.answers.every(a => a.status === 200) &&
+      twice.answers[0].readyAt === twice.answers[1].readyAt &&
+      twice.warnings === 1,
+    JSON.stringify(twice)
+  );
 }
 
 // The API's answer to a password sign-in, from the page.

@@ -19,7 +19,7 @@ import {
   newCode,
   passwordProblem,
 } from '../password.ts';
-import { issueToken, peekToken, takeToken, updateToken } from '../tokens.ts';
+import { issueToken, peekToken, takeToken } from '../tokens.ts';
 
 // Account recovery, for someone who has lost every way in: their password,
 // their authenticator, their phone and their recovery codes. The email
@@ -175,16 +175,23 @@ export const recoveryHandlers = [
     // code confirmed late still leaves time to finish.
     const expiresAt = readyAt + RECOVERY_TTL_MS - RECOVERY_HOLD_MS;
     // Only while the recovery is still there: one the owner cancelled
-    // meanwhile doesn't come back.
-    if (
-      !(await updateToken(record.id, latest => ({
+    // meanwhile doesn't come back. And only once: of two right codes at
+    // once, one starts the hold and sends the warnings, and the other
+    // answers with that hold.
+    const confirming = database.transaction('tokens', 'readwrite');
+    const current = await confirming.store.get(record.id);
+    const first = Boolean(current && !current.verifiedAt);
+    if (current && first)
+      await confirming.store.put({
+        ...current,
         codeHash: undefined,
         verifiedAt: Date.now(),
         readyAt,
-        expiresAt: Math.max(latest.expiresAt, expiresAt),
-      })))
-    )
-      return startOver();
+        expiresAt: Math.max(current.expiresAt, expiresAt),
+      });
+    await confirming.done;
+    if (!current) return startOver();
+    if (!first) return HttpResponse.json({ readyAt: current.readyAt });
     const cancel = await issueToken(
       'recovery-cancel',
       { userId: user.id, ref: record.id },
