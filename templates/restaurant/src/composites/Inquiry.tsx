@@ -37,16 +37,31 @@ export interface Inquiry {
 
 type Problems = Partial<Record<'name' | 'email' | 'date', string>>;
 
-/** How many a room seats, so the guests can't outgrow it. */
-const capacityOf = (room: string) =>
-  SPACES.find(space => space.title === room)?.capacity ?? 60;
+const spaceOf = (room: string) =>
+  SPACES.find(space => space.title === room) ?? SPACES[0];
+
+/** The most guests a room holds, standing where it takes a standing party. */
+const capacityOf = (room: string) => {
+  const space = spaceOf(room);
+  return space.standing ?? space.seats;
+};
+
+/** The first day an event can be: tomorrow, by the guest's own clock. */
+function firstDay() {
+  const day = new Date();
+  day.setHours(0, 0, 0, 0);
+  day.setDate(day.getDate() + 1);
+  return day;
+}
 
 function check(inquiry: Inquiry): Problems {
   const problems: Problems = {};
   if (!inquiry.name.trim()) problems.name = 'Enter your name';
   if (!isEmail(inquiry.email))
     problems.email = 'Enter an email address, such as name@example.com';
+  // Checked again here, since the picker keeps a day that passes midnight.
   if (!inquiry.date) problems.date = 'Pick the day of your event';
+  else if (inquiry.date < firstDay()) problems.date = 'Pick a day after today';
   return problems;
 }
 
@@ -66,9 +81,6 @@ export function InquiryForm({
   onSent: (inquiry: Inquiry) => void;
 }) {
   const id = useId();
-  const tomorrow = new Date();
-  tomorrow.setHours(0, 0, 0, 0);
-  tomorrow.setDate(tomorrow.getDate() + 1);
   const [inquiry, setInquiry] = useState<Omit<Inquiry, 'menu'>>({
     name: '',
     email: '',
@@ -79,7 +91,7 @@ export function InquiryForm({
     pack: true,
   });
   const [problems, setProblems] = useState<Problems>({});
-  const capacity = capacityOf(inquiry.room);
+  const space = spaceOf(inquiry.room);
   const set = <K extends keyof typeof inquiry>(
     key: K,
     value: (typeof inquiry)[K]
@@ -116,6 +128,7 @@ export function InquiryForm({
                 label="Your name"
                 iconLeftName="user"
                 autoComplete="name"
+                required
                 value={inquiry.name}
                 onChange={e => set('name', e.target.value)}
                 {...problemProps(`${id}-name`, problems.name)}
@@ -127,6 +140,7 @@ export function InquiryForm({
                 type="email"
                 iconLeftName="envelope"
                 autoComplete="email"
+                required
                 value={inquiry.email}
                 onChange={e => set('email', e.target.value)}
                 {...problemProps(`${id}-email`, problems.email)}
@@ -136,7 +150,8 @@ export function InquiryForm({
               <DateInput
                 label="Date"
                 iconLeftName="calendar-day"
-                min={tomorrow}
+                min={firstDay()}
+                required
                 value={inquiry.date}
                 onChange={date => set('date', date)}
                 {...problemProps(`${id}-date`, problems.date)}
@@ -146,7 +161,8 @@ export function InquiryForm({
               <Numberinput
                 label="Guests"
                 min={7}
-                max={capacity}
+                max={capacityOf(inquiry.room)}
+                message={`Seats ${space.seats}${space.standing ? `, or ${space.standing} standing` : ''}`}
                 value={inquiry.guests}
                 onChange={guests => set('guests', Math.round(guests))}
               />

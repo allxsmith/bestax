@@ -48,11 +48,15 @@ function Rooms() {
               <Span display="flex" flexWrap="wrap" gap="2" mt="3">
                 <Tag isRounded>
                   <Icon name="chair" size="small" />
-                  <span>{space.seated}</span>
+                  <span>{`Up to ${space.seats} seated`}</span>
                 </Tag>
                 <Tag isRounded>
                   <Icon name="person" size="small" />
-                  <span>{space.standing}</span>
+                  <span>
+                    {space.standing
+                      ? `${space.standing} standing`
+                      : 'Seated only'}
+                  </span>
                 </Tag>
               </Span>
             </>
