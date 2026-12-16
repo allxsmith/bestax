@@ -164,7 +164,7 @@ export const authApi = {
     post<{ email: string }>('/api/password/forgot', { email }),
 
   passwordReset: (token: string) =>
-    get<{ email: string }>(
+    get<{ email: string; afterUndo?: boolean }>(
       `/api/password/reset?token=${encodeURIComponent(token)}`
     ),
 
@@ -187,6 +187,20 @@ export const authApi = {
 
   unlock: (token: string) =>
     post<{ email: string }>('/api/sign-in/unlock', { token }),
+
+  // The link that undoes an email change, sent to the old address: whose
+  // account it is, the address it puts back and the one it replaces. Using
+  // it answers with a password reset link, for the page to go on to.
+  emailUndoLink: (token: string) =>
+    get<{ name: string; email: string; now: string }>(
+      `/api/email/undo?token=${encodeURIComponent(token)}`
+    ),
+
+  undoEmailChange: (token: string) =>
+    post<{ reset: string; email: string; passkeys?: PasskeyState }>(
+      '/api/email/undo',
+      { token }
+    ),
 
   // Account recovery, when every way in is lost.
   startRecovery: (email: string) =>

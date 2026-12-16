@@ -1238,6 +1238,16 @@ describe("a project's CLAUDE.md", () => {
       .find(file => file.path === 'CLAUDE.md')
       ?.content.toString();
 
+  it('says where the sources of its exports are, when it has one', async () => {
+    const root = tree({ slugs: ['login'] });
+    write(root, 'templates/login/design/icon.svg', '<svg/>');
+    stage(root);
+    assert.match(
+      await guideOf(root),
+      /- `design\/`: the SVG sources its PNG images are rendered from\. Change a source, then render its PNG again at the width and height its root `<svg>` declares, times the `exportOf\.scale` its PNG's entry in `image-provenance\.json` gives\./
+    );
+  });
+
   it("is the base's guide, written from the manifest and the parts", async () => {
     const root = tree({
       before: kit,
@@ -1261,6 +1271,7 @@ describe("a project's CLAUDE.md", () => {
     assert.match(guide, /- `src\/blocks\/hero\/`: The hero block\./);
     assert.match(guide, /- `src\/scenes\/sky\/`: A night sky over a city\./);
     assert.match(guide, /- `public\/`: its images/);
+    assert.doesNotMatch(guide, /`design\/`/);
     assert.match(
       guide,
       /## hero\n\nIn `src\/blocks\/hero\/`\.\n\n### Props\n\nIt takes a `title`\./

@@ -1,0 +1,55 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "AI Assistant",
+  "description": "A launch site for an AI assistant, with a live chat demo that streams answers with their sources and asks before it acts, plus how it works and pricing.",
+  "kind": "landing-page/product",
+  "industries": ["technology/ai"],
+  "style": ["minimal"],
+  "scheme": "both",
+  "layout": ["top-navbar"],
+  "level": "complete",
+  "pages": [
+    { "path": "/", "title": "Home" },
+    { "path": "/pricing", "title": "Pricing" }
+  ],
+  "blocks": [
+    "color-scheme",
+    "marketing-kit",
+    "site-navbar",
+    "hero",
+    "chat-demo",
+    "logo-row",
+    "feature-grid",
+    "steps",
+    "stats-band",
+    "testimonials",
+    "faq",
+    "pricing",
+    "call-to-action",
+    "site-footer"
+  ],
+  "scenes": ["lighthouse"],
+  "dependencies": {
+    "@allxsmith/bestax-ai": "^1.6.0",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  },
+  "tags": [
+    "chat-demo",
+    "assistant",
+    "pricing",
+    "comparison-table",
+    "faq",
+    "sign-up",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2026-12-16"
+}

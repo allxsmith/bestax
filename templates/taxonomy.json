@@ -10,7 +10,8 @@
         {
           "id": "product",
           "label": "Product",
-          "description": "A page for one product: what it does, who it is for, and how to get it."
+          "description": "A page for one product: what it does, who it is for, and how to get it.",
+          "intro": "Pages for one product: what it does in a sentence and a picture or a working demo, then the features, how it works in a few steps, what people say about it, the plans and a sign-up, built from Card, Collapse, SegmentedControl and Table."
         },
         {
           "id": "app",
@@ -382,7 +383,8 @@
         {
           "id": "ai",
           "label": "AI",
-          "description": "Products built on AI models."
+          "description": "Products built on AI models.",
+          "intro": "Products built on AI models. Their sites show the product working, so they lean on bestax-ai's chat parts, ChatThread, ChatEntry, Markdown and Composer, for a demo that streams its answers with their sources, and on plain words about what the product does with people's data."
         },
         {
           "id": "developer-tools",
@@ -515,7 +517,8 @@
         {
           "id": "restaurant",
           "label": "Restaurant",
-          "description": "Restaurants and diners."
+          "description": "Restaurants and diners.",
+          "intro": "Restaurants and diners: the menu with its prices and what suits each diet, the hours and where to find them, and a way to book a table or plan a party for a crowd."
         },
         {
           "id": "cafe",

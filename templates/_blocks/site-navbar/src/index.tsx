@@ -6,7 +6,7 @@
  */
 import { useState, type ReactNode } from 'react';
 import { Link, useMatch } from 'react-router';
-import { Buttons, Navbar } from '@allxsmith/bestax-bulma';
+import { Buttons, Container, Navbar } from '@allxsmith/bestax-bulma';
 
 export interface SiteLink {
   label: string;
@@ -43,6 +43,7 @@ export function SiteNavbar({
   touchActions,
   label = 'Main',
   transparent,
+  contained,
   className,
 }: {
   /** What the brand item shows, linked to the home page. */
@@ -55,17 +56,17 @@ export function SiteNavbar({
   label?: string;
   /** For a navbar laid over a hero, which shows through it. */
   transparent?: boolean;
+  /**
+   * Holds the brand and the menu to a Container's width, so they line up
+   * with the sections under the navbar rather than the window's edges.
+   */
+  contained?: boolean;
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
 
-  return (
-    <Navbar
-      aria-label={label}
-      hasShadow={!transparent}
-      transparent={transparent}
-      className={className}
-    >
+  const bar = (
+    <>
       <Navbar.Brand>
         <Navbar.Item as={Link} to="/">
           {brand}
@@ -101,6 +102,17 @@ export function SiteNavbar({
           </Navbar.End>
         )}
       </Navbar.Menu>
+    </>
+  );
+
+  return (
+    <Navbar
+      aria-label={label}
+      hasShadow={!transparent}
+      transparent={transparent}
+      className={className}
+    >
+      {contained ? <Container>{bar}</Container> : bar}
     </Navbar>
   );
 }

@@ -5,7 +5,14 @@
  */
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import type { ReactNode } from 'react';
-import { Card, Cell, Grid, Paragraph, Title } from '@allxsmith/bestax-bulma';
+import {
+  Card,
+  Cell,
+  Flex,
+  Grid,
+  Paragraph,
+  Title,
+} from '@allxsmith/bestax-bulma';
 import { IconTile } from '../marketing-kit';
 
 export interface Feature {
@@ -15,6 +22,8 @@ export interface Feature {
   text: ReactNode;
   /** A row along the card's foot, such as a price beside a link. */
   footer?: ReactNode;
+  /** A tag at the card's top right, beside the icon, such as "New". */
+  aside?: ReactNode;
 }
 
 export function FeatureGrid({
@@ -36,7 +45,18 @@ export function FeatureGrid({
         <Cell key={feature.title}>
           <Card fullHeight display="flex" flexDirection="column">
             <Card.Content flexGrow="1">
-              <IconTile name={feature.icon} />
+              {feature.aside ? (
+                <Flex
+                  justifyContent="space-between"
+                  alignItems="flex-start"
+                  gap="3"
+                >
+                  <IconTile name={feature.icon} />
+                  {feature.aside}
+                </Flex>
+              ) : (
+                <IconTile name={feature.icon} />
+              )}
               <Title
                 as={headingLevel}
                 textSize="5"

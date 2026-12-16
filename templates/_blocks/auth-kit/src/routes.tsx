@@ -38,6 +38,13 @@ import {
 } from './pages/EmailLink.tsx';
 import { Privacy, Terms } from './pages/Legal.tsx';
 import {
+  AccountDeleted,
+  accountDeletedLoader,
+  UndoEmailChange,
+  undoEmailAction,
+  undoEmailLoader,
+} from './pages/AccountChanges.tsx';
+import {
   AccountLocked,
   UnlockAccount,
   unlockAction,
@@ -263,6 +270,12 @@ export const authRoutes: RouteObject[] = [
         action: forgotPasswordAction,
         ...page('Reset your password', 'Account'),
       },
+      {
+        path: 'account-deleted',
+        Component: AccountDeleted,
+        loader: accountDeletedLoader,
+        ...page('Account deleted', 'Account'),
+      },
     ],
   },
   // A reset link works signed in or out; a new password signs every
@@ -298,6 +311,15 @@ export const authRoutes: RouteObject[] = [
         signedOutUrl(String(form.get('next') ?? ''), reason === 'idle')
       );
     },
+  },
+  // The link an email change sends the old address works signed in or out:
+  // whoever changed it may be signed in on this very browser.
+  {
+    path: 'email/undo',
+    Component: UndoEmailChange,
+    loader: undoEmailLoader,
+    action: undoEmailAction,
+    ...page('Undo the email change', 'Account'),
   },
   // The owner may be signed in when the email's cancel link arrives.
   {

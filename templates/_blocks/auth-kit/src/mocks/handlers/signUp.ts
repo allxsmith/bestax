@@ -5,7 +5,13 @@ import {
   type RegistrationResponseJSON,
 } from '@simplewebauthn/server';
 import { isoBase64URL } from '@simplewebauthn/server/helpers';
-import { addUserOnce, db, type SignUpRecord, type UserRecord } from '../db.ts';
+import {
+  addUserOnce,
+  db,
+  holderOf,
+  type SignUpRecord,
+  type UserRecord,
+} from '../db.ts';
 import { authConfig } from '../../config.ts';
 import {
   body,
@@ -150,7 +156,11 @@ export const signUpHandlers = [
     if (input.terms !== true)
       return fail(400, 'terms', 'Accept the terms to create an account.');
     const database = await db();
-    const taken = Boolean(await database.getFromIndex('users', 'email', email));
+    // An address held for an email change's undo counts as taken too.
+    const taken = Boolean(
+      (await database.getFromIndex('users', 'email', email)) ||
+      (await holderOf(database.transaction('meta').store, email))
+    );
     const record = await sendCode({
       id: crypto.randomUUID(),
       email,

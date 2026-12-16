@@ -12,6 +12,7 @@
     "@simplewebauthn/server": "^14.2.0",
     "idb": "^8.0.4",
     "msw": "^3.0.10",
+    "qr": "^0.7.2",
     "react-router": "^8.5.4"
   },
   "overrides": {

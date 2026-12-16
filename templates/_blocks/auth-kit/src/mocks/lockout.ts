@@ -179,7 +179,7 @@ async function sayLocked(
   }
   const token = await issueToken(
     'unlock',
-    { userId: user.id },
+    { userId: user.id, email: user.email },
     PASSWORD_LOCK_MS
   );
   const link = `/sign-in/unlock?token=${token}`;

@@ -4,7 +4,13 @@ import { db, type UserRecord } from '../db.ts';
 import { body, fail, isEmail, logEvent, maySend, send, text } from '../http.ts';
 import { signedInOrSecondFactor } from '../mfa.ts';
 import { hashPassword, passwordProblem } from '../password.ts';
-import { issueToken, peekToken, takeTokenWithUser } from '../tokens.ts';
+import {
+  endsWithNewPassword,
+  issueToken,
+  peekToken,
+  sentToAccount,
+  takeTokenWithUser,
+} from '../tokens.ts';
 
 // The emailed links: a sign-in link, and a password reset. Asking for
 // either answers the same whether or not the email has an account, and
@@ -16,7 +22,7 @@ import { issueToken, peekToken, takeTokenWithUser } from '../tokens.ts';
 // that follows links can't spend one.
 
 const LINK_TTL_MS = 1000 * 60 * 15;
-const RESET_TTL_MS = 1000 * 60 * 30;
+export const RESET_TTL_MS = 1000 * 60 * 30;
 
 const expired = () =>
   fail(
@@ -70,7 +76,11 @@ export const linkHandlers = [
     }
     const token = await issueToken(
       'magic-link',
-      { userId: user.id, next: text(input.next) || undefined },
+      {
+        userId: user.id,
+        email: user.email,
+        next: text(input.next) || undefined,
+      },
       LINK_TTL_MS
     );
     const link = `/sign-in/link/confirm?token=${token}`;
@@ -89,7 +99,8 @@ export const linkHandlers = [
     const record = await peekToken(token, 'magic-link');
     const user =
       record?.userId && (await (await db()).get('users', record.userId));
-    if (!user || ssoOnly(user)) return expired();
+    if (!user || ssoOnly(user) || !sentToAccount(record, user))
+      return expired();
     return HttpResponse.json({ email: user.email });
   }),
 
@@ -143,7 +154,7 @@ export const linkHandlers = [
     }
     const token = await issueToken(
       'reset-password',
-      { userId: user.id },
+      { userId: user.id, email: user.email },
       RESET_TTL_MS
     );
     const link = `/reset-password?token=${token}`;
@@ -162,8 +173,12 @@ export const linkHandlers = [
     const record = await peekToken(token, 'reset-password');
     const user =
       record?.userId && (await (await db()).get('users', record.userId));
-    if (!user) return expired();
-    return HttpResponse.json({ email: user.email });
+    if (!user || !sentToAccount(record, user)) return expired();
+    // A reset an email change's undo handed out says so, for its page.
+    return HttpResponse.json({
+      email: user.email,
+      afterUndo: Boolean(record.ref),
+    });
   }),
 
   // A new password signs the account out everywhere, since whoever knew
@@ -180,7 +195,7 @@ export const linkHandlers = [
     const peeked = await peekToken(input.token, 'reset-password');
     const target =
       peeked?.userId && (await database.get('users', peeked.userId));
-    if (!target) return expired();
+    if (!target || !sentToAccount(peeked, target)) return expired();
     const problem = passwordProblem(input.password, target.email);
     if (problem) return fail(400, 'password', problem);
     const { hash, salt } = await hashPassword(input.password as string);
@@ -192,7 +207,10 @@ export const linkHandlers = [
     const record = await tokens.get(peeked.id);
     const live =
       record?.purpose === 'reset-password' && record.expiresAt >= Date.now();
-    const user = live && (await tx.objectStore('users').get(target.id));
+    const stored = live
+      ? await tx.objectStore('users').get(target.id)
+      : undefined;
+    const user = stored && sentToAccount(record!, stored) ? stored : undefined;
     if (user) {
       await tx.objectStore('users').put({
         ...user,
@@ -203,7 +221,11 @@ export const linkHandlers = [
       });
       let cursor = await tokens.openCursor();
       while (cursor) {
-        if (cursor.value.userId === user.id) await cursor.delete();
+        if (
+          cursor.value.userId === user.id &&
+          endsWithNewPassword(cursor.value)
+        )
+          await cursor.delete();
         cursor = await cursor.continue();
       }
       const sessions = tx.objectStore('sessions');

@@ -15,6 +15,10 @@ says how to move to a real backend.
 - A signed-in account page goes in `accountRoutes`, under a `PageHeading`, with its sections as
   bestax `Card`s titled by `CardTitle`. A change that adds or takes away a way in asks for a fresh
   check first, as the security center's does.
+- Roles live on the account (`owner`, `admin`, `member`), and the team is every account. Change
+  one through `teamApi.setRole`, which keeps the team an owner. If the app has a team page, give
+  its path to `configureAuth` as `teamPath`, so the security center sends the team's only owner
+  there before deleting the account.
 - Routes go in `src/App.tsx` under `authRoot`. Give every page route a `page(title, group)`
   handle, and guard signed-in routes with `requireSignedIn` or `requireRole`.
 - Pages read the user with `useSession()` and call the API through `src/blocks/auth-kit/api/`,

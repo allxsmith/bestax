@@ -251,7 +251,7 @@ export default function TemplateBrowser({
   const [state, setState, hrefFor] = useGalleryState(facets);
   // The build checks each link's anchor against the ids pages register, and
   // only Heading and Link register theirs, so the results section registers
-  // its own: the pager's links and the home page's rails land on it.
+  // its own: the home page's rails link to it.
   useBrokenLinks().collectAnchor(RESULTS);
   const index = useMemo(() => searchWords(rows, labels), [rows, labels]);
   const test = useMemo(() => searchTest(state.q, index), [state.q, index]);

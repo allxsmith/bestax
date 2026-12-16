@@ -18,6 +18,7 @@ import {
   Link,
   ListItem,
   Paragraph,
+  Span,
   Title,
   UnorderedList,
 } from '@allxsmith/bestax-bulma';
@@ -58,22 +59,32 @@ export function SiteFooter({
               </Title>
               <UnorderedList>
                 {column.items.map(item => {
+                  // A contact link's words are underlined, so it reads as a
+                  // link beside a plain contact line. The underline goes on
+                  // the words: an icon row is inline-flex, and a link's own
+                  // underline doesn't reach into one.
+                  const label =
+                    item.href && !item.to ? (
+                      <Span textTransform="underlined">{item.label}</Span>
+                    ) : (
+                      <span>{item.label}</span>
+                    );
                   const body = item.icon ? (
                     <IconText>
                       <Icon name={item.icon} textColor="grey" />
-                      <span>{item.label}</span>
+                      {label}
                     </IconText>
                   ) : (
-                    item.label
+                    label
                   );
                   return (
                     <ListItem key={item.label} mb="2">
                       {item.to ? (
-                        <Link as={RouterLink} to={item.to} textColor="grey">
+                        <Link as={RouterLink} to={item.to} textColor="inherit">
                           {body}
                         </Link>
                       ) : item.href ? (
-                        <Link href={item.href} textColor="grey">
+                        <Link href={item.href} textColor="inherit">
                           {body}
                         </Link>
                       ) : (

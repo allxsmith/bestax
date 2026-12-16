@@ -157,11 +157,26 @@ export function ResetPassword() {
       title="Choose a new password"
       intro={
         <>
-          For <Strong>{link.email}</Strong>. Every device signed in to this
-          account will be signed out.
+          For <Strong>{link.email}</Strong>.{' '}
+          {link.afterUndo
+            ? 'Someone else may know the old one.'
+            : 'Every device signed in to this account will be signed out.'}
         </>
       }
     >
+      {link.afterUndo && (
+        <Callout
+          icon="circle-check"
+          tone="success"
+          title="Your old email is back"
+          mb="4"
+          role="status"
+          data-testid="notice"
+        >
+          Every device is signed out. After the new password, check the
+          account's passkeys and two-factor.
+        </Callout>
+      )}
       <FormError
         error={result && 'error' in result ? result.error : undefined}
       />

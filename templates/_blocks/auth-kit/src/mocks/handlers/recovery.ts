@@ -19,7 +19,13 @@ import {
   newCode,
   passwordProblem,
 } from '../password.ts';
-import { issueToken, peekToken, takeToken } from '../tokens.ts';
+import {
+  endsWithNewPassword,
+  issueToken,
+  peekToken,
+  sentToAccount,
+  takeToken,
+} from '../tokens.ts';
 
 // Account recovery, for someone who has lost every way in: their password,
 // their authenticator, their phone and their recovery codes. The email
@@ -42,7 +48,10 @@ async function pendingRecovery(cookies: Record<string, string>) {
   const user = record?.userId
     ? await (await db()).get('users', record.userId)
     : undefined;
-  return record && user ? { record, user } : undefined;
+  // A recovery started at an address the account no longer has can't go on.
+  return record && user && sentToAccount(record, user)
+    ? { record, user }
+    : undefined;
 }
 
 const startOver = () =>
@@ -262,7 +271,8 @@ export const recoveryHandlers = [
     );
     const tokens = tx.objectStore('tokens');
     const live = await tokens.get(recoveryId);
-    const stored = live && (await tx.objectStore('users').get(user.id));
+    const read = live && (await tx.objectStore('users').get(user.id));
+    const stored = read && sentToAccount(live, read) ? read : undefined;
     if (stored) {
       await tx.objectStore('users').put({
         ...stored,
@@ -279,7 +289,10 @@ export const recoveryHandlers = [
       });
       let cursor = await tokens.openCursor();
       while (cursor) {
-        if (cursor.key === recoveryId || cursor.value.userId === user.id)
+        if (
+          cursor.key === recoveryId ||
+          (cursor.value.userId === user.id && endsWithNewPassword(cursor.value))
+        )
           await cursor.delete();
         cursor = await cursor.continue();
       }
