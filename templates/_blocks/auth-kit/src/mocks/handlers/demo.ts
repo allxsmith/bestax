@@ -60,6 +60,8 @@ export const demoHandlers = [
         );
         return {
           ...account,
+          // Its role as it is now: an owner may have changed it.
+          role: user.role,
           password: passwordWorks ? account.password : undefined,
           recoveryCode: codeWorks ? account.recoveryCode : undefined,
         };

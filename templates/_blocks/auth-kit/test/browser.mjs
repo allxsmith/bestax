@@ -3859,6 +3859,23 @@ async function accountChangeFlows(scenario, { frame, go, record, linden }) {
     `${ssoStatus} ${ssoChange.status}`
   );
 
+  // The demo accounts the page viewer offers carry each role as it is
+  // now, after an owner changes one.
+  await api(frame, '/api/demo/sign-in-as', { email: OWNER.email });
+  const mateo = (await api(frame, '/api/team')).body?.members?.find(
+    each => each.email === TWO_FACTOR.email
+  );
+  await api(frame, '/api/team/role', { id: mateo?.id, role: 'member' });
+  const offeredRole = (
+    await api(frame, '/api/demo/accounts')
+  ).body?.accounts?.find(each => each.email === TWO_FACTOR.email)?.role;
+  record(
+    scenario,
+    'the demo accounts carry each role as it is now',
+    offeredRole === 'member',
+    offeredRole
+  );
+
   // A demo account deleted drops out of the demo accounts the page viewer
   // offers. Rosa's fresh check is set in the database, since a flow before
   // may have given her a new password.
