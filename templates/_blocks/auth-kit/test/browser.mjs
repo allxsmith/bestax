@@ -1676,6 +1676,50 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
     await errorText(frame)
   );
   await setSessionAge(0);
+  // Setup finished in another tab: this tab's code is refused, and the page
+  // shows two-factor on rather than a form that can't pass. It's turned off
+  // again for the setup after.
+  await go('/app/account/two-factor');
+  await frame
+    .getByRole('button', { name: 'Set up an authenticator app' })
+    .click();
+  await frame.getByTestId('totp-secret').waitFor();
+  const elsewhere = await frame.evaluate(async () => {
+    const { code } = await fetch('/api/demo/authenticator').then(response =>
+      response.json()
+    );
+    return (
+      await fetch('/api/account/two-factor/confirm', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ code }),
+      })
+    ).status;
+  });
+  await frame.getByLabel('Code from the app').fill('000000');
+  await frame.getByRole('button', { name: 'Turn on two-factor' }).click();
+  await frame.getByTestId('error').waitFor();
+  const shown = {
+    elsewhere,
+    form: await frame.getByTestId('totp-secret').count(),
+    state: (await frame.getByTestId('mfa-state').textContent()).trim(),
+  };
+  record(
+    scenario,
+    'a setup finished in another tab leaves no form here',
+    shown.elsewhere === 200 && shown.form === 0 && shown.state === 'On',
+    JSON.stringify(shown)
+  );
+  await frame.evaluate(async () => {
+    const { code } = await fetch('/api/demo/authenticator').then(response =>
+      response.json()
+    );
+    await fetch('/api/account/two-factor/disable', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ code }),
+    });
+  });
   await go('/app/account/two-factor');
   await frame
     .getByRole('button', { name: 'Set up an authenticator app' })

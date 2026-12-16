@@ -23,6 +23,7 @@ import {
   Tag,
 } from '@allxsmith/bestax-bulma';
 import { accountApi } from '../api/account.ts';
+import { ApiError } from '../api/client.ts';
 import { Callout, FormError, FormNotice } from '../components/AuthLayout.tsx';
 import { CardTitle, PageHeading } from '../components/PageHeading.tsx';
 import { DemoAuthenticator } from '../components/DemoAuthenticator.tsx';
@@ -77,7 +78,10 @@ export async function twoFactorSetupAction({
         return { error: 'Unknown request.' };
     }
   } catch (error) {
-    return { error: errorMessage(error), setup };
+    // A setup the API no longer has (finished in another tab, say) goes,
+    // so the page shows the account as it is, not a form that can't pass.
+    const over = error instanceof ApiError && error.code === 'not_started';
+    return { error: errorMessage(error), setup: over ? undefined : setup };
   }
 }
 
