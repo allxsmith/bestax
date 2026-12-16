@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Chat demo",
+  "description": "A chat on bestax-ai that answers from a script: replies stream with their sources, and an action waits for a yes, with no server or key.",
+  "dependencies": {
+    "@allxsmith/bestax-ai": "^1.6.0",
+    "@allxsmith/bestax-bulma": "^5.87.0",
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}

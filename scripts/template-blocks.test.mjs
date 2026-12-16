@@ -23,6 +23,9 @@ import {
   CARD_PAGE,
   BASE_PACKAGE,
   BLOCK_SCHEMA,
+  PAGE_VIEWER,
+  PAGE_VIEWER_HIDDEN,
+  PAGE_VIEWER_INFO,
   PROJECT_GUIDE,
   TemplateError,
   checkTemplates,
@@ -41,6 +44,7 @@ import {
   partPreviews,
   partSlug,
   pascalName,
+  pageViewerInfo,
   scenePreviewApp,
   partOfPath,
   pnpmWorkspace,
@@ -54,6 +58,7 @@ import {
   sceneRecord,
   styleProblems,
   sharedPaths,
+  stackblitzFolder,
   stricterNode,
   templatePaths,
   trackedTemplates,
@@ -1763,6 +1768,257 @@ describe('no Tailwind CSS and no shadcn', () => {
       checkTemplates(REPO).filter(p => TAILWIND.test(p)),
       []
     );
+  });
+});
+
+describe('the page viewer every template holds', () => {
+  /** The viewer's folder, with a preview, as its block holds it. */
+  const VIEWER = {
+    'src/index.ts': "export { page } from './handle.ts';\n",
+    'src/handle.ts': 'export const page = (title: string) => ({ title });\n',
+    'preview/App.tsx': 'export default function App() {}\n',
+  };
+  const START =
+    "void import('./blocks/page-viewer').then(v => v.showPageViewer());\n";
+
+  /** A fixture with the viewer and `slugs`, each starting it unless `idle`. */
+  function viewerTree({ slugs = ['one'], fields = {}, idle = [], files } = {}) {
+    const root = tree({
+      before: r =>
+        writePart(r, PAGE_VIEWER, {
+          files: { ...VIEWER, ...files },
+          fields: { internal: true },
+        }),
+      slugs,
+      fields,
+    });
+    for (const slug of slugs) {
+      if (idle.includes(slug)) continue;
+      write(
+        root,
+        `templates/${slug}/src/main.tsx`,
+        `import App from './App.tsx';\n${START}`
+      );
+    }
+    stage(root);
+    return root;
+  }
+
+  /** The data a project's PAGE_VIEWER_INFO holds. */
+  const infoOf = files => {
+    const file = files.find(f => f.path === PAGE_VIEWER_INFO);
+    const text = file.content.toString();
+    assert.match(text, /^\/\/ What the page viewer knows/);
+    return JSON.parse(
+      text.slice(text.indexOf('= ') + 2, text.lastIndexOf(';'))
+    );
+  };
+
+  it("joins every template's project, though no manifest names it", async () => {
+    const root = viewerTree({ slugs: ['one', 'two'] });
+    assert.deepEqual(problemsOf(root), []);
+    for (const record of readTemplates(root).templates) {
+      assert.deepEqual(record.blocks, []);
+      assert.deepEqual(record.parts, [PAGE_VIEWER]);
+      const paths = await listTemplateFiles(root, record.slug);
+      assert.ok(paths.includes('src/blocks/page-viewer/handle.ts'));
+      assert.ok(paths.includes(PAGE_VIEWER_INFO));
+    }
+  });
+
+  it('joins no project in a checkout without its folder', async () => {
+    const root = tree({ slugs: ['one'] });
+    assert.deepEqual(problemsOf(root), []);
+    assert.deepEqual(readTemplates(root).templates[0].parts, []);
+    const paths = await listTemplateFiles(root, 'one');
+    assert.ok(!paths.some(path => path.startsWith('src/blocks/')), paths);
+  });
+
+  it("tells the viewer each template's title, link, schemes and pages", async () => {
+    const root = viewerTree({
+      fields: {
+        one: {
+          title: 'One',
+          scheme: 'both',
+          pages: [
+            { path: '/', title: 'Home' },
+            { path: '/#/fruits', title: 'Fruits' },
+          ],
+        },
+      },
+    });
+    assert.deepEqual(problemsOf(root), []);
+    assert.deepEqual(infoOf(await projectFiles(root, 'one')), {
+      title: 'One',
+      stackblitz: stackblitzFolder('one'),
+      scheme: 'both',
+      pages: [
+        { path: '/', title: 'Home' },
+        { path: '/#/fruits', title: 'Fruits' },
+      ],
+      demo: false,
+      schemeSwitch: false,
+    });
+    assert.equal(
+      stackblitzFolder('one'),
+      'https://stackblitz.com/github/allxsmith/bestax-templates/tree/main/one'
+    );
+  });
+
+  it("tells it its own project's title, with no link and no pages", async () => {
+    const root = viewerTree();
+    assert.deepEqual(infoOf(await projectFiles(root, PAGE_VIEWER)), {
+      title: 'page-viewer',
+      stackblitz: null,
+      scheme: 'both',
+      pages: [],
+      demo: false,
+      schemeSwitch: false,
+    });
+    // A part's own project that doesn't hold the viewer gets no such file.
+    const hero = tree({
+      before: r => writePart(r, 'block:hero', { files: HERO }),
+    });
+    const paths = await listTemplateFiles(hero, 'block:hero');
+    assert.ok(!paths.includes(PAGE_VIEWER_INFO), paths);
+  });
+
+  it('says the demo paths answer once a part it holds has a mock for them', async () => {
+    const root = viewerTree({ fields: { one: { blocks: ['accounts'] } } });
+    writePart(root, 'block:accounts', {
+      fields: { demoApi: true, blocks: ['page-viewer'] },
+      files: { 'preview/App.tsx': 'export default function App() {}\n' },
+    });
+    stage(root);
+    assert.deepEqual(problemsOf(root), []);
+    assert.equal(infoOf(await projectFiles(root, 'one')).demo, true);
+    assert.equal(infoOf(await projectFiles(root, 'block:accounts')).demo, true);
+    assert.equal(infoOf(await projectFiles(root, PAGE_VIEWER)).demo, false);
+  });
+
+  it('lets it switch the scheme only where the template keeps it in the store', async () => {
+    const root = viewerTree({
+      slugs: ['own', 'store', 'pinned'],
+      fields: {
+        own: { scheme: 'both' },
+        store: { scheme: 'both', blocks: ['color-scheme'] },
+        pinned: { scheme: 'light', blocks: ['color-scheme'] },
+      },
+    });
+    writePart(root, 'block:color-scheme', {
+      files: { 'preview/App.tsx': 'export default function App() {}\n' },
+    });
+    writePart(root, 'block:accounts', {
+      fields: { blocks: ['page-viewer'] },
+      files: { 'preview/App.tsx': 'export default function App() {}\n' },
+    });
+    // The viewer brings the store into every project, as the real one does.
+    write(
+      root,
+      'templates/_blocks/page-viewer/block.json',
+      JSON.stringify(
+        partManifest(PAGE_VIEWER, { internal: true, blocks: ['color-scheme'] })
+      )
+    );
+    stage(root);
+    assert.deepEqual(problemsOf(root), []);
+    const switches = async target =>
+      infoOf(await projectFiles(root, target)).schemeSwitch;
+    // A switch of its own, which the viewer's would fall out of step with.
+    assert.equal(await switches('own'), false);
+    assert.equal(await switches('store'), true);
+    // One scheme, pinned: nothing to switch.
+    assert.equal(await switches('pinned'), false);
+    // The viewer's own project names the store, and shows the switch. A part
+    // that holds the store only through the viewer sets its scheme itself.
+    assert.equal(await switches(PAGE_VIEWER), true);
+    assert.equal(await switches('block:accounts'), false);
+  });
+
+  it('writes what a broken manifest leaves, for the checks to name', () => {
+    const text = pageViewerInfo('one', {
+      pages: [{ path: '/' }, 'x', { path: '/a', title: 'A' }],
+    });
+    assert.match(text, /"title": "one"/);
+    assert.match(text, /"scheme": "both"/);
+    assert.match(text, /"pages": \[\n {4}\{\n {6}"path": "\/a"/);
+    assert.match(text, /import type \{ TemplateInfo \} from '\.\/info\.ts';/);
+  });
+
+  it('refuses a manifest that names it, and a copy of its written file', () => {
+    assertOne(
+      problemsOf(viewerTree({ fields: { one: { blocks: ['page-viewer'] } } })),
+      /one\/template\.json names the page viewer in `blocks`, which every template's project holds already/
+    );
+    const copied = problemsOf(
+      viewerTree({ files: { 'src/template.ts': 'export {};\n' } })
+    );
+    assert.ok(copied.length > 0);
+    for (const problem of copied) {
+      assert.match(
+        problem,
+        /page-viewer\/src\/template\.ts: src\/blocks\/page-viewer\/template\.ts is written for each project, so delete this one/
+      );
+    }
+  });
+
+  it('names a template whose own code never starts it', () => {
+    assertOne(
+      problemsOf(viewerTree({ slugs: ['one', 'two'], idle: ['two'] })),
+      /^templates\/two\/src\/ never starts the page viewer, which every template ships: add the line templates\/_blocks\/page-viewer\/CLAUDE\.project\.md gives/
+    );
+    // A call in a file outside src/, or in a stylesheet, starts nothing.
+    const root = viewerTree({ idle: ['one'] });
+    write(root, 'templates/one/README.md', START);
+    write(root, 'templates/one/src/index.css', `/* ${START} */`);
+    stage(root);
+    assertOne(problemsOf(root), /one\/src\/ never starts the page viewer/);
+  });
+
+  it('reaches every template when it changes', () => {
+    const root = viewerTree({ slugs: ['one', 'two'] });
+    const { templates } = readTemplates(root);
+    const bySlug = new Map(templates.map(t => [t.slug, t]));
+    assert.deepEqual(
+      touchedTemplates(
+        ['templates/_blocks/page-viewer/src/handle.ts'],
+        [...bySlug.keys()],
+        slug => bySlug.get(slug).parts
+      ),
+      { slugs: ['one', 'two'], recapture: false }
+    );
+  });
+
+  it("keeps the key and value that hide it in one place with the viewer's", () => {
+    const entry = readFileSync(
+      join(REPO, partDir(PAGE_VIEWER), 'src', 'index.ts'),
+      'utf8'
+    );
+    assert.ok(
+      entry.includes(`HIDE_KEY = '${PAGE_VIEWER_HIDDEN.key}'`),
+      'the viewer reads the key the screenshots write'
+    );
+    assert.ok(
+      entry.includes(`=== '${PAGE_VIEWER_HIDDEN.value}'`),
+      'and the value'
+    );
+  });
+
+  it('is in every template of the repo, which starts it', async () => {
+    const tracked = trackedTemplates(REPO);
+    const { templates, shared } = readTemplates(REPO, { tracked });
+    assert.ok(shared.parts.has(PAGE_VIEWER), 'the viewer passes its checks');
+    for (const record of templates) {
+      assert.ok(record.parts.includes(PAGE_VIEWER), record.slug);
+      const files = await projectFiles(REPO, record.slug, { tracked, shared });
+      // A template with a light and dark switch of its own, and no store,
+      // keeps the scheme to itself.
+      assert.equal(
+        infoOf(files).schemeSwitch,
+        record.scheme === 'both' && record.blocks.includes('color-scheme'),
+        record.slug
+      );
+    }
   });
 });
 

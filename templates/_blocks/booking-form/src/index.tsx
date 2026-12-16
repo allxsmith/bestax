@@ -4,56 +4,48 @@
  * in three numbered sections beside a summary of the visit that fills in as
  * they pick. It asks the template for the open times and hands back the
  * booking; where the booking goes, a server or a mock, is the template's.
+ * It's built from the parts in ./parts, which a form of another shape can
+ * use on their own.
  */
 import '@fortawesome/fontawesome-free/css/all.min.css';
-import {
-  useId,
-  useMemo,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from 'react';
+import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import {
   Block,
-  Box,
-  Button,
-  Calendar,
-  Card,
   Checkbox,
   Column,
   Columns,
-  EmptyState,
-  Fieldset,
-  Flex,
   Icon,
-  IconButton,
   Input,
-  ListItem,
   Paragraph,
   RadioCard,
   Radios,
   SegmentedControl,
   Select,
-  Span,
-  Strong,
-  Tag,
   TextArea,
-  Title,
-  ToggleButton,
-  UnorderedList,
 } from '@allxsmith/bestax-bulma';
 import {
   bookingId,
   formatDay,
   formatTime,
+  isEmail,
+  isPhone,
   type Booking,
   type Details,
   type Reason,
   type Provider,
   type TimeGroup,
 } from './booking';
+import {
+  BookingSection,
+  BookingSummary,
+  DayAndTime,
+  problemProps,
+  useDayAndTime,
+  type SummaryRow,
+} from './parts';
 
 export * from './booking';
+export * from './parts';
 
 export interface BookingFormProps {
   /** What a visit can be for, each with how long it takes. */
@@ -103,254 +95,13 @@ function check(details: Details): Problems {
   const problems: Problems = {};
   if (!details.firstName.trim()) problems.firstName = 'Enter your first name';
   if (!details.lastName.trim()) problems.lastName = 'Enter your last name';
-  if (!/^\S+@\S+\.\S+$/.test(details.email))
+  if (!isEmail(details.email))
     problems.email = 'Enter an email address, such as name@example.com';
-  if (details.phone.replace(/\D/g, '').length < 7)
+  if (!isPhone(details.phone))
     problems.phone = 'Enter a phone number we can text';
   if (!details.consent)
     problems.consent = 'Read the privacy notice, then tick the box';
   return problems;
-}
-
-/** The number in a section's legend, or a tick once the section is done. */
-function Step({ n, done }: { n: number; done: boolean }) {
-  return (
-    <Tag
-      isRounded
-      size="medium"
-      textWeight="semibold"
-      {...(done
-        ? {
-            bgColor: 'success',
-            backgroundColorShade: 'soft',
-            textColor: 'success',
-            colorShade: 'on-scheme',
-          }
-        : { color: 'primary' })}
-      aria-label={done ? `Step ${n}, done` : `Step ${n}`}
-    >
-      {done ? (
-        <Icon name="check" textColor="success" colorShade="on-scheme" />
-      ) : (
-        n
-      )}
-    </Tag>
-  );
-}
-
-function Section({
-  n,
-  title,
-  done,
-  children,
-}: {
-  n: number;
-  title: string;
-  done: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <Card mb="5">
-      <Card.Content>
-        <Fieldset
-          variant="unstyled"
-          legend={
-            <Flex alignItems="center" gap="3" mb="4">
-              <Step n={n} done={done} />
-              <Title as="p" textSize="5" textWeight="semibold">
-                {title}
-              </Title>
-            </Flex>
-          }
-        >
-          {children}
-        </Fieldset>
-      </Card.Content>
-    </Card>
-  );
-}
-
-/** A day's open times, as ToggleButtons in groups; a taken time is disabled. */
-function Times({
-  groups,
-  value,
-  onChange,
-}: {
-  groups: TimeGroup[];
-  value: string | null;
-  onChange: (time: string) => void;
-}) {
-  return (
-    <div role="group" aria-label="Open times">
-      {groups.map(group => (
-        <Block key={group.label} mb="4">
-          <Paragraph textSize="7" textWeight="semibold" textColor="grey" mb="2">
-            <Icon name={group.icon} size="small" /> {group.label}
-          </Paragraph>
-          <Columns isMobile isMultiline gap="2">
-            {group.times.map(slot => (
-              <Column key={slot.time} size="4">
-                <ToggleButton
-                  color="primary"
-                  isFullwidth
-                  pressed={slot.time === value}
-                  disabled={slot.taken}
-                  aria-label={
-                    slot.taken
-                      ? `${formatTime(slot.time)}, taken`
-                      : formatTime(slot.time)
-                  }
-                  onPressedChange={pressed => pressed && onChange(slot.time)}
-                >
-                  {formatTime(slot.time)}
-                </ToggleButton>
-              </Column>
-            ))}
-          </Columns>
-        </Block>
-      ))}
-    </div>
-  );
-}
-
-/** The visit as picked so far, or an empty state before anything is. */
-function Summary({
-  reason,
-  provider,
-  day,
-  time,
-  place,
-  price,
-  ready,
-  note,
-  providerIcon,
-  onEdit,
-}: {
-  providerIcon: string;
-  reason: Reason | null;
-  provider: Provider | null;
-  day: Date | null;
-  time: string | null;
-  place: { name: string; detail: string };
-  price: ReactNode;
-  ready: boolean;
-  note?: ReactNode;
-  onEdit: () => void;
-}) {
-  const rows: [role: string, icon: string, line: string, detail: string][] = [];
-  if (reason)
-    rows.push([
-      'reason',
-      reason.icon ?? 'clipboard-check',
-      reason.title,
-      `About ${reason.minutes} minutes`,
-    ]);
-  if (reason)
-    rows.push([
-      'provider',
-      providerIcon,
-      provider?.name ?? 'Anyone, the soonest time',
-      provider?.focus ?? 'Whoever is free first',
-    ]);
-  if (day)
-    rows.push([
-      'day',
-      'calendar-day',
-      formatDay(day),
-      time ? formatTime(time) : 'Pick a time',
-    ]);
-  if (reason) rows.push(['place', 'location-dot', place.name, place.detail]);
-  return (
-    <Card mb="5">
-      <Card.Content>
-        <Flex justifyContent="space-between" alignItems="center">
-          <Title as="h2" textSize="5" textWeight="semibold" mb="0">
-            Your visit
-          </Title>
-          {reason && (
-            <IconButton
-              icon={<Icon name="pen" />}
-              aria-label="Change the visit"
-              size="small"
-              color="ghost"
-              onClick={onEdit}
-            />
-          )}
-        </Flex>
-        {rows.length === 0 ? (
-          <EmptyState
-            size="small"
-            icon={<Icon name="calendar-plus" />}
-            title="Nothing picked yet"
-            description="Pick a reason and a time, and your visit shows here."
-          />
-        ) : (
-          <UnorderedList mt="4">
-            {rows.map(([role, icon, line, detail]) => (
-              <ListItem key={role} mb="3">
-                <Flex gap="3">
-                  <Icon
-                    name={icon}
-                    textColor="primary"
-                    colorShade="on-scheme"
-                  />
-                  <div>
-                    <Strong display="block">{line}</Strong>
-                    <Span textColor="grey">{detail}</Span>
-                  </div>
-                </Flex>
-              </ListItem>
-            ))}
-          </UnorderedList>
-        )}
-        {price && reason && (
-          <Box
-            shadow="shadowless"
-            p="0"
-            mt="4"
-            pt="4"
-            mb="0"
-            radius="radiusless"
-            bgColor="inherit"
-          >
-            {price}
-          </Box>
-        )}
-        <Button
-          type="submit"
-          color="primary"
-          isFullwidth
-          mt="4"
-          disabled={!ready}
-        >
-          <Icon name="paper-plane" />
-          <span>Request this visit</span>
-        </Button>
-        {note && (
-          <Paragraph textSize="7" textColor="grey" textAlign="centered" mt="3">
-            {note}
-          </Paragraph>
-        )}
-      </Card.Content>
-    </Card>
-  );
-}
-
-const dayStart = (day: Date) =>
-  new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime();
-
-/** Whether a visit can be booked for a day: from `first` to `last`, and open. */
-function bookable(
-  day: Date,
-  first: Date,
-  last: Date,
-  isClosed: (day: Date) => boolean
-) {
-  return (
-    dayStart(day) >= dayStart(first) &&
-    dayStart(day) <= dayStart(last) &&
-    !isClosed(day)
-  );
 }
 
 export function BookingForm({
@@ -374,14 +125,8 @@ export function BookingForm({
   const [providerValue, setProvider] = useState<string>(
     initial?.provider ?? ''
   );
-  // A day handed in from another page may have passed by the time the form
-  // opens, after a reload or a step back, so the form starts without it then.
-  const [day, setDay] = useState<Date | null>(() =>
-    initial?.day && bookable(initial.day, first, last, isClosed)
-      ? initial.day
-      : null
-  );
-  const [time, setTime] = useState<string | null>(initial?.time ?? null);
+  const slots = useDayAndTime({ openTimes, isClosed, first, last, initial });
+  const { day, time: picked } = slots;
   const [details, setDetails] = useState<Details>({
     ...EMPTY,
     payment: payment[0] ?? '',
@@ -390,17 +135,6 @@ export function BookingForm({
 
   const reason = reasons.find(r => r.value === reasonValue) ?? null;
   const provider = providers.find(p => p.value === providerValue) ?? null;
-  const groups = useMemo(() => (day ? openTimes(day) : []), [day, openTimes]);
-  const anyOpen = groups.some(group => group.times.some(slot => !slot.taken));
-  // The time counts only while it's a free slot on the picked day, since one
-  // handed in may have passed or been taken since.
-  const picked =
-    time !== null &&
-    groups.some(group =>
-      group.times.some(slot => slot.time === time && !slot.taken)
-    )
-      ? time
-      : null;
   const ready = Boolean(reason && day && picked);
 
   const set = <K extends keyof Details>(key: K, value: Details[K]) => {
@@ -421,19 +155,49 @@ export function BookingForm({
     onSubmit({ id: bookingId(), reason, provider, day, time: picked, details });
   };
 
-  const field = (key: keyof Details) => ({
-    id: `${id}-${key}`,
-    message: problems[key],
-    messageColor: 'danger' as const,
-    color: problems[key] ? ('danger' as const) : undefined,
-    'aria-invalid': problems[key] ? true : undefined,
-  });
+  const field = (key: keyof Details) =>
+    problemProps(`${id}-${key}`, problems[key]);
+
+  // The summary's lines, in the order a visitor picks them.
+  const rows: SummaryRow[] = [];
+  if (reason)
+    rows.push({
+      key: 'reason',
+      icon: reason.icon ?? 'clipboard-check',
+      line: reason.title,
+      detail: `About ${reason.minutes} minutes`,
+    });
+  if (reason)
+    rows.push({
+      key: 'provider',
+      icon: providerIcon,
+      line: provider?.name ?? 'Anyone, the soonest time',
+      detail: provider?.focus ?? 'Whoever is free first',
+    });
+  if (day)
+    rows.push({
+      key: 'day',
+      icon: 'calendar-day',
+      line: formatDay(day),
+      detail: picked ? formatTime(picked) : 'Pick a time',
+    });
+  if (reason)
+    rows.push({
+      key: 'place',
+      icon: 'location-dot',
+      line: place.name,
+      detail: place.detail,
+    });
 
   return (
     <form onSubmit={submit} noValidate aria-label="Book a visit">
       <Columns isDesktop gap="5">
         <Column>
-          <Section n={1} title="What brings you in?" done={Boolean(reason)}>
+          <BookingSection
+            n={1}
+            title="What brings you in?"
+            done={Boolean(reason)}
+          >
             <div id={`${id}-reason`} tabIndex={-1}>
               <Radios
                 name={`${id}-reason`}
@@ -475,72 +239,17 @@ export function BookingForm({
                 </Select>
               </Column>
             </Columns>
-          </Section>
+          </BookingSection>
 
-          <Section
+          <BookingSection
             n={2}
             title="Pick a day and a time"
             done={Boolean(day && picked)}
           >
-            <Columns isDesktop gap="5">
-              <Column>
-                <Calendar
-                  aria-label="Day of the visit"
-                  color="primary"
-                  isFullwidth
-                  value={day}
-                  min={first}
-                  max={last}
-                  shouldDisableDate={isClosed}
-                  onChange={value => {
-                    setDay(value);
-                    setTime(null);
-                  }}
-                />
-              </Column>
-              <Column>
-                {!day ? (
-                  <Box
-                    shadow="shadowless"
-                    bgColor="scheme-main-ter"
-                    fullHeight
-                    display="flex"
-                    alignItems="center"
-                    justifyContent="center"
-                  >
-                    <EmptyState
-                      size="small"
-                      icon={<Icon name="calendar-day" />}
-                      title="Pick a day first"
-                      description="That day's open times show here."
-                    />
-                  </Box>
-                ) : !anyOpen ? (
-                  <Box shadow="shadowless" bgColor="scheme-main-ter">
-                    <EmptyState
-                      size="small"
-                      icon={<Icon name="calendar-xmark" />}
-                      title={
-                        day.toDateString() === new Date().toDateString()
-                          ? 'No more times today'
-                          : 'That day is full'
-                      }
-                      description="Try the next day, or call and we'll find you a time."
-                    />
-                  </Box>
-                ) : (
-                  <>
-                    <Paragraph textWeight="semibold" mb="3">
-                      {formatDay(day)}
-                    </Paragraph>
-                    <Times groups={groups} value={picked} onChange={setTime} />
-                  </>
-                )}
-              </Column>
-            </Columns>
-          </Section>
+            <DayAndTime state={slots} />
+          </BookingSection>
 
-          <Section
+          <BookingSection
             n={3}
             title="Your details"
             done={ready && Object.keys(check(details)).length === 0}
@@ -675,20 +384,27 @@ export function BookingForm({
                 </Block>
               </Column>
             </Columns>
-          </Section>
+          </BookingSection>
         </Column>
         <Column sizeDesktop="4">
-          <Summary
-            reason={reason}
-            provider={provider}
-            day={day}
-            time={picked}
-            place={place}
-            price={reason && price ? price(reason, details.isNew) : null}
+          <BookingSummary
+            title="Your visit"
+            rows={rows}
+            empty={{
+              title: 'Nothing picked yet',
+              description:
+                'Pick a reason and a time, and your visit shows here.',
+            }}
+            editLabel="Change the visit"
+            onEdit={
+              reason
+                ? () => document.getElementById(`${id}-reason`)?.focus()
+                : undefined
+            }
+            footer={reason && price ? price(reason, details.isNew) : undefined}
+            submit={{ label: 'Request this visit' }}
             ready={ready}
             note={note}
-            providerIcon={providerIcon}
-            onEdit={() => document.getElementById(`${id}-reason`)?.focus()}
           />
           {aside}
         </Column>

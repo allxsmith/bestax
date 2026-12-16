@@ -206,9 +206,11 @@ in every template that uses the piece, in one change.
   - `block.json`, its manifest, checked by `templates/block.schema.json`: a title and a
     description, the blocks and scenes it uses, the packages it needs, and what its own project
     adds. A scene that is a template's mascot gives the words its button says, and a part that
-    is plumbing other parts are built with, which a visitor never sees as a piece of its own,
-    such as the scene kit, says `internal`, so a template's list of its custom pieces leaves it
-    out.
+    is no piece of a template's own design says `internal`: plumbing other parts are built with,
+    such as the scene kit, or the page viewer every template holds. A template's list of its
+    custom pieces leaves such a part out, and so do its components used and its coverage. A part
+    whose mock API answers the page viewer's demo paths (`/api/demo/*`), as the auth kit's does,
+    says `demoApi`, and the viewer asks for them only in a project that holds one.
   - `src/`, what ships, with `src/index.ts` or `src/index.tsx` as its entry. A block's lands in a
     project at `src/blocks/<name>/` and a scene's at `src/scenes/<name>/`.
   - `root/`, rarely, files a project takes at its root. One may replace a base file, as a block
@@ -233,6 +235,18 @@ in every template that uses the piece, in one change.
   the parts they use too. Its code imports them by plain relative paths, written as they resolve
   in the project: `./blocks/hero` from `src/App.tsx`, `../page-viewer` from one block to
   another, `../../scenes/key-shield` from a block to a scene.
+- **The page viewer is in every template** (#2726): the button in the corner that lists every
+  page, the demo accounts and the messages the template would have sent. No template's manifest
+  names it, and the reader refuses one that does. A part that uses it, as the auth kit does,
+  names it in its `blocks` like any other part. The template's own code starts it, in the line
+  its notes give (`_blocks/page-viewer/CLAUDE.project.md`), and the checks name a template whose
+  code doesn't, so a visitor turns it off by deleting a line of their own copy, which has no
+  manifest. The reader writes `src/blocks/page-viewer/template.ts` into each project that holds
+  it, from the manifest and the parts: the title, the template's folder as StackBlitz opens it,
+  its schemes, its pages, whether a part it holds has a mock for the demo paths, and whether the
+  viewer may switch the scheme, which it does only for a template that shows both and keeps its
+  scheme in the color-scheme block's store. Routes give it their pages with `page()` from
+  `./blocks/page-viewer`.
 - **A project's `package.json` is written**, never copied: the base's, named after the template,
   with the packages of each part and of the template's manifest (`dependencies`,
   `devDependencies`, `overrides`). Two that name one package merge when both are carets on one
@@ -568,7 +582,8 @@ its own stylesheet:
   against its schema and the taxonomy, the folder and the screenshot, each against the others,
   and the `package.json` its project ships against every package that project imports or its
   scripts run, since StackBlitz installs from it alone. It refuses Tailwind CSS and shadcn in any
-  manifest or stylesheet (**Built from bestax-bulma**).
+  manifest or stylesheet (**Built from bestax-bulma**), and names a template whose code never
+  starts the page viewer.
 - **`scripts/template-blocks.test.mjs`**, in `pnpm test:scripts`: the base, each block and scene
   against its schema and the folder it holds, the merge of their packages, each project composed
   from them and each part's own, and the gate the gallery's second phase set: a change to one
@@ -600,7 +615,8 @@ its own stylesheet:
   checks. `scripts/template-coverage.mjs`'s header lists the other failures, and running it prints
   each template's share and the components no template uses yet, and each template's custom
   pieces beside its components: the blocks and scenes it holds, its composites, its stylesheets
-  with the rules in each, and the controls its own code writes by hand.
+  with the rules in each, and the controls its own code writes by hand. A part marked `internal`
+  counts for nothing, so the page viewer every template holds adds no component to any of them.
 - **`scripts/skill-examples-typecheck.test.mjs`**: the code of every template's project, and of
   every part's own, compiles under the `vite-ts` template's compiler options against the built
   library. It resolves React and the library from this repo's install, so a project that imports
