@@ -1,0 +1,9 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "KPI tile",
+  "description": "One key figure in a box: its label, the figure, its change and a note, an icon or a Live tag, and room for a sparkline.",
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.87.0",
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}
