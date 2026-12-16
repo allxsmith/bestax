@@ -26,6 +26,19 @@ export { request, get, post, del, ApiError } from './api/client.ts';
 export { authApi, type Role, type SessionInfo, type User } from './api/auth.ts';
 export { accountApi, type TwoFactorState } from './api/account.ts';
 export { demoApi, type DemoAccount, type OutboxMessage } from './api/demo.ts';
-export { AuthLayout, FormError, FormNotice } from './components/AuthLayout.tsx';
+export {
+  AuthLayout,
+  Brand,
+  BrandMark,
+  BackLink,
+  Callout,
+  AccountRow,
+  FormError,
+  IconTile,
+  FormNotice,
+  NightSky,
+  OrDivider,
+  type Tone,
+} from './components/AuthLayout.tsx';
 export { DemoInbox } from './components/DemoInbox.tsx';
 export { errorMessage } from './errors.ts';

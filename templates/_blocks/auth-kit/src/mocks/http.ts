@@ -62,15 +62,34 @@ export async function startSession(
   const session: SessionRecord = {
     id: crypto.randomUUID(),
     userId: user.id,
+    credentialsVersion: user.credentialsVersion ?? 0,
     method,
     userAgent: request.headers.get('user-agent') ?? navigator.userAgent,
     createdAt: now,
     lastSeenAt: now,
     expiresAt: now + SESSION_TTL_MS,
   };
-  await (await db()).put('sessions', session);
-  return session;
+  // The session is written only if the account is still as the sign-in
+  // read it, checked in the same transaction: a reset that landed meanwhile
+  // makes this sign-in fail, rather than succeed with a session that the
+  // next request refuses.
+  const tx = (await db()).transaction(['users', 'sessions'], 'readwrite');
+  const stored = await tx.objectStore('users').get(user.id);
+  const current =
+    stored &&
+    (stored.credentialsVersion ?? 0) === (user.credentialsVersion ?? 0);
+  if (current) await tx.objectStore('sessions').put(session);
+  await tx.done;
+  return current ? session : null;
 }
+
+// The answer to a sign-in whose account changed under it.
+export const staleSignIn = () =>
+  fail(
+    409,
+    'account_changed',
+    'Your account changed while you were signing in. Sign in again.'
+  );
 
 export async function currentSession(cookies: Record<string, string>) {
   const id = cookies[SESSION_COOKIE];
@@ -79,7 +98,14 @@ export async function currentSession(cookies: Record<string, string>) {
   const session = await database.get('sessions', id);
   if (!session || session.expiresAt < Date.now()) return null;
   const user = await database.get('users', session.userId);
-  return user ? { session, user } : null;
+  // A session from before the password was reset ends with the reset, even
+  // one a sign-in that was already under way wrote afterwards.
+  if (
+    !user ||
+    (session.credentialsVersion ?? 0) !== (user.credentialsVersion ?? 0)
+  )
+    return null;
+  return { session, user };
 }
 
 // The account's passkeys as the browser's WebAuthn signals want them, so a
@@ -108,6 +134,7 @@ export async function signedIn(
   extra: Record<string, unknown> = {}
 ) {
   const session = await startSession(user, method, request);
+  if (!session) return staleSignIn();
   // Signing in proves the owner still has a way in, so an account recovery
   // someone else started stops here.
   await dropTokensOf(user.id, ['recovery', 'recovery-cancel']);

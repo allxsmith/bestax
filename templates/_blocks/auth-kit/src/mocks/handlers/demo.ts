@@ -9,6 +9,7 @@ import {
   SESSION_COOKIE,
   SESSION_TTL_MS,
   SIGN_UP_COOKIE,
+  staleSignIn,
   startSession,
   text,
 } from '../http.ts';
@@ -30,6 +31,7 @@ export const demoHandlers = [
     const user = await (await db()).getFromIndex('users', 'email', email);
     if (!user) return fail(404, 'no_account', 'No account has that email.');
     const session = await startSession(user, 'demo', request);
+    if (!session) return staleSignIn();
     await logEvent(user, 'Signed in', request, 'As a demo account');
     return HttpResponse.json(
       { ok: true },

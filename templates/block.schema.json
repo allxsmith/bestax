@@ -18,7 +18,7 @@
       "pattern": "^\\S(?:.*\\S)?$"
     },
     "description": {
-      "description": "One sentence on what the block is and what it shows, as the Blocks page and each template's AGENTS.md give it.",
+      "description": "One sentence on what the block is and what it shows, as the Blocks page and each template's guide give it.",
       "type": "string",
       "minLength": 1,
       "maxLength": 160,
@@ -45,7 +45,7 @@
       "$ref": "#/$defs/ranges"
     },
     "overrides": {
-      "description": "npm overrides: a package the block's dependencies pull in, held to an exact release, with the reason in the block's AGENTS.md. They merge into each template that uses the block.",
+      "description": "npm overrides: a package the block's dependencies pull in, held to an exact release, with the reason in the block's CLAUDE.project.md. They merge into each template that uses the block.",
       "type": "object",
       "propertyNames": { "$ref": "#/$defs/package" },
       "additionalProperties": {
@@ -65,6 +65,11 @@
           "pattern": "^>=\\d+\\.\\d+\\.\\d+$"
         }
       }
+    },
+    "internal": {
+      "description": "Whether the part is plumbing other parts are built with, which a visitor never sees as a piece of its own, such as the scene kit. A template's list of its custom pieces leaves it out. Leave it out for a part a visitor sees, which is every part but such plumbing.",
+      "type": "boolean",
+      "default": false
     },
     "mascot": {
       "description": "A scene that is a template's mascot, a picture a visitor can press for a small trick: what its button says. A scene's preview passes both to the scene kit's SceneButton. Leave it out for a scene that is no mascot, and for a block.",

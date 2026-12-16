@@ -250,15 +250,17 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   `scripts/lib/templates.mjs`, the one reader of `templates/`, fails the build on one that
   breaks its rules, and adds a static page for the gallery's home, for each kind and industry a
   template carries (and each subkind and subindustry), for each hand-picked collection in
-  `templates/collections.json`, and for each template, so a search engine indexes each one.
+  `templates/collections.json`, and for each template, so a search engine indexes each one, with a
+  Blocks page (`/templates/blocks`) once there is a block or a scene, showing each one's capture
+  and the templates that hold it.
   `plugins/template-gallery.mjs` works the pages out, and
   `src/components/TemplateGallery/paths.mjs` says where each lives, for the plugin and the links
   alike. Each page's data is a module its route alone loads, never global data, which every page
   of the site would load: a listing page gets a compact row per template rather than the
   manifests, and the gallery's pages share one module of the taxonomy's labels. What a manifest
   leaves out and a tool works out (the screenshots, the live demo, the components a template
-  uses, whether its pages pass the accessibility scan, the day it last changed) comes into the
-  pages through one function each in `plugins/template-gallery.mjs`. A template's page says the
+  uses and its custom pieces, whether its pages pass the accessibility scan, the day it last
+  changed) comes into the pages through one function each in `plugins/template-gallery.mjs`. A template's page says the
   scan passed only from that function's result, and the build refuses a manifest that claims it.
   The filters, the search, the sort and the pages of results are plain functions in
   `src/components/TemplateGallery/gallery.mjs`, which `scripts/template-gallery.test.mjs` tests
@@ -266,7 +268,7 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   the server renders each page unfiltered and the browser applies the query once it hydrates.
   The screenshot a card shows without the index below is `static/img/templates/<slug>.jpg`,
   written by `pnpm --filter @allxsmith/bestax-docs screenshot:template <slug>`, which builds the
-  template from a copy of the files git tracks in its folder and captures the preview: our
+  project the reader writes for the template, from what git tracks, and captures the preview: our
   capture of the port, never the upstream's image, and a manual step that CI does not run. The
   same script
   captures the gallery's own screenshots too, with an index of them, into

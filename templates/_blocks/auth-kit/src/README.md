@@ -18,9 +18,22 @@ import '@allxsmith/bestax-bulma/bestax.css';
 import { configureAuth, startApp } from './blocks/auth-kit';
 import { createAppRouter } from './App.tsx';
 
-configureAuth({ appId: 'larkspur', appName: 'Larkspur', signedInPath: '/app' });
+configureAuth({
+  appId: 'larkspur',
+  appName: 'Larkspur',
+  signedInPath: '/app',
+  tagline: 'Shared notes for small teams.',
+});
 void startApp(createAppRouter);
 ```
+
+`tagline` is optional: one line on what the app is, which the signed-out pages show beside their
+art. So is `art`, the picture beside them: the kit's mascot by default, a button that plays its
+trick, or the template's own (a scene from `src/scenes/`), or `false` for none, which centers the
+pages on their own. And `brand` sets the app's mark beside its name: `{ icon }` puts the template's
+own icon on the kit's tile in place of its key, and `{ logo }` puts the template's logo in place of
+the tile, with `logoOnNight` for the dark art panel when the logo is dark itself. The name sits
+beside the mark, so the mark is hidden from screen readers.
 
 `src/App.tsx` puts the kit's routes beside the app's own under `authRoot`, whose middleware asks
 the API who is signed in on every navigation:
@@ -55,6 +68,19 @@ export function createAppRouter() {
 - `page(title, group)` gives a route its handle: the tab's title, and the group the page viewer
   lists it under (`Public`, `App`, `Account` or `Errors`). Every page route has one, so the viewer
   builds its page list from the router itself.
+
+## The look
+
+Every signed-out page sits in `AuthLayout`: the art on one side and the page on the other from the
+tablet breakpoint up, or the art as a band above it on a phone. The art is the key-shield scene from
+`src/scenes/key-shield/`, on a night sky that `NightSky` paints in both color schemes, with a scoped
+`Theme`, so the app's own colors stay its own. `AuthLayout` takes an `icon` and a `tone` for the
+tile over its heading. `Brand` is the app's mark and name, `BrandMark` the mark alone, `OrDivider`
+the line with a word in it between two ways in, `IconTile` an icon on a tinted tile, `Callout` a
+tinted panel with an icon (the form's errors and notices are ones), `AccountRow` an account's
+avatar, name and email, and `BackLink` a link with an arrow. All of them are exported for the app's
+own pages. Icons come from Font Awesome through bestax's `Icon`, and `startApp` loads its
+stylesheet.
 
 ## The pages
 
@@ -150,8 +176,8 @@ verification" ticked. Passkeys made while it's on live only in that panel.
    including the SimpleWebAuthn server calls. For single sign-on, `POST /api/sign-in/sso` answers
    with your identity provider's address, which sends the visitor back to `/sso/callback`. The
    demo's own provider can then go: the `sso/authorize` route and its imports in `routes.tsx`,
-   `SsoAuthorize` with its loader and action in `pages/Sso.tsx`, and `ssoRequest` and
-   `approveSso` in `api/demo.ts`.
+   `SsoAuthorize` with its loader and action in `pages/Sso.tsx`, with the imports only they use,
+   and `ssoRequest` and `approveSso` in `api/demo.ts`.
 4. Delete `mocks/`, and in `start.tsx` the block that starts it and the `mockHandlers` option,
    then the packages only the mock used (`msw`, `@mswjs/interceptors`,
    `@simplewebauthn/server`, `idb`), the `msw` plugin in `vite.config.ts`, and the

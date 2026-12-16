@@ -20,10 +20,13 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Failure } from './template-build.mjs';
 import {
+  INSTALLED,
   KEPT,
   MARK,
+  needsInstall,
   parseArgs,
   projectDir,
+  reloader,
   syncProject,
   workingListing,
 } from './template-run.mjs';
@@ -121,7 +124,13 @@ describe('the write', () => {
     );
     expect(second.written).toEqual(['src/App.tsx', 'bin/run.sh']);
     expect(second.removed).toEqual(['src/old.tsx']);
-    expect(KEPT).toEqual(['node_modules', 'dist', 'package-lock.json', MARK]);
+    expect(KEPT).toEqual([
+      'node_modules',
+      'dist',
+      'package-lock.json',
+      MARK,
+      INSTALLED,
+    ]);
     expect(readFileSync(join(dir, MARK), 'utf8')).toBe('login');
     expect(readFileSync(join(dir, 'src/App.tsx'), 'utf8')).toBe('b');
     for (const kept of [
@@ -146,11 +155,146 @@ describe('the write', () => {
     expect(syncProject(dir, [], 'hotel').removed).toEqual(['notes.md']);
   });
 
+  it('puts a file where a folder was, and a folder where a file was', () => {
+    const dir = scratch();
+    syncProject(dir, [file('public/piece/index.html', 'a')], 'login');
+    syncProject(dir, [file('public/piece', 'b')], 'login');
+    expect(readFileSync(join(dir, 'public/piece'), 'utf8')).toBe('b');
+    syncProject(dir, [file('public/piece/index.html', 'c')], 'login');
+    expect(readFileSync(join(dir, 'public/piece/index.html'), 'utf8')).toBe(
+      'c'
+    );
+  });
+
   it('makes the folder it is given', () => {
     const dir = join(scratch(), 'new', 'folder');
     expect(syncProject(dir, [file('a.txt', 'a')], 'login').written).toEqual([
       'a.txt',
     ]);
+  });
+});
+
+describe('the install', () => {
+  it('is needed until one passes for the package.json there', () => {
+    const dir = scratch();
+    writeFileSync(join(dir, 'package.json'), '{"a":1}');
+    expect(needsInstall(dir)).toBe(true);
+    mkdirSync(join(dir, 'node_modules'));
+    expect(needsInstall(dir)).toBe(true);
+    writeFileSync(join(dir, INSTALLED), '{"a":1}');
+    expect(needsInstall(dir)).toBe(false);
+    writeFileSync(join(dir, 'package.json'), '{"a":2}');
+    expect(needsInstall(dir)).toBe(true);
+  });
+});
+
+describe('the reload on a change', () => {
+  /**
+   * A reloader whose steps write what they do into `events`. A run needs an
+   * install when it wrote package.json, or the last install failed.
+   */
+  const harness = ({ writes, installs = [] }) => {
+    const events = [];
+    let installed = true;
+    let wrote = [];
+    const again = reloader({
+      sync: async () => {
+        const next = writes.shift();
+        if (next instanceof Error) throw next;
+        events.push(`sync ${next.join(',')}`);
+        wrote = next;
+        return { written: next, removed: [] };
+      },
+      needsInstall: () => !installed || wrote.includes('package.json'),
+      install: async () => {
+        events.push('install');
+        installed = installs.shift() !== 'fail';
+        if (!installed) throw new Error('ETARGET');
+      },
+      stop: () => events.push('stop'),
+      start: () => events.push('start'),
+      log: () => {},
+      warn: message => events.push(`warn ${message.split('\n')[0]}`),
+    });
+    return { again, events };
+  };
+
+  it('restarts the server when package.json changes, and not otherwise', async () => {
+    const { again, events } = harness({
+      writes: [['src/App.tsx'], ['package.json']],
+    });
+    await again();
+    await again();
+    expect(events).toEqual([
+      'sync src/App.tsx',
+      'sync package.json',
+      'stop',
+      'install',
+      'start',
+    ]);
+  });
+
+  it('starts the server again when the install fails, and retries it on a new package.json', async () => {
+    const { again, events } = harness({
+      writes: [
+        ['package.json'],
+        ['src/App.tsx'],
+        ['package.json'],
+        ['src/b.tsx'],
+      ],
+      installs: ['fail', 'pass'],
+    });
+    for (let i = 0; i < 4; i++) await again();
+    const failed =
+      'warn template-run: the install failed, so the last one serves until ' +
+      'package.json changes or the command runs again:';
+    expect(events).toEqual([
+      'sync package.json',
+      'stop',
+      'install',
+      failed,
+      'start',
+      // A save that leaves package.json alone reloads in place, not npm.
+      'sync src/App.tsx',
+      'sync package.json',
+      'stop',
+      'install',
+      'start',
+      // Once an install passes, a source change installs nothing.
+      'sync src/b.tsx',
+    ]);
+  });
+
+  it('runs one change after another, and keeps going past a failed write', async () => {
+    const { again, events } = harness({
+      writes: [['package.json'], new Failure('no such part'), ['src/a.tsx']],
+    });
+    await Promise.all([again(), again(), again()]);
+    expect(events).toEqual([
+      'sync package.json',
+      'stop',
+      'install',
+      'start',
+      'warn template-run: kept the last copy:',
+      'sync src/a.tsx',
+    ]);
+  });
+
+  it('prints the stack of a failure it did not expect', async () => {
+    const warned = [];
+    const again = reloader({
+      sync: async () => {
+        throw new TypeError('boom');
+      },
+      needsInstall: () => false,
+      install: async () => {},
+      stop: () => {},
+      start: () => {},
+      log: () => {},
+      warn: message => warned.push(message),
+    });
+    await again();
+    expect(warned[0]).toMatch(/kept the last copy:\nTypeError: boom\n/);
   });
 });
 

@@ -85,6 +85,31 @@ Its screenshot in `docs/static/img/templates/` belongs to it too. `scripts/templ
 holds the folder, the manifest and the screenshot to each other, and its failures name the file
 and the fix.
 
+## Built from bestax-bulma
+
+#2720's standing rule, for every template, block and scene:
+
+- **No Tailwind CSS and no shadcn:** not as a dependency, not as class names, and not as code or
+  a design copied across. The reader refuses a manifest, a part's or the base's `package.json`
+  among them, that names Tailwind, its plugins, shadcn, Radix or the class helpers shadcn's
+  components use (`BANNED_PACKAGES` in `scripts/lib/templates.mjs`), and a stylesheet anywhere
+  under `templates/` with a Tailwind directive (`@tailwind`, `@apply`, `@config`, or the
+  `@import` that loads Tailwind 4).
+- **bestax-bulma's components everywhere,** directly or composed, and their helper props before
+  any CSS. A composite, a component a template builds from bestax components, goes in the
+  template's `src/composites/`.
+- **Custom CSS only where no component or helper prop does the job,** and then in the library's
+  own patterns (`bulma-ui/src/scss/CLAUDE.md`): colors from Bulma's variables (`--bulma-*`, which
+  follow the color scheme), never a hard-coded hex for the UI, Bulma's class prefix, and the
+  library's shared mixins, such as its focus outline, for Sass.
+- **Each custom piece is reviewed for whether it converts:** a composite, a CSS rule, or a
+  hand-built control (a `<button>`, `<input>`, `<select>` or `<textarea>` written directly, or an
+  `<a>` styled as a button). The PR that adds one says what it is and why no bestax component
+  fits. The coverage report lists each template's custom pieces beside the components it uses
+  (**The checks**), as does its page in the gallery, apart from its components, and #2744 reviews
+  what can't convert, for the library.
+- A project's `CLAUDE.md` says the same to an agent working on it, from `_base/CLAUDE.project.md`.
+
 ## The manifest and the taxonomy
 
 `templates/<slug>/template.json` says what a template is, and `templates/taxonomy.json` holds
@@ -99,7 +124,7 @@ so whatever builds, screenshots or publishes one starts from that.
   manifest from a template like yours and change it. The folder's name is the slug, so the
   manifest has none. A slug runs to 28 characters at most and is never `main`, so the template's
   live demo can take a branch of its own (`demoSlugProblem` in `scripts/lib/template-demos.mjs`
-  says why).
+  says why). It never starts with `block-` or `scene-`, which a part's captures go by.
 - **Kind and industries.** One kind, what sort of site it is, and any number of industries, who
   it is for, none included. Each is a value or a value with its child (`store/storefront`,
   `food/hotel`). Pick the child that fits; the parent alone is for a template that fits none.
@@ -149,20 +174,31 @@ in every template that uses the piece, in one change.
 - **`_base/`** holds what every project has at its root: the tsconfigs, the Vite config and the
   `.gitignore`, as the `vite-ts` scaffold writes them, which a test holds them to. Its
   `package.json` is the one every project's starts from. Its `preview/` is the page a part's own
-  project renders (below), and no template gets it.
+  project renders (below), and its `scene-preview/` the one a scene without a preview of its own
+  shows; no template gets either.
 - **A block** is a section built only from bestax components, in `_blocks/<name>/`, and **a
   scene** is a drawing, a React component, in `_scenes/<name>/`. Both are parts, with the same
   folder:
   - `block.json`, its manifest, checked by `templates/block.schema.json`: a title and a
     description, the blocks and scenes it uses, the packages it needs, and what its own project
-    adds. A scene that is a template's mascot gives the words its button says.
+    adds. A scene that is a template's mascot gives the words its button says, and a part that
+    is plumbing other parts are built with, which a visitor never sees as a piece of its own,
+    such as the scene kit, says `internal`, so a template's list of its custom pieces leaves it
+    out.
   - `src/`, what ships, with `src/index.ts` or `src/index.tsx` as its entry. A block's lands in a
     project at `src/blocks/<name>/` and a scene's at `src/scenes/<name>/`.
   - `root/`, rarely, files a project takes at its root. One may replace a base file, as a block
     that needs a Vite plugin brings its own `vite.config.ts`.
   - `preview/`, the part shown on its own, as the `src/` of a project of its own: an `App.tsx`,
-    and a `main.tsx` when the part has to start something before it renders.
-  - `test/` for its tests, `AGENTS.project.md` for its notes to the agent working in a project
+    and a `main.tsx` when the part has to start something before it renders. A scene needs none:
+    without one it gets `_base/scene-preview/`'s `ScenePreview`, three of its seeds on a light
+    page and a dark one, with an `App.tsx` written to hand it the scene, which exports a
+    component named after its folder (`key-shield` exports `KeyShield`). A mascot sits in the
+    scene kit's `SceneButton`, with the words its manifest gives. At `#card` the same page shows
+    the scene alone, at its first seed with no words, across the window, which is the picture
+    the gallery's Blocks page shows for it: a mascot whole on the page, any other scene covering
+    the window. The kit itself, which draws nothing, has no project.
+  - `test/` for its tests, `CLAUDE.project.md` for its notes to the agent working in a project
     that holds it, and `image-provenance.json` for the images its tests or its preview keep, with
     `block` or `scene` naming it in place of `template`. A part ships no image file. Tests that
     drive the part in a browser go in `test/browser.mjs`, which
@@ -176,20 +212,43 @@ in every template that uses the piece, in one change.
 - **A project's `package.json` is written**, never copied: the base's, named after the template,
   with the packages of each part and of the template's manifest (`dependencies`,
   `devDependencies`, `overrides`). Two that name one package merge when both are carets on one
-  major, to the higher floor, and anything else is refused, naming both files. A part's Node floor
-  (`engines.node`) raises the base's. Overrides are written for npm and yarn in `package.json` and
-  for pnpm in a `pnpm-workspace.yaml` beside it, the one such file a project may have.
-- **Two layers never write one file**, but a part's `root/` over the base, and a part's preview
-  over the base's `preview/`. The check names both.
+  major (one minor below 1.0.0), to the higher floor, and anything else is refused, naming both
+  files. The highest of the parts' Node floors (`engines.node`) raises the base's. Overrides are
+  written for npm and yarn in `package.json` and for pnpm in a `pnpm-workspace.yaml` beside it,
+  the one such file a project may have, and never for a package the project depends on directly,
+  which npm refuses.
+- **Two layers never write one file**, but a part's `root/` over the base, a part's preview over
+  the base's `preview/`, and a template's own `CLAUDE.project.md` over the base's. The check
+  names both. Nor do two paths in a project differ only in case, which a disk that ignores case,
+  as macOS and Windows do by default, takes for one file.
 - **A part on its own.** `pnpm --filter @allxsmith/bestax-docs template dev block:<name>`, or
   `scene:<name>`, runs the project its preview is the `src/` of, with no template, as `dev` runs
   a template by its slug. `build` builds either one and `test` runs its `test` script, which
   `preview.scripts` in its manifest gives, with the packages only its own project gets.
-  `buildTemplate` and `serveBuild` in `docs/scripts/template-build.mjs` take a part's name as
-  they take a slug, for a test that drives one in a browser.
+  For a test that drives one in a browser, `buildTemplate` in `docs/scripts/template-build.mjs`
+  takes a part's name as it takes a slug, and `serveBuild` serves the `dist/` it builds.
+- **A project's `CLAUDE.md` is written** too (#2700's rule 4), the name the create-bestax
+  scaffolds give theirs, from `_base/CLAUDE.project.md`, or from the template's own
+  `CLAUDE.project.md` where it has notes of its own, which keeps every `bestax:generated` region
+  of the base's. Each region is filled from the manifest and the parts: what the template is,
+  how to run it, its pages, where its code and each part live, and each part's own
+  `CLAUDE.project.md`, under a `##` of its own, with the notes' headings taken down beneath it,
+  so a part writes its notes as a document of their own.
+- **No template, block or scene folder, nor `_base/`, holds a `CLAUDE.md` or an `AGENTS.md`**,
+  at any depth or in any case: an agent working in this repository loads one from the folder it
+  works in as its own instructions, so their notes are `CLAUDE.project.md`, and the check refuses
+  either name. This guide, at the top of `templates/`, is the one meant for that agent.
+- **A scene's provenance reaches each template that draws it.** A scene draws inline, so the
+  `image-provenance.json` a template ships gets an entry for each scene it holds that has a
+  record, naming the file that draws it, the scene's entry (`src/scenes/<name>/index.tsx`), with
+  that file's hash, and every other field of the scene's entry for its reference drawing,
+  `test/<name>.svg`. The scene kit, which draws nothing, has none.
 - **A change to a part reaches every template that uses it**: their screenshots and demos are
   taken again (`touchedTemplates` in `scripts/lib/template-shots.mjs`), and the mirror publishes
-  them with it. A change to the base reaches every template.
+  them with it. A change to the base reaches every template. Each part's own project is captured
+  too, under its slug in the screenshot index (`block-hero`), and a change to it or to a part it
+  needs takes it again. The gallery's Blocks page (`/templates/blocks`) shows each capture, with
+  the templates that hold the part.
 
 ## The scene library
 
@@ -205,7 +264,7 @@ mascot or hero object per template, seeded scatters of small lights, still under
   records that picture.
 - **Its description** in `block.json` is one plain sentence of what the picture shows, and the
   scene's default label says the same sentence, so a screen reader, the gallery, a template's
-  `AGENTS.md` and the provenance record all describe it alike. It names objects, never colors or
+  `CLAUDE.md` and the provenance record all describe it alike. It names objects, never colors or
   the time of day, since every scene takes a palette. A mascot's `mascot` gives the words its
   button says.
 - **`scene-kit`** is what every scene draws with, and draws nothing itself; a folder whose name
@@ -484,7 +543,8 @@ its own stylesheet:
 - **`scripts/templates.test.mjs`**, in `pnpm test:scripts`: the taxonomy, each `template.json`
   against its schema and the taxonomy, the folder and the screenshot, each against the others,
   and the `package.json` its project ships against every package that project imports or its
-  scripts run, since StackBlitz installs from it alone.
+  scripts run, since StackBlitz installs from it alone. It refuses Tailwind CSS and shadcn in any
+  manifest or stylesheet (**Built from bestax-bulma**).
 - **`scripts/template-blocks.test.mjs`**, in `pnpm test:scripts`: the base, each block and scene
   against its schema and the folder it holds, the merge of their packages, each project composed
   from them and each part's own, and the gate the gallery's second phase set: a change to one
@@ -513,13 +573,15 @@ its own stylesheet:
   the library. Each value of the Uses facet in `templates/taxonomy.json` carries the rule that
   gives a template that value (`from`), whose keys `scripts/lib/template-imports.mjs` defines and
   checks. `scripts/template-coverage.mjs`'s header lists the other failures, and running it prints
-  each template's share and the components no template uses yet.
+  each template's share and the components no template uses yet, and each template's custom
+  pieces beside its components: the blocks and scenes it holds, its composites, its stylesheets
+  with the rules in each, and the controls its own code writes by hand.
 - **`scripts/skill-examples-typecheck.test.mjs`**: the code of every template's project, and of
   every part's own, compiles under the `vite-ts` template's compiler options against the built
   library. It resolves React and the library from this repo's install, so a project that imports
   another package, other than a stylesheet or an asset, is left to the `tsc -b` its own build
-  runs. Template previews runs that build for each template a change reaches, which compiles
-  the parts it holds; a part's own preview builds with `template build`.
+  runs. Template previews runs that build for each template and each part's own project a change
+  reaches.
 - **`pnpm lint`** lints each template's `src/`, and each part's `src/`, `preview/` and `test/`,
   with `templates/eslint.config.js`: the root rules plus the bestax ESLint plugin, with
   `no-bulma-component-class` at error so no raw Bulma component class ships. It loads the

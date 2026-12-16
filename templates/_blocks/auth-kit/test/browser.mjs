@@ -23,11 +23,13 @@
  * The runner hands in Playwright and the build, so this file imports only
  * Node's own modules.
  */
-/* global document, location */
+/* global document, indexedDB, location */
 import { existsSync, statSync } from 'node:fs';
 import { join, normalize, sep } from 'node:path';
 
 const APP_NAME = 'Larkspur';
+// The preview's appId, which names the mock API's database.
+const APP_ID = 'auth-kit-preview';
 const PASSWORD = 'correct horse battery 9';
 const OWNER = {
   email: 'avery.okonjo@example.com',
@@ -414,8 +416,33 @@ async function chromiumScenario(scenario, { browser, app, dist, record }) {
 
 /** The flows with no passkey in them, in any browser. */
 async function passwordFlows(scenario, { frame, go, record }) {
+  // The preview gives configureAuth a brand icon (a seedling), so every
+  // visible brand tile shows it and none shows the kit's key.
+  const brandTiles = () =>
+    frame.evaluate(() => {
+      const tiles = [
+        ...document.querySelectorAll('[data-testid="brand-mark"]'),
+      ].filter(tile => tile.getClientRects().length > 0);
+      return {
+        tiles: tiles.length,
+        seedling: tiles.filter(tile => tile.querySelector('.fa-seedling'))
+          .length,
+        key: tiles.filter(tile => tile.querySelector('.fa-key')).length,
+      };
+    });
+  const branded = marks =>
+    marks.tiles > 0 && marks.seedling === marks.tiles && marks.key === 0;
+
   // A demo account with a password, and a role that a page refuses.
   await go('/sign-in');
+  await frame.getByLabel('Email').waitFor();
+  const signInMarks = await brandTiles();
+  record(
+    scenario,
+    "the template's brand replaces the key on the sign-in page",
+    branded(signInMarks),
+    JSON.stringify(signInMarks)
+  );
   await frame.getByLabel('Email').fill(MEMBER.email);
   await frame.getByLabel('Password', { exact: true }).fill(MEMBER.password);
   await frame.getByRole('button', { name: 'Sign in', exact: true }).click();
@@ -425,6 +452,14 @@ async function passwordFlows(scenario, { frame, go, record }) {
     'sign in with a password',
     url.pathname === '/app',
     (await errorText(frame)) || url.pathname
+  );
+  await frame.getByTestId('welcome').waitFor();
+  const appMarks = await brandTiles();
+  record(
+    scenario,
+    "the template's brand replaces the key in the app's navbar",
+    branded(appMarks),
+    JSON.stringify(appMarks)
   );
   await go('/app/team');
   await frame
@@ -653,6 +688,20 @@ async function linkFlows(scenario, { frame, go, record }) {
     await errorText(frame)
   );
 
+  // Nor a sign-in link, for the same reason.
+  await go('/sign-in/link');
+  await frame.getByLabel('Email').fill('sam.ortega@ashgrove.example');
+  await frame.getByRole('button', { name: 'Send the link' }).click();
+  await frame.getByTestId('demo-inbox').waitFor();
+  const ssoLink = await frame.getByTestId('demo-inbox').textContent();
+  record(
+    scenario,
+    'an account single sign-on made gets no sign-in link',
+    /signs in with single sign-on/.test(ssoLink) &&
+      (await frame.getByTestId('demo-link').count()) === 0,
+    ssoLink.slice(0, 80)
+  );
+
   // An account single sign-on made gets no reset link: it has no password,
   // and one of its own would be a way in its organization can't close.
   await go('/forgot-password');
@@ -721,6 +770,41 @@ async function linkFlows(scenario, { frame, go, record }) {
     'the new password signs in',
     url.pathname === '/app',
     (await errorText(frame)) || url.pathname
+  );
+
+  // A session carries the account's credentials version from when its
+  // sign-in was checked, and a reset raises it, so a session a sign-in
+  // under way writes after a reset is refused. Set this session back a
+  // version, as such a sign-in would have written it, and ask again.
+  const stale = await frame.evaluate(
+    async ({ name, email }) => {
+      const ask = request =>
+        new Promise((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      const database = await ask(indexedDB.open(name));
+      const tx = database.transaction(['users', 'sessions'], 'readwrite');
+      const user = await ask(tx.objectStore('users').index('email').get(email));
+      const sessions = tx.objectStore('sessions');
+      const mine = await ask(sessions.index('userId').getAll(user.id));
+      for (const session of mine)
+        sessions.put({
+          ...session,
+          credentialsVersion: session.credentialsVersion - 1,
+        });
+      await new Promise(resolve => (tx.oncomplete = resolve));
+      database.close();
+      const answer = await fetch('/api/session').then(r => r.json());
+      return { sessions: mine.length, user: answer.user };
+    },
+    { name: `${APP_ID}-mock-api`, email: MEMBER.email }
+  );
+  record(
+    scenario,
+    'a session from before a reset is refused',
+    stale.sessions > 0 && stale.user === null,
+    JSON.stringify(stale)
   );
 }
 

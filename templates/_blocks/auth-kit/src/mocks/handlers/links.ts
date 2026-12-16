@@ -1,10 +1,10 @@
 import { http, HttpResponse } from 'msw/http';
 import { authConfig } from '../../config.ts';
-import { db } from '../db.ts';
+import { db, type UserRecord } from '../db.ts';
 import { body, fail, isEmail, logEvent, maySend, send, text } from '../http.ts';
 import { signedInOrSecondFactor } from '../mfa.ts';
 import { hashPassword, passwordProblem } from '../password.ts';
-import { dropTokensOf, issueToken, peekToken, takeToken } from '../tokens.ts';
+import { issueToken, peekToken, takeTokenWithUser } from '../tokens.ts';
 
 // The emailed links: a sign-in link, and a password reset. Asking for
 // either answers the same whether or not the email has an account, and
@@ -28,6 +28,10 @@ const expired = () =>
 // The app's own address for a path, for the email's text.
 const address = (path: string) => `${location.origin}${path}`;
 
+// An account single sign-on made, with no password of its own: it signs in
+// only through its organization.
+const ssoOnly = (user: UserRecord) => Boolean(user.sso && !user.passwordHash);
+
 export const linkHandlers = [
   http.post('/api/sign-in/link', async ({ request }) => {
     const input = await body(request);
@@ -46,6 +50,20 @@ export const linkHandlers = [
           'Someone asked for a sign-in link for this email address, but ' +
           "there's no account with it. If that was you, try another " +
           'address, or create an account.',
+      });
+      return HttpResponse.json({ email });
+    }
+    // An account single sign-on made signs in there, so a link would be a
+    // way in its organization can't close, as a password would.
+    if (ssoOnly(user)) {
+      await send({
+        channel: 'email',
+        to: email,
+        subject: `${authConfig.appName} sign-in link`,
+        text:
+          'Your account signs in with single sign-on, so no sign-in link ' +
+          'was sent. Choose "Continue with SSO" on the sign-in page, and ask ' +
+          "your organization's IT team if that doesn't work.",
       });
       return HttpResponse.json({ email });
     }
@@ -70,15 +88,17 @@ export const linkHandlers = [
     const record = await peekToken(token, 'magic-link');
     const user =
       record?.userId && (await (await db()).get('users', record.userId));
-    if (!user) return expired();
+    if (!user || ssoOnly(user)) return expired();
     return HttpResponse.json({ email: user.email });
   }),
 
   http.post('/api/sign-in/link/confirm', async ({ request }) => {
-    const record = await takeToken((await body(request)).token, 'magic-link');
-    const user =
-      record?.userId && (await (await db()).get('users', record.userId));
-    if (!user) return expired();
+    const taken = await takeTokenWithUser(
+      (await body(request)).token,
+      'magic-link'
+    );
+    if (!taken || ssoOnly(taken.user)) return expired();
+    const { record, user } = taken;
     return signedInOrSecondFactor(
       user,
       'magic-link',
@@ -96,7 +116,7 @@ export const linkHandlers = [
     const user = await (await db()).getFromIndex('users', 'email', email);
     // An account single sign-on made signs in there, so a password of its
     // own would be a way in its organization can't close.
-    if (user?.sso && !user.passwordHash) {
+    if (user && ssoOnly(user)) {
       await send({
         channel: 'email',
         to: email,
@@ -147,9 +167,12 @@ export const linkHandlers = [
 
   // A new password signs the account out everywhere, since whoever knew
   // the old one may hold a session, and voids every other link sent to it.
-  // Its passkeys stay, so the email asks the owner to check them. The password is checked before the link is used, so a weak one
-  // doesn't spend it, and the link is used before anything is written, so
-  // two presses of one link can't both set a password.
+  // Its passkeys stay, so the email asks the owner to check them. The
+  // password is checked and hashed first, so a weak one doesn't spend the
+  // link. Then one transaction uses the link, writes the password, raises
+  // the account's credentials version (which ends every session, even one a
+  // sign-in under way writes later) and voids the other links, so two
+  // presses of one link, or two links at once, can't both set a password.
   http.post('/api/password/reset', async ({ request }) => {
     const input = await body(request);
     const database = await db();
@@ -159,22 +182,34 @@ export const linkHandlers = [
     if (!target) return expired();
     const problem = passwordProblem(input.password, target.email);
     if (problem) return fail(400, 'password', problem);
-    const record = await takeToken(input.token, 'reset-password');
-    const user = record?.userId && (await database.get('users', record.userId));
-    if (!user) return expired();
     const { hash, salt } = await hashPassword(input.password as string);
-    await database.put('users', {
-      ...user,
-      passwordHash: hash,
-      passwordSalt: salt,
-    });
-    const sessions = await database.getAllKeysFromIndex(
-      'sessions',
-      'userId',
-      user.id
+    const tx = database.transaction(
+      ['tokens', 'users', 'sessions'],
+      'readwrite'
     );
-    await Promise.all(sessions.map(id => database.delete('sessions', id)));
-    await dropTokensOf(user.id);
+    const tokens = tx.objectStore('tokens');
+    const record = await tokens.get(peeked.id);
+    const live =
+      record?.purpose === 'reset-password' && record.expiresAt >= Date.now();
+    const user = live && (await tx.objectStore('users').get(target.id));
+    if (user) {
+      await tx.objectStore('users').put({
+        ...user,
+        passwordHash: hash,
+        passwordSalt: salt,
+        credentialsVersion: (user.credentialsVersion ?? 0) + 1,
+      });
+      let cursor = await tokens.openCursor();
+      while (cursor) {
+        if (cursor.value.userId === user.id) await cursor.delete();
+        cursor = await cursor.continue();
+      }
+      const sessions = tx.objectStore('sessions');
+      for (const id of await sessions.index('userId').getAllKeys(user.id))
+        await sessions.delete(id);
+    }
+    await tx.done;
+    if (!user) return expired();
     await logEvent(user, 'Password changed', request, 'From a reset link');
     await send({
       channel: 'email',

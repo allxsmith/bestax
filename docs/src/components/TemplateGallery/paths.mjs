@@ -14,7 +14,7 @@ export const GALLERY = '/templates';
  * The words under GALLERY that name a kind of page rather than a template,
  * so no template may take one as its slug.
  */
-export const RESERVED_SLUGS = ['kind', 'industry', 'collections'];
+export const RESERVED_SLUGS = ['kind', 'industry', 'collections', 'blocks'];
 
 /** A kind's landing page, for `store` or `store/storefront`. */
 export const kindPath = value => `${GALLERY}/kind/${value}`;
@@ -24,6 +24,9 @@ export const industryPath = value => `${GALLERY}/industry/${value}`;
 
 /** A template's own page. */
 export const templatePath = slug => `${GALLERY}/${slug}`;
+
+/** The page of the blocks and scenes templates are built from. */
+export const BLOCKS = `${GALLERY}/blocks`;
 
 /** A collection's page. */
 export const collectionPath = id => `${GALLERY}/collections/${id}`;

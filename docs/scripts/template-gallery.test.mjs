@@ -27,9 +27,10 @@ import {
   stage,
   writeFile,
   writeManifest,
+  writePart,
 } from '../../scripts/lib/template-fixture.mjs';
 import { templateUsage } from '../../scripts/lib/template-imports.mjs';
-import { readTemplates } from '../../scripts/lib/templates.mjs';
+import { CARD_PAGE, readTemplates } from '../../scripts/lib/templates.mjs';
 import {
   checkDemoIndex,
   emptyDemoIndex,
@@ -44,6 +45,7 @@ import {
   DEMO_INDEX,
   SHOT_INDEX,
   buildGallery,
+  customPiecesOf,
   demoOf,
   previewOf,
   readIndex,
@@ -51,6 +53,7 @@ import {
   labelsOf,
   lastUpdated,
   loadGallery,
+  partsOf,
   relatedTo,
   rowOf,
 } from '../plugins/template-gallery.mjs';
@@ -150,6 +153,116 @@ describe('the pages', () => {
     }
   });
 
+  it('give the Blocks page its route once there is a part to show', async () => {
+    const root = fixture();
+    addTemplate(root, 'login');
+    // A part with no project of its own has nothing to show.
+    writePart(root, 'block:bare');
+    stage(root);
+    const none = await loadGallery(root, NO_INDEXES);
+    assert.ok(!none.routes.some(route => route.path === `${GALLERY}/blocks`));
+    assert.equal(none.routes[0].props.blocks, false);
+    writePart(root, 'block:hero', {
+      files: { 'preview/App.tsx': 'export default () => null;\n' },
+    });
+    stage(root);
+    const { routes } = await loadGallery(root, NO_INDEXES);
+    const blocks = routes.find(route => route.path === `${GALLERY}/blocks`);
+    assert.equal(blocks.component, COMPONENTS.blocks);
+    assert.deepEqual(
+      blocks.props.blocks.map(part => part.id),
+      ['block:hero']
+    );
+    assert.equal(routes[0].props.blocks, true);
+  });
+
+  it("list a template's custom pieces apart from its components", async () => {
+    const root = fixture();
+    writePart(root, 'block:hero', {
+      fields: { title: 'Hero' },
+      files: { 'preview/App.tsx': 'export default () => null;\n' },
+    });
+    writePart(root, 'block:bare', { fields: { title: 'Bare' } });
+    writePart(root, 'scene:kit', { fields: { internal: true } });
+    writePart(root, 'scene:sky', {
+      fields: { title: 'Sky', scenes: ['kit'] },
+      files: { 'preview/App.tsx': 'export default () => null;\n' },
+    });
+    addTemplate(root, 'login', {
+      ...PORT_MANIFEST,
+      blocks: ['hero', 'bare'],
+      scenes: ['sky'],
+    });
+    writeFile(
+      root,
+      'templates/login/src/composites/Stars.tsx',
+      'export const Stars = () => <button>Rate</button>;\n'
+    );
+    writeFile(root, 'templates/login/src/index.css', '.a { margin: 0; }\n');
+    stage(root);
+    const { routes } = await loadGallery(root, NO_INDEXES);
+    const page = routes.find(route => route.path === `${GALLERY}/login`);
+    const file = path =>
+      `https://github.com/allxsmith/bestax/blob/main/templates/login/${path}`;
+    assert.deepEqual(page.props.template.custom, [
+      {
+        key: 'blocks',
+        label: 'Blocks',
+        // Only a part with an entry on the Blocks page links to it.
+        items: [
+          { name: 'Bare' },
+          { name: 'Hero', to: `${GALLERY}/blocks#block-hero` },
+        ],
+      },
+      {
+        key: 'scenes',
+        label: 'Scenes',
+        items: [{ name: 'Sky', to: `${GALLERY}/blocks#scene-sky` }],
+      },
+      {
+        key: 'composites',
+        label: 'Composites',
+        items: [
+          {
+            name: 'src/composites/Stars.tsx',
+            href: file('src/composites/Stars.tsx'),
+          },
+        ],
+      },
+      {
+        key: 'styles',
+        label: 'Custom styles',
+        items: [
+          {
+            name: 'src/index.css',
+            detail: '1 rule',
+            href: file('src/index.css'),
+          },
+        ],
+      },
+      {
+        key: 'controls',
+        label: 'Hand-built controls',
+        items: [{ name: '<button>', detail: '1 in src/composites/Stars.tsx' }],
+      },
+    ]);
+    // The Blocks page names each entry's anchor.
+    const blocks = routes.find(route => route.path === `${GALLERY}/blocks`);
+    assert.deepEqual(
+      blocks.props.blocks.map(part => part.slug),
+      ['block-hero']
+    );
+    // A template with none lists no category.
+    const none = {
+      blocks: [],
+      scenes: [],
+      composites: [],
+      styles: [],
+      controls: [],
+    };
+    assert.deepEqual(customPiecesOf(none, 'login', new Map()), []);
+  });
+
   it('give no page to a value no template carries', async () => {
     const root = fixture();
     addTemplate(root, 'login');
@@ -164,6 +277,7 @@ describe('the pages', () => {
         `${GALLERY}/login`,
       ]
     );
+    assert.equal(routes[0].props.blocks, false);
   });
 
   it('open a landing page with its intro, its children and its rows', async () => {
@@ -619,6 +733,103 @@ describe('the screenshots and demos', () => {
     },
   };
 
+  it('give the Blocks page each part, its capture and who uses it', () => {
+    const parts = [
+      {
+        id: 'scene:sky',
+        kind: 'scene',
+        name: 'sky',
+        title: 'Sky',
+        description: 'A sky.',
+      },
+      {
+        id: 'block:hero',
+        kind: 'block',
+        name: 'hero',
+        title: 'Hero',
+        description: 'A hero.',
+      },
+      {
+        id: 'block:footer',
+        kind: 'block',
+        name: 'footer',
+        title: 'Footer',
+        description: 'A footer.',
+      },
+    ];
+    const index = {
+      ...shots,
+      templates: {
+        ...shots.templates,
+        'block-hero': templateEntry(
+          { commit: 'c', bestax: '5.0.0', source: HEX },
+          [
+            shot('block-hero', '/', 'desktop', 'light', 1),
+            shot('block-hero', '/', 'desktop', 'dark', 3),
+          ]
+        ),
+      },
+    };
+    assert.deepEqual(checkShotIndex(index), []);
+    const records = [
+      { slug: 'b', title: 'Bakery', parts: ['block:hero'] },
+      { slug: 'a', title: 'Agency', parts: ['block:hero', 'scene:sky'] },
+    ];
+    const { blocks, scenes } = partsOf(parts, records, index);
+    assert.deepEqual(
+      blocks.map(part => part.id),
+      ['block:footer', 'block:hero']
+    );
+    const hero = blocks[1];
+    assert.equal(
+      hero.preview.light.src,
+      `/template-shots/${image('block-hero', 2, 1, 1).file}`
+    );
+    assert.equal(
+      hero.preview.dark.src,
+      `/template-shots/${image('block-hero', 4, 1, 1).file}`
+    );
+    assert.deepEqual(hero.templates, [
+      { title: 'Agency', path: `${GALLERY}/a` },
+      { title: 'Bakery', path: `${GALLERY}/b` },
+    ]);
+    assert.equal(blocks[0].preview, null);
+    assert.deepEqual(blocks[0].templates, []);
+    assert.deepEqual(
+      scenes.map(part => part.id),
+      ['scene:sky']
+    );
+    assert.equal(scenes[0].preview, null);
+    // A scene's card shows the scene alone, where its preview has that page.
+    const withCard = {
+      ...index,
+      templates: {
+        ...index.templates,
+        'scene-sky': templateEntry(
+          { commit: 'c', bestax: '5.0.0', source: HEX },
+          [
+            shot('scene-sky', '/', 'desktop', 'light', 1),
+            shot('scene-sky', '/', 'desktop', 'dark', 3),
+            shot('scene-sky', CARD_PAGE, 'desktop', 'light', 5),
+            shot('scene-sky', CARD_PAGE, 'desktop', 'dark', 7),
+          ]
+        ),
+      },
+    };
+    assert.deepEqual(checkShotIndex(withCard), []);
+    const sky = partsOf(parts, records, withCard).scenes[0];
+    assert.equal(
+      sky.preview.light.src,
+      `/template-shots/${image('scene-sky', 6, 1, 1).file}`
+    );
+    assert.equal(
+      sky.preview.dark.src,
+      `/template-shots/${image('scene-sky', 8, 1, 1).file}`
+    );
+    // Without an index, no part has a capture.
+    assert.equal(partsOf(parts, records).blocks[1].preview, null);
+  });
+
   it('take each picture from the screenshot index', () => {
     assert.deepEqual(checkShotIndex(shots), []);
     const preview = previewOf(record, shots);
@@ -814,7 +1025,7 @@ describe('lastUpdated', () => {
       }
     );
 
-  it("reads each folder's last change, leaving out the manifest's own", () => {
+  it("reads each folder's last change, its manifest's included", () => {
     const root = fixture();
     commit(root, '2026-01-01', 'taxonomy');
     writeFile(root, 'templates/a/index.html', '<p>a</p>');
@@ -824,12 +1035,13 @@ describe('lastUpdated', () => {
     writeFile(root, 'templates/a/index.html', '<p>a2</p>');
     stage(root);
     commit(root, '2026-03-01', 'change a');
-    writeManifest(root, 'b');
+    writeManifest(root, 'b', { ...PORT_MANIFEST, tags: ['new'] });
     stage(root);
     commit(root, '2026-04-01', 'retag b');
     const dates = lastUpdated(root);
     assert.equal(dates.get('templates/a'), '2026-03-01');
-    assert.equal(dates.get('templates/b'), '2026-02-01');
+    // The manifest names the packages and parts b ships, so it counts.
+    assert.equal(dates.get('templates/b'), '2026-04-01');
   });
 
   it("reads a part's and the base's changes by their own folders", () => {

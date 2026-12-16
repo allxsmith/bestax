@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw/http';
-import { db, type UserRecord } from '../db.ts';
+import { addUserOnce } from '../db.ts';
 import {
   body,
   clearCookie,
@@ -11,7 +11,7 @@ import {
   text,
 } from '../http.ts';
 import { newUserHandle } from '../seed.ts';
-import { issueToken, peekToken, takeToken } from '../tokens.ts';
+import { issueToken, peekToken, takeSsoTokens } from '../tokens.ts';
 
 // Single sign-on, mocked end to end. A real app sends the visitor to their
 // organization's identity provider and back with a code. Here the provider
@@ -115,16 +115,19 @@ export const ssoHandlers = [
         'other_browser',
         'This sign-in was started somewhere else, or started again since. Start it again here.'
       );
-    const state = await takeToken(input.state, 'sso-state');
-    const code = await takeToken(input.code, 'sso-code');
+    // The account is read with the tokens, so a reset that lands while
+    // this finishes ends the session it starts.
+    const taken = await takeSsoTokens(input.state, input.code);
+    const { state, code } = taken ?? {};
     if (!state || !code?.email || code.ref !== state.id) return expired();
     const organization = organizationOf(code.email);
     const name = organization?.people[code.email];
     if (!name) return expired();
-    const database = await db();
-    let user = await database.getFromIndex('users', 'email', code.email);
+    let user = taken?.user;
     if (!user) {
-      user = {
+      // A sign-up finishing for this email meanwhile keeps its account,
+      // and single sign-on signs in to it.
+      const added = await addUserOnce({
         id: crypto.randomUUID(),
         email: code.email,
         name,
@@ -132,9 +135,10 @@ export const ssoHandlers = [
         sso: code.email.split('@')[1],
         webauthnUserId: newUserHandle(),
         createdAt: Date.now(),
-      } satisfies UserRecord;
-      await database.add('users', user);
-      await logEvent(user, 'Account created', request, 'By single sign-on');
+      });
+      user = added.user;
+      if (added.created)
+        await logEvent(user, 'Account created', request, 'By single sign-on');
     }
     const response = await signedIn(
       user,

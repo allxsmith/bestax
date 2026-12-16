@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import type { DataRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import type { RequestHandler } from 'msw';
+// The icons the kit's pages show, by name, through bestax's Icon.
+import '@fortawesome/fontawesome-free/css/all.min.css';
 
 export interface StartOptions {
   // The template's own mock handlers, for its data. Loaded with the mock, so

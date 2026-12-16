@@ -9,15 +9,30 @@ import {
   type LoaderFunctionArgs,
 } from 'react-router';
 import {
+  Avatar,
+  Box,
   Button,
+  Column,
+  Columns,
+  Container,
+  Flex,
+  Hero,
+  Icon,
   Input,
-  Notification,
   Paragraph,
   Strong,
+  Title,
 } from '@allxsmith/bestax-bulma';
 import { authApi } from '../api/auth.ts';
 import { demoApi } from '../api/demo.ts';
-import { AuthLayout, FormError } from '../components/AuthLayout.tsx';
+import {
+  AccountRow,
+  AuthLayout,
+  BackLink,
+  Callout,
+  FormError,
+} from '../components/AuthLayout.tsx';
+import { authConfig } from '../config.ts';
 import { errorMessage } from '../errors.ts';
 import { syncPasskeys } from '../passkeys.ts';
 import { safeNext } from '../session.ts';
@@ -49,9 +64,10 @@ export function SsoStart() {
   const busy = useNavigation().state === 'submitting';
   return (
     <AuthLayout
+      icon="building"
       title="Continue with single sign-on"
       intro="Enter your work email and we'll send you to your organization to sign in."
-      footer={<Link to="/sign-in">Back to sign in</Link>}
+      footer={<BackLink to="/sign-in">Back to sign in</BackLink>}
     >
       <FormError error={result?.error} />
       <Form method="post">
@@ -59,12 +75,14 @@ export function SsoStart() {
           label="Work email"
           name="email"
           type="email"
+          iconLeftName="building"
           autoComplete="email"
           required
           message="In the demo, try sam.ortega@ashgrove.example."
         />
         <Button type="submit" color="primary" isFullwidth isLoading={busy}>
-          Continue
+          <span>Continue</span>
+          <Icon name="arrow-right" />
         </Button>
       </Form>
     </AuthLayout>
@@ -99,34 +117,83 @@ export function SsoAuthorize() {
   const result = useActionData<typeof ssoAuthorizeAction>();
   const busy = useNavigation().state === 'submitting';
   const sso = 'request' in data ? data.request : null;
+  // A page of its own, not the app's frame: it stands in for another site.
   return (
-    <AuthLayout
-      title={sso ? `Sign in to ${sso.organization}` : 'Single sign-on'}
-      footer={<Link to="/sign-in">Cancel</Link>}
-    >
-      <Notification color="warning" isLight>
-        This page stands in for an organization's identity provider, as part of
-        the demo. A real app sends you to theirs.
-      </Notification>
-      <FormError error={'error' in data ? data.error : result?.error} />
-      {sso ? (
-        <Form method="post">
-          <Paragraph mb="4">
-            Continue as <Strong>{sso.name ?? sso.email}</Strong> ({sso.email})?
-          </Paragraph>
-          <input type="hidden" name="state" value={data.state} />
-          <Button type="submit" color="primary" isFullwidth isLoading={busy}>
-            Continue
-          </Button>
-        </Form>
-      ) : (
-        !('error' in data) && (
-          <Paragraph>
-            Single sign-on goes to your organization's identity provider.
-          </Paragraph>
-        )
-      )}
-    </AuthLayout>
+    <Hero size="fullheight" bgColor="scheme-main-bis">
+      <Hero.Body>
+        <Container>
+          <Columns isCentered>
+            <Column sizeTablet="7" sizeDesktop="5" sizeWidescreen="4">
+              <Box p="5">
+                <Callout
+                  icon="triangle-exclamation"
+                  tone="warning"
+                  title="Demo identity provider"
+                  mb="5"
+                >
+                  This page stands in for an organization's sign-in, as part of
+                  the demo. A real app sends you to theirs.
+                </Callout>
+                {sso && (
+                  <Flex justifyContent="center" mb="3">
+                    <Avatar
+                      name={sso.organization}
+                      shape="rounded"
+                      size="64x64"
+                      color="success"
+                      aria-hidden
+                    />
+                  </Flex>
+                )}
+                <Title as="h1" textSize="5" textAlign="centered" mb="2">
+                  {sso ? `Sign in to ${sso.organization}` : 'Single sign-on'}
+                </Title>
+                <FormError
+                  error={'error' in data ? data.error : result?.error}
+                />
+                {sso ? (
+                  <Form method="post">
+                    <Paragraph textAlign="centered" textColor="grey" mb="4">
+                      Continue to <Strong>{authConfig.appName}</Strong> as
+                    </Paragraph>
+                    <AccountRow
+                      name={sso.name ?? undefined}
+                      email={sso.email}
+                    />
+                    <input type="hidden" name="state" value={data.state} />
+                    <Button
+                      type="submit"
+                      color="primary"
+                      isFullwidth
+                      isLoading={busy}
+                    >
+                      <span>Continue</span>
+                      <Icon name="arrow-right" />
+                    </Button>
+                  </Form>
+                ) : (
+                  !('error' in data) && (
+                    <Paragraph textAlign="centered">
+                      Single sign-on goes to your organization's identity
+                      provider.
+                    </Paragraph>
+                  )
+                )}
+                <Button
+                  as={Link}
+                  to="/sign-in"
+                  color="ghost"
+                  isFullwidth
+                  mt="2"
+                >
+                  Cancel
+                </Button>
+              </Box>
+            </Column>
+          </Columns>
+        </Container>
+      </Hero.Body>
+    </Hero>
   );
 }
 
@@ -150,6 +217,8 @@ export function SsoCallback() {
   const { error } = useLoaderData<typeof ssoCallbackLoader>();
   return (
     <AuthLayout
+      icon="building-circle-xmark"
+      tone="danger"
       title="Single sign-on didn't finish"
       footer={<Link to="/sign-in/sso">Try again</Link>}
     >

@@ -2,7 +2,7 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { WebAuthnCredential } from '@simplewebauthn/server';
 import { authConfig } from '../config.ts';
 import type { Role } from '../api/auth.ts';
-import { seedDemoAccounts } from './seed.ts';
+import { demoUsers } from './seed.ts';
 
 // The mock API's storage. Everything the "server" knows lives in IndexedDB,
 // so accounts, passkeys and sessions survive a reload. Only the mock opens
@@ -19,6 +19,9 @@ export interface UserRecord {
   webauthnUserId: string;
   passwordHash?: string;
   passwordSalt?: string;
+  // Goes up each time the password is reset, so a session started with
+  // the account as it was before stops working.
+  credentialsVersion?: number;
   // The domain of the organization whose single sign-on made the account,
   // which signs in there rather than with a password of its own.
   sso?: string;
@@ -56,6 +59,8 @@ export type SessionMethod =
 export interface SessionRecord {
   id: string;
   userId: string;
+  // The account's credentialsVersion when the sign-in was checked.
+  credentialsVersion: number;
   method: SessionMethod;
   userAgent: string;
   createdAt: number;
@@ -244,12 +249,38 @@ function createFirstStores(database: IDBPDatabase<MockApiSchema>) {
   database.createObjectStore('meta', { keyPath: 'key' });
 }
 
-// Hashing the demo passwords takes a moment, so it happens after the
-// upgrade, whose transaction can't wait on WebCrypto.
+// Hashing the demo passwords takes a moment, so it happens before the
+// transaction, which can't wait on WebCrypto. The accounts and the marker
+// then go in together, after the marker is checked again, so two tabs
+// opening at once seed once, and an interrupted seed leaves nothing half
+// done. An account whose email is already there is left as it is, so a
+// database an older build seeded part of still opens.
 async function seedOnce(database: MockDb) {
   if (await database.get('meta', 'seeded')) return;
-  await seedDemoAccounts(database);
-  await database.put('meta', { key: 'seeded', value: Date.now() });
+  const users = await demoUsers();
+  const tx = database.transaction(['users', 'meta'], 'readwrite');
+  const store = tx.objectStore('users');
+  if (!(await tx.objectStore('meta').get('seeded'))) {
+    for (const user of users)
+      if (!(await store.index('email').getKey(user.email)))
+        await store.put(user);
+    await tx.objectStore('meta').put({ key: 'seeded', value: Date.now() });
+  }
+  await tx.done;
+}
+
+// Adds an account unless its email already has one, checking and adding in
+// one transaction, so two sign-ups (or a sign-up and a first single sign-on)
+// finishing at once for one email can't both pass the check. Returns the
+// account that holds the email, and whether it's the one just added.
+export async function addUserOnce(user: UserRecord) {
+  const tx = (await db()).transaction('users', 'readwrite');
+  const existing = await tx.store.index('email').get(user.email);
+  if (!existing) await tx.store.add(user);
+  await tx.done;
+  return existing
+    ? { user: existing, created: false }
+    : { user, created: true };
 }
 
 // Empties every store and puts the demo accounts back.
