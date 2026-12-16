@@ -1476,6 +1476,39 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
     (await errorText(frame)) || url.pathname
   );
 
+  // With the API out of reach as the second step loads, the page says so
+  // and can try again, rather than calling the sign-in expired.
+  await signOutFrom(frame, go);
+  await frame.evaluate(() => {
+    const reach = window.fetch;
+    window.fetch = (input, init) =>
+      String(input instanceof Request ? input.url : input).endsWith(
+        '/api/sign-in/mfa'
+      ) && !init?.method
+        ? Promise.reject(new TypeError('Failed to fetch'))
+        : reach(input, init);
+  });
+  await frame.getByLabel('Email').fill(TWO_FACTOR.email);
+  await frame.getByLabel('Password', { exact: true }).fill(TWO_FACTOR.password);
+  await frame.getByRole('button', { name: 'Sign in', exact: true }).click();
+  const unreached = await frame
+    .getByRole('heading', { name: 'Something went wrong' })
+    .waitFor({ timeout: 10000 })
+    .then(
+      () => true,
+      () => false
+    );
+  record(
+    scenario,
+    "a second step the API can't load isn't called expired",
+    unreached && !new URL(frame.url()).searchParams.has('again'),
+    frame.url()
+  );
+  // A fresh load, with every request, and the mock started before the next
+  // fetch.
+  await go('/sign-in');
+  await frame.getByLabel('Email').waitFor();
+
   // A sign-in's codes sent at once: each takes one of its five tries before
   // it's compared, so five are compared and the rest refused.
   const atOnce = await frame.evaluate(async ({ email, password }) => {

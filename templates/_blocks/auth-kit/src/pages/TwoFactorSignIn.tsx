@@ -38,7 +38,10 @@ import { safeNext } from '../session.ts';
 export async function twoFactorLoader({ request }: LoaderFunctionArgs) {
   try {
     return await authApi.secondFactor();
-  } catch {
+  } catch (error) {
+    // Any other failure (the API out of reach, say) is the error page's,
+    // where the step can be tried again.
+    if (!(error instanceof ApiError && error.code === 'expired')) throw error;
     // No sign-in in progress, or it ran out: start again, keeping where it
     // was going, as the action does.
     const params = new URL(request.url).searchParams;
