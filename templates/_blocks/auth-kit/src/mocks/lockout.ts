@@ -37,22 +37,26 @@ const passwordOf = (user?: UserRecord) => user?.passwordChangedAt ?? null;
 
 // Reads the count for `email`, whose account is `user` if it has one, and
 // changes it when `change` is given. The read and the write share one
-// transaction, so wrong passwords sent at once all count.
+// transaction, so wrong passwords sent at once all count. The password it
+// counts against is read there too, as it is now: a request that read the
+// account before a new password counts toward the new one's count, and
+// can't write over it.
 async function counted(
   email: string,
   user: UserRecord | undefined,
   change?: (now: Count) => Count
 ) {
   const key = keyFor(email, user);
-  const tx = (await db()).transaction('meta', 'readwrite');
-  const stored = (await tx.store.get(key))?.value as Count | undefined;
+  const tx = (await db()).transaction(['meta', 'users'], 'readwrite');
+  const current = user && (await tx.objectStore('users').get(user.id));
+  const against = passwordOf(current || undefined);
+  const meta = tx.objectStore('meta');
+  const stored = (await meta.get(key))?.value as Count | undefined;
   // A count of guesses at an earlier password is over.
   const now =
-    stored && stored.against === passwordOf(user)
-      ? stored
-      : { count: 0, against: passwordOf(user) };
+    stored && stored.against === against ? stored : { count: 0, against };
   const next = change ? change(now) : now;
-  if (change) await tx.store.put({ key, value: next });
+  if (change) await meta.put({ key, value: next });
   await tx.done;
   return next;
 }
@@ -91,7 +95,8 @@ export async function takePasswordTry(
 }
 
 // Ends a try once the password is checked: a right one clears the count,
-// and the lock its try set, and a wrong last one emails the address.
+// and the lock its try set, while the password it matched is still the
+// account's, and a wrong last one emails the address.
 export async function settlePasswordTry(
   email: string,
   user: UserRecord | undefined,
@@ -99,14 +104,22 @@ export async function settlePasswordTry(
   attempt: PasswordTry,
   right: boolean
 ) {
-  if (right) await clearWrongPasswords(email, user);
+  if (right) await clearWrongPasswords(email, user, passwordOf(user));
   else if (attempt.last) await sayLocked(email, user, request);
 }
 
-// Clears the count and any lock: a right password, or the emailed link.
-export async function clearWrongPasswords(email: string, user?: UserRecord) {
-  const tx = (await db()).transaction('meta', 'readwrite');
-  await tx.store.delete(keyFor(email, user));
+// Clears the count and any lock: the emailed link, or a right password,
+// which names the password it matched (when it was set), so one checked
+// just before a new password leaves the new one's count alone.
+export async function clearWrongPasswords(
+  email: string,
+  user?: UserRecord,
+  matched?: number | null
+) {
+  const tx = (await db()).transaction(['meta', 'users'], 'readwrite');
+  const current = user && (await tx.objectStore('users').get(user.id));
+  if (matched === undefined || passwordOf(current || undefined) === matched)
+    await tx.objectStore('meta').delete(keyFor(email, user));
   await tx.done;
 }
 
