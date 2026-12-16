@@ -184,7 +184,17 @@ export function Reserved() {
                   <Button
                     as={Link}
                     to="/reserve"
-                    state={{ start: { party, day, time } }}
+                    state={{
+                      start: {
+                        party,
+                        day,
+                        time,
+                        seat: seat.value,
+                        occasion,
+                        details,
+                        id: reservation.id,
+                      },
+                    }}
                   >
                     <Icon name="pen" />
                     <span>Change the booking</span>

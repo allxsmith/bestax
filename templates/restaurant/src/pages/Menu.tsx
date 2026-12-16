@@ -110,8 +110,8 @@ export function Menu() {
               </Card>
               <Paragraph textAlign="centered" textColor="grey" mt="4">
                 {hidden === 1
-                  ? 'The one dish on this menu is hidden by the filter.'
-                  : `All ${hidden} dishes on this menu are hidden by the filter.`}
+                  ? `The one dish on this menu is hidden by the ${pressed.length > 1 ? 'filters' : 'filter'}.`
+                  : `All ${hidden} dishes on this menu are hidden by the ${pressed.length > 1 ? 'filters' : 'filter'}.`}
               </Paragraph>
             </>
           );

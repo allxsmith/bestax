@@ -29,7 +29,6 @@ import { SET_MENUS, SPACES } from '../content';
 export interface Inquiry {
   name: string;
   email: string;
-  phone: string;
   date: Date | null;
   guests: number;
   room: string;
@@ -39,6 +38,10 @@ export interface Inquiry {
 }
 
 type Problems = Partial<Record<'name' | 'email' | 'date', string>>;
+
+/** How many a room seats, so the guests can't outgrow it. */
+const capacityOf = (room: string) =>
+  SPACES.find(space => space.title === room)?.capacity ?? 60;
 
 function check(inquiry: Inquiry): Problems {
   const problems: Problems = {};
@@ -71,7 +74,6 @@ export function InquiryForm({
   const [inquiry, setInquiry] = useState<Omit<Inquiry, 'menu'>>({
     name: '',
     email: '',
-    phone: '',
     date: null,
     guests: 16,
     room: SPACES[0].title,
@@ -79,6 +81,7 @@ export function InquiryForm({
     pack: true,
   });
   const [problems, setProblems] = useState<Problems>({});
+  const capacity = capacityOf(inquiry.room);
   const set = <K extends keyof typeof inquiry>(
     key: K,
     value: (typeof inquiry)[K]
@@ -144,8 +147,8 @@ export function InquiryForm({
             <Column sizeTablet="half">
               <Numberinput
                 label="Guests"
-                min={8}
-                max={90}
+                min={7}
+                max={capacity}
                 value={inquiry.guests}
                 onChange={guests => set('guests', guests)}
               />
@@ -157,7 +160,11 @@ export function InquiryForm({
                 isExpanded
                 isFullwidth
                 value={inquiry.room}
-                onChange={e => set('room', e.target.value)}
+                onChange={e => {
+                  const room = e.target.value;
+                  set('room', room);
+                  set('guests', Math.min(inquiry.guests, capacityOf(room)));
+                }}
               >
                 {SPACES.map(space => (
                   <option key={space.title}>{space.title}</option>

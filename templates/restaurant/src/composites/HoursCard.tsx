@@ -13,7 +13,7 @@ import {
 import { formatTime } from '../blocks/booking-form';
 import { IconTile } from '../blocks/marketing-kit';
 import { HOURS } from '../content';
-import { hoursOn } from '../schedule';
+import { hoursOn, isClosed } from '../schedule';
 
 /** Monday first, as the week reads on a menu. */
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
@@ -21,7 +21,14 @@ const WEEK = [1, 2, 3, 4, 5, 6, 0];
 /** The week's hours in a Table, today picked out, with the holiday closure under it. */
 export function HoursCard() {
   const today = new Date();
-  const open = hoursOn(today);
+  const hours = hoursOn(today);
+  const now = `${String(today.getHours()).padStart(2, '0')}:${String(today.getMinutes()).padStart(2, '0')}`;
+  const open = Boolean(hours && now < hours.close);
+  const tag = open
+    ? 'Open tonight'
+    : hours
+      ? 'Closed for tonight'
+      : 'Closed today';
   return (
     <Card fullHeight>
       <Card.Content>
@@ -51,7 +58,7 @@ export function HoursCard() {
               textColor={open ? 'success' : undefined}
               colorShade={open ? 'on-scheme' : undefined}
             >
-              {open ? 'Open tonight' : 'Closed today'}
+              {tag}
             </Span>
           </Tag>
         </Flex>
@@ -60,6 +67,8 @@ export function HoursCard() {
             {WEEK.map(i => {
               const [day, from, to, brunch] = HOURS[i];
               const isToday = i === today.getDay();
+              // A holiday shuts a day its hours keep open.
+              const shut = isToday && isClosed(today);
               const pick = isToday
                 ? ({
                     bgColor: 'primary',
@@ -88,7 +97,7 @@ export function HoursCard() {
                       {...strong}
                       textColor={from ? strong.textColor : 'grey'}
                     >
-                      {from && to
+                      {from && to && !shut
                         ? `${formatTime(from)} to ${formatTime(to)}`
                         : 'Closed'}
                     </Span>

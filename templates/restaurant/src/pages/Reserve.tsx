@@ -10,19 +10,22 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { AskUs } from '../blocks/faq';
 import { Band } from '../blocks/marketing-kit';
-import { ReservationForm, type Reservation } from '../blocks/reservation-form';
+import {
+  ReservationForm,
+  type Reservation,
+  type ReservationFormProps,
+} from '../blocks/reservation-form';
 import { EmberBand } from '../composites/EmberBand';
 import { FullDay } from '../composites/FullDay';
 import { PageIntro } from '../composites/PageIntro';
 import { DIETS, OCCASIONS, PLACE, SEATS } from '../content';
 import { isClosed, openTimes } from '../schedule';
 
-/** What another page can hand the form: a party, a day and a time. */
-export interface ReservationStart {
-  party?: number;
-  day?: Date;
-  time?: string;
-}
+/**
+ * What another page can hand the form: a party, a day and a time, or a
+ * whole reservation being changed.
+ */
+export type ReservationStart = ReservationFormProps['initial'];
 
 export function Reserve() {
   const navigate = useNavigate();
@@ -86,12 +89,7 @@ export function Reserve() {
             name: PLACE.street,
             detail: 'Free street parking after 6 PM',
           }}
-          policy={
-            <>
-              I agree to the <Link to="/visit#questions">booking policy</Link>:
-              we hold tables for 15 minutes
-            </>
-          }
+          policy="I agree to the booking policy: we hold each table for 15 minutes, and ask a day's notice to cancel"
           promise={
             <Flex gap="2">
               <Icon
@@ -107,7 +105,9 @@ export function Reserve() {
           }
           note="We hold every table for 15 minutes."
           pickFirst="Open tables for that day show here. Fridays and Saturdays fill up first."
-          noTimes={day => <FullDay day={day} last={lastDay} />}
+          noTimes={(day, { pick }) => (
+            <FullDay day={day} last={lastDay} pick={pick} />
+          )}
           belowCalendar={
             <Paragraph textSize="7" textColor="grey" mt="2">
               Closed Mondays, and December 24 to 26.

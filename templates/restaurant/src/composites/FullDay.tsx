@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
 import {
   Button,
   EmptyState,
@@ -18,19 +17,35 @@ const short = (day: Date) =>
 
 /**
  * What a day with no table left shows in the reservation form: the nearest
- * open tables on the days after it, and the waitlist. A real site would add
- * the guest to its waitlist here; the template says they're on it.
+ * open tables on the days after it, which `pick` moves the form to, and the
+ * waitlist. Today, once the last table has gone, there's no waitlist to
+ * join. A real site would add the guest to its waitlist here; the template
+ * says they're on it.
  */
-export function FullDay({ day, last }: { day: Date; last: Date }) {
-  const navigate = useNavigate();
+export function FullDay({
+  day,
+  last,
+  pick,
+}: {
+  day: Date;
+  last: Date;
+  pick: (day: Date, time: string) => void;
+}) {
   const [listed, setListed] = useState(false);
   const tables = nearestTables(day, last);
+  const today = day.toDateString() === new Date().toDateString();
   return (
     <EmptyState
       size="small"
       icon={<Icon name="calendar-xmark" />}
-      title={`${weekday(day)} is fully booked`}
-      description="Join the waitlist and we text you if a table opens. Or try one of these:"
+      title={
+        today ? 'No more tables tonight' : `${weekday(day)} is fully booked`
+      }
+      description={
+        today
+          ? 'The bar keeps seats for walk-ins until 9 PM. Or try one of these:'
+          : 'Join the waitlist and we text you if a table opens. Or try one of these:'
+      }
     >
       <Flex flexDirection="column" gap="2">
         {tables.map(table => (
@@ -38,11 +53,7 @@ export function FullDay({ day, last }: { day: Date; last: Date }) {
             key={table.day.toDateString()}
             size="small"
             isFullwidth
-            onClick={() =>
-              navigate('/reserve', {
-                state: { start: { day: table.day, time: table.time } },
-              })
-            }
+            onClick={() => pick(table.day, table.time)}
           >
             <Icon name="clock" />
             <span>
@@ -50,7 +61,7 @@ export function FullDay({ day, last }: { day: Date; last: Date }) {
             </span>
           </Button>
         ))}
-        {listed ? (
+        {today ? null : listed ? (
           <Notification color="success" isLight role="status" p="3" mb="0">
             You're on the waitlist for {weekday(day)}.
           </Notification>

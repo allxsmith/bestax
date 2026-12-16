@@ -36,8 +36,9 @@ export function hoursOn(day: Date) {
 /** The first Saturday from today, which the demo shows as fully booked. */
 function isTheFullSaturday(day: Date) {
   if (day.getDay() !== 6) return false;
-  const days =
-    (dayStart(day).getTime() - dayStart(new Date()).getTime()) / 864e5;
+  const days = Math.round(
+    (dayStart(day).getTime() - dayStart(new Date()).getTime()) / 864e5
+  );
   return days >= 0 && days < 7;
 }
 

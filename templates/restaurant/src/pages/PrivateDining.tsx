@@ -124,7 +124,7 @@ export function PrivateDining() {
           icon="champagne-glasses"
           crumb="Private dining"
           title="Private dining and events"
-          text="Birthdays, rehearsal dinners and team nights, from a table of eight to the whole restaurant."
+          text="Birthdays, rehearsal dinners and team nights, from a table of seven to the whole restaurant."
           actions={
             <>
               <Button color="primary" onClick={() => goTo('inquiry')}>
