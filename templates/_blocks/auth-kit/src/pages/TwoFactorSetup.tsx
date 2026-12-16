@@ -27,6 +27,8 @@ import { ApiError } from '../api/client.ts';
 import { Callout, FormError, FormNotice } from '../components/AuthLayout.tsx';
 import { CardTitle, PageHeading } from '../components/PageHeading.tsx';
 import { DemoAuthenticator } from '../components/DemoAuthenticator.tsx';
+import { QrCode } from '../components/QrCode.tsx';
+import { authConfig } from '../config.ts';
 import { RecoveryCodes } from '../components/RecoveryCodes.tsx';
 import { errorMessage } from '../errors.ts';
 
@@ -144,25 +146,55 @@ export function TwoFactorSetup() {
             <input type="hidden" name="uri" value={setup.uri} />
             <Columns isDesktop>
               <Column>
-                <Paragraph textWeight="semibold" mb="2">
-                  1. Add an account in the app with this key
-                </Paragraph>
-                <Box hasShadow={false} bgColor="scheme-main-bis" p="3" mb="2">
-                  <Flex
-                    justifyContent="space-between"
-                    alignItems="center"
-                    gap="2"
-                  >
-                    <Code textColor="inherit" data-testid="totp-secret">
-                      {grouped(setup.secret)}
-                    </Code>
-                    <CopyButton value={setup.secret} showLabel={false} />
-                  </Flex>
-                </Box>
-                <Paragraph textColor="grey" textSize="7">
-                  On the phone with the app,{' '}
-                  <a href={setup.uri}>open this link</a> to add it in one step.
-                </Paragraph>
+                <Group gap="2" alignItems="center" mb="3">
+                  <Icon name="qrcode" textColor="primary" />
+                  <Paragraph textWeight="semibold">
+                    1. Scan this code with your authenticator app
+                  </Paragraph>
+                </Group>
+                <Columns>
+                  <Column isNarrow>
+                    <Box
+                      hasShadow={false}
+                      p="0"
+                      display="inline-flex"
+                      overflow="clipped"
+                    >
+                      <QrCode
+                        value={setup.uri}
+                        label={`QR code to add ${authConfig.appName} to your authenticator app`}
+                        data-testid="totp-qr"
+                      />
+                    </Box>
+                  </Column>
+                  <Column>
+                    <Paragraph textColor="grey" mb="2">
+                      Can't scan it? Add the account with this key instead.
+                    </Paragraph>
+                    <Box
+                      hasShadow={false}
+                      bgColor="scheme-main-bis"
+                      p="3"
+                      mb="2"
+                    >
+                      <Flex
+                        justifyContent="space-between"
+                        alignItems="center"
+                        gap="2"
+                      >
+                        <Code textColor="inherit" data-testid="totp-secret">
+                          {grouped(setup.secret)}
+                        </Code>
+                        <CopyButton value={setup.secret} showLabel={false} />
+                      </Flex>
+                    </Box>
+                    <Paragraph textColor="grey" textSize="7">
+                      On the phone with the app,{' '}
+                      <a href={setup.uri}>open this link</a> to add it in one
+                      step.
+                    </Paragraph>
+                  </Column>
+                </Columns>
               </Column>
               <Column>
                 <Paragraph textWeight="semibold" mb="2">

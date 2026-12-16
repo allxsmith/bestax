@@ -30,7 +30,10 @@ import {
   isImagePath,
   isImageUrl,
   isIsoDate,
+  pngSize,
+  recordProblems,
   sha256,
+  svgSize,
 } from './lib/template-images.mjs';
 import { MANIFEST } from './lib/templates.mjs';
 
@@ -421,6 +424,290 @@ describe('an entry', () => {
       problemsOf({ ...original(hero), replaces: '' }),
       /needs a non-empty `replaces`/
     );
+  });
+});
+
+/**
+ * A PNG's signature and header, all the check reads of one, for an image
+ * `width` by `height` pixels.
+ */
+function pngOf(width, height) {
+  const size = Buffer.alloc(8);
+  size.writeUInt32BE(width, 0);
+  size.writeUInt32BE(height, 4);
+  return Buffer.concat([
+    Buffer.from('89504e470d0a1a0a0000000d', 'hex'),
+    Buffer.from('IHDR', 'latin1'),
+    size,
+    Buffer.from([8, 6, 0, 0, 0, 0, 0, 0, 0]),
+  ]);
+}
+
+describe('an export', () => {
+  const SOURCE = 'design/icon.svg';
+  const PNG = 'public/icon.png';
+  const ICON =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="90" height="90"/>\n';
+
+  /** The export's entry, for `source` holding ICON at 2x. */
+  const exported = (fields = {}, exportOf = {}) => ({
+    ...original(PNG, pngOf(180, 180)),
+    exportOf: {
+      path: SOURCE,
+      sha256: sha256(Buffer.from(ICON)),
+      scale: 2,
+      ...exportOf,
+    },
+    ...fields,
+  });
+
+  /**
+   * The problems with a template holding `files`, by default an icon's
+   * source and its export at 2x, with their entries, `entries` by default.
+   */
+  function problemsOf(
+    entries = [original(SOURCE, ICON), exported()],
+    files = { [SOURCE]: ICON, [PNG]: pngOf(180, 180) }
+  ) {
+    return checkTemplateImages(
+      tree({ 'src/App.tsx': '', ...files, [RECORD]: recordOf(entries) })
+    );
+  }
+
+  it('passes as a PNG rendered from its source in design/, at its scale', () => {
+    assert.deepEqual(problemsOf(), []);
+  });
+
+  it('is exported again once its source changes', () => {
+    const changed = ICON.replace('/>', '><circle r="9"/></svg>');
+    assertOne(
+      problemsOf([original(SOURCE, changed), exported()], {
+        [SOURCE]: changed,
+        [PNG]: pngOf(180, 180),
+      }),
+      new RegExp(
+        `"public/icon\\.png" was exported from design/icon\\.svg when its sha256 was ${sha256(Buffer.from(ICON))}, and the source has changed since; export it again with pnpm --filter @allxsmith/bestax-docs export:template-art login`
+      )
+    );
+  });
+
+  it("is its source's size at its scale, in a real PNG", () => {
+    const at = png =>
+      problemsOf([original(SOURCE, ICON), exported({ sha256: sha256(png) })], {
+        [SOURCE]: ICON,
+        [PNG]: png,
+      });
+    assertOne(
+      at(pngOf(90, 180)),
+      /"public\/icon\.png" is 90x180, not its source's 90x90 at 2x; export it again/
+    );
+    assertOne(
+      at(Buffer.from('not a png')),
+      /"public\/icon\.png" is not a PNG file; export it again/
+    );
+  });
+
+  it('comes from a source that declares its size in whole pixels', () => {
+    const unsized = '<svg xmlns="http://www.w3.org/2000/svg" width="100%"/>\n';
+    assertOne(
+      problemsOf(
+        [
+          original(SOURCE, unsized),
+          exported({}, { sha256: sha256(Buffer.from(unsized)) }),
+        ],
+        { [SOURCE]: unsized, [PNG]: pngOf(180, 180) }
+      ),
+      /templates\/login\/design\/icon\.svg declares no width and height in whole pixels on its root <svg>, which public\/icon\.png is sized from/
+    );
+  });
+
+  it('comes from a source git tracks, drawn here and recorded', () => {
+    assertOne(
+      problemsOf([exported()], { [PNG]: pngOf(180, 180) }),
+      /"public\/icon\.png" is exported from design\/icon\.svg, which git does not track in templates\/login; commit the source/
+    );
+    assertOne(
+      problemsOf([exported()]),
+      /templates\/login\/design\/icon\.svg has no entry/
+    );
+    const credited = {
+      ...thirdParty(SOURCE),
+      sha256: sha256(Buffer.from(ICON)),
+    };
+    assertOne(
+      problemsOf([credited, exported()]),
+      /"public\/icon\.png" is exported from design\/icon\.svg, a third-party image; an export renders a source drawn here/
+    );
+  });
+
+  it("takes its maker, what it depicts and its license from its source's entry", () => {
+    assertOne(
+      problemsOf([original(SOURCE, ICON), exported({ depicts: 'A star.' })]),
+      /"public\/icon\.png": its `depicts` should be design\/icon\.svg's, which an export takes; pnpm --filter @allxsmith\/bestax-docs export:template-art login writes it again/
+    );
+    assertOne(
+      problemsOf([
+        original(SOURCE, ICON),
+        exported({ madeBy: 'Someone', license: 'CC0 1.0' }),
+      ]),
+      /its `madeBy`, `license` should be design\/icon\.svg's, which an export takes; .* writes them again/
+    );
+  });
+
+  it('is left to the entry check when git does not track it', () => {
+    assertOne(
+      problemsOf([original(SOURCE, ICON), exported()], { [SOURCE]: ICON }),
+      /"public\/icon\.png" names no image git tracks/
+    );
+  });
+
+  it("names its source, the source's hash and a whole scale", () => {
+    const problems = problemsOf([
+      original(SOURCE, ICON),
+      exported({}, { path: 'public/icon.svg', sha256: 'abc', scale: 1.5 }),
+    ]);
+    assert.equal(problems.length, 4, problems.join('\n'));
+    assert.match(
+      problems[0],
+      /`exportOf\.path` must name the \.svg in design\/ it is exported from/
+    );
+    assert.match(problems[1], /`exportOf\.sha256` must be the source's hash/);
+    assert.match(
+      problems[2],
+      /`exportOf\.scale` must be a whole number from 1 to 4/
+    );
+    // The source it does name is no export's, so design/ holds a stray.
+    assert.match(
+      problems[3],
+      /design\/icon\.svg is in design\/, which holds the sources of raster exports, but no entry is exported from it/
+    );
+    // A hash left out is no hash, and nothing to compare the source with.
+    assertOne(
+      problemsOf([original(SOURCE, ICON), exported({}, { sha256: undefined })]),
+      /`exportOf\.sha256` must be the source's hash, 64 lowercase hex digits/
+    );
+    for (const scale of [0, 5, '2']) {
+      assertOne(
+        problemsOf([original(SOURCE, ICON), exported({}, { scale })]),
+        /`exportOf\.scale` must be a whole number from 1 to 4/
+      );
+    }
+    const unnamed = problemsOf([
+      original(SOURCE, ICON),
+      exported({}, { path: '' }),
+    ]);
+    assert.equal(unnamed.length, 2, unnamed.join('\n'));
+    assert.match(unnamed[0], /`exportOf\.path` must name the \.svg/);
+    assert.match(unnamed[1], /design\/icon\.svg is in design\//);
+  });
+
+  it('holds only its own fields in `exportOf`, an object', () => {
+    assertOne(
+      problemsOf([original(SOURCE, ICON), exported({}, { width: 180 })]),
+      /`exportOf` has an unknown field `width`; its fields are path, sha256, scale/
+    );
+    const problems = problemsOf([
+      original(SOURCE, ICON),
+      exported({ exportOf: SOURCE }),
+    ]);
+    assert.equal(problems.length, 2, problems.join('\n'));
+    assert.match(
+      problems[0],
+      /`exportOf` must be an object with the source's path, sha256, scale/
+    );
+    assert.match(problems[1], /design\/icon\.svg is in design\//);
+  });
+
+  it('is an original PNG outside design/', () => {
+    const svg = 'public/icon.svg';
+    assertOne(
+      problemsOf([original(SOURCE, ICON), exported(original(svg))], {
+        [SOURCE]: ICON,
+        [svg]: HERO,
+      }),
+      /"public\/icon\.svg": an export is a \.png outside design\/, which holds its source/
+    );
+    // One in design/ is no export's source either.
+    const inside = 'design/icon.png';
+    const problems = problemsOf(
+      [original(SOURCE, ICON), exported({ path: inside })],
+      { [SOURCE]: ICON, [inside]: pngOf(180, 180) }
+    );
+    assert.equal(problems.length, 2, problems.join('\n'));
+    assert.match(
+      problems[0],
+      /"design\/icon\.png": an export is a \.png outside design\//
+    );
+    assert.match(problems[1], /design\/icon\.png is in design\//);
+    const { made, madeBy, method, ...rest } = exported();
+    assert.ok(made && madeBy && method);
+    assertOne(
+      problemsOf([
+        original(SOURCE, ICON),
+        { ...thirdParty(PNG), ...rest, origin: 'third-party' },
+      ]),
+      /`exportOf` is an original's/
+    );
+  });
+
+  it('has its size left unchecked by a caller that read no sizes', () => {
+    const record = {
+      template: 'login',
+      images: [original(SOURCE, ICON), exported()],
+    };
+    const images = new Map([
+      [SOURCE, sha256(Buffer.from(ICON))],
+      [PNG, sha256(pngOf(180, 180))],
+    ]);
+    assert.deepEqual(recordProblems('login', record, images), []);
+    assert.deepEqual(
+      recordProblems('login', record, images, new Map([[PNG, null]])),
+      []
+    );
+  });
+
+  it('keeps design/ for the sources of exports', () => {
+    assertOne(
+      problemsOf([original(SOURCE, ICON)], { [SOURCE]: ICON }),
+      /templates\/login\/design\/icon\.svg is in design\/, which holds the sources of raster exports, but no entry is exported from it; export it, or move a picture a page shows to public\//
+    );
+  });
+});
+
+describe('pngSize and svgSize', () => {
+  it("read a PNG's header, and nothing that isn't one", () => {
+    assert.deepEqual(pngSize(pngOf(1200, 630)), { width: 1200, height: 630 });
+    const png = pngOf(1, 1);
+    assert.equal(pngSize(png.subarray(0, 23)), null);
+    assert.equal(pngSize(Buffer.concat([Buffer.from('x'), png])), null);
+    const otherChunk = Buffer.from(png);
+    otherChunk.write('IDAT', 12, 'latin1');
+    assert.equal(pngSize(otherChunk), null);
+  });
+
+  it("read an SVG root's size in whole pixels, and no other", () => {
+    assert.deepEqual(
+      svgSize(
+        "<?xml version='1.0'?><svg stroke-width='3' width='180px' height = \"90\">"
+      ),
+      { width: 180, height: 90 }
+    );
+    assert.deepEqual(
+      svgSize(
+        '<!-- was <svg width="64" height="64"> --><svg width="180" height="180">'
+      ),
+      { width: 180, height: 180 }
+    );
+    for (const text of [
+      '<!-- <svg width="64" height="64"> no end',
+      '<svg width="180">',
+      '<svg width="0" height="90">',
+      '<svg width="12.5" height="90">',
+      '<svg width="10em" height="90">',
+      '<g width="180" height="90">',
+    ]) {
+      assert.equal(svgSize(text), null, text);
+    }
   });
 });
 

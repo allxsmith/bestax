@@ -125,8 +125,9 @@ export interface EventRecord {
 }
 
 // A single-use secret the API emailed or handed out: a sign-in link, a
-// password reset, an SSO round trip, a link that lifts a password lock. Keyed by the token's SHA-256, so the
-// store never holds a token that works.
+// password reset, an SSO round trip, a link that lifts a password lock, a
+// code that confirms a new email and the link that undoes it. Keyed by the
+// token's SHA-256, so the store never holds a token that works.
 export interface TokenRecord {
   id: string;
   purpose:
@@ -137,10 +138,17 @@ export interface TokenRecord {
     | 'mfa'
     | 'recovery'
     | 'recovery-cancel'
-    | 'unlock';
+    | 'unlock'
+    | 'email-change'
+    | 'email-undo';
   userId?: string;
+  // The address a link is for: a new email being confirmed, or the old one
+  // an undo puts back.
   email?: string;
   next?: string;
+  // An email change's: the session that asked for it, the only one that
+  // can confirm it.
+  sessionId?: string;
   // A code sent with it (a text during two-factor, an email during
   // recovery), by hash, with the tries spent on it.
   codeHash?: string;
@@ -152,7 +160,8 @@ export interface TokenRecord {
   verifiedAt?: number;
   readyAt?: number;
   // Another token's id: an SSO code names the sign-in it was issued for,
-  // and a recovery's cancel link names the recovery.
+  // a recovery's cancel link names the recovery, and the reset an undo
+  // hands out names the undo.
   ref?: string;
   // Two-factor: how the first step signed in, for the session it becomes.
   method?: SessionMethod;
@@ -278,16 +287,40 @@ async function seedOnce(database: MockDb) {
   await tx.done;
 }
 
-// Adds an account unless its email already has one, checking and adding in
-// one transaction, so two sign-ups (or a sign-up and a first single sign-on)
-// finishing at once for one email can't both pass the check. Returns the
-// account that holds the email, and whether it's the one just added.
+// While an email change can be undone, the old address is held for the
+// account it came from: sign-up, single sign-on and other accounts' email
+// changes treat it as taken, so nobody can claim it and break the undo. A
+// hold lives in `meta`, by address, until the undo link would expire.
+export const holdKey = (email: string) => `email-hold:${email}`;
+
+export interface EmailHold {
+  userId: string;
+  until: number;
+}
+
+// The account holding `email`, if a hold on it is still live. Pass the
+// `meta` store of the transaction that acts on the answer.
+export async function holderOf(
+  meta: { get(key: string): Promise<{ value: unknown } | undefined> },
+  email: string
+) {
+  const hold = (await meta.get(holdKey(email)))?.value as EmailHold | undefined;
+  return hold && hold.until > Date.now() ? hold.userId : undefined;
+}
+
+// Adds an account unless its email already has one, or is held for one,
+// checking and adding in one transaction, so two sign-ups (or a sign-up and
+// a first single sign-on) finishing at once for one email can't both pass
+// the check. Returns the account that holds the email, if it exists, and
+// whether it's the one just added.
 export async function addUserOnce(user: UserRecord) {
-  const tx = (await db()).transaction('users', 'readwrite');
-  const existing = await tx.store.index('email').get(user.email);
-  if (!existing) await tx.store.add(user);
+  const tx = (await db()).transaction(['users', 'meta'], 'readwrite');
+  const users = tx.objectStore('users');
+  const existing = await users.index('email').get(user.email);
+  const held = await holderOf(tx.objectStore('meta'), user.email);
+  if (!existing && !held) await users.add(user);
   await tx.done;
-  return existing
+  return existing || held
     ? { user: existing, created: false }
     : { user, created: true };
 }

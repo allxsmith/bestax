@@ -5,9 +5,11 @@
  * color, and a contact link's words are underlined, so it reads as a link
  * beside a plain contact line, while the page links are not.
  *
- * Each check reads the element that draws the words. A link's own
+ * The underline check reads the element that draws the words: a link's own
  * underline doesn't reach into the inline-flex icon row its words sit in, so
  * the anchor's computed style can say underline while no underline shows.
+ * The checks that a line is not underlined read every box from the words up
+ * to the list item, since a link's underline does draw under plain words.
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
@@ -21,6 +23,19 @@ const words = (page, text) =>
 
 const decoration = locator =>
   locator.evaluate(el => getComputedStyle(el).textDecorationLine);
+
+/**
+ * Whether any box from these words up to their list item draws an
+ * underline. A decoration isn't inherited, so the words' own style reads
+ * none under an underlined link, though the link's line draws under them.
+ */
+const underlinedUpToItem = locator =>
+  locator.evaluate(el => {
+    for (let n = el; n && n.tagName !== 'LI'; n = n.parentElement)
+      if (getComputedStyle(n).textDecorationLine.includes('underline'))
+        return true;
+    return false;
+  });
 
 const color = locator => locator.evaluate(el => getComputedStyle(el).color);
 
@@ -44,15 +59,13 @@ const SCENARIOS = {
     const address = words(page, '12 Mill Lane');
     expect(
       'the plain contact line is not underlined',
-      (await decoration(address)) === 'none',
-      await decoration(address)
+      !(await underlinedUpToItem(address))
     );
     for (const label of ['New books', 'Events', 'About']) {
       const link = words(page, label);
       expect(
         `the page link ${label} is not underlined`,
-        (await decoration(link)) === 'none',
-        await decoration(link)
+        !(await underlinedUpToItem(link))
       );
     }
     await page.close();

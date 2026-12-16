@@ -8,17 +8,30 @@ import { hashCode } from './password.ts';
 
 type TokenFields = Omit<TokenRecord, 'id' | 'purpose' | 'expiresAt'>;
 
+// Whether a new password ends this token of the account's. Every link sent
+// to it does, but an email change's undo: that went to an address the
+// account no longer has, so whoever holds the new one, and can reset its
+// password, mustn't be able to take it away.
+export const endsWithNewPassword = (token: TokenRecord) =>
+  token.purpose !== 'email-undo';
+
+// A new token and the id its record is stored under, its hash. Hashed
+// before any transaction opens: a transaction ends when it waits on
+// anything but itself, such as WebCrypto. A change that writes its own
+// token record in its own transaction mints it first.
+export async function mintToken() {
+  const token = isoBase64URL.fromBuffer(
+    crypto.getRandomValues(new Uint8Array(32))
+  );
+  return { token, id: await hashCode(token) };
+}
+
 export async function issueToken(
   purpose: TokenRecord['purpose'],
   fields: TokenFields,
   ttlMs: number
 ) {
-  const token = isoBase64URL.fromBuffer(
-    crypto.getRandomValues(new Uint8Array(32))
-  );
-  // Hashed before the transaction opens: a transaction ends when it waits
-  // on anything but itself, such as WebCrypto.
-  const id = await hashCode(token);
+  const { token, id } = await mintToken();
   const database = await db();
   // Expired tokens go first, so the store doesn't grow with every link
   // nobody opened.
@@ -87,6 +100,12 @@ export async function updateToken(
   return Boolean(latest);
 }
 
+// Whether a link may still be used on the account as it is now: one sent to
+// an address the account no longer has (an email change, or its undo, landed
+// between the link being made and being used) is spent, not used.
+export const sentToAccount = (token: TokenRecord, user: UserRecord) =>
+  !token.email || token.email === user.email;
+
 // Takes a link sent to an account, and reads the account in the same
 // transaction, so the account is as it was when the link was used: a
 // password reset that lands a moment later ends the session it starts.
@@ -109,7 +128,9 @@ export async function takeTokenWithUser(
     user = await tx.objectStore('users').get(record.userId!);
   }
   await tx.done;
-  return live && user ? { record, user } : undefined;
+  return live && user && sentToAccount(record, user)
+    ? { record, user }
+    : undefined;
 }
 
 // Takes a single sign-on's state and code, and reads the account the code

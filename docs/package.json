@@ -16,6 +16,7 @@
     "template": "node scripts/template-run.mjs",
     "browser-test": "node scripts/part-browser-test.mjs",
     "draw:template-art": "node scripts/template-art/draw.mjs",
+    "export:template-art": "node scripts/template-art/export.mjs",
     "snapshot:comparison": "node scripts/snapshot-comparison.mjs",
     "swizzle": "docusaurus swizzle",
     "deploy": "docusaurus deploy",

@@ -80,7 +80,21 @@ parity decisions, show the recipes below worked out.
   so an image changed after its entry was written fails until the entry is written anew. An
   image that must stay someone else's, which the maintainer decides, takes
   `"origin": "third-party"` with `source`, `author`, `licenseName`, `licenseUrl` and `retrieved`
-  in place of `made`, `madeBy` and `method`, and is the one kind of image no scene draws.
+  in place of `made`, `madeBy` and `method`, and no scene draws it.
+
+- **A raster image is exported from an SVG source in `design/`.** A page or a device that needs
+  pixels, such as a phone's home-screen icon, gets a PNG rendered from an SVG the template keeps
+  in its `design/` folder, which ships with it, so a visitor can change the source. Draw the
+  source and record it, then
+  `pnpm --filter @allxsmith/bestax-docs export:template-art <slug> design/<name>.svg public/<name>.png --scale <n>`
+  renders it in headless Chromium, at the width and height its root `<svg>` declares times the
+  scale, and writes the PNG's entry. That entry's `exportOf` names the source, the source's hash
+  and the scale, and its maker, what it depicts and its license are the source's, which the check
+  holds it to. After a change to a source and its entry, `export:template-art <slug>` renders
+  again each export whose source changed or whose PNG is gone or isn't the one recorded, and
+  writes every export's entry again from its source's. It renders no other, since Chromium's
+  bytes differ from one machine to the next. `design/` holds only the sources of exports.
+  saas-launch's `apple-touch-icon` shows the shape.
 
 Its screenshot in `docs/static/img/templates/` belongs to it too. `scripts/templates.test.mjs`
 holds the folder, the manifest and the screenshot to each other, and its failures name the file
@@ -299,10 +313,12 @@ mascot or hero object per template, seeded scatters of small lights, still under
     inline SVG reaches the whole page.
   - `useSceneIds(name, idPrefix)`, which gives `id('sky')` to define a gradient and `url('sky')`
     to paint with it. Each copy of a scene on a page gets ids of its own.
-  - Palettes: `night`, `aurora`, `dusk`, `day` and `sunlit`, each a deep or light field, a glow
-    accent, a warm accent and pale highlights, written `#rrggbb`. A night scene keeps its own sky
-    in both color modes, the way the art sits in its own panel. A day scene draws on a light field,
-    and a template passes `palette="dusk"` on its dark pages.
+  - Palettes: `night`, `aurora`, `dusk`, `ember`, `day` and `sunlit`, each a deep or light field,
+    a glow accent, a warm accent and pale highlights, written `#rrggbb`. A night scene keeps its
+    own sky in both color modes, the way the art sits in its own panel. A day scene draws on a light
+    field, and a template passes `palette="dusk"` on its dark pages. `ember`'s field starts at the
+    deep brown a warm template's hero takes, so a firelit scene meets the hero's edge with no
+    seam.
   - Paint: `Linear` and `Radial` gradients of two or three stops, `Glow` for a soft halo, `rim()`
     for the thin luminous outline round a hero object, `Field` for a sky, and `Stars` and `Sparkle`
     for the small lights in it.
@@ -581,7 +597,8 @@ its own stylesheet:
   every engine.
 - **`scripts/template-images.test.mjs`**, in `pnpm test:scripts`, over each template and each
   part's folder: every image file has an entry in `image-provenance.json` whose hash matches it,
-  every entry names an image the folder has, and every original is an `.svg` or `.svgz`. A template's code names no URL outside the
+  every entry names an image the folder has, and every original is an `.svg` or `.svgz`, or a PNG
+  exported from a source in `design/` that hasn't changed since, at its size times the scale. A template's code names no URL outside the
   template, wherever it sits, unless `ALLOWED_HOSTS` in `scripts/lib/template-images.mjs` lists
   its host, and even then not one that looks like an image. That list holds the few non-image
   uses the templates need (web fonts, a map embed, credit and social links), each with its

@@ -1,0 +1,9 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Period bar",
+  "description": "A dashboard page's heading with the dates it covers, a period to pick and filters such as a region, which fold into one Filters button on a phone.",
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.87.0",
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}

@@ -61,6 +61,22 @@ const dusk: Palette = {
   dark: true,
 };
 
+/**
+ * Firelight: a near-black brown warming toward the floor, an amber glow and
+ * candle gold, copper for a hero object. Its field starts at #1a0a05, the
+ * deep brown a warm template's hero takes, so a scene meets the hero's edge
+ * with no seam.
+ */
+const ember: Palette = {
+  field: ['#1a0a05', '#2b130b', '#44210f'],
+  glow: '#ffa14a',
+  warm: '#ffcf73',
+  pale: '#fff0e0',
+  body: ['#dd8a52', '#a6552c', '#5e2a14'],
+  ink: '#140703',
+  dark: true,
+};
+
 /** Daylight: a soft blue-white field, a deeper teal so the glow reads on it. */
 const day: Palette = {
   field: ['#eef6ff', '#f7fbff', '#fff8ef'],
@@ -83,7 +99,7 @@ const sunlit: Palette = {
   dark: false,
 };
 
-export const palettes = { night, aurora, dusk, day, sunlit } as const;
+export const palettes = { night, aurora, dusk, ember, day, sunlit } as const;
 
 export type PaletteName = keyof typeof palettes;
 
