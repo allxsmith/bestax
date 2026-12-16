@@ -1643,7 +1643,9 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
       const user = await ask(users.index('email').get(email));
       users.put({
         ...user,
-        totpLastStep: Math.floor(Date.now() / 30000) + 1,
+        // Far enough ahead that a step rolling over before the fetch
+        // still leaves nothing to show.
+        totpLastStep: Math.floor(Date.now() / 30000) + 3,
       });
       await new Promise(resolve => (tx.oncomplete = resolve));
       database.close();
@@ -1837,18 +1839,88 @@ async function recoveryFlows(scenario, { frame, go, record }) {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(json),
       }).then(response => response.status);
-    await post('/api/recovery', { email: 'nobody.here@example.com' });
-    return Promise.all(
-      Array.from({ length: 8 }, () =>
-        post('/api/recovery/verify', { code: '000000' })
-      )
-    );
+    const started = await post('/api/recovery', {
+      email: 'nobody.here@example.com',
+    });
+    return [
+      started,
+      ...(await Promise.all(
+        Array.from({ length: 8 }, () =>
+          post('/api/recovery/verify', { code: '000000' })
+        )
+      )),
+    ];
   });
+  const [started, ...answers] = guesses;
   record(
     scenario,
     'recovery code guesses sent at once stop at five',
-    guesses.filter(status => status === 400).length <= 5,
+    started === 200 &&
+      answers.filter(status => status === 400).length === 5 &&
+      answers.filter(status => status === 429).length === 3,
     guesses.join(',')
+  );
+
+  // A code confirmed late still leaves the time to finish after the hold:
+  // the recovery lasts past it as long as it would have from the start.
+  const lasts = await frame.evaluate(
+    async ({ name, email }) => {
+      const ask = request =>
+        new Promise((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      const post = (path, json) =>
+        fetch(path, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(json),
+        });
+      // The flows before sent this address a recovery email moments ago, so
+      // the half-minute between them is waived here.
+      const database = await ask(indexedDB.open(name));
+      const waiving = database.transaction('meta', 'readwrite');
+      waiving.objectStore('meta').delete(`sent:recovery:${email}`);
+      await new Promise(resolve => (waiving.oncomplete = resolve));
+      const startedLate = await post('/api/recovery', { email }).then(
+        r => r.status
+      );
+      const { messages } = await fetch(
+        `/api/demo/outbox?to=${encodeURIComponent(email)}`
+      ).then(response => response.json());
+      const code = messages
+        .filter(m => m.code)
+        .sort((a, b) => b.sentAt - a.sentAt)[0]?.code;
+      // As if the code came in two days after the email.
+      const ageing = database.transaction('tokens', 'readwrite');
+      const store = ageing.objectStore('tokens');
+      for (const token of await ask(store.getAll()))
+        if (token.purpose === 'recovery' && !token.verifiedAt)
+          store.put({ ...token, expiresAt: Date.now() + 60 * 60 * 1000 });
+      await new Promise(resolve => (ageing.oncomplete = resolve));
+      const { readyAt } = await post('/api/recovery/verify', { code }).then(
+        response => response.json()
+      );
+      const tokens = await ask(
+        database.transaction('tokens').objectStore('tokens').getAll()
+      );
+      database.close();
+      const token = tokens.find(
+        each => each.purpose === 'recovery' && each.readyAt === readyAt
+      );
+      return {
+        readyAt,
+        expiresAt: token?.expiresAt,
+        seen: startedLate === 200 ? '' : `start answered ${startedLate}`,
+      };
+    },
+    { name: `${APP_ID}-mock-api`, email: OWNER.email }
+  );
+  record(
+    scenario,
+    'a recovery confirmed late lasts past its hold',
+    lasts.expiresAt - lasts.readyAt >= 47 * 60 * 60 * 1000,
+    `${Math.round((lasts.expiresAt - lasts.readyAt) / 3600000)}h after the hold${lasts.seen}`
   );
 }
 

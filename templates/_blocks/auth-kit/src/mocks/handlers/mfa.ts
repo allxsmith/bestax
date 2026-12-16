@@ -100,12 +100,28 @@ export async function countWrongFactor(user: UserRecord) {
 // should be after, or null when the change no longer applies.
 async function changeAccount(
   userId: string,
-  change: (stored: UserRecord) => UserRecord | null
+  change: (stored: UserRecord) => UserRecord | null,
+  // Links and sign-ins of these kinds end with the change, in its
+  // transaction.
+  ending: TokenRecord['purpose'][] = []
 ) {
-  const tx = (await db()).transaction('users', 'readwrite');
-  const stored = await tx.store.get(userId);
+  const tx = (await db()).transaction(['users', 'tokens'], 'readwrite');
+  const stored = await tx.objectStore('users').get(userId);
   const next = stored ? change(stored) : null;
-  if (next) await tx.store.put(next);
+  if (next) {
+    await tx.objectStore('users').put(next);
+    if (ending.length) {
+      let cursor = await tx.objectStore('tokens').openCursor();
+      while (cursor) {
+        if (
+          cursor.value.userId === userId &&
+          ending.includes(cursor.value.purpose)
+        )
+          await cursor.delete();
+        cursor = await cursor.continue();
+      }
+    }
+  }
   await tx.done;
   return Boolean(next);
 }
@@ -322,18 +338,22 @@ export const mfaHandlers = [
     // confirmations at once, one turns it on.
     const secret = user.pendingTotpSecret;
     if (
-      !(await changeAccount(user.id, stored =>
-        stored.pendingTotpSecret === secret && !stored.mfaEnabledAt
-          ? {
-              ...stored,
-              mfaEnabledAt: Date.now(),
-              totpSecret: secret,
-              totpLastStep: step,
-              pendingTotpSecret: undefined,
-              phone: phone || undefined,
-              recoveryCodes: hashes,
-            }
-          : null
+      !(await changeAccount(
+        user.id,
+        stored =>
+          stored.pendingTotpSecret === secret && !stored.mfaEnabledAt
+            ? {
+                ...stored,
+                mfaEnabledAt: Date.now(),
+                totpSecret: secret,
+                totpLastStep: step,
+                pendingTotpSecret: undefined,
+                phone: phone || undefined,
+                recoveryCodes: hashes,
+              }
+            : null,
+        // A sign-in left at the second step of an earlier two-factor ends.
+        ['mfa']
       ))
     )
       return fail(409, 'not_started', 'Start the setup again.');
@@ -368,7 +388,11 @@ export const mfaHandlers = [
       const { codes, hashes } = await newRecoveryCodes();
       if (
         !(await changeAccount(user.id, stored =>
-          stored.mfaEnabledAt ? { ...stored, recoveryCodes: hashes } : null
+          // Only on the two-factor the code was checked against, not one
+          // turned off and on again meanwhile.
+          stored.mfaEnabledAt === user.mfaEnabledAt
+            ? { ...stored, recoveryCodes: hashes }
+            : null
         ))
       )
         return fail(409, 'disabled', 'Two-factor is off.');
@@ -392,18 +416,24 @@ export const mfaHandlers = [
         result.refused,
         "That isn't a current authenticator code or an unused recovery code."
       );
+    // Only the two-factor the code was checked against, and a sign-in
+    // waiting at its second step ends with it, so a code it sent can't
+    // finish one later.
     if (
-      !(await changeAccount(user.id, stored =>
-        stored.mfaEnabledAt
-          ? {
-              ...stored,
-              mfaEnabledAt: undefined,
-              totpSecret: undefined,
-              totpLastStep: undefined,
-              phone: undefined,
-              recoveryCodes: undefined,
-            }
-          : null
+      !(await changeAccount(
+        user.id,
+        stored =>
+          stored.mfaEnabledAt === user.mfaEnabledAt
+            ? {
+                ...stored,
+                mfaEnabledAt: undefined,
+                totpSecret: undefined,
+                totpLastStep: undefined,
+                phone: undefined,
+                recoveryCodes: undefined,
+              }
+            : null,
+        ['mfa']
       ))
     )
       return fail(409, 'disabled', 'Two-factor is off.');
