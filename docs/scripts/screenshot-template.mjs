@@ -49,9 +49,9 @@
  * ready, so a capture changes when the template does. A template that holds
  * the auth kit (signsIn in scripts/lib/template-shots.mjs) is captured as a
  * visitor sees each page: a page a signed-out visitor stays on, such as its
- * sign-in page, signed out, and a page that sends them to sign in, signed in
- * as the kit's first demo account, through the demo endpoints its mock API
- * serves (openSignedIn). A capture fails on an
+ * sign-in page, signed out, and a page that sends them to the kit's sign-in
+ * page, signed in as the kit's first demo account, through the demo
+ * endpoints its mock API serves (openSignedIn). A capture fails on an
  * uncaught error in the page or on a request to the build that does not
  * succeed. These are our captures of each template, never an upstream's
  * preview images.
@@ -463,7 +463,13 @@ async function signInDemo(page) {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ email: first.email }),
     });
-    return signed.ok ? null : `/api/demo/sign-in-as answered ${signed.status}`;
+    if (!signed.ok) return `/api/demo/sign-in-as answered ${signed.status}`;
+    // The session the next page reads, so a sign-in that didn't hold says so.
+    const session = await fetch('/api/session');
+    const { user } = session.ok ? await session.json() : {};
+    return user
+      ? null
+      : `${first.email} is signed in, but /api/session has no user`;
   });
   if (problem) {
     throw new Failure(`signing in to capture ${page.url()}: ${problem}`);

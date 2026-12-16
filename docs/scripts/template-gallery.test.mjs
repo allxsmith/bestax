@@ -480,6 +480,7 @@ describe('the build side', () => {
     featured: false,
     added: '2026-10-01',
     facets: { pages: ['one-page'], uses: [] },
+    pages: [{ path: '/', title: 'Home' }],
     origin: { type: 'original', author: { name: 'bestax' } },
     ...fields,
   });
@@ -775,6 +776,11 @@ describe('the screenshots and demos', () => {
 
   it('take the card and the preview from the page the manifest names', () => {
     const preview = previewOf({ ...record, card: '/#/fruits' }, shots);
+    assert.deepEqual(preview.page, { path: '/#/fruits', title: 'Fruits' });
+    assert.deepEqual(previewOf(record, shots).page, {
+      path: '/',
+      title: 'Home',
+    });
     const at = file => `/template-shots/${file}`;
     // The fruits page has a desktop capture in light only, and no tall one.
     assert.equal(preview.card.src, at(image('tropico', 3, 1, 1).file));

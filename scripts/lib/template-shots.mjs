@@ -142,39 +142,40 @@ export const signsIn = record =>
 export class CaptureError extends Error {}
 
 /**
- * Whether a page opened at the URL `requested` is still there at `landed`:
- * the same path, query and hash. A template that sends a visitor elsewhere,
- * as a guard sends one who isn't signed in to its sign-in page, has moved.
+ * The kit's sign-in page, where its guards send a visitor who isn't signed
+ * in (`signInUrl` in its `src/session.ts`), with the page they asked for in
+ * its query.
  */
-export function landedOn(requested, landed) {
-  const from = new URL(requested);
-  const to = new URL(landed);
-  return (
-    from.pathname === to.pathname &&
-    from.search === to.search &&
-    from.hash === to.hash
-  );
-}
+export const SIGN_IN_PAGE = '/sign-in';
+
+/** Whether a visitor at the URL `landed` was sent to the kit's sign-in page. */
+export const sentToSignIn = landed =>
+  new URL(landed).pathname.endsWith(SIGN_IN_PAGE);
 
 /**
  * Opens `url` for a capture, signed out first: `open(url)` opens a fresh
  * page and gives `{ page, check }`. With `signIn`, for a template that signs
- * in (signsIn), a page that sends a signed-out visitor elsewhere is signed
- * in on the page it sent them to (`signIn(page)`), and `url` is opened again
- * in the same browser context, signed in. A page a signed-out visitor stays
- * on, such as a sign-in page, is captured as they see it. A page that sends
- * a signed-in visitor away too is a CaptureError.
+ * in (signsIn), a page that sends a signed-out visitor to the kit's sign-in
+ * page is signed in there (`signIn(page)`), and `url` is opened again in the
+ * same browser context, signed in. Any other page, the sign-in page itself
+ * and one that moves its visitor on to another of its pages included, is
+ * captured where a signed-out visitor stays. A page that still sends the
+ * visitor to sign in once signed in is a CaptureError.
  */
 export async function openSignedIn(open, url, signIn) {
   const first = await open(url);
-  if (!signIn || landedOn(url, first.page.url())) return first;
+  if (!signIn || sentToSignIn(url) || !sentToSignIn(first.page.url())) {
+    return first;
+  }
   await signIn(first.page);
+  first.check();
   await first.page.close();
   const again = await open(url);
-  if (!landedOn(url, again.page.url())) {
+  if (sentToSignIn(again.page.url())) {
     throw new CaptureError(
-      `${url} sends a signed-in visitor to ${again.page.url()} as well, so ` +
-        'no capture shows it; list the page that visitor sees'
+      `${url} still sends the visitor to sign in after signing in as the ` +
+        "kit's first demo account, so the sign-in didn't hold; check that " +
+        "the kit's demo endpoints and its session answer"
     );
   }
   return again;

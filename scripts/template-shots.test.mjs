@@ -19,9 +19,10 @@ import {
   cardSize,
   checkShotIndex,
   emptyIndex,
-  landedOn,
+  SIGN_IN_PAGE,
   mergeShotIndex,
   openSignedIn,
+  sentToSignIn,
   schemesOf,
   sha256,
   shotFile,
@@ -95,13 +96,14 @@ describe('signing in for a capture', () => {
         pages[pathname][signedIn ? 'in' : 'out'],
         url
       ).toString();
-      steps.push(`open ${pathname} -> ${new URL(landed).pathname}`);
+      const at = new URL(landed);
+      steps.push(`open ${pathname} -> ${at.pathname}${at.hash}`);
       return {
         page: {
           url: () => landed,
           close: async () => steps.push('close'),
         },
-        check: () => {},
+        check: () => steps.push('check'),
       };
     };
     const signIn = async page => {
@@ -112,7 +114,9 @@ describe('signing in for a capture', () => {
   }
   const KIT = {
     '/': { out: '/', in: '/app' },
-    '/app': { out: '/sign-in?next=%2Fapp', in: '/app' },
+    '/sign-in': { out: '/sign-in', in: '/app' },
+    '/app': { out: '/sign-in?next=%2Fapp', in: '/app/overview' },
+    '/guide': { out: '/guide#start', in: '/guide#start' },
     '/settings': { out: '/sign-in', in: '/sign-in' },
   };
   const BASE = 'http://127.0.0.1:4000';
@@ -126,49 +130,54 @@ describe('signing in for a capture', () => {
   });
 
   it('captures a page a signed-out visitor stays on as they see it', async () => {
-    const { open, signIn, steps } = browser(KIT);
-    const { page } = await openSignedIn(open, `${BASE}/`, signIn);
-    assert.equal(page.url(), `${BASE}/`);
-    assert.deepEqual(steps, ['open / -> /']);
+    for (const path of ['/', '/sign-in', '/guide']) {
+      const { open, signIn, steps } = browser(KIT);
+      const { page } = await openSignedIn(open, `${BASE}${path}`, signIn);
+      assert.equal(page.url(), new URL(KIT[path].out, BASE).toString());
+      // One visit, signed out, whatever the page does to its own address.
+      assert.equal(steps.length, 1, steps.join('\n'));
+    }
   });
 
-  it('signs in where a page sends a signed-out visitor away, then opens it again', async () => {
+  it('signs in where a page sends a signed-out visitor to sign in, then opens it again', async () => {
     const { open, signIn, steps } = browser(KIT);
     const { page } = await openSignedIn(open, `${BASE}/app`, signIn);
-    assert.equal(page.url(), `${BASE}/app`);
+    // Wherever the signed-in visitor lands, as long as it's not sign-in.
+    assert.equal(page.url(), `${BASE}/app/overview`);
     assert.deepEqual(steps, [
       'open /app -> /sign-in',
       'sign in at /sign-in',
+      'check',
       'close',
-      'open /app -> /app',
+      'open /app -> /app/overview',
     ]);
   });
 
   it('leaves a template without the kit as it was: one visit, signed out', async () => {
     const { open, steps } = browser(KIT);
     const { page } = await openSignedIn(open, `${BASE}/app`, null);
-    // A redirect it can do nothing about is captured where it lands.
     assert.equal(page.url(), `${BASE}/sign-in?next=%2Fapp`);
     assert.deepEqual(steps, ['open /app -> /sign-in']);
   });
 
-  it('fails on a page that sends a signed-in visitor away too', async () => {
+  it('fails on a page that still sends its visitor to sign in once signed in', async () => {
     const { open, signIn } = browser(KIT);
     await assert.rejects(
       openSignedIn(open, `${BASE}/settings`, signIn),
       err =>
         err instanceof CaptureError &&
-        /\/settings sends a signed-in visitor to http:\/\/127\.0\.0\.1:4000\/sign-in as well/.test(
+        /\/settings still sends the visitor to sign in after signing in as the kit's first demo account/.test(
           err.message
         )
     );
   });
 
-  it('reads a page as moved when its path, query or hash changes', () => {
-    assert.ok(landedOn(`${BASE}/app`, `${BASE}/app`));
-    assert.ok(!landedOn(`${BASE}/app`, `${BASE}/sign-in`));
-    assert.ok(!landedOn(`${BASE}/`, `${BASE}/?next=1`));
-    assert.ok(!landedOn(`${BASE}/#/a`, `${BASE}/#/b`));
+  it("reads a visitor as sent to sign in by the kit's sign-in page alone", () => {
+    assert.equal(SIGN_IN_PAGE, '/sign-in');
+    assert.ok(sentToSignIn(`${BASE}/sign-in?next=%2Fapp`));
+    assert.ok(sentToSignIn(`${BASE}/demo/sign-in`));
+    assert.ok(!sentToSignIn(`${BASE}/app/overview`));
+    assert.ok(!sentToSignIn(`${BASE}/#/sign-in`));
   });
 });
 

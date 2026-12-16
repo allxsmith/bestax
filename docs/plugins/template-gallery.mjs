@@ -174,6 +174,8 @@ const fallbackShot = slug => ({
  * - `views`: the card's page in each viewport and scheme captured, `{
  *   viewport, scheme, image }`, for the template page's preview to switch
  *   between; empty without captures.
+ * - `page`: the card's page itself, `{ path, title }` from the manifest, for
+ *   the preview's description and its live demo's first page.
  * - `pages`: each page with a capture, `{ path, card }`, in the manifest's
  *   order.
  * - `social`: the picture a link to the page unfurls with: the docs' JPEG,
@@ -187,7 +189,9 @@ export function previewOf(record, shots = null) {
     shots?.templates && Object.hasOwn(shots.templates, record.slug)
       ? shots.templates[record.slug]
       : undefined;
+  const page = record.pages.find(item => item.path === cardPage(record));
   const none = {
+    page,
     card: fallback,
     full: fallback,
     tall: null,
@@ -202,7 +206,7 @@ export function previewOf(record, shots = null) {
     height: shot.height,
   });
   const [scheme] = schemesOf(record);
-  const home = entry.pages[cardPage(record)] ?? {};
+  const home = entry.pages[page.path] ?? {};
   const desktop = home.desktop?.[scheme];
   const views = [];
   for (const viewport of ['desktop', 'phone']) {
@@ -212,6 +216,7 @@ export function previewOf(record, shots = null) {
     }
   }
   return {
+    page,
     social: fallback,
     card: desktop ? image(desktop.card) : fallback,
     full: desktop ? image(desktop.full) : fallback,
