@@ -126,6 +126,15 @@ function Bottle({
   );
 }
 
+/**
+ * What the glass and the candle are edged in: the palette's pale light in a
+ * dark room, and its ink in a light one, where pale on the wall would vanish.
+ */
+const edge = (p: Palette) =>
+  p.dark
+    ? { stroke: p.pale, strokeOpacity: 0.7 }
+    : { stroke: p.ink, strokeOpacity: 0.45 };
+
 /** A wine glass standing at (x, y), with wine in its bowl. */
 function Glass({ x, y, p }: { x: number; y: number; p: Palette }) {
   const bowl = `M${x - 11} ${y - 40}Q${x - 12} ${y - 20} ${x} ${y - 16}Q${x + 12} ${y - 20} ${x + 11} ${y - 40}Z`;
@@ -137,14 +146,12 @@ function Glass({ x, y, p }: { x: number; y: number; p: Palette }) {
         d={bowl}
         fill={p.pale}
         fillOpacity={0.12}
-        stroke={p.pale}
-        strokeOpacity={0.7}
+        {...edge(p)}
         strokeWidth={1.5}
       />
       <path
         d={`M${x} ${y - 16}V${y - 2}M${x - 8} ${y}H${x + 8}`}
-        stroke={p.pale}
-        strokeOpacity={0.7}
+        {...edge(p)}
         strokeWidth={1.8}
         strokeLinecap="round"
       />
@@ -588,7 +595,15 @@ export function HearthDining(props: SceneProps) {
         />
         <ellipse cx={644} cy={550} rx={112} ry={9} fill={shade(cloth, 0.1)} />
         <circle cx={644} cy={516} r={46} fill={ids.url('lamp')} />
-        <rect x={638} y={518} width={12} height={30} rx={2} fill={p.pale} />
+        <rect
+          x={638}
+          y={518}
+          width={12}
+          height={30}
+          rx={2}
+          fill={p.pale}
+          {...(p.dark ? {} : { ...edge(p), strokeWidth: 1.5 })}
+        />
         <g filter={ids.url('glow')}>
           <path
             className="bxs-twinkle"
