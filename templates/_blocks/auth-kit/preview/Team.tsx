@@ -92,7 +92,14 @@ export function Team() {
           </Group>
         }
       >
-        <Table isFullwidth data-testid="team">
+        {/* On a phone the addresses make the table wider than the card, so
+            it scrolls sideways in its own box rather than spill out. */}
+        <Table
+          isFullwidth
+          isResponsive
+          aria-label="Team members"
+          data-testid="team"
+        >
           <Table.Thead>
             <Table.Tr>
               <Table.Th>Name</Table.Th>

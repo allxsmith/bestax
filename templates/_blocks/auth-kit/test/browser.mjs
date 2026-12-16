@@ -3679,6 +3679,25 @@ async function accountChangeFlows(scenario, { frame, go, record, linden }) {
       () => true,
       () => false
     );
+  // On a phone the table keeps inside its card: it fits, or scrolls in a
+  // box of its own.
+  await frame.page().setViewportSize({ width: 390, height: 844 });
+  const contained = await frame.evaluate(() => {
+    const table = document.querySelector('[data-testid="team"]');
+    const box = table.parentElement;
+    const card = table.closest('.card').getBoundingClientRect();
+    return (
+      box.getBoundingClientRect().right <= card.right + 1 &&
+      (box.scrollWidth <= box.clientWidth ||
+        /auto|scroll/.test(window.getComputedStyle(box).overflowX))
+    );
+  });
+  await frame.page().setViewportSize({ width: 1100, height: 900 });
+  record(
+    scenario,
+    'on a phone the team table keeps inside its card',
+    contained
+  );
   await security();
   record(
     scenario,
