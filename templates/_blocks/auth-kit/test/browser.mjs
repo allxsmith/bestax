@@ -2327,12 +2327,16 @@ async function recoveryFlows(scenario, { frame, go, record }) {
     )?.link;
     const token = new URL(link, location.origin).searchParams.get('token');
     await post('/api/recovery/restart', {});
-    return (await post('/api/recovery/cancel', { token })).status;
+    const page = (
+      await fetch(`/api/recovery/cancel?token=${encodeURIComponent(token)}`)
+    ).status;
+    const press = (await post('/api/recovery/cancel', { token })).status;
+    return `${page} ${press}`;
   }, OWNER.email);
   record(
     scenario,
     'a cancel link for a recovery already over says so',
-    lateCancel === 410,
+    lateCancel === '410 410',
     lateCancel
   );
 }

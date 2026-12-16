@@ -314,12 +314,19 @@ export const recoveryHandlers = [
     );
   }),
 
+  // The link's page, which offers Cancel only while the recovery it names
+  // is still there.
   http.get('/api/recovery/cancel', async ({ request }) => {
     const token = new URL(request.url).searchParams.get('token');
     const record = await peekToken(token, 'recovery-cancel');
-    const user = record?.userId
-      ? await (await db()).get('users', record.userId)
+    const database = await db();
+    const recovery = record?.ref
+      ? await database.get('tokens', record.ref)
       : undefined;
+    const user =
+      recovery && record?.userId
+        ? await database.get('users', record.userId)
+        : undefined;
     if (!user)
       return fail(410, 'expired', 'This request is already over or cancelled.');
     return HttpResponse.json({ email: user.email });
