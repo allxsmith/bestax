@@ -1,0 +1,15 @@
+{
+  "template": "saas-launch",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "6efa4bd55b16ba07121f1071aa3ae803d944e421f126e41a488265a733f8374e",
+      "origin": "original",
+      "made": "2026-12-16",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square and one path, a five-pointed star, typed as coordinates. No photograph, icon set, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A white star on a rounded blue square, the site's icon in a browser tab.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

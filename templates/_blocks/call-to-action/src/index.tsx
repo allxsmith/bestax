@@ -74,16 +74,18 @@ export function CallToAction({
   if (layout === 'centered') {
     return (
       <Box shadow="shadowless" px="5" py="6" textAlign="centered" {...colors}>
-        <Flex flexDirection="column" alignItems="center">
-          {icon && <IconTile name={icon} tone="on-primary" />}
-          {words}
-          <Columns isCentered mt="4" mb="0">
-            <Column sizeTablet="10" sizeDesktop="8">
-              {actions}
-            </Column>
-          </Columns>
-          {note}
-        </Flex>
+        {icon && (
+          <Flex justifyContent="center">
+            <IconTile name={icon} tone="on-primary" />
+          </Flex>
+        )}
+        {words}
+        <Columns isCentered mt="4" mb="0">
+          <Column sizeTablet="10" sizeDesktop="7">
+            {actions}
+          </Column>
+        </Columns>
+        {note}
       </Box>
     );
   }

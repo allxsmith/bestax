@@ -5,6 +5,7 @@
       "id": "landing-page",
       "label": "Landing page",
       "description": "One page that sells a product, an app or a launch, and asks for one action.",
+      "intro": "Pages that sell one thing and ask for one action. They open on a hero that says what it is in a line, show what it does and what it costs, answer the doubts in a FAQ, and end on the button again, built from Hero, Card, Collapses and a call to action that repeats on every screen.",
       "children": [
         {
           "id": "product",
@@ -19,7 +20,8 @@
         {
           "id": "saas",
           "label": "SaaS",
-          "description": "A page for a web service, with features, pricing and a sign-up."
+          "description": "A page for a web service, with features, pricing and a sign-up.",
+          "intro": "Launch pages for web services: a hero and a look at the product, the features in a grid, plans side by side with a monthly or yearly switch and a table that compares them, questions, and a trial sign-up, built from SegmentedControl, Table, Stats and a Modal."
         },
         {
           "id": "waitlist",
@@ -366,11 +368,13 @@
       "id": "technology",
       "label": "Technology",
       "description": "Software, services and devices.",
+      "intro": "Software, services and devices. Visitors want to see the thing working, what it costs and whether it fits how they work, so these sites lean on product previews built from components, charts from bestax-charts, and pricing tables.",
       "children": [
         {
           "id": "saas",
           "label": "SaaS",
-          "description": "Web services people sign up for."
+          "description": "Web services people sign up for.",
+          "intro": "Web services people sign up for: a dashboard preview that shows the product, plans and their limits, and a trial that starts without a card."
         },
         {
           "id": "ai",

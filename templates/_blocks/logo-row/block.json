@@ -1,0 +1,8 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Logo row",
+  "description": "Customers' names as wordmarks beside icons, under a line saying who they are, six across from the desktop.",
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}
