@@ -45,7 +45,7 @@ at your server; the block's notes say how.
 
 ## Images
 
-The night sky in the closing section and on the 404 page is drawn by code with the bestax scene
-library's kit, in `src/composites/ArtSlot.tsx`, holding the place of a lighthouse scene the
-library will add. The favicon is a hand-written SVG. No photo or stock image was used.
-`image-provenance.json` records the favicon.
+The lighthouse in the closing section and on the 404 page is the lighthouse scene from the bestax
+template library, drawn by code as a React component in `src/scenes/lighthouse/`. Click it and its
+beam swings onto a page. The favicon is a hand-written SVG. No photo or stock image was used.
+`image-provenance.json` records each one.

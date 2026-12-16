@@ -28,7 +28,7 @@
     "call-to-action",
     "site-footer"
   ],
-  "scenes": ["scene-kit"],
+  "scenes": ["lighthouse"],
   "dependencies": {
     "@allxsmith/bestax-ai": "^1.6.0",
     "@fortawesome/fontawesome-free": "^7.2.0",

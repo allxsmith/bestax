@@ -9,8 +9,8 @@ import { Steps } from '../blocks/steps';
 import { StatsBand } from '../blocks/stats-band';
 import { Testimonials } from '../blocks/testimonials';
 import { Faq } from '../blocks/faq';
-import { ArtSlot } from '../composites/ArtSlot';
 import { AskUsAside } from '../composites/AskUsAside';
+import { LighthouseArt } from '../composites/LighthouseArt';
 import { Rating } from '../composites/Rating';
 import { SignUp } from '../composites/SignUp';
 import {
@@ -144,7 +144,7 @@ export function Home() {
           title="Light up what your team already knows"
           text="Free for up to three people, with 100 questions a month. Add your first docs in two minutes, and start asking."
           footnote={<SignUp />}
-          art={<ArtSlot />}
+          art={<LighthouseArt />}
         />
       </div>
     </>

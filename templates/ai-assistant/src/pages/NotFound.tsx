@@ -10,7 +10,7 @@ import {
   Title,
 } from '@allxsmith/bestax-bulma';
 import { Band } from '../blocks/marketing-kit';
-import { ArtSlot } from '../composites/ArtSlot';
+import { LighthouseArt } from '../composites/LighthouseArt';
 import { DEMO } from '../content';
 
 export function NotFound() {
@@ -18,7 +18,7 @@ export function NotFound() {
     <Band>
       <Columns isCentered>
         <Column sizeTablet="10" sizeDesktop="7" textAlign="centered">
-          <ArtSlot compact />
+          <LighthouseArt short />
           <Tag isRounded mt="5">
             <Icon name="signs-post" size="small" />
             <span>Error 404</span>
