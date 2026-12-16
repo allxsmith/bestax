@@ -1699,15 +1699,25 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
   await frame.getByLabel('Code from the app').fill('000000');
   await frame.getByRole('button', { name: 'Turn on two-factor' }).click();
   await frame.getByTestId('error').waitFor();
+  // The error can show before the page's loader has read the account
+  // again, so wait for the state to say On rather than read it once.
+  const on = await frame
+    .getByTestId('mfa-state')
+    .filter({ hasText: /^\s*On\s*$/ })
+    .waitFor({ timeout: 10000 })
+    .then(
+      () => true,
+      () => false
+    );
   const shown = {
     elsewhere,
+    on,
     form: await frame.getByTestId('totp-secret').count(),
-    state: (await frame.getByTestId('mfa-state').textContent()).trim(),
   };
   record(
     scenario,
     'a setup finished in another tab leaves no form here',
-    shown.elsewhere === 200 && shown.form === 0 && shown.state === 'On',
+    shown.elsewhere === 200 && shown.on && shown.form === 0,
     JSON.stringify(shown)
   );
   await frame.evaluate(async () => {
@@ -1865,8 +1875,10 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
   );
   await liftLock();
   // Codes sent at once each take a try before they're compared, so once
-  // the tries reach ten the rest are refused uncompared. The right code,
-  // sent last, takes its try after the first ten, and is refused too.
+  // the tries reach ten the rest are refused uncompared, the right code
+  // among them too. After nine wrong ones, the mock's code checking, in
+  // this page, is held back a second for the burst, so the wrong ones are
+  // still being compared when the right one goes.
   const right = await frame.evaluate(async () => {
     const { code } = await fetch('/api/demo/authenticator').then(response =>
       response.json()
@@ -1878,11 +1890,22 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
         body: JSON.stringify({ method: 'code', code: guess }),
       }).then(response => response.status);
     const wrong = code === '000000' ? '111111' : '000000';
-    const answers = await Promise.all([
-      ...Array.from({ length: 29 }, () => check(wrong)),
-      check(code),
-    ]);
-    return answers.at(-1);
+    for (let tries = 0; tries < 9; tries += 1) await check(wrong);
+    const sign = crypto.subtle.sign;
+    crypto.subtle.sign = function (...args) {
+      return new Promise(resolve => setTimeout(resolve, 1000)).then(() =>
+        sign.apply(this, args)
+      );
+    };
+    try {
+      const wrongs = Array.from({ length: 20 }, () => check(wrong));
+      await new Promise(resolve => setTimeout(resolve, 200));
+      const answer = await check(code);
+      await Promise.all(wrongs);
+      return answer;
+    } finally {
+      crypto.subtle.sign = sign;
+    }
   });
   record(
     scenario,
@@ -2464,7 +2487,9 @@ async function lockFlows(scenario, { frame, go, record, presence, linden }) {
 
   // Passwords sent at once: each takes its try before it's checked, so
   // once the tries reach ten the rest are refused unchecked, the right one
-  // among them too, and the next is still locked out.
+  // among them too, and the next is still locked out. The mock's password
+  // hashing, in this page, is held back a second for the burst, so the
+  // wrong ones are still being checked when the right one goes.
   await wrongPasswords(frame, linden.email, 9);
   const burst = await frame.evaluate(
     async ({ email, right }) => {
@@ -2474,13 +2499,21 @@ async function lockFlows(scenario, { frame, go, record, presence, linden }) {
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ email, password }),
         }).then(response => response.status);
-      // The right one goes a moment after the wrong ones, so one of them
-      // has taken the last try, but while they're still being checked.
-      const wrong = Array.from({ length: 20 }, () => send('all at once'));
-      await new Promise(resolve => setTimeout(resolve, 50));
-      const answer = await send(right);
-      await Promise.all(wrong);
-      return { right: answer, next: await send('one more') };
+      const derive = crypto.subtle.deriveBits;
+      crypto.subtle.deriveBits = function (...args) {
+        return new Promise(resolve => setTimeout(resolve, 1000)).then(() =>
+          derive.apply(this, args)
+        );
+      };
+      try {
+        const wrong = Array.from({ length: 20 }, () => send('all at once'));
+        await new Promise(resolve => setTimeout(resolve, 200));
+        const answer = await send(right);
+        await Promise.all(wrong);
+        return { right: answer, next: await send('one more') };
+      } finally {
+        crypto.subtle.deriveBits = derive;
+      }
     },
     { email: linden.email, right: linden.reset }
   );
