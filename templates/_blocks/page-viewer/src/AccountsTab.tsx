@@ -96,7 +96,16 @@ function AccountCard({
       </Media>
       <Box hasShadow={false} bgColor="scheme-main-bis" px="3" py="2" my="3">
         <Detail icon="envelope" label="Email" value={account.email} />
-        <Detail icon="key" label="Password" value={account.password} code />
+        {account.password ? (
+          <Detail icon="key" label="Password" value={account.password} code />
+        ) : (
+          <Group gap="2" alignItems="center" data-testid="viewer-password-gone">
+            <Icon name="key" textColor="grey" />
+            <Span textSize="7" textColor="grey">
+              Its password changed in this demo. A reset puts it back.
+            </Span>
+          </Group>
+        )}
         {account.recoveryCode && (
           <Detail
             icon="life-ring"

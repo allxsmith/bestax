@@ -5,6 +5,7 @@ import { hashCode, hashPassword, normalizeRecoveryCode } from './password.ts';
 import { newTotpSecret } from './totp.ts';
 
 type SeedAccount = DemoAccount & {
+  password: string;
   role: UserRecord['role'];
   // Two-factor on, with a backup phone and these recovery codes.
   twoFactor?: { phone: string; recoveryCodes: string[] };

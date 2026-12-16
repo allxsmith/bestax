@@ -3184,7 +3184,53 @@ async function pageViewer(scenario, { browser, app, record }) {
           .getByRole('button', { name: 'Copy the recovery code' })
           .count()) === 0
     );
+
     await mateo.getByRole('button', { name: 'Sign out' }).click();
+    await panel.getByText('Signed out', { exact: true }).waitFor();
+    await waitForPath(frame, u => u.pathname === '/sign-in');
+
+    // So is a password: once Rosa changes hers, her card says so in its
+    // place. A fresh check with her password comes first, as the security
+    // center asks before a new one.
+    const rosa = panel
+      .getByTestId('viewer-account')
+      .filter({ hasText: MEMBER.email });
+    await rosa.getByRole('button', { name: 'Sign in as Rosa' }).click();
+    await waitForPath(frame, u => u.pathname === '/app');
+    await signedInAs('Rosa Lindqvist').waitFor();
+    const changed = await page.evaluate(async current => {
+      const post = (path, body) =>
+        fetch(path, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        }).then(response => response.status);
+      const checked = await post('/api/account/step-up', {
+        method: 'password',
+        password: current,
+      });
+      return checked === 200
+        ? post('/api/account/password', { password: 'harbor-lantern-cedar-93' })
+        : checked;
+    }, MEMBER.password);
+    await go('/app');
+    await button.click();
+    await panel.getByRole('tab', { name: /Accounts/ }).click();
+    await signedInAs('Rosa Lindqvist').waitFor();
+    await rosa
+      .getByTestId('viewer-password-gone')
+      .waitFor({ timeout: 5000 })
+      .catch(() => {});
+    record(
+      scenario,
+      'stops offering a password once the demo has changed it',
+      changed === 200 &&
+        (await rosa.getByText(MEMBER.password, { exact: true }).count()) ===
+          0 &&
+        (await rosa.getByTestId('viewer-password-gone').count()) === 1,
+      { changed }
+    );
+    await rosa.getByRole('button', { name: 'Sign out' }).click();
     await panel.getByText('Signed out', { exact: true }).waitFor();
     await waitForPath(frame, u => u.pathname === '/sign-in');
 
@@ -3243,7 +3289,13 @@ async function pageViewer(scenario, { browser, app, record }) {
       { locked, underApp }
     );
 
-    // Sign up, so the mock sends a code, and read it from the inbox.
+    // Sign up, so the mock sends a code, and read it from the inbox. What
+    // the mock sent before (the notice of Rosa's new password among it) is
+    // seen first, so the code is the one new message.
+    await panel.getByRole('tab', { name: /Inbox/ }).click();
+    await page
+      .getByRole('button', { name: /^Pages and demo tools$/ })
+      .waitFor();
     await panel.getByRole('button', { name: 'Close' }).click();
     await go('/sign-up');
     await frame.getByLabel('Name').fill('Juniper Vale');

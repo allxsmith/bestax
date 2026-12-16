@@ -9,10 +9,11 @@ export interface DemoAccount {
   email: string;
   name: string;
   role: string;
-  password: string;
+  // The seeded password, left out once the demo has changed it.
+  password?: string;
   about: string;
   // One unused recovery code, for an account with two-factor on, to get in
-  // without the second step.
+  // without the second step, left out once it has been spent or replaced.
   recoveryCode?: string;
 }
 
