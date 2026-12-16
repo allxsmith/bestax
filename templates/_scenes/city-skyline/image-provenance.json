@@ -3,7 +3,7 @@
   "images": [
     {
       "path": "test/city-skyline.svg",
-      "sha256": "b6028ad9be2076a4563682678bc3c2b74dadf255582354dab2ae5e3f59664bac",
+      "sha256": "53d51eeda0450a03d734e100aaaae58b09a27b9ab0141d7e31796277af230763",
       "origin": "original",
       "made": "2026-12-15",
       "madeBy": "Alex Smith, for the bestax scene library",
