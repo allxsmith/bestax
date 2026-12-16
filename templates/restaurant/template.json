@@ -1,0 +1,62 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Restaurant",
+  "description": "A wood-fired restaurant's site, with menus in tabs and dietary filters, a table reservation form with a waitlist, and private dining with set menus.",
+  "kind": "marketing-site/small-business",
+  "industries": ["food/restaurant"],
+  "style": ["editorial"],
+  "scheme": "both",
+  "layout": ["top-navbar", "full-bleed-hero"],
+  "level": "complete",
+  "pages": [
+    { "path": "/", "title": "Home" },
+    { "path": "/menu", "title": "Menu" },
+    { "path": "/reserve", "title": "Book a table" },
+    { "path": "/reserve/confirmed", "title": "Booked" },
+    { "path": "/visit", "title": "Visit us" },
+    { "path": "/private-dining", "title": "Private dining" }
+  ],
+  "blocks": [
+    "color-scheme",
+    "marketing-kit",
+    "site-navbar",
+    "hero",
+    "feature-grid",
+    "stats-band",
+    "testimonials",
+    "logo-row",
+    "faq",
+    "call-to-action",
+    "pricing",
+    "menu",
+    "booking-form",
+    "reservation-form",
+    "site-footer"
+  ],
+  "scenes": ["hearth-dining"],
+  "dependencies": {
+    "@fontsource-variable/fraunces": "^5.3.2",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  },
+  "tags": [
+    "restaurant",
+    "menu",
+    "dietary-filters",
+    "reservations",
+    "waitlist",
+    "private-dining",
+    "set-menus",
+    "hours",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2026-12-16"
+}

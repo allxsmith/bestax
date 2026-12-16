@@ -514,7 +514,8 @@
         {
           "id": "restaurant",
           "label": "Restaurant",
-          "description": "Restaurants and diners."
+          "description": "Restaurants and diners.",
+          "intro": "Restaurants and diners: the menu with its prices and what suits each diet, the hours and where to find them, and a way to book a table or plan a party for a crowd."
         },
         {
           "id": "cafe",
