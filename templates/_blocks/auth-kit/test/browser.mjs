@@ -1599,12 +1599,18 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
         const fifth = post('/api/sign-in/mfa', { method: 'recovery', code });
         if (!(await within(started)))
           return 'the fifth try was never let in to be checked';
-        const sixth = await post('/api/sign-in/mfa', {
-          method: 'totp',
-          code: '000000',
-        });
+        // Each answer waits ten seconds at most, so a stall fails the check
+        // rather than hanging the run.
+        const bounded = answer =>
+          Promise.race([
+            answer,
+            new Promise(resolve => setTimeout(() => resolve('none'), 10000)),
+          ]);
+        const sixth = await bounded(
+          post('/api/sign-in/mfa', { method: 'totp', code: '000000' })
+        );
         release();
-        return `${await fifth} ${sixth}`;
+        return `${await bounded(fifth)} ${sixth}`;
       } finally {
         release();
         crypto.subtle.digest = digest;
