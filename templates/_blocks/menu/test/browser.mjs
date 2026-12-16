@@ -99,6 +99,18 @@ const SCENARIOS = {
     );
   },
 
+  // The key names each mark once to a screen reader: its letters' tag is
+  // hidden there, since the name sits beside it.
+  async 'the-key-names-each-mark-once'({ page, expect }) {
+    const key = page
+      .locator('[role="tabpanel"]:visible')
+      .getByText('What the marks mean')
+      .locator('xpath=ancestor::div[contains(@class, "box")][1]');
+    const tree = await key.ariaSnapshot();
+    const vegan = tree.match(/\bVegan\b/g)?.length ?? 0;
+    expect('vegan named once', vegan === 1, tree);
+  },
+
   // Drinks turns the filters off and adds its shakes under the coffee.
   async 'a-tab-without-filters'({ page, expect }) {
     await page.getByRole('tab', { name: 'Drinks' }).click();

@@ -151,7 +151,10 @@ export function DietKey({
         {marks.map(mark => (
           <ListItem key={mark.key} mb="2">
             <Flex gap="2" alignItems="center">
-              <DietTags marks={[mark]} keys={[mark.key]} short />
+              {/* The tag's own hidden name would read the mark twice here. */}
+              <Span aria-hidden="true">
+                <DietTags marks={[mark]} keys={[mark.key]} short />
+              </Span>
               <span>{mark.label}</span>
             </Flex>
           </ListItem>
