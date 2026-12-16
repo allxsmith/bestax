@@ -3022,10 +3022,19 @@ async function idleFlows(scenario, { frame, go, record, account }) {
   await unreachable('/api/sign-out', true);
   await warning.getByRole('button', { name: 'Stay signed in' }).click();
   url = await waitForPath(frame, u => u.pathname === '/sign-in', 30000);
+  // The page itself, with its notice: a moment of its address isn't
+  // enough, since a session still alive would be sent on to the app.
+  const landed = await frame
+    .getByTestId('notice')
+    .waitFor({ timeout: 10000 })
+    .then(
+      () => new URL(frame.url()).pathname === '/sign-in',
+      () => false
+    );
   record(
     scenario,
     'a request that never answers still lets the warning end',
-    url.searchParams.get('timedout') === '1',
+    landed && url.searchParams.get('timedout') === '1',
     url.pathname + url.search
   );
 
@@ -3038,10 +3047,19 @@ async function idleFlows(scenario, { frame, go, record, account }) {
   await unreachable('/api/sign-out');
   await warning.getByRole('button', { name: 'Stay signed in' }).click();
   url = await waitForPath(frame, u => u.pathname === '/sign-in', 20000);
+  // The page itself, with its notice: a moment of its address isn't
+  // enough, since a session still alive would be sent on to the app.
+  const arrived = await frame
+    .getByTestId('notice')
+    .waitFor({ timeout: 10000 })
+    .then(
+      () => new URL(frame.url()).pathname === '/sign-in',
+      () => false
+    );
   record(
     scenario,
     'with the API out of reach, the warning still ends on time',
-    url.searchParams.get('timedout') === '1',
+    arrived && url.searchParams.get('timedout') === '1',
     url.pathname + url.search
   );
   // A fresh load, with the usual limit and every request, for anything

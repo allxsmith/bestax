@@ -27,10 +27,19 @@ if (art === 'cover') {
 
 // Opened with ?idle-seconds=, the mock ends a session after that many
 // seconds with no activity, so the browser suite sees the idle warning and
-// the sign-out after it without waiting a quarter of an hour.
-const idleSeconds = Number(
-  new URLSearchParams(location.search).get('idle-seconds')
-);
+// the sign-out after it without waiting a quarter of an hour. The tab keeps
+// the number, as a server keeps its limit, so a page the browser loads
+// itself (the idle sign-out's fallback) has the same one.
+function idleSecondsForTab() {
+  const asked = new URLSearchParams(location.search).get('idle-seconds');
+  try {
+    if (asked) sessionStorage.setItem('idle-seconds', asked);
+    return Number(asked ?? sessionStorage.getItem('idle-seconds'));
+  } catch {
+    return Number(asked);
+  }
+}
+const idleSeconds = idleSecondsForTab();
 if (idleSeconds > 0) configureAuth({ idleTimeoutMinutes: idleSeconds / 60 });
 
 void startApp(createAppRouter);
