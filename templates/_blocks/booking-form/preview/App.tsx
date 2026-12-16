@@ -28,6 +28,13 @@ function openTimes(day: Date): TimeGroup[] {
   ];
 }
 
+// A visit picked on another page, handed in as `?start=2026-12-18T10:00`.
+// The browser test hands in one that has passed or been taken.
+const start = new URLSearchParams(window.location.search).get('start');
+const initial = start
+  ? { day: new Date(`${start.slice(0, 10)}T00:00`), time: start.slice(11) }
+  : undefined;
+
 // The block on its own, booking a haircut at an invented salon.
 export default function App() {
   const [booked, setBooked] = useState<Booking | null>(null);
@@ -68,6 +75,7 @@ export default function App() {
           payment={['Card at the salon', 'Cash']}
           place={{ name: '9 Harbor Road', detail: 'Above the bakery' }}
           note="Free to change up to a day before."
+          initial={initial}
           onSubmit={setBooked}
         />
       </Container>

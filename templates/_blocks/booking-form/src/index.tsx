@@ -336,6 +336,23 @@ function Summary({
   );
 }
 
+const dayStart = (day: Date) =>
+  new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime();
+
+/** Whether a visit can be booked for a day: from `first` to `last`, and open. */
+function bookable(
+  day: Date,
+  first: Date,
+  last: Date,
+  isClosed: (day: Date) => boolean
+) {
+  return (
+    dayStart(day) >= dayStart(first) &&
+    dayStart(day) <= dayStart(last) &&
+    !isClosed(day)
+  );
+}
+
 export function BookingForm({
   reasons,
   providers,
@@ -357,7 +374,13 @@ export function BookingForm({
   const [providerValue, setProvider] = useState<string>(
     initial?.provider ?? ''
   );
-  const [day, setDay] = useState<Date | null>(initial?.day ?? null);
+  // A day handed in from another page may have passed by the time the form
+  // opens, after a reload or a step back, so the form starts without it then.
+  const [day, setDay] = useState<Date | null>(() =>
+    initial?.day && bookable(initial.day, first, last, isClosed)
+      ? initial.day
+      : null
+  );
   const [time, setTime] = useState<string | null>(initial?.time ?? null);
   const [details, setDetails] = useState<Details>({
     ...EMPTY,
@@ -369,7 +392,16 @@ export function BookingForm({
   const provider = providers.find(p => p.value === providerValue) ?? null;
   const groups = useMemo(() => (day ? openTimes(day) : []), [day, openTimes]);
   const anyOpen = groups.some(group => group.times.some(slot => !slot.taken));
-  const ready = Boolean(reason && day && time);
+  // The time counts only while it's a free slot on the picked day, since one
+  // handed in may have passed or been taken since.
+  const picked =
+    time !== null &&
+    groups.some(group =>
+      group.times.some(slot => slot.time === time && !slot.taken)
+    )
+      ? time
+      : null;
+  const ready = Boolean(reason && day && picked);
 
   const set = <K extends keyof Details>(key: K, value: Details[K]) => {
     setDetails(current => ({ ...current, [key]: value }));
@@ -385,8 +417,8 @@ export function BookingForm({
       document.getElementById(`${id}-${firstProblem}`)?.focus();
       return;
     }
-    if (!reason || !day || !time) return;
-    onSubmit({ id: bookingId(), reason, provider, day, time, details });
+    if (!reason || !day || !picked) return;
+    onSubmit({ id: bookingId(), reason, provider, day, time: picked, details });
   };
 
   const field = (key: keyof Details) => ({
@@ -448,7 +480,7 @@ export function BookingForm({
           <Section
             n={2}
             title="Pick a day and a time"
-            done={Boolean(day && time)}
+            done={Boolean(day && picked)}
           >
             <Columns isDesktop gap="5">
               <Column>
@@ -650,7 +682,7 @@ export function BookingForm({
             reason={reason}
             provider={provider}
             day={day}
-            time={time}
+            time={picked}
             place={place}
             price={reason && price ? price(reason, details.isNew) : null}
             ready={ready}
