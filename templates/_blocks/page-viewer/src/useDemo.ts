@@ -30,16 +30,38 @@ export interface Demo {
   reload(): void;
 }
 
-// The demo as the API gives it, or null when nothing answers its paths, as
-// on a copy moved to a real backend, which leaves the viewer its pages.
+interface DemoData {
+  accounts: DemoAccount[];
+  messages: DemoMessage[];
+  user: DemoUser | null;
+}
+
+// One read of the demo, each part null (the session undefined) where its
+// path didn't answer.
 async function load() {
   const [accounts, messages, user] = await Promise.all([
     demoApi.accounts(),
     demoApi.outbox(),
     demoApi.session(),
   ]);
+  return { accounts, messages, user };
+}
+
+// The demo to show after a read. A part whose read failed keeps what the
+// viewer showed last, so a mock that stumbles once never empties the inbox
+// or drops the tabs. Accounts that have never answered mean no mock, as on a
+// copy moved to a real backend, which leaves the viewer its pages.
+function settle(
+  last: DemoData | null,
+  next: Awaited<ReturnType<typeof load>>
+): DemoData | null {
+  const accounts = next.accounts ?? last?.accounts ?? null;
   if (accounts === null) return null;
-  return { accounts, messages: messages ?? [], user };
+  return {
+    accounts,
+    messages: next.messages ?? last?.messages ?? [],
+    user: next.user === undefined ? (last?.user ?? null) : next.user,
+  };
 }
 
 // What the mock API says about the demo: its accounts, what it sent and
@@ -47,7 +69,7 @@ async function load() {
 // (template.demo false), which asks for none of them. Read again each time
 // `settled` changes, which is each finished navigation, and on `reload`.
 export function useDemo(settled: unknown): Demo | null {
-  const [data, setData] = useState<Awaited<ReturnType<typeof load>>>(null);
+  const [data, setData] = useState<DemoData | null>(null);
   // Bumped to read the demo again after the viewer's own change to it.
   const [asked, setAsked] = useState(0);
   const [seen, setSeen] = useState(readSeen);
@@ -56,13 +78,7 @@ export function useDemo(settled: unknown): Demo | null {
     if (!template.demo || settled === undefined) return;
     let live = true;
     void load().then(next => {
-      if (!live) return;
-      // A session the API couldn't read keeps the one shown last.
-      setData(last =>
-        next && next.user === undefined
-          ? { ...next, user: last?.user ?? null }
-          : next
-      );
+      if (live) setData(last => settle(last, next));
     });
     return () => {
       live = false;
@@ -84,7 +100,6 @@ export function useDemo(settled: unknown): Demo | null {
   if (!template.demo || !data) return null;
   return {
     ...data,
-    user: data.user ?? null,
     unread: data.messages.filter(message => message.id > seen).length,
     markSeen,
     reload,

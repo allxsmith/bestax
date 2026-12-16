@@ -27,7 +27,7 @@
  * The runner hands in Playwright and the build, so this file imports only
  * Node's own modules.
  */
-/* global document, indexedDB, location */
+/* global document, indexedDB, location, window */
 import { existsSync, statSync } from 'node:fs';
 import { join, normalize, sep } from 'node:path';
 
@@ -1040,6 +1040,40 @@ async function pageViewer(scenario, { browser, app, record }) {
       .getByRole('button', { name: /^Pages and demo tools$/ })
       .waitFor();
     record(scenario, 'and the count goes once the inbox is open', true);
+
+    // A mock that stumbles: every demo read fails while the page moves, and
+    // the viewer keeps what it showed rather than emptying the inbox or
+    // dropping the tabs.
+    await page.evaluate(() => {
+      const real = window.fetch;
+      window.__failedReads = 0;
+      window.__realFetch = real;
+      window.fetch = (input, init) => {
+        const path = new URL(String(input), location.href).pathname;
+        if (/^\/api\/(demo\/(accounts|outbox)|session)$/.test(path)) {
+          window.__failedReads++;
+          return Promise.resolve(new Response('', { status: 503 }));
+        }
+        return real(input, init);
+      };
+    });
+    await panel.getByRole('tab', { name: /Pages/ }).click();
+    await pages.getByRole('link', { name: /Home/ }).click();
+    await waitForPath(frame, u => u.pathname === '/');
+    await page.waitForFunction(() => window.__failedReads >= 3);
+    await page.waitForTimeout(200);
+    const kept =
+      (await panel.getByRole('tab', { name: /Accounts/ }).count()) === 1 &&
+      (await panel.getByRole('tab', { name: /Inbox/ }).count()) === 1;
+    if (kept) await panel.getByRole('tab', { name: /Inbox/ }).click();
+    record(
+      scenario,
+      'keeps the accounts and the inbox when a read of them fails',
+      kept && (await panel.getByTestId('viewer-code').count()) === 1
+    );
+    await page.evaluate(() => {
+      window.fetch = window.__realFetch;
+    });
 
     await panel.getByRole('tab', { name: /Accounts/ }).click();
     await panel.getByRole('button', { name: 'Reset the demo' }).click();
