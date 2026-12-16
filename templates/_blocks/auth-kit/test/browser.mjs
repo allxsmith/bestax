@@ -1568,6 +1568,13 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
       for (let tries = 0; tries < 4; tries += 1)
         await post('/api/sign-in/mfa', { method: 'totp', code: '000000' });
       const normal = code.toLowerCase().replace(/[^a-z0-9]/g, '');
+      // The signal, or false after ten seconds, so a precondition that slips
+      // fails the check rather than hanging the run.
+      const within = signal =>
+        Promise.race([
+          signal.then(() => true),
+          new Promise(resolve => setTimeout(() => resolve(false), 10000)),
+        ]);
       const digest = crypto.subtle.digest;
       let begun;
       const started = new Promise(resolve => (begun = resolve));
@@ -1581,7 +1588,8 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
       };
       try {
         const fifth = post('/api/sign-in/mfa', { method: 'recovery', code });
-        await started;
+        if (!(await within(started)))
+          return 'the fifth try was never let in to be checked';
         const sixth = await post('/api/sign-in/mfa', {
           method: 'totp',
           code: '000000',
@@ -1981,6 +1989,13 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
       }).then(response => response.status);
     const wrong = code === '000000' ? '111111' : '000000';
     for (let tries = 0; tries < 9; tries += 1) await check(wrong);
+    // The signal, or false after ten seconds, so a precondition that slips
+    // fails the check rather than hanging the run.
+    const within = signal =>
+      Promise.race([
+        signal.then(() => true),
+        new Promise(resolve => setTimeout(() => resolve(false), 10000)),
+      ]);
     const sign = crypto.subtle.sign;
     let begun;
     const started = new Promise(resolve => (begun = resolve));
@@ -1992,7 +2007,7 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
     };
     try {
       const wrongs = Array.from({ length: 20 }, () => check(wrong));
-      await started;
+      if (!(await within(started))) return 'no try was let in to be checked';
       const answer = check(code);
       setTimeout(release, 1000);
       const result = await answer;
@@ -2600,6 +2615,13 @@ async function lockFlows(scenario, { frame, go, record, presence, linden }) {
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ email, password }),
         }).then(response => response.status);
+      // The signal, or false after ten seconds, so a precondition that slips
+      // fails the check rather than hanging the run.
+      const within = signal =>
+        Promise.race([
+          signal.then(() => true),
+          new Promise(resolve => setTimeout(() => resolve(false), 10000)),
+        ]);
       const derive = crypto.subtle.deriveBits;
       let begun;
       const started = new Promise(resolve => (begun = resolve));
@@ -2611,7 +2633,8 @@ async function lockFlows(scenario, { frame, go, record, presence, linden }) {
       };
       try {
         const wrong = Array.from({ length: 20 }, () => send('all at once'));
-        await started;
+        if (!(await within(started)))
+          return { right: 'no try was let in to be checked' };
         const answer = send(right);
         setTimeout(release, 1000);
         const result = await answer;
