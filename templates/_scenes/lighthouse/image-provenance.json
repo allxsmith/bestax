@@ -3,7 +3,7 @@
   "images": [
     {
       "path": "test/lighthouse.svg",
-      "sha256": "91f495bb14f35e7c60d96d60e855607054d22ba0225ef386ec212792f8ba6dbc",
+      "sha256": "0b26b285a1b291ca94161910aeaffa62820723b5404220db1f824b971f292dd4",
       "origin": "original",
       "made": "2026-12-16",
       "madeBy": "Alex Smith, for the bestax scene library",
