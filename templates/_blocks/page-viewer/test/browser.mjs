@@ -149,12 +149,15 @@ async function desktop({ browser, app, record, scenario }) {
     await page.keyboard.press('Enter');
     const panel = panelOf(page);
     await panel.waitFor();
+    // Waited for, since the panel is drawn a moment before it opens.
+    const opened = await dialogOf(page)
+      .waitFor({ timeout: 5000 })
+      .then(
+        () => true,
+        () => false
+      );
     await rested(page, panel);
-    record(
-      scenario,
-      'opens a dialog named after the template',
-      await dialogOf(page).isVisible()
-    );
+    record(scenario, 'opens a dialog named after the template', opened);
     record(
       scenario,
       'the panel is no modal on a wide screen',
