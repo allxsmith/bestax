@@ -34,6 +34,13 @@ import { safeNext } from '../session.ts';
 
 // Three ways in through one action: a password, the passkey button, and a
 // passkey picked from the email field's autofill list.
+// The sign-in's ?next=, and nothing else from its address, for the next
+// step to keep.
+function keepNextOf(request: Request) {
+  const next = new URL(request.url).searchParams.get('next');
+  return next ? `?next=${encodeURIComponent(next)}` : '';
+}
+
 export async function signInAction({ request }: ActionFunctionArgs) {
   const form = await request.formData();
   const intent = form.get('intent');
@@ -54,7 +61,7 @@ export async function signInAction({ request }: ActionFunctionArgs) {
       // Two-factor is on: the second factor gets its own page, which keeps
       // ?next=.
       if (needsSecondFactor(result)) {
-        return redirect(`/sign-in/two-factor${new URL(request.url).search}`);
+        return redirect(`/sign-in/two-factor${keepNextOf(request)}`);
       }
       syncPasskeys(result.passkeys);
     }

@@ -19,7 +19,7 @@ import {
   newCode,
   normalizeRecoveryCode,
 } from '../password.ts';
-import { peekToken, takeToken } from '../tokens.ts';
+import { peekToken, takeToken, updateToken } from '../tokens.ts';
 import {
   matchTotp,
   newTotpSecret,
@@ -73,6 +73,22 @@ async function failures(
 const isLocked = async (user: UserRecord) =>
   ((await failures(user)).until ?? 0) > Date.now();
 
+// Writes what a factor spent, in one transaction with the check that it's
+// still unspent, so two requests with one code can't both use it. `change`
+// answers the account as it should be after, or null when the factor is
+// already spent.
+async function spend(
+  userId: string,
+  change: (stored: UserRecord) => UserRecord | null
+) {
+  const tx = (await db()).transaction('users', 'readwrite');
+  const stored = await tx.store.get(userId);
+  const next = stored ? change(stored) : null;
+  if (next) await tx.store.put(next);
+  await tx.done;
+  return Boolean(next);
+}
+
 // Checks a second factor for `user`, and spends what it used: the step of
 // an authenticator code, or a recovery code. Resolves to what it was, or a
 // reason it was refused. Every refusal counts against the account.
@@ -83,13 +99,19 @@ async function checkFactor(
   record?: TokenRecord
 ): Promise<{ used: string } | { refused: 'locked' | 'spent' | 'wrong' }> {
   if (await isLocked(user)) return { refused: 'locked' };
-  const database = await db();
   let spent = false;
   for (const method of methods) {
     if (method === 'totp' && user.totpSecret) {
-      const step = await matchTotp(user.totpSecret, code, user.totpLastStep);
-      if (step !== null) {
-        await database.put('users', { ...user, totpLastStep: step });
+      const secret = user.totpSecret;
+      const step = await matchTotp(secret, code, user.totpLastStep);
+      if (
+        step !== null &&
+        (await spend(user.id, stored =>
+          stored.totpSecret === secret && (stored.totpLastStep ?? -1) < step
+            ? { ...stored, totpLastStep: step }
+            : null
+        ))
+      ) {
         await failures(user, () => ({ count: 0 }));
         return { used: 'an authenticator app code' };
       }
@@ -105,12 +127,18 @@ async function checkFactor(
     }
     if (method === 'recovery') {
       const hash = await hashCode(normalizeRecoveryCode(code));
-      const left = user.recoveryCodes ?? [];
-      if (left.includes(hash)) {
-        await database.put('users', {
-          ...user,
-          recoveryCodes: left.filter(each => each !== hash),
-        });
+      if (
+        await spend(user.id, stored =>
+          (stored.recoveryCodes ?? []).includes(hash)
+            ? {
+                ...stored,
+                recoveryCodes: stored.recoveryCodes!.filter(
+                  each => each !== hash
+                ),
+              }
+            : null
+        )
+      ) {
         await failures(user, () => ({ count: 0 }));
         return { used: 'a recovery code' };
       }
@@ -137,6 +165,9 @@ function refusal(reason: 'locked' | 'spent' | 'wrong', wrong: string) {
   return fail(400, 'code', wrong);
 }
 
+// How recent a sign-in has to be to set two-factor up.
+const RECENT_SIGN_IN_MS = 1000 * 60 * 15;
+
 export const mfaHandlers = [
   // What the two-factor page offers for the sign-in in progress.
   http.get('/api/sign-in/mfa', async ({ cookies }) => {
@@ -162,7 +193,8 @@ export const mfaHandlers = [
       );
     const code = newCode();
     const codeHash = await hashCode(code);
-    await (await db()).put('tokens', { ...record, codeHash });
+    // On the token as it is now, so an attempt counted meanwhile stays.
+    if (!(await updateToken(record.id, { codeHash }))) return startOver();
     await send({
       channel: 'sms',
       to: user.phone!,
@@ -186,16 +218,23 @@ export const mfaHandlers = [
     const method = String(input.method);
     const result = await checkFactor(user, [method], text(input.code), record);
     if ('refused' in result) {
-      await database.put('tokens', {
-        ...record,
-        attempts: (record.attempts ?? 0) + 1,
-      });
+      await updateToken(record.id, latest => ({
+        attempts: (latest.attempts ?? 0) + 1,
+      }));
       return refusal(result.refused, "That code doesn't match. Try again.");
     }
-    await takeToken(cookies[MFA_COOKIE], 'mfa');
-    const after = await database.get('users', user.id);
+    // Only one request finishes a sign-in: a second with the same cookie
+    // finds the token gone.
+    if (!(await takeToken(cookies[MFA_COOKIE], 'mfa'))) return startOver();
+    const after = (await database.get('users', user.id)) ?? user;
+    // The session carries the credentials version from the password or
+    // link check, so a reset since then still ends it.
     const response = await signedIn(
-      after ?? user,
+      {
+        ...after,
+        credentialsVersion:
+          record.credentialsVersion ?? after.credentialsVersion,
+      },
       record.method ?? 'password',
       request,
       `With two-factor, using ${result.used}`,
@@ -221,9 +260,17 @@ export const mfaHandlers = [
   http.post('/api/account/two-factor/start', async ({ cookies }) => {
     const current = await currentSession(cookies);
     if (!current) return fail(401, 'signed_out', 'Sign in first.');
-    const { user } = current;
+    const { user, session } = current;
     if (user.mfaEnabledAt)
       return fail(409, 'enabled', 'Two-factor is already on.');
+    // Only a recent sign-in sets it up, so someone holding an old session
+    // can't put their own authenticator on the account.
+    if (Date.now() - session.createdAt > RECENT_SIGN_IN_MS)
+      return fail(
+        403,
+        'sign_in_again',
+        'For your safety, sign out and sign in again, then set up two-factor.'
+      );
     const secret = newTotpSecret();
     await (await db()).put('users', { ...user, pendingTotpSecret: secret });
     return HttpResponse.json({
@@ -301,6 +348,7 @@ export const mfaHandlers = [
     const current = await currentSession(cookies);
     if (!current) return fail(401, 'signed_out', 'Sign in first.');
     const { user } = current;
+    if (!user.mfaEnabledAt) return fail(409, 'disabled', 'Two-factor is off.');
     const result = await checkFactor(
       user,
       ['totp', 'recovery'],
@@ -350,16 +398,17 @@ export const mfaHandlers = [
     // Once the current code is spent, the next one, which the API takes
     // already, so the code shown always works.
     const now = Date.now();
-    const spent =
-      !user.pendingTotpSecret && (user.totpLastStep ?? -1) >= stepAt(now);
-    const at = spent ? now + STEP_SECONDS * 1000 : now;
+    const step = user.pendingTotpSecret
+      ? stepAt(now)
+      : Math.max(stepAt(now), (user.totpLastStep ?? -1) + 1);
+    const at = step * STEP_SECONDS * 1000;
     return HttpResponse.json({
       email: user.email,
       code: await totpCode(secret, at),
-      secondsLeft:
-        STEP_SECONDS -
-        (Math.floor(now / 1000) % STEP_SECONDS) +
-        (spent ? STEP_SECONDS : 0),
+      secondsLeft: Math.max(
+        1,
+        Math.ceil((at + STEP_SECONDS * 1000 - now) / 1000)
+      ),
     });
   }),
 ];

@@ -939,6 +939,47 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
   // one of which signs in. A recovery code turns it off again.
   await passwordSignIn(frame, go, OWNER);
   await waitForPath(frame, u => u.pathname === '/app');
+  // Setting two-factor up takes a recent sign-in: a session started 20
+  // minutes ago is told to sign in again, and one started now goes on.
+  const setSessionAge = minutes =>
+    frame.evaluate(
+      async ({ name, email, minutes }) => {
+        const ask = request =>
+          new Promise((resolve, reject) => {
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+        const database = await ask(indexedDB.open(name));
+        const tx = database.transaction(['users', 'sessions'], 'readwrite');
+        const user = await ask(
+          tx.objectStore('users').index('email').get(email)
+        );
+        const sessions = tx.objectStore('sessions');
+        for (const session of await ask(
+          sessions.index('userId').getAll(user.id)
+        ))
+          sessions.put({
+            ...session,
+            createdAt: Date.now() - minutes * 60 * 1000,
+          });
+        await new Promise(resolve => (tx.oncomplete = resolve));
+        database.close();
+      },
+      { name: `${APP_ID}-mock-api`, email: OWNER.email, minutes }
+    );
+  await setSessionAge(20);
+  await go('/app/account/two-factor');
+  await frame
+    .getByRole('button', { name: 'Set up an authenticator app' })
+    .click();
+  await frame.getByTestId('error').waitFor();
+  record(
+    scenario,
+    'setting up two-factor on an old sign-in asks to sign in again',
+    /sign in again/.test(await errorText(frame)),
+    await errorText(frame)
+  );
+  await setSessionAge(0);
   await go('/app/account/two-factor');
   await frame
     .getByRole('button', { name: 'Set up an authenticator app' })
@@ -1019,6 +1060,17 @@ async function recoveryFlows(scenario, { frame, go, record }) {
   await frame.getByRole('button', { name: 'Use a different email' }).click();
   await frame.getByRole('heading', { name: 'Recover your account' }).waitFor();
   record(scenario, 'a recovery can start again with another email', true);
+  // The same address again within half a minute is told to wait, rather
+  // than shown the empty form with nothing sent.
+  await frame.getByLabel('Email').fill(OWNER.email);
+  await frame.getByRole('button', { name: 'Send a code' }).click();
+  await frame.getByTestId('error').waitFor();
+  record(
+    scenario,
+    'a second recovery code within half a minute is held back, and says so',
+    /half a minute/.test(await errorText(frame)),
+    await errorText(frame)
+  );
 
   // The owner signing in stops a recovery someone else started. One address
   // gets one recovery email a half-minute, so each of these is a different

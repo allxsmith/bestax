@@ -40,7 +40,13 @@ export async function signedInOrSecondFactor(
   }
   const token = await issueToken(
     'mfa',
-    { userId: user.id, method, next: extra.next ?? undefined, attempts: 0 },
+    {
+      userId: user.id,
+      method,
+      next: extra.next ?? undefined,
+      attempts: 0,
+      credentialsVersion: user.credentialsVersion ?? 0,
+    },
     MFA_TTL_MS
   );
   return HttpResponse.json(

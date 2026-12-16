@@ -20,8 +20,13 @@ export function RecoveryCodes({ codes }: { codes: string[] }) {
     const link = document.createElement('a');
     link.href = url;
     link.download = `${authConfig.appId}-recovery-codes.txt`;
+    // In the document while it's clicked, and the address kept a moment
+    // after, since some browsers start the download only once the click
+    // has returned.
+    document.body.append(link);
     link.click();
-    URL.revokeObjectURL(url);
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   return (
     <>

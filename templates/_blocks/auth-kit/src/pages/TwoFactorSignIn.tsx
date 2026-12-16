@@ -153,7 +153,8 @@ export function TwoFactorSignIn() {
                 <SecondFactorForm
                   method={method}
                   phoneHint={phoneHint}
-                  result={result}
+                  // A message stays with the tab that answered it.
+                  result={result?.method === method ? result : undefined}
                   intent={intent}
                 />
               )}
@@ -199,7 +200,7 @@ function SecondFactorForm({
             <Paragraph mb="3">
               We'll text a code to your phone {phoneHint}.
             </Paragraph>
-            <PinInput label="Texted code" name="code" length={6} />
+            <PinInput label="Texted code" name="code" length={6} required />
           </>
         )}
         {method === 'recovery' && (

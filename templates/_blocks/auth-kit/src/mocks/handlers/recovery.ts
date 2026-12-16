@@ -55,10 +55,15 @@ export const recoveryHandlers = [
     if (!isEmail(email))
       return fail(400, 'email', 'Enter a valid email address.');
     // One recovery email a half-minute per address. A request held back
-    // issues nothing and leaves the one in progress as it was, so the code
-    // already sent still works.
+    // issues nothing and leaves any recovery in progress as it was, so a
+    // code already sent still works, and says to wait, whether or not the
+    // address has an account.
     if (!(await maySend('recovery', email)))
-      return HttpResponse.json({ email });
+      return fail(
+        429,
+        'too_soon',
+        'We just sent a code to this address. Wait half a minute before asking for another.'
+      );
     const found = await (await db()).getFromIndex('users', 'email', email);
     // An account single sign-on made recovers through its organization: a
     // password of its own would be a way in the organization can't close.

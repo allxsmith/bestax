@@ -24,7 +24,7 @@ import {
   Tag,
 } from '@allxsmith/bestax-bulma';
 import { accountApi } from '../api/account.ts';
-import { FormError, FormNotice } from '../components/AuthLayout.tsx';
+import { Callout, FormError, FormNotice } from '../components/AuthLayout.tsx';
 import { PageHeading } from '../components/PageHeading.tsx';
 import { DemoAuthenticator } from '../components/DemoAuthenticator.tsx';
 import { RecoveryCodes } from '../components/RecoveryCodes.tsx';
@@ -203,8 +203,24 @@ export function TwoFactorSetup() {
               Signing in with a password or an emailed link asks for a code from
               your authenticator app
               {state.phoneHint ? `, or one texted to ${state.phoneHint}` : ''}.
-              You have {state.recoveryCodesLeft} unused recovery codes.
+              You have {state.recoveryCodesLeft} unused recovery{' '}
+              {state.recoveryCodesLeft === 1 ? 'code' : 'codes'}.
             </Paragraph>
+            {state.recoveryCodesLeft <= 2 && (
+              <Callout
+                icon="triangle-exclamation"
+                tone="warning"
+                title={
+                  state.recoveryCodesLeft === 0
+                    ? 'No recovery codes left'
+                    : 'Few recovery codes left'
+                }
+                mb="4"
+              >
+                Get new ones below, so you still have a way in if you lose your
+                phone.
+              </Callout>
+            )}
             <Input
               label="Current code from your app, or a recovery code"
               name="code"

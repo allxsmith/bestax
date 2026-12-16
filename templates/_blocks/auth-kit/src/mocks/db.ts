@@ -139,6 +139,9 @@ export interface TokenRecord {
   // recovery), by hash, with the tries spent on it.
   codeHash?: string;
   attempts?: number;
+  // A second-factor sign-in's: the account's credentials version when its
+  // password or link was checked, which the session it starts carries.
+  credentialsVersion?: number;
   // Account recovery: when the code checked out, and when the hold ends.
   verifiedAt?: number;
   readyAt?: number;

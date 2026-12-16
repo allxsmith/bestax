@@ -13,6 +13,7 @@ import { PageHeading } from './blocks/auth-kit';
 // The demo's own accounts, as the mock seeds them.
 const PEOPLE = [
   ['Avery Okonjo', 'avery.okonjo@example.com', 'owner', 'crown'],
+  ['Mateo Ferreira', 'mateo.ferreira@example.com', 'admin', 'user-gear'],
   ['Rosa Lindqvist', 'rosa.lindqvist@example.com', 'member', 'user'],
 ] as const;
 
