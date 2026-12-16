@@ -10,13 +10,11 @@ import {
   Box,
   Button,
   Card,
-  Cell,
   Column,
   Columns,
   Divider,
   EmptyState,
   Flex,
-  Grid,
   Icon,
   IconText,
   ListItem,
@@ -305,7 +303,7 @@ export function Menu({
                       gap="3"
                       mb="5"
                     >
-                      <IconText textWeight="semibold">
+                      <IconText>
                         <Icon
                           name="clock"
                           textColor="primary"
@@ -320,6 +318,7 @@ export function Menu({
                           alignItems="center"
                           flexWrap="wrap"
                           gap="2"
+                          ml="auto"
                         >
                           <Span textColor="grey" aria-hidden="true">
                             Show only
@@ -380,18 +379,20 @@ export function Menu({
                         </Card>
                       )
                     ) : (
-                      <Grid
-                        isFixed
-                        fixedCols={1}
-                        fixedColsWidescreen={2}
-                        gap={5}
-                      >
+                      // Columns, not a fixed Grid: a fixed Grid counts its
+                      // own width, which the side column keeps under a
+                      // desktop's, where Columns count the window's.
+                      <Columns isMultiline gap="5">
                         {sections.map(section => (
-                          <Cell key={section.title}>
+                          <Column
+                            key={section.title}
+                            size="full"
+                            sizeWidescreen="half"
+                          >
                             <MenuSectionCard section={section} marks={marks} />
-                          </Cell>
+                          </Column>
                         ))}
-                      </Grid>
+                      </Columns>
                     )}
                     {tab.extra && (
                       <Box shadow="shadowless" p="0" mt="5" bgColor="inherit">
