@@ -1851,6 +1851,30 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
       new URL(scanned).searchParams.get('secret') === key,
     scanned
   );
+  // It stays black on white in a dark scheme, and in forced colors, where
+  // the browser can emulate them, so it scans in either.
+  const qrColors = async media => {
+    await frame.page().emulateMedia(media);
+    return frame.evaluate(() => {
+      const qr = document.querySelector('[data-testid="totp-qr"]');
+      const fill = selector =>
+        window.getComputedStyle(qr.querySelector(selector)).fill;
+      return `${fill('rect')} ${fill('path')}`;
+    });
+  };
+  const blackOnWhite = 'rgb(255, 255, 255) rgb(0, 0, 0)';
+  const inDark = await qrColors({ colorScheme: 'dark' });
+  const inForced =
+    scenario === 'top'
+      ? await qrColors({ colorScheme: 'light', forcedColors: 'active' })
+      : blackOnWhite;
+  await frame.page().emulateMedia({ colorScheme: null, forcedColors: null });
+  record(
+    scenario,
+    'the QR code stays black on white in a dark scheme and in forced colors',
+    inDark === blackOnWhite && inForced === blackOnWhite,
+    `${inDark} / ${inForced}`
+  );
   record(
     scenario,
     'the QR code is one image, named for screen readers',
