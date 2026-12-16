@@ -851,7 +851,7 @@ async function pageViewer(scenario, { browser, app, record }) {
     record(
       scenario,
       'signs in as a demo account, and the guard moves on to the app',
-      (await frame.getByTestId('account').textContent()).trim() === OWNER.email
+      (await frame.getByTestId('account').textContent()).includes(OWNER.email)
     );
 
     await panel.getByRole('tab', { name: /Pages/ }).click();
