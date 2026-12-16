@@ -2,7 +2,13 @@
 // an admin needs around it. Views as tabs with their counts, a search field
 // and filters over the table, a bar of actions for the selected rows, and
 // the range of rows shown with a choice of how many to a page under it.
-import { useId, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  type ComponentProps,
+  type ReactNode,
+} from 'react';
 import {
   Block,
   DataTable,
@@ -29,10 +35,16 @@ export interface TableView {
   count?: ReactNode;
 }
 
-export interface DataTablePanelProps<TRow> extends Omit<
-  SectionBoxProps,
-  'children' | 'flush'
-> {
+/**
+ * The panel's props. The box's heading (`title`, `icon`, `note`, `actions`,
+ * `level`) goes to its section box; the rest, such as a margin or an `id`,
+ * goes to the panel's root, which holds the view tabs and the box, so they
+ * place the whole panel.
+ */
+export interface DataTablePanelProps<TRow>
+  extends
+    Omit<ComponentProps<typeof Block>, 'title' | 'children'>,
+    Pick<SectionBoxProps, 'title' | 'icon' | 'note' | 'actions' | 'level'> {
   /** The table, from `useDataTable`, which holds the rows and their state. */
   table: DataTableModel<TRow>;
   /** Names the table for a screen reader. */
@@ -95,9 +107,25 @@ export function DataTablePanel<TRow>({
   pageSizes,
   onPageSizeChange,
   noun = 'rows',
-  ...box
+  title,
+  icon,
+  note,
+  actions,
+  level,
+  ...root
 }: DataTablePanelProps<TRow>) {
   const { selected, page, pageSize } = table.state;
+  // A selection is of the view it was made in. useDataTable keeps rows
+  // selected while its own search or a page hides them, but a view swaps
+  // the rows for others, so a new view starts the selection again, and a
+  // bulk action never reaches rows the tab no longer shows.
+  const { setSelected } = table;
+  const viewShownRef = useRef(view);
+  useEffect(() => {
+    if (viewShownRef.current === view) return;
+    viewShownRef.current = view;
+    setSelected([]);
+  }, [view, setSelected]);
   const total = table.rowCount;
   const first = total === 0 ? 0 : pageSize ? (page - 1) * pageSize + 1 : 1;
   const last = pageSize ? Math.min(total, page * pageSize) : total;
@@ -117,7 +145,8 @@ export function DataTablePanel<TRow>({
     ) : (
       <a
         href={`#${encodeURIComponent(v.key)}`}
-        aria-current={active ? 'page' : undefined}
+        // The current view of this page's list, not a page of its own.
+        aria-current={active ? 'true' : undefined}
         onClick={event => {
           event.preventDefault();
           onViewChange?.(v.key);
@@ -128,7 +157,7 @@ export function DataTablePanel<TRow>({
     );
 
   return (
-    <Block mb="0">
+    <Block mb="0" {...root}>
       {views && (
         <Tabs mb="4">
           <ul>
@@ -164,7 +193,14 @@ export function DataTablePanel<TRow>({
           </ul>
         </Tabs>
       )}
-      <SectionBox flush {...box}>
+      <SectionBox
+        flush
+        title={title}
+        icon={icon}
+        note={note}
+        actions={actions}
+        level={level}
+      >
         <Flex alignItems="center" flexWrap="wrap" gap="2" px="4" py="4">
           <Input
             aria-label={searchLabel}

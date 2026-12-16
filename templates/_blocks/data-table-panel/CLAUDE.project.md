@@ -11,7 +11,8 @@ under it.
 - A filter is a `Select` that calls `table.setFilter(columnId, value)`. A view is usually a
   filter too: kept in state, the tabs call `onViewChange`; kept in the address, each tab is a
   link (`renderViewLink`), such as a router's `Link` with `aria-current="page"` on the current
-  one.
+  one. A new view clears the selection, so a bulk action only reaches rows on show; a filter of
+  the page's own that swaps the rows should call `table.setSelected([])` too.
 - `empty` and `noResults` are what the table shows with no rows, and with none through the
   filters: an `EmptyState` with a way out, such as a button that clears the filters.
 - `loading` shows skeleton rows while the rows are on their way.

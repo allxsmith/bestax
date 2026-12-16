@@ -48,7 +48,7 @@ export async function run({ playwright, url, log = console.log }) {
       'the tab of the view shown is the current one',
       (await page
         .getByRole('link', { name: /^Refunded/ })
-        .getAttribute('aria-current')) === 'page'
+        .getAttribute('aria-current')) === 'true'
     );
     await page.getByRole('link', { name: /^All/ }).click();
 
@@ -64,6 +64,25 @@ export async function run({ playwright, url, log = console.log }) {
     );
     await page.getByRole('button', { name: 'Clear the selection' }).click();
     record('clearing the selection takes the bar away', await bar.isHidden());
+
+    await page.evaluate(() => {
+      const boxes = document.querySelectorAll('tbody input[type=checkbox]');
+      boxes[0].click();
+      boxes[2].click();
+    });
+    await bar.waitFor();
+    await page.getByRole('link', { name: /^Refunded/ }).click();
+    record(
+      'a new view clears the selection, so no bulk action reaches hidden rows',
+      await page
+        .getByText(/^\d+ selected$/)
+        .waitFor({ state: 'hidden', timeout: 3000 })
+        .then(
+          () => true,
+          () => false
+        )
+    );
+    await page.getByRole('link', { name: /^All/ }).click();
 
     await page.getByRole('searchbox', { name: 'Search orders' }).fill('zzz');
     await page.getByText('No orders match').waitFor();
