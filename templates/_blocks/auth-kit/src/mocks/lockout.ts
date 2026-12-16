@@ -21,7 +21,7 @@ export const passwordLockedOut = () =>
   fail(
     429,
     'password_locked',
-    'Too many wrong passwords. Passwords are paused for 15 minutes, or until you open the link we emailed. A passkey still works.'
+    "Too many wrong passwords, so they're paused for 15 minutes. The email we sent says how to unlock it, and a passkey still works."
   );
 
 // The count, kept in the meta store, with the password it counts guesses
@@ -59,32 +59,48 @@ async function counted(
 
 const running = (count: Count) => (count.until ?? 0) > Date.now();
 
-export const passwordLocked = async (email: string, user?: UserRecord) =>
-  running(await counted(email, user));
+// A try at the password, taken before the password is checked, so wrong
+// passwords sent at once can't all be checked before any of them counts:
+// the tenth try sets the lock, and every try after it is refused unchecked.
+export interface PasswordTry {
+  // The try that set the lock, which a wrong password leaves in place.
+  last: boolean;
+}
 
-// Counts one wrong password, and says whether passwords are locked after
-// it. The one that sets the lock emails the address.
-export async function countWrongPassword(
+// Takes a try for `email`, whose account is `user` if it has one, or null
+// while passwords are locked.
+export async function takePasswordTry(
   email: string,
-  user: UserRecord | undefined,
-  request: Request
-) {
-  let started = false;
+  user: UserRecord | undefined
+): Promise<PasswordTry | null> {
+  let last = false;
   const after = await counted(email, user, now => {
-    // A lock still running stays: a wrong password counted alongside the
-    // one that set it doesn't start the count again.
+    // A lock still running stays: a try alongside the one that set it
+    // doesn't start the count again.
     if (running(now)) return now;
     if (now.count + 1 < MAX_WRONG_PASSWORDS)
       return { count: now.count + 1, against: now.against };
-    started = true;
+    last = true;
     return {
       count: 0,
       until: Date.now() + PASSWORD_LOCK_MS,
       against: now.against,
     };
   });
-  if (started) await sayLocked(email, user, request);
-  return running(after);
+  return running(after) && !last ? null : { last };
+}
+
+// Ends a try once the password is checked: a right one clears the count,
+// and the lock its try set, and a wrong last one emails the address.
+export async function settlePasswordTry(
+  email: string,
+  user: UserRecord | undefined,
+  request: Request,
+  attempt: PasswordTry,
+  right: boolean
+) {
+  if (right) await clearWrongPasswords(email, user);
+  else if (attempt.last) await sayLocked(email, user, request);
 }
 
 // Clears the count and any lock: a right password, or the emailed link.

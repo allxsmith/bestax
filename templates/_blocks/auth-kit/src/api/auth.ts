@@ -30,9 +30,11 @@ export interface SessionInfo {
 }
 
 // How long the session has left with no activity, as the API answers:
-// null for no limit, 0 once it's over or signed out.
+// null for no limit, 0 once it's over, with timedOut when it ended for want
+// of activity rather than another way (signed out elsewhere, say).
 export interface IdleLeft {
   idleMs: number | null;
+  timedOut?: boolean;
 }
 
 // What the API says about a signed-in account's passkeys, so the browser

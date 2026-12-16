@@ -7,6 +7,7 @@ import {
   publicUser,
   SESSION_COOKIE,
   touchSession,
+  wentIdle,
 } from '../http.ts';
 
 export const sessionHandlers = [
@@ -30,12 +31,13 @@ export const sessionHandlers = [
 
   // How long the session has left with no activity, without counting the
   // asking as activity: a tab asks before it warns, so another tab in use
-  // keeps it from warning. Signed out, nothing is left.
+  // keeps it from warning. Once it's over, nothing is left, and the answer
+  // says whether it went idle or ended another way.
   http.get('/api/session/idle', async ({ cookies }) => {
     const current = await currentSession(cookies);
-    return HttpResponse.json({
-      idleMs: current ? idleMsLeft(current.session) : 0,
-    });
+    if (current)
+      return HttpResponse.json({ idleMs: idleMsLeft(current.session) });
+    return HttpResponse.json({ idleMs: 0, timedOut: await wentIdle(cookies) });
   }),
 
   // Activity the API wouldn't otherwise see: "Stay signed in", and the
@@ -43,7 +45,8 @@ export const sessionHandlers = [
   http.post('/api/session/keep-alive', async ({ cookies }) => {
     const current = await currentSession(cookies);
     const touched = current && (await touchSession(current.session.id));
-    return HttpResponse.json({ idleMs: touched ? idleMsLeft(touched) : 0 });
+    if (touched) return HttpResponse.json({ idleMs: idleMsLeft(touched) });
+    return HttpResponse.json({ idleMs: 0, timedOut: await wentIdle(cookies) });
   }),
 
   http.post('/api/sign-out', async ({ cookies }) => {

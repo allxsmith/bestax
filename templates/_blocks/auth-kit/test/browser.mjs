@@ -23,7 +23,7 @@
  * The runner hands in Playwright and the build, so this file imports only
  * Node's own modules.
  */
-/* global document, indexedDB, location */
+/* global document, indexedDB, location, window */
 import { existsSync, statSync } from 'node:fs';
 import { join, normalize, sep } from 'node:path';
 
@@ -2183,27 +2183,33 @@ async function lockFlows(scenario, { frame, go, record, presence, linden }) {
     `reset ${reset}; then ${afterReset}`
   );
 
-  // Wrong passwords sent at once: the one that sets the lock isn't undone by
-  // another counted alongside it, so the next is still locked out.
+  // Passwords sent at once: each takes its try before it's checked, so
+  // once the tries reach ten the rest are refused unchecked, the right one
+  // among them too, and the next is still locked out.
+  await wrongPasswords(frame, linden.email, 9);
   const burst = await frame.evaluate(
-    async email => {
-      const wrong = () =>
+    async ({ email, right }) => {
+      const send = password =>
         fetch('/api/sign-in/password', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ email, password: 'all at once' }),
+          body: JSON.stringify({ email, password }),
         }).then(response => response.status);
-      await Promise.all(Array.from({ length: 14 }, wrong));
-      return wrong();
+      const answers = await Promise.all([
+        ...Array.from({ length: 20 }, () => send('all at once')),
+        send(right),
+      ]);
+      return { right: answers.at(-1), next: await send('one more') };
     },
-    `burst.${scenario.replace(/\W/g, '')}@example.com`
+    { email: linden.email, right: linden.reset }
   );
   record(
     scenario,
-    'wrong passwords sent at once still lock',
-    burst === 429,
-    burst
+    'passwords sent at once stop at the lock, the right one too',
+    burst.right === 429 && burst.next === 429,
+    JSON.stringify(burst)
   );
+  await unlockFromEmail(frame, linden.email);
 
   if (!presence) return;
   // A passkey still signs in while passwords are locked, from the locked
@@ -2242,16 +2248,27 @@ async function lockFlows(scenario, { frame, go, record, presence, linden }) {
   // the sign-in pages after this keep autofill waiting.
   await presence(false);
   // Lifted for the flows after, as the owner's link would.
-  const { link } = await lastSent(frame, linden.email);
-  await frame.evaluate(async link => {
-    const token = new URL(link, location.origin).searchParams.get('token');
-    await fetch('/api/sign-in/unlock', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ token }),
-    });
-  }, link);
+  await unlockFromEmail(frame, linden.email);
 }
+
+// Lifts a lock through the newest unlock link sent to `email`.
+const unlockFromEmail = (frame, email) =>
+  frame.evaluate(async email => {
+    const { messages } = await fetch(
+      `/api/demo/outbox?to=${encodeURIComponent(email)}`
+    ).then(response => response.json());
+    const link = messages.find(m =>
+      m.link?.startsWith('/sign-in/unlock')
+    )?.link;
+    const token = new URL(link, location.origin).searchParams.get('token');
+    return (
+      await fetch('/api/sign-in/unlock', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ token }),
+      })
+    ).status;
+  }, email);
 
 // Sets back when each of the account's sessions was last active, by
 // `minutes`, or only those `pick` chooses from the list, oldest first.
@@ -2317,6 +2334,22 @@ async function idleFlows(scenario, { frame, go, record, account }) {
     'a session idle past the limit drops off the devices list',
     left.idleMs > 14 * 60 * 1000 && listed === 1,
     `${Math.round(left.idleMs / 1000)}s left, ${listed} listed`
+  );
+  const others = await frame.evaluate(async password => {
+    const post = (path, json) =>
+      fetch(path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(json),
+      }).then(response => response.json());
+    await post('/api/account/step-up', { method: 'password', password });
+    return (await post('/api/account/sessions/sign-out-others', {})).count;
+  }, account.password);
+  record(
+    scenario,
+    'signing every other device out counts only the devices listed',
+    others === 0,
+    `${others} counted`
   );
   await idleFor(frame, account.email, 16);
   const after = await frame.evaluate(async () => ({
@@ -2439,7 +2472,76 @@ async function idleFlows(scenario, { frame, go, record, account }) {
     url.pathname === '/sign-in' && !url.searchParams.has('timedout'),
     url.pathname + url.search
   );
-  // A fresh load, with the usual limit, for anything after.
+
+  // A session that ended another way, signed out from another device, say,
+  // signs this tab out too, without saying it went idle.
+  await passwordSignIn(frame, go, account, '/sign-in?idle-seconds=10');
+  await waitForPath(frame, u => u.pathname === '/app');
+  await frame.evaluate(
+    async ({ name, email }) => {
+      const ask = request =>
+        new Promise((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      const database = await ask(indexedDB.open(name));
+      const tx = database.transaction(['users', 'sessions'], 'readwrite');
+      const user = await ask(tx.objectStore('users').index('email').get(email));
+      const sessions = tx.objectStore('sessions');
+      for (const id of await ask(sessions.index('userId').getAllKeys(user.id)))
+        sessions.delete(id);
+      await new Promise(resolve => (tx.oncomplete = resolve));
+      database.close();
+      document.dispatchEvent(new Event('visibilitychange'));
+    },
+    { name: `${APP_ID}-mock-api`, email: account.email }
+  );
+  url = await waitForPath(frame, u => u.pathname === '/sign-in');
+  record(
+    scenario,
+    'a session ended another way signs out without the idle notice',
+    url.pathname === '/sign-in' &&
+      !url.searchParams.has('timedout') &&
+      url.searchParams.get('next') === '/app',
+    url.pathname + url.search
+  );
+
+  // The page's requests fail from here (the page's own fetch refuses them,
+  // as a dropped connection would), first the security center's: its error
+  // page keeps the warning.
+  const unreachable = pattern =>
+    frame.evaluate(pattern => {
+      const reach = window.reachableFetch ?? window.fetch;
+      window.reachableFetch = reach;
+      const refused = window.refusedPaths ?? [];
+      window.refusedPaths = [...refused, pattern];
+      window.fetch = (input, init) =>
+        window.refusedPaths.some(path =>
+          String(input instanceof Request ? input.url : input).includes(path)
+        )
+          ? Promise.reject(new TypeError('Failed to fetch'))
+          : reach(input, init);
+    }, pattern);
+  await passwordSignIn(frame, go, account, '/sign-in?idle-seconds=10');
+  await waitForPath(frame, u => u.pathname === '/app');
+  await unreachable('/api/account/security');
+  await frame.getByRole('link', { name: 'Security', exact: true }).click();
+  await frame.getByRole('heading', { name: 'Something went wrong' }).waitFor();
+  record(scenario, 'the error page keeps the warning', await warns());
+
+  // With the API out of reach, "Stay signed in" can't reach it, and the
+  // warning still ends on time.
+  await unreachable('/api/session/');
+  await warning.getByRole('button', { name: 'Stay signed in' }).click();
+  url = await waitForPath(frame, u => u.pathname === '/sign-in', 20000);
+  record(
+    scenario,
+    'with the API out of reach, the warning still ends on time',
+    url.searchParams.get('timedout') === '1',
+    url.pathname + url.search
+  );
+  // A fresh load, with the usual limit and every request, for anything
+  // after.
   await go('/');
 }
 

@@ -45,6 +45,7 @@ export function SessionTimeout() {
     let limitMs = 0;
     let toldAt = Date.now();
     let warned = false;
+    let warningEndsAt = 0;
     let over = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let telling: ReturnType<typeof setTimeout> | undefined;
@@ -63,25 +64,28 @@ export function SessionTimeout() {
       warned = false;
       setWarning(null);
     };
-    const signOut = () => {
+    // Signs out, back to this page after signing in, and with the sign-in
+    // page saying why when the session went idle.
+    const signOut = (idle: boolean) => {
       over = true;
       clearTimeout(timer);
       clearTimeout(telling);
       quiet();
-      void submit(
-        { reason: 'idle', next: location.pathname + location.search },
-        { method: 'post', action: '/sign-out' }
-      );
+      const next = location.pathname + location.search;
+      void submit(idle ? { reason: 'idle', next } : { next }, {
+        method: 'post',
+        action: '/sign-out',
+      });
     };
     // What the API says is left decides: wait, warn, or sign out.
-    const heard = ({ idleMs }: IdleLeft, told: boolean) => {
+    const heard = ({ idleMs, timedOut }: IdleLeft, told: boolean) => {
       if (over) return;
       if (idleMs === null) {
         clearTimeout(timer);
         quiet();
         return;
       }
-      if (idleMs <= 0) return signOut();
+      if (idleMs <= 0) return signOut(Boolean(timedOut));
       const now = Date.now();
       if (told || !limitMs) limitMs = idleMs;
       const endsAt = now + idleMs;
@@ -91,6 +95,7 @@ export function SessionTimeout() {
         return;
       }
       warned = true;
+      warningEndsAt = endsAt;
       setWarning({ endsAt, shownAt: now, ofMs: warnMs() });
       at(endsAt, check);
     };
@@ -103,7 +108,12 @@ export function SessionTimeout() {
           heard(answer, told);
         },
         () => {
-          if (!over && number >= heardUpTo) at(Date.now() + RETRY_MS, check);
+          if (over || number < heardUpTo) return;
+          // With the API out of reach, the warning still ends on time: the
+          // session is over there by then anyway.
+          if (warned && Date.now() >= warningEndsAt) return signOut(true);
+          const retry = Date.now() + RETRY_MS;
+          at(warned ? Math.min(retry, warningEndsAt) : retry, check);
         }
       );
     };

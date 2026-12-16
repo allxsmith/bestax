@@ -47,8 +47,8 @@ export function AccountLocked({
       footer={<BackLink to={`/sign-in${keepNext}`}>Back to sign in</BackLink>}
     >
       <Callout icon="envelope" tone="warning" mb="5" data-testid="locked">
-        If the email has an account, we sent it a link that unlocks it now. A
-        passkey still signs in while it's locked.
+        We emailed the address, with a link that unlocks it now if the account
+        has a password. A passkey still signs in while it's locked.
       </Callout>
       <Form method="post" action={`/sign-in${keepNext}`}>
         <Button

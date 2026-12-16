@@ -138,6 +138,17 @@ export function idleMsLeft(session: SessionRecord, now = Date.now()) {
   return idle === null ? null : Math.max(0, session.lastSeenAt + idle - now);
 }
 
+// Whether the cookie's session ended for want of activity, rather than
+// being signed out, reset or run out, so the pages say the right thing.
+export async function wentIdle(cookies: Record<string, string>) {
+  const id = cookies[SESSION_COOKIE];
+  const session = id ? await (await db()).get('sessions', id) : undefined;
+  const now = Date.now();
+  return Boolean(
+    session && session.expiresAt >= now && !sessionLive(session, now)
+  );
+}
+
 // Counts activity on a session that still stands, checked in the same
 // transaction, so a session signed out or reset in another tab meanwhile
 // isn't written back. Resolves to the session as touched, or null.

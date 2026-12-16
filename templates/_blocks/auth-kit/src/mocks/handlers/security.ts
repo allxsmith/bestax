@@ -37,10 +37,9 @@ import {
   takeChallenge,
 } from '../webauthn.ts';
 import {
-  clearWrongPasswords,
-  countWrongPassword,
-  passwordLocked,
   passwordLockedOut,
+  settlePasswordTry,
+  takePasswordTry,
 } from '../lockout.ts';
 import { ssoOnly } from './links.ts';
 import { checkFactor } from './mfa.ts';
@@ -300,18 +299,18 @@ export const securityHandlers = [
       // the check takes the code.
       !(user.mfaEnabledAt && user.totpSecret)
     ) {
-      // Wrong passwords here count toward the same lock as at sign-in, so
-      // a stolen session can't guess more of them than a stranger can.
-      if (await passwordLocked(user.email, user)) return passwordLockedOut();
+      // Each try here counts toward the same lock as at sign-in, so a
+      // stolen session can't guess more passwords than a stranger can.
+      const attempt = await takePasswordTry(user.email, user);
+      if (!attempt) return passwordLockedOut();
       // As typed: spaces at either end are part of a password.
       checked = await verifyPassword(
         typeof input.password === 'string' ? input.password : '',
         user.passwordHash,
         user.passwordSalt ?? ''
       );
-      if (checked) await clearWrongPasswords(user.email, user);
-      else if (await countWrongPassword(user.email, user, request))
-        return passwordLockedOut();
+      await settlePasswordTry(user.email, user, request, attempt, checked);
+      if (!checked && attempt.last) return passwordLockedOut();
     }
     if (!checked)
       return fail(400, 'step_up_failed', 'That didn’t check out. Try again.');
@@ -589,11 +588,13 @@ export const securityHandlers = [
         await tx.done;
         return signedOut();
       }
+      // Every other session goes, and the count is of the devices the list
+      // showed: one already over (idle, or run out) is no device of anyone's.
       let count = 0;
-      for (const id of await tx.store.index('userId').getAllKeys(user.id))
-        if (id !== session.id) {
-          await tx.store.delete(id);
-          count += 1;
+      for (const each of await tx.store.index('userId').getAll(user.id))
+        if (each.id !== session.id) {
+          await tx.store.delete(each.id);
+          if (sessionLive(each)) count += 1;
         }
       await tx.done;
       await logEvent(user, 'Signed every other device out', request);

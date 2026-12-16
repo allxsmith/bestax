@@ -135,8 +135,10 @@ function Root() {
   );
 }
 
-// The root's page with the idle timeout's warning beside it, so whatever
-// root a template gives, no signed-in page goes without it.
+// A root page, or the root's error page, with the idle timeout's warning
+// beside it, so whatever root a template gives keeps it. A page a guard
+// refuses (the 403 page) has no session to read, so it has none, and the
+// API still ends the session.
 function withSessionTimeout(Page: ComponentType) {
   return function AuthRootPage() {
     return (
@@ -162,7 +164,7 @@ export function authRoot(
     id: ROOT_ROUTE_ID,
     path: '/',
     Component: withSessionTimeout(Component),
-    ErrorBoundary: RouteError,
+    ErrorBoundary: withSessionTimeout(RouteError),
     // Shown while the first navigation's middleware and loaders run.
     HydrateFallback: Loading,
     middleware: [loadSession],
@@ -279,18 +281,19 @@ export const authRoutes: RouteObject[] = [
     action: unlockAction,
     ...page('Unlock your account', 'Account'),
   },
-  // Signed out for inactivity (SessionTimeout), the sign-in page says so,
-  // and signing in again goes back where the visitor was.
+  // Signed out by SessionTimeout, signing in again goes back where the
+  // visitor was, and after inactivity the sign-in page says so.
   {
     path: 'sign-out',
     action: async ({ request }: ActionFunctionArgs) => {
       const form = await request.formData();
       await authApi.signOut();
-      if (form.get('reason') !== 'idle') return redirect('/sign-in');
+      const query = new URLSearchParams();
+      if (form.get('reason') === 'idle') query.set('timedout', '1');
       const next = String(form.get('next') ?? '');
-      const query = new URLSearchParams({ timedout: '1' });
       if (next) query.set('next', next);
-      return redirect(`/sign-in?${query}`);
+      const search = String(query);
+      return redirect(search ? `/sign-in?${search}` : '/sign-in');
     },
   },
   // The owner may be signed in when the email's cancel link arrives.
