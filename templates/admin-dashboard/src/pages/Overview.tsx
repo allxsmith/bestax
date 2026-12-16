@@ -138,7 +138,7 @@ function Tiles({ kpis }: { kpis: Data['kpis'] }) {
           label="Members online"
           value={online}
           locale="en-US"
-          description={`in ${kpis.onlineWorkspaces} workspaces now`}
+          description={`in ${kpis.onlineWorkspaces} workspaces`}
           live
         >
           <Sparkline
