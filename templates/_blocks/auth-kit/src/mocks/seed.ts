@@ -83,6 +83,7 @@ export async function demoUsers() {
         webauthnUserId: newUserHandle(),
         passwordHash: hash,
         passwordSalt: salt,
+        passwordChangedAt: now - 1000 * 60 * 60 * 24 * 42,
         createdAt: now,
       };
       if (account.twoFactor) {

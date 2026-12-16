@@ -19,6 +19,8 @@ export interface UserRecord {
   webauthnUserId: string;
   passwordHash?: string;
   passwordSalt?: string;
+  // When the password was last set, for the security center.
+  passwordChangedAt?: number;
   // Goes up each time the password is reset, so a session started with
   // the account as it was before stops working.
   credentialsVersion?: number;
@@ -66,6 +68,9 @@ export interface SessionRecord {
   createdAt: number;
   lastSeenAt: number;
   expiresAt: number;
+  // When this session last confirmed it was the owner (step-up), for the
+  // security center's sensitive changes.
+  steppedUpAt?: number;
 }
 
 // A WebAuthn challenge the API issued, keyed by the challenge itself, so a

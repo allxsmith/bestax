@@ -299,13 +299,17 @@ export function CancelRecovery() {
         done ? undefined : <BackLink to="/sign-in">Go to sign in</BackLink>
       }
     >
+      {/* Once cancelled, the loader runs again on a link now spent: its
+          error isn't news. */}
       <FormError
         error={
-          'error' in link
-            ? link.error
-            : result && 'error' in result
-              ? result.error
-              : undefined
+          done
+            ? undefined
+            : 'error' in link
+              ? link.error
+              : result && 'error' in result
+                ? result.error
+                : undefined
         }
       />
       {done && (

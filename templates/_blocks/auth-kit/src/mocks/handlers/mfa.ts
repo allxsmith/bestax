@@ -30,9 +30,10 @@ import {
 } from '../totp.ts';
 
 const MAX_ATTEMPTS = 5;
-// Wrong second factors an account may take, across every sign-in and the
-// account's own two-factor page, before codes are refused for a while: a
-// fresh sign-in starts no new count.
+// Wrong second factors an account may take, across every sign-in, the
+// account's own two-factor page and the security center's fresh checks,
+// before codes are refused for a while: a fresh sign-in starts no new count.
+// A wrong password in a fresh check counts too.
 const MAX_FAILURES = 10;
 const LOCK_MS = 1000 * 60 * 15;
 
@@ -70,21 +71,57 @@ async function failures(
   return next;
 }
 
-const isLocked = async (user: UserRecord) =>
+export const isLocked = async (user: UserRecord) =>
   ((await failures(user)).until ?? 0) > Date.now();
 
-// Writes what a factor spent, in one transaction with the check that it's
-// still unspent, so two requests with one code can't both use it. `change`
-// answers the account as it should be after, or null when the factor is
-// already spent.
-async function spend(
+// Clears the account's wrong factors, once a right one shows it's the owner.
+export const clearWrongFactors = (user: UserRecord) =>
+  failures(user, () => ({ count: 0 }));
+
+// Counts one wrong factor against the account, and says whether that
+// locked it.
+export async function countWrongFactor(user: UserRecord) {
+  const after = await failures(user, now =>
+    // A lock still running stays: a wrong try counted alongside the one that
+    // set it doesn't start the count again.
+    (now.until ?? 0) > Date.now()
+      ? now
+      : now.count + 1 >= MAX_FAILURES
+        ? { count: 0, until: Date.now() + LOCK_MS }
+        : { count: now.count + 1 }
+  );
+  return (after.until ?? 0) > Date.now();
+}
+
+// Writes a change to the account in one transaction with the check that it
+// still applies, on the account as it is now: two requests with one code
+// can't both use it, and a write never puts back what another change (a new
+// password, say) replaced meanwhile. `change` answers the account as it
+// should be after, or null when the change no longer applies.
+async function changeAccount(
   userId: string,
-  change: (stored: UserRecord) => UserRecord | null
+  change: (stored: UserRecord) => UserRecord | null,
+  // Links and sign-ins of these kinds end with the change, in its
+  // transaction.
+  ending: TokenRecord['purpose'][] = []
 ) {
-  const tx = (await db()).transaction('users', 'readwrite');
-  const stored = await tx.store.get(userId);
+  const tx = (await db()).transaction(['users', 'tokens'], 'readwrite');
+  const stored = await tx.objectStore('users').get(userId);
   const next = stored ? change(stored) : null;
-  if (next) await tx.store.put(next);
+  if (next) {
+    await tx.objectStore('users').put(next);
+    if (ending.length) {
+      let cursor = await tx.objectStore('tokens').openCursor();
+      while (cursor) {
+        if (
+          cursor.value.userId === userId &&
+          ending.includes(cursor.value.purpose)
+        )
+          await cursor.delete();
+        cursor = await cursor.continue();
+      }
+    }
+  }
   await tx.done;
   return Boolean(next);
 }
@@ -92,7 +129,7 @@ async function spend(
 // Checks a second factor for `user`, and spends what it used: the step of
 // an authenticator code, or a recovery code. Resolves to what it was, or a
 // reason it was refused. Every refusal counts against the account.
-async function checkFactor(
+export async function checkFactor(
   user: UserRecord,
   methods: string[],
   code: string,
@@ -106,13 +143,13 @@ async function checkFactor(
       const step = await matchTotp(secret, code, user.totpLastStep);
       if (
         step !== null &&
-        (await spend(user.id, stored =>
+        (await changeAccount(user.id, stored =>
           stored.totpSecret === secret && (stored.totpLastStep ?? -1) < step
             ? { ...stored, totpLastStep: step }
             : null
         ))
       ) {
-        await failures(user, () => ({ count: 0 }));
+        await clearWrongFactors(user);
         return { used: 'an authenticator app code' };
       }
       spent ||= (await matchTotp(user.totpSecret, code)) !== null;
@@ -122,13 +159,13 @@ async function checkFactor(
       record &&
       (await codeMatches(code, record.codeHash))
     ) {
-      await failures(user, () => ({ count: 0 }));
+      await clearWrongFactors(user);
       return { used: 'a texted code' };
     }
     if (method === 'recovery') {
       const hash = await hashCode(normalizeRecoveryCode(code));
       if (
-        await spend(user.id, stored =>
+        await changeAccount(user.id, stored =>
           (stored.recoveryCodes ?? []).includes(hash)
             ? {
                 ...stored,
@@ -139,17 +176,12 @@ async function checkFactor(
             : null
         )
       ) {
-        await failures(user, () => ({ count: 0 }));
+        await clearWrongFactors(user);
         return { used: 'a recovery code' };
       }
     }
   }
-  const after = await failures(user, ({ count }) =>
-    count + 1 >= MAX_FAILURES
-      ? { count: 0, until: Date.now() + LOCK_MS }
-      : { count: count + 1 }
-  );
-  if (after.until) return { refused: 'locked' };
+  if (await countWrongFactor(user)) return { refused: 'locked' };
   return { refused: spent ? 'spent' : 'wrong' };
 }
 
@@ -272,7 +304,12 @@ export const mfaHandlers = [
         'For your safety, sign out and sign in again, then set up two-factor.'
       );
     const secret = newTotpSecret();
-    await (await db()).put('users', { ...user, pendingTotpSecret: secret });
+    if (
+      !(await changeAccount(user.id, stored =>
+        stored.mfaEnabledAt ? null : { ...stored, pendingTotpSecret: secret }
+      ))
+    )
+      return fail(409, 'enabled', 'Two-factor is already on.');
     return HttpResponse.json({
       secret,
       uri: otpauthUri(secret, user.email, authConfig.appName),
@@ -297,17 +334,29 @@ export const mfaHandlers = [
         "That code doesn't match. Check the app shows this account, and try the newest code."
       );
     const { codes, hashes } = await newRecoveryCodes();
-    await (
-      await db()
-    ).put('users', {
-      ...user,
-      mfaEnabledAt: Date.now(),
-      totpSecret: user.pendingTotpSecret,
-      totpLastStep: step,
-      pendingTotpSecret: undefined,
-      phone: phone || undefined,
-      recoveryCodes: hashes,
-    });
+    // Only the setup this code was checked against, still waiting: of two
+    // confirmations at once, one turns it on.
+    const secret = user.pendingTotpSecret;
+    if (
+      !(await changeAccount(
+        user.id,
+        stored =>
+          stored.pendingTotpSecret === secret && !stored.mfaEnabledAt
+            ? {
+                ...stored,
+                mfaEnabledAt: Date.now(),
+                totpSecret: secret,
+                totpLastStep: step,
+                pendingTotpSecret: undefined,
+                phone: phone || undefined,
+                recoveryCodes: hashes,
+              }
+            : null,
+        // A sign-in left at the second step of an earlier two-factor ends.
+        ['mfa']
+      ))
+    )
+      return fail(409, 'not_started', 'Start the setup again.');
     await logEvent(user, 'Two-factor turned on', request);
     await send({
       channel: 'email',
@@ -337,8 +386,16 @@ export const mfaHandlers = [
           "That isn't a current authenticator code or an unused recovery code."
         );
       const { codes, hashes } = await newRecoveryCodes();
-      const latest = (await (await db()).get('users', user.id)) ?? user;
-      await (await db()).put('users', { ...latest, recoveryCodes: hashes });
+      if (
+        !(await changeAccount(user.id, stored =>
+          // Only on the two-factor the code was checked against, not one
+          // turned off and on again meanwhile.
+          stored.mfaEnabledAt === user.mfaEnabledAt
+            ? { ...stored, recoveryCodes: hashes }
+            : null
+        ))
+      )
+        return fail(409, 'disabled', 'Two-factor is off.');
       await logEvent(user, 'New recovery codes', request);
       return HttpResponse.json({ recoveryCodes: codes });
     }
@@ -359,17 +416,27 @@ export const mfaHandlers = [
         result.refused,
         "That isn't a current authenticator code or an unused recovery code."
       );
-    const latest = (await (await db()).get('users', user.id)) ?? user;
-    await (
-      await db()
-    ).put('users', {
-      ...latest,
-      mfaEnabledAt: undefined,
-      totpSecret: undefined,
-      totpLastStep: undefined,
-      phone: undefined,
-      recoveryCodes: undefined,
-    });
+    // Only the two-factor the code was checked against, and a sign-in
+    // waiting at its second step ends with it, so a code it sent can't
+    // finish one later.
+    if (
+      !(await changeAccount(
+        user.id,
+        stored =>
+          stored.mfaEnabledAt === user.mfaEnabledAt
+            ? {
+                ...stored,
+                mfaEnabledAt: undefined,
+                totpSecret: undefined,
+                totpLastStep: undefined,
+                phone: undefined,
+                recoveryCodes: undefined,
+              }
+            : null,
+        ['mfa']
+      ))
+    )
+      return fail(409, 'disabled', 'Two-factor is off.');
     await logEvent(user, 'Two-factor turned off', request);
     await send({
       channel: 'email',
@@ -396,11 +463,22 @@ export const mfaHandlers = [
     if (!user || !secret)
       return fail(404, 'no_authenticator', 'No authenticator for this.');
     // Once the current code is spent, the next one, which the API takes
-    // already, so the code shown always works.
+    // already, so the code shown always works. The API takes a code at most
+    // one step ahead, so when that one is spent too there's no code to show
+    // until the next one comes in range.
     const now = Date.now();
     const step = user.pendingTotpSecret
       ? stepAt(now)
       : Math.max(stepAt(now), (user.totpLastStep ?? -1) + 1);
+    if (step > stepAt(now) + 1)
+      return HttpResponse.json({
+        email: user.email,
+        code: null,
+        secondsLeft: Math.max(
+          1,
+          Math.ceil(((step - 1) * STEP_SECONDS * 1000 - now) / 1000)
+        ),
+      });
     const at = step * STEP_SECONDS * 1000;
     return HttpResponse.json({
       email: user.email,

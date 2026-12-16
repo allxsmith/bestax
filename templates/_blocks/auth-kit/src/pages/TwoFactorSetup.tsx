@@ -5,7 +5,6 @@ import {
   useNavigation,
   type ActionFunctionArgs,
 } from 'react-router';
-import type { ReactNode } from 'react';
 import {
   Box,
   Button,
@@ -25,7 +24,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { accountApi } from '../api/account.ts';
 import { Callout, FormError, FormNotice } from '../components/AuthLayout.tsx';
-import { PageHeading } from '../components/PageHeading.tsx';
+import { CardTitle, PageHeading } from '../components/PageHeading.tsx';
 import { DemoAuthenticator } from '../components/DemoAuthenticator.tsx';
 import { RecoveryCodes } from '../components/RecoveryCodes.tsx';
 import { errorMessage } from '../errors.ts';
@@ -276,15 +275,5 @@ export function TwoFactorSetup() {
         </Card>
       )}
     </>
-  );
-}
-
-// A card's title, with its icon.
-function CardTitle({ icon, children }: { icon: string; children: ReactNode }) {
-  return (
-    <Group gap="2" alignItems="center">
-      <Icon name={icon} textColor="grey" />
-      <span>{children}</span>
-    </Group>
   );
 }

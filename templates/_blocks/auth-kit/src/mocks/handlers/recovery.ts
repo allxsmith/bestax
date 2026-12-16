@@ -121,7 +121,13 @@ export const recoveryHandlers = [
 
   http.get('/api/recovery', async ({ cookies }) => {
     const record = await peekToken(cookies[RECOVERY_COOKIE], 'recovery');
-    if (!record) return startOver();
+    // Out of tries and not confirmed, it's over, so the page offers a fresh
+    // start.
+    if (
+      !record ||
+      ((record.attempts ?? 0) >= MAX_ATTEMPTS && !record.verifiedAt)
+    )
+      return startOver();
     return HttpResponse.json({
       email: record.email,
       verified: Boolean(record.verifiedAt),
@@ -133,22 +139,24 @@ export const recoveryHandlers = [
     const record = await peekToken(cookies[RECOVERY_COOKIE], 'recovery');
     if (!record) return startOver();
     const database = await db();
-    // Out of tries, the recovery ends, so the page offers a fresh start.
-    if ((record.attempts ?? 0) >= MAX_ATTEMPTS) {
-      await takeToken(cookies[RECOVERY_COOKIE], 'recovery');
-      return HttpResponse.json(
-        {
-          error: {
-            code: 'attempts',
-            message: 'Too many tries. Start again with your email.',
-          },
-        },
-        {
-          status: 429,
-          headers: { 'Set-Cookie': clearCookie(RECOVERY_COOKIE) },
-        }
+    // Each guess takes a try before it's compared, counted in one
+    // transaction, so guesses sent at once can't all slip under the limit.
+    const tx = database.transaction('tokens', 'readwrite');
+    const latest = await tx.store.get(record.id);
+    const tries = latest?.attempts ?? 0;
+    if (latest && tries < MAX_ATTEMPTS)
+      await tx.store.put({ ...latest, attempts: tries + 1 });
+    await tx.done;
+    if (!latest) return startOver();
+    // Out of tries, the recovery is over: the page offers a fresh start.
+    // The token stays, so a guess let in before this one can still confirm
+    // it, and nothing here undoes one already confirmed.
+    if (tries >= MAX_ATTEMPTS)
+      return fail(
+        429,
+        'attempts',
+        'Too many tries. Start again with your email.'
       );
-    }
     const ok = await codeMatches(
       text((await body(request)).code),
       record.codeHash
@@ -156,27 +164,25 @@ export const recoveryHandlers = [
     const user = record.userId
       ? await database.get('users', record.userId)
       : undefined;
-    if (!ok || !user) {
-      // Counted on the token as it is now, so guesses at the same moment
-      // all count, and a token cancelled meanwhile stays gone.
-      await updateToken(record.id, latest => ({
-        attempts: (latest.attempts ?? 0) + 1,
-      }));
+    if (!ok || !user)
       return fail(
         400,
         'code',
         "That code doesn't match. Check the email and try again."
       );
-    }
     const readyAt = Date.now() + RECOVERY_HOLD_MS;
+    // It lasts past the hold as long as it would have from the start, so a
+    // code confirmed late still leaves time to finish.
+    const expiresAt = readyAt + RECOVERY_TTL_MS - RECOVERY_HOLD_MS;
     // Only while the recovery is still there: one the owner cancelled
     // meanwhile doesn't come back.
     if (
-      !(await updateToken(record.id, {
+      !(await updateToken(record.id, latest => ({
         codeHash: undefined,
         verifiedAt: Date.now(),
         readyAt,
-      }))
+        expiresAt: Math.max(latest.expiresAt, expiresAt),
+      })))
     )
       return startOver();
     const cancel = await issueToken(
@@ -205,7 +211,19 @@ export const recoveryHandlers = [
       });
     }
     await logEvent(user, 'Account recovery started', request);
-    return HttpResponse.json({ readyAt });
+    // The cookie lasts as long as the recovery now does.
+    return HttpResponse.json(
+      { readyAt },
+      {
+        headers: {
+          'Set-Cookie': cookie(
+            RECOVERY_COOKIE,
+            cookies[RECOVERY_COOKIE],
+            Math.max(expiresAt, record.expiresAt) - Date.now()
+          ),
+        },
+      }
+    );
   }),
 
   // Finishing: a new password, and no other way in left over.
@@ -243,6 +261,7 @@ export const recoveryHandlers = [
         ...stored,
         passwordHash: hash,
         passwordSalt: salt,
+        passwordChangedAt: Date.now(),
         credentialsVersion: (stored.credentialsVersion ?? 0) + 1,
         mfaEnabledAt: undefined,
         totpSecret: undefined,

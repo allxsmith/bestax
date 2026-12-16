@@ -7,6 +7,7 @@ import {
   useNavigation,
   useSearchParams,
   type ActionFunctionArgs,
+  type LoaderFunctionArgs,
 } from 'react-router';
 import {
   Button,
@@ -34,12 +35,16 @@ import { safeNext } from '../session.ts';
 // The second step of a two-factor sign-in: a code from the authenticator
 // app, a texted code, or a recovery code.
 
-export async function twoFactorLoader() {
+export async function twoFactorLoader({ request }: LoaderFunctionArgs) {
   try {
     return await authApi.secondFactor();
   } catch {
-    // No sign-in in progress, or it ran out: start again.
-    throw redirect('/sign-in');
+    // No sign-in in progress, or it ran out: start again, keeping where it
+    // was going, as the action does.
+    const params = new URL(request.url).searchParams;
+    params.delete('method');
+    params.set('again', 'expired');
+    throw redirect(`/sign-in?${params}`);
   }
 }
 

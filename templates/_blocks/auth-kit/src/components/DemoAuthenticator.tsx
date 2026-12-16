@@ -58,15 +58,23 @@ export function DemoAuthenticator({ email }: { email?: string }) {
         </Strong>
       </Group>
       <Flex justifyContent="space-between" alignItems="center">
-        <Strong textSize="3" data-testid="demo-totp">
-          {current.code}
-        </Strong>
+        {current.code ? (
+          <Strong textSize="3" data-testid="demo-totp">
+            {current.code}
+          </Strong>
+        ) : (
+          <Paragraph textColor="grey" data-testid="demo-totp-wait">
+            Used. The next code comes in {left}s.
+          </Paragraph>
+        )}
         <Group gap="2" alignItems="center">
           <Paragraph textSize="7" textColor="grey">
             <Icon name="clock" size="small" />
             {left}s
           </Paragraph>
-          <CopyButton value={current.code} showLabel={false} />
+          {current.code && (
+            <CopyButton value={current.code} showLabel={false} />
+          )}
         </Group>
       </Flex>
     </Box>

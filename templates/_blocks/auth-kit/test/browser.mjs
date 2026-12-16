@@ -410,7 +410,16 @@ async function chromiumScenario(scenario, { browser, app, dist, record }) {
     `${optionsRequests.length - before} options request(s) since the click`
   );
 
-  await passwordFlows(scenario, { frame, go, record });
+  // The authenticator answers on its own again, for the security center's
+  // new passkey.
+  await presence(true);
+  await passwordFlows(scenario, {
+    frame,
+    go,
+    record,
+    presence,
+    credentials,
+  });
   await context.close();
   if (scenario === 'top') await coverArt(scenario, { browser, app, record });
 }
@@ -507,7 +516,10 @@ async function coverArt(scenario, { browser, app, record }) {
 }
 
 /** The flows with no passkey in them, in any browser. */
-async function passwordFlows(scenario, { frame, go, record }) {
+async function passwordFlows(
+  scenario,
+  { frame, go, record, presence, credentials }
+) {
   // The preview gives configureAuth a brand icon (a seedling), so every
   // visible brand tile shows it and none shows the kit's key.
   const brandTiles = () =>
@@ -671,6 +683,17 @@ async function passwordFlows(scenario, { frame, go, record }) {
   await linkFlows(scenario, { frame, go, record });
   await twoFactorFlows(scenario, { frame, go, record });
   await recoveryFlows(scenario, { frame, go, record });
+  // Mateo, as recovery left him: a new password, no second factor and no
+  // passkey, so the step-up asks for the password.
+  await securityFlows(scenario, {
+    frame,
+    go,
+    record,
+    presence,
+    credentials,
+    account: { email: TWO_FACTOR.email, password: 'recovered at last 7' },
+    passkeys: scenario === 'top',
+  });
 
   // The error pages.
   await go('/no-such-page');
@@ -679,6 +702,373 @@ async function passwordFlows(scenario, { frame, go, record }) {
   await go('/errors/401');
   await frame.getByRole('heading', { name: 'Sign in to continue' }).waitFor();
   record(scenario, 'the 401 page opens', true);
+}
+
+/**
+ * The security center: the step-up that sensitive changes ask for, a new
+ * password signing other devices out, signing one device out, and, where
+ * the browser has an authenticator, adding, naming and removing a passkey.
+ */
+async function securityFlows(
+  scenario,
+  { frame, go, record, presence, credentials, account, passkeys }
+) {
+  // Ages the account's fresh check past its five minutes.
+  const forgetFreshCheck = () =>
+    frame.evaluate(
+      async ({ name, email }) => {
+        const ask = request =>
+          new Promise((resolve, reject) => {
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+        const database = await ask(indexedDB.open(name));
+        const tx = database.transaction(['users', 'sessions'], 'readwrite');
+        const user = await ask(
+          tx.objectStore('users').index('email').get(email)
+        );
+        const sessions = tx.objectStore('sessions');
+        for (const session of await ask(
+          sessions.index('userId').getAll(user.id)
+        ))
+          sessions.put({
+            ...session,
+            steppedUpAt: Date.now() - 10 * 60 * 1000,
+          });
+        await new Promise(resolve => (tx.oncomplete = resolve));
+        database.close();
+      },
+      { name: `${APP_ID}-mock-api`, email: account.email }
+    );
+  // A fresh sign-in, whoever the flows before left signed in.
+  await frame.evaluate(() => fetch('/api/sign-out', { method: 'POST' }));
+  await passwordSignIn(frame, go, account);
+  await waitForPath(frame, u => u.pathname === '/app');
+  await go('/app/account/security');
+  await frame.getByRole('heading', { name: 'Security' }).waitFor();
+  record(
+    scenario,
+    'the security center lists this device',
+    (await frame.getByTestId('session').first().textContent()).includes(
+      'This device'
+    )
+  );
+
+  // A new password asks for the current one first, then signs the other
+  // devices out and keeps this one.
+  const stepUpWithPassword = async password => {
+    await frame.getByRole('dialog', { name: "Confirm it's you" }).waitFor();
+    await frame.getByLabel('Your password', { exact: true }).fill(password);
+    await frame
+      .getByRole('button', { name: 'Confirm with your password' })
+      .click();
+  };
+  // Spaces at either end are part of a password, and the check keeps them.
+  const changed = `  ${account.password} again  `;
+  const openPassword = () =>
+    frame.getByRole('button', { name: 'Change password' }).click();
+  const savePassword = async password => {
+    await frame.getByLabel('New password', { exact: true }).fill(password);
+    await frame.getByRole('button', { name: 'Save the new password' }).click();
+  };
+
+  // The API refuses a new password without a fresh check, whatever the page
+  // does, and the page knows each device by a handle, never its session.
+  const guarded = await frame.evaluate(async email => {
+    const status = (
+      await fetch('/api/account/password', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ password: `not checked ${email}` }),
+      })
+    ).status;
+    const { sessions } = await fetch('/api/account/security').then(response =>
+      response.json()
+    );
+    return { status, ids: sessions.map(each => each.id) };
+  }, account.email);
+  record(
+    scenario,
+    'a new password without a fresh check is refused',
+    guarded.status === 403,
+    guarded.status
+  );
+  const stored = await frame.evaluate(async name => {
+    const ask = request =>
+      new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    const database = await ask(indexedDB.open(name));
+    const keys = await ask(
+      database.transaction('sessions').objectStore('sessions').getAllKeys()
+    );
+    database.close();
+    return keys;
+  }, `${APP_ID}-mock-api`);
+  record(
+    scenario,
+    'devices are listed by a handle, not their session',
+    guarded.ids.length > 0 && !guarded.ids.some(id => stored.includes(id)),
+    `${guarded.ids.length} listed`
+  );
+  // A reset link emailed before the new password stops working with it.
+  const resetToken = await frame.evaluate(async email => {
+    await fetch('/api/password/forgot', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email }),
+    });
+    const { messages } = await fetch(
+      `/api/demo/outbox?to=${encodeURIComponent(email)}`
+    ).then(response => response.json());
+    const link = messages.findLast(m =>
+      m.subject.startsWith('Reset your')
+    )?.link;
+    return new URL(link, location.origin).searchParams.get('token');
+  }, account.email);
+  const resetWorks = () =>
+    frame.evaluate(
+      async token =>
+        (await fetch(`/api/password/reset?token=${encodeURIComponent(token)}`))
+          .ok,
+      resetToken
+    );
+  const resetBefore = await resetWorks();
+  // The check comes before the new password is typed, so it never rides
+  // along with the check. Cancel puts the check away, and the same change
+  // asks again.
+  const checkDialog = frame.getByRole('dialog', { name: "Confirm it's you" });
+  await openPassword();
+  await checkDialog.waitFor();
+  const typedFirst = await frame
+    .getByLabel('New password', { exact: true })
+    .count();
+  record(
+    scenario,
+    'a new password is asked for only after the check',
+    typedFirst === 0,
+    `${typedFirst} new password field(s) with the check`
+  );
+  await checkDialog.getByRole('button', { name: 'Cancel' }).click();
+  await checkDialog.waitFor({ state: 'hidden' });
+  await openPassword();
+  const askedAgain = await checkDialog.waitFor({ timeout: 10000 }).then(
+    () => true,
+    () => false
+  );
+  record(scenario, 'the fresh check asks again after Cancel', askedAgain);
+  // A change the check let through but the API refuses says why on the page,
+  // rather than asking for the check again.
+  await stepUpWithPassword(account.password);
+  await savePassword(account.email);
+  await frame.getByTestId('error').waitFor();
+  record(
+    scenario,
+    'a change refused after the check says why on the page',
+    /email address/.test(await errorText(frame)) &&
+      (await checkDialog.count()) === 0,
+    await errorText(frame)
+  );
+  await openPassword();
+  await savePassword(changed);
+  await frame.getByTestId('notice').waitFor();
+  const resetAfter = await resetWorks();
+  record(
+    scenario,
+    'a new password ends the reset links emailed before it',
+    resetBefore && !resetAfter,
+    `${resetBefore} -> ${resetAfter}`
+  );
+  record(
+    scenario,
+    'a new password, after the fresh check, changes',
+    /Password changed/.test(await frame.getByTestId('notice').textContent()),
+    await frame.getByTestId('notice').textContent()
+  );
+
+  // Another sign-in in this browser leaves this session behind as another
+  // device, which its Sign out button ends.
+  await frame.evaluate(
+    ({ email, password }) =>
+      fetch('/api/sign-in/password', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      }),
+    { email: account.email, password: changed }
+  );
+  await go('/app/account/security');
+  await frame.getByRole('heading', { name: 'Security' }).waitFor();
+  const before = await frame.getByTestId('session').count();
+  await frame
+    .getByTestId('session')
+    .filter({ hasNotText: 'This device' })
+    .first()
+    .getByRole('button', { name: 'Sign out' })
+    .click();
+  await frame.getByTestId('notice').waitFor();
+  let after = await frame.getByTestId('session').count();
+  for (let tries = 0; after >= before && tries < 20; tries += 1) {
+    await frame.waitForTimeout(250);
+    after = await frame.getByTestId('session').count();
+  }
+  record(
+    scenario,
+    'signing another device out ends its session',
+    before >= 2 && after === before - 1,
+    `${before} -> ${after}`
+  );
+
+  // A right password clears the wrong tries before it, so old misses don't
+  // add up to a lockout: nine wrong, the right one, then one more wrong
+  // stays short of the ten that lock.
+  const tries = await frame.evaluate(
+    async ({ right }) => {
+      const check = async password =>
+        (
+          await fetch('/api/account/step-up', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ method: 'password', password }),
+          })
+        ).status;
+      const seen = [];
+      for (let times = 0; times < 9; times += 1)
+        seen.push(await check('not the password'));
+      seen.push(await check(right));
+      seen.push(await check('not the password'));
+      return seen;
+    },
+    { right: changed }
+  );
+  record(
+    scenario,
+    'a right password clears the wrong tries before it',
+    tries.at(-2) === 200 && tries.at(-1) === 400,
+    tries.join(',')
+  );
+  await forgetFreshCheck();
+
+  if (!passkeys) return;
+  // A passkey: added after a fresh check, named, then removed.
+  await frame.getByRole('button', { name: 'Add a passkey' }).click();
+  await stepUpWithPassword(changed);
+  await frame.getByRole('dialog', { name: 'Add a passkey' }).waitFor();
+  await frame.getByLabel('Name').fill('Test key');
+  await frame.getByRole('button', { name: 'Done' }).click();
+  await frame.getByTestId('passkeys').getByText('Test key').waitFor();
+  record(scenario, 'a passkey is added after a fresh check, and named', true);
+  // Once the check has run out, the step-up offers the passkey. The prompt
+  // it opens spends the click, so adding another then waits for Continue.
+  await forgetFreshCheck();
+  await go('/app/account/security');
+  await frame.getByRole('heading', { name: 'Security' }).waitFor();
+  // While a passkey check runs, the dialog stays, and its Cancel ends the
+  // browser's prompt, so the change can't go ahead behind it.
+  await frame.getByRole('button', { name: 'Actions for Test key' }).click();
+  await frame.getByRole('menuitem', { name: 'Remove' }).click();
+  await frame.getByRole('button', { name: 'Remove passkey' }).click();
+  const checkingDialog = frame.getByRole('dialog', {
+    name: "Confirm it's you",
+  });
+  await checkingDialog.waitFor();
+  await presence(false);
+  await frame.getByRole('button', { name: 'Use your passkey' }).click();
+  await frame.waitForTimeout(500);
+  await checkingDialog.getByRole('button', { name: 'Cancel' }).click();
+  const stopped = await checkingDialog
+    .getByTestId('error')
+    .waitFor({ timeout: 10000 })
+    .then(
+      async () => checkingDialog.getByTestId('error').textContent(),
+      () => ''
+    );
+  const stillThere = (
+    await frame.getByTestId('passkeys').textContent()
+  ).includes('Test key');
+  record(
+    scenario,
+    'Cancel during a passkey check ends it there',
+    /cancelled/.test(stopped) && stillThere,
+    stopped || 'no error in the dialog'
+  );
+  await presence(true);
+  await checkingDialog.getByRole('button', { name: 'Cancel' }).click();
+  await checkingDialog.waitFor({ state: 'hidden' });
+  await frame.getByRole('button', { name: 'Add a passkey' }).click();
+  await frame.getByRole('button', { name: 'Use your passkey' }).click();
+  const waitsForContinue = await frame
+    .getByRole('dialog', { name: 'Add a passkey' })
+    .getByRole('button', { name: 'Continue' })
+    .waitFor({ timeout: 10000 })
+    .then(
+      () => true,
+      async () => (await errorText(frame)) || false
+    );
+  record(
+    scenario,
+    'after a passkey check, adding one waits for Continue',
+    waitsForContinue === true,
+    String(waitsForContinue)
+  );
+  await frame.getByRole('button', { name: 'Cancel' }).click();
+  await frame.getByRole('button', { name: 'Actions for Test key' }).click();
+  await frame.getByRole('menuitem', { name: 'Remove' }).click();
+  await frame.getByRole('button', { name: 'Remove passkey' }).click();
+  await frame
+    .getByTestId('notice')
+    .filter({ hasText: 'Passkey removed' })
+    .waitFor();
+  // The activity list names it, so only the passkeys table is read, as
+  // it settles.
+  const listed = () =>
+    frame.evaluate(() =>
+      Boolean(
+        document
+          .querySelector('[data-testid="passkeys"]')
+          ?.textContent.includes('Test key')
+      )
+    );
+  let still = await listed();
+  for (let tries = 0; still && tries < 20; tries += 1) {
+    await frame.waitForTimeout(250);
+    still = await listed();
+  }
+  record(
+    scenario,
+    'a passkey is removed',
+    !still,
+    await frame.getByTestId('notice').textContent()
+  );
+  // The browser is told the account's passkeys, and forgets the one gone.
+  let kept = (await credentials()).length;
+  for (let tries = 0; kept > 0 && tries < 12; tries += 1) {
+    await frame.waitForTimeout(250);
+    kept = (await credentials()).length;
+  }
+  record(
+    scenario,
+    'the browser forgets a removed passkey too',
+    kept === 0,
+    `${kept} passkey(s) left`
+  );
+
+  // While the browser asks, the dialog's Cancel ends the request. The
+  // authenticator doesn't answer here, and the fresh check still covers it.
+  await presence(false);
+  await frame.getByRole('button', { name: 'Add a passkey' }).click();
+  const waiting = frame.getByRole('dialog', { name: 'Add a passkey' });
+  await waiting.getByText('Waiting for your browser').waitFor();
+  await waiting.getByRole('button', { name: 'Cancel' }).click();
+  await frame.getByTestId('error').waitFor();
+  record(
+    scenario,
+    'Cancel ends the browser’s passkey request',
+    /cancelled/.test(await frame.getByTestId('error').textContent()),
+    await frame.getByTestId('error').textContent()
+  );
+  await presence(true);
 }
 
 /** The emailed sign-in link, single sign-on, and a password reset. */
@@ -746,6 +1136,47 @@ async function linkFlows(scenario, { frame, go, record }) {
     'single sign-on makes the account and signs in',
     (await frame.getByTestId('welcome').textContent()).includes('Sam Ortega'),
     url.pathname
+  );
+  // An account single sign-on made has nothing else to confirm with, so a
+  // sign-in this recent is the fresh check, and it takes no password or
+  // passkey of its own. A second sign-in leaves the first as another device.
+  await frame.evaluate(async () => {
+    const post = (path, json) =>
+      fetch(path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(json),
+      }).then(response => response.json());
+    const started = await post('/api/sign-in/sso', {
+      email: 'sam.ortega@ashgrove.example',
+    });
+    const state = new URL(started.redirect, location.origin).searchParams.get(
+      'state'
+    );
+    const back = new URL(
+      (await post('/api/demo/sso/authorize', { state })).redirect,
+      location.origin
+    ).searchParams;
+    await post('/api/sign-in/sso/callback', {
+      state: back.get('state'),
+      code: back.get('code'),
+    });
+  });
+  await go('/app/account/security');
+  await frame.getByRole('heading', { name: 'Security' }).waitFor();
+  const offered = await frame
+    .getByRole('button', {
+      name: /Add a passkey|Change password|Set a password/,
+    })
+    .count();
+  await frame.getByRole('button', { name: 'Sign out everywhere else' }).click();
+  await frame.getByTestId('notice').waitFor();
+  record(
+    scenario,
+    'single sign-on’s fresh sign-in is the check, with no password or passkey offered',
+    offered === 0 &&
+      /One other device/.test(await frame.getByTestId('notice').textContent()),
+    `${offered} offered: ${await frame.getByTestId('notice').textContent()}`
   );
   await signOut();
 
@@ -1010,8 +1441,9 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
     }
   }
 
-  // An emailed link asks for the second factor too.
-  await go('/sign-in/link');
+  // An emailed link asks for the second factor too, keeping where it was
+  // going, and a second step that has run out starts again with it.
+  await go('/sign-in/link?next=%2Fapp%2Fteam');
   await frame.getByLabel('Email').fill(TWO_FACTOR.email);
   await frame.getByRole('button', { name: 'Send the link' }).click();
   await frame.getByTestId('demo-link').click();
@@ -1025,6 +1457,36 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
     'an emailed link asks for the second factor too',
     url.pathname === '/sign-in/two-factor',
     url.pathname
+  );
+  record(
+    scenario,
+    "a link's second step keeps where it was going",
+    url.searchParams.get('next') === '/app/team',
+    url.search
+  );
+  await frame.evaluate(async name => {
+    const ask = request =>
+      new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    const database = await ask(indexedDB.open(name));
+    const tx = database.transaction('tokens', 'readwrite');
+    const tokens = tx.objectStore('tokens');
+    for (const token of await ask(tokens.getAll()))
+      if (token.purpose === 'mfa')
+        tokens.put({ ...token, expiresAt: Date.now() - 1000 });
+    await new Promise(resolve => (tx.oncomplete = resolve));
+    database.close();
+  }, `${APP_ID}-mock-api`);
+  await go('/sign-in/two-factor?next=%2Fapp%2Fteam');
+  url = await waitForPath(frame, u => u.pathname === '/sign-in');
+  record(
+    scenario,
+    'a second step that ran out starts again, keeping where it was going',
+    url.searchParams.get('next') === '/app/team' &&
+      url.searchParams.get('again') === 'expired',
+    url.search
   );
 
   // Turning it on: the app's code, a backup phone, then the recovery codes,
@@ -1104,6 +1566,118 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
     url.pathname === '/app',
     (await errorText(frame)) || url.pathname
   );
+  // With two-factor on, the right password alone is no fresh check.
+  const passwordOnly = await frame.evaluate(
+    async password =>
+      (
+        await fetch('/api/account/step-up', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ method: 'password', password }),
+        })
+      ).status,
+    OWNER.password
+  );
+  record(
+    scenario,
+    'with two-factor on, the password alone is no fresh check',
+    passwordOnly === 400,
+    passwordOnly
+  );
+  // A fresh check by code counts wrong codes against the account, as a
+  // sign-in's second step does, so a stolen session can't guess its way to
+  // one. The tenth locks codes out, and the lock is then lifted for the
+  // flows after.
+  const statuses = await frame.evaluate(async () => {
+    const seen = [];
+    for (let tries = 0; tries < 10; tries += 1)
+      seen.push(
+        (
+          await fetch('/api/account/step-up', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ method: 'code', code: '000000' }),
+          })
+        ).status
+      );
+    return seen;
+  });
+  record(
+    scenario,
+    'wrong codes in a fresh check lock codes out, as at sign-in',
+    statuses.at(-1) === 429 && statuses.slice(0, -1).every(s => s === 400),
+    statuses.join(',')
+  );
+  const liftLock = () =>
+    frame.evaluate(
+      async ({ name, email }) => {
+        const ask = request =>
+          new Promise((resolve, reject) => {
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+        const database = await ask(indexedDB.open(name));
+        const tx = database.transaction(['users', 'meta'], 'readwrite');
+        const user = await ask(
+          tx.objectStore('users').index('email').get(email)
+        );
+        tx.objectStore('meta').delete(`mfa-failures:${user.id}`);
+        await new Promise(resolve => (tx.oncomplete = resolve));
+        database.close();
+      },
+      { name: `${APP_ID}-mock-api`, email: OWNER.email }
+    );
+  await liftLock();
+  // With the current code and the next both spent, the demo authenticator
+  // shows none rather than one the API won't take yet.
+  const spentAhead = await frame.evaluate(
+    async ({ name, email }) => {
+      const ask = request =>
+        new Promise((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      const database = await ask(indexedDB.open(name));
+      const tx = database.transaction('users', 'readwrite');
+      const users = tx.objectStore('users');
+      const user = await ask(users.index('email').get(email));
+      users.put({
+        ...user,
+        // Far enough ahead that a step rolling over before the fetch
+        // still leaves nothing to show.
+        totpLastStep: Math.floor(Date.now() / 30000) + 3,
+      });
+      await new Promise(resolve => (tx.oncomplete = resolve));
+      database.close();
+      return (await fetch('/api/demo/authenticator').then(r => r.json())).code;
+    },
+    { name: `${APP_ID}-mock-api`, email: OWNER.email }
+  );
+  record(
+    scenario,
+    'the demo authenticator shows no code the API would refuse',
+    spentAhead === null,
+    String(spentAhead)
+  );
+  // Wrong codes sent all at once: the one that sets the lock isn't undone by
+  // another counted alongside it, so the next try is still locked out.
+  const burst = await frame.evaluate(async () => {
+    const wrong = () =>
+      fetch('/api/account/step-up', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ method: 'code', code: '000000' }),
+      }).then(response => response.status);
+    await Promise.all(Array.from({ length: 12 }, wrong));
+    return wrong();
+  });
+  record(
+    scenario,
+    'wrong codes sent at once still lock codes out',
+    burst === 429,
+    burst
+  );
+  await liftLock();
   await go('/app/account/two-factor');
   await frame
     .getByLabel('Current code from your app, or a recovery code')
@@ -1188,6 +1762,14 @@ async function recoveryFlows(scenario, { frame, go, record }) {
     .waitFor();
   await frame.getByRole('button', { name: 'Cancel the recovery' }).click();
   await frame.getByTestId('notice').waitFor();
+  // The page's loader runs again after the cancel; give it time to.
+  await frame.waitForTimeout(1500);
+  record(
+    scenario,
+    'a cancelled recovery shows no error beside its notice',
+    (await frame.getByTestId('error').count()) === 0,
+    await errorText(frame)
+  );
   await go('/account-recovery');
   await frame.getByRole('heading', { name: 'Recover your account' }).waitFor();
   record(scenario, "the email's link cancels the recovery", true);
@@ -1246,6 +1828,126 @@ async function recoveryFlows(scenario, { frame, go, record }) {
     'after recovery, the new password signs in without a second factor',
     url.pathname === '/app',
     (await errorText(frame)) || url.pathname
+  );
+
+  // Guesses at a recovery code sent all at once each take a try first, so
+  // no more than five are ever compared.
+  const guesses = await frame.evaluate(async () => {
+    const post = (path, json) =>
+      fetch(path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(json),
+      }).then(response => response.status);
+    const started = await post('/api/recovery', {
+      email: 'nobody.here@example.com',
+    });
+    return [
+      started,
+      ...(await Promise.all(
+        Array.from({ length: 8 }, () =>
+          post('/api/recovery/verify', { code: '000000' })
+        )
+      )),
+    ];
+  });
+  const [started, ...answers] = guesses;
+  record(
+    scenario,
+    'recovery code guesses sent at once stop at five',
+    started === 200 &&
+      answers.filter(status => status === 400).length === 5 &&
+      answers.filter(status => status === 429).length === 3,
+    guesses.join(',')
+  );
+  // Out of tries, the recovery is over for the page, which offers a fresh
+  // start, while its token stays for a guess let in before the last.
+  const afterwards = await frame.evaluate(async name => {
+    const ask = request =>
+      new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    const page = (await fetch('/api/recovery')).status;
+    const database = await ask(indexedDB.open(name));
+    const tokens = await ask(
+      database.transaction('tokens').objectStore('tokens').getAll()
+    );
+    database.close();
+    const kept = tokens.some(
+      token =>
+        token.purpose === 'recovery' &&
+        token.email === 'nobody.here@example.com'
+    );
+    return { page, kept };
+  }, `${APP_ID}-mock-api`);
+  record(
+    scenario,
+    'a recovery out of tries offers a fresh start and keeps its token',
+    afterwards.page === 404 && afterwards.kept,
+    JSON.stringify(afterwards)
+  );
+
+  // A code confirmed late still leaves the time to finish after the hold:
+  // the recovery lasts past it as long as it would have from the start.
+  const lasts = await frame.evaluate(
+    async ({ name, email }) => {
+      const ask = request =>
+        new Promise((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      const post = (path, json) =>
+        fetch(path, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(json),
+        });
+      // The flows before sent this address a recovery email moments ago, so
+      // the half-minute between them is waived here.
+      const database = await ask(indexedDB.open(name));
+      const waiving = database.transaction('meta', 'readwrite');
+      waiving.objectStore('meta').delete(`sent:recovery:${email}`);
+      await new Promise(resolve => (waiving.oncomplete = resolve));
+      const startedLate = await post('/api/recovery', { email }).then(
+        r => r.status
+      );
+      const { messages } = await fetch(
+        `/api/demo/outbox?to=${encodeURIComponent(email)}`
+      ).then(response => response.json());
+      const code = messages
+        .filter(m => m.code)
+        .sort((a, b) => b.sentAt - a.sentAt)[0]?.code;
+      // As if the code came in two days after the email.
+      const ageing = database.transaction('tokens', 'readwrite');
+      const store = ageing.objectStore('tokens');
+      for (const token of await ask(store.getAll()))
+        if (token.purpose === 'recovery' && !token.verifiedAt)
+          store.put({ ...token, expiresAt: Date.now() + 60 * 60 * 1000 });
+      await new Promise(resolve => (ageing.oncomplete = resolve));
+      const { readyAt } = await post('/api/recovery/verify', { code }).then(
+        response => response.json()
+      );
+      const tokens = await ask(
+        database.transaction('tokens').objectStore('tokens').getAll()
+      );
+      database.close();
+      const token = tokens.find(
+        each => each.purpose === 'recovery' && each.readyAt === readyAt
+      );
+      return {
+        readyAt,
+        expiresAt: token?.expiresAt,
+        seen: startedLate === 200 ? '' : `start answered ${startedLate}`,
+      };
+    },
+    { name: `${APP_ID}-mock-api`, email: OWNER.email }
+  );
+  record(
+    scenario,
+    'a recovery confirmed late lasts past its hold',
+    lasts.expiresAt - lasts.readyAt >= 47 * 60 * 60 * 1000,
+    `${Math.round((lasts.expiresAt - lasts.readyAt) / 3600000)}h after the hold${lasts.seen}`
   );
 }
 

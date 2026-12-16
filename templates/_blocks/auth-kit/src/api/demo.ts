@@ -17,7 +17,9 @@ export interface DemoAccount {
 
 export interface DemoAuthenticatorCode {
   email: string;
-  code: string;
+  // Null while every code the API would take now is spent: the next comes
+  // in `secondsLeft`.
+  code: string | null;
   secondsLeft: number;
 }
 

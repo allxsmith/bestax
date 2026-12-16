@@ -67,9 +67,9 @@ export function createAppRouter() {
 
 - `requireSignedIn` sends a signed-out visitor to `/sign-in?next=…` and back afterwards.
   `requireRole('owner', 'admin')` also shows the 403 page to anyone else.
-- `accountRoutes` are the signed-in account's own pages, such as two-factor. They go among the
-  children of the app's signed-in route, so they sit in its layout: under `/app`, two-factor is
-  at `/app/account/two-factor`.
+- `accountRoutes` are the signed-in account's own pages: the security center and two-factor.
+  They go among the children of the app's signed-in route, so they sit in its layout: under
+  `/app`, the security center is at `/app/account/security`.
 - `useSession()` gives a page the signed-in user, or null.
 - `page(title, group)` gives a route its handle: the tab's title, and the group the page viewer
   lists it under (`Public`, `App`, `Account` or `Errors`). Every page route has one, so the viewer
@@ -103,6 +103,7 @@ stylesheet.
 | `/sign-in/two-factor`                    | The second step: an authenticator code, a texted code or a recovery code |
 | `/account-recovery`                      | When every way in is lost: an emailed code, a day's hold, a new password |
 | `/account-recovery/cancel`               | The link the recovery email carries, to stop a recovery that isn't yours |
+| `account/security` (signed in)           | Passkeys, two-factor, the password, signed-in devices and activity       |
 | `account/two-factor` (signed in)         | Set up an authenticator app and a backup phone, keep recovery codes      |
 | `/legal/terms`, `/legal/privacy`         | What the sign-up form's terms box links to                               |
 | `/errors/401`, `/errors/403`, any other  | The 401 and 403 pages, and the 404 for an address nothing matches        |
@@ -115,9 +116,24 @@ factor to the organization's provider, so neither asks.
 
 **Account recovery** is for someone who has lost every factor. The code goes to the account's
 email, then the request waits a day while a warning with a link to cancel it goes to that email and
-the backup phone, and the owner signing in cancels it too, so someone who took over the mailbox
-can't finish before the owner hears. Finishing sets a new password and takes off two-factor and
-every passkey.
+to the backup phone, if the account has one, and the owner signing in cancels it too. The hold
+gives the owner a day to see the warning and stop someone who took over the mailbox. It can't make
+sure they do: without a backup phone the warning goes only to that mailbox, and the recovery
+finishes after the day whether or not anyone read it. Finishing sets a new password and takes off
+two-factor and every passkey.
+
+**The security center** lists the account's passkeys, with when each was added and last used, to
+add, rename or remove; whether two-factor is on; the password, to change; each device signed in,
+to sign out; and the 20 latest events of the last 30 days. Adding or removing a passkey, a new
+password and signing out everywhere else first ask the visitor to confirm it's them: with a
+passkey, or an authenticator code when two-factor is on and the password when it's off. A new
+password's dialog opens after the check, so the password is typed once the check has passed. Wrong
+codes and passwords count against the account as a sign-in's second step does. A check covers the
+next five minutes. An account single sign-on made takes no password or passkey of its own, so its
+organization's sign-in is its check, for five minutes after, unless it has turned two-factor on,
+when it confirms with a code like any other. The last way in can't be removed, and
+a new password signs out every other device and ends the links already emailed. `PageHeading` and
+`CardTitle` are its heading and its cards' titles, and the app's own pages can use them too.
 
 Wrong second factors count against the account, not one sign-in, so starting again doesn't buy
 more guesses, and texts and recovery emails go out at most once a half-minute.
@@ -177,7 +193,7 @@ verification" ticked. Passkeys made while it's on live only in that panel.
    the same origin as the app, so the session cookie stays first-party.
 2. Set `VITE_API_MOCK=off` (in `.env`, say). `startApp` then skips the mock, and the build leaves it
    out.
-3. Make your server answer the paths in `api/auth.ts` with the same JSON, and errors as
+3. Make your server answer the paths in `api/auth.ts` and `api/account.ts` with the same JSON, and errors as
    `{ "error": { "code", "message" } }`. `mocks/handlers/` is a working reference for each one,
    including the SimpleWebAuthn server calls. For single sign-on, `POST /api/sign-in/sso` answers
    with your identity provider's address, which sends the visitor back to `/sso/callback`. The

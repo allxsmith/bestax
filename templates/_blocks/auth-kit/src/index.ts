@@ -41,5 +41,5 @@ export {
   type Tone,
 } from './components/AuthLayout.tsx';
 export { DemoInbox } from './components/DemoInbox.tsx';
-export { PageHeading } from './components/PageHeading.tsx';
+export { CardTitle, PageHeading } from './components/PageHeading.tsx';
 export { errorMessage } from './errors.ts';
