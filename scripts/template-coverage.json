@@ -16,6 +16,7 @@
   "Center",
   "Checkbox",
   "Code",
+  "CodeBlock",
   "Collapse",
   "Collapses",
   "Column",
@@ -71,6 +72,7 @@
   "Select",
   "Slider",
   "Span",
+  "Stack",
   "Stat",
   "Stats",
   "Strong",
@@ -85,5 +87,6 @@
   "Title",
   "Toast",
   "ToggleButton",
+  "Tooltip",
   "UnorderedList"
 ]

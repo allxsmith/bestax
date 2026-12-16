@@ -1,0 +1,55 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Auth kit showcase",
+  "description": "Keyfold, an invented account kit, showing every page it has: passkeys, sign-up, two-factor, recovery and a security center, with demo accounts to sign in as.",
+  "kind": "app-screens/auth",
+  "style": ["bold"],
+  "scheme": "both",
+  "layout": ["top-navbar", "full-bleed-hero"],
+  "level": "complete",
+  "pages": [
+    { "path": "/", "title": "Home" },
+    { "path": "/sign-in", "title": "Sign in" },
+    { "path": "/sign-up", "title": "Sign up" },
+    { "path": "/sign-in/link", "title": "Email me a sign-in link" },
+    { "path": "/sign-in/sso", "title": "Single sign-on" },
+    { "path": "/forgot-password", "title": "Reset your password" },
+    { "path": "/app", "title": "Dashboard" },
+    { "path": "/app/account/security", "title": "Security" },
+    { "path": "/app/account/two-factor", "title": "Two-factor sign-in" },
+    { "path": "/app/team", "title": "Team" },
+    { "path": "/sign-in/locked", "title": "Account locked" },
+    { "path": "/errors/401", "title": "Sign in to continue" },
+    { "path": "/errors/403", "title": "No access" },
+    { "path": "/legal/terms", "title": "Terms of service" }
+  ],
+  "blocks": [
+    "auth-kit",
+    "color-scheme",
+    "marketing-kit",
+    "site-navbar",
+    "feature-grid",
+    "faq",
+    "call-to-action",
+    "site-footer"
+  ],
+  "scenes": ["key-shield", "scene-kit"],
+  "tags": [
+    "auth",
+    "passkeys",
+    "sign-in",
+    "sign-up",
+    "two-factor",
+    "security",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2026-12-16"
+}
