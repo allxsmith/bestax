@@ -40,5 +40,7 @@ treats the folder as a project of its own.
 ## Images
 
 The night sky with its telescope is the stargazer scene from the bestax template library, drawn by
-code as a React component in `src/scenes/stargazer/`, and the favicon is a hand-written SVG. No
-photo or stock image was used. `image-provenance.json` records each one.
+code as a React component in `src/scenes/stargazer/`, and the favicon is a hand-written SVG. The
+icon a phone puts on its home screen, `public/apple-touch-icon.png`, is a PNG rendered from the
+same star in `design/apple-touch-icon.svg`, so change that file and render it again at 180 by 180
+pixels. No photo or stock image was used. `image-provenance.json` records each one.

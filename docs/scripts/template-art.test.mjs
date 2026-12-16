@@ -4,7 +4,9 @@
  * image git tracks in a ported template is one its scene draws, byte for
  * byte, and its provenance entry names that scene. So an image can only
  * change when the code that draws it does, and `draw.mjs` is how it changes.
- * A template made for the gallery draws from the scene library instead
+ * A PNG exported from an SVG in the template's design/ is the exception: its
+ * scene draws the SVG, and scripts/lib/template-images.mjs holds the PNG to
+ * it. A template made for the gallery draws from the scene library instead
  * (`portedSlugs` in draw.mjs says why), so it has no scene here.
  */
 import { strict as assert } from 'node:assert';
@@ -72,15 +74,18 @@ describe('template images', () => {
       const record = JSON.parse(
         readFileSync(join(REPO, 'templates', slug, RECORD), 'utf8')
       );
-      // An image the maintainer keeps as someone else's is recorded as such,
-      // and is the one kind no scene draws.
-      const thirdParty = new Set(
-        record.images.filter(e => e.origin === 'third-party').map(e => e.path)
+      // No scene draws an image the maintainer keeps as someone else's,
+      // recorded as such, or a PNG exported from a source in design/, which
+      // the image check holds to that source (export.mjs beside draw.mjs).
+      const undrawn = new Set(
+        record.images
+          .filter(e => e.origin === 'third-party' || e.exportOf)
+          .map(e => e.path)
       );
       const tracked = files
         .filter(f => f.path.startsWith(`${slug}/`) && isImagePath(f.path))
         .map(f => f.path.slice(slug.length + 1))
-        .filter(path => !thirdParty.has(path))
+        .filter(path => !undrawn.has(path))
         .sort();
 
       it('draws exactly the images the template ships', () => {
