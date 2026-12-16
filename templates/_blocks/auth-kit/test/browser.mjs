@@ -1535,6 +1535,72 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
     compared === 5 && !atOnce.includes(200),
     atOnce.join(',')
   );
+  // A try over the limit leaves the sign-in for a try let in before it: a
+  // recovery code that's the fifth try still signs in, though a sixth
+  // arrives while it's being checked. The mock's hashing of that code, in
+  // this page, is held until the sixth has its answer.
+  const lastIn = await frame.evaluate(
+    async ({ name, email, password, code }) => {
+      const ask = request =>
+        new Promise((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      const post = (path, json) =>
+        fetch(path, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(json),
+        }).then(response => response.status);
+      const database = await ask(indexedDB.open(name));
+      const tx = database.transaction(['users', 'meta'], 'readwrite');
+      const user = await ask(tx.objectStore('users').index('email').get(email));
+      tx.objectStore('meta').delete(`mfa-failures:${user.id}`);
+      await new Promise(resolve => (tx.oncomplete = resolve));
+      database.close();
+      await post('/api/sign-in/password', { email, password });
+      for (let tries = 0; tries < 4; tries += 1)
+        await post('/api/sign-in/mfa', { method: 'totp', code: '000000' });
+      const normal = code.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const digest = crypto.subtle.digest;
+      let begun;
+      const started = new Promise(resolve => (begun = resolve));
+      let release;
+      const released = new Promise(resolve => (release = resolve));
+      crypto.subtle.digest = function (algorithm, data) {
+        if (new TextDecoder().decode(data) !== normal)
+          return digest.call(this, algorithm, data);
+        begun();
+        return released.then(() => digest.call(this, algorithm, data));
+      };
+      try {
+        const fifth = post('/api/sign-in/mfa', { method: 'recovery', code });
+        await started;
+        const sixth = await post('/api/sign-in/mfa', {
+          method: 'totp',
+          code: '000000',
+        });
+        release();
+        return `${await fifth} ${sixth}`;
+      } finally {
+        release();
+        crypto.subtle.digest = digest;
+      }
+    },
+    {
+      name: `${APP_ID}-mock-api`,
+      email: TWO_FACTOR.email,
+      password: TWO_FACTOR.password,
+      code: 'p2wh-9cfn',
+    }
+  );
+  record(
+    scenario,
+    'a try over the limit leaves the sign-in to one let in before it',
+    lastIn === '200 429',
+    lastIn
+  );
+
   // Those wrong codes counted against the account too: cleared, and the
   // account signed in again, for the flows after.
   await frame.evaluate(

@@ -254,10 +254,11 @@ export const mfaHandlers = [
       await tx.store.put({ ...latest, attempts: tries + 1 });
     await tx.done;
     if (!latest) return startOver();
-    if (tries >= MAX_ATTEMPTS) {
-      await takeToken(cookies[MFA_COOKIE], 'mfa');
+    // Out of tries, this sign-in is over for the page, which starts again.
+    // The token stays, so a try let in before this one can still finish it,
+    // and it runs out on its own.
+    if (tries >= MAX_ATTEMPTS)
       return fail(429, 'attempts', 'Too many tries. Sign in again.');
-    }
     const method = String(input.method);
     const result = await checkFactor(user, [method], text(input.code), latest);
     if ('refused' in result)
