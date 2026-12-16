@@ -64,10 +64,22 @@ export async function securityLoader() {
 
 type Fields = Record<string, string>;
 
+// Cancel in the "Add a passkey" dialog. It ends the browser's prompt when
+// one is open. While a check still runs before it, there's no prompt yet,
+// so the add is marked to stop before it opens one. Each submission starts
+// unmarked.
+let addingCancelled = false;
+function cancelAdding() {
+  addingCancelled = true;
+  WebAuthnAbortService.cancelCeremony();
+}
+
 async function perform(fields: Fields) {
   switch (fields.intent) {
     case 'add-passkey': {
       const { options } = await accountApi.addPasskeyOptions();
+      if (addingCancelled)
+        throw new Error('The passkey request was cancelled.');
       const response = await startRegistration({ optionsJSON: options });
       const { passkey, passkeys } = await accountApi.addPasskey(response);
       syncPasskeys(passkeys);
@@ -155,6 +167,7 @@ async function attempt(fields: Fields, request: Request) {
 }
 
 export async function securityAction({ request }: ActionFunctionArgs) {
+  addingCancelled = false;
   const form = Object.fromEntries(await request.formData()) as Fields;
   // A change that needs the check before its own dialog (a new password)
   // asks for it first.
@@ -619,11 +632,7 @@ export function SecurityCenter() {
           icon="fingerprint"
           title="Add a passkey"
           intro="Follow your browser's prompt: your fingerprint, face or screen lock, or a password manager."
-          footer={
-            <DialogActions
-              onCancel={() => WebAuthnAbortService.cancelCeremony()}
-            />
-          }
+          footer={<DialogActions onCancel={cancelAdding} />}
         >
           <Flex flexDirection="column" alignItems="center" gap="3" py="4">
             <IconTile icon="fingerprint" />
