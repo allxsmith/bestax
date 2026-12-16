@@ -95,13 +95,13 @@ export function HoursCard() {
                   <Table.Td textAlign="right" {...pick}>
                     <Span
                       {...strong}
-                      textColor={from ? strong.textColor : 'grey'}
+                      textColor={from && !shut ? strong.textColor : 'grey'}
                     >
                       {from && to && !shut
                         ? `${formatTime(from)} to ${formatTime(to)}`
                         : 'Closed'}
                     </Span>
-                    {brunch && (
+                    {brunch && !shut && (
                       <Span display="block" textSize="7" textColor="grey">
                         Brunch {brunch}
                       </Span>
