@@ -410,8 +410,33 @@ async function chromiumScenario(scenario, { browser, app, dist, record }) {
 
 /** The flows with no passkey in them, in any browser. */
 async function passwordFlows(scenario, { frame, go, record }) {
+  // The preview gives configureAuth a brand icon (a seedling), so every
+  // visible brand tile shows it and none shows the kit's key.
+  const brandTiles = () =>
+    frame.evaluate(() => {
+      const tiles = [
+        ...document.querySelectorAll('[data-testid="brand-mark"]'),
+      ].filter(tile => tile.getClientRects().length > 0);
+      return {
+        tiles: tiles.length,
+        seedling: tiles.filter(tile => tile.querySelector('.fa-seedling'))
+          .length,
+        key: tiles.filter(tile => tile.querySelector('.fa-key')).length,
+      };
+    });
+  const branded = marks =>
+    marks.tiles > 0 && marks.seedling === marks.tiles && marks.key === 0;
+
   // A demo account with a password, and a role that a page refuses.
   await go('/sign-in');
+  await frame.getByLabel('Email').waitFor();
+  const signInMarks = await brandTiles();
+  record(
+    scenario,
+    "the template's brand replaces the key on the sign-in page",
+    branded(signInMarks),
+    JSON.stringify(signInMarks)
+  );
   await frame.getByLabel('Email').fill(MEMBER.email);
   await frame.getByLabel('Password', { exact: true }).fill(MEMBER.password);
   await frame.getByRole('button', { name: 'Sign in', exact: true }).click();
@@ -421,6 +446,14 @@ async function passwordFlows(scenario, { frame, go, record }) {
     'sign in with a password',
     url.pathname === '/app',
     (await errorText(frame)) || url.pathname
+  );
+  await frame.getByTestId('welcome').waitFor();
+  const appMarks = await brandTiles();
+  record(
+    scenario,
+    "the template's brand replaces the key in the app's navbar",
+    branded(appMarks),
+    JSON.stringify(appMarks)
   );
   await go('/app/team');
   await frame

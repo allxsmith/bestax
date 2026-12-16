@@ -6,7 +6,7 @@ import {
   useNavigation,
   type ActionFunctionArgs,
 } from 'react-router';
-import { Button, Checkbox, Field, Input } from '@allxsmith/bestax-bulma';
+import { Button, Checkbox, Field, Icon, Input } from '@allxsmith/bestax-bulma';
 import { authApi } from '../api/auth.ts';
 import { AuthLayout, FormError } from '../components/AuthLayout.tsx';
 import { errorMessage } from '../errors.ts';
@@ -33,7 +33,7 @@ export function SignUp() {
   return (
     <AuthLayout
       title="Create your account"
-      intro="We'll email you a code to check the address is yours."
+      intro="Two minutes, and no card. We'll email you a code to check the address is yours."
       footer={
         <>
           Have an account? <Link to="/sign-in">Sign in</Link>
@@ -42,11 +42,18 @@ export function SignUp() {
     >
       <FormError error={result?.error} />
       <Form method="post">
-        <Input label="Name" name="name" autoComplete="name" required />
+        <Input
+          label="Name"
+          name="name"
+          iconLeftName="user"
+          autoComplete="name"
+          required
+        />
         <Input
           label="Email"
           name="email"
           type="email"
+          iconLeftName="envelope"
           autoComplete="email"
           required
         />
@@ -58,7 +65,8 @@ export function SignUp() {
           </Checkbox>
         </Field>
         <Button type="submit" color="primary" isFullwidth isLoading={busy}>
-          Continue
+          <span>Continue</span>
+          <Icon name="arrow-right" />
         </Button>
       </Form>
     </AuthLayout>

@@ -8,10 +8,15 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from 'react-router';
-import { Button, Input, Paragraph, Strong } from '@allxsmith/bestax-bulma';
+import { Button, Icon, Input, Strong } from '@allxsmith/bestax-bulma';
 import { authApi } from '../api/auth.ts';
 import { demoApi } from '../api/demo.ts';
-import { AuthLayout, FormError } from '../components/AuthLayout.tsx';
+import {
+  AccountRow,
+  AuthLayout,
+  BackLink,
+  FormError,
+} from '../components/AuthLayout.tsx';
 import { DemoInbox } from '../components/DemoInbox.tsx';
 import { errorMessage } from '../errors.ts';
 import { syncPasskeys } from '../passkeys.ts';
@@ -39,22 +44,26 @@ export function EmailLink() {
   if (result && 'email' in result) {
     return (
       <AuthLayout
+        icon="envelope-circle-check"
         title="Check your email"
-        footer={<Link to="/sign-in">Back to sign in</Link>}
+        intro={
+          <>
+            If <Strong>{result.email}</Strong> has an account, a sign-in link is
+            on its way. It works once, for 15 minutes.
+          </>
+        }
+        footer={<BackLink to="/sign-in">Back to sign in</BackLink>}
       >
-        <Paragraph>
-          If <Strong>{result.email}</Strong> has an account, a sign-in link is
-          on its way. It works once, for 15 minutes.
-        </Paragraph>
         <DemoInbox messages={result.inbox} limit={1} />
       </AuthLayout>
     );
   }
   return (
     <AuthLayout
+      icon="link"
       title="Email me a sign-in link"
       intro="No password needed: open the link we send and you're in."
-      footer={<Link to="/sign-in">Back to sign in</Link>}
+      footer={<BackLink to="/sign-in">Back to sign in</BackLink>}
     >
       <FormError error={result?.error} />
       <Form method="post">
@@ -62,11 +71,13 @@ export function EmailLink() {
           label="Email"
           name="email"
           type="email"
+          iconLeftName="envelope"
           autoComplete="email"
           required
         />
         <Button type="submit" color="primary" isFullwidth isLoading={busy}>
-          Send the link
+          <Icon name="paper-plane" />
+          <span>Send the link</span>
         </Button>
       </Form>
     </AuthLayout>
@@ -105,6 +116,8 @@ export function ConfirmEmailLink() {
   if ('error' in link) {
     return (
       <AuthLayout
+        icon="link-slash"
+        tone="danger"
         title="This link can't be used"
         footer={<Link to="/sign-in/link">Send a new link</Link>}
       >
@@ -113,15 +126,18 @@ export function ConfirmEmailLink() {
     );
   }
   return (
-    <AuthLayout title="Sign in with this link">
-      <Paragraph mb="4">
-        Sign in as <Strong>{link.email}</Strong>?
-      </Paragraph>
+    <AuthLayout
+      icon="link"
+      title="Sign in with this link"
+      intro="This link signs in once. Press the button to use it."
+    >
+      <AccountRow email={link.email} />
       <FormError error={result?.error} />
       <Form method="post">
         <input type="hidden" name="token" value={link.token} />
         <Button type="submit" color="primary" isFullwidth isLoading={busy}>
-          Sign in
+          <Icon name="right-to-bracket" />
+          <span>Sign in</span>
         </Button>
       </Form>
     </AuthLayout>

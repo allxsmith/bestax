@@ -11,13 +11,13 @@ import type { AuthenticationResponseJSON } from '@simplewebauthn/browser';
 import {
   Button,
   Buttons,
-  Divider,
+  Icon,
   Input,
-  Paragraph,
   PasswordInput,
 } from '@allxsmith/bestax-bulma';
 import { authApi } from '../api/auth.ts';
-import { AuthLayout, FormError } from '../components/AuthLayout.tsx';
+import { AuthLayout, FormError, OrDivider } from '../components/AuthLayout.tsx';
+import { authConfig } from '../config.ts';
 import { errorMessage } from '../errors.ts';
 import {
   finishPasskeySignIn,
@@ -68,6 +68,7 @@ export function SignIn() {
   return (
     <AuthLayout
       title="Sign in"
+      intro={`Welcome back to ${authConfig.appName}.`}
       footer={
         <>
           New here? <Link to="/sign-up">Create an account</Link>
@@ -80,6 +81,7 @@ export function SignIn() {
           label="Email"
           name="email"
           type="email"
+          iconLeftName="envelope"
           autoComplete="username webauthn"
           required
           data-testid="email"
@@ -87,6 +89,7 @@ export function SignIn() {
         <PasswordInput
           label="Password"
           name="password"
+          iconLeftName="lock"
           autoComplete="current-password"
           required
           message={<Link to="/forgot-password">Forgot your password?</Link>}
@@ -99,13 +102,11 @@ export function SignIn() {
           isFullwidth
           isLoading={intent === 'password'}
         >
-          Sign in
+          <Icon name="right-to-bracket" />
+          <span>Sign in</span>
         </Button>
       </Form>
-      <Divider my="5" />
-      <Paragraph mb="3">
-        Or use the passkey on this device or your phone. No email needed.
-      </Paragraph>
+      <OrDivider>Or continue with</OrDivider>
       <Form method="post">
         <Button
           type="submit"
@@ -115,15 +116,18 @@ export function SignIn() {
           isLoading={intent === 'passkey' || intent === 'autofill'}
           data-testid="sign-in-passkey"
         >
-          Sign in with a passkey
+          <Icon name="fingerprint" />
+          <span>Sign in with a passkey</span>
         </Button>
       </Form>
       <Buttons mt="3">
         <Button as={Link} to={`/sign-in/link${keepNext}`} isFullwidth>
-          Email me a sign-in link
+          <Icon name="envelope" />
+          <span>Email me a sign-in link</span>
         </Button>
         <Button as={Link} to={`/sign-in/sso${keepNext}`} isFullwidth>
-          Continue with SSO
+          <Icon name="building" />
+          <span>Continue with SSO</span>
         </Button>
       </Buttons>
     </AuthLayout>
