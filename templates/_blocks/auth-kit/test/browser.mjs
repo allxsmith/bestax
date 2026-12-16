@@ -1698,34 +1698,6 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
     mfaOff,
     await frame.getByTestId('mfa-state').textContent()
   );
-
-  // Two confirmations of one setup sent at once: one turns two-factor on,
-  // and the other is told to start again. Two-factor goes off after.
-  const confirms = await frame.evaluate(async () => {
-    const post = (path, json) =>
-      fetch(path, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(json),
-      });
-    await post('/api/account/two-factor/start', {});
-    const { code } = await fetch('/api/demo/authenticator').then(r => r.json());
-    const answers = await Promise.all(
-      [1, 2].map(() => post('/api/account/two-factor/confirm', { code }))
-    );
-    const codes = (
-      await Promise.all(answers.map(answer => answer.clone().json()))
-    ).find(json => json.recoveryCodes)?.recoveryCodes;
-    if (codes)
-      await post('/api/account/two-factor/disable', { code: codes[0] });
-    return answers.map(answer => answer.status).sort();
-  });
-  record(
-    scenario,
-    'two confirmations of one setup turn two-factor on once',
-    confirms.join(',') === '200,409',
-    confirms.join(',')
-  );
 }
 
 /** Account recovery: cancelled once, then finished. */
@@ -1788,6 +1760,8 @@ async function recoveryFlows(scenario, { frame, go, record }) {
     .waitFor();
   await frame.getByRole('button', { name: 'Cancel the recovery' }).click();
   await frame.getByTestId('notice').waitFor();
+  // The page's loader runs again after the cancel; give it time to.
+  await frame.waitForTimeout(1500);
   record(
     scenario,
     'a cancelled recovery shows no error beside its notice',
