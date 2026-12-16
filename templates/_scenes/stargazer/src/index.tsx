@@ -3,7 +3,7 @@
  * hilltop and aimed up and to the left at a constellation that climbs like a
  * rising line chart, for analytics, data and insight pages. The tube is
  * faceted, with glowing seams, vents, a dial and a small readout, and its
- * lens glows where it points, under a faint arc of tick marks. It is a
+ * lens glows where it points. It is a
  * hero's backdrop and its mascot at once: the left half of the frame stays
  * calm sky for a headline, and the telescope stands just right of the middle
  * and near the frame's vertical middle, clear of a card over the hero's
@@ -90,7 +90,7 @@ const BUSHES: readonly (readonly [number, number, number])[] = [
 ];
 
 /**
- * The motion: the lens breathes and the targeting arc shimmers. The trick,
+ * The motion: the trick,
  * played while the SceneButton round the scene carries `data-trick`, tracks
  * the telescope up as its lens flares, runs a shooting star along the
  * constellation, and flares the last star as it arrives. The tracking group
