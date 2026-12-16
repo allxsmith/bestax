@@ -35,7 +35,12 @@ import {
   takeChallenge,
 } from '../webauthn.ts';
 import { ssoOnly } from './links.ts';
-import { checkFactor, countWrongFactor, isLocked } from './mfa.ts';
+import {
+  checkFactor,
+  clearWrongFactors,
+  countWrongFactor,
+  isLocked,
+} from './mfa.ts';
 
 // The security center's API: what the account signs in with and where it's
 // signed in, and the changes to those that need a fresh check first.
@@ -64,15 +69,17 @@ const organizationOnly = () =>
     'Your organization signs you in, so this account takes no password or passkey of its own.'
   );
 
-// The ways the account can confirm it's them.
+// The ways the account can confirm it's them: a passkey, and the code when
+// two-factor is on or else the password.
 async function waysToCheck(user: UserRecord) {
   const passkeys = await (
     await db()
   ).countFromIndex('credentials', 'userId', user.id);
+  const code = Boolean(user.mfaEnabledAt && user.totpSecret);
   return {
     passkey: passkeys > 0,
-    code: Boolean(user.mfaEnabledAt && user.totpSecret),
-    password: Boolean(user.passwordHash),
+    code,
+    password: Boolean(user.passwordHash) && !code,
   };
 }
 
@@ -261,14 +268,21 @@ export const securityHandlers = [
             'That code was just used. Wait for the next one your app shows.'
           );
       } else checked = true;
-    } else if (method === 'password' && user.passwordHash) {
+    } else if (
+      method === 'password' &&
+      user.passwordHash &&
+      // With two-factor on, the password alone is half of a sign-in, so
+      // the check takes the code.
+      !(user.mfaEnabledAt && user.totpSecret)
+    ) {
       if (await isLocked(user)) return tooManyTries();
       checked = await verifyPassword(
         text(input.password),
         user.passwordHash,
         user.passwordSalt ?? ''
       );
-      if (!checked && (await countWrongFactor(user))) return tooManyTries();
+      if (checked) await clearWrongFactors(user);
+      else if (await countWrongFactor(user)) return tooManyTries();
     }
     if (!checked)
       return fail(400, 'step_up_failed', 'That didn’t check out. Try again.');

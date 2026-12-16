@@ -713,6 +713,33 @@ async function securityFlows(
   scenario,
   { frame, go, record, presence, credentials, account, passkeys }
 ) {
+  // Ages the account's fresh check past its five minutes.
+  const forgetFreshCheck = () =>
+    frame.evaluate(
+      async ({ name, email }) => {
+        const ask = request =>
+          new Promise((resolve, reject) => {
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+        const database = await ask(indexedDB.open(name));
+        const tx = database.transaction(['users', 'sessions'], 'readwrite');
+        const user = await ask(
+          tx.objectStore('users').index('email').get(email)
+        );
+        const sessions = tx.objectStore('sessions');
+        for (const session of await ask(
+          sessions.index('userId').getAll(user.id)
+        ))
+          sessions.put({
+            ...session,
+            steppedUpAt: Date.now() - 10 * 60 * 1000,
+          });
+        await new Promise(resolve => (tx.oncomplete = resolve));
+        database.close();
+      },
+      { name: `${APP_ID}-mock-api`, email: account.email }
+    );
   // A fresh sign-in, whoever the flows before left signed in.
   await frame.evaluate(() => fetch('/api/sign-out', { method: 'POST' }));
   await passwordSignIn(frame, go, account);
@@ -837,6 +864,36 @@ async function securityFlows(
     `${before} -> ${after}`
   );
 
+  // A right password clears the wrong tries before it, so old misses don't
+  // add up to a lockout: nine wrong, the right one, then one more wrong
+  // stays short of the ten that lock.
+  const tries = await frame.evaluate(
+    async ({ right }) => {
+      const check = async password =>
+        (
+          await fetch('/api/account/step-up', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ method: 'password', password }),
+          })
+        ).status;
+      const seen = [];
+      for (let times = 0; times < 9; times += 1)
+        seen.push(await check('not the password'));
+      seen.push(await check(right));
+      seen.push(await check('not the password'));
+      return seen;
+    },
+    { right: changed }
+  );
+  record(
+    scenario,
+    'a right password clears the wrong tries before it',
+    tries.at(-2) === 200 && tries.at(-1) === 400,
+    tries.join(',')
+  );
+  await forgetFreshCheck();
+
   if (!passkeys) return;
   // A passkey: added after a fresh check, named, then removed.
   await frame.getByRole('button', { name: 'Add a passkey' }).click();
@@ -848,24 +905,7 @@ async function securityFlows(
   record(scenario, 'a passkey is added after a fresh check, and named', true);
   // Once the check has run out, the step-up offers the passkey. The prompt
   // it opens spends the click, so adding another then waits for Continue.
-  await frame.evaluate(
-    async ({ name, email }) => {
-      const ask = request =>
-        new Promise((resolve, reject) => {
-          request.onsuccess = () => resolve(request.result);
-          request.onerror = () => reject(request.error);
-        });
-      const database = await ask(indexedDB.open(name));
-      const tx = database.transaction(['users', 'sessions'], 'readwrite');
-      const user = await ask(tx.objectStore('users').index('email').get(email));
-      const sessions = tx.objectStore('sessions');
-      for (const session of await ask(sessions.index('userId').getAll(user.id)))
-        sessions.put({ ...session, steppedUpAt: Date.now() - 10 * 60 * 1000 });
-      await new Promise(resolve => (tx.oncomplete = resolve));
-      database.close();
-    },
-    { name: `${APP_ID}-mock-api`, email: account.email }
-  );
+  await forgetFreshCheck();
   await go('/app/account/security');
   await frame.getByRole('heading', { name: 'Security' }).waitFor();
   await frame.getByRole('button', { name: 'Add a passkey' }).click();
@@ -1406,6 +1446,24 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
     'a new recovery code signs in',
     url.pathname === '/app',
     (await errorText(frame)) || url.pathname
+  );
+  // With two-factor on, the right password alone is no fresh check.
+  const passwordOnly = await frame.evaluate(
+    async password =>
+      (
+        await fetch('/api/account/step-up', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ method: 'password', password }),
+        })
+      ).status,
+    OWNER.password
+  );
+  record(
+    scenario,
+    'with two-factor on, the password alone is no fresh check',
+    passwordOnly === 400,
+    passwordOnly
   );
   // A fresh check by code counts wrong codes against the account, as a
   // sign-in's second step does, so a stolen session can't guess its way to

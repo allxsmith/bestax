@@ -74,6 +74,10 @@ async function failures(
 export const isLocked = async (user: UserRecord) =>
   ((await failures(user)).until ?? 0) > Date.now();
 
+// Clears the account's wrong factors, once a right one shows it's the owner.
+export const clearWrongFactors = (user: UserRecord) =>
+  failures(user, () => ({ count: 0 }));
+
 // Counts one wrong factor against the account, and says whether that
 // locked it.
 export async function countWrongFactor(user: UserRecord) {
@@ -124,7 +128,7 @@ export async function checkFactor(
             : null
         ))
       ) {
-        await failures(user, () => ({ count: 0 }));
+        await clearWrongFactors(user);
         return { used: 'an authenticator app code' };
       }
       spent ||= (await matchTotp(user.totpSecret, code)) !== null;
@@ -134,7 +138,7 @@ export async function checkFactor(
       record &&
       (await codeMatches(code, record.codeHash))
     ) {
-      await failures(user, () => ({ count: 0 }));
+      await clearWrongFactors(user);
       return { used: 'a texted code' };
     }
     if (method === 'recovery') {
@@ -151,7 +155,7 @@ export async function checkFactor(
             : null
         )
       ) {
-        await failures(user, () => ({ count: 0 }));
+        await clearWrongFactors(user);
         return { used: 'a recovery code' };
       }
     }
