@@ -320,6 +320,7 @@ export function ApprovalCard({
       {editing ? (
         <TextArea
           aria-label={`${action.title}: the text`}
+          autoFocus
           value={body}
           onChange={event => setBody(event.target.value)}
           hasAutoSize
@@ -355,7 +356,6 @@ export function ApprovalCard({
         <Button
           size="small"
           isDisabled={!waiting}
-          aria-pressed={editing}
           onClick={() => setEditing(on => !on)}
         >
           <Icon name="pen" />
