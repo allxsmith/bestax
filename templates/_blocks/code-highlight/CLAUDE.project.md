@@ -1,0 +1,16 @@
+`src/blocks/code-highlight/` holds `prismHighlighter`, the syntax highlighter for every CodeBlock
+in the app. Set it once, at the app's root:
+
+```tsx
+<ConfigProvider codeHighlighter={prismHighlighter}>{app}</ConfigProvider>
+```
+
+- Prism tokenizes the code, and the adapter maps its token names to CodeBlock's token types. The
+  colors are CodeBlock's own, from Bulma's colors in both schemes, so there is no theme
+  stylesheet. Change one through CodeBlock's `--bulma-code-block-token-<type>-color` variables.
+- The block loads a fixed set of languages: markup, css, clike, javascript, jsx, typescript, tsx,
+  json, bash, sql, python, go, yaml and diff. A fence's short names (`ts`, `js`, `sh`, `py`,
+  `yml`, `html`) map to those. For another, import its component from `prismjs/components/` in
+  your own code; the highlighter reads Prism's languages as it tokenizes.
+- A language Prism doesn't know renders plain, with its label still showing.
+- Code always renders as text, highlighted or not, never as HTML.

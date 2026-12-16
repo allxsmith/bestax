@@ -23,6 +23,12 @@ import {
 // The block on its own, in an AppFrame's column: an invented studio's chats
 // about its code, counted back from a fixed Wednesday morning.
 const NOW = new Date(2026, 11, 16, 10, 50).getTime();
+// At ?dst, the morning after Europe's clocks went back (Sunday 25 October
+// 2026, a 25-hour day), with a chat from just after its midnight, which
+// belongs under Yesterday.
+const DST = new URLSearchParams(window.location.search).has('dst');
+const DST_NOW = new Date(2026, 9, 26, 10, 50).getTime();
+const DST_CHAT = new Date(2026, 9, 25, 0, 30).getTime();
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
@@ -91,7 +97,18 @@ const LIST: Omit<SidebarConversation, 'to'>[] = [
   },
 ];
 
-const CONVERSATIONS: SidebarConversation[] = LIST.map(conversation => ({
+const CONVERSATIONS: SidebarConversation[] = (
+  DST
+    ? [
+        {
+          id: 'clock',
+          title: 'Just after midnight',
+          projectId: 'web',
+          updatedAt: DST_CHAT,
+        },
+      ]
+    : LIST
+).map(conversation => ({
   ...conversation,
   to: `/c/${conversation.id}`,
 }));
@@ -132,7 +149,7 @@ function Frame() {
           }
           newChatTo="/"
           settingsTo="/settings"
-          now={NOW}
+          now={DST ? DST_NOW : NOW}
           footer={
             <Box
               hasShadow={false}

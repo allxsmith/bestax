@@ -359,6 +359,10 @@ const SCENARIOS = {
       'the data part is drawn by the app',
       await log.getByText('Looked at apple-tree.png').isVisible()
     );
+    expect(
+      'no starter prompts show while the stored action waits for a decision',
+      (await page.getByRole('group', { name: 'Try asking' }).count()) === 0
+    );
     await page.getByRole('button', { name: 'Book it' }).click();
     await log
       .getByText("You'll get a text the evening before")

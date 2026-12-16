@@ -80,6 +80,39 @@ export async function run({
           '--- a/src/x.ts\n+++ b/src/x.ts\n@@ -1,2 +1,2 @@\n a\n-b\n+c\n',
         JSON.stringify(patch)
       );
+      const noEnd = unifiedPatch('x.ts', 'a\nb', 'a\nc');
+      record(
+        'diff',
+        "a last line with no line break carries git's marker in the patch",
+        noEnd ===
+          '--- a/x.ts\n+++ b/x.ts\n@@ -1,2 +1,2 @@\n a\n-b\n\\ No newline at end of file\n+c\n\\ No newline at end of file\n',
+        JSON.stringify(noEnd)
+      );
+      record(
+        'diff',
+        'a version that only gives the file its last line break changes that line',
+        diffCounts(diffLines('a\nb', 'a\nb\n')).added === 1 &&
+          diffCounts(diffLines('a\nb', 'a\nb\n')).removed === 1
+      );
+      const { MAX_CELLS } = await import('../src/diff.ts');
+      const many = n =>
+        Array.from({ length: n }, (_, i) => `line ${i}`).join('\n') + '\n';
+      const size = Math.ceil(Math.sqrt(MAX_CELLS)) + 1;
+      const big = diffLines(
+        `head\n${many(size)}tail\n`,
+        `head\n${many(size).replaceAll('line', 'row')}tail\n`
+      );
+      record(
+        'diff',
+        'past the size limit the differing middle is removed then added, whole, between the kept ends',
+        big[0].kind === 'same' &&
+          big.at(-1).kind === 'same' &&
+          diffCounts(big).added === size &&
+          diffCounts(big).removed === size &&
+          big[size].kind === 'removed' &&
+          big[size + 1].kind === 'added',
+        `${big.length} lines`
+      );
       record(
         'diff',
         "a new file's patch comes from /dev/null",

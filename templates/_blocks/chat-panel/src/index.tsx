@@ -8,7 +8,13 @@
  */
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import './chat-panel.css';
-import { useState, type ComponentType, type ReactNode } from 'react';
+import {
+  Component,
+  useState,
+  type ComponentType,
+  type ErrorInfo,
+  type ReactNode,
+} from 'react';
 import {
   AppFrame,
   Block,
@@ -21,6 +27,7 @@ import {
   IconButton,
   Menu,
   Popover,
+  ScrollArea,
   SegmentedControl,
   Sidebar,
   Span,
@@ -81,6 +88,19 @@ export interface ChatPanelLabels {
   noPreviewText?: string;
   original?: string;
   sandboxed?: string;
+  copyFile?: string;
+  earlier?: string;
+  later?: string;
+  /** The pager's words, `Version 2 of 2`. */
+  version?: (n: number, of: number) => string;
+  show?: string;
+  previewWidth?: string;
+  linesAdded?: (count: number) => string;
+  linesRemoved?: (count: number) => string;
+  newFile?: string;
+  /** A code view's name for a screen reader. */
+  codeName?: (file: string, version: number, changes: boolean) => string;
+  previewFailed?: string;
 }
 
 const LABELS: Required<ChatPanelLabels> = {
@@ -103,6 +123,18 @@ const LABELS: Required<ChatPanelLabels> = {
   noPreviewText: 'This file has no preview. Its code is in the Code tab.',
   original: 'The file as it was before this chat changed it.',
   sandboxed: 'Renders the app’s own component',
+  copyFile: 'Copy the file',
+  earlier: 'Earlier version',
+  later: 'Later version',
+  version: (n, of) => `Version ${n} of ${of}`,
+  show: 'Show',
+  previewWidth: 'Preview width',
+  linesAdded: count => `${count} lines added`,
+  linesRemoved: count => `${count} lines removed`,
+  newFile: 'New',
+  codeName: (file, version, changes) =>
+    `${file}, version ${version}${changes ? ', changes' : ''}`,
+  previewFailed: 'The preview failed. Reload to try it again.',
 };
 
 export interface ChatPanelProps {
@@ -172,21 +204,59 @@ function treeOf(files: PanelFile[]): Folder {
   return root;
 }
 
-function Counts({ added, removed }: { added: number; removed: number }) {
+function Counts({
+  added,
+  removed,
+  labels,
+}: {
+  added: number;
+  removed: number;
+  labels: Required<ChatPanelLabels>;
+}) {
   return (
     <>
       <Tag color="success" isLight mb="0">
         <span aria-hidden="true">+{added}</span>
-        <Span visibility="sr-only">{added} lines added</Span>
+        <Span visibility="sr-only">{labels.linesAdded(added)}</Span>
       </Tag>
       {removed > 0 && (
         <Tag color="danger" isLight mb="0">
           <span aria-hidden="true">−{removed}</span>
-          <Span visibility="sr-only">{removed} lines removed</Span>
+          <Span visibility="sr-only">{labels.linesRemoved(removed)}</Span>
         </Tag>
       )}
     </>
   );
+}
+
+/**
+ * Keeps a preview that throws inside its own view: the rest of the app
+ * carries on, and Reload, which remounts it, tries again.
+ */
+class PreviewBoundary extends Component<
+  { message: string; children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error: unknown, info: ErrorInfo) {
+    console.error('A preview failed to render', error, info.componentStack);
+  }
+  render() {
+    return this.state.failed ? (
+      <EmptyState
+        icon={<Icon name="triangle-exclamation" />}
+        title={this.props.message}
+        titleAs="h3"
+        color="danger"
+        py="6"
+      />
+    ) : (
+      this.props.children
+    );
+  }
 }
 
 /** The view a file's version is shown in, before and after. */
@@ -240,7 +310,10 @@ function PanelBody({
           file.isNew && version === 0
         )
       : '';
-  const Preview = file?.preview ? previews[file.preview] : undefined;
+  const Preview =
+    file?.preview && Object.hasOwn(previews, file.preview)
+      ? previews[file.preview]
+      : undefined;
 
   const filePicker =
     file &&
@@ -288,7 +361,7 @@ function PanelBody({
     <Flex alignItems="center" gap="2">
       <IconButton
         icon={<Icon name="chevron-left" />}
-        aria-label="Earlier version"
+        aria-label={labels.earlier}
         size="small"
         isDisabled={version === 0}
         onClick={() =>
@@ -296,16 +369,14 @@ function PanelBody({
         }
       />
       <Span textSize="7" textColor="grey" style={{ whiteSpace: 'nowrap' }}>
-        <Strong>
-          Version {version + 1} of {file.versions.length}
-        </Strong>
+        <Strong>{labels.version(version + 1, file.versions.length)}</Strong>
         {file.times?.[version] && (
           <Span displayMobile="none"> · {file.times[version]}</Span>
         )}
       </Span>
       <IconButton
         icon={<Icon name="chevron-right" />}
-        aria-label="Later version"
+        aria-label={labels.later}
         size="small"
         isDisabled={version === last}
         onClick={() =>
@@ -332,8 +403,10 @@ function PanelBody({
     )),
     ...at.files.map(f => {
       const pairOf = versionPair(f, f.versions.length - 1);
+      // Counted only while Files shows, so the other views never diff
+      // every file.
       const counts =
-        pairOf.before !== undefined
+        tab === 'files' && pairOf.before !== undefined
           ? diffCounts(diffLines(pairOf.before, pairOf.after))
           : undefined;
       return (
@@ -346,10 +419,10 @@ function PanelBody({
               <Span>{fileName(f.path)}</Span>
               {f.isNew && (
                 <Tag color="success" isLight mb="0">
-                  New
+                  {labels.newFile}
                 </Tag>
               )}
-              {counts && !f.isNew && <Counts {...counts} />}
+              {counts && !f.isNew && <Counts {...counts} labels={labels} />}
             </Flex>
           }
         />
@@ -413,7 +486,7 @@ function PanelBody({
               showLabel={false}
               color="ghost"
               textColor="grey"
-              labels={{ copy: 'Copy the file' }}
+              labels={{ copy: labels.copyFile }}
             />
             <IconButton
               icon={<Icon name="download" />}
@@ -447,10 +520,10 @@ function PanelBody({
                 className="chat-panel-toolbar"
               >
                 {filePicker}
-                {listing && <Counts {...diffCounts(listing)} />}
+                {listing && <Counts {...diffCounts(listing)} labels={labels} />}
                 <Span flexGrow="1" />
                 <SegmentedControl
-                  aria-label="Show"
+                  aria-label={labels.show}
                   size="small"
                   color="primary"
                   value={listing ? view : 'file'}
@@ -469,7 +542,12 @@ function PanelBody({
                   </SegmentedControl.Segment>
                 </SegmentedControl>
               </Flex>
-              <Block mb="0" className="chat-panel-scroll">
+              <ScrollArea
+                orientation="vertical"
+                flexGrow="1"
+                aria-label={labels.code}
+                style={{ minHeight: 0 }}
+              >
                 {!listing && (
                   <Block px="4" pt="3" mb="0" textSize="7" textColor="grey">
                     {labels.original}
@@ -487,7 +565,11 @@ function PanelBody({
                     removedLines={listing.flatMap((line, i) =>
                       line.kind === 'removed' ? [i + 1] : []
                     )}
-                    aria-label={`${fileName(file.path)}, version ${version + 1}, changes`}
+                    aria-label={labels.codeName(
+                      fileName(file.path),
+                      version + 1,
+                      true
+                    )}
                     size="small"
                     className="chat-panel-code"
                   />
@@ -507,12 +589,16 @@ function PanelBody({
                             )
                         : undefined
                     }
-                    aria-label={`${fileName(file.path)}, version ${version + 1}`}
+                    aria-label={labels.codeName(
+                      fileName(file.path),
+                      version + 1,
+                      false
+                    )}
                     size="small"
                     className="chat-panel-code"
                   />
                 )}
-              </Block>
+              </ScrollArea>
               <Flex
                 alignItems="center"
                 gap="2"
@@ -577,7 +663,7 @@ function PanelBody({
               {file && <Strong>{fileName(file.path)}</Strong>}
             </Span>
             <SegmentedControl
-              aria-label="Preview width"
+              aria-label={labels.previewWidth}
               size="small"
               color="primary"
               value={narrow ? 'narrow' : 'wide'}
@@ -601,7 +687,13 @@ function PanelBody({
               onClick={() => setReloads(n => n + 1)}
             />
           </Flex>
-          <Block mb="0" className="chat-panel-scroll chat-panel-canvas">
+          <ScrollArea
+            orientation="vertical"
+            flexGrow="1"
+            aria-label={labels.preview}
+            className="chat-panel-canvas"
+            style={{ minHeight: 0 }}
+          >
             {Preview ? (
               <Flex
                 key={reloads}
@@ -616,7 +708,9 @@ function PanelBody({
                   minHeight: '100%',
                 }}
               >
-                <Preview />
+                <PreviewBoundary message={labels.previewFailed}>
+                  <Preview />
+                </PreviewBoundary>
               </Flex>
             ) : (
               <EmptyState
@@ -627,7 +721,7 @@ function PanelBody({
                 py="6"
               />
             )}
-          </Block>
+          </ScrollArea>
           <Flex
             alignItems="center"
             gap="2"
@@ -651,7 +745,13 @@ function PanelBody({
           </Flex>
         </Tabs.Content.Item>
         <Tabs.Content.Item index={2} className="chat-panel-view">
-          <Block mb="0" p="3" className="chat-panel-scroll">
+          <ScrollArea
+            orientation="vertical"
+            flexGrow="1"
+            p="3"
+            aria-label={labels.files}
+            style={{ minHeight: 0 }}
+          >
             <TreeView
               aria-label={labels.files}
               selectionMode="single"
@@ -665,7 +765,7 @@ function PanelBody({
             >
               {branch(folder, '')}
             </TreeView>
-          </Block>
+          </ScrollArea>
         </Tabs.Content.Item>
       </Tabs.Content>
     </Tabs>

@@ -163,6 +163,11 @@ export function ChatDemo({
   const [conversation, setConversation] = useState(0);
   const [draft, setDraft] = useState('');
   const busy = status === 'submitted' || status === 'streaming';
+  // A history can open on a reply still waiting for a decision, which the
+  // hook's status doesn't know until something happens, so the messages say.
+  const waiting =
+    status === 'awaiting-action' ||
+    messages.some(message => message.status === 'awaiting-action');
 
   const asked = new Set(
     messages.filter(m => m.role === 'user').map(m => normalize(textOf(m)))
@@ -299,14 +304,11 @@ export function ChatDemo({
             ))}
           </ChatThread>
         )}
-        {!empty &&
-          unasked.length > 0 &&
-          !busy &&
-          status !== 'awaiting-action' && (
-            <Block px="4" pb="3" mb="0">
-              <Suggestions prompts={unasked} onPick={ask} />
-            </Block>
-          )}
+        {!empty && unasked.length > 0 && !busy && !waiting && (
+          <Block px="4" pb="3" mb="0">
+            <Suggestions prompts={unasked} onPick={ask} />
+          </Block>
+        )}
         <Block px="4" pb="4" mb="0">
           <Composer
             key={conversation}
