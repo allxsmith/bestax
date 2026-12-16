@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Call to action",
+  "description": "A rounded band on primary with a heading, a line and the actions beside it, or centered over a form.",
+  "blocks": ["marketing-kit"]
+}

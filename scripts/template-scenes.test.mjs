@@ -234,6 +234,17 @@ describe('the scene library', () => {
         );
       });
 
+      it('draws nothing past its frame, so a box of another shape shows only the picture', async () => {
+        const svg = await renderScene(REPO, name);
+        const [, w, h] = /viewBox="0 0 (\d+) (\d+)"/.exec(svg);
+        assert.match(
+          svg,
+          new RegExp(
+            `^<svg [^>]*>(<style>[^<]*</style>)?<svg width="${w}" height="${h}" overflow="hidden">`
+          )
+        );
+      });
+
       it('fills a box of another shape when told to cover it', async () => {
         const contain = await renderScene(REPO, name);
         assert.match(contain, /preserveAspectRatio="xMidYMid meet"/);
