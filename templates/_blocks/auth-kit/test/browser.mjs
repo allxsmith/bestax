@@ -1435,6 +1435,56 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
     (await errorText(frame)) || url.pathname
   );
 
+  // A sign-in's codes sent at once: each takes one of its five tries before
+  // it's compared, so five are compared and the rest refused.
+  const atOnce = await frame.evaluate(async ({ email, password }) => {
+    const post = (path, json) =>
+      fetch(path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(json),
+      });
+    await post('/api/sign-out', {});
+    await post('/api/sign-in/password', { email, password });
+    return Promise.all(
+      Array.from({ length: 10 }, () =>
+        post('/api/sign-in/mfa', { method: 'totp', code: '000000' }).then(
+          response => response.status
+        )
+      )
+    );
+  }, TWO_FACTOR);
+  const compared = atOnce.filter(status => status === 400).length;
+  record(
+    scenario,
+    "a sign-in's codes sent at once stop at its five tries",
+    compared === 5 && !atOnce.includes(200),
+    atOnce.join(',')
+  );
+  // Those wrong codes counted against the account too: cleared, and the
+  // account signed in again, for the flows after.
+  await frame.evaluate(
+    async ({ name, email }) => {
+      const ask = request =>
+        new Promise((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      const database = await ask(indexedDB.open(name));
+      const tx = database.transaction(['users', 'meta'], 'readwrite');
+      const user = await ask(tx.objectStore('users').index('email').get(email));
+      tx.objectStore('meta').delete(`mfa-failures:${user.id}`);
+      await new Promise(resolve => (tx.oncomplete = resolve));
+      database.close();
+      await fetch('/api/demo/sign-in-as', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+    },
+    { name: `${APP_ID}-mock-api`, email: TWO_FACTOR.email }
+  );
+
   // A recovery code works once.
   for (const attempt of ['first', 'again']) {
     await signOutFrom(frame, go);
@@ -1694,6 +1744,33 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
     'wrong codes sent at once still lock codes out',
     burst === 429,
     burst
+  );
+  await liftLock();
+  // Codes sent at once each take a try before they're compared, so once
+  // the tries reach ten the rest are refused uncompared. The right code,
+  // sent last, takes its try after the first ten, and is refused too.
+  const right = await frame.evaluate(async () => {
+    const { code } = await fetch('/api/demo/authenticator').then(response =>
+      response.json()
+    );
+    const check = guess =>
+      fetch('/api/account/step-up', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ method: 'code', code: guess }),
+      }).then(response => response.status);
+    const wrong = code === '000000' ? '111111' : '000000';
+    const answers = await Promise.all([
+      ...Array.from({ length: 29 }, () => check(wrong)),
+      check(code),
+    ]);
+    return answers.at(-1);
+  });
+  record(
+    scenario,
+    'codes sent at once stop at the lock, the right one too',
+    right === 429,
+    right
   );
   await liftLock();
   await go('/app/account/two-factor');
