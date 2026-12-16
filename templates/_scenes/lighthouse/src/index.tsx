@@ -98,7 +98,9 @@ const MOTION = [
   '{transform-box:view-box;transform-origin:0 0}',
   '.bxs-lighthouse .lighthouse-sweep{animation:lighthouse-sweep 9s ease-in-out infinite}',
   '@keyframes lighthouse-sweep{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}',
-  '[data-trick] .bxs-lighthouse .lighthouse-sweep{animation:none}',
+  // The sweep holds where it is while the trick turns the beam, and goes on
+  // from there after, so the beam never jumps.
+  '[data-trick] .bxs-lighthouse .lighthouse-sweep{animation-play-state:paused}',
   '[data-trick] .bxs-lighthouse .lighthouse-find{animation:lighthouse-find 1.4s ease-in-out}',
   '[data-trick] .bxs-lighthouse .lighthouse-lit{animation:lighthouse-lit 1.4s ease-out}',
   `@keyframes lighthouse-find{0%,100%{transform:rotate(0)}35%,80%{transform:rotate(${FOUND - HEADING}deg)}}`,
