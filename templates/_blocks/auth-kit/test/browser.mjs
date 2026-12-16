@@ -431,12 +431,15 @@ async function coverArt(scenario, { browser, app, record }) {
     const top =
       at &&
       document.elementFromPoint(at.x + at.width / 2, at.y + at.height / 2);
+    const email = document.querySelector('input[type="email"]');
     return {
       panel: box(panel),
       layer: box(layer),
       art: box(art),
       nameOnTop: Boolean(top && name.contains(top)),
       width: document.documentElement.clientWidth,
+      height: document.documentElement.clientHeight,
+      emailTop: box(email)?.top,
     };
   };
   const near = (a, b) => Math.abs(a - b) <= 1;
@@ -463,8 +466,11 @@ async function coverArt(scenario, { browser, app, record }) {
     } else {
       record(
         scenario,
-        "covering art runs the phone band's full width",
-        Boolean(cover.art) && near(cover.art.width, cover.width),
+        "covering art runs the phone band's full width, half as tall",
+        Boolean(cover.art) &&
+          near(cover.art.width, cover.width) &&
+          near(cover.art.height, cover.width / 2) &&
+          cover.emailTop < cover.height,
         JSON.stringify(cover)
       );
     }

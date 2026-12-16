@@ -20,11 +20,14 @@ export interface AuthConfig {
   // src/scenes/, say), or false for none, which centers the pages.
   art?: ReactNode | false;
   // How the art fills its panel. 'contain', the default, sets it in a box in
-  // the middle of the panel, as the mascot is. 'cover' fills the whole panel
-  // behind the brand and the pitch, for a landscape scene, and hands the
-  // art fit="cover", as SceneFrame names it, unless it gives its own fit. On a
-  // phone the art is a full-width band either way. Only a template's own art
-  // covers: the mascot stays in its box.
+  // the middle of the panel, as the mascot is, and in a half-width box in
+  // the phone's band. 'cover' fills the whole panel behind the brand and the
+  // pitch, and the band's full width, for a scene: the kit hands it
+  // fit="cover", as SceneFrame names it, unless it gives its own fit. The
+  // covering art is a backdrop under the panel's text, so it's a scene and
+  // not a control (a SceneButton stays 'contain'), and it keeps its top and
+  // bottom dark, as the night palettes do, so the text reads. Only a
+  // template's own art covers: the mascot stays in its box.
   artFit?: 'contain' | 'cover';
   // The app's mark beside its name: the kit's key tile, unless the template
   // gives its own icon for the tile (an <Icon name="leaf" />, say) or a logo

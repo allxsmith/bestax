@@ -1,5 +1,6 @@
 import {
   cloneElement,
+  Fragment,
   isValidElement,
   type ComponentProps,
   type ReactNode,
@@ -112,9 +113,13 @@ function Art() {
       </SceneButton>
     );
   }
+  // Only a component takes fit: a DOM element would get a stray attribute,
+  // and a fragment a warning.
   if (
     covers() &&
     isValidElement<{ fit?: unknown }>(art) &&
+    typeof art.type !== 'string' &&
+    art.type !== Fragment &&
     art.props.fit === undefined
   )
     return cloneElement(art, { fit: 'cover' });
@@ -191,8 +196,12 @@ function ArtBand() {
     <NightSky>
       <Hero color="primary">
         {covers() ? (
-          // A covering art runs edge to edge, at its own shape.
-          <Art />
+          // A covering art runs edge to edge, in a band twice as wide as it
+          // is tall, whatever the scene's own shape, so the form stays on
+          // the first screen.
+          <Block aspectRatio="2by1" overflow="hidden" mb="0">
+            <Art />
+          </Block>
         ) : (
           <Hero.Body py="3">
             <Columns isCentered isMobile>
