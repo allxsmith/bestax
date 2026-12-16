@@ -19,7 +19,8 @@ bestax template gallery, not part of the app's design.
   `{ path: 'team', Component: Team, ...page('Team', 'App') }`. The groups are `Public`, `App`,
   `Account` and `Errors`. A third argument says who may open it, `'signed-in'` or
   `{ role: ['owner'] }`, and a route that guards the pages under it can say so once in its own
-  `handle: { access }`. A route with no title in its handle isn't listed.
+  `handle: { access }`. A route with no title in its handle isn't listed, and nor is one whose
+  path takes a parameter (`customers/:id`), since the viewer can't tell which one to open.
 - `template.ts` beside it is written from the template when the project is made: its name, where
   its source opens in StackBlitz, its color schemes, its pages for a template without a router,
   whether its mock API answers the demo paths, and whether the viewer may switch the scheme. It
