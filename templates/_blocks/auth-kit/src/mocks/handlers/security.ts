@@ -84,15 +84,19 @@ async function waysToCheck(user: UserRecord) {
 }
 
 // Until when a fresh check covers the session's sensitive changes, or null.
-// An account with no way to confirm (one single sign-on made) has its
-// organization's sign-in as the check, so a sign-in that recent counts.
+// An account single sign-on made, with no way of its own to confirm, has
+// its organization's sign-in as the check, so a sign-in that recent counts.
 async function checkedUntil(user: UserRecord, session: SessionRecord) {
   const now = Date.now();
   const stepped = (session.steppedUpAt ?? 0) + STEP_UP_MS;
   if (stepped > now) return stepped;
   const ways = await waysToCheck(user);
   const signedIn = session.createdAt + STEP_UP_MS;
-  return !ways.passkey && !ways.code && !ways.password && signedIn > now
+  return ssoOnly(user) &&
+    !ways.passkey &&
+    !ways.code &&
+    !ways.password &&
+    signedIn > now
     ? signedIn
     : null;
 }
