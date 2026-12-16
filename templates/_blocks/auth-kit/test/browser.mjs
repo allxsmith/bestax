@@ -794,8 +794,13 @@ async function linkFlows(scenario, { frame, go, record }) {
           credentialsVersion: session.credentialsVersion - 1,
         });
       await new Promise(resolve => (tx.oncomplete = resolve));
-      database.close();
       const answer = await fetch('/api/session').then(r => r.json());
+      // Put the sessions back as they were, so the flows after this one
+      // carry on signed in.
+      const back = database.transaction('sessions', 'readwrite');
+      for (const session of mine) back.objectStore('sessions').put(session);
+      await new Promise(resolve => (back.oncomplete = resolve));
+      database.close();
       return { sessions: mine.length, user: answer.user };
     },
     { name: `${APP_ID}-mock-api`, email: MEMBER.email }
