@@ -9,7 +9,7 @@
  */
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import '@allxsmith/bestax-ai/bestax-ai.css';
-import { useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import {
   ChatEntry,
   ChatThread,
@@ -18,6 +18,7 @@ import {
   Markdown,
   scriptedAdapter,
   useChat,
+  type ChatDataPart,
   type ChatMessage,
   type ChatToolCallPart,
 } from '@allxsmith/bestax-ai';
@@ -102,6 +103,17 @@ export interface ChatDemoProps {
    */
   answered?: boolean;
   /**
+   * The conversation to open on, in place of the greeting and the first
+   * answer: a stored conversation's messages, from `conversationMessages`.
+   * Its replies to what's asked next still come from `script`.
+   */
+  history?: ChatMessage[];
+  /**
+   * Draws a reply's data part, which a script's `parts` sends, such as the
+   * steps a reply took. Without it, data parts show nothing.
+   */
+  renderData?: (part: ChatDataPart) => ReactNode;
+  /**
    * Milliseconds between the words of a reply. With reduced motion asked
    * for, a reply arrives whole.
    * @defaultValue 30
@@ -116,6 +128,8 @@ export function ChatDemo({
   script,
   height = '24rem',
   answered = true,
+  history,
+  renderData,
   delay = 30,
   id,
   className,
@@ -141,7 +155,9 @@ export function ChatDemo({
       ),
     [actions]
   );
-  const [opening] = useState(() => openingMessages(script, answered));
+  const [opening] = useState(
+    () => history ?? openingMessages(script, answered)
+  );
   const { messages, status, send, stop, regenerate, respond, setMessages } =
     useChat({ adapter, tools, defaultMessages: opening });
   const [conversation, setConversation] = useState(0);
@@ -272,6 +288,7 @@ export function ChatDemo({
                 script={script}
                 avatar={avatar}
                 actions={actions}
+                renderData={renderData}
                 onRegenerate={
                   busy ? undefined : () => void regenerate(message.id)
                 }
@@ -318,6 +335,7 @@ function Message({
   script,
   avatar,
   actions,
+  renderData,
   onRegenerate,
   onRespond,
 }: {
@@ -325,6 +343,7 @@ function Message({
   script: DemoScript;
   avatar: ReactNode;
   actions: ReturnType<typeof actionsOf>;
+  renderData?: (part: ChatDataPart) => ReactNode;
   onRegenerate?: () => void;
   onRespond: (
     call: ChatToolCallPart,
@@ -382,6 +401,9 @@ function Message({
               codeBlockProps={CODE_BLOCKS}
             />
           );
+        }
+        if (part.type === 'data') {
+          return <Fragment key={part.id}>{renderData?.(part)}</Fragment>;
         }
         if (part.type === 'tool-call') {
           const action = actions.get(part.toolName);
