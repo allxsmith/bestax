@@ -13,6 +13,7 @@ import {
   startSession,
   text,
 } from '../http.ts';
+import { hashCode, normalizeRecoveryCode } from '../password.ts';
 import { demoAccountList } from '../seed.ts';
 
 // Endpoints only the mock has, for the page viewer: the demo accounts, the
@@ -22,9 +23,28 @@ import { demoAccountList } from '../seed.ts';
 export const demoHandlers = [
   http.get('/api/demo/health', () => HttpResponse.json({ ok: true })),
 
-  http.get('/api/demo/accounts', () =>
-    HttpResponse.json({ accounts: demoAccountList() })
-  ),
+  // An account's recovery code only while it still works: one spent on a
+  // sign-in, replaced by new codes or gone with two-factor isn't offered.
+  http.get('/api/demo/accounts', async () => {
+    const database = await db();
+    const accounts = await Promise.all(
+      demoAccountList().map(async account => {
+        if (!account.recoveryCode) return account;
+        const user = await database.getFromIndex(
+          'users',
+          'email',
+          account.email
+        );
+        const hash = await hashCode(
+          normalizeRecoveryCode(account.recoveryCode)
+        );
+        return user?.recoveryCodes?.includes(hash)
+          ? account
+          : { ...account, recoveryCode: undefined };
+      })
+    );
+    return HttpResponse.json({ accounts });
+  }),
 
   http.post('/api/demo/sign-in-as', async ({ request }) => {
     const email = text((await body(request)).email).toLowerCase();

@@ -3159,6 +3159,35 @@ async function pageViewer(scenario, { browser, app, record }) {
           .getByRole('button', { name: 'Copy the recovery code' })
           .count()) === 1
     );
+
+    // A recovery code is offered only while it works: once Mateo signs in
+    // with it, his card stops showing it.
+    await panel.getByRole('button', { name: 'Close' }).click();
+    await passwordSignIn(frame, go, TWO_FACTOR);
+    await waitForPath(frame, u => u.pathname === '/sign-in/two-factor');
+    await chooseFactor(frame, 'Recovery code');
+    await frame
+      .getByRole('textbox', { name: 'Recovery code' })
+      .fill(TWO_FACTOR.recoveryCode);
+    await frame.getByRole('button', { name: 'Verify' }).click();
+    await waitForPath(frame, u => u.pathname === '/app');
+    await button.click();
+    await panel.getByRole('tab', { name: /Accounts/ }).click();
+    await signedInAs('Mateo Ferreira').waitFor();
+    record(
+      scenario,
+      'stops offering a recovery code once it has been used',
+      (await mateo
+        .getByText(TWO_FACTOR.recoveryCode, { exact: true })
+        .count()) === 0 &&
+        (await panel
+          .getByRole('button', { name: 'Copy the recovery code' })
+          .count()) === 0
+    );
+    await mateo.getByRole('button', { name: 'Sign out' }).click();
+    await panel.getByText('Signed out', { exact: true }).waitFor();
+    await waitForPath(frame, u => u.pathname === '/sign-in');
+
     await panel.getByRole('button', { name: 'Sign in as Avery' }).click();
     await waitForPath(frame, u => u.pathname === '/app');
     await signedInAs('Avery Okonjo').waitFor();
