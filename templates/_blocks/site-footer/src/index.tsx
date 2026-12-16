@@ -69,11 +69,11 @@ export function SiteFooter({
                   return (
                     <ListItem key={item.label} mb="2">
                       {item.to ? (
-                        <Link as={RouterLink} to={item.to} textColor="grey">
+                        <Link as={RouterLink} to={item.to} textColor="inherit">
                           {body}
                         </Link>
                       ) : item.href ? (
-                        <Link href={item.href} textColor="grey">
+                        <Link href={item.href} textColor="inherit">
                           {body}
                         </Link>
                       ) : (
