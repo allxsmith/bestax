@@ -51,6 +51,8 @@ export function createAppRouter() {
           middleware: [requireSignedIn],
           Component: AppLayout,
           loader: layoutLoader,
+          // Who may open the pages under it, for the page viewer's locks.
+          handle: { access: 'signed-in' },
           children: [
             {
               index: true,
@@ -74,6 +76,7 @@ export function createAppRouter() {
             {
               path: 'settings',
               middleware: [requireRole('owner', 'admin')],
+              handle: { access: { role: ['owner', 'admin'] } },
               children: [
                 {
                   index: true,
