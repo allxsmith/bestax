@@ -23,7 +23,6 @@ import {
 } from '@simplewebauthn/browser';
 import {
   Button,
-  Buttons,
   Card,
   Column,
   Columns,
@@ -33,7 +32,6 @@ import {
   Icon,
   Input,
   Media,
-  Modal,
   Paragraph,
   PasswordInput,
   PinInput,
@@ -50,6 +48,7 @@ import {
   IconTile,
   OrDivider,
 } from '../components/AuthLayout.tsx';
+import { AccountDialog, DialogActions } from '../components/AccountDialog.tsx';
 import { CardTitle, PageHeading } from '../components/PageHeading.tsx';
 import { errorMessage } from '../errors.ts';
 import { syncPasskeys } from '../passkeys.ts';
@@ -637,7 +636,7 @@ export function SecurityCenter() {
       )}
 
       {doing === 'add-passkey' && (
-        <Dialog
+        <AccountDialog
           icon="fingerprint"
           title="Add a passkey"
           intro="Follow your browser's prompt: your fingerprint, face or screen lock, or a password manager."
@@ -647,7 +646,7 @@ export function SecurityCenter() {
             <IconTile icon="fingerprint" />
             <Paragraph textColor="grey">Waiting for your browser…</Paragraph>
           </Flex>
-        </Dialog>
+        </AccountDialog>
       )}
 
       {added && (
@@ -714,71 +713,6 @@ export function SecurityCenter() {
   );
 }
 
-// A dialog in the security center's look: an icon by the title, a line
-// under it, what it asks, and its actions at the foot.
-function Dialog({
-  icon,
-  tone,
-  title,
-  intro,
-  onClose,
-  footer,
-  children,
-}: {
-  icon: string;
-  tone?: 'danger';
-  title: string;
-  intro?: string;
-  onClose?: () => void;
-  footer?: ReactNode;
-  children?: ReactNode;
-}) {
-  return (
-    <Modal
-      active
-      type="card"
-      onClose={onClose}
-      closeOnEscape={Boolean(onClose)}
-      modalCardTitle={
-        <Group gap="2" alignItems="center" textSize="5" textWeight="semibold">
-          <Icon name={icon} textColor={tone ?? 'primary'} />
-          <span>{title}</span>
-        </Group>
-      }
-      modalCardFoot={footer}
-    >
-      {intro && (
-        <Paragraph textColor="grey" mb={children ? '4' : undefined}>
-          {intro}
-        </Paragraph>
-      )}
-      {children}
-    </Modal>
-  );
-}
-
-// The foot's buttons, on the right: a way back, and the dialog's action.
-function DialogActions({
-  cancel,
-  onCancel,
-  children,
-}: {
-  cancel?: string | null;
-  onCancel?: () => void;
-  children?: ReactNode;
-}) {
-  return (
-    <Buttons isRight flexGrow="1">
-      {cancel !== null && onCancel && (
-        <Button type="button" onClick={onCancel}>
-          {cancel ?? 'Cancel'}
-        </Button>
-      )}
-      {children}
-    </Buttons>
-  );
-}
-
 // A dialog whose body is a form, sent by the action at its foot. Sending it
 // closes the dialog.
 function FormDialog({
@@ -799,7 +733,7 @@ function FormDialog({
 }) {
   const id = useId();
   return (
-    <Dialog
+    <AccountDialog
       {...dialog}
       onClose={onClose}
       footer={
@@ -811,7 +745,7 @@ function FormDialog({
       <Form method="post" id={id} onSubmit={onClose}>
         {children}
       </Form>
-    </Dialog>
+    </AccountDialog>
   );
 }
 
@@ -866,7 +800,7 @@ function StepUpDialog({
   // check, which only signing in again renews.
   if (!ways.length)
     return (
-      <Dialog
+      <AccountDialog
         icon="shield-halved"
         title="Confirm it's you"
         intro="Your organization's sign-in is how this account confirms it's you. Sign in again, then make the change within five minutes."
@@ -884,7 +818,7 @@ function StepUpDialog({
       />
     );
   return (
-    <Dialog
+    <AccountDialog
       icon="shield-halved"
       title="Confirm it's you"
       intro={`${STEP_UP_FOR[retry.intent] ?? 'This change'} needs a fresh check. Use ${ways.join(', or ')}.`}
@@ -951,6 +885,6 @@ function StepUpDialog({
           )}
         </Form>
       )}
-    </Dialog>
+    </AccountDialog>
   );
 }
