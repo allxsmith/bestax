@@ -1,0 +1,8 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Steps",
+  "description": "How something works, in order: numbered cards in a row, each with a heading, a line and room for a small picture, stacked on a phone.",
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}
