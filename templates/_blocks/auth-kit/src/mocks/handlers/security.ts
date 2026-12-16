@@ -144,13 +144,19 @@ async function sessionHandle(id: string) {
   return isoBase64URL.fromBuffer(new Uint8Array(digest)).slice(0, 22);
 }
 
-// Records a fresh check on the session, while the session still exists.
+// Whether a session read in a write's transaction still stands: there, and
+// not run out while the request waited.
+const standing = (session: SessionRecord | undefined) =>
+  Boolean(session && session.expiresAt >= Date.now());
+
+// Records a fresh check on the session, while the session still stands.
 async function markSteppedUp(sessionId: string) {
   const tx = (await db()).transaction('sessions', 'readwrite');
   const stored = await tx.store.get(sessionId);
-  if (stored) await tx.store.put({ ...stored, steppedUpAt: Date.now() });
+  const live = standing(stored);
+  if (live) await tx.store.put({ ...stored!, steppedUpAt: Date.now() });
   await tx.done;
-  return Boolean(stored);
+  return live;
 }
 
 export const securityHandlers = [
@@ -375,7 +381,7 @@ export const securityHandlers = [
       ['sessions', 'credentials'],
       'readwrite'
     );
-    const live = Boolean(await tx.objectStore('sessions').get(session.id));
+    const live = standing(await tx.objectStore('sessions').get(session.id));
     if (live) await tx.objectStore('credentials').add(record);
     await tx.done;
     if (!live) return signedOut();
@@ -403,7 +409,7 @@ export const securityHandlers = [
       ['sessions', 'credentials'],
       'readwrite'
     );
-    const live = Boolean(
+    const live = standing(
       await tx.objectStore('sessions').get(current.session.id)
     );
     const credentials = tx.objectStore('credentials');
@@ -429,7 +435,7 @@ export const securityHandlers = [
       ['users', 'credentials', 'sessions'],
       'readwrite'
     );
-    const live = Boolean(await tx.objectStore('sessions').get(session.id));
+    const live = standing(await tx.objectStore('sessions').get(session.id));
     const credentials = tx.objectStore('credentials');
     const passkey = await credentials.get(id);
     const mine = passkey?.userId === user.id;
@@ -475,12 +481,15 @@ export const securityHandlers = [
     // The session that asked must still stand, and on the account as it was
     // read: a device another change signed out, or one a change has moved
     // on from, sets nothing.
+    // Both still at the version this request read before hashing: of two
+    // new passwords from one session, the later can't overwrite the first.
     const asking = await tx.objectStore('sessions').get(session.id);
     const read = await tx.objectStore('users').get(user.id);
     const stored =
-      asking &&
+      standing(asking) &&
       read &&
-      (read.credentialsVersion ?? 0) === asking.credentialsVersion
+      (read.credentialsVersion ?? 0) === session.credentialsVersion &&
+      asking!.credentialsVersion === session.credentialsVersion
         ? read
         : undefined;
     const had = Boolean(stored?.passwordHash);
@@ -507,7 +516,13 @@ export const securityHandlers = [
       }
     }
     await tx.done;
-    if (!stored) return signedOut();
+    if (!standing(asking)) return signedOut();
+    if (!stored)
+      return fail(
+        409,
+        'account_changed',
+        'Your password changed a moment ago. Check it, then try again.'
+      );
     await logEvent(
       user,
       had ? 'Password changed' : 'Password set',
@@ -539,7 +554,7 @@ export const securityHandlers = [
     ).getAllKeysFromIndex('sessions', 'userId', current.user.id))
       if ((await sessionHandle(key)) === handle) id = key;
     const tx = (await db()).transaction('sessions', 'readwrite');
-    const live = Boolean(await tx.store.get(current.session.id));
+    const live = standing(await tx.store.get(current.session.id));
     const target = id ? await tx.store.get(id) : undefined;
     const other =
       live && target?.userId === current.user.id && id !== current.session.id;
@@ -566,7 +581,7 @@ export const securityHandlers = [
       if (!(await checkedFresh(user, session))) return stepUpFirst();
       const tx = (await db()).transaction('sessions', 'readwrite');
       // Only a session that still stands signs the others out.
-      if (!(await tx.store.get(session.id))) {
+      if (!standing(await tx.store.get(session.id))) {
         await tx.done;
         return signedOut();
       }

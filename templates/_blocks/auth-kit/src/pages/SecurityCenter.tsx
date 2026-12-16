@@ -157,11 +157,20 @@ async function attempt(fields: Fields, request: Request) {
     return { intent: fields.intent, ...(await perform(fields)) };
   } catch (error) {
     signInAgainIf(error, request);
-    if (error instanceof ApiError && error.code === 'step_up')
-      return {
-        intent: fields.intent,
-        stepUp: await askToStepUp(fields, request),
-      };
+    // An add cancelled while it waited doesn't go on to ask for a check.
+    const cancelled = () =>
+      fields.intent === 'add-passkey' && addingCancelled
+        ? {
+            intent: fields.intent,
+            error: 'The passkey request was cancelled.',
+          }
+        : undefined;
+    if (error instanceof ApiError && error.code === 'step_up') {
+      const stepUp = cancelled()
+        ? undefined
+        : await askToStepUp(fields, request);
+      return cancelled() ?? { intent: fields.intent, stepUp };
+    }
     return { intent: fields.intent, error: errorMessage(error) };
   }
 }
