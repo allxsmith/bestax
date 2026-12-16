@@ -145,7 +145,7 @@ export function RepPage() {
               rep.winRate === null ? undefined : rep.winRate - team.winRate
             }
             changeFormat={{ style: 'percent', maximumFractionDigits: 1 }}
-            description="against the team"
+            description="vs the team"
             icon="trophy"
             color="success"
           />
@@ -167,7 +167,7 @@ export function RepPage() {
                 ? rep.avgDeal / team.avgDeal - 1
                 : undefined
             }
-            description="against the team"
+            description="vs the team"
             icon="scale-balanced"
             color="link"
           />
@@ -184,7 +184,7 @@ export function RepPage() {
                 ? 'success'
                 : 'danger'
             }
-            description="days, against the team"
+            description="days vs the team"
             icon="stopwatch"
             color="info"
           />

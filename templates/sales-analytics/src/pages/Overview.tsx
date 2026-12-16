@@ -368,7 +368,7 @@ function Tiles({ data, loading }: { data: Data; loading: boolean }) {
           description={
             kpis.coverage === null
               ? 'The target is booked'
-              : 'of what’s left, due this period'
+              : 'of the gap to target'
           }
           icon="layer-group"
           color="link"
