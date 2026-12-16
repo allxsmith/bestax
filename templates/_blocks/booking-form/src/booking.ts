@@ -71,8 +71,17 @@ export function formatTime(time: string, locale = 'en-US') {
   });
 }
 
+/**
+ * What a calendar file needs of a booking: its id, its day, its start and
+ * how long it takes. A Booking is one, and a booking of another shape, such
+ * as a table, is one with its length given as `reason.minutes`.
+ */
+export type Visit = Pick<Booking, 'id' | 'day' | 'time'> & {
+  reason: Pick<Reason, 'minutes'>;
+};
+
 /** The visit's start and end, on the visitor's own clock. */
-export function visitTimes(booking: Booking) {
+export function visitTimes(booking: Visit) {
   const [hours, minutes] = booking.time.split(':').map(Number);
   const start = new Date(booking.day);
   start.setHours(hours, minutes, 0, 0);
@@ -97,7 +106,7 @@ const text = (value: string) =>
  * first: `${booking.id}@your-domain` does both.
  */
 export function calendarFile(
-  booking: Booking,
+  booking: Visit,
   { title, location, uid }: { title: string; location: string; uid: string }
 ) {
   const { start, end } = visitTimes(booking);
@@ -120,7 +129,7 @@ export function calendarFile(
 
 /** Save the visit's .ics file through the browser. */
 export function downloadCalendarFile(
-  booking: Booking,
+  booking: Visit,
   options: { title: string; location: string; uid: string; fileName?: string }
 ) {
   const blob = new Blob([calendarFile(booking, options)], {
@@ -137,6 +146,12 @@ export function downloadCalendarFile(
   // address has to outlive it.
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
+
+/** Whether `value` reads as an email address: a name, an @ and a domain with a dot. */
+export const isEmail = (value: string) => /^\S+@\S+\.\S+$/.test(value);
+
+/** Whether `value` has the seven digits or more a phone number we can text needs. */
+export const isPhone = (value: string) => value.replace(/\D/g, '').length >= 7;
 
 /** A booking's id: random where the browser can, else from the clock. */
 export const bookingId = () =>
