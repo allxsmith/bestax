@@ -1,7 +1,8 @@
 /* The side panel's layout, which no helper gives: a column the height of
-   the frame under its header, whose view scrolls between the tab row and
-   the foot, a rule under the toolbar and over the foot, and the preview's
-   canvas of dots. Colors are Bulma's variables, so both schemes follow. */
+   the frame under its header, whose view (a ScrollArea) grows between the
+   tab row and the foot, a rule under the toolbar and over the foot, and the
+   preview's canvas of dots. Colors are Bulma's variables, so both schemes
+   follow. */
 
 .chat-panel-aside {
   position: sticky;
@@ -38,12 +39,6 @@
 
 .chat-panel-foot {
   border-top: 1px solid var(--bulma-border);
-}
-
-.chat-panel-scroll {
-  flex-grow: 1;
-  min-height: 0;
-  overflow: auto;
 }
 
 /* The code fills the view, on the code's own background, square at its
