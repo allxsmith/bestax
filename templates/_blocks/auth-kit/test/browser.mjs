@@ -474,6 +474,19 @@ async function coverArt(scenario, { browser, app, record }) {
         JSON.stringify(cover)
       );
     }
+    if (size === 'wide') {
+      // An art that gives its own fit keeps it: the layer still covers the
+      // panel, but a contained scene inside it is shorter than the layer.
+      await page.goto(`${app}/sign-in?art=cover-own`);
+      await page.getByLabel('Email').waitFor();
+      const own = await page.evaluate(measure);
+      record(
+        scenario,
+        'covering art that gives its own fit keeps it',
+        Boolean(own.layer && own.art) && own.art.height < own.layer.height - 1,
+        JSON.stringify(own)
+      );
+    }
     await page.goto(`${app}/sign-in`);
     await page.getByLabel('Email').waitFor();
     const boxed = await page.evaluate(measure);
