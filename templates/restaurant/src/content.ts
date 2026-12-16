@@ -514,6 +514,7 @@ export const SEATS: Seat[] = [
     title: "Chef's counter",
     text: 'Watch the kitchen, up to 4 guests',
     icon: 'kitchen-set',
+    maxParty: 4,
   },
   {
     value: 'bar',

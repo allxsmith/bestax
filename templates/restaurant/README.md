@@ -12,8 +12,9 @@ its dishes and its town are invented.
 npm install && npm run dev
 ```
 
-Inside the bestax repository, install with `pnpm install --ignore-workspace` instead, so pnpm
-treats the folder as a project of its own.
+Inside the bestax repository, the folder doesn't run on its own: run
+`pnpm --filter @allxsmith/bestax-docs template dev restaurant`, which writes the project out with
+its blocks and scene, installs it and starts it.
 
 ## Pages
 

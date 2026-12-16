@@ -51,6 +51,7 @@ export function FullDay({
         {tables.map(table => (
           <Button
             key={table.day.toDateString()}
+            type="button"
             size="small"
             isFullwidth
             onClick={() => pick(table.day, table.time)}
@@ -67,6 +68,7 @@ export function FullDay({
           </Notification>
         ) : (
           <Button
+            type="button"
             color="primary"
             size="small"
             isFullwidth

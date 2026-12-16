@@ -148,7 +148,7 @@ export function InquiryForm({
                 min={7}
                 max={capacity}
                 value={inquiry.guests}
-                onChange={guests => set('guests', guests)}
+                onChange={guests => set('guests', Math.round(guests))}
               />
             </Column>
             <Column sizeTablet="half">

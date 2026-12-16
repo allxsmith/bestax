@@ -30,12 +30,13 @@ import { QuickBook } from '../composites/QuickBook';
 import { MARKS, PRESS, QUOTES, SIGNATURES, STATS } from '../content';
 import { hoursOn } from '../schedule';
 
-/** "Open tonight from 5 PM", or when it opens next. */
+/** "Open tonight from 5 PM", or when it opens next, once tonight is over. */
 function tonight() {
   const day = new Date();
+  const now = `${String(day.getHours()).padStart(2, '0')}:${String(day.getMinutes()).padStart(2, '0')}`;
   for (let i = 0; i < 7; i++) {
     const hours = hoursOn(day);
-    if (hours) {
+    if (hours && !(i === 0 && now >= hours.close)) {
       const from = Number(hours.open.slice(0, 2)) - 12;
       return i === 0
         ? `Open tonight from ${from} PM`
