@@ -6,6 +6,7 @@ import {
 } from '@simplewebauthn/server';
 import { db } from '../db.ts';
 import { body, fail, signedIn, text } from '../http.ts';
+import { signedInOrSecondFactor } from '../mfa.ts';
 import { hashPassword, verifyPassword } from '../password.ts';
 import { allowedTopOrigins, expectedOrigin, rpID } from '../rp.ts';
 import { saveChallenge, takeChallenge } from '../webauthn.ts';
@@ -37,7 +38,7 @@ export const signInHandlers = [
         'credentials',
         "That email and password don't match an account."
       );
-    return signedIn(user, 'password', request, 'With a password');
+    return signedInOrSecondFactor(user, 'password', request, 'With a password');
   }),
 
   // A passkey sign-in asks for no email first: the passkey says whose it is.

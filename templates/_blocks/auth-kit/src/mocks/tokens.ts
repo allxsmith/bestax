@@ -69,6 +69,24 @@ export async function takeToken(
   return live ? record : undefined;
 }
 
+// Changes a token as it is now, in one transaction, so two requests that
+// each change part of it keep both changes. `patch` is the fields to set,
+// or a function of the token as stored. False when the token is gone.
+export async function updateToken(
+  id: string,
+  patch: Partial<TokenRecord> | ((latest: TokenRecord) => Partial<TokenRecord>)
+) {
+  const tx = (await db()).transaction('tokens', 'readwrite');
+  const latest = await tx.store.get(id);
+  if (latest)
+    await tx.store.put({
+      ...latest,
+      ...(typeof patch === 'function' ? patch(latest) : patch),
+    });
+  await tx.done;
+  return Boolean(latest);
+}
+
 // Takes a link sent to an account, and reads the account in the same
 // transaction, so the account is as it was when the link was used: a
 // password reset that lands a moment later ends the session it starts.
@@ -119,12 +137,18 @@ export async function takeSsoTokens(state: unknown, code: unknown) {
   return { state: stateRecord, code: codeRecord, user };
 }
 
-// Voids every link and code still out for `userId`, as a new password does.
-export async function dropTokensOf(userId: string) {
+// Voids every link and code still out for `userId`, as a new password does,
+// or only those for `purposes`.
+export async function dropTokensOf(
+  userId: string,
+  purposes?: TokenRecord['purpose'][]
+) {
   const tx = (await db()).transaction('tokens', 'readwrite');
   let cursor = await tx.store.openCursor();
   while (cursor) {
-    if (cursor.value.userId === userId) await cursor.delete();
+    const { userId: owner, purpose } = cursor.value;
+    if (owner === userId && (!purposes || purposes.includes(purpose)))
+      await cursor.delete();
     cursor = await cursor.continue();
   }
   await tx.done;

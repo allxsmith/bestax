@@ -8,6 +8,7 @@ import {
   type UserRecord,
 } from './db.ts';
 import { rpID } from './rp.ts';
+import { dropTokensOf } from './tokens.ts';
 
 // What every handler shares: errors, cookies, sessions, the outbox and the
 // activity log. msw keeps a mocked Set-Cookie in its own store and hands it
@@ -134,6 +135,9 @@ export async function signedIn(
 ) {
   const session = await startSession(user, method, request);
   if (!session) return staleSignIn();
+  // Signing in proves the owner still has a way in, so an account recovery
+  // someone else started stops here.
+  await dropTokensOf(user.id, ['recovery', 'recovery-cancel']);
   await logEvent(user, 'Signed in', request, detail);
   return HttpResponse.json(
     {
@@ -147,6 +151,23 @@ export async function signedIn(
       },
     }
   );
+}
+
+const SEND_AGAIN_AFTER_MS = 1000 * 30;
+
+// Whether an email of this kind may go to `to` now: at most one a
+// half-minute. The check and the claim share one transaction, so requests
+// at the same moment can't all pass it. A request that may not send issues
+// nothing either, and answers the same.
+export async function maySend(kind: string, to: string) {
+  const key = `sent:${kind}:${to}`;
+  const tx = (await db()).transaction('meta', 'readwrite');
+  const last = (await tx.store.get(key))?.value;
+  const may =
+    typeof last !== 'number' || Date.now() - last >= SEND_AGAIN_AFTER_MS;
+  if (may) await tx.store.put({ key, value: Date.now() });
+  await tx.done;
+  return may;
 }
 
 // "Sends" an email or a text: the demo inbox shows it.

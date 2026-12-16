@@ -56,6 +56,7 @@ export function createAppRouter() {
         Component: AppLayout,
         children: [
           { index: true, Component: Dashboard, ...page('Dashboard', 'App') },
+          ...accountRoutes,
         ],
       },
       ...errorRoutes,
@@ -66,6 +67,9 @@ export function createAppRouter() {
 
 - `requireSignedIn` sends a signed-out visitor to `/sign-in?next=…` and back afterwards.
   `requireRole('owner', 'admin')` also shows the 403 page to anyone else.
+- `accountRoutes` are the signed-in account's own pages, such as two-factor. They go among the
+  children of the app's signed-in route, so they sit in its layout: under `/app`, two-factor is
+  at `/app/account/two-factor`.
 - `useSession()` gives a page the signed-in user, or null.
 - `page(title, group)` gives a route its handle: the tab's title, and the group the page viewer
   lists it under (`Public`, `App`, `Account` or `Errors`). Every page route has one, so the viewer
@@ -86,18 +90,37 @@ stylesheet.
 
 ## The pages
 
-| Path                                     | What it does                                                          |
-| ---------------------------------------- | --------------------------------------------------------------------- |
-| `/sign-up`                               | Name, email and the terms, then a code is emailed                     |
-| `/sign-up/verify`                        | The six-digit code, and a new one on request                          |
-| `/sign-up/finish`                        | A passkey, or a password, which makes the account                     |
-| `/sign-in`                               | A password, the passkey button, or a passkey from email autofill      |
-| `/sign-in/link`, `/sign-in/link/confirm` | A sign-in link by email; opening it asks before it signs in           |
-| `/sign-in/sso`, `/sso/callback`          | Single sign-on: a work email finds the organization's provider        |
-| `/sso/authorize`                         | The demo's stand-in for an organization's identity provider           |
-| `/forgot-password`, `/reset-password`    | A reset link by email, then a new password, which signs out elsewhere |
-| `/legal/terms`, `/legal/privacy`         | What the sign-up form's terms box links to                            |
-| `/errors/401`, `/errors/403`, any other  | The 401 and 403 pages, and the 404 for an address nothing matches     |
+| Path                                     | What it does                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------ |
+| `/sign-up`                               | Name, email and the terms, then a code is emailed                        |
+| `/sign-up/verify`                        | The six-digit code, and a new one on request                             |
+| `/sign-up/finish`                        | A passkey, or a password, which makes the account                        |
+| `/sign-in`                               | A password, the passkey button, or a passkey from email autofill         |
+| `/sign-in/link`, `/sign-in/link/confirm` | A sign-in link by email; opening it asks before it signs in              |
+| `/sign-in/sso`, `/sso/callback`          | Single sign-on: a work email finds the organization's provider           |
+| `/sso/authorize`                         | The demo's stand-in for an organization's identity provider              |
+| `/forgot-password`, `/reset-password`    | A reset link by email, then a new password, which signs out elsewhere    |
+| `/sign-in/two-factor`                    | The second step: an authenticator code, a texted code or a recovery code |
+| `/account-recovery`                      | When every way in is lost: an emailed code, a day's hold, a new password |
+| `/account-recovery/cancel`               | The link the recovery email carries, to stop a recovery that isn't yours |
+| `account/two-factor` (signed in)         | Set up an authenticator app and a backup phone, keep recovery codes      |
+| `/legal/terms`, `/legal/privacy`         | What the sign-up form's terms box links to                               |
+| `/errors/401`, `/errors/403`, any other  | The 401 and 403 pages, and the 404 for an address nothing matches        |
+
+**Two-factor.** A password or an emailed link signs in only after a second factor when the
+account has two-factor on: a code from an authenticator app (TOTP, the six-digit codes every app
+reads from an `otpauth://` link), a code texted to a backup phone, or one of ten recovery codes,
+each used once. A passkey counts as two factors on its own, and single sign-on leaves the second
+factor to the organization's provider, so neither asks.
+
+**Account recovery** is for someone who has lost every factor. The code goes to the account's
+email, then the request waits a day while a warning with a link to cancel it goes to that email and
+the backup phone, and the owner signing in cancels it too, so someone who took over the mailbox
+can't finish before the owner hears. Finishing sets a new password and takes off two-factor and
+every passkey.
+
+Wrong second factors count against the account, not one sign-in, so starting again doesn't buy
+more guesses, and texts and recovery emails go out at most once a half-minute.
 
 No form tells a stranger who has an account. A sign-up, a sign-in link or a reset for an email
 that has one gets the same next page as one that doesn't, and only the email it receives differs.
@@ -120,8 +143,11 @@ demo accounts (invented people, with their passwords), `POST /api/demo/sign-in-a
 one, `GET /api/demo/outbox` lists the emails and texts the API would have sent (`?to=` for one
 address), and `POST /api/demo/reset` puts everything back. `/api/demo/sso/authorize` plays the
 identity provider behind "Continue with SSO", for an invented organization: try
-`sam.ortega@ashgrove.example`. `api/demo.ts` reads a missing endpoint as "nothing to show", so a
-real backend needs none of them.
+`sam.ortega@ashgrove.example`. `GET /api/demo/authenticator` is the demo's authenticator app,
+the current code for the account signing in or setting up (or `?email=`), and
+`POST /api/demo/recovery/skip-hold` ends an account recovery's hold at once. One demo account has
+two-factor on, with one of its recovery codes in the list. `api/demo.ts` reads a missing endpoint
+as "nothing to show", so a real backend needs none of them.
 
 A template's own data API goes beside the kit's handlers:
 `startApp(createAppRouter, { mockHandlers: () => import('./mocks.ts').then(m => m.handlers) })`.

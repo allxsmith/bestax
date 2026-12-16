@@ -1,11 +1,19 @@
 import { isoBase64URL } from '@simplewebauthn/server/helpers';
 import type { DemoAccount } from '../api/demo.ts';
 import type { UserRecord } from './db.ts';
-import { hashPassword } from './password.ts';
+import { hashCode, hashPassword, normalizeRecoveryCode } from './password.ts';
+import { newTotpSecret } from './totp.ts';
+
+type SeedAccount = DemoAccount & {
+  role: UserRecord['role'];
+  // Two-factor on, with a backup phone and these recovery codes.
+  twoFactor?: { phone: string; recoveryCodes: string[] };
+};
 
 // The demo accounts: invented people, with passwords the page viewer shows
-// so a visitor can sign in as each one. A reset puts them back.
-export const DEMO_ACCOUNTS: (DemoAccount & { role: UserRecord['role'] })[] = [
+// so a visitor can sign in as each one. A reset puts them back. The phone
+// number is in the range set aside for fiction.
+export const DEMO_ACCOUNTS: SeedAccount[] = [
   {
     email: 'avery.okonjo@example.com',
     name: 'Avery Okonjo',
@@ -20,7 +28,42 @@ export const DEMO_ACCOUNTS: (DemoAccount & { role: UserRecord['role'] })[] = [
     password: 'quiet-meadow-17',
     about: 'A member, so the admin pages answer 403.',
   },
+  {
+    email: 'mateo.ferreira@example.com',
+    name: 'Mateo Ferreira',
+    role: 'admin',
+    password: 'copper-kettle-58',
+    about:
+      'Has two-factor on: the demo authenticator shows his code, and texts go to the demo inbox.',
+    recoveryCode: 'k7mq-3xtd',
+    twoFactor: {
+      phone: '+1 202 555 0142',
+      recoveryCodes: [
+        'k7mq-3xtd',
+        'p2wh-9cfn',
+        'zr6b-v4ky',
+        'h3tn-q8me',
+        'd5xa-w7gp',
+        'u9jc-2rbs',
+        'f4ve-m6hz',
+        'y8kt-c3nw',
+        'b2qs-x5dj',
+        'n6gr-t9pa',
+      ],
+    },
+  },
 ];
+
+// What the page viewer shows of each account: no two-factor internals.
+export const demoAccountList = (): DemoAccount[] =>
+  DEMO_ACCOUNTS.map(({ email, name, role, password, about, recoveryCode }) => ({
+    email,
+    name,
+    role,
+    password,
+    about,
+    recoveryCode,
+  }));
 
 export function newUserHandle() {
   return isoBase64URL.fromBuffer(crypto.getRandomValues(new Uint8Array(32)));
@@ -42,6 +85,16 @@ export async function demoUsers() {
         passwordSalt: salt,
         createdAt: now,
       };
+      if (account.twoFactor) {
+        user.mfaEnabledAt = now;
+        user.totpSecret = newTotpSecret();
+        user.phone = account.twoFactor.phone;
+        user.recoveryCodes = await Promise.all(
+          account.twoFactor.recoveryCodes.map(code =>
+            hashCode(normalizeRecoveryCode(code))
+          )
+        );
+      }
       return user;
     })
   );

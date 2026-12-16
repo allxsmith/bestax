@@ -44,6 +44,17 @@ export interface SignedInWithNext extends SignedIn {
   next: string | null;
 }
 
+// A sign-in whose first step passed, for an account with two-factor on:
+// the second factor is still to come, at /sign-in/two-factor.
+export type MfaMethod = 'totp' | 'sms' | 'recovery';
+
+export interface MfaRequired {
+  mfa: { methods: MfaMethod[]; phoneHint: string | null };
+}
+
+export const needsSecondFactor = (result: object): result is MfaRequired =>
+  'mfa' in result;
+
 export interface PendingSignUp {
   email: string;
   name: string;
@@ -91,7 +102,7 @@ export const authApi = {
 
   // Sign in.
   signInWithPassword: (input: { email: string; password: string }) =>
-    post<SignedIn>('/api/sign-in/password', input),
+    post<SignedIn | MfaRequired>('/api/sign-in/password', input),
 
   passkeySignInOptions: () =>
     post<{ options: PublicKeyCredentialRequestOptionsJSON }>(
@@ -114,7 +125,9 @@ export const authApi = {
     ),
 
   confirmSignInLink: (token: string) =>
-    post<SignedInWithNext>('/api/sign-in/link/confirm', { token }),
+    post<SignedInWithNext | MfaRequired>('/api/sign-in/link/confirm', {
+      token,
+    }),
 
   // Single sign-on: the API answers with the identity provider's address,
   // which sends the visitor back to /sso/callback.
@@ -135,4 +148,45 @@ export const authApi = {
 
   resetPassword: (token: string, password: string) =>
     post('/api/password/reset', { token, password }),
+
+  // The second factor of a two-factor sign-in.
+  secondFactor: () => get<MfaRequired['mfa']>('/api/sign-in/mfa'),
+
+  textSignInCode: () => post<{ phoneHint: string }>('/api/sign-in/mfa/sms'),
+
+  verifySecondFactor: (method: MfaMethod, code: string) =>
+    post<SignedInWithNext>('/api/sign-in/mfa', { method, code }),
+
+  // Account recovery, when every way in is lost.
+  startRecovery: (email: string) =>
+    post<{ email: string }>('/api/recovery', { email }),
+
+  async recovery() {
+    try {
+      return await get<{
+        email: string;
+        verified: boolean;
+        readyAt: number | null;
+      }>('/api/recovery');
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return null;
+      throw error;
+    }
+  },
+
+  verifyRecovery: (code: string) =>
+    post<{ readyAt: number }>('/api/recovery/verify', { code }),
+
+  // Drops the recovery in progress, to start again with another email.
+  restartRecovery: () => post('/api/recovery/restart'),
+
+  completeRecovery: (password: string) =>
+    post('/api/recovery/complete', { password }),
+
+  recoveryToCancel: (token: string) =>
+    get<{ email: string }>(
+      `/api/recovery/cancel?token=${encodeURIComponent(token)}`
+    ),
+
+  cancelRecovery: (token: string) => post('/api/recovery/cancel', { token }),
 };

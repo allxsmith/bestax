@@ -39,6 +39,12 @@ const MEMBER = {
   email: 'rosa.lindqvist@example.com',
   password: 'quiet-meadow-17',
 };
+// Seeded with two-factor on, and this among his recovery codes.
+const TWO_FACTOR = {
+  email: 'mateo.ferreira@example.com',
+  password: 'copper-kettle-58',
+  recoveryCode: 'k7mq-3xtd',
+};
 // Where the framed scenarios load the app. Both answer from the build, never
 // the network: Playwright fulfils every request to them.
 const FRAMED_APP = 'https://preview.webcontainer.example';
@@ -663,6 +669,8 @@ async function passwordFlows(scenario, { frame, go, record }) {
   );
 
   await linkFlows(scenario, { frame, go, record });
+  await twoFactorFlows(scenario, { frame, go, record });
+  await recoveryFlows(scenario, { frame, go, record });
 
   // The error pages.
   await go('/no-such-page');
@@ -878,8 +886,13 @@ async function linkFlows(scenario, { frame, go, record }) {
           credentialsVersion: session.credentialsVersion - 1,
         });
       await new Promise(resolve => (tx.oncomplete = resolve));
-      database.close();
       const answer = await fetch('/api/session').then(r => r.json());
+      // Put the sessions back as they were, so the flows after this one
+      // carry on signed in.
+      const back = database.transaction('sessions', 'readwrite');
+      for (const session of mine) back.objectStore('sessions').put(session);
+      await new Promise(resolve => (back.oncomplete = resolve));
+      database.close();
       return { sessions: mine.length, user: answer.user };
     },
     { name: `${APP_ID}-mock-api`, email: MEMBER.email }
@@ -889,6 +902,350 @@ async function linkFlows(scenario, { frame, go, record }) {
     'a session from before a reset is refused',
     stale.sessions > 0 && stale.user === null,
     JSON.stringify(stale)
+  );
+}
+
+async function signOutFrom(frame, go) {
+  await go('/app');
+  await frame.getByTestId('sign-out').click();
+  await waitForPath(frame, u => u.pathname === '/sign-in');
+}
+
+async function passwordSignIn(
+  frame,
+  go,
+  { email, password },
+  path = '/sign-in'
+) {
+  await go(path);
+  await frame.getByLabel('Email').fill(email);
+  await frame.getByLabel('Password', { exact: true }).fill(password);
+  await frame.getByRole('button', { name: 'Sign in', exact: true }).click();
+}
+
+async function chooseFactor(frame, name) {
+  await frame.getByRole('tab', { name }).click();
+}
+
+/** Two-factor: each second factor, and turning it on and off. */
+async function twoFactorFlows(scenario, { frame, go, record }) {
+  await signOutFrom(frame, go);
+
+  // An authenticator code, after a wrong one, lands on ?next=.
+  await passwordSignIn(frame, go, TWO_FACTOR, '/sign-in?next=%2Fapp%2Fteam');
+  let url = await waitForPath(frame, u => u.pathname === '/sign-in/two-factor');
+  record(
+    scenario,
+    'a password asks an account with two-factor for a code',
+    url.pathname === '/sign-in/two-factor',
+    url.pathname
+  );
+  const pin = () =>
+    frame.getByLabel('The six-digit code from your authenticator app');
+  const totp = (await frame.getByTestId('demo-totp').textContent()).trim();
+  await pin().fill(totp === '000000' ? '111111' : '000000');
+  await frame.getByRole('button', { name: 'Verify' }).click();
+  await frame.getByTestId('error').waitFor();
+  record(
+    scenario,
+    'a wrong authenticator code is refused',
+    /doesn't match/.test(await errorText(frame)),
+    await errorText(frame)
+  );
+  await pin().fill(totp);
+  await frame.getByRole('button', { name: 'Verify' }).click();
+  url = await waitForPath(frame, u => u.pathname === '/app/team');
+  record(
+    scenario,
+    'an authenticator code signs in, back to ?next=',
+    url.pathname === '/app/team',
+    (await errorText(frame)) || url.pathname
+  );
+
+  // The same code again is refused: each one works once.
+  await signOutFrom(frame, go);
+  await passwordSignIn(frame, go, TWO_FACTOR);
+  await waitForPath(frame, u => u.pathname === '/sign-in/two-factor');
+  await pin().fill(totp);
+  await frame.getByRole('button', { name: 'Verify' }).click();
+  await frame.getByTestId('error').waitFor();
+  record(scenario, 'a used authenticator code is refused', true);
+
+  // A texted code.
+  await chooseFactor(frame, 'Text message');
+  await frame.getByRole('button', { name: 'Text me a code' }).click();
+  await frame.getByTestId('demo-code').waitFor();
+  const texted = (await frame.getByTestId('demo-code').textContent()).trim();
+  await frame.getByLabel('Texted code').fill(texted);
+  await frame.getByRole('button', { name: 'Verify' }).click();
+  url = await waitForPath(frame, u => u.pathname === '/app');
+  record(
+    scenario,
+    'a texted code signs in',
+    url.pathname === '/app',
+    (await errorText(frame)) || url.pathname
+  );
+
+  // A recovery code works once.
+  for (const attempt of ['first', 'again']) {
+    await signOutFrom(frame, go);
+    await passwordSignIn(frame, go, TWO_FACTOR);
+    await waitForPath(frame, u => u.pathname === '/sign-in/two-factor');
+    await chooseFactor(frame, 'Recovery code');
+    await frame
+      .getByRole('textbox', { name: 'Recovery code' })
+      .fill(TWO_FACTOR.recoveryCode.toUpperCase());
+    await frame.getByRole('button', { name: 'Verify' }).click();
+    if (attempt === 'first') {
+      url = await waitForPath(frame, u => u.pathname === '/app');
+      record(
+        scenario,
+        'a recovery code signs in',
+        url.pathname === '/app',
+        (await errorText(frame)) || url.pathname
+      );
+    } else {
+      await frame.getByTestId('error').waitFor();
+      record(scenario, 'a used recovery code is refused', true);
+    }
+  }
+
+  // An emailed link asks for the second factor too.
+  await go('/sign-in/link');
+  await frame.getByLabel('Email').fill(TWO_FACTOR.email);
+  await frame.getByRole('button', { name: 'Send the link' }).click();
+  await frame.getByTestId('demo-link').click();
+  await frame
+    .getByRole('heading', { name: 'Sign in with this link' })
+    .waitFor();
+  await frame.getByRole('button', { name: 'Sign in' }).click();
+  url = await waitForPath(frame, u => u.pathname === '/sign-in/two-factor');
+  record(
+    scenario,
+    'an emailed link asks for the second factor too',
+    url.pathname === '/sign-in/two-factor',
+    url.pathname
+  );
+
+  // Turning it on: the app's code, a backup phone, then the recovery codes,
+  // one of which signs in. A recovery code turns it off again.
+  await passwordSignIn(frame, go, OWNER);
+  await waitForPath(frame, u => u.pathname === '/app');
+  // Setting two-factor up takes a recent sign-in: a session started 20
+  // minutes ago is told to sign in again, and one started now goes on.
+  const setSessionAge = minutes =>
+    frame.evaluate(
+      async ({ name, email, minutes }) => {
+        const ask = request =>
+          new Promise((resolve, reject) => {
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+        const database = await ask(indexedDB.open(name));
+        const tx = database.transaction(['users', 'sessions'], 'readwrite');
+        const user = await ask(
+          tx.objectStore('users').index('email').get(email)
+        );
+        const sessions = tx.objectStore('sessions');
+        for (const session of await ask(
+          sessions.index('userId').getAll(user.id)
+        ))
+          sessions.put({
+            ...session,
+            createdAt: Date.now() - minutes * 60 * 1000,
+          });
+        await new Promise(resolve => (tx.oncomplete = resolve));
+        database.close();
+      },
+      { name: `${APP_ID}-mock-api`, email: OWNER.email, minutes }
+    );
+  await setSessionAge(20);
+  await go('/app/account/two-factor');
+  await frame
+    .getByRole('button', { name: 'Set up an authenticator app' })
+    .click();
+  await frame.getByTestId('error').waitFor();
+  record(
+    scenario,
+    'setting up two-factor on an old sign-in asks to sign in again',
+    /sign in again/.test(await errorText(frame)),
+    await errorText(frame)
+  );
+  await setSessionAge(0);
+  await go('/app/account/two-factor');
+  await frame
+    .getByRole('button', { name: 'Set up an authenticator app' })
+    .click();
+  await frame.getByTestId('totp-secret').waitFor();
+  const setupCode = (await frame.getByTestId('demo-totp').textContent()).trim();
+  await frame.getByLabel('Code from the app').fill(setupCode);
+  await frame.getByLabel('Backup phone (optional)').fill('+1 202 555 0177');
+  await frame.getByRole('button', { name: 'Turn on two-factor' }).click();
+  await frame.getByTestId('recovery-codes').waitFor();
+  const codes = (await frame.getByTestId('recovery-codes').innerText())
+    .split(/\s+/)
+    .filter(Boolean);
+  record(
+    scenario,
+    'turning on two-factor shows ten recovery codes',
+    codes.length === 10,
+    codes.length
+  );
+  await signOutFrom(frame, go);
+  await passwordSignIn(frame, go, OWNER);
+  await waitForPath(frame, u => u.pathname === '/sign-in/two-factor');
+  await chooseFactor(frame, 'Recovery code');
+  await frame.getByRole('textbox', { name: 'Recovery code' }).fill(codes[0]);
+  await frame.getByRole('button', { name: 'Verify' }).click();
+  url = await waitForPath(frame, u => u.pathname === '/app');
+  record(
+    scenario,
+    'a new recovery code signs in',
+    url.pathname === '/app',
+    (await errorText(frame)) || url.pathname
+  );
+  await go('/app/account/two-factor');
+  await frame
+    .getByLabel('Current code from your app, or a recovery code')
+    .fill(codes[1]);
+  await frame.getByRole('button', { name: 'Turn off two-factor' }).click();
+  await frame.getByTestId('notice').waitFor();
+  // The notice can show before the page's loader has read the account
+  // again, so wait for the state to say Off rather than read it once.
+  const mfaOff = await frame
+    .getByTestId('mfa-state')
+    .filter({ hasText: /^\s*Off\s*$/ })
+    .waitFor({ timeout: 10000 })
+    .then(
+      () => true,
+      () => false
+    );
+  record(
+    scenario,
+    'a recovery code turns two-factor off',
+    mfaOff,
+    await frame.getByTestId('mfa-state').textContent()
+  );
+}
+
+/** Account recovery: cancelled once, then finished. */
+async function recoveryFlows(scenario, { frame, go, record }) {
+  await signOutFrom(frame, go);
+  const start = async email => {
+    await go('/account-recovery');
+    await frame.getByLabel('Email').fill(email);
+    await frame.getByRole('button', { name: 'Send a code' }).click();
+    await frame.getByTestId('demo-code').waitFor();
+    const code = (await frame.getByTestId('demo-code').textContent()).trim();
+    await frame.getByLabel('Code').fill(code);
+    await frame.getByRole('button', { name: 'Continue' }).click();
+    await frame
+      .getByRole('heading', { name: 'Your request is on hold' })
+      .waitFor();
+  };
+
+  // A mistyped email can be swapped for another before the code.
+  await go('/account-recovery');
+  await frame.getByLabel('Email').fill(OWNER.email);
+  await frame.getByRole('button', { name: 'Send a code' }).click();
+  await frame.getByTestId('demo-code').waitFor();
+  await frame.getByRole('button', { name: 'Use a different email' }).click();
+  await frame.getByRole('heading', { name: 'Recover your account' }).waitFor();
+  record(scenario, 'a recovery can start again with another email', true);
+  // The same address again within half a minute is told to wait, rather
+  // than shown the empty form with nothing sent.
+  await frame.getByLabel('Email').fill(OWNER.email);
+  await frame.getByRole('button', { name: 'Send a code' }).click();
+  await frame.getByTestId('error').waitFor();
+  record(
+    scenario,
+    'a second recovery code within half a minute is held back, and says so',
+    /half a minute/.test(await errorText(frame)),
+    await errorText(frame)
+  );
+
+  // The owner signing in stops a recovery someone else started. One address
+  // gets one recovery email a half-minute, so each of these is a different
+  // account's.
+  const wren = {
+    email: `wren.${scenario.replace(/\W/g, '')}@example.com`,
+    password: PASSWORD,
+  };
+  await start(wren.email);
+  await passwordSignIn(frame, go, wren);
+  await waitForPath(frame, u => u.pathname === '/app');
+  await signOutFrom(frame, go);
+  await go('/account-recovery');
+  await frame.getByRole('heading', { name: 'Recover your account' }).waitFor();
+  record(scenario, 'signing in stops a recovery in progress', true);
+
+  // The owner cancels it from the email's link.
+  await start(MEMBER.email);
+  record(scenario, 'a verified recovery waits on hold', true);
+  await frame.getByTestId('demo-link').click();
+  await frame
+    .getByRole('heading', { name: 'Cancel account recovery' })
+    .waitFor();
+  await frame.getByRole('button', { name: 'Cancel the recovery' }).click();
+  await frame.getByTestId('notice').waitFor();
+  await go('/account-recovery');
+  await frame.getByRole('heading', { name: 'Recover your account' }).waitFor();
+  record(scenario, "the email's link cancels the recovery", true);
+
+  // Finished: a new password, and two-factor off.
+  const fresh = 'recovered at last 7';
+  const versionOf = email =>
+    frame.evaluate(
+      async ({ name, email }) => {
+        const ask = request =>
+          new Promise((resolve, reject) => {
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+        const database = await ask(indexedDB.open(name));
+        const user = await ask(
+          database
+            .transaction('users')
+            .objectStore('users')
+            .index('email')
+            .get(email)
+        );
+        database.close();
+        return user.credentialsVersion ?? 0;
+      },
+      { name: `${APP_ID}-mock-api`, email }
+    );
+  const versionBefore = await versionOf(TWO_FACTOR.email);
+  await start(TWO_FACTOR.email);
+  await frame
+    .getByRole('button', { name: 'Skip the wait (demo only)' })
+    .click();
+  await frame.getByRole('heading', { name: 'Choose a new password' }).waitFor();
+  await frame.getByLabel('New password', { exact: true }).fill(fresh);
+  await frame.getByRole('button', { name: 'Recover my account' }).click();
+  let url = await waitForPath(frame, u => u.pathname === '/sign-in');
+  record(
+    scenario,
+    'recovery finishes with a new password',
+    (await frame.getByTestId('notice').textContent()).includes('recovered'),
+    url.pathname + url.search
+  );
+  // Finishing raises the account's credentials version, as a reset does,
+  // so a session a sign-in under way writes afterwards is refused.
+  const versionAfter = await versionOf(TWO_FACTOR.email);
+  record(
+    scenario,
+    "finishing a recovery raises the account's credentials version",
+    versionAfter === versionBefore + 1,
+    `${versionBefore} -> ${versionAfter}`
+  );
+  await passwordSignIn(frame, go, { email: TWO_FACTOR.email, password: fresh });
+  url = await waitForPath(frame, u => u.pathname === '/app');
+  record(
+    scenario,
+    'after recovery, the new password signs in without a second factor',
+    url.pathname === '/app',
+    (await errorText(frame)) || url.pathname
   );
 }
 

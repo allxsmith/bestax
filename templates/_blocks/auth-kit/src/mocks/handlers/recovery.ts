@@ -1,0 +1,325 @@
+import { http, HttpResponse } from 'msw/http';
+import { authConfig } from '../../config.ts';
+import { db } from '../db.ts';
+import {
+  body,
+  clearCookie,
+  cookie,
+  fail,
+  isEmail,
+  logEvent,
+  maySend,
+  send,
+  text,
+} from '../http.ts';
+import {
+  codeMatches,
+  hashCode,
+  hashPassword,
+  newCode,
+  passwordProblem,
+} from '../password.ts';
+import { issueToken, peekToken, takeToken, updateToken } from '../tokens.ts';
+
+// Account recovery, for someone who has lost every way in: their password,
+// their authenticator, their phone and their recovery codes. The email
+// address is the last thing they hold, so the code goes there, and then the
+// request waits a day before it can finish, while the email and the backup
+// phone offer a link to cancel it, and the owner signing in cancels it too.
+// Someone who took over the email can't finish it before the owner hears.
+// Finishing sets a new password and takes off two-factor and every passkey,
+// so the owner starts again from one factor they hold.
+
+export const RECOVERY_COOKIE = 'recovery';
+const RECOVERY_TTL_MS = 1000 * 60 * 60 * 72;
+export const RECOVERY_HOLD_MS = 1000 * 60 * 60 * 24;
+const MAX_ATTEMPTS = 5;
+
+const address = (path: string) => `${location.origin}${path}`;
+
+async function pendingRecovery(cookies: Record<string, string>) {
+  const record = await peekToken(cookies[RECOVERY_COOKIE], 'recovery');
+  const user = record?.userId
+    ? await (await db()).get('users', record.userId)
+    : undefined;
+  return record && user ? { record, user } : undefined;
+}
+
+const startOver = () =>
+  fail(404, 'no_recovery', 'No account recovery in progress. Start again.');
+
+export const recoveryHandlers = [
+  // Answers the same whether or not the email has an account.
+  http.post('/api/recovery', async ({ request }) => {
+    const email = text((await body(request)).email).toLowerCase();
+    if (!isEmail(email))
+      return fail(400, 'email', 'Enter a valid email address.');
+    // One recovery email a half-minute per address. A request held back
+    // issues nothing and leaves any recovery in progress as it was, so a
+    // code already sent still works, and says to wait, whether or not the
+    // address has an account.
+    if (!(await maySend('recovery', email)))
+      return fail(
+        429,
+        'too_soon',
+        'We just sent a code to this address. Wait half a minute before asking for another.'
+      );
+    const found = await (await db()).getFromIndex('users', 'email', email);
+    // An account single sign-on made recovers through its organization: a
+    // password of its own would be a way in the organization can't close.
+    const sso = Boolean(found?.sso && !found.passwordHash);
+    const user = sso ? undefined : found;
+    // Every request gets a code and a token the same way, so the answers
+    // match; one for no account (or an SSO one) holds a code nobody was
+    // sent.
+    const code = newCode();
+    const token = await issueToken(
+      'recovery',
+      {
+        userId: user?.id,
+        email,
+        codeHash: await hashCode(user ? code : newCode()),
+        attempts: 0,
+      },
+      RECOVERY_TTL_MS
+    );
+    await send(
+      user
+        ? {
+            channel: 'email',
+            to: email,
+            subject: `Recover your ${authConfig.appName} account`,
+            text: `Enter ${code} to start recovering your account. If you didn't ask, ignore this email; nothing changes without the code.`,
+            code,
+          }
+        : sso
+          ? {
+              channel: 'email',
+              to: email,
+              subject: `${authConfig.appName} account recovery`,
+              text:
+                'Your account signs in with single sign-on, so your ' +
+                'organization\'s IT team recovers it. Choose "Continue with ' +
+                'SSO" on the sign-in page.',
+            }
+          : {
+              channel: 'email',
+              to: email,
+              subject: `${authConfig.appName} account recovery`,
+              text: "Someone asked to recover an account with this email address, but there's no account with it.",
+            }
+    );
+    return HttpResponse.json(
+      { email },
+      {
+        headers: {
+          'Set-Cookie': cookie(RECOVERY_COOKIE, token, RECOVERY_TTL_MS),
+        },
+      }
+    );
+  }),
+
+  http.get('/api/recovery', async ({ cookies }) => {
+    const record = await peekToken(cookies[RECOVERY_COOKIE], 'recovery');
+    if (!record) return startOver();
+    return HttpResponse.json({
+      email: record.email,
+      verified: Boolean(record.verifiedAt),
+      readyAt: record.readyAt ?? null,
+    });
+  }),
+
+  http.post('/api/recovery/verify', async ({ request, cookies }) => {
+    const record = await peekToken(cookies[RECOVERY_COOKIE], 'recovery');
+    if (!record) return startOver();
+    const database = await db();
+    // Out of tries, the recovery ends, so the page offers a fresh start.
+    if ((record.attempts ?? 0) >= MAX_ATTEMPTS) {
+      await takeToken(cookies[RECOVERY_COOKIE], 'recovery');
+      return HttpResponse.json(
+        {
+          error: {
+            code: 'attempts',
+            message: 'Too many tries. Start again with your email.',
+          },
+        },
+        {
+          status: 429,
+          headers: { 'Set-Cookie': clearCookie(RECOVERY_COOKIE) },
+        }
+      );
+    }
+    const ok = await codeMatches(
+      text((await body(request)).code),
+      record.codeHash
+    );
+    const user = record.userId
+      ? await database.get('users', record.userId)
+      : undefined;
+    if (!ok || !user) {
+      // Counted on the token as it is now, so guesses at the same moment
+      // all count, and a token cancelled meanwhile stays gone.
+      await updateToken(record.id, latest => ({
+        attempts: (latest.attempts ?? 0) + 1,
+      }));
+      return fail(
+        400,
+        'code',
+        "That code doesn't match. Check the email and try again."
+      );
+    }
+    const readyAt = Date.now() + RECOVERY_HOLD_MS;
+    // Only while the recovery is still there: one the owner cancelled
+    // meanwhile doesn't come back.
+    if (
+      !(await updateToken(record.id, {
+        codeHash: undefined,
+        verifiedAt: Date.now(),
+        readyAt,
+      }))
+    )
+      return startOver();
+    const cancel = await issueToken(
+      'recovery-cancel',
+      { userId: user.id, ref: record.id },
+      RECOVERY_TTL_MS
+    );
+    const link = `/account-recovery/cancel?token=${cancel}`;
+    // The warning goes everywhere the owner might see it: the email, the
+    // backup phone, and the next time they sign in, which cancels it.
+    const warning = `A request to recover your ${authConfig.appName} account will finish after ${new Date(readyAt).toLocaleString()}, and then take off two-factor and every passkey. If this isn't you, cancel it now, or just sign in: ${address(link)}`;
+    await send({
+      channel: 'email',
+      to: user.email,
+      subject: `Someone is recovering your ${authConfig.appName} account`,
+      text: warning,
+      link,
+    });
+    if (user.phone) {
+      await send({
+        channel: 'sms',
+        to: user.phone,
+        subject: `${authConfig.appName} account recovery`,
+        text: warning,
+        link,
+      });
+    }
+    await logEvent(user, 'Account recovery started', request);
+    return HttpResponse.json({ readyAt });
+  }),
+
+  // Finishing: a new password, and no other way in left over.
+  http.post('/api/recovery/complete', async ({ request, cookies }) => {
+    const pending = await pendingRecovery(cookies);
+    if (!pending?.record.verifiedAt) return startOver();
+    const { record, user } = pending;
+    if ((record.readyAt ?? Infinity) > Date.now())
+      return fail(
+        425,
+        'on_hold',
+        'The recovery is still on hold. Come back once the wait is over.'
+      );
+    const { password } = await body(request);
+    const problem = passwordProblem(password, user.email);
+    if (problem) return fail(400, 'password', problem);
+    // The password is hashed first, since a transaction can't wait on
+    // WebCrypto. Then one transaction uses the recovery, writes the account
+    // as it is now with the new password and no other way in, raises its
+    // credentials version (which ends any session, even one a sign-in under
+    // way writes later), and deletes its passkeys, sessions and every other
+    // link or code out for it. Two presses can't both finish it, and a reset
+    // landing meanwhile isn't written over.
+    const { hash, salt } = await hashPassword(password as string);
+    const recoveryId = record.id;
+    const tx = (await db()).transaction(
+      ['tokens', 'users', 'sessions', 'credentials'],
+      'readwrite'
+    );
+    const tokens = tx.objectStore('tokens');
+    const live = await tokens.get(recoveryId);
+    const stored = live && (await tx.objectStore('users').get(user.id));
+    if (stored) {
+      await tx.objectStore('users').put({
+        ...stored,
+        passwordHash: hash,
+        passwordSalt: salt,
+        credentialsVersion: (stored.credentialsVersion ?? 0) + 1,
+        mfaEnabledAt: undefined,
+        totpSecret: undefined,
+        totpLastStep: undefined,
+        pendingTotpSecret: undefined,
+        phone: undefined,
+        recoveryCodes: undefined,
+      });
+      let cursor = await tokens.openCursor();
+      while (cursor) {
+        if (cursor.key === recoveryId || cursor.value.userId === user.id)
+          await cursor.delete();
+        cursor = await cursor.continue();
+      }
+      for (const store of ['sessions', 'credentials'] as const) {
+        const each = tx.objectStore(store);
+        for (const id of await each.index('userId').getAllKeys(user.id))
+          await each.delete(id);
+      }
+    }
+    await tx.done;
+    if (!stored) return startOver();
+    await logEvent(user, 'Account recovered', request);
+    await send({
+      channel: 'email',
+      to: user.email,
+      subject: `Your ${authConfig.appName} account is recovered`,
+      text: 'Your account has a new password, and two-factor and your passkeys are off. Sign in, then set them up again.',
+    });
+    return HttpResponse.json(
+      { ok: true },
+      { headers: { 'Set-Cookie': clearCookie(RECOVERY_COOKIE) } }
+    );
+  }),
+
+  // Drops the recovery in progress, so the visitor can start again with
+  // another email.
+  http.post('/api/recovery/restart', async ({ cookies }) => {
+    await takeToken(cookies[RECOVERY_COOKIE], 'recovery');
+    return HttpResponse.json(
+      { ok: true },
+      { headers: { 'Set-Cookie': clearCookie(RECOVERY_COOKIE) } }
+    );
+  }),
+
+  http.get('/api/recovery/cancel', async ({ request }) => {
+    const token = new URL(request.url).searchParams.get('token');
+    const record = await peekToken(token, 'recovery-cancel');
+    const user = record?.userId
+      ? await (await db()).get('users', record.userId)
+      : undefined;
+    if (!user)
+      return fail(410, 'expired', 'This request is already over or cancelled.');
+    return HttpResponse.json({ email: user.email });
+  }),
+
+  http.post('/api/recovery/cancel', async ({ request }) => {
+    const record = await takeToken(
+      (await body(request)).token,
+      'recovery-cancel'
+    );
+    const database = await db();
+    const user = record?.userId
+      ? await database.get('users', record.userId)
+      : undefined;
+    if (!record?.ref || !user)
+      return fail(410, 'expired', 'This request is already over or cancelled.');
+    await database.delete('tokens', record.ref);
+    await logEvent(user, 'Account recovery cancelled', request);
+    return HttpResponse.json({ ok: true });
+  }),
+
+  // The demo can't wait a day, so it can end the hold at once.
+  http.post('/api/demo/recovery/skip-hold', async ({ cookies }) => {
+    const record = await peekToken(cookies[RECOVERY_COOKIE], 'recovery');
+    if (!record?.verifiedAt) return startOver();
+    await (await db()).put('tokens', { ...record, readyAt: Date.now() });
+    return HttpResponse.json({ ok: true });
+  }),
+];

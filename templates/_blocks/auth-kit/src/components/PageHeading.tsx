@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { Media, Paragraph, Title } from '@allxsmith/bestax-bulma';
-import { IconTile } from './blocks/auth-kit';
+import { IconTile } from './AuthLayout.tsx';
 
 // A signed-in page's heading: an icon on a tile, the title, a line under it.
+// The kit's account pages use it, and so can the app's own.
 export function PageHeading({
   icon,
   title,

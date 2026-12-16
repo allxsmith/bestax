@@ -15,19 +15,32 @@ import {
   Input,
   PasswordInput,
 } from '@allxsmith/bestax-bulma';
-import { authApi } from '../api/auth.ts';
-import { AuthLayout, FormError, OrDivider } from '../components/AuthLayout.tsx';
+import { authApi, needsSecondFactor } from '../api/auth.ts';
+import {
+  AuthLayout,
+  FormError,
+  FormNotice,
+  OrDivider,
+} from '../components/AuthLayout.tsx';
 import { authConfig } from '../config.ts';
 import { errorMessage } from '../errors.ts';
 import {
   finishPasskeySignIn,
   signInWithPasskey,
+  syncPasskeys,
   usePasskeyAutofill,
 } from '../passkeys.ts';
 import { safeNext } from '../session.ts';
 
 // Three ways in through one action: a password, the passkey button, and a
 // passkey picked from the email field's autofill list.
+// The sign-in's ?next=, and nothing else from its address, for the next
+// step to keep.
+function keepNextOf(request: Request) {
+  const next = new URL(request.url).searchParams.get('next');
+  return next ? `?next=${encodeURIComponent(next)}` : '';
+}
+
 export async function signInAction({ request }: ActionFunctionArgs) {
   const form = await request.formData();
   const intent = form.get('intent');
@@ -41,10 +54,16 @@ export async function signInAction({ request }: ActionFunctionArgs) {
     } else if (intent === 'passkey') {
       await signInWithPasskey();
     } else {
-      await authApi.signInWithPassword({
+      const result = await authApi.signInWithPassword({
         email: String(form.get('email') ?? ''),
         password: String(form.get('password') ?? ''),
       });
+      // Two-factor is on: the second factor gets its own page, which keeps
+      // ?next=.
+      if (needsSecondFactor(result)) {
+        return redirect(`/sign-in/two-factor${keepNextOf(request)}`);
+      }
+      syncPasskeys(result.passkeys);
     }
   } catch (error) {
     return { error: errorMessage(error) };
@@ -64,6 +83,17 @@ export function SignIn() {
   const [params] = useSearchParams();
   const next = params.get('next');
   const keepNext = next ? `?next=${encodeURIComponent(next)}` : '';
+  // A two-factor sign-in that ran out of tries or time comes back here.
+  const again =
+    params.get('again') === 'attempts'
+      ? 'Too many tries at the second step. Sign in again.'
+      : params.get('again') === 'expired'
+        ? 'That sign-in took too long. Sign in again.'
+        : undefined;
+  const notice =
+    params.get('recovered') === 'done'
+      ? 'Your account is recovered. Sign in with your new password, then set up two-factor and a passkey again.'
+      : undefined;
 
   return (
     <AuthLayout
@@ -75,7 +105,8 @@ export function SignIn() {
         </>
       }
     >
-      <FormError error={result?.error} />
+      <FormError error={result?.error ?? again} />
+      <FormNotice notice={result ? undefined : notice} />
       <Form method="post">
         <Input
           label="Email"

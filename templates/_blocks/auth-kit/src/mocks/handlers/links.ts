@@ -1,15 +1,8 @@
 import { http, HttpResponse } from 'msw/http';
 import { authConfig } from '../../config.ts';
 import { db, type UserRecord } from '../db.ts';
-import {
-  body,
-  fail,
-  isEmail,
-  logEvent,
-  send,
-  signedIn,
-  text,
-} from '../http.ts';
+import { body, fail, isEmail, logEvent, maySend, send, text } from '../http.ts';
+import { signedInOrSecondFactor } from '../mfa.ts';
 import { hashPassword, passwordProblem } from '../password.ts';
 import { issueToken, peekToken, takeTokenWithUser } from '../tokens.ts';
 
@@ -24,7 +17,6 @@ import { issueToken, peekToken, takeTokenWithUser } from '../tokens.ts';
 
 const LINK_TTL_MS = 1000 * 60 * 15;
 const RESET_TTL_MS = 1000 * 60 * 30;
-const SEND_AGAIN_AFTER_MS = 1000 * 30;
 
 const expired = () =>
   fail(
@@ -35,21 +27,6 @@ const expired = () =>
 
 // The app's own address for a path, for the email's text.
 const address = (path: string) => `${location.origin}${path}`;
-
-// Whether an email of this kind may go to `to` now: at most one a
-// half-minute. The check and the claim share one transaction, so requests
-// at the same moment can't all pass it. A request that may not send issues
-// nothing either, and answers the same.
-async function maySend(kind: string, to: string) {
-  const key = `sent:${kind}:${to}`;
-  const tx = (await db()).transaction('meta', 'readwrite');
-  const last = (await tx.store.get(key))?.value;
-  const may =
-    typeof last !== 'number' || Date.now() - last >= SEND_AGAIN_AFTER_MS;
-  if (may) await tx.store.put({ key, value: Date.now() });
-  await tx.done;
-  return may;
-}
 
 // An account single sign-on made, with no password of its own: it signs in
 // only through its organization.
@@ -122,9 +99,13 @@ export const linkHandlers = [
     );
     if (!taken || ssoOnly(taken.user)) return expired();
     const { record, user } = taken;
-    return signedIn(user, 'magic-link', request, 'With an emailed link', {
-      next: record.next ?? null,
-    });
+    return signedInOrSecondFactor(
+      user,
+      'magic-link',
+      request,
+      'With an emailed link',
+      { next: record.next ?? null }
+    );
   }),
 
   http.post('/api/password/forgot', async ({ request }) => {

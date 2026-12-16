@@ -9,7 +9,7 @@ import {
   type LoaderFunctionArgs,
 } from 'react-router';
 import { Button, Icon, Input, Strong } from '@allxsmith/bestax-bulma';
-import { authApi } from '../api/auth.ts';
+import { authApi, needsSecondFactor } from '../api/auth.ts';
 import { demoApi } from '../api/demo.ts';
 import {
   AccountRow,
@@ -102,6 +102,7 @@ export async function confirmEmailLinkAction({ request }: ActionFunctionArgs) {
     const result = await authApi.confirmSignInLink(
       String(form.get('token') ?? '')
     );
+    if (needsSecondFactor(result)) return redirect('/sign-in/two-factor');
     syncPasskeys(result.passkeys);
     return redirect(safeNext(result.next));
   } catch (error) {

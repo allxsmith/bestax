@@ -1,5 +1,6 @@
 import { createBrowserRouter } from 'react-router';
 import {
+  accountRoutes,
   authRoot,
   authRoutes,
   errorRoutes,
@@ -31,6 +32,7 @@ export function createAppRouter() {
             Component: Team,
             ...page('Team', 'App'),
           },
+          ...accountRoutes,
         ],
       },
       ...errorRoutes,

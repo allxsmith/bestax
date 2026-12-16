@@ -21,6 +21,14 @@ import {
   finishSignUpLoader,
 } from './pages/FinishSignUp.tsx';
 import {
+  AccountRecovery,
+  accountRecoveryAction,
+  accountRecoveryLoader,
+  CancelRecovery,
+  cancelRecoveryAction,
+  cancelRecoveryLoader,
+} from './pages/AccountRecovery.tsx';
+import {
   ConfirmEmailLink,
   confirmEmailLinkAction,
   confirmEmailLinkLoader,
@@ -46,6 +54,16 @@ import {
   SsoStart,
   ssoStartAction,
 } from './pages/Sso.tsx';
+import {
+  TwoFactorSetup,
+  twoFactorSetupAction,
+  twoFactorSetupLoader,
+} from './pages/TwoFactorSetup.tsx';
+import {
+  TwoFactorSignIn,
+  twoFactorAction,
+  twoFactorLoader,
+} from './pages/TwoFactorSignIn.tsx';
 import {
   VerifyEmail,
   verifyEmailAction,
@@ -160,6 +178,20 @@ export const authRoutes: RouteObject[] = [
         ...page('Sign in', 'Account'),
       },
       {
+        path: 'sign-in/two-factor',
+        Component: TwoFactorSignIn,
+        loader: twoFactorLoader,
+        action: twoFactorAction,
+        ...page('Two-factor sign-in', 'Account'),
+      },
+      {
+        path: 'account-recovery',
+        Component: AccountRecovery,
+        loader: accountRecoveryLoader,
+        action: accountRecoveryAction,
+        ...page('Recover your account', 'Account'),
+      },
+      {
         path: 'sign-in/link',
         Component: EmailLink,
         action: emailLinkAction,
@@ -215,6 +247,14 @@ export const authRoutes: RouteObject[] = [
       return redirect('/sign-in');
     },
   },
+  // The owner may be signed in when the email's cancel link arrives.
+  {
+    path: 'account-recovery/cancel',
+    Component: CancelRecovery,
+    loader: cancelRecoveryLoader,
+    action: cancelRecoveryAction,
+    ...page('Cancel account recovery', 'Account'),
+  },
   {
     path: 'legal/terms',
     Component: Terms,
@@ -224,6 +264,19 @@ export const authRoutes: RouteObject[] = [
     path: 'legal/privacy',
     Component: Privacy,
     ...page('Privacy policy', 'Public'),
+  },
+];
+
+// The signed-in account's own pages. Put them among the children of the
+// app's signed-in route (the one with requireSignedIn), so they sit inside
+// its layout: under /app, two-factor is at /app/account/two-factor.
+export const accountRoutes: RouteObject[] = [
+  {
+    path: 'account/two-factor',
+    Component: TwoFactorSetup,
+    loader: twoFactorSetupLoader,
+    action: twoFactorSetupAction,
+    ...page('Two-factor sign-in', 'App'),
   },
 ];
 

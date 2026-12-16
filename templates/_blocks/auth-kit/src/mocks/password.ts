@@ -68,6 +68,11 @@ function sameText(a: string, b: string) {
   return diff === 0;
 }
 
+// A recovery code as typed, in any case, with or without its dash.
+export function normalizeRecoveryCode(code: string) {
+  return code.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
 export async function codeMatches(code: string, hash: string | undefined) {
   return hash !== undefined && sameText(await hashCode(code), hash);
 }
