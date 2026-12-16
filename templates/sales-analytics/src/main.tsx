@@ -23,6 +23,12 @@ configureAuth({
   brand: { icon: <Icon name="water" /> },
 });
 
-void startApp(createAppRouter, {
+const router = await startApp(createAppRouter, {
   mockHandlers: async () => (await import('./mocks/handlers.ts')).salesHandlers,
 });
+
+// The page viewer, the bestax template gallery's button in the corner
+// that lists every page. Delete this line to turn it off.
+void import('./blocks/page-viewer').then(viewer =>
+  viewer.showPageViewer({ router })
+);

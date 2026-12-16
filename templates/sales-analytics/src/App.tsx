@@ -8,9 +8,9 @@ import {
   authRoot,
   authRoutes,
   errorRoutes,
-  page,
   requireSignedIn,
 } from './blocks/auth-kit';
+import { page } from './blocks/page-viewer';
 import { AppLayout, layoutLoader } from './AppLayout.tsx';
 import { Deals, dealsLoader } from './pages/Deals.tsx';
 import { Forecast, forecastLoader } from './pages/Forecast.tsx';
@@ -49,6 +49,8 @@ export function createAppRouter() {
           middleware: [requireSignedIn],
           Component: AppLayout,
           loader: layoutLoader,
+          // Who may open the pages under it, for the page viewer's locks.
+          handle: { access: 'signed-in' },
           children: [
             {
               index: true,
