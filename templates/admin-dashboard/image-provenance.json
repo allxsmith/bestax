@@ -1,0 +1,15 @@
+{
+  "template": "admin-dashboard",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "3a115f3feae1950cb3da6afdc88d0dd4f6c77b6616207dfba2748bfc136fbc01",
+      "origin": "original",
+      "made": "2026-12-15",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square and three paths, written as code. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Mossgate's mark: a sprout with two leaves on a rounded square.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}
