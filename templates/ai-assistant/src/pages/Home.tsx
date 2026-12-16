@@ -78,7 +78,7 @@ export function Home() {
       />
 
       <LogoRow
-        caption="Teams at more than 4,000 companies ask Farbeam first"
+        caption="More than 4,000 teams ask Farbeam first"
         logos={LOGOS}
       />
 

@@ -74,7 +74,7 @@ export const SCRIPT: DemoScript = {
       prompt: 'Write a query for March tune-ups',
       hint: 'Bookings - March.csv',
       reply: {
-        text: "Here's one for the bookings table, a count for each week:\n\n```sql\nselect date_trunc('week', booked_at) as week,\n       count(*) as tune_ups\nfrom bookings\nwhere service = 'tune-up'\n  and booked_at >= '2026-03-01'\n  and booked_at <  '2026-04-01'\ngroup by 1\norder by 1;\n```\n\nIt counts each tune-up once, in the week it was booked for.",
+        text: "Here's one for the bookings table, a count for each week:\n\n```sql\nselect date_trunc('week', booked_at) as week,\n       count(*) as tune_ups\nfrom bookings\nwhere service = 'tune-up'\n  and booked_at >= '2026-03-01'\n  and booked_at <  '2026-04-01'\ngroup by 1\norder by 1;\n```\n\nIt counts each tune-up once, in the week it was booked.",
         sources: [{ title: 'Bookings - March.csv' }],
       },
     },

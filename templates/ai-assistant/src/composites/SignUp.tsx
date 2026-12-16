@@ -16,28 +16,28 @@ import { IconTile } from '../blocks/marketing-kit';
 /**
  * The closing sign-up: a work email and a button, then a note to check the
  * inbox. It's a mock that sends nothing, so point `start` at your sign-up
- * API. Sending moves focus to the note, and using another email puts it back
- * in the field.
+ * API. Sending moves focus to the note, each resend says how many times it
+ * went, and using another email puts focus back in the field.
  */
 export function SignUp() {
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
-  const [again, setAgain] = useState(false);
-  const field = useRef<HTMLInputElement>(null);
-  const note = useRef<HTMLParagraphElement>(null);
-  const changed = useRef(false);
+  const [sends, setSends] = useState(0);
+  const fieldRef = useRef<HTMLInputElement>(null);
+  const noteRef = useRef<HTMLParagraphElement>(null);
+  const changedRef = useRef(false);
 
   useEffect(() => {
     // Only after the reader has sent or gone back, never on the first render.
-    if (!changed.current) return;
-    if (sent) note.current?.focus();
-    else field.current?.focus();
+    if (!changedRef.current) return;
+    if (sent) noteRef.current?.focus();
+    else fieldRef.current?.focus();
   }, [sent]);
 
   const start = (event: FormEvent) => {
     event.preventDefault();
-    changed.current = true;
-    setAgain(false);
+    changedRef.current = true;
+    setSends(1);
     setSent(true);
   };
 
@@ -54,7 +54,7 @@ export function SignUp() {
       >
         <IconTile name="envelope-circle-check" tone="success" />
         <div>
-          <p ref={note} tabIndex={-1}>
+          <p ref={noteRef} tabIndex={-1}>
             <Strong>Check your inbox</Strong>
           </p>
           <Paragraph>
@@ -62,10 +62,10 @@ export function SignUp() {
             It works for 24 hours.
           </Paragraph>
           <Span role="status" display="block" textSize="7">
-            {again ? 'Sent again.' : ''}
+            {sends > 1 ? `Sent ${sends} times.` : ''}
           </Span>
           <Buttons mt="3" mb="0">
-            <Button size="small" onClick={() => setAgain(true)}>
+            <Button size="small" onClick={() => setSends(n => n + 1)}>
               <Icon name="rotate-right" />
               <span>Send it again</span>
             </Button>
@@ -83,7 +83,7 @@ export function SignUp() {
       <Field grouped="multiline">
         <Control isExpanded iconLeftName="envelope">
           <Input
-            ref={field}
+            ref={fieldRef}
             type="email"
             required
             placeholder="you@company.example"

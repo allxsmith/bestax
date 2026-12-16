@@ -85,7 +85,8 @@ export function ArtSlot({ compact }: { compact?: boolean }) {
           py="5"
           style={{
             maxWidth: '20rem',
-            border: '2px dashed hsla(0, 0%, 100%, 0.45)',
+            border:
+              '2px dashed hsla(var(--bulma-white-h), var(--bulma-white-s), var(--bulma-white-l), 0.45)',
             borderRadius: 'var(--bulma-radius-large)',
           }}
         >

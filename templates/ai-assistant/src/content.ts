@@ -80,9 +80,9 @@ export const FEATURES: Feature[] = [
 export const FIGURES: Figure[] = [
   { icon: 'comments', value: '2.1M', label: 'questions answered last month' },
   {
-    icon: 'file-circle-check',
+    icon: 'thumbs-up',
     value: '9 in 10',
-    label: 'answers cite a source',
+    label: 'answers rated helpful',
   },
   {
     icon: 'clock',
@@ -150,7 +150,7 @@ export const QUESTIONS: Question[] = [
   {
     question: 'Which files can it read?',
     answer:
-      'PDFs, Word files, sheets, slides, Markdown and plain text, up to 50 MB each.',
+      'PDFs, Word files, sheets, slides, Markdown and plain text, up to 10 MB each on Free, 50 MB on Team and 200 MB on Business.',
   },
 ];
 
@@ -197,6 +197,7 @@ export const PLANS: Plan[] = [
     name: 'Team',
     icon: 'users',
     price: 12,
+    note: 'Free for 14 days, no card needed',
     blurb: 'For teams who ask it every day.',
     popular: true,
     features: [
