@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Lighthouse",
+  "description": "A lighthouse on a headland above the sea, its beam reaching across pages and chat bubbles that float under the stars.",
+  "scenes": ["scene-kit"],
+  "mascot": {
+    "label": "Turn the light",
+    "says": "The beam finds a page and lights it up"
+  }
+}
