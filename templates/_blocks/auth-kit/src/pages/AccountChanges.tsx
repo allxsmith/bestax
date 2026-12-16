@@ -21,6 +21,7 @@ import {
 } from '../components/AuthLayout.tsx';
 import { DemoInbox } from '../components/DemoInbox.tsx';
 import { errorMessage } from '../errors.ts';
+import { syncPasskeys } from '../passkeys.ts';
 
 // The pages an account change leaves behind: the link an email change sends
 // the old address, and the page a deleted account lands on.
@@ -44,9 +45,12 @@ export async function undoEmailAction({ request }: ActionFunctionArgs) {
   const form = await request.formData();
   let reset: string;
   try {
-    ({ reset } = await authApi.undoEmailChange(
+    const undone = await authApi.undoEmailChange(
       String(form.get('token') ?? '')
-    ));
+    );
+    reset = undone.reset;
+    // The passkeys' username goes back to the old address.
+    syncPasskeys(undone.passkeys);
   } catch (error) {
     return { error: errorMessage(error) };
   }

@@ -197,7 +197,10 @@ export const authApi = {
     ),
 
   undoEmailChange: (token: string) =>
-    post<{ reset: string; email: string }>('/api/email/undo', { token }),
+    post<{ reset: string; email: string; passkeys?: PasskeyState }>(
+      '/api/email/undo',
+      { token }
+    ),
 
   // Account recovery, when every way in is lost.
   startRecovery: (email: string) =>

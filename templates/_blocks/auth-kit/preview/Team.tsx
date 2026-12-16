@@ -3,11 +3,11 @@ import {
   useActionData,
   useLoaderData,
   useNavigation,
-  useSubmit,
   type ActionFunctionArgs,
 } from 'react-router';
 import {
   Avatar,
+  Button,
   Card,
   Group,
   Icon,
@@ -69,8 +69,7 @@ export function Team() {
   const { members, canChangeRoles } = useLoaderData<typeof teamLoader>();
   const result = useActionData<typeof teamAction>();
   const you = useSession()?.user.id;
-  const submit = useSubmit();
-  // A role being set shows at once, before the list comes back.
+  // The row whose role is being saved.
   const sent = useNavigation().formData;
   return (
     <>
@@ -108,10 +107,7 @@ export function Team() {
           </Table.Thead>
           <Table.Tbody>
             {members.map(member => {
-              const role =
-                sent?.get('id') === member.id
-                  ? (String(sent.get('role')) as Role)
-                  : member.role;
+              const role = member.role;
               const isYou = member.id === you;
               return (
                 <Table.Tr key={member.id}>
@@ -138,25 +134,34 @@ export function Team() {
                   </Table.Td>
                   <Table.Td isVcentered>
                     {canChangeRoles && !isYou ? (
+                      // A role changes on Save, never as the select moves:
+                      // arrowing through it with the keyboard changes nothing.
                       <Form method="post">
                         <input type="hidden" name="id" value={member.id} />
-                        <Select
-                          name="role"
-                          size="small"
-                          aria-label={`${member.name}'s role`}
-                          iconLeftName={ROLE_ICONS[role]}
-                          value={role}
-                          onChange={event => {
-                            const form = event.currentTarget.form;
-                            if (form) void submit(form);
-                          }}
-                        >
-                          {ROLES.map(each => (
-                            <option key={each} value={each}>
-                              {ROLE_NAMES[each]}
-                            </option>
-                          ))}
-                        </Select>
+                        <Group gap="2" flexWrap="nowrap">
+                          <Select
+                            key={member.role}
+                            name="role"
+                            size="small"
+                            aria-label={`${member.name}'s role`}
+                            iconLeftName={ROLE_ICONS[member.role]}
+                            defaultValue={member.role}
+                          >
+                            {ROLES.map(each => (
+                              <option key={each} value={each}>
+                                {ROLE_NAMES[each]}
+                              </option>
+                            ))}
+                          </Select>
+                          <Button
+                            type="submit"
+                            size="small"
+                            aria-label={`Save ${member.name}'s role`}
+                            isLoading={sent?.get('id') === member.id}
+                          >
+                            Save
+                          </Button>
+                        </Group>
                       </Form>
                     ) : (
                       <Tag isRounded>

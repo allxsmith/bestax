@@ -3550,8 +3550,22 @@ async function accountChangeFlows(scenario, { frame, go, record, linden }) {
   await go(`/email/undo?token=${encodeURIComponent(undoFirst)}`);
   await frame.getByRole('heading', { name: 'Undo the email change' }).waitFor();
   const shown = await frame.locator('main, body').first().textContent();
+  await frame.evaluate(() => {
+    window.detailsSent = [];
+    if (window.PublicKeyCredential)
+      window.PublicKeyCredential.signalCurrentUserDetails = async options => {
+        window.detailsSent.push(options);
+      };
+  });
   await frame.getByRole('button', { name: 'Undo the change' }).click();
   await waitForPath(frame, u => u.pathname === '/reset-password');
+  const restoredDetails = await frame.evaluate(() => window.detailsSent);
+  record(
+    scenario,
+    "an undo gives the browser's passkeys the old email again",
+    restoredDetails.some(each => each.name === oldEmail),
+    JSON.stringify(restoredDetails)
+  );
   const back = await frame
     .getByTestId('notice')
     .waitFor()
@@ -3670,7 +3684,24 @@ async function accountChangeFlows(scenario, { frame, go, record, linden }) {
   );
   await frame.getByRole('link', { name: 'Go to Team' }).click();
   await waitForPath(frame, u => u.pathname === '/app/team');
-  await frame.getByLabel(`${LINDEN.name}'s role`).selectOption('owner');
+  // Choosing a role saves nothing, so arrowing through the select with the
+  // keyboard changes no one's role; Save does.
+  await frame
+    .getByLabel(`${LINDEN.name}'s role`, { exact: true })
+    .selectOption('owner');
+  await frame.waitForTimeout(500);
+  const unsaved = (await api(frame, '/api/team')).body?.members?.find(
+    each => each.id === lindenId
+  )?.role;
+  record(
+    scenario,
+    'choosing a role saves nothing until Save',
+    unsaved === 'member',
+    unsaved
+  );
+  await frame
+    .getByRole('button', { name: `Save ${LINDEN.name}'s role` })
+    .click();
   const madeOwner = await frame
     .getByTestId('notice')
     .getByText(`${LINDEN.name} is now an owner.`)

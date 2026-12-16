@@ -396,6 +396,11 @@ export const emailHandlers = [
       request,
       `Back to ${live.email}`
     );
-    return HttpResponse.json({ reset: reset.token, email: live.email });
+    // The passkeys' username is the email: the browser shows the old one again.
+    return HttpResponse.json({
+      reset: reset.token,
+      email: live.email,
+      passkeys: await passkeyState({ ...stored, email: live.email! }, rpID()),
+    });
   }),
 ];
