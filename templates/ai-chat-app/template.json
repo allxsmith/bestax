@@ -1,0 +1,55 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "AI chat app",
+  "description": "An AI coding assistant as a web app: chats by project and day, replies that stream with their steps and code, a side panel of changes and previews, behind a sign-in.",
+  "kind": "app-screens/ai-chat",
+  "industries": ["technology/ai"],
+  "style": ["minimal"],
+  "scheme": "both",
+  "layout": ["sidebar"],
+  "level": "complete",
+  "pages": [
+    { "path": "/", "title": "Sign in" },
+    { "path": "/sign-up", "title": "Sign up" },
+    { "path": "/app", "title": "New chat" },
+    { "path": "/app/chats/refactor-group-orders", "title": "A chat" },
+    { "path": "/app/chats/usage-meter", "title": "A chat with a preview" },
+    { "path": "/app/chats/webhook-retries", "title": "A chat waiting on you" },
+    { "path": "/app/chats/order-lookup-index", "title": "A reply that failed" },
+    { "path": "/app/settings", "title": "Settings" }
+  ],
+  "card": "/app/chats/refactor-group-orders",
+  "blocks": [
+    "app-shell",
+    "auth-kit",
+    "chat-demo",
+    "chat-panel",
+    "chat-sidebar",
+    "code-highlight",
+    "color-scheme"
+  ],
+  "scenes": ["paper-desk"],
+  "dependencies": {
+    "@allxsmith/bestax-ai": "^1.6.0"
+  },
+  "tags": [
+    "ai",
+    "chat",
+    "assistant",
+    "coding",
+    "streaming",
+    "code-review",
+    "side-panel",
+    "model-picker",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2026-12-16"
+}

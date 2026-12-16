@@ -270,7 +270,8 @@
         {
           "id": "ai-chat",
           "label": "AI chat",
-          "description": "A conversation with an assistant: a message list, streaming replies and a prompt box."
+          "description": "A conversation with an assistant: a message list, streaming replies and a prompt box.",
+          "intro": "Apps where the work happens in a conversation with an assistant. They keep the chats findable in a column of their own, stream each reply as it's written with what it did on the way, and ask before acting. They lean on bestax-ai's ChatThread, ChatEntry, Markdown and Composer, with AppFrame for the column and CodeBlock for the code a reply writes."
         }
       ]
     },
