@@ -23,11 +23,13 @@
  * The runner hands in Playwright and the build, so this file imports only
  * Node's own modules.
  */
-/* global document */
+/* global document, indexedDB, location */
 import { existsSync, statSync } from 'node:fs';
 import { join, normalize, sep } from 'node:path';
 
 const APP_NAME = 'Larkspur';
+// The preview's appId, which names the mock API's database.
+const APP_ID = 'auth-kit-preview';
 const PASSWORD = 'correct horse battery 9';
 const OWNER = {
   email: 'avery.okonjo@example.com',
@@ -535,6 +537,8 @@ async function passwordFlows(scenario, { frame, go, record }) {
     (await frame.getByTestId('welcome').textContent()).includes('Wren Castell')
   );
 
+  await linkFlows(scenario, { frame, go, record });
+
   // The error pages.
   await go('/no-such-page');
   await frame.getByRole('heading', { name: 'Page not found' }).waitFor();
@@ -542,6 +546,225 @@ async function passwordFlows(scenario, { frame, go, record }) {
   await go('/errors/401');
   await frame.getByRole('heading', { name: 'Sign in to continue' }).waitFor();
   record(scenario, 'the 401 page opens', true);
+}
+
+/** The emailed sign-in link, single sign-on, and a password reset. */
+async function linkFlows(scenario, { frame, go, record }) {
+  const signOut = async () => {
+    await go('/app');
+    await frame.getByTestId('sign-out').click();
+    await waitForPath(frame, u => u.pathname === '/sign-in');
+  };
+  await signOut();
+
+  // A sign-in link, from a guarded page, comes back to it.
+  await go('/sign-in?next=%2Fapp%2Fteam');
+  await frame.getByRole('link', { name: 'Email me a sign-in link' }).click();
+  await frame
+    .getByRole('heading', { name: 'Email me a sign-in link' })
+    .waitFor();
+  await frame.getByLabel('Email').fill(OWNER.email);
+  await frame.getByRole('button', { name: 'Send the link' }).click();
+  await frame.getByTestId('demo-link').click();
+  await frame
+    .getByRole('heading', { name: 'Sign in with this link' })
+    .waitFor();
+  const link = frame.url();
+  await frame.getByRole('button', { name: 'Sign in' }).click();
+  let url = await waitForPath(frame, u => u.pathname === '/app/team');
+  record(
+    scenario,
+    'sign in with an emailed link, back to ?next=',
+    url.pathname === '/app/team',
+    (await errorText(frame)) || url.pathname
+  );
+  await signOut();
+  await frame.goto(link);
+  await frame
+    .getByRole('heading', { name: "This link can't be used" })
+    .waitFor();
+  record(scenario, 'a used sign-in link is refused', true);
+
+  // Single sign-on, through the demo's identity provider.
+  await go('/sign-in');
+  await frame.getByRole('link', { name: 'Continue with SSO' }).click();
+  await frame
+    .getByRole('heading', { name: 'Continue with single sign-on' })
+    .waitFor();
+  await frame.getByLabel('Work email').fill('someone@elsewhere.example');
+  await frame.getByRole('button', { name: 'Continue' }).click();
+  await frame.getByTestId('error').waitFor();
+  record(
+    scenario,
+    'an organization without SSO is told so',
+    /hasn't set up single sign-on/.test(await errorText(frame)),
+    await errorText(frame)
+  );
+  await frame.getByLabel('Work email').fill('sam.ortega@ashgrove.example');
+  await frame.getByRole('button', { name: 'Continue' }).click();
+  await frame
+    .getByRole('heading', { name: 'Sign in to Ashgrove Studio' })
+    .waitFor();
+  await frame.getByRole('button', { name: 'Continue' }).click();
+  url = await waitForPath(frame, u => u.pathname === '/app');
+  await frame.getByTestId('welcome').waitFor();
+  record(
+    scenario,
+    'single sign-on makes the account and signs in',
+    (await frame.getByTestId('welcome').textContent()).includes('Sam Ortega'),
+    url.pathname
+  );
+  await signOut();
+
+  // A callback from a sign-in this browser didn't start last is refused, so
+  // a link to someone else's callback can't sign a visitor in to their
+  // account. The older of two sign-ins stands in for another browser's.
+  const callback = await frame.evaluate(async () => {
+    const post = (path, json) =>
+      fetch(path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(json),
+      }).then(response => response.json());
+    const first = await post('/api/sign-in/sso', {
+      email: 'noor.haddad@ashgrove.example',
+    });
+    const state = new URL(first.redirect, location.origin).searchParams.get(
+      'state'
+    );
+    const approved = await post('/api/demo/sso/authorize', { state });
+    await post('/api/sign-in/sso', { email: 'noor.haddad@ashgrove.example' });
+    return approved.redirect;
+  });
+  await go(callback);
+  await frame
+    .getByRole('heading', { name: "Single sign-on didn't finish" })
+    .waitFor();
+  record(
+    scenario,
+    "a callback from a sign-in this browser didn't start is refused",
+    /started somewhere else/.test(await errorText(frame)),
+    await errorText(frame)
+  );
+
+  // Nor a sign-in link, for the same reason.
+  await go('/sign-in/link');
+  await frame.getByLabel('Email').fill('sam.ortega@ashgrove.example');
+  await frame.getByRole('button', { name: 'Send the link' }).click();
+  await frame.getByTestId('demo-inbox').waitFor();
+  const ssoLink = await frame.getByTestId('demo-inbox').textContent();
+  record(
+    scenario,
+    'an account single sign-on made gets no sign-in link',
+    /signs in with single sign-on/.test(ssoLink) &&
+      (await frame.getByTestId('demo-link').count()) === 0,
+    ssoLink.slice(0, 80)
+  );
+
+  // An account single sign-on made gets no reset link: it has no password,
+  // and one of its own would be a way in its organization can't close.
+  await go('/forgot-password');
+  await frame.getByLabel('Email').fill('sam.ortega@ashgrove.example');
+  await frame.getByRole('button', { name: 'Send the link' }).click();
+  await frame.getByTestId('demo-inbox').waitFor();
+  const ssoReset = await frame.getByTestId('demo-inbox').textContent();
+  record(
+    scenario,
+    'an account single sign-on made is pointed back to it, with no link',
+    /signs in with single sign-on/.test(ssoReset) &&
+      (await frame.getByTestId('demo-link').count()) === 0,
+    ssoReset.slice(0, 80)
+  );
+
+  // A forgotten password: the reset link, a new password, then sign in.
+  const fresh = 'a brand new password 4';
+  await go('/sign-in');
+  await frame.getByRole('link', { name: 'Forgot your password?' }).click();
+  await frame.getByRole('heading', { name: 'Reset your password' }).waitFor();
+  await frame.getByLabel('Email').fill(MEMBER.email);
+  await frame.getByRole('button', { name: 'Send the link' }).click();
+  await frame.getByTestId('demo-link').click();
+  await frame.getByRole('heading', { name: 'Choose a new password' }).waitFor();
+  const resetLink = frame.url();
+  // Asking again at once sends no second email.
+  const resets = await frame.evaluate(async email => {
+    await fetch('/api/password/forgot', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email }),
+    });
+    const { messages } = await fetch(
+      `/api/demo/outbox?to=${encodeURIComponent(email)}`
+    ).then(response => response.json());
+    return messages.filter(m => m.subject.startsWith('Reset your')).length;
+  }, MEMBER.email);
+  record(
+    scenario,
+    'a second reset email within half a minute is held back',
+    resets === 1,
+    `${resets} reset email(s)`
+  );
+  await frame.getByLabel('New password', { exact: true }).fill(fresh);
+  await frame.getByRole('button', { name: 'Save the new password' }).click();
+  await frame
+    .getByRole('heading', { name: 'Your password is changed' })
+    .waitFor();
+  record(scenario, 'a reset link sets a new password', true);
+  await frame.goto(resetLink);
+  await frame
+    .getByRole('heading', { name: "This link can't be used" })
+    .waitFor();
+  record(scenario, 'a used reset link is refused', true);
+  await go('/sign-in');
+  await frame.getByLabel('Email').fill(MEMBER.email);
+  await frame.getByLabel('Password', { exact: true }).fill(MEMBER.password);
+  await frame.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await frame.getByTestId('error').waitFor();
+  record(scenario, 'the old password stops working', true);
+  await frame.getByLabel('Password', { exact: true }).fill(fresh);
+  await frame.getByRole('button', { name: 'Sign in', exact: true }).click();
+  url = await waitForPath(frame, u => u.pathname === '/app');
+  record(
+    scenario,
+    'the new password signs in',
+    url.pathname === '/app',
+    (await errorText(frame)) || url.pathname
+  );
+
+  // A session carries the account's credentials version from when its
+  // sign-in was checked, and a reset raises it, so a session a sign-in
+  // under way writes after a reset is refused. Set this session back a
+  // version, as such a sign-in would have written it, and ask again.
+  const stale = await frame.evaluate(
+    async ({ name, email }) => {
+      const ask = request =>
+        new Promise((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      const database = await ask(indexedDB.open(name));
+      const tx = database.transaction(['users', 'sessions'], 'readwrite');
+      const user = await ask(tx.objectStore('users').index('email').get(email));
+      const sessions = tx.objectStore('sessions');
+      const mine = await ask(sessions.index('userId').getAll(user.id));
+      for (const session of mine)
+        sessions.put({
+          ...session,
+          credentialsVersion: session.credentialsVersion - 1,
+        });
+      await new Promise(resolve => (tx.oncomplete = resolve));
+      database.close();
+      const answer = await fetch('/api/session').then(r => r.json());
+      return { sessions: mine.length, user: answer.user };
+    },
+    { name: `${APP_ID}-mock-api`, email: MEMBER.email }
+  );
+  record(
+    scenario,
+    'a session from before a reset is refused',
+    stale.sessions > 0 && stale.user === null,
+    JSON.stringify(stale)
+  );
 }
 
 /** Firefox and WebKit: everything but a passkey ceremony. */

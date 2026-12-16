@@ -50,5 +50,16 @@ export const demoApi = {
 
   signInAs: (email: string) => post('/api/demo/sign-in-as', { email }),
 
+  // The demo identity provider behind "Continue with SSO".
+  ssoRequest: (state: string) =>
+    unlessMissing(() =>
+      get<{ email: string; name: string | null; organization: string }>(
+        `/api/demo/sso/authorize?state=${encodeURIComponent(state)}`
+      )
+    ),
+
+  approveSso: (state: string) =>
+    post<{ redirect: string }>('/api/demo/sso/authorize', { state }),
+
   reset: () => post('/api/demo/reset'),
 };

@@ -1,5 +1,7 @@
+import { Link } from 'react-router';
 import {
   Block,
+  Button,
   CopyButton,
   Group,
   Message,
@@ -15,7 +17,7 @@ export function DemoInbox({
   messages,
   limit = 3,
 }: {
-  messages: OutboxMessage[] | null;
+  messages: OutboxMessage[] | null | undefined;
   limit?: number;
 }) {
   if (!messages?.length) return null;
@@ -40,6 +42,18 @@ export function DemoInbox({
               </Strong>
               <CopyButton value={message.code} size="small" />
             </Group>
+          )}
+          {message.link && (
+            <Button
+              as={Link}
+              to={message.link}
+              size="small"
+              color="info"
+              mt="2"
+              data-testid="demo-link"
+            >
+              Open the link
+            </Button>
           )}
         </Block>
       ))}

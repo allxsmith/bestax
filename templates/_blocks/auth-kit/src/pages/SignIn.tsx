@@ -4,11 +4,13 @@ import {
   redirect,
   useActionData,
   useNavigation,
+  useSearchParams,
   type ActionFunctionArgs,
 } from 'react-router';
 import type { AuthenticationResponseJSON } from '@simplewebauthn/browser';
 import {
   Button,
+  Buttons,
   Divider,
   Input,
   Paragraph,
@@ -58,6 +60,10 @@ export function SignIn() {
   // Each answer from the action, a failed one included, starts autofill
   // again, so the list is there for the next try.
   usePasskeyAutofill(result);
+  // The other ways in keep ?next=, so each lands where this one would.
+  const [params] = useSearchParams();
+  const next = params.get('next');
+  const keepNext = next ? `?next=${encodeURIComponent(next)}` : '';
 
   return (
     <AuthLayout
@@ -83,6 +89,7 @@ export function SignIn() {
           name="password"
           autoComplete="current-password"
           required
+          message={<Link to="/forgot-password">Forgot your password?</Link>}
         />
         <Button
           type="submit"
@@ -111,6 +118,14 @@ export function SignIn() {
           Sign in with a passkey
         </Button>
       </Form>
+      <Buttons mt="3">
+        <Button as={Link} to={`/sign-in/link${keepNext}`} isFullwidth>
+          Email me a sign-in link
+        </Button>
+        <Button as={Link} to={`/sign-in/sso${keepNext}`} isFullwidth>
+          Continue with SSO
+        </Button>
+      </Buttons>
     </AuthLayout>
   );
 }

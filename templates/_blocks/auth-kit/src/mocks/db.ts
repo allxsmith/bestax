@@ -2,7 +2,7 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { WebAuthnCredential } from '@simplewebauthn/server';
 import { authConfig } from '../config.ts';
 import type { Role } from '../api/auth.ts';
-import { seedDemoAccounts } from './seed.ts';
+import { demoUsers } from './seed.ts';
 
 // The mock API's storage. Everything the "server" knows lives in IndexedDB,
 // so accounts, passkeys and sessions survive a reload. Only the mock opens
@@ -19,6 +19,12 @@ export interface UserRecord {
   webauthnUserId: string;
   passwordHash?: string;
   passwordSalt?: string;
+  // Goes up each time the password is reset, so a session started with
+  // the account as it was before stops working.
+  credentialsVersion?: number;
+  // The domain of the organization whose single sign-on made the account,
+  // which signs in there rather than with a password of its own.
+  sso?: string;
   createdAt: number;
 }
 
@@ -37,11 +43,14 @@ export interface CredentialRecord {
   lastUsedAt?: number;
 }
 
-export type SessionMethod = 'password' | 'passkey' | 'sign-up' | 'demo';
+export type SessionMethod =
+  'password' | 'passkey' | 'magic-link' | 'sso' | 'sign-up' | 'demo';
 
 export interface SessionRecord {
   id: string;
   userId: string;
+  // The account's credentialsVersion when the sign-in was checked.
+  credentialsVersion: number;
   method: SessionMethod;
   userAgent: string;
   createdAt: number;
@@ -100,6 +109,20 @@ export interface EventRecord {
   at: number;
 }
 
+// A single-use secret the API emailed or handed out: a sign-in link, a
+// password reset, an SSO round trip. Keyed by the token's SHA-256, so the
+// store never holds a token that works.
+export interface TokenRecord {
+  id: string;
+  purpose: 'magic-link' | 'reset-password' | 'sso-state' | 'sso-code';
+  userId?: string;
+  email?: string;
+  next?: string;
+  // Another token's id: an SSO code names the sign-in it was issued for.
+  ref?: string;
+  expiresAt: number;
+}
+
 interface MockApiSchema extends DBSchema {
   users: { key: string; value: UserRecord; indexes: { email: string } };
   credentials: {
@@ -116,6 +139,7 @@ interface MockApiSchema extends DBSchema {
   signUps: { key: string; value: SignUpRecord };
   outbox: { key: number; value: OutboxRecord; indexes: { to: string } };
   events: { key: number; value: EventRecord; indexes: { userId: string } };
+  tokens: { key: string; value: TokenRecord };
   meta: { key: string; value: { key: string; value: unknown } };
 }
 
@@ -128,6 +152,7 @@ export type StoreName =
   | 'signUps'
   | 'outbox'
   | 'events'
+  | 'tokens'
   | 'meta';
 
 export const STORES: StoreName[] = [
@@ -138,6 +163,7 @@ export const STORES: StoreName[] = [
   'signUps',
   'outbox',
   'events',
+  'tokens',
   'meta',
 ];
 
@@ -145,28 +171,28 @@ export const dbName = () => `${authConfig.appId}-mock-api`;
 
 let dbPromise: Promise<MockDb> | undefined;
 
-// The database, opened once, with the demo accounts in it.
+// The database, opened once, with the demo accounts in it. Each version
+// adds what it needs to the one before, so a visitor's data from an older
+// version of the app carries over.
 export function db() {
-  dbPromise ??= openDB<MockApiSchema>(dbName(), 1, {
-    upgrade(database) {
-      database
-        .createObjectStore('users', { keyPath: 'id' })
-        .createIndex('email', 'email', { unique: true });
-      database
-        .createObjectStore('credentials', { keyPath: 'id' })
-        .createIndex('userId', 'userId');
-      database
-        .createObjectStore('sessions', { keyPath: 'id' })
-        .createIndex('userId', 'userId');
-      database.createObjectStore('challenges', { keyPath: 'challenge' });
-      database.createObjectStore('signUps', { keyPath: 'id' });
-      database
-        .createObjectStore('outbox', { keyPath: 'id', autoIncrement: true })
-        .createIndex('to', 'to');
-      database
-        .createObjectStore('events', { keyPath: 'id', autoIncrement: true })
-        .createIndex('userId', 'userId');
-      database.createObjectStore('meta', { keyPath: 'key' });
+  dbPromise ??= openDB<MockApiSchema>(dbName(), 2, {
+    // A newer version of the app, opened in another tab, can only upgrade
+    // the database once this tab lets go of it, so this tab reloads into
+    // the newer version.
+    blocking() {
+      location.reload();
+    },
+    // An older tab that doesn't let go holds this one back until it closes.
+    blocked() {
+      console.warn(
+        `Close the other tabs of ${authConfig.appName} to finish updating it.`
+      );
+    },
+    upgrade(database, oldVersion) {
+      if (oldVersion < 1) createFirstStores(database);
+      if (oldVersion < 2) {
+        database.createObjectStore('tokens', { keyPath: 'id' });
+      }
     },
   }).then(async database => {
     await seedOnce(database);
@@ -175,12 +201,59 @@ export function db() {
   return dbPromise;
 }
 
-// Hashing the demo passwords takes a moment, so it happens after the
-// upgrade, whose transaction can't wait on WebCrypto.
+function createFirstStores(database: IDBPDatabase<MockApiSchema>) {
+  database
+    .createObjectStore('users', { keyPath: 'id' })
+    .createIndex('email', 'email', { unique: true });
+  database
+    .createObjectStore('credentials', { keyPath: 'id' })
+    .createIndex('userId', 'userId');
+  database
+    .createObjectStore('sessions', { keyPath: 'id' })
+    .createIndex('userId', 'userId');
+  database.createObjectStore('challenges', { keyPath: 'challenge' });
+  database.createObjectStore('signUps', { keyPath: 'id' });
+  database
+    .createObjectStore('outbox', { keyPath: 'id', autoIncrement: true })
+    .createIndex('to', 'to');
+  database
+    .createObjectStore('events', { keyPath: 'id', autoIncrement: true })
+    .createIndex('userId', 'userId');
+  database.createObjectStore('meta', { keyPath: 'key' });
+}
+
+// Hashing the demo passwords takes a moment, so it happens before the
+// transaction, which can't wait on WebCrypto. The accounts and the marker
+// then go in together, after the marker is checked again, so two tabs
+// opening at once seed once, and an interrupted seed leaves nothing half
+// done. An account whose email is already there is left as it is, so a
+// database an older build seeded part of still opens.
 async function seedOnce(database: MockDb) {
   if (await database.get('meta', 'seeded')) return;
-  await seedDemoAccounts(database);
-  await database.put('meta', { key: 'seeded', value: Date.now() });
+  const users = await demoUsers();
+  const tx = database.transaction(['users', 'meta'], 'readwrite');
+  const store = tx.objectStore('users');
+  if (!(await tx.objectStore('meta').get('seeded'))) {
+    for (const user of users)
+      if (!(await store.index('email').getKey(user.email)))
+        await store.put(user);
+    await tx.objectStore('meta').put({ key: 'seeded', value: Date.now() });
+  }
+  await tx.done;
+}
+
+// Adds an account unless its email already has one, checking and adding in
+// one transaction, so two sign-ups (or a sign-up and a first single sign-on)
+// finishing at once for one email can't both pass the check. Returns the
+// account that holds the email, and whether it's the one just added.
+export async function addUserOnce(user: UserRecord) {
+  const tx = (await db()).transaction('users', 'readwrite');
+  const existing = await tx.store.index('email').get(user.email);
+  if (!existing) await tx.store.add(user);
+  await tx.done;
+  return existing
+    ? { user: existing, created: false }
+    : { user, created: true };
 }
 
 // Empties every store and puts the demo accounts back.

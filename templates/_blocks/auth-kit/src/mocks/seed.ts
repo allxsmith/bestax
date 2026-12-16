@@ -1,6 +1,6 @@
 import { isoBase64URL } from '@simplewebauthn/server/helpers';
 import type { DemoAccount } from '../api/demo.ts';
-import type { MockDb, UserRecord } from './db.ts';
+import type { UserRecord } from './db.ts';
 import { hashPassword } from './password.ts';
 
 // The demo accounts: invented people, with passwords the page viewer shows
@@ -26,9 +26,10 @@ export function newUserHandle() {
   return isoBase64URL.fromBuffer(crypto.getRandomValues(new Uint8Array(32)));
 }
 
-export async function seedDemoAccounts(database: MockDb) {
+// The demo accounts as records, their passwords hashed, for the seed.
+export async function demoUsers() {
   const now = Date.now();
-  const users = await Promise.all(
+  return Promise.all(
     DEMO_ACCOUNTS.map(async account => {
       const { hash, salt } = await hashPassword(account.password);
       const user: UserRecord = {
@@ -44,6 +45,4 @@ export async function seedDemoAccounts(database: MockDb) {
       return user;
     })
   );
-  const tx = database.transaction('users', 'readwrite');
-  await Promise.all([...users.map(user => tx.store.put(user)), tx.done]);
 }

@@ -10,6 +10,8 @@ import { useSession } from './blocks/auth-kit';
 const METHODS: Record<string, string> = {
   password: 'A password',
   passkey: 'A passkey',
+  'magic-link': 'An emailed link',
+  sso: 'Single sign-on',
   'sign-up': 'Signing up',
   demo: 'The demo account button',
 };

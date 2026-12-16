@@ -38,6 +38,12 @@ export interface SignedIn {
   passkeys?: PasskeyState;
 }
 
+// A sign-in that went by way of an email or an identity provider, which
+// carries back the page it started from, if any.
+export interface SignedInWithNext extends SignedIn {
+  next: string | null;
+}
+
 export interface PendingSignUp {
   email: string;
   name: string;
@@ -96,4 +102,37 @@ export const authApi = {
     response: AuthenticationResponseJSON,
     autofill: boolean
   ) => post<SignedIn>('/api/sign-in/passkey', { response, autofill }),
+
+  // A sign-in link by email. Asking answers the same whether or not the
+  // email has an account.
+  emailSignInLink: (email: string, next: string | null) =>
+    post<{ email: string }>('/api/sign-in/link', { email, next }),
+
+  signInLink: (token: string) =>
+    get<{ email: string }>(
+      `/api/sign-in/link?token=${encodeURIComponent(token)}`
+    ),
+
+  confirmSignInLink: (token: string) =>
+    post<SignedInWithNext>('/api/sign-in/link/confirm', { token }),
+
+  // Single sign-on: the API answers with the identity provider's address,
+  // which sends the visitor back to /sso/callback.
+  startSso: (email: string, next: string | null) =>
+    post<{ redirect: string }>('/api/sign-in/sso', { email, next }),
+
+  finishSso: (code: string, state: string) =>
+    post<SignedInWithNext>('/api/sign-in/sso/callback', { code, state }),
+
+  // Forgotten passwords.
+  forgotPassword: (email: string) =>
+    post<{ email: string }>('/api/password/forgot', { email }),
+
+  passwordReset: (token: string) =>
+    get<{ email: string }>(
+      `/api/password/reset?token=${encodeURIComponent(token)}`
+    ),
+
+  resetPassword: (token: string, password: string) =>
+    post('/api/password/reset', { token, password }),
 };

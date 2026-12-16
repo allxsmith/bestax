@@ -1,5 +1,3 @@
-## Accounts: the auth kit
-
 `src/blocks/auth-kit/` holds the accounts: React Router in data mode, the sign-up, sign-in and
 error pages, and a mock API in `src/blocks/auth-kit/mocks/` that answers `fetch('/api/…')` in the
 browser with MSW, keeping its data in IndexedDB. Its `README.md` lists the routes and the API, and
