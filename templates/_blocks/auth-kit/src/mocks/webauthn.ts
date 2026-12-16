@@ -66,6 +66,18 @@ export function credentialRecord(
   };
 }
 
+// Records a passkey's use, on the record as it is now: one removed while it
+// was being checked stays removed, and one renamed keeps its new name.
+// Resolves to whether it's still there.
+export async function recordPasskeyUse(id: string, counter: number) {
+  const tx = (await db()).transaction('credentials', 'readwrite');
+  const stored = await tx.store.get(id);
+  if (stored)
+    await tx.store.put({ ...stored, counter, lastUsedAt: Date.now() });
+  await tx.done;
+  return Boolean(stored);
+}
+
 // A name for a new passkey, from the browser it was made in, which the
 // security page lets the owner change.
 export function passkeyName(userAgent: string | null) {

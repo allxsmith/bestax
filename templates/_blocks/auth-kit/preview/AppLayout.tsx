@@ -26,6 +26,7 @@ export function AppLayout() {
   const links = [
     { to: '/app', label: 'Dashboard', icon: 'table-columns' },
     { to: '/app/team', label: 'Team', icon: 'users' },
+    { to: '/app/account/security', label: 'Security', icon: 'shield-halved' },
   ];
 
   return (

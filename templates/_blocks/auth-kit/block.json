@@ -1,7 +1,7 @@
 {
   "$schema": "../../block.schema.json",
   "title": "Auth kit",
-  "description": "Accounts on React Router 8: sign-up with an emailed code, passwords, passkeys, emailed links, SSO, resets, error pages and an MSW mock API.",
+  "description": "Accounts on React Router 8: sign-up, passwords, passkeys, emailed links, SSO, two-factor, resets, recovery and error pages, on an MSW mock API.",
   "demoApi": true,
   "blocks": ["page-viewer"],
   "scenes": ["key-shield", "scene-kit"],

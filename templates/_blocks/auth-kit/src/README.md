@@ -40,6 +40,8 @@ keep them, so the text over it reads. And `brand` sets the app's mark beside its
 puts the template's own icon on the kit's tile in place of its key, and `{ logo }` puts the
 template's logo in place of the tile, with `logoOnNight` for the dark art panel when the logo is
 dark itself. The name sits beside the mark, so the mark is hidden from screen readers.
+`idleTimeoutMinutes` sets how long the mock keeps a session with no activity, 15 minutes unless
+the template says otherwise, or `false` for no limit (**The idle timeout**, below).
 
 `src/App.tsx` puts the kit's routes beside the app's own under `authRoot`, whose middleware asks
 the API who is signed in on every navigation:
@@ -56,6 +58,7 @@ export function createAppRouter() {
         Component: AppLayout,
         children: [
           { index: true, Component: Dashboard, ...page('Dashboard', 'App') },
+          ...accountRoutes,
         ],
       },
       ...errorRoutes,
@@ -66,6 +69,11 @@ export function createAppRouter() {
 
 - `requireSignedIn` sends a signed-out visitor to `/sign-in?next=…` and back afterwards.
   `requireRole('owner', 'admin')` also shows the 403 page to anyone else.
+- `accountRoutes` are the signed-in account's own pages: the security center and two-factor.
+  They go among the children of the app's signed-in route, so they sit in its layout: under
+  `/app`, the security center is at `/app/account/security`.
+- `authRoot` puts the idle timeout's warning beside every page, whatever root `Component` the
+  template gives it.
 - `useSession()` gives a page the signed-in user, or null.
 - `page(title, group)` gives a route its handle: the tab's title, and the group the page viewer
   lists it under (`Public`, `App`, `Account` or `Errors`). Every page route has one, so the viewer
@@ -86,18 +94,74 @@ stylesheet.
 
 ## The pages
 
-| Path                                     | What it does                                                          |
-| ---------------------------------------- | --------------------------------------------------------------------- |
-| `/sign-up`                               | Name, email and the terms, then a code is emailed                     |
-| `/sign-up/verify`                        | The six-digit code, and a new one on request                          |
-| `/sign-up/finish`                        | A passkey, or a password, which makes the account                     |
-| `/sign-in`                               | A password, the passkey button, or a passkey from email autofill      |
-| `/sign-in/link`, `/sign-in/link/confirm` | A sign-in link by email; opening it asks before it signs in           |
-| `/sign-in/sso`, `/sso/callback`          | Single sign-on: a work email finds the organization's provider        |
-| `/sso/authorize`                         | The demo's stand-in for an organization's identity provider           |
-| `/forgot-password`, `/reset-password`    | A reset link by email, then a new password, which signs out elsewhere |
-| `/legal/terms`, `/legal/privacy`         | What the sign-up form's terms box links to                            |
-| `/errors/401`, `/errors/403`, any other  | The 401 and 403 pages, and the 404 for an address nothing matches     |
+| Path                                     | What it does                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------ |
+| `/sign-up`                               | Name, email and the terms, then a code is emailed                        |
+| `/sign-up/verify`                        | The six-digit code, and a new one on request                             |
+| `/sign-up/finish`                        | A passkey, or a password, which makes the account                        |
+| `/sign-in`                               | A password, the passkey button, or a passkey from email autofill         |
+| `/sign-in/link`, `/sign-in/link/confirm` | A sign-in link by email; opening it asks before it signs in              |
+| `/sign-in/sso`, `/sso/callback`          | Single sign-on: a work email finds the organization's provider           |
+| `/sso/authorize`                         | The demo's stand-in for an organization's identity provider              |
+| `/forgot-password`, `/reset-password`    | A reset link by email, then a new password, which signs out elsewhere    |
+| `/sign-in/two-factor`                    | The second step: an authenticator code, a texted code or a recovery code |
+| `/sign-in/locked`                        | Too many wrong passwords: they're paused, and a passkey still signs in   |
+| `/sign-in/unlock`                        | The link a lock emails, which lifts it; it works signed in or out        |
+| `/account-recovery`                      | When every way in is lost: an emailed code, a day's hold, a new password |
+| `/account-recovery/cancel`               | The link the recovery email carries, to stop a recovery that isn't yours |
+| `account/security` (signed in)           | Passkeys, two-factor, the password, signed-in devices and activity       |
+| `account/two-factor` (signed in)         | Set up an authenticator app and a backup phone, keep recovery codes      |
+| `/legal/terms`, `/legal/privacy`         | What the sign-up form's terms box links to                               |
+| `/errors/401`, `/errors/403`, any other  | The 401 and 403 pages, and the 404 for an address nothing matches        |
+
+**Two-factor.** A password or an emailed link signs in only after a second factor when the
+account has two-factor on: a code from an authenticator app (TOTP, the six-digit codes every app
+reads from an `otpauth://` link), a code texted to a backup phone, or one of ten recovery codes,
+each used once. A passkey counts as two factors on its own, and single sign-on leaves the second
+factor to the organization's provider, so neither asks.
+
+**Account recovery** is for someone who has lost every factor. The code goes to the account's
+email, then the request waits a day while a warning with a link to cancel it goes to that email and
+to the backup phone, if the account has one, and the owner signing in cancels it too. The hold
+gives the owner a day to see the warning and stop someone who took over the mailbox. It can't make
+sure they do: without a backup phone the warning goes only to that mailbox, and the recovery
+finishes after the day whether or not anyone read it. Finishing sets a new password and takes off
+two-factor and every passkey.
+
+**The security center** lists the account's passkeys, with when each was added and last used, to
+add, rename or remove; whether two-factor is on; the password, to change; each device signed in,
+to sign out; and the 20 latest events of the last 30 days. Adding or removing a passkey, a new
+password and signing out everywhere else first ask the visitor to confirm it's them: with a
+passkey, or an authenticator code when two-factor is on and the password when it's off. A new
+password's dialog opens after the check, so the password is typed once the check has passed. Wrong
+codes count against the account as a sign-in's second step does, and wrong passwords toward the
+password lock. A check covers the
+next five minutes. An account single sign-on made takes no password or passkey of its own, so its
+organization's sign-in is its check, for five minutes after, unless it has turned two-factor on,
+when it confirms with a code like any other. The last way in can't be removed, and
+a new password signs out every other device and ends the links already emailed. `PageHeading` and
+`CardTitle` are its heading and its cards' titles, and the app's own pages can use them too.
+
+Wrong second factors count against the account, not one sign-in, so starting again doesn't buy
+more guesses, and texts and recovery emails go out at most once a half-minute.
+
+**A locked account.** Ten wrong passwords in a row, at sign-in or in the security center's check,
+pause passwords for 15 minutes, whoever is typing them. The sign-in form shows the locked page, and
+the account's email gets a link that lifts the lock now, which shows whose account it is and waits
+for a press. Only guessing stops: a passkey, an emailed link and single sign-on still sign in, and a
+new password ends the lock, since the guesses were at the old one. An email with no account locks
+the same way, and its email says there's no account, so a lock tells a stranger nothing. Anyone can
+lock an account's passwords by guessing at them, which is why every other way in stays open. Wrong
+codes keep a lock of their own, which the link doesn't lift, so someone holding the mailbox and the
+password can't buy more guesses at the code with it.
+
+**The idle timeout.** The API ends a session that has seen no activity for its limit, and a request
+after that answers as signed out. A navigation is activity, and so are keys, clicks and scrolls on
+a page, which `SessionTimeout` passes on at most once a minute. A minute before the end it asks the
+API how long is really left, so the account in use in another tab puts it off, and then shows
+"Still there?" with a countdown, "Stay signed in" and "Sign out now". Left alone, it signs out to
+the sign-in page, which says why and goes back to the same page after. A session that ended
+another way, signed out from another device, say, signs the page out without saying it went idle.
 
 No form tells a stranger who has an account. A sign-up, a sign-in link or a reset for an email
 that has one gets the same next page as one that doesn't, and only the email it receives differs.
@@ -120,8 +184,11 @@ demo accounts (invented people, with their passwords), `POST /api/demo/sign-in-a
 one, `GET /api/demo/outbox` lists the emails and texts the API would have sent (`?to=` for one
 address), and `POST /api/demo/reset` puts everything back. `/api/demo/sso/authorize` plays the
 identity provider behind "Continue with SSO", for an invented organization: try
-`sam.ortega@ashgrove.example`. `api/demo.ts` reads a missing endpoint as "nothing to show", so a
-real backend needs none of them.
+`sam.ortega@ashgrove.example`. `GET /api/demo/authenticator` is the demo's authenticator app,
+the current code for the account signing in or setting up (or `?email=`), and
+`POST /api/demo/recovery/skip-hold` ends an account recovery's hold at once. One demo account has
+two-factor on, with one of its recovery codes in the list. `api/demo.ts` reads a missing endpoint
+as "nothing to show", so a real backend needs none of them.
 
 A template's own data API goes beside the kit's handlers:
 `startApp(createAppRouter, { mockHandlers: () => import('./mocks.ts').then(m => m.handlers) })`.
@@ -151,13 +218,15 @@ verification" ticked. Passkeys made while it's on live only in that panel.
    the same origin as the app, so the session cookie stays first-party.
 2. Set `VITE_API_MOCK=off` (in `.env`, say). `startApp` then skips the mock, and the build leaves it
    out.
-3. Make your server answer the paths in `api/auth.ts` with the same JSON, and errors as
+3. Make your server answer the paths in `api/auth.ts` and `api/account.ts` with the same JSON, and errors as
    `{ "error": { "code", "message" } }`. `mocks/handlers/` is a working reference for each one,
    including the SimpleWebAuthn server calls. For single sign-on, `POST /api/sign-in/sso` answers
    with your identity provider's address, which sends the visitor back to `/sso/callback`. The
    demo's own provider can then go: the `sso/authorize` route and its imports in `routes.tsx`,
    `SsoAuthorize` with its loader and action in `pages/Sso.tsx`, with the imports only they use,
-   and `ssoRequest` and `approveSso` in `api/demo.ts`.
+   and `ssoRequest` and `approveSso` in `api/demo.ts`. For the idle timeout, `GET /api/session`
+   answers `session.idleMs`, how long the session lasts with no more activity, and the warning
+   stays away when that's `null` or missing.
 4. Delete `mocks/`, and in `start.tsx` the block that starts it and the `mockHandlers` option,
    then the packages only the mock used (`msw`, `@mswjs/interceptors`,
    `@simplewebauthn/server`, `idb`), the `msw` plugin in `vite.config.ts`, and the

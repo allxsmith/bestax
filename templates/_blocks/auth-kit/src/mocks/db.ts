@@ -19,12 +19,24 @@ export interface UserRecord {
   webauthnUserId: string;
   passwordHash?: string;
   passwordSalt?: string;
+  // When the password was last set, for the security center.
+  passwordChangedAt?: number;
   // Goes up each time the password is reset, so a session started with
   // the account as it was before stops working.
   credentialsVersion?: number;
   // The domain of the organization whose single sign-on made the account,
   // which signs in there rather than with a password of its own.
   sso?: string;
+  // Two-factor, once it's on: the authenticator app's secret (base32), the
+  // last step a code was used at, so each code works once, a phone for a
+  // backup text, and the hashes of the recovery codes not yet used.
+  mfaEnabledAt?: number;
+  totpSecret?: string;
+  totpLastStep?: number;
+  phone?: string;
+  recoveryCodes?: string[];
+  // A secret being set up, until a code from it confirms the app has it.
+  pendingTotpSecret?: string;
   createdAt: number;
 }
 
@@ -56,6 +68,9 @@ export interface SessionRecord {
   createdAt: number;
   lastSeenAt: number;
   expiresAt: number;
+  // When this session last confirmed it was the owner (step-up), for the
+  // security center's sensitive changes.
+  steppedUpAt?: number;
 }
 
 // A WebAuthn challenge the API issued, keyed by the challenge itself, so a
@@ -110,16 +125,37 @@ export interface EventRecord {
 }
 
 // A single-use secret the API emailed or handed out: a sign-in link, a
-// password reset, an SSO round trip. Keyed by the token's SHA-256, so the
+// password reset, an SSO round trip, a link that lifts a password lock. Keyed by the token's SHA-256, so the
 // store never holds a token that works.
 export interface TokenRecord {
   id: string;
-  purpose: 'magic-link' | 'reset-password' | 'sso-state' | 'sso-code';
+  purpose:
+    | 'magic-link'
+    | 'reset-password'
+    | 'sso-state'
+    | 'sso-code'
+    | 'mfa'
+    | 'recovery'
+    | 'recovery-cancel'
+    | 'unlock';
   userId?: string;
   email?: string;
   next?: string;
-  // Another token's id: an SSO code names the sign-in it was issued for.
+  // A code sent with it (a text during two-factor, an email during
+  // recovery), by hash, with the tries spent on it.
+  codeHash?: string;
+  attempts?: number;
+  // A second-factor sign-in's: the account's credentials version when its
+  // password or link was checked, which the session it starts carries.
+  credentialsVersion?: number;
+  // Account recovery: when the code checked out, and when the hold ends.
+  verifiedAt?: number;
+  readyAt?: number;
+  // Another token's id: an SSO code names the sign-in it was issued for,
+  // and a recovery's cancel link names the recovery.
   ref?: string;
+  // Two-factor: how the first step signed in, for the session it becomes.
+  method?: SessionMethod;
   expiresAt: number;
 }
 

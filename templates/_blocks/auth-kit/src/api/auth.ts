@@ -20,7 +20,21 @@ export interface User {
 
 export interface SessionInfo {
   user: User;
-  session: { createdAt: number; method: string };
+  session: {
+    createdAt: number;
+    method: string;
+    // How long the session lasts with no activity, from this answer, or
+    // null (or left out, by a backend that has no limit) for no limit.
+    idleMs?: number | null;
+  };
+}
+
+// How long the session has left with no activity, as the API answers:
+// null for no limit, 0 once it's over, with timedOut when it ended for want
+// of activity rather than another way (signed out elsewhere, say).
+export interface IdleLeft {
+  idleMs: number | null;
+  timedOut?: boolean;
 }
 
 // What the API says about a signed-in account's passkeys, so the browser
@@ -44,6 +58,19 @@ export interface SignedInWithNext extends SignedIn {
   next: string | null;
 }
 
+// A sign-in whose first step passed, for an account with two-factor on:
+// the second factor is still to come, at /sign-in/two-factor.
+export type MfaMethod = 'totp' | 'sms' | 'recovery';
+
+export interface MfaRequired {
+  mfa: { methods: MfaMethod[]; phoneHint: string | null };
+  // The page the sign-in was going to, for one that carries one.
+  next?: string | null;
+}
+
+export const needsSecondFactor = (result: object): result is MfaRequired =>
+  'mfa' in result;
+
 export interface PendingSignUp {
   email: string;
   name: string;
@@ -59,6 +86,12 @@ export const authApi = {
   },
 
   signOut: () => post('/api/sign-out'),
+
+  // The idle timeout: how long is left, without counting as activity, and
+  // activity the API wouldn't otherwise see, which starts the time again.
+  idleLeft: () => get<IdleLeft>('/api/session/idle'),
+
+  keepAlive: () => post<IdleLeft>('/api/session/keep-alive'),
 
   // Sign up: details and terms, then the emailed code, then a passkey or a
   // password. The API keeps the sign-up in progress in a cookie of its own.
@@ -91,7 +124,7 @@ export const authApi = {
 
   // Sign in.
   signInWithPassword: (input: { email: string; password: string }) =>
-    post<SignedIn>('/api/sign-in/password', input),
+    post<SignedIn | MfaRequired>('/api/sign-in/password', input),
 
   passkeySignInOptions: () =>
     post<{ options: PublicKeyCredentialRequestOptionsJSON }>(
@@ -114,7 +147,9 @@ export const authApi = {
     ),
 
   confirmSignInLink: (token: string) =>
-    post<SignedInWithNext>('/api/sign-in/link/confirm', { token }),
+    post<SignedInWithNext | MfaRequired>('/api/sign-in/link/confirm', {
+      token,
+    }),
 
   // Single sign-on: the API answers with the identity provider's address,
   // which sends the visitor back to /sso/callback.
@@ -135,4 +170,54 @@ export const authApi = {
 
   resetPassword: (token: string, password: string) =>
     post('/api/password/reset', { token, password }),
+
+  // The second factor of a two-factor sign-in.
+  secondFactor: () => get<MfaRequired['mfa']>('/api/sign-in/mfa'),
+
+  textSignInCode: () => post<{ phoneHint: string }>('/api/sign-in/mfa/sms'),
+
+  verifySecondFactor: (method: MfaMethod, code: string) =>
+    post<SignedInWithNext>('/api/sign-in/mfa', { method, code }),
+
+  // The link a password lock emails, which lifts it.
+  unlockLink: (token: string) =>
+    get<{ email: string; name: string }>(
+      `/api/sign-in/unlock?token=${encodeURIComponent(token)}`
+    ),
+
+  unlock: (token: string) =>
+    post<{ email: string }>('/api/sign-in/unlock', { token }),
+
+  // Account recovery, when every way in is lost.
+  startRecovery: (email: string) =>
+    post<{ email: string }>('/api/recovery', { email }),
+
+  async recovery() {
+    try {
+      return await get<{
+        email: string;
+        verified: boolean;
+        readyAt: number | null;
+      }>('/api/recovery');
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return null;
+      throw error;
+    }
+  },
+
+  verifyRecovery: (code: string) =>
+    post<{ readyAt: number }>('/api/recovery/verify', { code }),
+
+  // Drops the recovery in progress, to start again with another email.
+  restartRecovery: () => post('/api/recovery/restart'),
+
+  completeRecovery: (password: string) =>
+    post('/api/recovery/complete', { password }),
+
+  recoveryToCancel: (token: string) =>
+    get<{ email: string }>(
+      `/api/recovery/cancel?token=${encodeURIComponent(token)}`
+    ),
+
+  cancelRecovery: (token: string) => post('/api/recovery/cancel', { token }),
 };

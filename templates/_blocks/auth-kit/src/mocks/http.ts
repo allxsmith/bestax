@@ -1,10 +1,12 @@
 import { HttpResponse } from 'msw/http';
+import { authConfig } from '../config.ts';
 import {
   db,
   type EventRecord,
   type OutboxRecord,
   type SessionMethod,
   type SessionRecord,
+  type TokenRecord,
   type UserRecord,
 } from './db.ts';
 import { rpID } from './rp.ts';
@@ -55,7 +57,9 @@ export function publicUser(user: UserRecord) {
 export async function startSession(
   user: UserRecord,
   method: SessionMethod,
-  request: Request
+  request: Request,
+  // Links of these kinds stop working as the session starts.
+  ending: TokenRecord['purpose'][] = []
 ) {
   const now = Date.now();
   const session: SessionRecord = {
@@ -72,12 +76,30 @@ export async function startSession(
   // read it, checked in the same transaction: a reset that landed meanwhile
   // makes this sign-in fail, rather than succeed with a session that the
   // next request refuses.
-  const tx = (await db()).transaction(['users', 'sessions'], 'readwrite');
+  // Ending the links in the same transaction means a recovery can't finish
+  // between the session starting and its links going.
+  const tx = (await db()).transaction(
+    ['users', 'sessions', 'tokens'],
+    'readwrite'
+  );
   const stored = await tx.objectStore('users').get(user.id);
   const current =
     stored &&
     (stored.credentialsVersion ?? 0) === (user.credentialsVersion ?? 0);
-  if (current) await tx.objectStore('sessions').put(session);
+  if (current) {
+    await tx.objectStore('sessions').put(session);
+    if (ending.length) {
+      let cursor = await tx.objectStore('tokens').openCursor();
+      while (cursor) {
+        if (
+          cursor.value.userId === user.id &&
+          ending.includes(cursor.value.purpose)
+        )
+          await cursor.delete();
+        cursor = await cursor.continue();
+      }
+    }
+  }
   await tx.done;
   return current ? session : null;
 }
@@ -90,12 +112,63 @@ export const staleSignIn = () =>
     'Your account changed while you were signing in. Sign in again.'
   );
 
+// How long a session lasts with no activity, the app's idleTimeoutMinutes,
+// or null for no limit. A navigation is activity (GET /api/session), and so
+// is the keep-alive the pages send while someone is using them.
+export function idleLimitMs() {
+  const minutes = authConfig.idleTimeoutMinutes;
+  return minutes === false || !(minutes > 0) ? null : minutes * 60 * 1000;
+}
+
+// Whether a session still stands: not past its end, and not idle past the
+// limit. A request on a session that doesn't answers as signed out.
+export function sessionLive(
+  session: SessionRecord | undefined,
+  now = Date.now()
+): session is SessionRecord {
+  if (!session || session.expiresAt < now) return false;
+  const idle = idleLimitMs();
+  return idle === null || now - session.lastSeenAt <= idle;
+}
+
+// The time a session has left with no activity, from now, or null with no
+// limit.
+export function idleMsLeft(session: SessionRecord, now = Date.now()) {
+  const idle = idleLimitMs();
+  return idle === null ? null : Math.max(0, session.lastSeenAt + idle - now);
+}
+
+// Whether the cookie's session ended for want of activity, rather than
+// being signed out, reset or run out, so the pages say the right thing.
+export async function wentIdle(cookies: Record<string, string>) {
+  const id = cookies[SESSION_COOKIE];
+  const session = id ? await (await db()).get('sessions', id) : undefined;
+  const now = Date.now();
+  return Boolean(
+    session && session.expiresAt >= now && !sessionLive(session, now)
+  );
+}
+
+// Counts activity on a session that still stands, checked in the same
+// transaction, so a session signed out or reset in another tab meanwhile
+// isn't written back. Resolves to the session as touched, or null.
+export async function touchSession(id: string) {
+  const tx = (await db()).transaction('sessions', 'readwrite');
+  const stored = await tx.store.get(id);
+  const touched = sessionLive(stored)
+    ? { ...stored, lastSeenAt: Date.now() }
+    : null;
+  if (touched) await tx.store.put(touched);
+  await tx.done;
+  return touched;
+}
+
 export async function currentSession(cookies: Record<string, string>) {
   const id = cookies[SESSION_COOKIE];
   if (!id) return null;
   const database = await db();
   const session = await database.get('sessions', id);
-  if (!session || session.expiresAt < Date.now()) return null;
+  if (!sessionLive(session)) return null;
   const user = await database.get('users', session.userId);
   // A session from before the password was reset ends with the reset, even
   // one a sign-in that was already under way wrote afterwards.
@@ -132,7 +205,12 @@ export async function signedIn(
   detail?: string,
   extra: Record<string, unknown> = {}
 ) {
-  const session = await startSession(user, method, request);
+  // Signing in proves the owner still has a way in, so an account recovery
+  // someone else started stops here.
+  const session = await startSession(user, method, request, [
+    'recovery',
+    'recovery-cancel',
+  ]);
   if (!session) return staleSignIn();
   await logEvent(user, 'Signed in', request, detail);
   return HttpResponse.json(
@@ -147,6 +225,23 @@ export async function signedIn(
       },
     }
   );
+}
+
+const SEND_AGAIN_AFTER_MS = 1000 * 30;
+
+// Whether an email of this kind may go to `to` now: at most one a
+// half-minute. The check and the claim share one transaction, so requests
+// at the same moment can't all pass it. A request that may not send issues
+// nothing either, and answers the same.
+export async function maySend(kind: string, to: string) {
+  const key = `sent:${kind}:${to}`;
+  const tx = (await db()).transaction('meta', 'readwrite');
+  const last = (await tx.store.get(key))?.value;
+  const may =
+    typeof last !== 'number' || Date.now() - last >= SEND_AGAIN_AFTER_MS;
+  if (may) await tx.store.put({ key, value: Date.now() });
+  await tx.done;
+  return may;
 }
 
 // "Sends" an email or a text: the demo inbox shows it.
