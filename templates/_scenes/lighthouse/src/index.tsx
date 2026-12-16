@@ -152,13 +152,14 @@ function CardShape({
       <path
         d={cardPath(card)}
         fill={p.pale}
-        fillOpacity={lit ? 0.92 : 0.1}
+        fillOpacity={lit ? 0.92 : p.dark ? 0.1 : 0.6}
         {...rim(lit ? p.warm : p.glow, 1.5, lit ? 0.9 : 0.55)}
       />
+      {/* Its lines are pale in a dark sky, and ink in a light one. */}
       <path
         d={cardLines(card)}
-        stroke={lit ? shade(p.warm, -0.35) : p.pale}
-        strokeOpacity={lit ? 0.8 : 0.4}
+        stroke={lit ? shade(p.warm, -0.35) : p.dark ? p.pale : p.ink}
+        strokeOpacity={lit ? 0.8 : p.dark ? 0.4 : 0.35}
         strokeWidth={3}
         strokeLinecap="round"
       />
