@@ -1,4 +1,5 @@
 import { createBrowserRouter } from 'react-router';
+import { page } from './blocks/page-viewer';
 import { Layout } from './Layout';
 import { Home } from './pages/Home';
 import { Menu } from './pages/Menu';
@@ -8,7 +9,8 @@ import { Reserve } from './pages/Reserve';
 import { Reserved } from './pages/Reserved';
 import { Visit } from './pages/Visit';
 
-// Each page's handle names it for the browser tab and the page viewer.
+// Each page's handle, from page(), names it for the browser tab and the
+// page viewer.
 export const router = createBrowserRouter([
   {
     path: '/',
@@ -17,37 +19,37 @@ export const router = createBrowserRouter([
       {
         index: true,
         Component: Home,
-        handle: { title: 'Home', group: 'Public' },
+        ...page('Home', 'Public'),
       },
       {
         path: 'menu',
         Component: Menu,
-        handle: { title: 'Menu', group: 'Public' },
+        ...page('Menu', 'Public'),
       },
       {
         path: 'reserve',
         Component: Reserve,
-        handle: { title: 'Book a table', group: 'Public' },
+        ...page('Book a table', 'Public'),
       },
       {
         path: 'reserve/confirmed',
         Component: Reserved,
-        handle: { title: 'Booked', group: 'Public' },
+        ...page('Booked', 'Public'),
       },
       {
         path: 'visit',
         Component: Visit,
-        handle: { title: 'Visit us', group: 'Public' },
+        ...page('Visit us', 'Public'),
       },
       {
         path: 'private-dining',
         Component: PrivateDining,
-        handle: { title: 'Private dining', group: 'Public' },
+        ...page('Private dining', 'Public'),
       },
       {
         path: '*',
         Component: NotFound,
-        handle: { title: 'Page not found', group: 'Errors' },
+        ...page('Page not found', 'Errors'),
       },
     ],
   },
