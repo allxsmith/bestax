@@ -699,6 +699,7 @@ describe('pngSize and svgSize', () => {
       { width: 180, height: 180 }
     );
     for (const text of [
+      '<!-- <svg width="64" height="64"> no end',
       '<svg width="180">',
       '<svg width="0" height="90">',
       '<svg width="12.5" height="90">',

@@ -601,9 +601,13 @@ export function pngSize(bytes) {
  * another unit or not a whole number above zero. An export is sized from it.
  */
 export function svgSize(text) {
-  // The root is the first <svg> tag outside a comment.
-  const markup = text.replace(/<!--[\s\S]*?-->/g, '');
-  const root = /<svg\b[^>]*>/i.exec(markup)?.[0] ?? '';
+  // The root is the first <svg> tag outside a comment: read the comments
+  // and the tags in order, and take the first tag. A comment left open runs
+  // to the end, as a parser reads it.
+  const root =
+    [...text.matchAll(/<!--[\s\S]*?(?:-->|$)|<svg\b[^>]*>/gi)].find(
+      match => !match[0].startsWith('<!--')
+    )?.[0] ?? '';
   const read = name => {
     const match = new RegExp(
       `\\s${name}\\s*=\\s*(["'])\\s*(\\d+)(?:px)?\\s*\\1`,
