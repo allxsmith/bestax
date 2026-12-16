@@ -130,6 +130,14 @@ const SCENARIOS = {
       !(await summary(page)).includes(label(taken)),
       await summary(page)
     );
+    const takenButton = page.getByRole('button', {
+      name: `${label(taken)}, taken`,
+    });
+    expect(
+      'a taken time is not pressed',
+      (await takenButton.getAttribute('aria-pressed')) !== 'true',
+      await takenButton.getAttribute('aria-pressed')
+    );
 
     await open(`${iso(day)}T${hour(free)}`);
     expect('a free time is kept', await request().isEnabled());
