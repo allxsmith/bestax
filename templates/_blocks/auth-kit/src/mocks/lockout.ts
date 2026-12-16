@@ -63,6 +63,10 @@ async function counted(
 
 const running = (count: Count) => (count.until ?? 0) > Date.now();
 
+// Whether passwords are locked for `email` now, on its password as it is.
+const lockedNow = async (email: string, user?: UserRecord) =>
+  running(await counted(email, user));
+
 // A try at the password, taken before the password is checked, so wrong
 // passwords sent at once can't all be checked before any of them counts:
 // the tenth try sets the lock, and every try after it is refused unchecked.
@@ -97,7 +101,8 @@ export async function takePasswordTry(
 // Ends a try once the password is checked: a right one clears the count,
 // and the lock its try set, while the password it matched is still the
 // account's. A last try that cleared nothing (wrong, or right for a
-// password since replaced) leaves its lock, and emails the address.
+// password since replaced) leaves its lock, and emails the address while
+// that lock still applies.
 export async function settlePasswordTry(
   email: string,
   user: UserRecord | undefined,
@@ -107,7 +112,10 @@ export async function settlePasswordTry(
 ) {
   const cleared =
     right && (await clearWrongPasswords(email, user, passwordOf(user)));
-  if (!cleared && attempt.last) await sayLocked(email, user, request);
+  // Only while the lock still applies: one set against a password replaced
+  // meanwhile is over, and needs no notice.
+  if (!cleared && attempt.last && (await lockedNow(email, user)))
+    await sayLocked(email, user, request);
 }
 
 // Clears the count and any lock: the emailed link, or a right password,
