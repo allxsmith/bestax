@@ -5,7 +5,8 @@ import { createAppRouter } from './App.tsx';
 import { KeyShield } from './scenes/key-shield';
 
 // The auth kit on its own, in an invented workspace app, with a mark of
-// its own on the brand tile in place of the kit's key.
+// its own on the brand tile in place of the kit's key, and the page viewer
+// every template has.
 configureAuth({
   appId: 'auth-kit-preview',
   appName: 'Larkspur',
@@ -43,4 +44,7 @@ function idleSecondsForTab() {
 const idleSeconds = idleSecondsForTab();
 if (idleSeconds > 0) configureAuth({ idleTimeoutMinutes: idleSeconds / 60 });
 
-void startApp(createAppRouter);
+const router = await startApp(createAppRouter);
+void import('./blocks/page-viewer').then(viewer =>
+  viewer.showPageViewer({ router })
+);

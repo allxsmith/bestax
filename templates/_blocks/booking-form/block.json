@@ -1,7 +1,7 @@
 {
   "$schema": "../../block.schema.json",
   "title": "Booking form",
-  "description": "An appointment booking form: a reason, a day on a Calendar and an open time, and details, beside a summary that fills in.",
+  "description": "An appointment booking form, and the parts it is built from for a form of another shape: numbered sections, a day and its open times, and a summary.",
   "dependencies": {
     "@fortawesome/fontawesome-free": "^7.2.0"
   }

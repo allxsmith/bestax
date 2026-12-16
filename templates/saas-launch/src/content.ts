@@ -140,14 +140,14 @@ export const PLANS: Plan[] = [
   {
     name: 'Starter',
     icon: 'seedling',
-    monthly: 9,
+    price: 9,
     blurb: 'For a personal site or a side project.',
     features: ['3 sites', '1 year of history', 'Goals', 'The Monday email'],
   },
   {
     name: 'Growth',
     icon: 'rocket',
-    monthly: 29,
+    price: 29,
     blurb: 'For growing teams and busy sites.',
     popular: true,
     features: [
@@ -161,7 +161,7 @@ export const PLANS: Plan[] = [
   {
     name: 'Business',
     icon: 'building',
-    monthly: 79,
+    price: 79,
     blurb: 'For companies with many sites and teams.',
     features: [
       'Unlimited sites',

@@ -20,6 +20,10 @@
  * needs none: the password, code and session flows, when their browsers are
  * installed.
  *
+ * `page-viewer` runs the page viewer over the kit, in Chromium: signing in
+ * and out as a demo account from it, the page list following the session,
+ * the inbox showing the code the mock sent, and the reset.
+ *
  * The runner hands in Playwright and the build, so this file imports only
  * Node's own modules.
  */
@@ -64,6 +68,7 @@ export const SCENARIOS = [
   'unlisted-top',
   'firefox',
   'webkit',
+  'page-viewer',
 ];
 
 /**
@@ -106,6 +111,16 @@ export async function run({
           chromiumScenario(scenario, { browser, app, dist, record })
         );
       }
+    } finally {
+      await browser.close();
+    }
+  }
+  if (scenarios.includes('page-viewer')) {
+    const browser = await playwright.chromium.launch();
+    try {
+      await guarded(record, 'page-viewer', () =>
+        pageViewer('page-viewer', { browser, app, record })
+      );
     } finally {
       await browser.close();
     }
@@ -3893,4 +3908,285 @@ async function withoutPasskeys(scenario, { browser, app, record }) {
   await passwordFlows(scenario, { frame, go, record });
   await context.close();
   await coverArt(scenario, { browser, app, record });
+}
+
+/** The page viewer over the kit: the demo accounts, the inbox, the reset. */
+async function pageViewer(scenario, { browser, app, record }) {
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 900 },
+  });
+  const page = await context.newPage();
+  const frame = page.mainFrame();
+  const go = path => frame.goto(`${app}${path}`);
+  const button = page.getByRole('button', { name: /^Pages and demo tools/ });
+  const panel = page.getByRole('dialog', { name: 'Auth kit' });
+  const signedInAs = name =>
+    panel.getByText(`Signed in as ${name}`, { exact: true });
+  try {
+    await go('/sign-in');
+    // The kit sets its scheme itself, not through the color-scheme store, so
+    // the viewer offers no switch and reads the scheme off the page.
+    // The button's color once the page has the scheme: light on a dark page.
+    const lightOn = async scheme => {
+      await page.evaluate(
+        value => document.documentElement.setAttribute('data-theme', value),
+        scheme
+      );
+      const want = scheme === 'dark';
+      for (let tries = 0; tries < 20; tries++) {
+        const light = /\bis-light\b/.test(
+          (await button.getAttribute('class')) ?? ''
+        );
+        if (light === want) return light;
+        await page.waitForTimeout(100);
+      }
+      return !want;
+    };
+    record(
+      scenario,
+      'the button reads the scheme off the page: light on a dark one, dark on a light one',
+      (await lightOn('dark')) && !(await lightOn('light'))
+    );
+    await button.click();
+    await panel.getByText('Light and dark are up to this template').waitFor();
+    record(
+      scenario,
+      'offers no scheme switch to a page that sets its own',
+      (await panel.getByRole('radio').count()) === 0 &&
+        (await panel
+          .getByText('Light and dark are up to this template')
+          .count()) === 1
+    );
+    await panel.getByRole('tab', { name: /Accounts/ }).click();
+    const mateo = panel
+      .getByTestId('viewer-account')
+      .filter({ hasText: TWO_FACTOR.email });
+    record(
+      scenario,
+      'gives the two-factor account its recovery code to copy, and no other',
+      (await mateo
+        .getByText(TWO_FACTOR.recoveryCode, { exact: true })
+        .count()) === 1 &&
+        (await panel
+          .getByRole('button', { name: 'Copy the recovery code' })
+          .count()) === 1
+    );
+
+    // A recovery code is offered only while it works: once Mateo signs in
+    // with it, his card stops showing it.
+    await panel.getByRole('button', { name: 'Close' }).click();
+    await passwordSignIn(frame, go, TWO_FACTOR);
+    await waitForPath(frame, u => u.pathname === '/sign-in/two-factor');
+    await chooseFactor(frame, 'Recovery code');
+    await frame
+      .getByRole('textbox', { name: 'Recovery code' })
+      .fill(TWO_FACTOR.recoveryCode);
+    await frame.getByRole('button', { name: 'Verify' }).click();
+    await waitForPath(frame, u => u.pathname === '/app');
+    await button.click();
+    await panel.getByRole('tab', { name: /Accounts/ }).click();
+    await signedInAs('Mateo Ferreira').waitFor();
+    record(
+      scenario,
+      'stops offering a recovery code once it has been used',
+      (await mateo
+        .getByText(TWO_FACTOR.recoveryCode, { exact: true })
+        .count()) === 0 &&
+        (await panel
+          .getByRole('button', { name: 'Copy the recovery code' })
+          .count()) === 0
+    );
+
+    await mateo.getByRole('button', { name: 'Sign out' }).click();
+    await panel.getByText('Signed out', { exact: true }).waitFor();
+    await waitForPath(frame, u => u.pathname === '/sign-in');
+
+    // So is a password: once Rosa changes hers, her card says so in its
+    // place. A fresh check with her password comes first, as the security
+    // center asks before a new one.
+    const rosa = panel
+      .getByTestId('viewer-account')
+      .filter({ hasText: MEMBER.email });
+    await rosa.getByRole('button', { name: 'Sign in as Rosa' }).click();
+    await waitForPath(frame, u => u.pathname === '/app');
+    await signedInAs('Rosa Lindqvist').waitFor();
+    const changed = await page.evaluate(async current => {
+      const post = (path, body) =>
+        fetch(path, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        }).then(response => response.status);
+      const checked = await post('/api/account/step-up', {
+        method: 'password',
+        password: current,
+      });
+      return checked === 200
+        ? post('/api/account/password', { password: 'harbor-lantern-cedar-93' })
+        : checked;
+    }, MEMBER.password);
+    await go('/app');
+    await button.click();
+    await panel.getByRole('tab', { name: /Accounts/ }).click();
+    await signedInAs('Rosa Lindqvist').waitFor();
+    await rosa
+      .getByTestId('viewer-password-gone')
+      .waitFor({ timeout: 5000 })
+      .catch(() => {});
+    record(
+      scenario,
+      'stops offering a password once the demo has changed it',
+      changed === 200 &&
+        (await rosa.getByText(MEMBER.password, { exact: true }).count()) ===
+          0 &&
+        (await rosa.getByTestId('viewer-password-gone').count()) === 1,
+      { changed }
+    );
+    await rosa.getByRole('button', { name: 'Sign out' }).click();
+    await panel.getByText('Signed out', { exact: true }).waitFor();
+    await waitForPath(frame, u => u.pathname === '/sign-in');
+
+    await panel.getByRole('button', { name: 'Sign in as Avery' }).click();
+    await waitForPath(frame, u => u.pathname === '/app');
+    await signedInAs('Avery Okonjo').waitFor();
+    record(
+      scenario,
+      'signs in as a demo account, and the guard moves on to the app',
+      (await frame.getByTestId('account').textContent()).includes(OWNER.email)
+    );
+
+    await panel.getByRole('tab', { name: /Pages/ }).click();
+    const pages = panel.getByRole('navigation', { name: 'Pages' });
+    record(
+      scenario,
+      'marks the page open, read from the router',
+      (await pages.locator('[aria-current="page"]').textContent()).includes(
+        'Dashboard'
+      )
+    );
+    record(
+      scenario,
+      'shows no lock once signed in',
+      (await pages.getByLabel('Sign in to open it').count()) === 0
+    );
+    const source = (await panel.getByTestId('source').textContent()).trim();
+    record(
+      scenario,
+      "names the file the page's component comes from",
+      source === 'src/Dashboard.tsx',
+      source
+    );
+
+    await panel.getByRole('tab', { name: /Accounts/ }).click();
+    await panel.getByRole('button', { name: 'Sign out' }).click();
+    await panel.getByText('Signed out', { exact: true }).waitFor();
+    const out = await waitForPath(frame, u => u.pathname === '/sign-in');
+    record(
+      scenario,
+      'signs out, and the guard sends the page to sign in',
+      out.pathname === '/sign-in',
+      out.pathname
+    );
+    await panel.getByRole('tab', { name: /Pages/ }).click();
+    // Every page under /app, the account pages among them, and no other.
+    const appPages = pages.getByRole('link').filter({ hasText: /\/app\b/ });
+    const locked = await pages.getByLabel('Sign in to open it').count();
+    const underApp = await appPages.count();
+    record(
+      scenario,
+      'locks the pages behind sign-in once signed out',
+      underApp > 0 &&
+        locked === underApp &&
+        (await appPages.getByLabel('Sign in to open it').count()) === underApp,
+      { locked, underApp }
+    );
+
+    // Sign up, so the mock sends a code, and read it from the inbox. What
+    // the mock sent before (the notice of Rosa's new password among it) is
+    // seen first, so the code is the one new message.
+    await panel.getByRole('tab', { name: /Inbox/ }).click();
+    await page
+      .getByRole('button', { name: /^Pages and demo tools$/ })
+      .waitFor();
+    await panel.getByRole('button', { name: 'Close' }).click();
+    await go('/sign-up');
+    await frame.getByLabel('Name').fill('Juniper Vale');
+    await frame.getByLabel('Email').fill('juniper.viewer@example.com');
+    await agreeToTerms(frame);
+    await frame.getByRole('button', { name: 'Continue' }).click();
+    await waitForPath(frame, u => u.pathname === '/sign-up/verify');
+    const sent = (await frame.getByTestId('demo-code').textContent()).trim();
+    await page.getByRole('button', { name: /1 new message/ }).waitFor();
+    record(scenario, "the button counts the message it hasn't shown", true);
+    await button.click();
+    await panel.getByRole('tab', { name: /Inbox/ }).click();
+    const shown = (await panel.getByTestId('viewer-code').textContent()).trim();
+    record(scenario, 'the inbox shows the code the mock sent', shown === sent, {
+      sent,
+      shown,
+    });
+    await page
+      .getByRole('button', { name: /^Pages and demo tools$/ })
+      .waitFor();
+    record(scenario, 'and the count goes once the inbox is open', true);
+
+    // A mock that stumbles: every demo read fails while the page moves, and
+    // the viewer keeps what it showed rather than emptying the inbox or
+    // dropping the accounts.
+    const cards = panel.getByTestId('viewer-account');
+    await panel.getByRole('tab', { name: /Accounts/ }).click();
+    const cardsBefore = await cards.allTextContents();
+    await panel.getByRole('tab', { name: /Inbox/ }).click();
+    await page.evaluate(() => {
+      const real = window.fetch;
+      window.__failedReads = 0;
+      window.__realFetch = real;
+      window.fetch = (input, init) => {
+        const path = new URL(String(input), location.href).pathname;
+        if (/^\/api\/(demo\/(accounts|outbox)|session)$/.test(path)) {
+          window.__failedReads++;
+          return Promise.resolve(new Response('', { status: 503 }));
+        }
+        return real(input, init);
+      };
+    });
+    await panel.getByRole('tab', { name: /Pages/ }).click();
+    await pages.getByRole('link', { name: /Home/ }).click();
+    await waitForPath(frame, u => u.pathname === '/');
+    await page.waitForFunction(() => window.__failedReads >= 3);
+    await page.waitForTimeout(200);
+    const inbox = panel.getByRole('tab', { name: /Inbox/ });
+    const accounts = panel.getByRole('tab', { name: /Accounts/ });
+    if ((await inbox.count()) === 1) await inbox.click();
+    record(
+      scenario,
+      'keeps the inbox when a read of it fails',
+      (await panel.getByTestId('viewer-code').count()) === 1
+    );
+    if ((await accounts.count()) === 1) await accounts.click();
+    const kept = await cards.allTextContents();
+    record(
+      scenario,
+      'keeps the accounts when a read of them fails',
+      cardsBefore.length > 0 &&
+        kept.length === cardsBefore.length &&
+        kept.every((text, i) => text === cardsBefore[i]),
+      { before: cardsBefore.length, kept: kept.length }
+    );
+    await page.evaluate(() => {
+      window.fetch = window.__realFetch;
+    });
+
+    await panel.getByRole('tab', { name: /Accounts/ }).click();
+    await panel.getByRole('button', { name: 'Reset the demo' }).click();
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Reset the demo' })
+      .click();
+    await panel.getByRole('tab', { name: /Inbox/ }).click();
+    await panel.getByText('Nothing sent yet').waitFor();
+    record(scenario, 'the reset clears the inbox', true);
+  } finally {
+    await context.close();
+  }
 }

@@ -13,6 +13,11 @@ import {
   startSession,
   text,
 } from '../http.ts';
+import {
+  hashCode,
+  normalizeRecoveryCode,
+  verifyPassword,
+} from '../password.ts';
 import { demoAccountList } from '../seed.ts';
 
 // Endpoints only the mock has, for the page viewer: the demo accounts, the
@@ -22,14 +27,46 @@ import { demoAccountList } from '../seed.ts';
 export const demoHandlers = [
   http.get('/api/demo/health', () => HttpResponse.json({ ok: true })),
 
-  // Only the demo accounts the database still has at their own address:
-  // one deleted, or moved to another, is no longer one to sign in as.
+  // Each account as it stands now: its seeded password and recovery code
+  // only while they still sign in, so the viewer never offers one the demo
+  // has changed, spent or replaced, and no account the database no longer
+  // has at its own address (deleted, or moved to another). A reset brings
+  // them back.
   http.get('/api/demo/accounts', async () => {
-    const emails = new Set(
-      (await (await db()).getAll('users')).map(user => user.email)
+    const database = await db();
+    const accounts = await Promise.all(
+      demoAccountList().map(async account => {
+        const user = await database.getFromIndex(
+          'users',
+          'email',
+          account.email
+        );
+        if (!user) return null;
+        const passwordWorks = Boolean(
+          account.password &&
+          user.passwordHash &&
+          user.passwordSalt &&
+          (await verifyPassword(
+            account.password,
+            user.passwordHash,
+            user.passwordSalt
+          ))
+        );
+        const codeWorks = Boolean(
+          account.recoveryCode &&
+          user.recoveryCodes?.includes(
+            await hashCode(normalizeRecoveryCode(account.recoveryCode))
+          )
+        );
+        return {
+          ...account,
+          password: passwordWorks ? account.password : undefined,
+          recoveryCode: codeWorks ? account.recoveryCode : undefined,
+        };
+      })
     );
     return HttpResponse.json({
-      accounts: demoAccountList().filter(account => emails.has(account.email)),
+      accounts: accounts.filter(account => account !== null),
     });
   }),
 
