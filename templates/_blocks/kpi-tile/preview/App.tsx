@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import {
   Cell,
   Container,
@@ -7,15 +8,34 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { KpiTile } from './blocks/kpi-tile';
 
-// The block on its own: four tiles as a dashboard shows them, and one
-// loading.
+// Whether the window is phone width, below Bulma's tablet breakpoint, where
+// two tiles share a row and take the small figure.
+const PHONE = '(max-width: 768px)';
+
+function usePhone() {
+  return useSyncExternalStore(
+    onChange => {
+      const list = window.matchMedia(PHONE);
+      list.addEventListener('change', onChange);
+      return () => list.removeEventListener('change', onChange);
+    },
+    () => window.matchMedia(PHONE).matches,
+    () => false
+  );
+}
+
+// The block on its own: tiles as a dashboard shows them, two to a row on a
+// phone and three from a tablet up, one with a Live tag and one loading. A
+// row's tiles are one height, with what goes under the figure at the foot.
 export default function App() {
+  const size = usePhone() ? 'small' : undefined;
   return (
     <Section>
       <Container>
-        <Grid minCol={14} gap={4} mb="5">
+        <Grid isFixed fixedCols={2} fixedColsTablet={3} gap={4} mb="5">
           <Cell>
             <KpiTile
+              size={size}
               label="Recurring revenue"
               value={48210}
               format={{
@@ -31,6 +51,7 @@ export default function App() {
           </Cell>
           <Cell>
             <KpiTile
+              size={size}
               label="Active workspaces"
               value={1284}
               locale="en-US"
@@ -43,19 +64,7 @@ export default function App() {
           </Cell>
           <Cell>
             <KpiTile
-              label="Churn"
-              value={0.019}
-              format={{ style: 'percent', maximumFractionDigits: 1 }}
-              locale="en-US"
-              change={-0.003}
-              changeColor="success"
-              description="vs November"
-              icon="person-walking-arrow-right"
-              color="danger"
-            />
-          </Cell>
-          <Cell>
-            <KpiTile
+              size={size}
               label="Seats in use"
               value={38}
               locale="en-US"
@@ -75,15 +84,40 @@ export default function App() {
           </Cell>
           <Cell>
             <KpiTile
+              size={size}
               label="Members online"
               value={342}
               locale="en-US"
-              description="in 211 workspaces"
+              description="of 1,200 members"
               live
+            >
+              <Progress
+                value={342}
+                max={1200}
+                size="small"
+                color="success"
+                aria-label="Members online"
+                mb="0"
+              />
+            </KpiTile>
+          </Cell>
+          <Cell>
+            <KpiTile
+              size={size}
+              label="Churn"
+              value={0.019}
+              format={{ style: 'percent', maximumFractionDigits: 1 }}
+              locale="en-US"
+              change={-0.003}
+              changeColor="success"
+              description="vs November"
+              icon="person-walking-arrow-right"
+              color="danger"
             />
           </Cell>
           <Cell>
             <KpiTile
+              size={size}
               label="Lifetime value"
               value=""
               loading
