@@ -27,6 +27,8 @@ const NAV: NavGroup[] = [
     label: 'Orders',
     items: [
       { to: '/orders', label: 'All orders', icon: 'box', count: '1,204' },
+      // Under All orders, and listed after it: still current on its own page.
+      { to: '/orders/new', label: 'New order', icon: 'plus' },
       {
         to: '/orders',
         search: 'status=open',

@@ -58,6 +58,22 @@ export async function run({
           (await open.getAttribute('aria-current')) === 'page'
         );
 
+        // The nav lists All orders before New order, under it.
+        const created = page.getByRole('link', { name: /^New order/ });
+        await page.goto(`${app}/orders/new`);
+        record(
+          'desktop',
+          'a page under a list is current over the list listed before it',
+          (await created.getAttribute('aria-current')) === 'page' &&
+            (await all.getAttribute('aria-current')) === null
+        );
+        await page.goto(`${app}/orders/1041`);
+        record(
+          'desktop',
+          "the list is current on a page under it the nav doesn't list",
+          (await all.getAttribute('aria-current')) === 'page'
+        );
+
         const burger = page.locator('.navbar-burger').first();
         await burger.click();
         const labelHidden = await page

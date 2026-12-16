@@ -48,7 +48,7 @@ export interface AppShellProps {
   navFooter?: ReactNode;
   /** The middle of the header, such as a search field. */
   search?: ReactNode;
-  /** The end of the header: the account, the bell, the color mode. */
+  /** The end of the header: the bell, a light and dark switch, the account. */
   actions?: ReactNode;
   /** The page. */
   children: ReactNode;
@@ -139,15 +139,18 @@ export function AppShell({
 }: AppShellProps) {
   const { pathname, search: query } = useLocation();
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
-  // A view's item (a list with ?status=) wins over the list's own item, so
-  // only one item is current.
-  const all = nav.flatMap(group => group.items);
-  const current =
-    all.find(
-      item => item.search !== undefined && isCurrent(item, pathname, query)
-    ) ??
-    all.find(
-      item => item.search === undefined && isCurrent(item, pathname, query)
+  // One item is current, whatever the nav's order: of the items that match,
+  // the most specific, its path the longest (`/orders/new` over `/orders`),
+  // and of two on the same path, the view (a list with ?status=) over the
+  // list's own item.
+  const rank = (item: NavItem) =>
+    item.to.length * 2 + (item.search === undefined ? 0 : 1);
+  const current = nav
+    .flatMap(group => group.items)
+    .filter(item => isCurrent(item, pathname, query))
+    .reduce<NavItem | undefined>(
+      (best, item) => (best && rank(best) >= rank(item) ? best : item),
+      undefined
     );
 
   return (

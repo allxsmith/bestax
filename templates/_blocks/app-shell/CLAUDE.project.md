@@ -6,9 +6,10 @@ second shade. On a wide screen the burger folds the column to a rail of icons. O
 column is a drawer.
 
 - `nav` is the column's links in groups, each with an `icon`, which the rail keeps, and an
-  optional `count`. The current item comes from the address: `end` keeps a parent path from
-  matching its children, and `search` makes an item current only with that query, for a view of a
-  list.
+  optional `count`. The current item comes from the address, whatever the nav's order: the item
+  whose path matches most closely, so `/orders/new` is current on its own page and `/orders` on
+  `/orders/123`. `end` keeps a path from matching the paths under it, and `search` makes an item
+  current only with that query, for a view of a list, which wins over the list's own item.
 - The header takes the `brand`, a `search` and the `actions`. The block gives the usual ones:
   `SearchButton`, which opens a command palette (Ctrl or ⌘ K), `Notifications`, the bell with its
   list, and `AccountMenu`. The color-scheme block's `SchemeToggle` is the light and dark switch.
