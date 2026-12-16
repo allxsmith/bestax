@@ -19,7 +19,6 @@ import {
   send,
   text,
 } from '../http.ts';
-import { matchTotp } from '../totp.ts';
 import { hashPassword, passwordProblem, verifyPassword } from '../password.ts';
 import {
   allowedTopOrigins,
@@ -35,6 +34,8 @@ import {
   saveChallenge,
   takeChallenge,
 } from '../webauthn.ts';
+import { ssoOnly } from './links.ts';
+import { checkFactor, countWrongFactor, isLocked } from './mfa.ts';
 
 // The security center's API: what the account signs in with and where it's
 // signed in, and the changes to those that need a fresh check first.
@@ -51,8 +52,46 @@ const signedOut = () => fail(401, 'signed_out', 'Sign in first.');
 const stepUpFirst = () =>
   fail(403, 'step_up', 'Confirm it’s you before making this change.');
 
-const steppedUp = (session: SessionRecord) =>
-  Date.now() - (session.steppedUpAt ?? 0) < STEP_UP_MS;
+const tooManyTries = () =>
+  fail(429, 'locked', 'Too many wrong tries. Try again in 15 minutes.');
+
+// An account single sign-on made takes no password or passkey of its own:
+// either would be a way in its organization can't close.
+const organizationOnly = () =>
+  fail(
+    403,
+    'organization',
+    'Your organization signs you in, so this account takes no password or passkey of its own.'
+  );
+
+// The ways the account can confirm it's them.
+async function waysToCheck(user: UserRecord) {
+  const passkeys = await (
+    await db()
+  ).countFromIndex('credentials', 'userId', user.id);
+  return {
+    passkey: passkeys > 0,
+    code: Boolean(user.mfaEnabledAt && user.totpSecret),
+    password: Boolean(user.passwordHash),
+  };
+}
+
+// Until when a fresh check covers the session's sensitive changes, or null.
+// An account with no way to confirm (one single sign-on made) has its
+// organization's sign-in as the check, so a sign-in that recent counts.
+async function checkedUntil(user: UserRecord, session: SessionRecord) {
+  const now = Date.now();
+  const stepped = (session.steppedUpAt ?? 0) + STEP_UP_MS;
+  if (stepped > now) return stepped;
+  const ways = await waysToCheck(user);
+  const signedIn = session.createdAt + STEP_UP_MS;
+  return !ways.passkey && !ways.code && !ways.password && signedIn > now
+    ? signedIn
+    : null;
+}
+
+const checkedFresh = async (user: UserRecord, session: SessionRecord) =>
+  (await checkedUntil(user, session)) !== null;
 
 // A browser and system, from a user agent, for the sessions list.
 export function deviceOf(userAgent: string) {
@@ -89,16 +128,6 @@ async function markSteppedUp(sessionId: string) {
   if (stored) await tx.store.put({ ...stored, steppedUpAt: Date.now() });
   await tx.done;
   return Boolean(stored);
-}
-
-// Whether the account keeps a way in without `credentialId`: a password,
-// or another passkey.
-async function keepsAWayIn(user: UserRecord, credentialId: string) {
-  if (user.passwordHash) return true;
-  const passkeys = await (
-    await db()
-  ).getAllKeysFromIndex('credentials', 'userId', user.id);
-  return passkeys.some(id => id !== credentialId);
 }
 
 export const securityHandlers = [
@@ -149,9 +178,8 @@ export const securityHandlers = [
         ? (user.passwordChangedAt ?? null)
         : null,
       twoFactor: Boolean(user.mfaEnabledAt),
-      steppedUpUntil: steppedUp(session)
-        ? (session.steppedUpAt ?? 0) + STEP_UP_MS
-        : null,
+      organization: ssoOnly(user) ? (user.sso ?? null) : null,
+      steppedUpUntil: await checkedUntil(user, session),
     });
   }),
 
@@ -175,14 +203,7 @@ export const securityHandlers = [
     await saveChallenge(options.challenge, 'authenticate', {
       userId: user.id,
     });
-    return HttpResponse.json({
-      options,
-      methods: {
-        passkey: passkeys.length > 0,
-        code: Boolean(user.mfaEnabledAt && user.totpSecret),
-        password: Boolean(user.passwordHash),
-      },
-    });
+    return HttpResponse.json({ options, methods: await waysToCheck(user) });
   }),
 
   http.post('/api/account/step-up', async ({ request, cookies }) => {
@@ -227,15 +248,27 @@ export const securityHandlers = [
         return fail(400, 'passkey', (cause as Error).message);
       }
     } else if (method === 'code' && user.mfaEnabledAt && user.totpSecret) {
-      // Any current code, spent or not: this checks it's the owner, and
-      // spends nothing a sign-in needs.
-      checked = (await matchTotp(user.totpSecret, text(input.code))) !== null;
+      // As a sign-in's second step takes one: unspent, and counted against
+      // the account when wrong, so a stolen session can't guess its way to
+      // a fresh check.
+      const factor = await checkFactor(user, ['totp'], text(input.code));
+      if ('refused' in factor) {
+        if (factor.refused === 'locked') return tooManyTries();
+        if (factor.refused === 'spent')
+          return fail(
+            400,
+            'spent',
+            'That code was just used. Wait for the next one your app shows.'
+          );
+      } else checked = true;
     } else if (method === 'password' && user.passwordHash) {
+      if (await isLocked(user)) return tooManyTries();
       checked = await verifyPassword(
         text(input.password),
         user.passwordHash,
         user.passwordSalt ?? ''
       );
+      if (!checked && (await countWrongFactor(user))) return tooManyTries();
     }
     if (!checked)
       return fail(400, 'step_up_failed', 'That didn’t check out. Try again.');
@@ -249,7 +282,8 @@ export const securityHandlers = [
     const current = await currentSession(cookies);
     if (!current) return signedOut();
     const { user, session } = current;
-    if (!steppedUp(session)) return stepUpFirst();
+    if (ssoOnly(user)) return organizationOnly();
+    if (!(await checkedFresh(user, session))) return stepUpFirst();
     const passkeys = await (
       await db()
     ).getAllFromIndex('credentials', 'userId', user.id);
@@ -275,7 +309,8 @@ export const securityHandlers = [
     const current = await currentSession(cookies);
     if (!current) return signedOut();
     const { user, session } = current;
-    if (!steppedUp(session)) return stepUpFirst();
+    if (ssoOnly(user)) return organizationOnly();
+    if (!(await checkedFresh(user, session))) return stepUpFirst();
     const { response } = (await body(request)) as {
       response?: RegistrationResponseJSON;
     };
@@ -337,19 +372,31 @@ export const securityHandlers = [
     const current = await currentSession(cookies);
     if (!current) return signedOut();
     const { user, session } = current;
-    if (!steppedUp(session)) return stepUpFirst();
+    if (!(await checkedFresh(user, session))) return stepUpFirst();
     const id = text((await body(request)).id);
-    const database = await db();
-    const passkey = await database.get('credentials', id);
-    if (passkey?.userId !== user.id)
+    // The account must keep a way in without it, a password or another
+    // passkey, checked in the transaction that removes it, so two removes
+    // at once can't take the last two.
+    const tx = (await db()).transaction(['users', 'credentials'], 'readwrite');
+    const credentials = tx.objectStore('credentials');
+    const passkey = await credentials.get(id);
+    const mine = passkey?.userId === user.id;
+    const stored = await tx.objectStore('users').get(user.id);
+    const keepsAWayIn =
+      Boolean(stored?.passwordHash) ||
+      (await credentials.index('userId').getAllKeys(user.id)).some(
+        key => key !== id
+      );
+    if (mine && keepsAWayIn) await credentials.delete(id);
+    await tx.done;
+    if (!passkey || !mine)
       return fail(404, 'no_passkey', 'That passkey isn’t here.');
-    if (!(await keepsAWayIn(user, id)))
+    if (!keepsAWayIn)
       return fail(
         409,
         'last_way_in',
         'This is your only way to sign in. Add another passkey or a password first.'
       );
-    await database.delete('credentials', id);
     await logEvent(user, 'Passkey removed', request, passkey.name);
     return HttpResponse.json({ passkeys: await passkeyState(user, rpID()) });
   }),
@@ -360,13 +407,20 @@ export const securityHandlers = [
     const current = await currentSession(cookies);
     if (!current) return signedOut();
     const { user, session } = current;
-    if (!steppedUp(session)) return stepUpFirst();
+    if (ssoOnly(user)) return organizationOnly();
+    if (!(await checkedFresh(user, session))) return stepUpFirst();
     const password = (await body(request)).password;
     const problem = passwordProblem(password, user.email);
     if (problem) return fail(400, 'password', problem);
     const { hash, salt } = await hashPassword(password as string);
-    const tx = (await db()).transaction(['users', 'sessions'], 'readwrite');
+    // Every link already emailed (a reset, a sign-in link, a recovery) goes
+    // with the other sessions, as a reset's new password does.
+    const tx = (await db()).transaction(
+      ['users', 'sessions', 'tokens'],
+      'readwrite'
+    );
     const stored = await tx.objectStore('users').get(user.id);
+    const had = Boolean(stored?.passwordHash);
     if (stored) {
       const credentialsVersion = (stored.credentialsVersion ?? 0) + 1;
       await tx.objectStore('users').put({
@@ -382,15 +436,28 @@ export const securityHandlers = [
           await sessions.put({ ...each, credentialsVersion });
         else await sessions.delete(each.id);
       }
+      const tokens = tx.objectStore('tokens');
+      let cursor = await tokens.openCursor();
+      while (cursor) {
+        if (cursor.value.userId === user.id) await cursor.delete();
+        cursor = await cursor.continue();
+      }
     }
     await tx.done;
     if (!stored) return signedOut();
-    await logEvent(user, 'Password changed', request, 'In Security');
+    await logEvent(
+      user,
+      had ? 'Password changed' : 'Password set',
+      request,
+      'In Security'
+    );
     await send({
       channel: 'email',
       to: user.email,
-      subject: `Your ${authConfig.appName} password was changed`,
-      text: "Your password was just changed, and every other device was signed out. If this wasn't you, recover your account straight away.",
+      subject: had
+        ? `Your ${authConfig.appName} password was changed`
+        : `A password was set on your ${authConfig.appName} account`,
+      text: `${had ? 'Your password was just changed' : 'A password was just set on your account'}, and every other device was signed out. If this wasn't you, recover your account straight away.`,
     });
     return HttpResponse.json({ ok: true });
   }),
@@ -401,11 +468,14 @@ export const securityHandlers = [
     const current = await currentSession(cookies);
     if (!current) return signedOut();
     const id = text((await body(request)).id);
-    const database = await db();
-    const target = await database.get('sessions', id);
-    if (target?.userId !== current.user.id || id === current.session.id)
+    const tx = (await db()).transaction('sessions', 'readwrite');
+    const target = await tx.store.get(id);
+    const other =
+      target?.userId === current.user.id && id !== current.session.id;
+    if (other) await tx.store.delete(id);
+    await tx.done;
+    if (!target || !other)
       return fail(404, 'no_session', 'That device isn’t signed in.');
-    await database.delete('sessions', id);
     await logEvent(
       current.user,
       'Signed a device out',
@@ -421,7 +491,7 @@ export const securityHandlers = [
       const current = await currentSession(cookies);
       if (!current) return signedOut();
       const { user, session } = current;
-      if (!steppedUp(session)) return stepUpFirst();
+      if (!(await checkedFresh(user, session))) return stepUpFirst();
       const tx = (await db()).transaction('sessions', 'readwrite');
       let count = 0;
       for (const id of await tx.store.index('userId').getAllKeys(user.id))

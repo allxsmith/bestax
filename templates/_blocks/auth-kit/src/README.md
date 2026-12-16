@@ -116,11 +116,14 @@ every passkey.
 
 **The security center** lists the account's passkeys, with when each was added and last used, to
 add, rename or remove; whether two-factor is on; the password, to change; each device signed in,
-to sign out; and the last 30 days of activity. Adding or removing a passkey, a new password and
-signing out everywhere else first ask the visitor to confirm it's them, with a passkey, an
-authenticator code or the password, and that check covers the next five minutes. The last way in
-can't be removed, and a new password signs out every other device. `PageHeading` and `CardTitle`
-are its heading and its cards' titles, and the app's own pages can use them too.
+to sign out; and the 20 latest events of the last 30 days. Adding or removing a passkey, a new
+password and signing out everywhere else first ask the visitor to confirm it's them: with a
+passkey, or an authenticator code when two-factor is on and the password when it's off. Wrong codes
+and passwords count against the account as a sign-in's second step does. A check covers the next
+five minutes. An account single sign-on made takes no password or passkey of its own, so its
+organization's sign-in is its check, for five minutes after. The last way in can't be removed, and
+a new password signs out every other device and ends the links already emailed. `PageHeading` and
+`CardTitle` are its heading and its cards' titles, and the app's own pages can use them too.
 
 Wrong second factors count against the account, not one sign-in, so starting again doesn't buy
 more guesses, and texts and recovery emails go out at most once a half-minute.

@@ -30,9 +30,10 @@ import {
 } from '../totp.ts';
 
 const MAX_ATTEMPTS = 5;
-// Wrong second factors an account may take, across every sign-in and the
-// account's own two-factor page, before codes are refused for a while: a
-// fresh sign-in starts no new count.
+// Wrong second factors an account may take, across every sign-in, the
+// account's own two-factor page and the security center's fresh checks,
+// before codes are refused for a while: a fresh sign-in starts no new count.
+// A wrong password in a fresh check counts too.
 const MAX_FAILURES = 10;
 const LOCK_MS = 1000 * 60 * 15;
 
@@ -70,8 +71,19 @@ async function failures(
   return next;
 }
 
-const isLocked = async (user: UserRecord) =>
+export const isLocked = async (user: UserRecord) =>
   ((await failures(user)).until ?? 0) > Date.now();
+
+// Counts one wrong factor against the account, and says whether that
+// locked it.
+export async function countWrongFactor(user: UserRecord) {
+  const after = await failures(user, ({ count }) =>
+    count + 1 >= MAX_FAILURES
+      ? { count: 0, until: Date.now() + LOCK_MS }
+      : { count: count + 1 }
+  );
+  return Boolean(after.until);
+}
 
 // Writes what a factor spent, in one transaction with the check that it's
 // still unspent, so two requests with one code can't both use it. `change`
@@ -92,7 +104,7 @@ async function spend(
 // Checks a second factor for `user`, and spends what it used: the step of
 // an authenticator code, or a recovery code. Resolves to what it was, or a
 // reason it was refused. Every refusal counts against the account.
-async function checkFactor(
+export async function checkFactor(
   user: UserRecord,
   methods: string[],
   code: string,
@@ -144,12 +156,7 @@ async function checkFactor(
       }
     }
   }
-  const after = await failures(user, ({ count }) =>
-    count + 1 >= MAX_FAILURES
-      ? { count: 0, until: Date.now() + LOCK_MS }
-      : { count: count + 1 }
-  );
-  if (after.until) return { refused: 'locked' };
+  if (await countWrongFactor(user)) return { refused: 'locked' };
   return { refused: spent ? 'spent' : 'wrong' };
 }
 

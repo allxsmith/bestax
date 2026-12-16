@@ -11,12 +11,14 @@ import {
   useActionData,
   useLoaderData,
   useNavigation,
+  redirect,
   useResolvedPath,
   type ActionFunctionArgs,
 } from 'react-router';
 import {
   startAuthentication,
   startRegistration,
+  WebAuthnAbortService,
 } from '@simplewebauthn/browser';
 import {
   Button,
@@ -44,10 +46,12 @@ import {
   Callout,
   FormError,
   FormNotice,
+  IconTile,
   OrDivider,
 } from '../components/AuthLayout.tsx';
 import { CardTitle, PageHeading } from '../components/PageHeading.tsx';
 import { errorMessage } from '../errors.ts';
+import { syncPasskeys } from '../passkeys.ts';
 
 // The security center: how the account signs in, where it's signed in, and
 // what happened lately. A change that adds or takes away a way in asks the
@@ -64,19 +68,23 @@ async function perform(fields: Fields) {
     case 'add-passkey': {
       const { options } = await accountApi.addPasskeyOptions();
       const response = await startRegistration({ optionsJSON: options });
-      const { passkey } = await accountApi.addPasskey(response);
+      const { passkey, passkeys } = await accountApi.addPasskey(response);
+      syncPasskeys(passkeys);
       return { added: passkey };
     }
     case 'rename-passkey':
       await accountApi.renamePasskey(fields.id, fields.name);
       return { notice: 'Passkey renamed.' };
-    case 'remove-passkey':
-      await accountApi.removePasskey(fields.id);
+    case 'remove-passkey': {
+      // The browser and password manager stop offering it too.
+      const { passkeys } = await accountApi.removePasskey(fields.id);
+      syncPasskeys(passkeys);
       return { notice: 'Passkey removed.' };
+    }
     case 'change-password':
       await accountApi.changePassword(fields.password);
       return {
-        notice: 'Password changed. Every other device is signed out.',
+        notice: `${fields.had ? 'Password changed' : 'Password set'}. Every other device is signed out.`,
       };
     case 'sign-out-device':
       await accountApi.signOutDevice(fields.id);
@@ -107,33 +115,69 @@ async function stepUp(fields: Fields) {
   return accountApi.stepUp({ method: 'password', password: fields.password });
 }
 
-export async function securityAction({ request }: ActionFunctionArgs) {
-  const form = Object.fromEntries(await request.formData()) as Fields;
-  // A step-up carries the change it was asked for, and makes it once the
-  // check passes.
-  const fields =
-    form.intent === 'step-up' ? (JSON.parse(form.retry) as Fields) : form;
+// A session that ended meanwhile (another device changed the password, say)
+// goes to sign in, and comes back here after.
+function signInAgainIf(error: unknown, request: Request) {
+  if (error instanceof ApiError && error.status === 401) {
+    const { pathname } = new URL(request.url);
+    throw redirect(`/sign-in?next=${encodeURIComponent(pathname)}`);
+  }
+}
+
+// What the step-up dialog offers, for the change it holds.
+async function askToStepUp(fields: Fields, request: Request) {
   try {
-    if (form.intent === 'step-up') await stepUp(form);
+    const { methods } = await accountApi.stepUpOptions();
+    return { methods, retry: fields };
+  } catch (error) {
+    signInAgainIf(error, request);
+    throw error;
+  }
+}
+
+// Makes a change. One that needs a fresh check comes back asking for it.
+async function attempt(fields: Fields, request: Request) {
+  try {
     return { intent: fields.intent, ...(await perform(fields)) };
   } catch (error) {
-    if (error instanceof ApiError && error.code === 'step_up') {
-      const { methods } = await accountApi.stepUpOptions();
-      return { intent: fields.intent, stepUp: { methods, retry: fields } };
-    }
+    signInAgainIf(error, request);
+    if (error instanceof ApiError && error.code === 'step_up')
+      return {
+        intent: fields.intent,
+        stepUp: await askToStepUp(fields, request),
+      };
+    return { intent: fields.intent, error: errorMessage(error) };
+  }
+}
+
+export async function securityAction({ request }: ActionFunctionArgs) {
+  const form = Object.fromEntries(await request.formData()) as Fields;
+  if (form.intent !== 'step-up') return attempt(form, request);
+  // A step-up carries the change it was asked for, and makes it once the
+  // check passes. A check that fails asks again; a change that fails after
+  // it says so on the page.
+  let fields: Fields;
+  try {
+    fields = JSON.parse(form.retry) as Fields;
+  } catch {
+    return { intent: 'step-up', error: 'Start the change again.' };
+  }
+  try {
+    await stepUp(form);
+  } catch (error) {
+    signInAgainIf(error, request);
     return {
       intent: fields.intent,
       error: errorMessage(error),
-      ...(form.intent === 'step-up'
-        ? {
-            stepUp: {
-              methods: (await accountApi.stepUpOptions()).methods,
-              retry: fields,
-            },
-          }
-        : {}),
+      stepUp: await askToStepUp(fields, request),
     };
   }
+  // The passkey prompt just used the click that started it, and a browser
+  // may want a fresh one before it makes a passkey, so adding one waits for
+  // a Continue.
+  if (form.method === 'passkey' && fields.intent === 'add-passkey')
+    return { intent: fields.intent, confirmed: true };
+  return attempt(fields, request);
 }
 
 function when(at: number) {
@@ -176,11 +220,16 @@ export function SecurityCenter() {
     | null
   >(null);
   const close = () => setDialog(null);
-  // The added passkey's dialog shows until it's put away.
-  const [dismissed, setDismissed] = useState<string | null>(null);
-  const added = result && 'added' in result ? result.added : undefined;
-  const stepUp = result && 'stepUp' in result ? result.stepUp : undefined;
-  const error = result && 'error' in result && !stepUp ? result.error : '';
+  // A dialog the action's answer opens (the step-up, a passkey added) shows
+  // until it's put away; the next answer, even the same again, opens it anew.
+  const [closed, setClosed] = useState<typeof result>(undefined);
+  const putAway = () => setClosed(result);
+  const answer = result !== closed ? result : undefined;
+  const added = answer && 'added' in answer ? answer.added : undefined;
+  const confirmed = answer && 'confirmed' in answer;
+  const stepUp = answer && 'stepUp' in answer ? answer.stepUp : undefined;
+  const error =
+    result && 'error' in result && !('stepUp' in result) ? result.error : '';
 
   return (
     <>
@@ -198,19 +247,21 @@ export function SecurityCenter() {
           <CardTitle
             icon="fingerprint"
             action={
-              <Form method="post">
-                <Button
-                  type="submit"
-                  name="intent"
-                  value="add-passkey"
-                  color="primary"
-                  size="small"
-                  isLoading={doing === 'add-passkey'}
-                >
-                  <Icon name="plus" />
-                  <span>Add a passkey</span>
-                </Button>
-              </Form>
+              !state.organization && (
+                <Form method="post">
+                  <Button
+                    type="submit"
+                    name="intent"
+                    value="add-passkey"
+                    color="primary"
+                    size="small"
+                    isLoading={doing === 'add-passkey'}
+                  >
+                    <Icon name="plus" />
+                    <span>Add a passkey</span>
+                  </Button>
+                </Form>
+              )
             }
           >
             Passkeys
@@ -218,9 +269,11 @@ export function SecurityCenter() {
         }
       >
         <Paragraph textColor="grey" mb="3">
-          Sign in with your fingerprint, face or screen lock.
+          {state.organization
+            ? `Your organization signs you in, at ${state.organization}.`
+            : 'Sign in with your fingerprint, face or screen lock.'}
         </Paragraph>
-        {state.passkeys.length ? (
+        {state.organization ? null : state.passkeys.length ? (
           <Table isFullwidth data-testid="passkeys">
             <Table.Thead>
               <Table.Tr>
@@ -334,21 +387,25 @@ export function SecurityCenter() {
         <Column>
           <Card fullHeight header={<CardTitle icon="key">Password</CardTitle>}>
             <Paragraph textColor="grey" mb="3">
-              {!state.password
-                ? 'This account signs in without one.'
-                : state.passwordChangedAt
-                  ? `Last changed ${when(state.passwordChangedAt)}.`
-                  : 'Changing it signs out every other device.'}
+              {state.organization
+                ? 'Your organization’s sign-in is the only one.'
+                : !state.password
+                  ? 'This account signs in without one.'
+                  : state.passwordChangedAt
+                    ? `Last changed ${when(state.passwordChangedAt)}.`
+                    : 'Changing it signs out every other device.'}
             </Paragraph>
-            <Button
-              size="small"
-              onClick={() => setDialog({ kind: 'password' })}
-            >
-              <Icon name="key" />
-              <span>
-                {state.password ? 'Change password' : 'Set a password'}
-              </span>
-            </Button>
+            {!state.organization && (
+              <Button
+                size="small"
+                onClick={() => setDialog({ kind: 'password' })}
+              >
+                <Icon name="key" />
+                <span>
+                  {state.password ? 'Change password' : 'Set a password'}
+                </span>
+              </Button>
+            )}
           </Card>
         </Column>
       </Columns>
@@ -519,6 +576,7 @@ export function SecurityCenter() {
             </Button>
           }
         >
+          {state.password && <input type="hidden" name="had" value="yes" />}
           <PasswordInput
             label="New password"
             name="password"
@@ -535,25 +593,25 @@ export function SecurityCenter() {
           icon="fingerprint"
           title="Add a passkey"
           intro="Follow your browser's prompt: your fingerprint, face or screen lock, or a password manager."
-        >
-          <Flex flexDirection="column" alignItems="center" gap="3" py="5">
-            <Icon
-              name="fingerprint"
-              size="large"
-              features="fa-2x"
-              textColor="primary"
+          footer={
+            <DialogActions
+              onCancel={() => WebAuthnAbortService.cancelCeremony()}
             />
+          }
+        >
+          <Flex flexDirection="column" alignItems="center" gap="3" py="4">
+            <IconTile icon="fingerprint" />
             <Paragraph textColor="grey">Waiting for your browser…</Paragraph>
           </Flex>
         </Dialog>
       )}
 
-      {added && dismissed !== added.id && (
+      {added && (
         <FormDialog
           icon="fingerprint"
           title="Add a passkey"
           intro="It signs you in from now on. Give it a name you'll recognise."
-          onClose={() => setDismissed(added.id)}
+          onClose={putAway}
           cancel={null}
           action={
             <Button name="intent" value="rename-passkey" color="primary">
@@ -580,13 +638,30 @@ export function SecurityCenter() {
         </FormDialog>
       )}
 
+      {confirmed && doing !== 'add-passkey' && (
+        <FormDialog
+          icon="fingerprint"
+          title="Add a passkey"
+          intro="You're confirmed. Continue, then follow your browser's prompt."
+          onClose={putAway}
+          action={
+            <Button name="intent" value="add-passkey" color="primary">
+              <span>Continue</span>
+              <Icon name="arrow-right" />
+            </Button>
+          }
+        >
+          {null}
+        </FormDialog>
+      )}
+
       {stepUp && doing !== 'add-passkey' && (
         <StepUpDialog
-          key={JSON.stringify(result)}
           methods={stepUp.methods}
           retry={stepUp.retry}
-          error={result && 'error' in result ? result.error : undefined}
+          error={answer && 'error' in answer ? answer.error : undefined}
           busy={submitting === 'step-up'}
+          onClose={putAway}
         />
       )}
     </>
@@ -644,7 +719,7 @@ function DialogActions({
 }: {
   cancel?: string | null;
   onCancel?: () => void;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <Buttons isRight flexGrow="1">
@@ -712,16 +787,15 @@ function StepUpDialog({
   retry,
   error,
   busy,
+  onClose: close,
 }: {
   methods: { passkey: boolean; code: boolean; password: boolean };
   retry: Fields;
   error?: string;
   busy: boolean;
+  onClose: () => void;
 }) {
-  const [open, setOpen] = useState(true);
   const id = useId();
-  if (!open) return null;
-  const close = () => setOpen(false);
   const carry = (
     <input type="hidden" name="retry" value={JSON.stringify(retry)} />
   );
@@ -732,6 +806,27 @@ function StepUpDialog({
       ? 'a code from your authenticator app'
       : methods.password && 'your password',
   ].filter(Boolean);
+  // An account single sign-on made has its organization's sign-in as the
+  // check, which only signing in again renews.
+  if (!ways.length)
+    return (
+      <Dialog
+        icon="shield-halved"
+        title="Confirm it's you"
+        intro="Your organization's sign-in is how this account confirms it's you. Sign in again, then make the change within five minutes."
+        onClose={close}
+        footer={
+          <DialogActions onCancel={close}>
+            <Form method="post" action="/sign-out">
+              <Button type="submit" color="primary">
+                <Icon name="right-from-bracket" />
+                <span>Sign out to sign in again</span>
+              </Button>
+            </Form>
+          </DialogActions>
+        }
+      />
+    );
   return (
     <Dialog
       icon="shield-halved"

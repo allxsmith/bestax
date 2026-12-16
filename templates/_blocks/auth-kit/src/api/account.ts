@@ -4,6 +4,7 @@ import type {
   PublicKeyCredentialRequestOptionsJSON,
   RegistrationResponseJSON,
 } from '@simplewebauthn/browser';
+import type { PasskeyState } from './auth.ts';
 import { get, post } from './client.ts';
 
 // The signed-in account's own settings.
@@ -60,14 +61,16 @@ export const accountApi = {
     ),
 
   addPasskey: (response: RegistrationResponseJSON) =>
-    post<{ passkey: { id: string; name: string } }>('/api/account/passkeys', {
-      response,
-    }),
+    post<{ passkey: { id: string; name: string }; passkeys?: PasskeyState }>(
+      '/api/account/passkeys',
+      { response }
+    ),
 
   renamePasskey: (id: string, name: string) =>
     post('/api/account/passkeys/rename', { id, name }),
 
-  removePasskey: (id: string) => post('/api/account/passkeys/remove', { id }),
+  removePasskey: (id: string) =>
+    post<{ passkeys?: PasskeyState }>('/api/account/passkeys/remove', { id }),
 
   changePassword: (password: string) =>
     post('/api/account/password', { password }),
@@ -104,6 +107,9 @@ export interface SecurityState {
   // When it was last set, if the record knows.
   passwordChangedAt: number | null;
   twoFactor: boolean;
+  // The organization's domain, for an account single sign-on made, which
+  // takes no password or passkey of its own.
+  organization: string | null;
   // While a fresh check covers sensitive changes, when it runs out.
   steppedUpUntil: number | null;
 }

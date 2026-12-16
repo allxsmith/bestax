@@ -30,7 +30,8 @@ const address = (path: string) => `${location.origin}${path}`;
 
 // An account single sign-on made, with no password of its own: it signs in
 // only through its organization.
-const ssoOnly = (user: UserRecord) => Boolean(user.sso && !user.passwordHash);
+export const ssoOnly = (user: UserRecord) =>
+  Boolean(user.sso && !user.passwordHash);
 
 export const linkHandlers = [
   http.post('/api/sign-in/link', async ({ request }) => {
