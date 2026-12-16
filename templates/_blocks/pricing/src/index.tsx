@@ -1,7 +1,8 @@
 /**
- * Pricing: plans side by side, with a monthly or yearly switch, the popular
- * one on primary; and a table that compares every plan row by row, which
- * turns into tabs of one plan at a time on a phone.
+ * Pricing: plans side by side, the popular one on primary, priced by the
+ * month with a monthly or yearly switch, or by any unit with none; and a
+ * table that compares every plan row by row, which turns into tabs of one
+ * plan at a time on a phone.
  */
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import { useState, type ReactNode } from 'react';
@@ -28,26 +29,41 @@ export interface Plan {
   name: string;
   /** A Font Awesome icon's name for the plan's tile. */
   icon: string;
-  /** The price a month, billed monthly, in whole dollars. */
-  monthly: number;
+  /**
+   * The price in whole dollars: a month's, billed monthly, where the plans
+   * bill by the month or the year, and otherwise the price of one `unit`.
+   * A plan bills where the plans do and its price is above 0, so a free
+   * plan never shows a bill.
+   */
+  price: number;
+  /**
+   * The words after this plan's price, in place of the plans' `unit`, such
+   * as `for good` on a free plan. They change only the words: a plan that
+   * bills is still priced by the month or the year.
+   */
+  unit?: string;
+  /**
+   * A line under this plan's price, such as `No card, no time limit` on a
+   * free plan, below the billing line where the plan bills.
+   */
+  note?: string;
   blurb: string;
   features: string[];
-  /** The plan picked out on primary, with a "Most popular" tag. */
+  /** The plan picked out on primary, with the plans' `popularLabel` on a tag. */
   popular?: boolean;
 }
 
 export type Period = 'monthly' | 'yearly';
 
-/** Yearly billing gives two months free: ten months' price over twelve. */
 /** A yearly bill: ten of the monthly prices the plan shows, two months free. */
 export const yearlyTotal = (plan: Plan, scale = 1) =>
-  Math.round(plan.monthly * scale) * 10;
+  Math.round(plan.price * scale) * 10;
 
 /** What a plan costs a month: billed monthly, or its yearly bill spread over twelve. */
 export const monthlyPrice = (plan: Plan, period: Period, scale = 1) =>
   period === 'yearly'
     ? Math.round(yearlyTotal(plan, scale) / 12)
-    : Math.round(plan.monthly * scale);
+    : Math.round(plan.price * scale);
 
 /** Monthly or yearly, with a tag that says what yearly saves. */
 export function BillingSwitch({
@@ -93,15 +109,31 @@ function PlanBody({
   plan,
   period,
   scale,
+  unit,
+  billing,
+  popularLabel,
   action,
 }: {
   plan: Plan;
   period: Period;
   scale: number;
+  unit: string;
+  billing: boolean;
+  popularLabel: string;
   action: ReactNode;
 }) {
   const on = Boolean(plan.popular);
-  const price = monthlyPrice(plan, period, scale);
+  const bills = billing && plan.price > 0;
+  const price = bills
+    ? monthlyPrice(plan, period, scale)
+    : Math.round(plan.price * scale);
+  const lines = [
+    bills &&
+      (period === 'yearly'
+        ? `$${yearlyTotal(plan, scale)} billed once a year`
+        : 'Billed monthly, cancel any time'),
+    plan.note,
+  ].filter((line): line is string => Boolean(line));
   const weak = on
     ? ({ textColor: 'primary', colorShade: '90' } as const)
     : ({ textColor: 'grey' } as const);
@@ -129,7 +161,7 @@ function PlanBody({
         {on && (
           <Tag isRounded color="white">
             <Icon name="star" size="small" />
-            <span>Most popular</span>
+            <span>{popularLabel}</span>
           </Tag>
         )}
       </Flex>
@@ -152,13 +184,13 @@ function PlanBody({
         >
           ${price}
         </Span>{' '}
-        <Span {...weak}>/ month</Span>
+        <Span {...weak}>{plan.unit ?? unit}</Span>
       </Paragraph>
-      <Paragraph textSize="7" {...weak}>
-        {period === 'yearly'
-          ? `$${yearlyTotal(plan, scale)} billed once a year`
-          : 'Billed monthly, cancel any time'}
-      </Paragraph>
+      {lines.map(line => (
+        <Paragraph key={line} textSize="7" {...weak}>
+          {line}
+        </Paragraph>
+      ))}
       <Box shadow="shadowless" p="0" mt="5" mb="0" bgColor="inherit">
         {action}
       </Box>
@@ -183,23 +215,57 @@ function PlanBody({
 
 /**
  * The plans side by side, one column on a phone and three from the desktop,
- * with the billing switch above them. `scale` multiplies every price, for a
- * page that sizes plans by usage. `action` is each plan's button.
+ * with the billing switch above them where they bill by the month or the
+ * year. `scale` multiplies every price, for a page that sizes plans by
+ * usage. `action` is each plan's button.
  */
 export function PricingPlans({
   plans,
   scale = 1,
+  unit = '/ month',
+  billing = true,
+  popularLabel = 'Most popular',
   action,
 }: {
   plans: Plan[];
   scale?: number;
+  /**
+   * The words after each price, such as `/ person / month`, or `a seat`
+   * for plans that don't bill.
+   */
+  unit?: string;
+  /**
+   * Whether the plans bill by the month or the year, with the switch and a
+   * billing line under each price above 0. Off, each plan shows its `price`
+   * as it is.
+   */
+  billing?: boolean;
+  /** The words on the popular plan's tag. */
+  popularLabel?: string;
   action: (plan: Plan) => ReactNode;
 }) {
   const [period, setPeriod] = useState<Period>('monthly');
+  const body = (plan: Plan) => (
+    <PlanBody
+      plan={plan}
+      period={period}
+      scale={scale}
+      unit={unit}
+      billing={billing}
+      popularLabel={popularLabel}
+      action={action(plan)}
+    />
+  );
   return (
     <>
-      <BillingSwitch value={period} onChange={setPeriod} />
-      <Grid isFixed fixedCols={1} fixedColsDesktop={3} gap={5} mt="6">
+      {billing && <BillingSwitch value={period} onChange={setPeriod} />}
+      <Grid
+        isFixed
+        fixedCols={1}
+        fixedColsDesktop={3}
+        gap={5}
+        mt={billing ? '6' : undefined}
+      >
         {plans.map(plan => (
           <Cell key={plan.name}>
             {plan.popular ? (
@@ -210,23 +276,11 @@ export function PricingPlans({
                 shadow="shadowless"
                 p="5"
               >
-                <PlanBody
-                  plan={plan}
-                  period={period}
-                  scale={scale}
-                  action={action(plan)}
-                />
+                {body(plan)}
               </Box>
             ) : (
               <Card fullHeight>
-                <Card.Content>
-                  <PlanBody
-                    plan={plan}
-                    period={period}
-                    scale={scale}
-                    action={action(plan)}
-                  />
-                </Card.Content>
+                <Card.Content>{body(plan)}</Card.Content>
               </Card>
             )}
           </Cell>
