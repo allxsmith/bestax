@@ -15,10 +15,14 @@ configureAuth({
 
 // Opened with ?art=cover, the preview shows a template's own art filling
 // the panel, as a landscape scene does with artFit: 'cover'. The kit has
-// only its mascot to hand, so that stands in for the scene. The browser
-// suite opens it this way.
-if (new URLSearchParams(location.search).get('art') === 'cover') {
+// only its mascot to hand, so that stands in for the scene. With
+// ?art=cover-own the art gives its own fit, which the kit leaves alone.
+// The browser suite opens it both ways.
+const art = new URLSearchParams(location.search).get('art');
+if (art === 'cover') {
   configureAuth({ art: <KeyShield seed={7} />, artFit: 'cover' });
+} else if (art === 'cover-own') {
+  configureAuth({ art: <KeyShield seed={7} fit="contain" />, artFit: 'cover' });
 }
 
 void startApp(createAppRouter);
