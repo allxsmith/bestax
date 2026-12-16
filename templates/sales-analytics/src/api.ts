@@ -189,6 +189,11 @@ export interface ForecastData {
   }[];
   calls: CallRow[];
   submitted: string | null;
+  /**
+   * The reps across the whole team whose call isn't in yet, whatever
+   * territory the page shows, since the team's call goes up as one.
+   */
+  waiting: string[];
 }
 
 export interface Notice {

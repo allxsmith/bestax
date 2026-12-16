@@ -724,6 +724,7 @@ async function forecast(url: string): Promise<ForecastData> {
     outlook,
     calls: rows,
     submitted: await store.submitted(),
+    waiting: REPS.filter(rep => !calls[rep.id]?.sent).map(rep => rep.name),
   };
 }
 

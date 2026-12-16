@@ -79,7 +79,9 @@ export function Forecast() {
       color: 'primary-25',
     },
   ];
-  const missing = calls.filter(c => !c.sent);
+  // The team's call goes up as one, so what holds it back is every rep's,
+  // not only the ones this territory shows.
+  const { waiting } = data;
 
   const submit = async () => {
     try {
@@ -117,7 +119,12 @@ export function Forecast() {
           <Button
             color="primary"
             onClick={submit}
-            isDisabled={Boolean(data.submitted)}
+            isDisabled={Boolean(data.submitted) || waiting.length > 0}
+            title={
+              !data.submitted && waiting.length
+                ? `Waiting on ${waiting.join(', ')}`
+                : undefined
+            }
           >
             <Icon name="paper-plane" />
             <Span>{data.submitted ? 'Call sent' : 'Submit the call'}</Span>
@@ -278,8 +285,8 @@ export function Forecast() {
         icon="table-list"
         title="Calls by rep"
         note={
-          missing.length
-            ? `${calls.length - missing.length} of ${calls.length} calls in`
+          waiting.length
+            ? `The team's call waits on ${waiting.join(', ')}`
             : 'Every call is in'
         }
         flush
