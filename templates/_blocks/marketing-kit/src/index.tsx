@@ -77,11 +77,6 @@ const TILE_COLORS = {
     backgroundColorShade: '25',
     textColor: 'white',
   },
-  plain: {
-    bgColor: 'scheme-main',
-    textColor: 'primary',
-    colorShade: 'on-scheme',
-  },
 } as const;
 
 /** An Icon at size large on a rounded tile: a feature's mark. */

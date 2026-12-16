@@ -43,6 +43,8 @@ export interface Details {
 }
 
 export interface Booking {
+  /** Made when the visitor asks for the visit, and the same for that booking ever after. */
+  id: string;
   reason: Reason;
   /** Who it's with, or null for whoever is free first. */
   provider: Provider | null;
@@ -90,7 +92,9 @@ const text = (value: string) =>
 
 /**
  * An .ics file for the visit, which a calendar app adds as an event. `uid`
- * should stay the same for the same booking.
+ * should stay the same for the same booking and differ between bookings,
+ * since a calendar takes a second file with the same one as a change to the
+ * first: `${booking.id}@your-domain` does both.
  */
 export function calendarFile(
   booking: Booking,
@@ -126,6 +130,16 @@ export function downloadCalendarFile(
   const link = document.createElement('a');
   link.href = url;
   link.download = options.fileName ?? 'visit.ics';
+  document.body.append(link);
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove();
+  // Some browsers start the download after click() returns, so the file's
+  // address has to outlive it.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
+
+/** A booking's id: random where the browser can, else from the clock. */
+export const bookingId = () =>
+  typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;

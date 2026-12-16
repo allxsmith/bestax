@@ -43,6 +43,7 @@ import {
   UnorderedList,
 } from '@allxsmith/bestax-bulma';
 import {
+  bookingId,
   formatDay,
   formatTime,
   type Booking,
@@ -78,6 +79,8 @@ export interface BookingFormProps {
   providerIcon?: string;
   /** What sits under the summary, such as a box for urgent visits. */
   aside?: ReactNode;
+  /** What to start with, such as a time picked on another page. */
+  initial?: { reason?: string; provider?: string; day?: Date; time?: string };
   onSubmit: (booking: Booking) => void;
 }
 
@@ -234,26 +237,29 @@ function Summary({
   note?: ReactNode;
   onEdit: () => void;
 }) {
-  const rows: [string, string, string][] = [];
+  const rows: [role: string, icon: string, line: string, detail: string][] = [];
   if (reason)
     rows.push([
+      'reason',
       reason.icon ?? 'clipboard-check',
       reason.title,
       `About ${reason.minutes} minutes`,
     ]);
   if (reason)
     rows.push([
+      'provider',
       providerIcon,
       provider?.name ?? 'Anyone, the soonest time',
       provider?.focus ?? 'Whoever is free first',
     ]);
   if (day)
     rows.push([
+      'day',
       'calendar-day',
       formatDay(day),
       time ? formatTime(time) : 'Pick a time',
     ]);
-  if (reason) rows.push(['location-dot', place.name, place.detail]);
+  if (reason) rows.push(['place', 'location-dot', place.name, place.detail]);
   return (
     <Card mb="5">
       <Card.Content>
@@ -280,8 +286,8 @@ function Summary({
           />
         ) : (
           <UnorderedList mt="4">
-            {rows.map(([icon, line, detail]) => (
-              <ListItem key={icon} mb="3">
+            {rows.map(([role, icon, line, detail]) => (
+              <ListItem key={role} mb="3">
                 <Flex gap="3">
                   <Icon
                     name={icon}
@@ -343,13 +349,16 @@ export function BookingForm({
   note,
   providerIcon = 'user',
   aside,
+  initial,
   onSubmit,
 }: BookingFormProps) {
   const id = useId();
-  const [reasonValue, setReason] = useState<string>('');
-  const [providerValue, setProvider] = useState<string>('');
-  const [day, setDay] = useState<Date | null>(null);
-  const [time, setTime] = useState<string | null>(null);
+  const [reasonValue, setReason] = useState<string>(initial?.reason ?? '');
+  const [providerValue, setProvider] = useState<string>(
+    initial?.provider ?? ''
+  );
+  const [day, setDay] = useState<Date | null>(initial?.day ?? null);
+  const [time, setTime] = useState<string | null>(initial?.time ?? null);
   const [details, setDetails] = useState<Details>({
     ...EMPTY,
     payment: payment[0] ?? '',
@@ -377,7 +386,7 @@ export function BookingForm({
       return;
     }
     if (!reason || !day || !time) return;
-    onSubmit({ reason, provider, day, time, details });
+    onSubmit({ id: bookingId(), reason, provider, day, time, details });
   };
 
   const field = (key: keyof Details) => ({
@@ -479,7 +488,11 @@ export function BookingForm({
                     <EmptyState
                       size="small"
                       icon={<Icon name="calendar-xmark" />}
-                      title="That day is full"
+                      title={
+                        day.toDateString() === new Date().toDateString()
+                          ? 'No more times today'
+                          : 'That day is full'
+                      }
                       description="Try the next day, or call and we'll find you a time."
                     />
                   </Box>
