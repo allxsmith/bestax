@@ -25,7 +25,12 @@ export interface DemoSource {
  * says once the user has decided.
  */
 export interface DemoAction {
-  /** The tool's name, as the model would call it, `send_email`. */
+  /**
+   * The tool's name, as the model would call it, `send_email`. A call
+   * carries only this name, so each action in a script has a name of its
+   * own, and a script that gives two actions one name is refused. One action
+   * may still be offered by more than one reply.
+   */
   tool: string;
   /** What it does, as the card's heading, `Send an email`. */
   title: string;
@@ -179,11 +184,22 @@ export const textOf = (message: ChatMessage) =>
 /** A prompt as the script compares it: trimmed, in lower case. */
 export const normalize = (text: string) => text.trim().toLowerCase();
 
-/** Every action the script's replies offer, by tool name. */
+/**
+ * Every action the script's replies offer, by tool name. It throws on two
+ * actions that share a name, since a call names only its tool, and one would
+ * take the other's words.
+ */
 export function actionsOf(script: DemoScript): Map<string, DemoAction> {
   const actions = new Map<string, DemoAction>();
   for (const reply of [...script.prompts.map(p => p.reply), script.fallback]) {
-    if (reply.action) actions.set(reply.action.tool, reply.action);
+    const action = reply.action;
+    if (!action) continue;
+    const known = actions.get(action.tool);
+    if (known && known !== action)
+      throw new Error(
+        `Two actions in the demo script use the tool "${action.tool}": give each a name of its own.`
+      );
+    actions.set(action.tool, action);
   }
   return actions;
 }
