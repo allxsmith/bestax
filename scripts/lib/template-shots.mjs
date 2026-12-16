@@ -41,8 +41,8 @@ export const INDEX_FILE = 'index.json';
 
 /**
  * The windows each page is captured in, in CSS pixels, and the device pixel
- * ratio each is captured at. `tall` is the home page only, the page's whole
- * length up to `maxHeight`.
+ * ratio each is captured at. `tall` is the card's page only (cardPage), the
+ * page's whole length up to `maxHeight`.
  */
 export const VIEWPORTS = {
   desktop: { width: 1440, height: 900, scale: 1 },
@@ -50,8 +50,8 @@ export const VIEWPORTS = {
   tall: { width: 1440, height: 900, scale: 1, maxHeight: 7200 },
 };
 
-/** The viewport the home page alone is captured in. */
-const HOME_ONLY = ['tall'];
+/** The viewport the card's page alone is captured in. */
+const CARD_ONLY = ['tall'];
 
 /** Each image's sizes: the capture, and the card's at half each way. */
 export const SIZES = { full: 1, card: 0.5 };
@@ -102,23 +102,83 @@ export function schemesOf(record) {
 }
 
 /**
+ * The page a template's card shows, and the preview at the top of its own
+ * page: its manifest's `card`, or else its home page.
+ */
+export const cardPage = record => record.card ?? record.pages[0].path;
+
+/**
  * Every capture a template gets, in the order the index lists them: each
  * page in the manifest's order, in each viewport (the record's `viewports`,
- * or every one) and scheme, with the tall captures on the home page.
+ * or every one) and scheme, with the tall captures on the card's page.
  * `{ path, viewport, scheme }` each.
  */
 export function capturePlan(record) {
   const schemes = schemesOf(record);
   // A record may ask for fewer viewports, as a part's own project does.
   const viewports = record.viewports ?? Object.keys(VIEWPORTS);
+  const card = cardPage(record);
   const plan = [];
-  record.pages.forEach(({ path }, i) => {
+  for (const { path } of record.pages) {
     for (const viewport of viewports) {
-      if (i > 0 && HOME_ONLY.includes(viewport)) continue;
+      if (path !== card && CARD_ONLY.includes(viewport)) continue;
       for (const scheme of schemes) plan.push({ path, viewport, scheme });
     }
-  });
+  }
   return plan;
+}
+
+/**
+ * The part a template sits behind a sign-in with: the auth kit, whose mock
+ * API signs a visitor in as one of its demo accounts.
+ */
+export const SIGN_IN_PART = 'block:auth-kit';
+
+/** Whether a template's captures may sign in: it holds SIGN_IN_PART. */
+export const signsIn = record =>
+  [record.target, ...(record.parts ?? [])].includes(SIGN_IN_PART);
+
+/** A capture that could not be taken as its page should be seen. */
+export class CaptureError extends Error {}
+
+/**
+ * The kit's sign-in page, where its guards send a visitor who isn't signed
+ * in (`signInUrl` in its `src/session.ts`), with the page they asked for in
+ * its query.
+ */
+export const SIGN_IN_PAGE = '/sign-in';
+
+/** Whether a visitor at the URL `landed` was sent to the kit's sign-in page. */
+export const sentToSignIn = landed =>
+  new URL(landed).pathname.endsWith(SIGN_IN_PAGE);
+
+/**
+ * Opens `url` for a capture, signed out first: `open(url)` opens a fresh
+ * page and gives `{ page, check }`. With `signIn`, for a template that signs
+ * in (signsIn), a page that sends a signed-out visitor to the kit's sign-in
+ * page is signed in there (`signIn(page)`), and `url` is opened again in the
+ * same browser context, signed in. Any other page, the sign-in page itself
+ * and one that moves its visitor on to another of its pages included, is
+ * captured where a signed-out visitor stays. A page that still sends the
+ * visitor to sign in once signed in is a CaptureError.
+ */
+export async function openSignedIn(open, url, signIn) {
+  const first = await open(url);
+  if (!signIn || sentToSignIn(url) || !sentToSignIn(first.page.url())) {
+    return first;
+  }
+  await signIn(first.page);
+  first.check();
+  await first.page.close();
+  const again = await open(url);
+  if (sentToSignIn(again.page.url())) {
+    throw new CaptureError(
+      `${url} still sends the visitor to sign in after signing in as the ` +
+        "kit's first demo account, so the sign-in didn't hold; check that " +
+        "the kit's demo endpoints and its session answer"
+    );
+  }
+  return again;
 }
 
 /** A capture's size as the card shows it: half each way, rounded. */

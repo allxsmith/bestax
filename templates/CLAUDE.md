@@ -42,10 +42,11 @@ parity decisions, show the recipes below worked out.
   only images drawn for it, in one style no photo resembles: blocky voxel scenes, inspired by
   Minecraft but never taken from it, so no texture, mob, character, logo, font or UI from the
   game, and no template uses its name. The people in them are invented and resemble no one.
-  `docs/scripts/template-art/scenes/<slug>.mjs` draws a template's images with the renderer
-  beside it, which writes SVG, and `docs/scripts/template-art.test.mjs` holds every image a
-  template ships to what its scene draws, byte for byte. So the scene is each image's source, and
-  anyone can run it again. Whatever the original ships or hot-links is drawn anew, licensed stock
+  `docs/scripts/template-art/scenes/<slug>.mjs` draws a ported template's images with the
+  renderer beside it, which writes SVG, and `docs/scripts/template-art.test.mjs` holds every image
+  a ported template ships to what its scene draws, byte for byte. So the scene is each image's
+  source, and anyone can run it again. A template made for the gallery, whose `origin.type` isn't
+  `ported`, draws its pictures from the scene library instead and has no module there. Whatever the original ships or hot-links is drawn anew, licensed stock
   (Unsplash, unDraw, Icons8) included, since a license is one more thing to defend. A trademark such as
   Bulma's logo or its "made with Bulma" badge is not redrawn: a text wordmark, or a text link,
   takes its place. An SVG a component draws inline is held to the same rule. A scene from the
@@ -136,6 +137,15 @@ so whatever builds, screenshots or publishes one starts from that.
   A template on a router names its paths (`/services`), and a hash-routed port names the hash its
   router reads after the home path (`/#/fruits`). Every path stays inside the template's own
   folder of a host, so none starts `//` or climbs out with `..`.
+- **`card`** names the page the template's card shows, and its preview at the top of its own
+  page, one of `pages`' paths; left out, it's the home page. A dashboard behind a sign-in names
+  the page a signed-in visitor lands on (`/app`).
+- **A template that holds the auth kit is captured as a visitor sees each page.** A page a
+  signed-out visitor stays on, such as the sign-in page at `/`, is captured signed out. A page
+  that sends them to the kit's sign-in page is captured signed in as the kit's first demo account,
+  through the demo endpoints its mock API serves (`openSignedIn` in
+  `scripts/lib/template-shots.mjs`), and one that still sends them there once signed in fails the
+  capture.
 - **`flagship` and `skips`** feed the coverage check (**The checks**). A template marked
   `flagship` is held to the share of the library flagships aim for, and `skips` names each
   component the template leaves out on purpose, by its API page's title, with the reason, which

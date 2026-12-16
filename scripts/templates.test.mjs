@@ -445,6 +445,25 @@ describe('a manifest', () => {
     );
   });
 
+  it("names one of its pages as its card's, or none", () => {
+    const pages = [
+      { path: '/', title: 'Sign in' },
+      { path: '/app', title: 'Overview' },
+    ];
+    assert.deepEqual(
+      readProblems(withManifest({ ...PORT_MANIFEST, pages, card: '/app' })),
+      []
+    );
+    assertOne(
+      readProblems(withManifest({ ...PORT_MANIFEST, pages, card: '/admin' })),
+      /`card` is "\/admin", which `pages` does not list; name one of its paths/
+    );
+    assertOne(
+      readProblems(withManifest({ ...PORT_MANIFEST, pages, card: 7 })),
+      /`card` must be a string/
+    );
+  });
+
   it('lists each page once, the home page first', () => {
     const home = { path: '/', title: 'Home' };
     assertOne(

@@ -93,6 +93,10 @@
       ],
       "items": { "$ref": "#/$defs/page" }
     },
+    "card": {
+      "description": "The page the template's card shows, and its preview at the top of its own page: one of `pages`' paths. Leave it out for the home page. A template behind a sign-in names the page a signed-in visitor lands on (`/app`), which its captures sign in for.",
+      "type": "string"
+    },
     "blocks": {
       "description": "The blocks the template imports, by folder name under templates/_blocks/. Each one's src/ lands in the project at src/blocks/<name>/, with the blocks and scenes it needs, and the template imports it as ./blocks/<name>.",
       "type": "array",
