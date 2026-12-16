@@ -1860,6 +1860,33 @@ async function recoveryFlows(scenario, { frame, go, record }) {
       answers.filter(status => status === 429).length === 3,
     guesses.join(',')
   );
+  // Out of tries, the recovery is over for the page, which offers a fresh
+  // start, while its token stays for a guess let in before the last.
+  const afterwards = await frame.evaluate(async name => {
+    const ask = request =>
+      new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    const page = (await fetch('/api/recovery')).status;
+    const database = await ask(indexedDB.open(name));
+    const tokens = await ask(
+      database.transaction('tokens').objectStore('tokens').getAll()
+    );
+    database.close();
+    const kept = tokens.some(
+      token =>
+        token.purpose === 'recovery' &&
+        token.email === 'nobody.here@example.com'
+    );
+    return { page, kept };
+  }, `${APP_ID}-mock-api`);
+  record(
+    scenario,
+    'a recovery out of tries offers a fresh start and keeps its token',
+    afterwards.page === 404 && afterwards.kept,
+    JSON.stringify(afterwards)
+  );
 
   // A code confirmed late still leaves the time to finish after the hold:
   // the recovery lasts past it as long as it would have from the start.
