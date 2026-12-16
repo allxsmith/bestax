@@ -3143,6 +3143,11 @@ const inDatabase = (frame, op, arg) =>
           ).length;
           return left;
         }
+        if (op === 'findToken')
+          return (await ask(store('tokens').getAll())).find(
+            token =>
+              token.purpose === arg.purpose && token.userId === arg.userId
+          );
         if (op === 'getToken' || op === 'putToken') {
           if (op === 'putToken') {
             const tx = database.transaction('tokens', 'readwrite');
@@ -3603,6 +3608,12 @@ async function accountChangeFlows(scenario, { frame, go, record, linden }) {
   await api(frame, '/api/password/forgot', { email: newEmail });
   const lateReset = tokenOf((await lastSent(frame, newEmail))?.link);
   const lateRecord = await inDatabase(frame, 'getToken', lateReset);
+  // So is an account recovery started at the new address.
+  await api(frame, '/api/recovery', { email: newEmail });
+  const lateRecovery = await inDatabase(frame, 'findToken', {
+    purpose: 'recovery',
+    userId: lindenId,
+  });
 
   // The first undo, from its page: it puts the old address back and goes
   // straight on to a new password, and the old password no longer works.
@@ -3649,6 +3660,30 @@ async function accountChangeFlows(scenario, { frame, go, record, linden }) {
     'a link to the new address written after the undo is refused',
     Boolean(lateRecord) && lateUse.status === 410,
     String(lateUse.status)
+  );
+  const latePage = await api(
+    frame,
+    `/api/password/reset?token=${encodeURIComponent(lateReset)}`
+  );
+  record(
+    scenario,
+    "that link's page says it can't be used",
+    latePage.status === 410,
+    String(latePage.status)
+  );
+  await inDatabase(frame, 'putToken', lateRecovery);
+  await api(frame, '/api/recovery/verify', {
+    code: (await lastSent(frame, newEmail))?.code,
+  });
+  await api(frame, '/api/demo/recovery/skip-hold', {});
+  const lateRecovered = await api(frame, '/api/recovery/complete', {
+    password: 'tamarack-fen-crossing-52',
+  });
+  record(
+    scenario,
+    "an account recovery started at the new address before the undo can't finish",
+    Boolean(lateRecovery) && lateRecovered.status !== 200,
+    String(lateRecovered.status)
   );
 
   // Spent by the undo itself, before any new password ends the links.

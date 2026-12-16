@@ -23,6 +23,7 @@ import {
   endsWithNewPassword,
   issueToken,
   peekToken,
+  sentToAccount,
   takeToken,
 } from '../tokens.ts';
 
@@ -47,7 +48,10 @@ async function pendingRecovery(cookies: Record<string, string>) {
   const user = record?.userId
     ? await (await db()).get('users', record.userId)
     : undefined;
-  return record && user ? { record, user } : undefined;
+  // A recovery started at an address the account no longer has can't go on.
+  return record && user && sentToAccount(record, user)
+    ? { record, user }
+    : undefined;
 }
 
 const startOver = () =>
@@ -267,7 +271,8 @@ export const recoveryHandlers = [
     );
     const tokens = tx.objectStore('tokens');
     const live = await tokens.get(recoveryId);
-    const stored = live && (await tx.objectStore('users').get(user.id));
+    const read = live && (await tx.objectStore('users').get(user.id));
+    const stored = read && sentToAccount(live, read) ? read : undefined;
     if (stored) {
       await tx.objectStore('users').put({
         ...stored,

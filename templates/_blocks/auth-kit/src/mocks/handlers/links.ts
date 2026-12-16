@@ -99,7 +99,8 @@ export const linkHandlers = [
     const record = await peekToken(token, 'magic-link');
     const user =
       record?.userId && (await (await db()).get('users', record.userId));
-    if (!user || ssoOnly(user)) return expired();
+    if (!user || ssoOnly(user) || !sentToAccount(record, user))
+      return expired();
     return HttpResponse.json({ email: user.email });
   }),
 
@@ -172,7 +173,7 @@ export const linkHandlers = [
     const record = await peekToken(token, 'reset-password');
     const user =
       record?.userId && (await (await db()).get('users', record.userId));
-    if (!user) return expired();
+    if (!user || !sentToAccount(record, user)) return expired();
     // A reset an email change's undo handed out says so, for its page.
     return HttpResponse.json({
       email: user.email,
@@ -194,7 +195,7 @@ export const linkHandlers = [
     const peeked = await peekToken(input.token, 'reset-password');
     const target =
       peeked?.userId && (await database.get('users', peeked.userId));
-    if (!target) return expired();
+    if (!target || !sentToAccount(peeked, target)) return expired();
     const problem = passwordProblem(input.password, target.email);
     if (problem) return fail(400, 'password', problem);
     const { hash, salt } = await hashPassword(input.password as string);
