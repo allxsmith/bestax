@@ -3063,7 +3063,8 @@ async function idleFlows(scenario, { frame, go, record, account }) {
     url.pathname + url.search
   );
   // A fresh load, with the usual limit and every request, for anything
-  // after.
+  // after: the tab forgets the test's limit first.
+  await frame.evaluate(() => sessionStorage.removeItem('idle-seconds'));
   await go('/');
 }
 
