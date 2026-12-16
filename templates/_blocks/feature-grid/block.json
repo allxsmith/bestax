@@ -1,0 +1,9 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Feature grid",
+  "description": "Cards of features or services, each an icon on a soft tile, a heading, a line and an optional footer, three across.",
+  "blocks": ["marketing-kit"],
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "template": "dental-clinic",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "3144fdc86618de637ac47afc2b72e4f8c082187a18d62366ac846953f503aed0",
+      "origin": "original",
+      "made": "2026-12-15",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a circle and one path, the outline of a tooth, typed as coordinates. No photograph, icon set, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A white tooth on a round blue badge, the site's icon in a browser tab.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

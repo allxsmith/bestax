@@ -1,0 +1,8 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "FAQ",
+  "description": "Questions in Collapses that keep one open at a time, beside a head and a box for whatever the list leaves out.",
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}

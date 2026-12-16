@@ -1,0 +1,8 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Site navbar",
+  "description": "A marketing site's navbar: the brand, the pages as router links with the current one marked, and actions, folding into a burger menu.",
+  "dependencies": {
+    "react-router": "^8.5.4"
+  }
+}
