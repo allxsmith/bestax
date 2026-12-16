@@ -85,6 +85,14 @@ const LABELS: Record<MfaMethod, string> = {
   recovery: 'Recovery code',
 };
 
+// What each tab shows: a short word, which its full name above contains,
+// so the three fit side by side on a phone.
+const SHORT: Record<MfaMethod, string> = {
+  totp: 'App',
+  sms: 'Text',
+  recovery: 'Code',
+};
+
 const ICONS: Record<MfaMethod, string> = {
   totp: 'mobile-screen',
   sms: 'comment-sms',
@@ -126,14 +134,15 @@ export function TwoFactorSignIn() {
     >
       <Tabs
         isFullwidth
+        toggle
         value={methods.indexOf(method)}
         onChange={index => choose(methods[index])}
       >
         <Tabs.List>
           {methods.map((each, index) => (
-            <Tabs.Tab key={each} index={index}>
+            <Tabs.Tab key={each} index={index} aria-label={LABELS[each]}>
               <Icon name={ICONS[each]} size="small" />
-              <span>{LABELS[each]}</span>
+              <span>{SHORT[each]}</span>
             </Tabs.Tab>
           ))}
         </Tabs.List>
