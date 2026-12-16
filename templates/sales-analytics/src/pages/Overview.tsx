@@ -238,14 +238,27 @@ function TargetPanel({
   );
 }
 
-function ForecastPanel({ data, loading }: { data: Data; loading: boolean }) {
+function ForecastPanel({
+  data,
+  landed,
+  loading,
+}: {
+  data: Data;
+  landed: number;
+  loading: boolean;
+}) {
   const { totals } = data;
-  const whole = Math.max(totals.best, totals.target);
+  // Wins that land live move from the call into closed won; the call itself
+  // counted them already, so it stays where the reps put it.
+  const closed = totals.closed + landed;
+  const commit = Math.max(totals.commit, closed);
+  const best = Math.max(totals.best, commit);
+  const whole = Math.max(best, totals.target);
   const part = (value: number) => Math.round((value / whole) * 100);
   const rows: [string, string, 'primary' | 'link' | 'info'][] = [
-    ['Closed won', money(totals.closed), 'primary'],
-    ['Commit', `+${money(totals.commit - totals.closed)}`, 'link'],
-    ['Best case', `+${money(totals.best - totals.commit)}`, 'info'],
+    ['Closed won', money(closed), 'primary'],
+    ['Commit', `+${money(commit - closed)}`, 'link'],
+    ['Best case', `+${money(best - commit)}`, 'info'],
   ];
   return (
     <SectionBox
@@ -264,31 +277,29 @@ function ForecastPanel({ data, loading }: { data: Data; loading: boolean }) {
               label="Forecast call"
               sections={[
                 {
-                  value: part(totals.closed),
+                  value: part(closed),
                   color: 'primary',
                   label: 'Closed won',
                 },
                 {
-                  value: part(totals.commit - totals.closed),
+                  value: part(commit - closed),
                   color: 'link',
                   label: 'Commit',
                 },
                 {
-                  value: part(totals.best - totals.commit),
+                  value: part(best - commit),
                   color: 'info',
                   label: 'Best case',
                 },
               ]}
             >
-              {money(totals.commit)}
+              {money(commit)}
             </RingProgress>
           </Flex>
           <Paragraph textAlign="centered" textSize="7" textColor="grey" mb="3">
             The commit call is{' '}
-            <Strong>
-              {Math.round((totals.commit / totals.target) * 100)}%
-            </Strong>{' '}
-            of the target
+            <Strong>{Math.round((commit / totals.target) * 100)}%</Strong> of
+            the target
           </Paragraph>
           {rows.map(([label, value, color]) => (
             <Flex
@@ -515,7 +526,7 @@ export function Overview() {
           <TargetPanel data={data} landed={landed} loading={loading} />
         </Column>
         <Column sizeDesktop="one-third" display="flex" flexDirection="column">
-          <ForecastPanel data={data} loading={loading} />
+          <ForecastPanel data={data} landed={landed} loading={loading} />
         </Column>
       </Columns>
       <Tiles data={data} loading={loading} />
