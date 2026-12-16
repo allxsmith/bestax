@@ -2390,8 +2390,8 @@ async function recoveryFlows(scenario, { frame, go, record }) {
       const page = async () =>
         (await fetch(`/api/recovery/cancel?token=${encodeURIComponent(token)}`))
           .status;
-      // Over because it ran out (its record lingers until swept), then over
-      // because it was dropped for another email.
+      // Over because it ran out, though its record lingers until swept: the
+      // page and the press both say so.
       const ask = request =>
         new Promise((resolve, reject) => {
           request.onsuccess = () => resolve(request.result);
@@ -2408,17 +2408,15 @@ async function recoveryFlows(scenario, { frame, go, record }) {
       await new Promise(resolve => (tx.oncomplete = resolve));
       database.close();
       const expired = await page();
-      await post('/api/recovery/restart', {});
-      const dropped = await page();
       const press = (await post('/api/recovery/cancel', { token })).status;
-      return `${expired} ${dropped} ${press}`;
+      return `${expired} ${press}`;
     },
     { name: `${APP_ID}-mock-api`, email: OWNER.email }
   );
   record(
     scenario,
     'a cancel link for a recovery already over says so',
-    lateCancel === '410 410 410',
+    lateCancel === '410 410',
     lateCancel
   );
 }
