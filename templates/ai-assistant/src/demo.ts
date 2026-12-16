@@ -83,7 +83,7 @@ export const SCRIPT: DemoScript = {
   emptyText:
     "Farbeam answers from the shop's handbook, returns policy, sale plan and bookings, and shows where it found each answer.",
   fallback: {
-    text: "This demo answers from a script, so it only knows the questions below. Farbeam itself answers anything your team's docs cover.",
+    text: "This demo answers from a script, so it only knows its starter questions. Farbeam itself answers anything your team's docs cover.",
   },
   files: names => ({
     text: `I can see **${names.join(', ')}**. This demo answers from a script, so it can't read files, but Farbeam reads PDFs, Word files, sheets and slides, and answers from them with the page it found each answer on.`,

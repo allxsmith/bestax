@@ -24,7 +24,7 @@ export function SignUp() {
   const [sent, setSent] = useState(false);
   const [sends, setSends] = useState(0);
   const fieldRef = useRef<HTMLInputElement>(null);
-  const noteRef = useRef<HTMLParagraphElement>(null);
+  const noteRef = useRef<HTMLDivElement>(null);
   const changedRef = useRef(false);
 
   useEffect(() => {
@@ -54,13 +54,15 @@ export function SignUp() {
       >
         <IconTile name="envelope-circle-check" tone="success" />
         <div>
-          <p ref={noteRef} tabIndex={-1}>
-            <Strong>Check your inbox</Strong>
-          </p>
-          <Paragraph>
-            We sent a link to <Strong>{email}</Strong> to set up your workspace.
-            It works for 24 hours.
-          </Paragraph>
+          {/* Focus lands on the note and the address together, so a screen
+              reader says where the link went. */}
+          <div ref={noteRef} tabIndex={-1}>
+            <Strong display="block">Check your inbox</Strong>
+            <Paragraph>
+              We sent a link to <Strong>{email}</Strong> to set up your
+              workspace. It works for 24 hours.
+            </Paragraph>
+          </div>
           <Span role="status" display="block" textSize="7">
             {sends > 1 ? `Sent ${sends} times.` : ''}
           </Span>
