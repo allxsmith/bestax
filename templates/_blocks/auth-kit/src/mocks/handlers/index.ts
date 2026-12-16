@@ -1,4 +1,5 @@
 import { demoHandlers } from './demo.ts';
+import { emailHandlers } from './email.ts';
 import { linkHandlers } from './links.ts';
 import { mfaHandlers } from './mfa.ts';
 import { recoveryHandlers } from './recovery.ts';
@@ -7,6 +8,7 @@ import { sessionHandlers } from './session.ts';
 import { signInHandlers } from './signIn.ts';
 import { signUpHandlers } from './signUp.ts';
 import { ssoHandlers } from './sso.ts';
+import { teamHandlers } from './team.ts';
 import { unlockHandlers } from './unlock.ts';
 
 // The mock API. Each handler plays the server: it reads the request, checks
@@ -23,5 +25,7 @@ export const authHandlers = [
   ...mfaHandlers,
   ...recoveryHandlers,
   ...securityHandlers,
+  ...emailHandlers,
+  ...teamHandlers,
   ...demoHandlers,
 ];

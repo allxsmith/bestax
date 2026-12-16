@@ -23,7 +23,7 @@ export function AccountDialog({
   children,
 }: {
   icon: string;
-  tone?: 'danger' | 'warning';
+  tone?: 'danger' | 'warning' | 'success';
   title: string;
   intro?: ReactNode;
   onClose?: () => void;

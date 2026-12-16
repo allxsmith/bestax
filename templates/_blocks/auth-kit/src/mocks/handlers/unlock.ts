@@ -2,7 +2,7 @@ import { http, HttpResponse } from 'msw/http';
 import { db } from '../db.ts';
 import { body, fail, logEvent } from '../http.ts';
 import { clearWrongPasswords } from '../lockout.ts';
-import { peekToken, takeTokenWithUser } from '../tokens.ts';
+import { peekToken, sentToAccount, takeTokenWithUser } from '../tokens.ts';
 
 // The link a password lock emails (mocks/lockout.ts). Opening it shows whose
 // account it unlocks, and only a press of its button uses it, as with every
@@ -22,7 +22,7 @@ export const unlockHandlers = [
     const record = await peekToken(token, 'unlock');
     const user =
       record?.userId && (await (await db()).get('users', record.userId));
-    if (!user) return expired();
+    if (!user || !sentToAccount(record, user)) return expired();
     return HttpResponse.json({ email: user.email, name: user.name });
   }),
 
