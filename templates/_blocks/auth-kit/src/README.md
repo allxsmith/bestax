@@ -11,7 +11,7 @@ IndexedDB so they survive a reload. Passkeys use the real WebAuthn API through
 
 `src/main.tsx` names the app and starts it. `startApp` starts the mock API, then makes the router,
 then renders, in that order, because the router runs the first page's loaders straight away and
-they call the API.
+they call the API. It returns the router, which the page viewer takes to list the app's pages.
 
 ```tsx
 import '@allxsmith/bestax-bulma/bestax.css';
@@ -24,7 +24,10 @@ configureAuth({
   signedInPath: '/app',
   tagline: 'Shared notes for small teams.',
 });
-void startApp(createAppRouter);
+const router = await startApp(createAppRouter);
+void import('./blocks/page-viewer').then(viewer =>
+  viewer.showPageViewer({ router })
+);
 ```
 
 `tagline` is optional: one line on what the app is, which the signed-out pages show beside their
