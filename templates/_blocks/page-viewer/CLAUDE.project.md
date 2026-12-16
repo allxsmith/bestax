@@ -21,6 +21,8 @@ bestax template gallery, not part of the app's design.
   `handle: { access }`. A route with no title in its handle isn't listed.
 - `template.ts` beside it is written from the template when the project is made: its name, where
   its source opens in StackBlitz, its color schemes, its pages for a template without a router,
-  and whether its mock API answers the demo paths.
+  whether its mock API answers the demo paths, and whether the viewer may switch the scheme. It
+  offers a switch only where the template keeps its scheme in `./blocks/color-scheme`'s store,
+  so it never falls out of step with a switch of the template's own.
 - It reads the demo accounts and the messages from `/api/demo/*` with `fetch`, and shows them only
   when a mock answers there, so a real backend needs none of those paths.

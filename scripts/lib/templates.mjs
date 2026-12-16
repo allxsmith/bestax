@@ -273,6 +273,12 @@ export const PAGE_VIEWER = 'block:page-viewer';
  */
 export const PAGE_VIEWER_INFO = 'src/blocks/page-viewer/template.ts';
 
+/**
+ * The block whose store a template keeps its color scheme in, which the
+ * page viewer's scheme switch sets (pageViewerInfo's `schemeSwitch`).
+ */
+export const COLOR_SCHEME = 'block:color-scheme';
+
 /** The call a template's own code starts the page viewer with. */
 export const PAGE_VIEWER_CALL = 'showPageViewer(';
 
@@ -1792,8 +1798,9 @@ export function readShared(root, tracked = trackedTemplates(root)) {
  * scene kit, the page viewer every template holds) and nothing the template
  * holds only through one, such as the color-scheme block the viewer brings.
  * A template that names that block itself has it as its own. The usage scan
- * counts these parts and leaves the rest of the project out. A manifest
- * that can't be read names none.
+ * counts these parts and leaves the rest of the project out, and the page
+ * viewer offers its scheme switch only where the color-scheme block is one
+ * of them. A manifest that can't be read names none.
  */
 export function designParts(root, slug, shared) {
   const read = readJson(
@@ -1801,14 +1808,19 @@ export function designParts(root, slug, shared) {
     `${TEMPLATES_DIR}/${slug}/${MANIFEST}`,
     shared.tracked
   );
+  return ownDesign(read.value, shared.parts);
+}
+
+/** designParts for a manifest already read, over the parts `parts`. */
+function ownDesign(manifest, parts) {
   const own = new Set();
   const visit = id => {
-    const part = shared.parts.get(id);
+    const part = parts.get(id);
     if (own.has(id) || !part || part.internal) return;
     own.add(id);
     part.requires.forEach(visit);
   };
-  requiresOf(read.value).forEach(visit);
+  requiresOf(manifest).forEach(visit);
   return own;
 }
 
@@ -2118,9 +2130,15 @@ export function scenePreviewApp(part) {
  * `title`, both schemes, no link and no pages, and its preview passes the
  * viewer its own. `demo` says whether a part the project holds answers the
  * demo paths (its manifest's `demoApi`), so the viewer asks for them only
- * then.
+ * then, and `schemeSwitch` whether the viewer may set the scheme, through
+ * the color-scheme block's store, which a template showing both schemes
+ * keeps its scheme in.
  */
-export function pageViewerInfo(slug, manifest, { title, demo = false } = {}) {
+export function pageViewerInfo(
+  slug,
+  manifest,
+  { title, demo = false, schemeSwitch = false } = {}
+) {
   const about = isObject(manifest) ? manifest : {};
   const pages = (Array.isArray(about.pages) ? about.pages : [])
     .filter(
@@ -2137,14 +2155,22 @@ export function pageViewerInfo(slug, manifest, { title, demo = false } = {}) {
         scheme: typeof about.scheme === 'string' ? about.scheme : 'both',
         pages,
         demo,
+        schemeSwitch: schemeSwitch && (about.scheme ?? 'both') === 'both',
       }
-    : { title, stackblitz: null, scheme: 'both', pages: [], demo };
+    : {
+        title,
+        stackblitz: null,
+        scheme: 'both',
+        pages: [],
+        demo,
+        schemeSwitch,
+      };
   return [
     '// What the page viewer knows about the template this project was made',
     '// from: its name, where its source opens in StackBlitz, the color',
-    '// schemes it shows, its pages, and whether its mock API answers the',
-    "// demo paths. Written from the template's manifest when the project was",
-    '// made.',
+    '// schemes it shows, its pages, whether its mock API answers the demo',
+    '// paths, and whether the viewer may switch its scheme. Written from the',
+    "// template's manifest when the project was made.",
     "import type { TemplateInfo } from './info.ts';",
     '',
     `export const template: TemplateInfo = ${JSON.stringify(info, null, 2)};`,
@@ -2304,14 +2330,21 @@ export function composeProject(root, target, shared, manifest) {
   layers.push(...parts.map(partLayer), ownLayer);
   if (closure.ids.includes(PAGE_VIEWER)) {
     const demo = parts.some(part => part.demoApi === true);
+    // The viewer's scheme switch sets the color-scheme block's store, so it
+    // shows where the template keeps its scheme there. A template with a
+    // switch of its own and no store would fall out of step with it.
+    const schemeSwitch = asPart
+      ? closure.ids.includes(COLOR_SCHEME)
+      : ownDesign(manifest, shared.parts).has(COLOR_SCHEME);
     generated.push([
       PAGE_VIEWER_INFO,
       asPart
         ? pageViewerInfo(null, undefined, {
             title: shared.parts.get(target).title,
             demo,
+            schemeSwitch,
           })
-        : pageViewerInfo(target, manifest, { demo }),
+        : pageViewerInfo(target, manifest, { demo, schemeSwitch }),
     ]);
   }
 

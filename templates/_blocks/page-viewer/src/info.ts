@@ -16,4 +16,8 @@ export interface TemplateInfo {
   // demo accounts and the messages it would have sent. Without one the
   // viewer asks for none of them.
   demo: boolean;
+  // Whether the viewer may switch the scheme: the template shows both and
+  // keeps its scheme in the color-scheme block's store, which the switch
+  // sets. A template with a switch of its own keeps it to itself.
+  schemeSwitch: boolean;
 }

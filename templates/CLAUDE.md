@@ -219,8 +219,10 @@ in every template that uses the piece, in one change.
   code doesn't, so a visitor turns it off by deleting a line of their own copy, which has no
   manifest. The reader writes `src/blocks/page-viewer/template.ts` into each project that holds
   it, from the manifest and the parts: the title, the template's folder as StackBlitz opens it,
-  its schemes, its pages, and whether a part it holds has a mock for the demo paths. Routes give
-  it their pages with `page()` from `./blocks/page-viewer`.
+  its schemes, its pages, whether a part it holds has a mock for the demo paths, and whether the
+  viewer may switch the scheme, which it does only for a template that shows both and keeps its
+  scheme in the color-scheme block's store. Routes give it their pages with `page()` from
+  `./blocks/page-viewer`.
 - **A project's `package.json` is written**, never copied: the base's, named after the template,
   with the packages of each part and of the template's manifest (`dependencies`,
   `devDependencies`, `overrides`). Two that name one package merge when both are carets on one

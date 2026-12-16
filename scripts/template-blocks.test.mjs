@@ -1846,6 +1846,7 @@ describe('the page viewer every template holds', () => {
         { path: '/#/fruits', title: 'Fruits' },
       ],
       demo: false,
+      schemeSwitch: false,
     });
     assert.equal(
       stackblitzFolder('one'),
@@ -1861,6 +1862,7 @@ describe('the page viewer every template holds', () => {
       scheme: 'both',
       pages: [],
       demo: false,
+      schemeSwitch: false,
     });
     // A part's own project that doesn't hold the viewer gets no such file.
     const hero = tree({
@@ -1881,6 +1883,39 @@ describe('the page viewer every template holds', () => {
     assert.equal(infoOf(await projectFiles(root, 'one')).demo, true);
     assert.equal(infoOf(await projectFiles(root, 'block:accounts')).demo, true);
     assert.equal(infoOf(await projectFiles(root, PAGE_VIEWER)).demo, false);
+  });
+
+  it('lets it switch the scheme only where the template keeps it in the store', async () => {
+    const root = viewerTree({
+      slugs: ['own', 'store', 'pinned'],
+      fields: {
+        own: { scheme: 'both' },
+        store: { scheme: 'both', blocks: ['color-scheme'] },
+        pinned: { scheme: 'light', blocks: ['color-scheme'] },
+      },
+    });
+    writePart(root, 'block:color-scheme', {
+      files: { 'preview/App.tsx': 'export default function App() {}\n' },
+    });
+    // The viewer brings the store into every project, as the real one does.
+    write(
+      root,
+      'templates/_blocks/page-viewer/block.json',
+      JSON.stringify(
+        partManifest(PAGE_VIEWER, { internal: true, blocks: ['color-scheme'] })
+      )
+    );
+    stage(root);
+    assert.deepEqual(problemsOf(root), []);
+    const switches = async target =>
+      infoOf(await projectFiles(root, target)).schemeSwitch;
+    // A switch of its own, which the viewer's would fall out of step with.
+    assert.equal(await switches('own'), false);
+    assert.equal(await switches('store'), true);
+    // One scheme, pinned: nothing to switch.
+    assert.equal(await switches('pinned'), false);
+    // The viewer's own project holds the store, and shows the switch.
+    assert.equal(await switches(PAGE_VIEWER), true);
   });
 
   it('writes what a broken manifest leaves, for the checks to name', () => {
@@ -1958,10 +1993,12 @@ describe('the page viewer every template holds', () => {
     assert.ok(shared.parts.has(PAGE_VIEWER), 'the viewer passes its checks');
     for (const record of templates) {
       assert.ok(record.parts.includes(PAGE_VIEWER), record.slug);
-      assert.ok(
-        (
-          await listTemplateFiles(REPO, record.slug, { tracked, shared })
-        ).includes(PAGE_VIEWER_INFO),
+      const files = await projectFiles(REPO, record.slug, { tracked, shared });
+      // A template with a light and dark switch of its own, and no store,
+      // keeps the scheme to itself.
+      assert.equal(
+        infoOf(files).schemeSwitch,
+        record.scheme === 'both' && record.blocks.includes('color-scheme'),
         record.slug
       );
     }

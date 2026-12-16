@@ -26,6 +26,7 @@ import { SchemeSwitch, useColorMode, type Scheme } from '../color-scheme';
 import { sourceOf } from './sources.ts';
 import { template } from './template.ts';
 import { useDemo } from './useDemo.ts';
+import { useSchemeOnScreen } from './useSchemeOnScreen.ts';
 import { useSite } from './useSite.ts';
 
 export interface PageViewerProps {
@@ -51,20 +52,25 @@ function usePhone() {
 // The file each template's pages are drawn in when no route names one.
 const APP_FILE = 'src/App.tsx';
 
-// The scheme on screen. A template that shows both follows the color-scheme
-// block's store, and its switch sets it. One built for a single scheme pins
-// it on <html>, which subscribing to the store would rewrite, so the viewer
-// leaves the store alone there and takes the scheme from the template.
-function FollowingScheme(props: PageViewerProps) {
+// The scheme on screen. A template that keeps it in the color-scheme block's
+// store follows the store, which the viewer's switch sets. Any other one
+// sets it its own way, with a switch of its own or a scheme pinned on
+// <html>, so the viewer leaves the store alone, which could rewrite the
+// pin, and reads the scheme off the page.
+function FollowingStore(props: PageViewerProps) {
   const { scheme } = useColorMode();
   return <Viewer {...props} scheme={scheme} />;
 }
 
+function ReadingPage(props: PageViewerProps) {
+  return <Viewer {...props} scheme={useSchemeOnScreen()} />;
+}
+
 export function PageViewer(props: PageViewerProps) {
-  return template.scheme === 'both' ? (
-    <FollowingScheme {...props} />
+  return template.schemeSwitch ? (
+    <FollowingStore {...props} />
   ) : (
-    <Viewer {...props} scheme={template.scheme} />
+    <ReadingPage {...props} />
   );
 }
 
@@ -334,7 +340,7 @@ function Viewer({
           </Sidebar.Body>
           <Sidebar.Footer>
             <Flex justifyContent="space-between" alignItems="center" gap="3">
-              {template.scheme === 'both' ? (
+              {template.schemeSwitch ? (
                 <>
                   <IconText
                     iconProps={{ name: 'palette' }}
@@ -347,14 +353,20 @@ function Viewer({
                 </>
               ) : (
                 <IconText
-                  iconProps={{
-                    name: template.scheme === 'dark' ? 'moon' : 'sun',
-                    variant: 'regular',
-                  }}
+                  iconProps={
+                    template.scheme === 'both'
+                      ? { name: 'circle-half-stroke' }
+                      : {
+                          name: template.scheme === 'dark' ? 'moon' : 'sun',
+                          variant: 'regular',
+                        }
+                  }
                   textSize="7"
                   textColor="grey"
                 >
-                  This template is {template.scheme} only
+                  {template.scheme === 'both'
+                    ? 'This template has its own light and dark switch'
+                    : `This template is ${template.scheme} only`}
                 </IconText>
               )}
             </Flex>
