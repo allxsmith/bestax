@@ -10,7 +10,10 @@
 - The search reads each conversation's title and `text`, marks the matches and shows the words
   round the first one (`searchConversations`). It holds its own query unless you pass `query`,
   and the project filter likewise. Ctrl+K or ⌘K takes focus there, opening the column first when
-  it's folded or a drawer, and the arrow keys move down the results.
+  it's folded or a drawer, and the arrow keys move down the results. Beside app-shell's
+  SearchButton, which takes the same keys, pass `shortcut={false}`.
+- The days are calendar days in the visitor's own time zone, so a clock change moves nothing
+  between groups. `locale` writes the times and days, and `labels` every word the column draws.
 - Folded to the rail, it's the workspace's tile, New chat, and a Menu of icons, each named by its
   tooltip. Search, Projects and Chats open the column again.
 - `footer` sits at the foot over Settings, such as a note that the data is made up.

@@ -96,6 +96,15 @@ export interface ChatSidebarLabels {
   waiting?: string;
   allProjects?: string;
   noMatches?: string;
+  today?: string;
+  yesterday?: string;
+  earlierThisWeek?: string;
+  older?: string;
+  /** The search's count, `2 chats match`. */
+  matches?: (count: number) => string;
+  /** The hint under the results, after the keys. */
+  moveHint?: string;
+  openHint?: string;
 }
 
 const LABELS: Required<ChatSidebarLabels> = {
@@ -108,6 +117,13 @@ const LABELS: Required<ChatSidebarLabels> = {
   waiting: 'Needs you',
   allProjects: 'All projects',
   noMatches: 'No chats match',
+  today: 'Today',
+  yesterday: 'Yesterday',
+  earlierThisWeek: 'Earlier this week',
+  older: 'Older',
+  matches: count => `${count} ${count === 1 ? 'chat' : 'chats'} match`,
+  moveHint: 'to move,',
+  openHint: 'to open',
 };
 
 export interface ChatSidebarProps {
@@ -140,9 +156,21 @@ export interface ChatSidebarProps {
   onProjectFilterChange?: (projectId: string | null) => void;
   /**
    * The time the groups count back from, in milliseconds since the epoch.
-   * @defaultValue now
+   * @defaultValue when the column mounted
    */
   now?: number;
+  /**
+   * Whether Ctrl+K or ⌘K takes focus to the search. Turn it off where
+   * something else on the page takes the same keys, such as app-shell's
+   * SearchButton.
+   * @defaultValue true
+   */
+  shortcut?: boolean;
+  /**
+   * The locale the times and days are written in.
+   * @defaultValue 'en-US'
+   */
+  locale?: string;
   labels?: ChatSidebarLabels;
 }
 
@@ -152,55 +180,67 @@ export interface ConversationGroup {
   conversations: SidebarConversation[];
 }
 
-const DAY = 86_400_000;
-const startOfDay = (time: number) => {
+/** Local midnight, `days` calendar days before `time`'s, whatever their length. */
+const midnight = (time: number, days = 0) => {
   const date = new Date(time);
   date.setHours(0, 0, 0, 0);
+  date.setDate(date.getDate() - days);
   return date.getTime();
 };
 
+/** Which group a time falls in: 0 today, 1 yesterday, 2 this week, 3 older. */
+const groupIndex = (time: number, now: number) =>
+  time >= midnight(now)
+    ? 0
+    : time >= midnight(now, 1)
+      ? 1
+      : time >= midnight(now, 6)
+        ? 2
+        : 3;
+
 /**
  * The conversations, newest first, under Today, Yesterday, Earlier this
- * week (the five days before) and Older, leaving out a group with none.
+ * week (the five days before) and Older, leaving out a group with none. Days
+ * are calendar days, so a clock change doesn't move a chat between them.
  */
 export function groupByDay(
   conversations: SidebarConversation[],
-  now = Date.now()
+  now = Date.now(),
+  labels: Pick<
+    ChatSidebarLabels,
+    'today' | 'yesterday' | 'earlierThisWeek' | 'older'
+  > = {}
 ): ConversationGroup[] {
-  const today = startOfDay(now);
+  const names = { ...LABELS, ...labels };
   const groups: ConversationGroup[] = [
-    { label: 'Today', conversations: [] },
-    { label: 'Yesterday', conversations: [] },
-    { label: 'Earlier this week', conversations: [] },
-    { label: 'Older', conversations: [] },
-  ];
+    names.today,
+    names.yesterday,
+    names.earlierThisWeek,
+    names.older,
+  ].map(label => ({ label, conversations: [] }));
   for (const conversation of [...conversations].sort(
     (a, b) => b.updatedAt - a.updatedAt
-  )) {
-    const at = conversation.updatedAt;
-    const index =
-      at >= today ? 0 : at >= today - DAY ? 1 : at >= today - 6 * DAY ? 2 : 3;
-    groups[index].conversations.push(conversation);
-  }
+  ))
+    groups[groupIndex(conversation.updatedAt, now)].conversations.push(
+      conversation
+    );
   return groups.filter(group => group.conversations.length);
 }
 
-const TIME = new Intl.DateTimeFormat('en-US', {
-  hour: 'numeric',
-  minute: '2-digit',
-});
-const WEEKDAY = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
-const DATE = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-});
-
-/** When it last changed, as its line says it: a time, a weekday or a date. */
-export function whenLabel(time: number, now = Date.now()) {
-  const today = startOfDay(now);
-  if (time >= today - DAY) return TIME.format(time);
-  if (time >= today - 6 * DAY) return WEEKDAY.format(time);
-  return DATE.format(time);
+/**
+ * When it last changed, as its line says it: a time today or yesterday, a
+ * weekday this week, and a date before that.
+ */
+export function whenLabel(time: number, now = Date.now(), locale = 'en-US') {
+  const index = groupIndex(time, now);
+  return new Intl.DateTimeFormat(
+    locale,
+    index < 2
+      ? { hour: 'numeric', minute: '2-digit' }
+      : index === 2
+        ? { weekday: 'short' }
+        : { month: 'short', day: 'numeric' }
+  ).format(time);
 }
 
 /** A search hit: the conversation and a stretch of its words around the match. */
@@ -319,11 +359,13 @@ function ConversationItem({
   labels,
   query,
   snippet,
+  locale,
 }: {
   conversation: SidebarConversation;
   project?: SidebarProject;
   active: boolean;
   now: number;
+  locale: string;
   labels: Required<ChatSidebarLabels>;
   query?: string;
   snippet?: string;
@@ -376,7 +418,7 @@ function ConversationItem({
         {project && <ProjectDot color={project.color} />}
         <Span style={ONE_LINE}>
           {project ? `${project.name} · ` : ''}
-          {whenLabel(conversation.updatedAt, now)}
+          {whenLabel(conversation.updatedAt, now, locale)}
         </Span>
       </Flex>
     </Menu.Item>
@@ -531,6 +573,8 @@ export function ChatSidebar({
   defaultProjectFilter = null,
   onProjectFilterChange,
   now: nowProp,
+  shortcut = true,
+  locale = 'en-US',
   labels: labelsProp,
 }: ChatSidebarProps) {
   const labels = { ...LABELS, ...labelsProp };
@@ -569,9 +613,13 @@ export function ChatSidebar({
     goToSearchRef.current = goToSearch;
   });
   useEffect(() => {
+    if (!shortcut) return;
     const onKey = (event: globalThis.KeyboardEvent) => {
+      // Autofill sends keydowns with no key, and a handler before this one
+      // may have taken the keys already.
       if (
-        event.key.toLowerCase() === 'k' &&
+        !event.defaultPrevented &&
+        (event.key === 'k' || event.key === 'K') &&
         (event.metaKey || event.ctrlKey) &&
         !event.altKey &&
         !event.shiftKey
@@ -582,7 +630,12 @@ export function ChatSidebar({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [shortcut]);
+  // The modifier the hint shows: ⌘ on a Mac, Ctrl everywhere else, as
+  // app-shell's SearchButton shows it.
+  const mac =
+    typeof navigator !== 'undefined' &&
+    /Mac|iPhone|iPad/.test(navigator.userAgent);
 
   if (rail) {
     return (
@@ -671,7 +724,11 @@ export function ChatSidebar({
             iconLeftName="magnifying-glass"
             iconLeftSize="small"
             iconRight={
-              query ? undefined : <Kbd label="Control or Command K">⌘K</Kbd>
+              query || !shortcut ? undefined : mac ? (
+                <Kbd label="Command K">⌘K</Kbd>
+              ) : (
+                <Kbd label="Control K">Ctrl K</Kbd>
+              )
             }
           >
             <Input
@@ -683,6 +740,7 @@ export function ChatSidebar({
               placeholder={labels.search}
               aria-label={labels.search}
               aria-controls={`${searchId}-list`}
+              aria-keyshortcuts={shortcut ? 'Control+K Meta+K' : undefined}
               onChange={event => setQuery(event.target.value)}
               onKeyDown={event => {
                 if (event.key === 'Escape' && query) {
@@ -728,16 +786,7 @@ export function ChatSidebar({
                 textSize="7"
               >
                 <Span textColor="grey" role="status">
-                  {hits.length ? (
-                    <>
-                      <Strong>
-                        {hits.length} {hits.length === 1 ? 'chat' : 'chats'}
-                      </Strong>{' '}
-                      match
-                    </>
-                  ) : (
-                    labels.noMatches
-                  )}
+                  {hits.length ? labels.matches(hits.length) : labels.noMatches}
                 </Span>
                 {projects.length > 0 && (
                   <Popover
@@ -794,13 +843,15 @@ export function ChatSidebar({
                       labels={labels}
                       query={query}
                       snippet={hit.snippet}
+                      locale={locale}
                     />
                   ))}
                 </Menu.List>
               </Menu>
               {hits.length > 0 && (
                 <Paragraph textSize="7" textColor="grey" px="2" mt="3">
-                  <Kbd>↑</Kbd> <Kbd>↓</Kbd> to move, <Kbd>Enter</Kbd> to open
+                  <Kbd>↑</Kbd> <Kbd>↓</Kbd> {labels.moveHint} <Kbd>Enter</Kbd>{' '}
+                  {labels.openHint}
                 </Paragraph>
               )}
             </>
@@ -845,7 +896,7 @@ export function ChatSidebar({
                   </Menu.List>
                 </>
               )}
-              {groupByDay(conversations, now).map(group => (
+              {groupByDay(conversations, now, labels).map(group => (
                 <Fragment key={group.label}>
                   <Menu.Label>{group.label}</Menu.Label>
                   <Menu.List>
@@ -857,6 +908,7 @@ export function ChatSidebar({
                         active={conversation.id === activeId}
                         now={now}
                         labels={labels}
+                        locale={locale}
                       />
                     ))}
                   </Menu.List>

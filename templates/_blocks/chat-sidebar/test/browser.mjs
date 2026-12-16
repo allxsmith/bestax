@@ -12,7 +12,14 @@
  */
 /* global document */
 
-export const SCENARIOS = ['groups', 'search', 'keys', 'rail', 'phone'];
+export const SCENARIOS = [
+  'groups',
+  'clock-change',
+  'search',
+  'keys',
+  'rail',
+  'phone',
+];
 
 export async function run({
   playwright,
@@ -93,6 +100,24 @@ export async function run({
         (await nav.locator('[aria-current="page"]').count()) === 1
       );
       await page.close();
+    });
+
+    await guarded('clock-change', async () => {
+      const context = await browser.newContext({
+        viewport: { width: 1280, height: 800 },
+        timezoneId: 'Europe/Oslo',
+      });
+      const page = await context.newPage();
+      await page.goto(`${app}/c/clock?dst`);
+      const nav = page.getByRole('navigation', { name: 'Chats' });
+      const labels = await nav.locator('.menu-label').allTextContents();
+      record(
+        'clock-change',
+        'a chat from just after midnight on the day the clocks went back is Yesterday',
+        labels.join('|') === 'Projects|Yesterday',
+        labels.join('|')
+      );
+      await context.close();
     });
 
     await guarded('search', async () => {
