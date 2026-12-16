@@ -33,8 +33,8 @@ export function RecoveryCodes({ codes }: { codes: string[] }) {
       <Box hasShadow={false} bgColor="scheme-main-bis" p="4" mb="4">
         <Columns isMultiline isMobile gap="2" data-testid="recovery-codes">
           {codes.map(code => (
-            <Column key={code} size="half" sizeTablet="one-fifth">
-              <Code>{code}</Code>
+            <Column key={code} sizeMobile="half" sizeTablet="one-fifth">
+              <Code textColor="inherit">{code}</Code>
             </Column>
           ))}
         </Columns>

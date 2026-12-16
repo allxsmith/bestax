@@ -150,7 +150,7 @@ export function TwoFactorSetup() {
                     alignItems="center"
                     gap="2"
                   >
-                    <Code data-testid="totp-secret">
+                    <Code textColor="inherit" data-testid="totp-secret">
                       {grouped(setup.secret)}
                     </Code>
                     <CopyButton value={setup.secret} showLabel={false} />
