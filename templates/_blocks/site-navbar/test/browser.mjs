@@ -3,7 +3,8 @@
  * invented bookshop), by docs/scripts/part-browser-test.mjs
  * (`browser-test block:site-navbar`): the current page is marked, and on a
  * phone the burger opens the menu and a link followed from it closes it.
- * Over a dark hero, the current page's link reads hovered and focused.
+ * Over a dark hero, the current page's link reads hovered and focused, and
+ * a contained navbar lines its brand up with the hero's Container.
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
@@ -102,6 +103,33 @@ const SCENARIOS = {
       'closes after a link',
       (await burger.getAttribute('aria-expanded')) === 'false'
     );
+    await page.close();
+  },
+
+  // Contained, the brand and the menu sit in a Container as wide as the
+  // hero's, so they line up with it; without, the brand starts at the
+  // window's edge.
+  async 'contained-lines-up'({ browser, url, expect }) {
+    const page = await browser.newPage({
+      viewport: { width: 1280, height: 800 },
+    });
+    const left = selector =>
+      page
+        .locator(selector)
+        .first()
+        .evaluate(el => el.getBoundingClientRect().left);
+    await page.goto(`${url}?over=hero&contained=1`);
+    const bar = await left('nav .container');
+    const hero = await left('.hero-body .container');
+    expect('lined up with the hero', Math.abs(bar - hero) < 1, { bar, hero });
+    expect('away from the edge', bar > 40, bar);
+    await page.goto(`${url}?over=hero`);
+    expect(
+      'no container without it',
+      (await page.locator('nav .container').count()) === 0
+    );
+    const brand = await left('nav .navbar-brand');
+    expect('the brand at the edge', brand < 1, brand);
     await page.close();
   },
 };

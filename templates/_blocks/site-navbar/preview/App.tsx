@@ -14,8 +14,10 @@ import { SiteNavbar } from './blocks/site-navbar';
 
 // `?over=hero` lays the navbar over a dark hero, transparent, as a landing
 // page holds it. The browser test reads the current link's colors there.
-const overHero =
-  new URLSearchParams(window.location.search).get('over') === 'hero';
+// `&contained=1` holds it to the hero's Container width.
+const query = new URLSearchParams(window.location.search);
+const overHero = query.get('over') === 'hero';
+const contained = query.get('contained') === '1';
 
 function Page() {
   const navbar = (
@@ -41,6 +43,7 @@ function Page() {
         </Button>
       }
       transparent={overHero}
+      contained={contained}
     />
   );
   if (overHero) {
