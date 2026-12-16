@@ -20,7 +20,21 @@ export interface User {
 
 export interface SessionInfo {
   user: User;
-  session: { createdAt: number; method: string };
+  session: {
+    createdAt: number;
+    method: string;
+    // How long the session lasts with no activity, from this answer, or
+    // null (or left out, by a backend that has no limit) for no limit.
+    idleMs?: number | null;
+  };
+}
+
+// How long the session has left with no activity, as the API answers:
+// null for no limit, 0 once it's over, with timedOut when it ended for want
+// of activity rather than another way (signed out elsewhere, say).
+export interface IdleLeft {
+  idleMs: number | null;
+  timedOut?: boolean;
 }
 
 // What the API says about a signed-in account's passkeys, so the browser
@@ -72,6 +86,12 @@ export const authApi = {
   },
 
   signOut: () => post('/api/sign-out'),
+
+  // The idle timeout: how long is left, without counting as activity, and
+  // activity the API wouldn't otherwise see, which starts the time again.
+  idleLeft: () => get<IdleLeft>('/api/session/idle'),
+
+  keepAlive: () => post<IdleLeft>('/api/session/keep-alive'),
 
   // Sign up: details and terms, then the emailed code, then a passkey or a
   // password. The API keeps the sign-up in progress in a cookie of its own.
@@ -158,6 +178,15 @@ export const authApi = {
 
   verifySecondFactor: (method: MfaMethod, code: string) =>
     post<SignedInWithNext>('/api/sign-in/mfa', { method, code }),
+
+  // The link a password lock emails, which lifts it.
+  unlockLink: (token: string) =>
+    get<{ email: string; name: string }>(
+      `/api/sign-in/unlock?token=${encodeURIComponent(token)}`
+    ),
+
+  unlock: (token: string) =>
+    post<{ email: string }>('/api/sign-in/unlock', { token }),
 
   // Account recovery, when every way in is lost.
   startRecovery: (email: string) =>

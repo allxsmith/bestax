@@ -33,12 +33,19 @@ const MAX_ATTEMPTS = 5;
 // Wrong second factors an account may take, across every sign-in, the
 // account's own two-factor page and the security center's fresh checks,
 // before codes are refused for a while: a fresh sign-in starts no new count.
-// A wrong password in a fresh check counts too.
+// Wrong passwords keep a count of their own (mocks/lockout.ts).
 const MAX_FAILURES = 10;
 const LOCK_MS = 1000 * 60 * 15;
 
 const startOver = () =>
   fail(410, 'expired', 'This sign-in took too long. Start again.');
+
+// A sign-in out of tries, which keeps its token for a try let in before
+// the last but offers nothing more.
+const outOfTries = () =>
+  fail(429, 'attempts', 'Too many tries. Sign in again.');
+const exhausted = (record: TokenRecord) =>
+  (record.attempts ?? 0) >= MAX_ATTEMPTS;
 
 const lockedOut = () =>
   fail(429, 'locked', 'Too many wrong codes. Try again in 15 minutes.');
@@ -71,26 +78,26 @@ async function failures(
   return next;
 }
 
-export const isLocked = async (user: UserRecord) =>
-  ((await failures(user)).until ?? 0) > Date.now();
-
 // Clears the account's wrong factors, once a right one shows it's the owner.
 export const clearWrongFactors = (user: UserRecord) =>
   failures(user, () => ({ count: 0 }));
 
-// Counts one wrong factor against the account, and says whether that
-// locked it.
-export async function countWrongFactor(user: UserRecord) {
-  const after = await failures(user, now =>
-    // A lock still running stays: a wrong try counted alongside the one that
-    // set it doesn't start the count again.
-    (now.until ?? 0) > Date.now()
-      ? now
-      : now.count + 1 >= MAX_FAILURES
-        ? { count: 0, until: Date.now() + LOCK_MS }
-        : { count: now.count + 1 }
-  );
-  return (after.until ?? 0) > Date.now();
+// Takes a try against the account before the code is compared, so codes
+// sent at once can't all be compared before any of them counts: the tenth
+// sets the lock, and the tries after it are refused uncompared. Resolves to
+// null while codes are locked, or to whether this is the try that set the
+// lock, which a wrong code leaves in place.
+async function takeFactorTry(user: UserRecord) {
+  let last = false;
+  const after = await failures(user, now => {
+    // A lock still running stays: a try alongside the one that set it
+    // doesn't start the count again.
+    if ((now.until ?? 0) > Date.now()) return now;
+    if (now.count + 1 < MAX_FAILURES) return { count: now.count + 1 };
+    last = true;
+    return { count: 0, until: Date.now() + LOCK_MS };
+  });
+  return (after.until ?? 0) > Date.now() && !last ? null : { last };
 }
 
 // Writes a change to the account in one transaction with the check that it
@@ -128,14 +135,16 @@ async function changeAccount(
 
 // Checks a second factor for `user`, and spends what it used: the step of
 // an authenticator code, or a recovery code. Resolves to what it was, or a
-// reason it was refused. Every refusal counts against the account.
+// reason it was refused. Every try counts against the account until one is
+// right.
 export async function checkFactor(
   user: UserRecord,
   methods: string[],
   code: string,
   record?: TokenRecord
 ): Promise<{ used: string } | { refused: 'locked' | 'spent' | 'wrong' }> {
-  if (await isLocked(user)) return { refused: 'locked' };
+  const attempt = await takeFactorTry(user);
+  if (!attempt) return { refused: 'locked' };
   let spent = false;
   for (const method of methods) {
     if (method === 'totp' && user.totpSecret) {
@@ -181,7 +190,7 @@ export async function checkFactor(
       }
     }
   }
-  if (await countWrongFactor(user)) return { refused: 'locked' };
+  if (attempt.last) return { refused: 'locked' };
   return { refused: spent ? 'spent' : 'wrong' };
 }
 
@@ -205,6 +214,7 @@ export const mfaHandlers = [
   http.get('/api/sign-in/mfa', async ({ cookies }) => {
     const pending = await pendingMfa(cookies);
     if (!pending) return startOver();
+    if (exhausted(pending.record)) return outOfTries();
     return HttpResponse.json({
       methods: mfaMethods(pending.user),
       phoneHint: phoneHint(pending.user.phone),
@@ -216,6 +226,7 @@ export const mfaHandlers = [
   http.post('/api/sign-in/mfa/sms', async ({ cookies }) => {
     const pending = await pendingMfa(cookies);
     if (!pending?.user.phone) return startOver();
+    if (exhausted(pending.record)) return outOfTries();
     const { record, user } = pending;
     if (!(await maySend('sms', user.phone!)))
       return fail(
@@ -243,18 +254,23 @@ export const mfaHandlers = [
     const { record, user } = pending;
     const input = await body(request);
     const database = await db();
-    if ((record.attempts ?? 0) >= MAX_ATTEMPTS) {
-      await takeToken(cookies[MFA_COOKIE], 'mfa');
-      return fail(429, 'attempts', 'Too many tries. Sign in again.');
-    }
+    // Each try takes one of this sign-in's before it's compared, in one
+    // transaction, so tries sent at once can't all slip under the limit.
+    const tx = database.transaction('tokens', 'readwrite');
+    const latest = await tx.store.get(record.id);
+    const tries = latest?.attempts ?? 0;
+    if (latest && tries < MAX_ATTEMPTS)
+      await tx.store.put({ ...latest, attempts: tries + 1 });
+    await tx.done;
+    if (!latest) return startOver();
+    // Out of tries, this sign-in is over for the page, which starts again.
+    // The token stays, so a try let in before this one can still finish it,
+    // and it runs out on its own.
+    if (tries >= MAX_ATTEMPTS) return outOfTries();
     const method = String(input.method);
-    const result = await checkFactor(user, [method], text(input.code), record);
-    if ('refused' in result) {
-      await updateToken(record.id, latest => ({
-        attempts: (latest.attempts ?? 0) + 1,
-      }));
+    const result = await checkFactor(user, [method], text(input.code), latest);
+    if ('refused' in result)
       return refusal(result.refused, "That code doesn't match. Try again.");
-    }
     // Only one request finishes a sign-in: a second with the same cookie
     // finds the token gone.
     if (!(await takeToken(cookies[MFA_COOKIE], 'mfa'))) return startOver();

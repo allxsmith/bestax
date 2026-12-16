@@ -19,7 +19,7 @@ import {
   newCode,
   passwordProblem,
 } from '../password.ts';
-import { issueToken, peekToken, takeToken, updateToken } from '../tokens.ts';
+import { issueToken, peekToken, takeToken } from '../tokens.ts';
 
 // Account recovery, for someone who has lost every way in: their password,
 // their authenticator, their phone and their recovery codes. The email
@@ -175,16 +175,23 @@ export const recoveryHandlers = [
     // code confirmed late still leaves time to finish.
     const expiresAt = readyAt + RECOVERY_TTL_MS - RECOVERY_HOLD_MS;
     // Only while the recovery is still there: one the owner cancelled
-    // meanwhile doesn't come back.
-    if (
-      !(await updateToken(record.id, latest => ({
+    // meanwhile doesn't come back. And only once: of two right codes at
+    // once, one starts the hold and sends the warnings, and the other
+    // answers with that hold.
+    const confirming = database.transaction('tokens', 'readwrite');
+    const current = await confirming.store.get(record.id);
+    const first = Boolean(current && !current.verifiedAt);
+    if (current && first)
+      await confirming.store.put({
+        ...current,
         codeHash: undefined,
         verifiedAt: Date.now(),
         readyAt,
-        expiresAt: Math.max(latest.expiresAt, expiresAt),
-      })))
-    )
-      return startOver();
+        expiresAt: Math.max(current.expiresAt, expiresAt),
+      });
+    await confirming.done;
+    if (!current) return startOver();
+    if (!first) return HttpResponse.json({ readyAt: current.readyAt });
     const cancel = await issueToken(
       'recovery-cancel',
       { userId: user.id, ref: record.id },
@@ -307,38 +314,63 @@ export const recoveryHandlers = [
     );
   }),
 
+  // The link's page, which offers Cancel only while the recovery it names
+  // is still there.
   http.get('/api/recovery/cancel', async ({ request }) => {
     const token = new URL(request.url).searchParams.get('token');
     const record = await peekToken(token, 'recovery-cancel');
-    const user = record?.userId
-      ? await (await db()).get('users', record.userId)
+    const database = await db();
+    const found = record?.ref
+      ? await database.get('tokens', record.ref)
       : undefined;
+    const recovery = found && found.expiresAt >= Date.now() ? found : undefined;
+    const user =
+      recovery && record?.userId
+        ? await database.get('users', record.userId)
+        : undefined;
     if (!user)
       return fail(410, 'expired', 'This request is already over or cancelled.');
     return HttpResponse.json({ email: user.email });
   }),
 
+  // One transaction uses the link and ends the recovery it names, so a
+  // recovery already over (finished, or dropped for another email) isn't
+  // reported cancelled.
   http.post('/api/recovery/cancel', async ({ request }) => {
-    const record = await takeToken(
-      (await body(request)).token,
-      'recovery-cancel'
-    );
-    const database = await db();
-    const user = record?.userId
-      ? await database.get('users', record.userId)
-      : undefined;
-    if (!record?.ref || !user)
+    const token = (await body(request)).token;
+    const id = typeof token === 'string' && token ? await hashCode(token) : '';
+    const tx = (await db()).transaction(['tokens', 'users'], 'readwrite');
+    const tokens = tx.objectStore('tokens');
+    const record = id ? await tokens.get(id) : undefined;
+    const live =
+      record?.purpose === 'recovery-cancel' && record.expiresAt >= Date.now();
+    if (live) await tokens.delete(id);
+    const found = live && record.ref ? await tokens.get(record.ref) : undefined;
+    const recovery = found && found.expiresAt >= Date.now() ? found : undefined;
+    const user =
+      recovery && record?.userId
+        ? await tx.objectStore('users').get(record.userId)
+        : undefined;
+    if (recovery && user) await tokens.delete(recovery.id);
+    await tx.done;
+    if (!recovery || !user)
       return fail(410, 'expired', 'This request is already over or cancelled.');
-    await database.delete('tokens', record.ref);
     await logEvent(user, 'Account recovery cancelled', request);
     return HttpResponse.json({ ok: true });
   }),
 
   // The demo can't wait a day, so it can end the hold at once.
+  // On the recovery as it is now, in one transaction, so one cancelled
+  // meanwhile stays cancelled.
   http.post('/api/demo/recovery/skip-hold', async ({ cookies }) => {
     const record = await peekToken(cookies[RECOVERY_COOKIE], 'recovery');
-    if (!record?.verifiedAt) return startOver();
-    await (await db()).put('tokens', { ...record, readyAt: Date.now() });
+    if (!record) return startOver();
+    const tx = (await db()).transaction('tokens', 'readwrite');
+    const current = await tx.store.get(record.id);
+    if (current?.verifiedAt)
+      await tx.store.put({ ...current, readyAt: Date.now() });
+    await tx.done;
+    if (!current?.verifiedAt) return startOver();
     return HttpResponse.json({ ok: true });
   }),
 ];

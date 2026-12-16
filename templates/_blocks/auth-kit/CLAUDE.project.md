@@ -19,6 +19,9 @@ says how to move to a real backend.
   handle, and guard signed-in routes with `requireSignedIn` or `requireRole`.
 - Pages read the user with `useSession()` and call the API through `src/blocks/auth-kit/api/`,
   never the mock or its database directly.
+- The idle timeout counts what a person does: navigations, keys, clicks and scrolls. Never send
+  `/api/session/keep-alive`, or anything that touches the session, from a timer or a poll, or a
+  session left open never times out.
 - To add data endpoints for the app, write MSW handlers and pass them to `startApp` as
   `mockHandlers`.
 - Test a passkey flow with a virtual authenticator (Chrome DevTools, WebAuthn panel), never a

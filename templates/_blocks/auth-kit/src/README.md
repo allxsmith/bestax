@@ -40,6 +40,8 @@ keep them, so the text over it reads. And `brand` sets the app's mark beside its
 puts the template's own icon on the kit's tile in place of its key, and `{ logo }` puts the
 template's logo in place of the tile, with `logoOnNight` for the dark art panel when the logo is
 dark itself. The name sits beside the mark, so the mark is hidden from screen readers.
+`idleTimeoutMinutes` sets how long the mock keeps a session with no activity, 15 minutes unless
+the template says otherwise, or `false` for no limit (**The idle timeout**, below).
 
 `src/App.tsx` puts the kit's routes beside the app's own under `authRoot`, whose middleware asks
 the API who is signed in on every navigation:
@@ -70,6 +72,8 @@ export function createAppRouter() {
 - `accountRoutes` are the signed-in account's own pages: the security center and two-factor.
   They go among the children of the app's signed-in route, so they sit in its layout: under
   `/app`, the security center is at `/app/account/security`.
+- `authRoot` puts the idle timeout's warning beside every page, whatever root `Component` the
+  template gives it.
 - `useSession()` gives a page the signed-in user, or null.
 - `page(title, group)` gives a route its handle: the tab's title, and the group the page viewer
   lists it under (`Public`, `App`, `Account` or `Errors`). Every page route has one, so the viewer
@@ -101,6 +105,8 @@ stylesheet.
 | `/sso/authorize`                         | The demo's stand-in for an organization's identity provider              |
 | `/forgot-password`, `/reset-password`    | A reset link by email, then a new password, which signs out elsewhere    |
 | `/sign-in/two-factor`                    | The second step: an authenticator code, a texted code or a recovery code |
+| `/sign-in/locked`                        | Too many wrong passwords: they're paused, and a passkey still signs in   |
+| `/sign-in/unlock`                        | The link a lock emails, which lifts it; it works signed in or out        |
 | `/account-recovery`                      | When every way in is lost: an emailed code, a day's hold, a new password |
 | `/account-recovery/cancel`               | The link the recovery email carries, to stop a recovery that isn't yours |
 | `account/security` (signed in)           | Passkeys, two-factor, the password, signed-in devices and activity       |
@@ -128,7 +134,8 @@ to sign out; and the 20 latest events of the last 30 days. Adding or removing a 
 password and signing out everywhere else first ask the visitor to confirm it's them: with a
 passkey, or an authenticator code when two-factor is on and the password when it's off. A new
 password's dialog opens after the check, so the password is typed once the check has passed. Wrong
-codes and passwords count against the account as a sign-in's second step does. A check covers the
+codes count against the account as a sign-in's second step does, and wrong passwords toward the
+password lock. A check covers the
 next five minutes. An account single sign-on made takes no password or passkey of its own, so its
 organization's sign-in is its check, for five minutes after, unless it has turned two-factor on,
 when it confirms with a code like any other. The last way in can't be removed, and
@@ -137,6 +144,24 @@ a new password signs out every other device and ends the links already emailed. 
 
 Wrong second factors count against the account, not one sign-in, so starting again doesn't buy
 more guesses, and texts and recovery emails go out at most once a half-minute.
+
+**A locked account.** Ten wrong passwords in a row, at sign-in or in the security center's check,
+pause passwords for 15 minutes, whoever is typing them. The sign-in form shows the locked page, and
+the account's email gets a link that lifts the lock now, which shows whose account it is and waits
+for a press. Only guessing stops: a passkey, an emailed link and single sign-on still sign in, and a
+new password ends the lock, since the guesses were at the old one. An email with no account locks
+the same way, and its email says there's no account, so a lock tells a stranger nothing. Anyone can
+lock an account's passwords by guessing at them, which is why every other way in stays open. Wrong
+codes keep a lock of their own, which the link doesn't lift, so someone holding the mailbox and the
+password can't buy more guesses at the code with it.
+
+**The idle timeout.** The API ends a session that has seen no activity for its limit, and a request
+after that answers as signed out. A navigation is activity, and so are keys, clicks and scrolls on
+a page, which `SessionTimeout` passes on at most once a minute. A minute before the end it asks the
+API how long is really left, so the account in use in another tab puts it off, and then shows
+"Still there?" with a countdown, "Stay signed in" and "Sign out now". Left alone, it signs out to
+the sign-in page, which says why and goes back to the same page after. A session that ended
+another way, signed out from another device, say, signs the page out without saying it went idle.
 
 No form tells a stranger who has an account. A sign-up, a sign-in link or a reset for an email
 that has one gets the same next page as one that doesn't, and only the email it receives differs.
@@ -199,7 +224,9 @@ verification" ticked. Passkeys made while it's on live only in that panel.
    with your identity provider's address, which sends the visitor back to `/sso/callback`. The
    demo's own provider can then go: the `sso/authorize` route and its imports in `routes.tsx`,
    `SsoAuthorize` with its loader and action in `pages/Sso.tsx`, with the imports only they use,
-   and `ssoRequest` and `approveSso` in `api/demo.ts`.
+   and `ssoRequest` and `approveSso` in `api/demo.ts`. For the idle timeout, `GET /api/session`
+   answers `session.idleMs`, how long the session lasts with no more activity, and the warning
+   stays away when that's `null` or missing.
 4. Delete `mocks/`, and in `start.tsx` the block that starts it and the `mockHandlers` option,
    then the packages only the mock used (`msw`, `@mswjs/interceptors`,
    `@simplewebauthn/server`, `idb`), the `msw` plugin in `vite.config.ts`, and the

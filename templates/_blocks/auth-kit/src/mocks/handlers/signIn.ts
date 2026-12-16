@@ -6,6 +6,11 @@ import {
 } from '@simplewebauthn/server';
 import { db } from '../db.ts';
 import { body, fail, signedIn, text } from '../http.ts';
+import {
+  passwordLockedOut,
+  settlePasswordTry,
+  takePasswordTry,
+} from '../lockout.ts';
 import { signedInOrSecondFactor } from '../mfa.ts';
 import { hashPassword, verifyPassword } from '../password.ts';
 import { allowedTopOrigins, expectedOrigin, rpID } from '../rp.ts';
@@ -16,7 +21,9 @@ const standInHash = () => (standIn ??= hashPassword(crypto.randomUUID()));
 
 export const signInHandlers = [
   // One answer for an unknown email and a wrong password, so the form never
-  // tells a stranger who has an account.
+  // tells a stranger who has an account. Each try counts before it's
+  // checked, for an email with no account too, and a lock answers at once,
+  // the right password included (mocks/lockout.ts).
   http.post('/api/sign-in/password', async ({ request }) => {
     const input = await body(request);
     const email = text(input.email).toLowerCase();
@@ -24,6 +31,8 @@ export const signInHandlers = [
     const user = email
       ? await (await db()).getFromIndex('users', 'email', email)
       : undefined;
+    const attempt = email ? await takePasswordTry(email, user) : undefined;
+    if (email && !attempt) return passwordLockedOut();
     // An email with no password to check is checked against a stand-in
     // hash, so the answer takes as long, and its timing doesn't tell a
     // stranger which emails have accounts.
@@ -32,12 +41,16 @@ export const signInHandlers = [
         ? { hash: user.passwordHash, salt: user.passwordSalt }
         : await standInHash();
     const ok = await verifyPassword(password, stored.hash, stored.salt);
-    if (!user?.passwordHash || !ok)
+    const right = Boolean(user?.passwordHash) && ok;
+    if (attempt) await settlePasswordTry(email, user, request, attempt, right);
+    if (!user || !right) {
+      if (attempt?.last) return passwordLockedOut();
       return fail(
         401,
         'credentials',
         "That email and password don't match an account."
       );
+    }
     return signedInOrSecondFactor(user, 'password', request, 'With a password');
   }),
 

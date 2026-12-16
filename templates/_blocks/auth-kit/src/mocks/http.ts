@@ -1,4 +1,5 @@
 import { HttpResponse } from 'msw/http';
+import { authConfig } from '../config.ts';
 import {
   db,
   type EventRecord,
@@ -111,12 +112,63 @@ export const staleSignIn = () =>
     'Your account changed while you were signing in. Sign in again.'
   );
 
+// How long a session lasts with no activity, the app's idleTimeoutMinutes,
+// or null for no limit. A navigation is activity (GET /api/session), and so
+// is the keep-alive the pages send while someone is using them.
+export function idleLimitMs() {
+  const minutes = authConfig.idleTimeoutMinutes;
+  return minutes === false || !(minutes > 0) ? null : minutes * 60 * 1000;
+}
+
+// Whether a session still stands: not past its end, and not idle past the
+// limit. A request on a session that doesn't answers as signed out.
+export function sessionLive(
+  session: SessionRecord | undefined,
+  now = Date.now()
+): session is SessionRecord {
+  if (!session || session.expiresAt < now) return false;
+  const idle = idleLimitMs();
+  return idle === null || now - session.lastSeenAt <= idle;
+}
+
+// The time a session has left with no activity, from now, or null with no
+// limit.
+export function idleMsLeft(session: SessionRecord, now = Date.now()) {
+  const idle = idleLimitMs();
+  return idle === null ? null : Math.max(0, session.lastSeenAt + idle - now);
+}
+
+// Whether the cookie's session ended for want of activity, rather than
+// being signed out, reset or run out, so the pages say the right thing.
+export async function wentIdle(cookies: Record<string, string>) {
+  const id = cookies[SESSION_COOKIE];
+  const session = id ? await (await db()).get('sessions', id) : undefined;
+  const now = Date.now();
+  return Boolean(
+    session && session.expiresAt >= now && !sessionLive(session, now)
+  );
+}
+
+// Counts activity on a session that still stands, checked in the same
+// transaction, so a session signed out or reset in another tab meanwhile
+// isn't written back. Resolves to the session as touched, or null.
+export async function touchSession(id: string) {
+  const tx = (await db()).transaction('sessions', 'readwrite');
+  const stored = await tx.store.get(id);
+  const touched = sessionLive(stored)
+    ? { ...stored, lastSeenAt: Date.now() }
+    : null;
+  if (touched) await tx.store.put(touched);
+  await tx.done;
+  return touched;
+}
+
 export async function currentSession(cookies: Record<string, string>) {
   const id = cookies[SESSION_COOKIE];
   if (!id) return null;
   const database = await db();
   const session = await database.get('sessions', id);
-  if (!session || session.expiresAt < Date.now()) return null;
+  if (!sessionLive(session)) return null;
   const user = await database.get('users', session.userId);
   // A session from before the password was reset ends with the reset, even
   // one a sign-in that was already under way wrote afterwards.

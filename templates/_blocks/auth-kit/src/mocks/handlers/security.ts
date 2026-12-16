@@ -17,6 +17,7 @@ import {
   logEvent,
   passkeyState,
   send,
+  sessionLive,
   text,
 } from '../http.ts';
 import { hashPassword, passwordProblem, verifyPassword } from '../password.ts';
@@ -35,13 +36,13 @@ import {
   saveChallenge,
   takeChallenge,
 } from '../webauthn.ts';
-import { ssoOnly } from './links.ts';
 import {
-  checkFactor,
-  clearWrongFactors,
-  countWrongFactor,
-  isLocked,
-} from './mfa.ts';
+  passwordLockedOut,
+  settlePasswordTry,
+  takePasswordTry,
+} from '../lockout.ts';
+import { ssoOnly } from './links.ts';
+import { checkFactor } from './mfa.ts';
 
 // The security center's API: what the account signs in with and where it's
 // signed in, and the changes to those that need a fresh check first.
@@ -145,9 +146,8 @@ async function sessionHandle(id: string) {
 }
 
 // Whether a session read in a write's transaction still stands: there, and
-// not run out while the request waited.
-const standing = (session: SessionRecord | undefined) =>
-  Boolean(session && session.expiresAt >= Date.now());
+// not run out, or gone idle, while the request waited.
+const standing = (session: SessionRecord | undefined) => sessionLive(session);
 
 // Records a fresh check on the session, while the session still stands.
 async function markSteppedUp(sessionId: string) {
@@ -183,7 +183,7 @@ export const securityHandlers = [
         })),
       sessions: await Promise.all(
         sessions
-          .filter(each => each.expiresAt > now)
+          .filter(each => sessionLive(each, now))
           .sort((a, b) => b.lastSeenAt - a.lastSeenAt)
           .map(async each => ({
             id: await sessionHandle(each.id),
@@ -299,15 +299,18 @@ export const securityHandlers = [
       // the check takes the code.
       !(user.mfaEnabledAt && user.totpSecret)
     ) {
-      if (await isLocked(user)) return tooManyTries();
+      // Each try here counts toward the same lock as at sign-in, so a
+      // stolen session can't guess more passwords than a stranger can.
+      const attempt = await takePasswordTry(user.email, user);
+      if (!attempt) return passwordLockedOut();
       // As typed: spaces at either end are part of a password.
       checked = await verifyPassword(
         typeof input.password === 'string' ? input.password : '',
         user.passwordHash,
         user.passwordSalt ?? ''
       );
-      if (checked) await clearWrongFactors(user);
-      else if (await countWrongFactor(user)) return tooManyTries();
+      await settlePasswordTry(user.email, user, request, attempt, checked);
+      if (!checked && attempt.last) return passwordLockedOut();
     }
     if (!checked)
       return fail(400, 'step_up_failed', 'That didn’t check out. Try again.');
@@ -585,11 +588,13 @@ export const securityHandlers = [
         await tx.done;
         return signedOut();
       }
+      // Every other session goes, and the count is of the devices the list
+      // showed: one already over (idle, or run out) is no device of anyone's.
       let count = 0;
-      for (const id of await tx.store.index('userId').getAllKeys(user.id))
-        if (id !== session.id) {
-          await tx.store.delete(id);
-          count += 1;
+      for (const each of await tx.store.index('userId').getAll(user.id))
+        if (each.id !== session.id) {
+          await tx.store.delete(each.id);
+          if (sessionLive(each)) count += 1;
         }
       await tx.done;
       await logEvent(user, 'Signed every other device out', request);
