@@ -19,7 +19,7 @@ import {
   newCode,
   passwordProblem,
 } from '../password.ts';
-import { dropTokensOf, issueToken, peekToken, takeToken } from '../tokens.ts';
+import { issueToken, peekToken, takeToken, updateToken } from '../tokens.ts';
 
 // Account recovery, for someone who has lost every way in: their password,
 // their authenticator, their phone and their recovery codes. The email
@@ -157,10 +157,11 @@ export const recoveryHandlers = [
       ? await database.get('users', record.userId)
       : undefined;
     if (!ok || !user) {
-      await database.put('tokens', {
-        ...record,
-        attempts: (record.attempts ?? 0) + 1,
-      });
+      // Counted on the token as it is now, so guesses at the same moment
+      // all count, and a token cancelled meanwhile stays gone.
+      await updateToken(record.id, latest => ({
+        attempts: (latest.attempts ?? 0) + 1,
+      }));
       return fail(
         400,
         'code',
@@ -168,12 +169,16 @@ export const recoveryHandlers = [
       );
     }
     const readyAt = Date.now() + RECOVERY_HOLD_MS;
-    await database.put('tokens', {
-      ...record,
-      codeHash: undefined,
-      verifiedAt: Date.now(),
-      readyAt,
-    });
+    // Only while the recovery is still there: one the owner cancelled
+    // meanwhile doesn't come back.
+    if (
+      !(await updateToken(record.id, {
+        codeHash: undefined,
+        verifiedAt: Date.now(),
+        readyAt,
+      }))
+    )
+      return startOver();
     const cancel = await issueToken(
       'recovery-cancel',
       { userId: user.id, ref: record.id },
@@ -217,31 +222,49 @@ export const recoveryHandlers = [
     const { password } = await body(request);
     const problem = passwordProblem(password, user.email);
     if (problem) return fail(400, 'password', problem);
-    // Used before anything is written, so two presses can't both finish it.
-    if (!(await takeToken(cookies[RECOVERY_COOKIE], 'recovery')))
-      return startOver();
+    // The password is hashed first, since a transaction can't wait on
+    // WebCrypto. Then one transaction uses the recovery, writes the account
+    // as it is now with the new password and no other way in, raises its
+    // credentials version (which ends any session, even one a sign-in under
+    // way writes later), and deletes its passkeys, sessions and every other
+    // link or code out for it. Two presses can't both finish it, and a reset
+    // landing meanwhile isn't written over.
     const { hash, salt } = await hashPassword(password as string);
-    const database = await db();
-    await database.put('users', {
-      ...user,
-      passwordHash: hash,
-      passwordSalt: salt,
-      mfaEnabledAt: undefined,
-      totpSecret: undefined,
-      totpLastStep: undefined,
-      pendingTotpSecret: undefined,
-      phone: undefined,
-      recoveryCodes: undefined,
-    });
-    const [passkeys, sessions] = await Promise.all([
-      database.getAllKeysFromIndex('credentials', 'userId', user.id),
-      database.getAllKeysFromIndex('sessions', 'userId', user.id),
-    ]);
-    await Promise.all([
-      ...passkeys.map(id => database.delete('credentials', id)),
-      ...sessions.map(id => database.delete('sessions', id)),
-    ]);
-    await dropTokensOf(user.id);
+    const recoveryId = record.id;
+    const tx = (await db()).transaction(
+      ['tokens', 'users', 'sessions', 'credentials'],
+      'readwrite'
+    );
+    const tokens = tx.objectStore('tokens');
+    const live = await tokens.get(recoveryId);
+    const stored = live && (await tx.objectStore('users').get(user.id));
+    if (stored) {
+      await tx.objectStore('users').put({
+        ...stored,
+        passwordHash: hash,
+        passwordSalt: salt,
+        credentialsVersion: (stored.credentialsVersion ?? 0) + 1,
+        mfaEnabledAt: undefined,
+        totpSecret: undefined,
+        totpLastStep: undefined,
+        pendingTotpSecret: undefined,
+        phone: undefined,
+        recoveryCodes: undefined,
+      });
+      let cursor = await tokens.openCursor();
+      while (cursor) {
+        if (cursor.key === recoveryId || cursor.value.userId === user.id)
+          await cursor.delete();
+        cursor = await cursor.continue();
+      }
+      for (const store of ['sessions', 'credentials'] as const) {
+        const each = tx.objectStore(store);
+        for (const id of await each.index('userId').getAllKeys(user.id))
+          await each.delete(id);
+      }
+    }
+    await tx.done;
+    if (!stored) return startOver();
     await logEvent(user, 'Account recovered', request);
     await send({
       channel: 'email',

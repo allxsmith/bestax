@@ -1102,6 +1102,28 @@ async function recoveryFlows(scenario, { frame, go, record }) {
 
   // Finished: a new password, and two-factor off.
   const fresh = 'recovered at last 7';
+  const versionOf = email =>
+    frame.evaluate(
+      async ({ name, email }) => {
+        const ask = request =>
+          new Promise((resolve, reject) => {
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+        const database = await ask(indexedDB.open(name));
+        const user = await ask(
+          database
+            .transaction('users')
+            .objectStore('users')
+            .index('email')
+            .get(email)
+        );
+        database.close();
+        return user.credentialsVersion ?? 0;
+      },
+      { name: `${APP_ID}-mock-api`, email }
+    );
+  const versionBefore = await versionOf(TWO_FACTOR.email);
   await start(TWO_FACTOR.email);
   await frame
     .getByRole('button', { name: 'Skip the wait (demo only)' })
@@ -1115,6 +1137,15 @@ async function recoveryFlows(scenario, { frame, go, record }) {
     'recovery finishes with a new password',
     (await frame.getByTestId('notice').textContent()).includes('recovered'),
     url.pathname + url.search
+  );
+  // Finishing raises the account's credentials version, as a reset does,
+  // so a session a sign-in under way writes afterwards is refused.
+  const versionAfter = await versionOf(TWO_FACTOR.email);
+  record(
+    scenario,
+    "finishing a recovery raises the account's credentials version",
+    versionAfter === versionBefore + 1,
+    `${versionBefore} -> ${versionAfter}`
   );
   await passwordSignIn(frame, go, { email: TWO_FACTOR.email, password: fresh });
   url = await waitForPath(frame, u => u.pathname === '/app');
