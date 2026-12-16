@@ -3146,6 +3146,19 @@ async function pageViewer(scenario, { browser, app, record }) {
           .count()) === 1
     );
     await panel.getByRole('tab', { name: /Accounts/ }).click();
+    const mateo = panel
+      .getByTestId('viewer-account')
+      .filter({ hasText: TWO_FACTOR.email });
+    record(
+      scenario,
+      'gives the two-factor account its recovery code to copy, and no other',
+      (await mateo
+        .getByText(TWO_FACTOR.recoveryCode, { exact: true })
+        .count()) === 1 &&
+        (await panel
+          .getByRole('button', { name: 'Copy the recovery code' })
+          .count()) === 1
+    );
     await panel.getByRole('button', { name: 'Sign in as Avery' }).click();
     await waitForPath(frame, u => u.pathname === '/app');
     await signedInAs('Avery Okonjo').waitFor();
@@ -3188,10 +3201,17 @@ async function pageViewer(scenario, { browser, app, record }) {
       out.pathname
     );
     await panel.getByRole('tab', { name: /Pages/ }).click();
+    // Every page under /app, the account pages among them, and no other.
+    const appPages = pages.getByRole('link').filter({ hasText: /\/app\b/ });
+    const locked = await pages.getByLabel('Sign in to open it').count();
+    const underApp = await appPages.count();
     record(
       scenario,
       'locks the pages behind sign-in once signed out',
-      (await pages.getByLabel('Sign in to open it').count()) === 2
+      underApp > 0 &&
+        locked === underApp &&
+        (await appPages.getByLabel('Sign in to open it').count()) === underApp,
+      { locked, underApp }
     );
 
     // Sign up, so the mock sends a code, and read it from the inbox.

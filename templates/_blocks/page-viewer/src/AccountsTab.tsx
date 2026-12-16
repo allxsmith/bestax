@@ -97,6 +97,14 @@ function AccountCard({
       <Box hasShadow={false} bgColor="scheme-main-bis" px="3" py="2" my="3">
         <Detail icon="envelope" label="Email" value={account.email} />
         <Detail icon="key" label="Password" value={account.password} code />
+        {account.recoveryCode && (
+          <Detail
+            icon="life-ring"
+            label="Recovery code"
+            value={account.recoveryCode}
+            code
+          />
+        )}
       </Box>
       {signedIn ? (
         <Button

@@ -11,6 +11,9 @@ export interface DemoAccount {
   role: string;
   password: string;
   about: string;
+  // One unused recovery code, for an account with two-factor on, to get in
+  // without the second step.
+  recoveryCode?: string;
 }
 
 export interface DemoMessage {
