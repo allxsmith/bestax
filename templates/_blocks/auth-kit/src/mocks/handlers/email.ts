@@ -377,6 +377,7 @@ export const emailHandlers = [
         id: reset.id,
         purpose: 'reset-password',
         userId: stored.id,
+        email: live.email,
         ref: live.id,
         expiresAt: Date.now() + RESET_TTL_MS,
       });

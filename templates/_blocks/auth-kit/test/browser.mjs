@@ -3143,6 +3143,23 @@ const inDatabase = (frame, op, arg) =>
           ).length;
           return left;
         }
+        if (op === 'getToken' || op === 'putToken') {
+          if (op === 'putToken') {
+            const tx = database.transaction('tokens', 'readwrite');
+            tx.objectStore('tokens').put(arg);
+            await new Promise(resolve => (tx.oncomplete = resolve));
+            return true;
+          }
+          // Stored under its SHA-256, base64url, as the mock keys it.
+          const digest = new Uint8Array(
+            await crypto.subtle.digest('SHA-256', new TextEncoder().encode(arg))
+          );
+          const id = btoa(String.fromCharCode(...digest))
+            .replace(/\+/g, '-')
+            .replace(/\//g, '_')
+            .replace(/=+$/, '');
+          return ask(store('tokens').get(id));
+        }
         if (op === 'stale') {
           const tx = database.transaction('sessions', 'readwrite');
           const sessions = tx.objectStore('sessions');
@@ -3361,10 +3378,21 @@ async function accountChangeFlows(scenario, { frame, go, record, linden }) {
     alone
   );
   const told = await lastSent(frame, OWNER.email);
+  // The demo inbox out of reach changes nothing about the change itself.
+  await frame.evaluate(() => {
+    const real = window.fetch;
+    window.realFetch = real;
+    window.fetch = (input, init) =>
+      String(input instanceof Request ? input.url : input).includes(
+        '/api/demo/outbox'
+      )
+        ? Promise.resolve(new Response('{}', { status: 503 }))
+        : real(input, init);
+  });
   await frame.getByLabel('Code', { exact: true }).fill('123456');
   await codeStep.getByRole('button', { name: 'Change email' }).click();
   const takenWrong = await codeStep
-    .getByTestId('error')
+    .getByText(/That code isn.t right/)
     .waitFor()
     .then(
       () => true,
@@ -3378,6 +3406,14 @@ async function accountChangeFlows(scenario, { frame, go, record, linden }) {
       !told.code &&
       (await emailNow()) === newEmail,
     told?.subject
+  );
+  await frame.evaluate(() => {
+    window.fetch = window.realFetch;
+  });
+  record(
+    scenario,
+    'with the demo inbox out of reach, a wrong code still says so on the code step',
+    takenWrong
   );
   await codeStep.getByRole('button', { name: 'Cancel' }).click();
 
@@ -3560,6 +3596,14 @@ async function accountChangeFlows(scenario, { frame, go, record, linden }) {
     `${signUpTold} / ${changeTold?.subject}`
   );
 
+  // A reset link for the new address that a request made just as the undo
+  // landed, written after the undo's sweep, can't be used: it went to an
+  // address the account no longer has.
+  await inDatabase(frame, 'forget', `sent:reset:${newEmail}`);
+  await api(frame, '/api/password/forgot', { email: newEmail });
+  const lateReset = tokenOf((await lastSent(frame, newEmail))?.link);
+  const lateRecord = await inDatabase(frame, 'getToken', lateReset);
+
   // The first undo, from its page: it puts the old address back and goes
   // straight on to a new password, and the old password no longer works.
   await go(`/email/undo?token=${encodeURIComponent(undoFirst)}`);
@@ -3595,6 +3639,18 @@ async function accountChangeFlows(scenario, { frame, go, record, linden }) {
       back &&
       (await frame.getByText(oldEmail).count()) > 0
   );
+  await inDatabase(frame, 'putToken', lateRecord);
+  const lateUse = await api(frame, '/api/password/reset', {
+    token: lateReset,
+    password: 'spruce-gully-ridge-19',
+  });
+  record(
+    scenario,
+    'a link to the new address written after the undo is refused',
+    Boolean(lateRecord) && lateUse.status === 410,
+    String(lateUse.status)
+  );
+
   // Spent by the undo itself, before any new password ends the links.
   record(
     scenario,

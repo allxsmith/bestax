@@ -8,6 +8,7 @@ import {
   endsWithNewPassword,
   issueToken,
   peekToken,
+  sentToAccount,
   takeTokenWithUser,
 } from '../tokens.ts';
 
@@ -75,7 +76,11 @@ export const linkHandlers = [
     }
     const token = await issueToken(
       'magic-link',
-      { userId: user.id, next: text(input.next) || undefined },
+      {
+        userId: user.id,
+        email: user.email,
+        next: text(input.next) || undefined,
+      },
       LINK_TTL_MS
     );
     const link = `/sign-in/link/confirm?token=${token}`;
@@ -148,7 +153,7 @@ export const linkHandlers = [
     }
     const token = await issueToken(
       'reset-password',
-      { userId: user.id },
+      { userId: user.id, email: user.email },
       RESET_TTL_MS
     );
     const link = `/reset-password?token=${token}`;
@@ -201,7 +206,10 @@ export const linkHandlers = [
     const record = await tokens.get(peeked.id);
     const live =
       record?.purpose === 'reset-password' && record.expiresAt >= Date.now();
-    const user = live && (await tx.objectStore('users').get(target.id));
+    const stored = live
+      ? await tx.objectStore('users').get(target.id)
+      : undefined;
+    const user = stored && sentToAccount(record!, stored) ? stored : undefined;
     if (user) {
       await tx.objectStore('users').put({
         ...user,

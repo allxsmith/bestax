@@ -90,6 +90,10 @@ function cancelCheck() {
   WebAuthnAbortService.cancelCeremony();
 }
 
+// What the demo inbox shows for an address. It's only the demo's, so a read
+// that fails shows none and never changes how the change itself went.
+const inboxFor = (email: string) => demoApi.outbox(email).catch(() => null);
+
 async function perform(fields: Fields) {
   switch (fields.intent) {
     case 'add-passkey': {
@@ -121,7 +125,7 @@ async function perform(fields: Fields) {
         return {
           emailChange: {
             ...started,
-            inbox: await demoApi.outbox(started.email),
+            inbox: await inboxFor(started.email),
           },
         };
       } catch (error) {
@@ -138,7 +142,7 @@ async function perform(fields: Fields) {
             emailChange: {
               change: fields.change,
               email: fields.email,
-              inbox: await demoApi.outbox(fields.email),
+              inbox: await inboxFor(fields.email),
             },
             codeError: errorMessage(error),
           };
@@ -156,7 +160,7 @@ async function perform(fields: Fields) {
         return {
           emailChanged: {
             ...done,
-            inbox: await demoApi.outbox(done.notified),
+            inbox: await inboxFor(done.notified),
           },
         };
       } catch (error) {
@@ -167,7 +171,7 @@ async function perform(fields: Fields) {
           emailChange: {
             change: fields.change,
             email: fields.email,
-            inbox: await demoApi.outbox(fields.email),
+            inbox: await inboxFor(fields.email),
           },
           codeError: errorMessage(error),
         };

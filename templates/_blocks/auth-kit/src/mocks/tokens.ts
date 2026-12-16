@@ -100,6 +100,12 @@ export async function updateToken(
   return Boolean(latest);
 }
 
+// Whether a link may still be used on the account as it is now: one sent to
+// an address the account no longer has (an email change, or its undo, landed
+// between the link being made and being used) is spent, not used.
+export const sentToAccount = (token: TokenRecord, user: UserRecord) =>
+  !token.email || token.email === user.email;
+
 // Takes a link sent to an account, and reads the account in the same
 // transaction, so the account is as it was when the link was used: a
 // password reset that lands a moment later ends the session it starts.
@@ -122,7 +128,9 @@ export async function takeTokenWithUser(
     user = await tx.objectStore('users').get(record.userId!);
   }
   await tx.done;
-  return live && user ? { record, user } : undefined;
+  return live && user && sentToAccount(record, user)
+    ? { record, user }
+    : undefined;
 }
 
 // Takes a single sign-on's state and code, and reads the account the code
