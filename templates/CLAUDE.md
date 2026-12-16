@@ -106,7 +106,8 @@ and the fix.
   hand-built control (a `<button>`, `<input>`, `<select>` or `<textarea>` written directly, or an
   `<a>` styled as a button). The PR that adds one says what it is and why no bestax component
   fits. The coverage report lists each template's custom pieces beside the components it uses
-  (**The checks**), and #2744 reviews what can't convert, for the library.
+  (**The checks**), as does its page in the gallery, apart from its components, and #2744 reviews
+  what can't convert, for the library.
 - A project's `CLAUDE.md` says the same to an agent working on it, from `_base/CLAUDE.project.md`.
 
 ## The manifest and the taxonomy

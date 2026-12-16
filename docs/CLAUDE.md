@@ -259,8 +259,8 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   of the site would load: a listing page gets a compact row per template rather than the
   manifests, and the gallery's pages share one module of the taxonomy's labels. What a manifest
   leaves out and a tool works out (the screenshots, the live demo, the components a template
-  uses, whether its pages pass the accessibility scan, the day it last changed) comes into the
-  pages through one function each in `plugins/template-gallery.mjs`. A template's page says the
+  uses and its custom pieces, whether its pages pass the accessibility scan, the day it last
+  changed) comes into the pages through one function each in `plugins/template-gallery.mjs`. A template's page says the
   scan passed only from that function's result, and the build refuses a manifest that claims it.
   The filters, the search, the sort and the pages of results are plain functions in
   `src/components/TemplateGallery/gallery.mjs`, which `scripts/template-gallery.test.mjs` tests

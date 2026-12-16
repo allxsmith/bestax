@@ -628,6 +628,16 @@
 .detailRow dd {
   margin: 0;
 }
+.customIntro {
+  color: var(--ifm-color-content-secondary);
+}
+.customList li {
+  margin: 0 0 0.2rem;
+}
+.customDetail {
+  color: var(--ifm-color-content-secondary);
+  font-size: 0.9rem;
+}
 .pageList {
   display: flex;
   flex-wrap: wrap;

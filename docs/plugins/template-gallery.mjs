@@ -38,6 +38,8 @@ import {
   shotUrl,
 } from '../../scripts/lib/template-shots.mjs';
 import {
+  CUSTOM_CATEGORIES,
+  controlLabel,
   readComponentIndex,
   templateUsage,
 } from '../../scripts/lib/template-imports.mjs';
@@ -48,6 +50,7 @@ import {
   hasPreview,
   pageUrl,
   partDir,
+  partId,
   partOfPath,
   partSlug,
   projectDirs,
@@ -225,8 +228,9 @@ export function previewOf(record, shots = null) {
 }
 
 /**
- * The Blocks page's data: each block and each scene, `{ id, title,
- * description, preview, templates }`, in the order of their names. `preview`
+ * The Blocks page's data: each block and each scene, `{ id, slug, title,
+ * description, preview, templates }`, in the order of their names, `slug`
+ * being its partSlug, which names its entry's anchor on the page. `preview`
  * is the capture of the part's own project (its partSlug's entry in the
  * screenshot index `shots`) on a desktop, `{ light, dark }` images, or null
  * before one is taken: the scene alone (CARD_PAGE) where its preview has
@@ -247,6 +251,7 @@ export function partsOf(parts, records, shots = null) {
     const desktop = (entry?.pages[CARD_PAGE] ?? entry?.pages['/'])?.desktop;
     return {
       id: item.id,
+      slug,
       title: item.title,
       description: item.description,
       preview: desktop
@@ -276,21 +281,66 @@ export const demoOf = (slug, demos = null) => demoUrl(demos, slug);
 
 /**
  * What a template uses, read from its imports by the coverage scan in
- * scripts/lib/template-imports.mjs: `{ components, uses }`, each component
- * `{ name, page }` with the path of its API page under /docs/api/, and
- * `uses` the template's values of the Uses facet. `context` holds what the
+ * scripts/lib/template-imports.mjs: `{ components, uses, custom }`, each
+ * component `{ name, page }` with the path of its API page under /docs/api/,
+ * `uses` the template's values of the Uses facet, and `custom` its custom
+ * pieces as its page lists them (customPiecesOf). `context` holds what the
  * scan can share across templates (`tracked`, `taxonomy`, `index`,
  * `shared`).
  */
 export async function usageOf(root, slug, context) {
-  const { components, uses } = await templateUsage(root, slug, context);
+  const { components, uses, custom } = await templateUsage(root, slug, context);
   return {
     components: components.map(component => ({
       name: component.name,
       page: docsRoute(component.slug),
     })),
     uses,
+    custom: customPiecesOf(custom, slug, context.shared.parts),
   };
+}
+
+/**
+ * A template's custom pieces as its page lists them, apart from its bestax
+ * components: from `custom` (customOf in scripts/lib/template-imports.mjs),
+ * each category that has any, in CUSTOM_CATEGORIES' order, as `{ key,
+ * label, items }`. An item is `{ name, detail, to, href }`, with only what
+ * it has: a block or scene by its title, `to` its entry on the Blocks page
+ * where it has one (`parts` is the reader's, by id); a composite or a
+ * stylesheet by its path, `href` the file in the repo, a stylesheet's
+ * `detail` its count of rules; a control by its element, its `detail` how
+ * many and in which files.
+ */
+export function customPiecesOf(custom, slug, parts) {
+  const file = path => `${sourceUrl(slug).replace('/tree/', '/blob/')}/${path}`;
+  const part = kind => name => {
+    const found = parts.get(partId(kind, name));
+    return {
+      name: found?.title ?? name,
+      ...(found &&
+        hasPreview(found) && { to: `${BLOCKS}#${partSlug(found.id)}` }),
+    };
+  };
+  const items = {
+    blocks: custom.blocks.map(part('block')),
+    scenes: custom.scenes.map(part('scene')),
+    composites: custom.composites.map(path => ({
+      name: path,
+      href: file(path),
+    })),
+    styles: custom.styles.map(({ path, rules }) => ({
+      name: path,
+      detail: `${rules} ${rules === 1 ? 'rule' : 'rules'}`,
+      href: file(path),
+    })),
+    controls: custom.controls.map(({ element, count, files }) => ({
+      name: controlLabel(element),
+      detail: `${count} in ${files.join(', ')}`,
+    })),
+  };
+  return CUSTOM_CATEGORIES.filter(({ key }) => items[key].length).map(
+    ({ key, label }) => ({ key, label, items: items[key] })
+  );
 }
 
 /**
@@ -576,6 +626,7 @@ export function templateProps(
       stackblitz: stackblitzUrl(slug),
       source: sourceUrl(slug),
       components: usage?.components,
+      custom: usage?.custom,
       scan,
     },
     related,
