@@ -30,10 +30,14 @@ void startApp(createAppRouter);
 `tagline` is optional: one line on what the app is, which the signed-out pages show beside their
 art. So is `art`, the picture beside them: the kit's mascot by default, a button that plays its
 trick, or the template's own (a scene from `src/scenes/`), or `false` for none, which centers the
-pages on their own. And `brand` sets the app's mark beside its name: `{ icon }` puts the template's
-own icon on the kit's tile in place of its key, and `{ logo }` puts the template's logo in place of
-the tile, with `logoOnNight` for the dark art panel when the logo is dark itself. The name sits
-beside the mark, so the mark is hidden from screen readers.
+pages on their own. `artFit` says how that art fills its panel: `'contain'`, the default, sets it in
+a box in the middle, as the mascot is, and `'cover'` fills the whole panel behind the brand and the
+pitch, for a landscape scene. With `'cover'` the kit hands the art `fit="cover"`, as scenes take it,
+unless it gives its own, and on a phone the art runs the band's full width. And `brand` sets the
+app's mark beside its name: `{ icon }` puts the template's own icon on the kit's tile in place of
+its key, and `{ logo }` puts the template's logo in place of the tile, with `logoOnNight` for the
+dark art panel when the logo is dark itself. The name sits beside the mark, so the mark is hidden
+from screen readers.
 
 `src/App.tsx` puts the kit's routes beside the app's own under `authRoot`, whose middleware asks
 the API who is signed in on every navigation:
