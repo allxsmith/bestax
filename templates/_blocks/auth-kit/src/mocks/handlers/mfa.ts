@@ -40,6 +40,13 @@ const LOCK_MS = 1000 * 60 * 15;
 const startOver = () =>
   fail(410, 'expired', 'This sign-in took too long. Start again.');
 
+// A sign-in out of tries, which keeps its token for a try let in before
+// the last but offers nothing more.
+const outOfTries = () =>
+  fail(429, 'attempts', 'Too many tries. Sign in again.');
+const exhausted = (record: TokenRecord) =>
+  (record.attempts ?? 0) >= MAX_ATTEMPTS;
+
 const lockedOut = () =>
   fail(429, 'locked', 'Too many wrong codes. Try again in 15 minutes.');
 
@@ -207,6 +214,7 @@ export const mfaHandlers = [
   http.get('/api/sign-in/mfa', async ({ cookies }) => {
     const pending = await pendingMfa(cookies);
     if (!pending) return startOver();
+    if (exhausted(pending.record)) return outOfTries();
     return HttpResponse.json({
       methods: mfaMethods(pending.user),
       phoneHint: phoneHint(pending.user.phone),
@@ -218,6 +226,7 @@ export const mfaHandlers = [
   http.post('/api/sign-in/mfa/sms', async ({ cookies }) => {
     const pending = await pendingMfa(cookies);
     if (!pending?.user.phone) return startOver();
+    if (exhausted(pending.record)) return outOfTries();
     const { record, user } = pending;
     if (!(await maySend('sms', user.phone!)))
       return fail(
@@ -257,8 +266,7 @@ export const mfaHandlers = [
     // Out of tries, this sign-in is over for the page, which starts again.
     // The token stays, so a try let in before this one can still finish it,
     // and it runs out on its own.
-    if (tries >= MAX_ATTEMPTS)
-      return fail(429, 'attempts', 'Too many tries. Sign in again.');
+    if (tries >= MAX_ATTEMPTS) return outOfTries();
     const method = String(input.method);
     const result = await checkFactor(user, [method], text(input.code), latest);
     if ('refused' in result)

@@ -1526,20 +1526,29 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
       });
     await post('/api/sign-out', {});
     await post('/api/sign-in/password', { email, password });
-    return Promise.all(
+    const answers = await Promise.all(
       Array.from({ length: 10 }, () =>
         post('/api/sign-in/mfa', { method: 'totp', code: '000000' }).then(
           response => response.status
         )
       )
     );
+    // Opened again, the second step offers nothing more.
+    const reopened = (await fetch('/api/sign-in/mfa')).status;
+    return { answers, reopened };
   }, TWO_FACTOR);
-  const compared = atOnce.filter(status => status === 400).length;
+  const compared = atOnce.answers.filter(status => status === 400).length;
   record(
     scenario,
     "a sign-in's codes sent at once stop at its five tries",
-    compared === 5 && !atOnce.includes(200),
-    atOnce.join(',')
+    compared === 5 && !atOnce.answers.includes(200),
+    atOnce.answers.join(',')
+  );
+  record(
+    scenario,
+    'a sign-in out of tries offers nothing more',
+    atOnce.reopened === 429,
+    atOnce.reopened
   );
   // A try over the limit leaves the sign-in for a try let in before it: a
   // recovery code that's the fifth try still signs in, though a sixth
