@@ -1,0 +1,9 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Activity feed",
+  "description": "What just happened, newest first, as a Timeline of events: an icon by kind, a line and its detail, a figure and when, announced as it grows.",
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.87.0",
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}
