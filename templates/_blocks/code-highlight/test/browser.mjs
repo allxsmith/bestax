@@ -71,6 +71,14 @@ export async function run({ playwright, url, log = console.log }) {
       (await plain.locator('[class*="code-block-token-"]').count()) === 0 &&
         (await plain.textContent()).includes('cobol')
     );
+    record(
+      'tokens',
+      "a fence named after one of Prism's helpers is a language it doesn't know",
+      (await block('helper.txt')
+        .locator('[class*="code-block-token-"]')
+        .count()) === 0 &&
+        (await block('helper.txt').textContent()).includes('extend me')
+    );
     await page.close();
   } finally {
     await browser.close();

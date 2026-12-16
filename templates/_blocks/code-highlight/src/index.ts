@@ -81,8 +81,15 @@ function toLines(
 /** The highlighter, for ConfigProvider's `codeHighlighter` or a CodeBlock's `highlighter`. */
 export const prismHighlighter: CodeBlockHighlighter = {
   tokenize(code, language) {
-    const grammar = Prism.languages[ALIASES[language] ?? language];
-    if (!grammar) return null;
+    // Own keys only, so a fence named after one of Prism's helpers, or an
+    // object's built-ins, is a language it doesn't know.
+    const name = Object.hasOwn(ALIASES, language)
+      ? ALIASES[language]
+      : language;
+    const grammar = Object.hasOwn(Prism.languages, name)
+      ? Prism.languages[name]
+      : undefined;
+    if (!grammar || typeof grammar !== 'object') return null;
     return { lines: toLines(Prism.tokenize(code, grammar), undefined, [[]]) };
   },
 };

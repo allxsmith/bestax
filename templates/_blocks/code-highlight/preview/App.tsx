@@ -41,6 +41,7 @@ export default function App() {
           />
           <CodeBlock title="StatusBadge.tsx" language="tsx" code={TSX} />
           <CodeBlock title="index.sql" language="sql" code={SQL} />
+          <CodeBlock title="helper.txt" language="extend" code="extend me" />
           <CodeBlock
             title="report.cob"
             language="cobol"

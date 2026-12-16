@@ -310,7 +310,10 @@ function PanelBody({
           file.isNew && version === 0
         )
       : '';
-  const Preview = file?.preview ? previews[file.preview] : undefined;
+  const Preview =
+    file?.preview && Object.hasOwn(previews, file.preview)
+      ? previews[file.preview]
+      : undefined;
 
   const filePicker =
     file &&
