@@ -1,0 +1,12 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Chart panel",
+  "description": "A chart from bestax-charts in a section box, with a headline figure over it, and the sparkline a tile draws under its figure.",
+  "blocks": ["section-box"],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.87.0",
+    "@allxsmith/bestax-charts": "^1.8.0",
+    "react-is": "^19.2.7",
+    "recharts": "^3.11.3"
+  }
+}
