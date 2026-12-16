@@ -86,9 +86,11 @@ export function KpiTile({
   // the notes under it keep the tile's width. On a phone, two tiles to a row,
   // the icon steps aside and the Live tag moves under the figure, in a line
   // of its own, so the label isn't squeezed onto two lines. The tag's padding
-  // makes it as tall as the icon, 2rem, so a row's figures start level.
+  // makes it as tall as the icon, 2rem, so a row's figures start level. The
+  // label's line sets a small font, so the icon sets its glyph's size back.
   const corner = live ? (
-    <Flex py="1" flexShrink="0" displayMobile="none">
+    // Assistive tech hears "Live" from the note, at every width.
+    <Flex py="1" flexShrink="0" displayMobile="none" aria-hidden="true">
       <LiveTag />
     </Flex>
   ) : (
@@ -96,6 +98,7 @@ export function KpiTile({
       <Icon
         name={icon}
         size="medium"
+        textSize="6"
         bgColor={color}
         backgroundColorShade="soft"
         textColor={color}
@@ -106,12 +109,17 @@ export function KpiTile({
       />
     )
   );
+  const described =
+    description !== undefined &&
+    description !== null &&
+    description !== false &&
+    description !== '';
   const note = live ? (
     <>
       <Span
         display="block"
-        visibilityTablet="hidden"
-        mb={description ? '1' : '0'}
+        visibilityTablet="sr-only"
+        mb={described ? '1' : '0'}
       >
         <LiveTag />
       </Span>
@@ -122,37 +130,39 @@ export function KpiTile({
   );
   // The tile fills its cell, so the tiles in a row are one height, and the
   // figure grows to push what goes under it to the foot, so a row's
-  // sparklines end on one line.
+  // sparklines end on one line. The column is a Flex of its own, so a
+  // display prop given to the tile doesn't undo it.
   return (
-    <Box p="4" mb="0" fullHeight display="flex" flexDirection="column" {...box}>
-      <Stat
-        value={value}
-        format={format}
-        locale={locale}
-        change={change}
-        changeFormat={changeFormat}
-        changeColor={changeColor}
-        description={note}
-        loading={loading}
-        size={size}
-        flexGrow="1"
-        mb="0"
-      >
-        <Stat.Label
-          display="flex"
-          justifyContent="space-between"
-          alignItems="flex-start"
-          gap="2"
+    <Box p="4" mb="0" fullHeight {...box}>
+      <Flex flexDirection="column" fullHeight>
+        <Stat
+          value={value}
+          format={format}
+          locale={locale}
+          change={change}
+          changeFormat={changeFormat}
+          changeColor={changeColor}
+          description={note}
+          loading={loading}
+          size={size}
+          flexGrow="1"
         >
-          <Span>{label}</Span>
-          {corner}
-        </Stat.Label>
-      </Stat>
-      {children && (
-        <Box p="0" mt="3" mb="0" hasShadow={false} bgColor="inherit">
-          {children}
-        </Box>
-      )}
+          <Stat.Label
+            display="flex"
+            justifyContent="space-between"
+            alignItems="flex-start"
+            gap="2"
+          >
+            <Span>{label}</Span>
+            {corner}
+          </Stat.Label>
+        </Stat>
+        {children && (
+          <Box p="0" mt="3" mb="0" hasShadow={false} bgColor="inherit">
+            {children}
+          </Box>
+        )}
+      </Flex>
     </Box>
   );
 }

@@ -9,7 +9,8 @@ the sign's color, a `description` such as "vs November", and an `icon` on a tint
 - `loading` shows a skeleton in place of the figure.
 - The icon or the Live tag shares the label's line alone, so the figure and the notes have the
   tile's width. Give every tile in a row an icon or a Live tag, or give none of them one, and
-  their figures start level.
+  their figures start level. Keep a label short enough to sit beside its icon in the narrowest
+  tile the layout gives it: where it wraps, its figure starts a little below its neighbors'.
 - The tile fills its cell, and children go at its foot: a sparkline from the chart panel block,
   or a `Progress`. So the tiles in a row are one height and their sparklines end on one line,
   whatever each tile says above them.

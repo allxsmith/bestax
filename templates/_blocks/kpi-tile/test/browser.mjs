@@ -5,32 +5,55 @@
  * foot, so a row's sparklines or progress bars end on one line, and their
  * figures start level. On a phone, two tiles to a row, the Live tag takes a
  * line of its own under the figure so the label keeps its line; from a
- * tablet up it sits on the label's line, beside the label alone.
+ * tablet up it sits on the label's line, beside the label alone, and
+ * assistive tech hears "Live" once, from the note, at every width.
  *
  * The preview lays the tiles out as a dashboard does, two to a row on a
- * phone, with a row holding a tile with an icon and a Live one, each with a
- * progress bar at its foot. Each check asserts the row it needs is there, so
- * none passes with nothing to compare.
+ * phone and three from a tablet up, with a tile with an icon and a Live one
+ * sharing a row at every width, each with a progress bar at its foot. Each
+ * check asserts the row it needs is there, so none passes with nothing to
+ * compare.
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
 /* global document, getComputedStyle, NodeFilter */
 
-const PHONE = { width: 390, height: 844 };
-const DESKTOP = { width: 1280, height: 800 };
-const SIZES = { phone: PHONE, desktop: DESKTOP };
+const SIZES = {
+  phone: { width: 390, height: 844 },
+  tablet: { width: 820, height: 1000 },
+  desktop: { width: 1280, height: 800 },
+};
 
 /** Within a pixel, for edges that sub-pixel layout can round apart. */
 const level = (a, b) => Math.abs(a - b) <= 1;
 
 /**
  * Every tile on the page, measured, in rows by its top edge: its height,
- * where its foot (what goes under the figure) ends, where its figure starts,
- * its label's lines and the Live tags it shows.
+ * where its foot (the progress bar or chart under the figure) ends, where
+ * its figure starts, its label's lines, the Live tags a sighted visitor sees
+ * and those assistive tech reads, and the size of its icon's glyph.
  */
 const measureRows = page =>
   page.evaluate(() => {
-    const visible = el => el.getClientRects().length > 0;
+    // Drawn on the page: a screen-reader-only copy is a box of a hundredth
+    // of an em that clips what's in it, so the element and every box around
+    // it have a width to speak of.
+    const seen = el => {
+      if (el.getClientRects().length === 0) return false;
+      for (let n = el; n; n = n.parentElement)
+        if (n.getBoundingClientRect().width <= 1) return false;
+      return true;
+    };
+    // In the accessibility tree: not inside display: none or aria-hidden.
+    const read = el => {
+      for (let n = el; n; n = n.parentElement)
+        if (
+          n.getAttribute('aria-hidden') === 'true' ||
+          getComputedStyle(n).display === 'none'
+        )
+          return false;
+      return true;
+    };
     // The label's words, its first text, and the line boxes they take.
     const words = label => {
       const text = document
@@ -47,14 +70,11 @@ const measureRows = page =>
     };
     const tiles = [...document.querySelectorAll('.cell > .box')].map(tile => {
       const box = tile.getBoundingClientRect();
-      const stat = tile.querySelector('.stat');
-      const foot =
-        tile.lastElementChild === stat ? null : tile.lastElementChild;
+      const foot = tile.querySelector('progress, figure.chart');
       const name = words(tile.querySelector('.stat-label'));
       const value = tile.querySelector('.stat-value').getBoundingClientRect();
-      const tags = [...tile.querySelectorAll('.tag')]
-        .filter(visible)
-        .map(tag => tag.getBoundingClientRect());
+      const tags = [...tile.querySelectorAll('.tag')];
+      const glyph = tile.querySelector('.icon > i');
       return {
         label: name.text,
         top: Math.round(box.top),
@@ -69,7 +89,15 @@ const measureRows = page =>
           parseFloat(getComputedStyle(tile).paddingRight),
         labelTop: name.top,
         labelLines: name.lines,
-        tags: tags.map(t => ({ top: t.top, bottom: t.bottom })),
+        tags: tags.filter(seen).map(tag => {
+          const rect = tag.getBoundingClientRect();
+          return { top: rect.top, bottom: rect.bottom };
+        }),
+        tagsRead: tags
+          .filter(read)
+          .map(tag => Boolean(tag.closest('.stat-description'))),
+        glyphSize: glyph ? parseFloat(getComputedStyle(glyph).fontSize) : null,
+        tileFontSize: parseFloat(getComputedStyle(tile).fontSize),
       };
     });
     const rows = new Map();
@@ -89,19 +117,22 @@ async function open(browser, url, size) {
   return page;
 }
 
+/** The Live tile, which the preview has one of. */
+const liveTile = rows =>
+  rows.flat().find(tile => tile.label === 'Members online');
+
 const SCENARIOS = {
   // The tiles in a row are one height, and where two of them have something
   // at the foot, the feet end on one line, whatever the tiles say above.
   async 'a-row-is-one-height'({ browser, url, expect }) {
-    for (const size of ['phone', 'desktop']) {
+    for (const size of ['phone', 'tablet', 'desktop']) {
       const page = await open(browser, url, size);
       const rows = await measureRows(page);
-      const paired = rows.filter(
-        row => row.filter(tile => tile.footBottom !== null).length >= 2
-      );
       expect(
         `the preview has a row with two feet to compare, ${size}`,
-        size === 'desktop' || paired.length > 0,
+        rows.some(
+          row => row.filter(tile => tile.footBottom !== null).length >= 2
+        ),
         rows.map(row => row.map(tile => tile.label))
       );
       for (const row of rows.filter(r => r.length > 1)) {
@@ -151,19 +182,20 @@ const SCENARIOS = {
     }
   },
 
-  // The label keeps to one line. On a phone the Live tag is the one under
-  // the figure; from a tablet up it is the one on the label's line.
+  // The label keeps to one line. On a phone the Live tag a visitor sees is
+  // the one under the figure; from a tablet up it is the one on the label's
+  // line.
   async 'the-label-keeps-its-line'({ browser, url, expect }) {
     for (const size of ['phone', 'desktop']) {
       const page = await open(browser, url, size);
-      const tiles = (await measureRows(page)).flat();
-      for (const tile of tiles)
+      const rows = await measureRows(page);
+      for (const tile of rows.flat())
         expect(
           `${tile.label} is one line, ${size}`,
           tile.labelLines === 1,
           tile.labelLines
         );
-      const live = tiles.find(tile => tile.label === 'Members online');
+      const live = liveTile(rows);
       expect(
         `the Live tile shows one Live tag, ${size}`,
         live?.tags.length === 1,
@@ -188,6 +220,22 @@ const SCENARIOS = {
     }
   },
 
+  // Assistive tech hears "Live" once, in the note under the figure, at every
+  // width, rather than in the label's term on a wide screen and the note on a
+  // phone.
+  async 'live-is-read-once'({ browser, url, expect }) {
+    for (const size of ['phone', 'desktop']) {
+      const page = await open(browser, url, size);
+      const live = liveTile(await measureRows(page));
+      expect(
+        `one Live tag is read, in the note, ${size}`,
+        live?.tagsRead.length === 1 && live.tagsRead[0],
+        live?.tagsRead
+      );
+      await page.close();
+    }
+  },
+
   // From a tablet up, the icon sits beside the label alone, so the figure
   // and the notes under it have the tile's whole width.
   async 'the-figure-has-the-width'({ browser, url, expect }) {
@@ -197,6 +245,23 @@ const SCENARIOS = {
         `${tile.label}'s figure has the tile's width`,
         level(tile.valueWidth, tile.contentWidth),
         { value: tile.valueWidth, tile: tile.contentWidth }
+      );
+    await page.close();
+  },
+
+  // The icon's glyph is drawn at the tile's own size, not the label's
+  // smaller one it sits beside.
+  async 'the-icon-keeps-its-size'({ browser, url, expect }) {
+    const page = await open(browser, url, 'desktop');
+    const tiles = (await measureRows(page))
+      .flat()
+      .filter(tile => tile.glyphSize !== null);
+    expect('the preview has icons', tiles.length > 0);
+    for (const tile of tiles)
+      expect(
+        `${tile.label}'s icon is the tile's size`,
+        level(tile.glyphSize, tile.tileFontSize),
+        { glyph: tile.glyphSize, tile: tile.tileFontSize }
       );
     await page.close();
   },

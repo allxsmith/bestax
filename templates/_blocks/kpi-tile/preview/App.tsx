@@ -25,8 +25,9 @@ function usePhone() {
 }
 
 // The block on its own: tiles as a dashboard shows them, two to a row on a
-// phone and three from a tablet up, one with a Live tag and one loading. A
-// row's tiles are one height, with what goes under the figure at the foot.
+// phone and three from a tablet up, one with a Live tag and one loading. The
+// last two, each with a progress bar at its foot, share a row at every width,
+// and a row's tiles are one height, with their feet on one line.
 export default function App() {
   const size = usePhone() ? 'small' : undefined;
   return (
@@ -60,6 +61,30 @@ export default function App() {
               description="this month"
               icon="building"
               color="link"
+            />
+          </Cell>
+          <Cell>
+            <KpiTile
+              size={size}
+              label="Churn"
+              value={0.019}
+              format={{ style: 'percent', maximumFractionDigits: 1 }}
+              locale="en-US"
+              change={-0.003}
+              changeColor="success"
+              description="vs November"
+              icon="person-walking-arrow-right"
+              color="danger"
+            />
+          </Cell>
+          <Cell>
+            <KpiTile
+              size={size}
+              label="Lifetime value"
+              value=""
+              loading
+              icon="coins"
+              color="info"
             />
           </Cell>
           <Cell>
@@ -100,30 +125,6 @@ export default function App() {
                 mb="0"
               />
             </KpiTile>
-          </Cell>
-          <Cell>
-            <KpiTile
-              size={size}
-              label="Churn"
-              value={0.019}
-              format={{ style: 'percent', maximumFractionDigits: 1 }}
-              locale="en-US"
-              change={-0.003}
-              changeColor="success"
-              description="vs November"
-              icon="person-walking-arrow-right"
-              color="danger"
-            />
-          </Cell>
-          <Cell>
-            <KpiTile
-              size={size}
-              label="Lifetime value"
-              value=""
-              loading
-              icon="coins"
-              color="info"
-            />
           </Cell>
         </Grid>
       </Container>
