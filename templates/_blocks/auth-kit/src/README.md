@@ -120,8 +120,9 @@ stylesheet.
 **Two-factor.** A password or an emailed link signs in only after a second factor when the
 account has two-factor on: a code from an authenticator app (TOTP, the six-digit codes every app
 reads from an `otpauth://` link), a code texted to a backup phone, or one of ten recovery codes,
-each used once. A passkey counts as two factors on its own, and single sign-on leaves the second
-factor to the organization's provider, so neither asks.
+each used once. Setting up the app shows its link as a QR code to scan, with the key beside it
+for anyone who can't. A passkey counts as two factors on its own, and single sign-on leaves the
+second factor to the organization's provider, so neither asks.
 
 **Account recovery** is for someone who has lost every factor. The code goes to the account's
 email, then the request waits a day while a warning with a link to cancel it goes to that email and

@@ -25,11 +25,13 @@
  * the inbox showing the code the mock sent, and the reset.
  *
  * The runner hands in Playwright and the build, so this file imports only
- * Node's own modules.
+ * Node's own modules, and takes the QR decoder from the build's own
+ * packages.
  */
 /* global document, indexedDB, location, window */
 import { existsSync, statSync } from 'node:fs';
 import { join, normalize, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const APP_NAME = 'Larkspur';
 // The preview's appId, which names the mock API's database.
@@ -60,6 +62,8 @@ const LINDEN = {
 const FRAMED_APP = 'https://preview.webcontainer.example';
 const STACKBLITZ = 'https://stackblitz.com';
 const UNLISTED = 'https://elsewhere.example';
+// The build being tested, for the packages it installed.
+let buildDir = '';
 
 export const SCENARIOS = [
   'top',
@@ -98,6 +102,7 @@ export async function run({
     log(`${mark} [${scenario}] ${step}${text ? ` :: ${text}` : ''}`);
   };
   const app = url.replace(/\/$/, '');
+  buildDir = dist;
 
   const chromiumRuns = scenarios.filter(s =>
     ['top', 'no-sw', 'stackblitz', 'unlisted-top'].includes(s)
@@ -1438,6 +1443,40 @@ async function chooseFactor(frame, name) {
   await frame.getByRole('tab', { name }).click();
 }
 
+// What a QR code on the page holds: the modules its SVG draws, made into
+// pixels, then decoded by the qr package's own decoder from the build's
+// packages. Drawn here rather than on a canvas, which some engines taint
+// for an SVG image. Anything that goes wrong is the answer, so it fails
+// its one check.
+async function scanQr(frame, testId) {
+  try {
+    const qr = frame.getByTestId(testId);
+    const modules = Number((await qr.getAttribute('viewBox')).split(' ')[2]);
+    const drawn = (await qr.locator('path').getAttribute('d')) ?? '';
+    const scale = 4;
+    const size = modules * scale;
+    const data = new Uint8Array(size * size * 4).fill(255);
+    for (const [, x, y] of drawn.matchAll(/M(\d+) (\d+)/g))
+      for (let dy = 0; dy < scale; dy += 1)
+        for (let dx = 0; dx < scale; dx += 1) {
+          const at =
+            ((Number(y) * scale + dy) * size + Number(x) * scale + dx) * 4;
+          data.fill(0, at, at + 3);
+        }
+    const decoder = await import(
+      pathToFileURL(join(buildDir, '..', 'node_modules', 'qr', 'decode.js'))
+        .href
+    );
+    return (decoder.default ?? decoder.decodeQR)({
+      width: size,
+      height: size,
+      data,
+    });
+  } catch (error) {
+    return `no QR code: ${error.message}`;
+  }
+}
+
 /** Two-factor: each second factor, and turning it on and off. */
 async function twoFactorFlows(scenario, { frame, go, record }) {
   await signOutFrom(frame, go);
@@ -1794,6 +1833,53 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
     .getByRole('button', { name: 'Set up an authenticator app' })
     .click();
   await frame.getByTestId('totp-secret').waitFor();
+  // The QR code holds the otpauth link the page offers, with the key it
+  // shows, so scanning it and typing the key add the same account.
+  const scanned = await scanQr(frame, 'totp-qr');
+  const offered = await frame
+    .getByRole('link', { name: 'open this link' })
+    .getAttribute('href');
+  const key = (await frame.getByTestId('totp-secret').textContent()).replace(
+    /\s/g,
+    ''
+  );
+  record(
+    scenario,
+    'the QR code holds the same otpauth link as the key',
+    scanned === offered &&
+      scanned.startsWith('otpauth://totp/') &&
+      new URL(scanned).searchParams.get('secret') === key,
+    scanned
+  );
+  // It stays black on white in a dark scheme, and in forced colors, where
+  // the browser can emulate them, so it scans in either.
+  const qrColors = async media => {
+    await frame.page().emulateMedia(media);
+    return frame.evaluate(() => {
+      const qr = document.querySelector('[data-testid="totp-qr"]');
+      const fill = selector =>
+        window.getComputedStyle(qr.querySelector(selector)).fill;
+      return `${fill('rect')} ${fill('path')}`;
+    });
+  };
+  const blackOnWhite = 'rgb(255, 255, 255) rgb(0, 0, 0)';
+  const inDark = await qrColors({ colorScheme: 'dark' });
+  const inForced =
+    scenario === 'top'
+      ? await qrColors({ colorScheme: 'light', forcedColors: 'active' })
+      : blackOnWhite;
+  await frame.page().emulateMedia({ colorScheme: null, forcedColors: null });
+  record(
+    scenario,
+    'the QR code stays black on white in a dark scheme and in forced colors',
+    inDark === blackOnWhite && inForced === blackOnWhite,
+    `${inDark} / ${inForced}`
+  );
+  record(
+    scenario,
+    'the QR code is one image, named for screen readers',
+    (await frame.getByRole('img', { name: /^QR code to add / }).count()) === 1
+  );
   const elsewhere = await frame.evaluate(async () => {
     const { code } = await fetch('/api/demo/authenticator').then(response =>
       response.json()
