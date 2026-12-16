@@ -86,11 +86,12 @@ export const demoApi = {
       body => body?.messages ?? null
     ),
 
-  // Who the API says is signed in, as the app's own pages ask it. Signed out
-  // is `{ user: null }`.
+  // Who the API says is signed in, as the app's own pages ask it: null when
+  // signed out (`{ user: null }`), and undefined when the API couldn't say,
+  // so a failed read never shows a signed-in visitor as signed out.
   session: () =>
-    read<{ user: DemoUser | null }>('/api/session').then(
-      body => body?.user ?? null
+    read<{ user: DemoUser | null }>('/api/session').then(body =>
+      body === null ? undefined : (body.user ?? null)
     ),
 
   signInAs: (email: string) => send('/api/demo/sign-in-as', { email }),

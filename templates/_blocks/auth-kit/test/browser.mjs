@@ -845,26 +845,35 @@ async function pageViewer(scenario, { browser, app, record }) {
     await go('/sign-in');
     // The kit sets its scheme itself, not through the color-scheme store, so
     // the viewer offers no switch and reads the scheme off the page.
-    const themed = async scheme => {
+    // The button's color once the page has the scheme: light on a dark page.
+    const lightOn = async scheme => {
       await page.evaluate(
         value => document.documentElement.setAttribute('data-theme', value),
         scheme
       );
-      await page.waitForTimeout(100);
-      return /\bis-light\b/.test((await button.getAttribute('class')) ?? '');
+      const want = scheme === 'dark';
+      for (let tries = 0; tries < 20; tries++) {
+        const light = /\bis-light\b/.test(
+          (await button.getAttribute('class')) ?? ''
+        );
+        if (light === want) return light;
+        await page.waitForTimeout(100);
+      }
+      return !want;
     };
     record(
       scenario,
       'the button reads the scheme off the page: light on a dark one, dark on a light one',
-      (await themed('dark')) && !(await themed('light'))
+      (await lightOn('dark')) && !(await lightOn('light'))
     );
     await button.click();
+    await panel.getByText('Light and dark are up to this template').waitFor();
     record(
       scenario,
       'offers no scheme switch to a page that sets its own',
       (await panel.getByRole('radio').count()) === 0 &&
         (await panel
-          .getByText('This template sets light and dark itself')
+          .getByText('Light and dark are up to this template')
           .count()) === 1
     );
     await panel.getByRole('tab', { name: /Accounts/ }).click();
@@ -902,11 +911,12 @@ async function pageViewer(scenario, { browser, app, record }) {
     await panel.getByRole('tab', { name: /Accounts/ }).click();
     await panel.getByRole('button', { name: 'Sign out' }).click();
     await panel.getByText('Signed out', { exact: true }).waitFor();
-    await waitForPath(frame, u => u.pathname === '/sign-in');
+    const out = await waitForPath(frame, u => u.pathname === '/sign-in');
     record(
       scenario,
       'signs out, and the guard sends the page to sign in',
-      true
+      out.pathname === '/sign-in',
+      out.pathname
     );
     await panel.getByRole('tab', { name: /Pages/ }).click();
     record(

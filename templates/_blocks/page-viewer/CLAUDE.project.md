@@ -9,8 +9,9 @@ bestax template gallery, not part of the app's design.
   ```
 
   An app on React Router hands it the router, `viewer.showPageViewer({ router })`, and the viewer
-  lists the router's pages. Delete the line to turn the viewer off, and the folder with it if you
-  like. Nothing else imports it but `page()` below.
+  lists the router's pages. Delete the line to turn the viewer off. The folder can go too once
+  nothing imports `page()` from it, so take the routes' `page()` spreads and their import out
+  first.
 
 - It loads as a chunk of its own after the app has rendered, and mounts in a root of its own, so it
   never sits in the app's tree.

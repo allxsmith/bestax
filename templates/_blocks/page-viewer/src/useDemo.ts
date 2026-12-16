@@ -56,7 +56,13 @@ export function useDemo(settled: unknown): Demo | null {
     if (!template.demo || settled === undefined) return;
     let live = true;
     void load().then(next => {
-      if (live) setData(next);
+      if (!live) return;
+      // A session the API couldn't read keeps the one shown last.
+      setData(last =>
+        next && next.user === undefined
+          ? { ...next, user: last?.user ?? null }
+          : next
+      );
     });
     return () => {
       live = false;
@@ -78,6 +84,7 @@ export function useDemo(settled: unknown): Demo | null {
   if (!template.demo || !data) return null;
   return {
     ...data,
+    user: data.user ?? null,
     unread: data.messages.filter(message => message.id > seen).length,
     markSeen,
     reload,

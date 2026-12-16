@@ -51,12 +51,15 @@ function AccountCard({
   account,
   signedIn,
   busy,
+  waiting,
   onSignIn,
   onSignOut,
 }: {
   account: DemoAccount;
   signedIn: boolean;
   busy: boolean;
+  // Another change is running, so this card's button waits for it.
+  waiting: boolean;
   onSignIn(): void;
   onSignOut(): void;
 }) {
@@ -96,12 +99,23 @@ function AccountCard({
         <Detail icon="key" label="Password" value={account.password} code />
       </Box>
       {signedIn ? (
-        <Button isFullwidth isLoading={busy} onClick={onSignOut}>
+        <Button
+          isFullwidth
+          isLoading={busy}
+          isDisabled={waiting}
+          onClick={onSignOut}
+        >
           <Icon name="right-from-bracket" />
           <span>Sign out</span>
         </Button>
       ) : (
-        <Button isFullwidth color="primary" isLoading={busy} onClick={onSignIn}>
+        <Button
+          isFullwidth
+          color="primary"
+          isLoading={busy}
+          isDisabled={waiting}
+          onClick={onSignIn}
+        >
           <Icon name="right-to-bracket" />
           <span>Sign in as {first}</span>
         </Button>
@@ -123,7 +137,9 @@ export function AccountsTab({
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string>();
 
+  // One change at a time: while one runs, the other buttons wait.
   async function run(key: string, action: () => Promise<void>) {
+    if (busy) return;
     setBusy(key);
     setError(undefined);
     try {
@@ -153,6 +169,7 @@ export function AccountsTab({
           account={account}
           signedIn={demo.user?.email === account.email}
           busy={busy === account.email}
+          waiting={busy !== undefined && busy !== account.email}
           onSignIn={() =>
             void run(account.email, () => demoApi.signInAs(account.email))
           }
@@ -175,6 +192,7 @@ export function AccountsTab({
           isOutlined
           size="small"
           isLoading={busy === 'reset'}
+          isDisabled={busy !== undefined && busy !== 'reset'}
           onClick={() => setAsking(true)}
         >
           <Icon name="rotate-left" />
