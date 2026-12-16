@@ -44,5 +44,6 @@ treats the folder as a project of its own.
 
 ## Images
 
-The favicon is a hand-written SVG. No photo or stock image was used. `image-provenance.json`
-records it.
+The dining room behind each page's heading is a scene from the bestax template library, drawn by
+code as a React component in `src/scenes/hearth-dining/`, and the favicon is a hand-written SVG.
+No photo or stock image was used. `image-provenance.json` records each one.

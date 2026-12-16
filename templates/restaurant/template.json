@@ -33,6 +33,7 @@
     "reservation-form",
     "site-footer"
   ],
+  "scenes": ["hearth-dining"],
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.2",
     "@fortawesome/fontawesome-free": "^7.2.0",

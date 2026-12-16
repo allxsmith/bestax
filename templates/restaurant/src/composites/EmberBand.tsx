@@ -1,16 +1,16 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { Button, Icon } from '@allxsmith/bestax-bulma';
+import { Box, Button, Icon } from '@allxsmith/bestax-bulma';
 import { BackdropHero } from '../blocks/hero';
 import { SiteNavbar } from '../blocks/site-navbar';
+import { HearthDining } from '../scenes/hearth-dining';
 import { NAV, PLACE } from '../content';
-import { ArtSlot } from './ArtSlot';
 import { Brand } from './Brand';
 
 /**
- * Every page's dark band: the navbar over the restaurant's scene, which fills
- * the band from a tablet up. On a phone the home page shows the scene under
- * its words, and the other pages leave it out.
+ * Every page's dark band: the navbar over the hearth-dining scene, which
+ * fills the band from a tablet up. On a phone the home page shows the whole
+ * scene under its words, and the other pages leave it out.
  */
 export function EmberBand({
   children,
@@ -49,8 +49,14 @@ export function EmberBand({
           }
         />
       }
-      backdrop={<ArtSlot />}
-      phoneArt={phoneArt ? <ArtSlot panel /> : undefined}
+      backdrop={<HearthDining fit="cover" palette="ember" still />}
+      phoneArt={
+        phoneArt ? (
+          <Box p="0" mb="0" overflow="clipped">
+            <HearthDining palette="ember" still />
+          </Box>
+        ) : undefined
+      }
     >
       {children}
     </BackdropHero>
