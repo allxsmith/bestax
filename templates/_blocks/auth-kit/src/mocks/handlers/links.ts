@@ -4,7 +4,12 @@ import { db, type UserRecord } from '../db.ts';
 import { body, fail, isEmail, logEvent, maySend, send, text } from '../http.ts';
 import { signedInOrSecondFactor } from '../mfa.ts';
 import { hashPassword, passwordProblem } from '../password.ts';
-import { issueToken, peekToken, takeTokenWithUser } from '../tokens.ts';
+import {
+  endsWithNewPassword,
+  issueToken,
+  peekToken,
+  takeTokenWithUser,
+} from '../tokens.ts';
 
 // The emailed links: a sign-in link, and a password reset. Asking for
 // either answers the same whether or not the email has an account, and
@@ -207,7 +212,11 @@ export const linkHandlers = [
       });
       let cursor = await tokens.openCursor();
       while (cursor) {
-        if (cursor.value.userId === user.id) await cursor.delete();
+        if (
+          cursor.value.userId === user.id &&
+          endsWithNewPassword(cursor.value)
+        )
+          await cursor.delete();
         cursor = await cursor.continue();
       }
       const sessions = tx.objectStore('sessions');

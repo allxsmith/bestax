@@ -138,7 +138,12 @@ export const ssoHandlers = [
       });
       // An address held for the undo of another account's email change
       // isn't anyone's to sign in to yet.
-      if (!added.user) return expired();
+      if (!added.user)
+        return fail(
+          409,
+          'held',
+          'This address can’t be used to sign in yet. Ask your organization’s IT team.'
+        );
       user = added.user;
       if (added.created)
         await logEvent(user, 'Account created', request, 'By single sign-on');

@@ -3101,8 +3101,9 @@ const api = (frame, path, body) =>
 const tokenOf = link =>
   link ? new URL(link, 'https://app.example').searchParams.get('token') : null;
 
-// Reads or clears what the mock API keeps for an account: its id by email,
-// what's left under an id, or a `meta` key gone.
+// Reads or changes what the mock API keeps for an account: its id by email,
+// what's left under an id, its sessions' fresh check aged past its five
+// minutes, or a `meta` key gone.
 const inDatabase = (frame, op, arg) =>
   frame.evaluate(
     async ({ name, op, arg }) => {
@@ -3126,6 +3127,14 @@ const inDatabase = (frame, op, arg) =>
             token => token.userId === arg
           ).length;
           return left;
+        }
+        if (op === 'stale') {
+          const tx = database.transaction('sessions', 'readwrite');
+          const sessions = tx.objectStore('sessions');
+          for (const session of await ask(sessions.index('userId').getAll(arg)))
+            sessions.put({ ...session, steppedUpAt: Date.now() - 600000 });
+          await new Promise(resolve => (tx.oncomplete = resolve));
+          return true;
         }
         const tx = database.transaction('meta', 'readwrite');
         tx.objectStore('meta').delete(arg);
@@ -3192,6 +3201,7 @@ async function accountChangeFlows(scenario, { frame, go, record, linden }) {
     (await inDatabase(frame, 'left', id)).sessions;
   const oldEmail = linden.email;
   const newEmail = address('linden.new');
+  const lindenId = await inDatabase(frame, 'userId', oldEmail);
 
   await api(frame, '/api/sign-out', {});
   await api(frame, '/api/sign-in/password', linden);
@@ -3232,13 +3242,30 @@ async function accountChangeFlows(scenario, { frame, go, record, linden }) {
     code
   );
 
+  // Another code too soon is refused, and the dialog stays on the code
+  // already sent.
+  await codeStep.getByRole('button', { name: 'Send a new code' }).click();
+  const tooSoon = await codeStep
+    .getByText(/We just sent a code there/)
+    .waitFor()
+    .then(
+      () => true,
+      () => false
+    );
+  record(
+    scenario,
+    'another code too soon keeps the dialog on the code, and says why',
+    tooSoon &&
+      (await codeStep.getByLabel('Code', { exact: true }).count()) === 1
+  );
+
   // A wrong code keeps the dialog on the code, and says so.
   await frame
     .getByLabel('Code', { exact: true })
     .fill(code === '000000' ? '111111' : '000000');
   await codeStep.getByRole('button', { name: 'Change email' }).click();
   const saidWrong = await codeStep
-    .getByTestId('error')
+    .getByText(/That code isn.t right/)
     .waitFor()
     .then(
       () => true,
@@ -3251,6 +3278,13 @@ async function accountChangeFlows(scenario, { frame, go, record, linden }) {
   );
 
   // The right one changes it, and tells the old address, with an undo.
+  await frame.evaluate(() => {
+    window.detailsSent = [];
+    if (window.PublicKeyCredential)
+      window.PublicKeyCredential.signalCurrentUserDetails = async options => {
+        window.detailsSent.push(options);
+      };
+  });
   await frame.getByLabel('Code', { exact: true }).fill(code);
   await codeStep.getByRole('button', { name: 'Change email' }).click();
   const doneStep = dialog('Email changed');
@@ -3265,6 +3299,13 @@ async function accountChangeFlows(scenario, { frame, go, record, linden }) {
       Boolean(undoFirst) &&
       (await doneStep.getByTestId('demo-link').count()) === 1,
     notice?.subject
+  );
+  const details = await frame.evaluate(() => window.detailsSent);
+  record(
+    scenario,
+    "the browser's passkeys get the new email",
+    details.some(each => each.name === newEmail),
+    JSON.stringify(details)
   );
   await doneStep.getByRole('button', { name: 'Done' }).click();
   record(
@@ -3287,11 +3328,23 @@ async function accountChangeFlows(scenario, { frame, go, record, linden }) {
 
   // An address with an account: the same code step, an email that says so
   // to that address, and no code works.
+  // The dialog opens at once while the check is fresh. If the check runs out
+  // before the address is sent, the check's dialog takes its place, alone,
+  // and passing it carries on to the code.
   await frame.getByRole('button', { name: 'Change email' }).click();
   await dialog('Change your email').waitFor();
+  await inDatabase(frame, 'stale', lindenId);
   await frame.getByLabel('New email', { exact: true }).fill(OWNER.email);
   await frame.getByRole('button', { name: 'Send a code' }).click();
+  await dialog("Confirm it's you").waitFor();
+  const alone = (await frame.getByRole('dialog').count()) === 1;
+  await stepUp(linden.password);
   await codeStep.waitFor();
+  record(
+    scenario,
+    'a check that ran out asks again, alone, then carries on to the code',
+    alone
+  );
   const told = await lastSent(frame, OWNER.email);
   await frame.getByLabel('Code', { exact: true }).fill('123456');
   await codeStep.getByRole('button', { name: 'Change email' }).click();
@@ -3402,7 +3455,6 @@ async function accountChangeFlows(scenario, { frame, go, record, linden }) {
 
   // Two more changes, each with its own undo: the first change's undo
   // outlives them, and an undo ends only the links issued after its own.
-  const lindenId = await inDatabase(frame, 'userId', newEmail);
   const changeTo = async to => {
     const { change } = (await api(frame, '/api/account/email', { email: to }))
       .body;
@@ -3439,6 +3491,32 @@ async function accountChangeFlows(scenario, { frame, go, record, linden }) {
       (await sessionsLeft(lindenId)) === 0 &&
       !(await emailNow()),
     `${sessionsBefore} before`
+  );
+
+  // Whoever holds the new address can set a new password, which ends the
+  // links sent to it, but not the undo sent to the old address.
+  await inDatabase(frame, 'forget', `sent:reset:${newEmail}`);
+  await api(frame, '/api/password/forgot', { email: newEmail });
+  await api(frame, '/api/password/reset', {
+    token: tokenOf((await lastSent(frame, newEmail))?.link),
+    password: 'larch-hollow-trail-64',
+  });
+  record(
+    scenario,
+    "a new password leaves the old address's undo link",
+    (await peek(undoFirst)) === 200
+  );
+  // The undo ended the third change's link, so its address is free again.
+  await api(frame, '/api/sign-up', {
+    name: LINDEN.name,
+    email: thirdEmail,
+    terms: true,
+  });
+  record(
+    scenario,
+    'an undo frees the addresses held for the links it ends',
+    (await lastSent(frame, thirdEmail))?.subject ===
+      `Your ${APP_NAME} verification code`
   );
 
   // While the first undo can still be used, the old address is held:
@@ -3524,6 +3602,26 @@ async function accountChangeFlows(scenario, { frame, go, record, linden }) {
         () => true,
         () => false
       )
+  );
+
+  // Changing back to an address retires its undo link: there's nothing left
+  // to undo.
+  await api(frame, '/api/account/step-up', {
+    method: 'password',
+    password: reborn,
+  });
+  const awayEmail = address('linden.away');
+  await changeTo(awayEmail);
+  const undoAway = tokenOf((await lastSent(frame, oldEmail))?.link);
+  await inDatabase(frame, 'forget', `sent:email-change:${oldEmail}`);
+  await changeTo(oldEmail);
+  record(
+    scenario,
+    'changing back to an address retires its undo link',
+    Boolean(undoAway) &&
+      (await peek(undoAway)) === 410 &&
+      (await emailNow()) === oldEmail,
+    String(await peek(undoAway))
   );
 
   // The team's only owner can't delete the account, and is sent to the

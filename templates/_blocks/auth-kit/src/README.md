@@ -159,7 +159,8 @@ password is set, only a passkey, an emailed link or single sign-on gets in, and 
 straight on to choosing one. Meanwhile the old address is held for the account, so sign-up, single
 sign-on and other accounts' changes treat it as taken and nobody can claim it to break the undo.
 An undo ends only the undo links sent after its own, so a second change can't take away the first
-one's undo. An account single sign-on made can't change its email, since its organization finds it
+one's undo. A new password ends every other link the account has, but not these, so whoever holds
+the new address can't reset its password to take the undo away. An account single sign-on made can't change its email, since its organization finds it
 by that address.
 
 **Deleting the account.** After the check, typing "delete my account" arms the button. The account

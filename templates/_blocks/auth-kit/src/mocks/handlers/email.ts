@@ -14,11 +14,13 @@ import {
   isEmail,
   logEvent,
   maySend,
+  passkeyState,
   send,
   sessionLive,
   text,
 } from '../http.ts';
 import { hashCode, newCode } from '../password.ts';
+import { rpID } from '../rp.ts';
 import { mintToken, peekToken } from '../tokens.ts';
 import { RESET_TTL_MS } from './links.ts';
 import { checkedFresh, signedOut, stepUpFirst } from './security.ts';
@@ -198,7 +200,11 @@ export const emailHandlers = [
       | 'wrong'
       | 'spent'
       | 'taken'
-      | { from: string; to: string };
+      | {
+          from: string;
+          to: string;
+          passkeys: Awaited<ReturnType<typeof passkeyState>>;
+        };
     // The session must still stand, on the account as it is: a password
     // reset that landed meanwhile ended it.
     if (
@@ -226,15 +232,21 @@ export const emailHandlers = [
       else {
         const now = Date.now();
         await users.put({ ...stored, email: record.email });
+        // Back to an address the account held for an undo, that undo has
+        // nothing left to undo, and the hold nothing to keep.
+        const back = (each: TokenRecord) =>
+          each.purpose === 'email-undo' && each.email === record.email;
         let cursor = await tokens.openCursor();
         while (cursor) {
           if (
             cursor.value.userId === user.id &&
-            ENDED_BY_CHANGE.includes(cursor.value.purpose)
+            (ENDED_BY_CHANGE.includes(cursor.value.purpose) ||
+              back(cursor.value))
           )
             await cursor.delete();
           cursor = await cursor.continue();
         }
+        await meta.delete(holdKey(record.email));
         await tokens.put({
           id: undo.id,
           purpose: 'email-undo',
@@ -244,7 +256,14 @@ export const emailHandlers = [
         });
         const hold: EmailHold = { userId: user.id, until: now + UNDO_TTL_MS };
         await meta.put({ key: holdKey(stored.email), value: hold });
-        outcome = { from: stored.email, to: record.email };
+        outcome = {
+          from: stored.email,
+          to: record.email,
+          passkeys: await passkeyState(
+            { ...stored, email: record.email },
+            rpID()
+          ),
+        };
       }
     }
     await tx.done;
@@ -271,7 +290,13 @@ export const emailHandlers = [
       text: `Your account's email is now ${outcome.to}. If you didn't change it, this link puts this address back and signs out every device. It works once, for 7 days.`,
       link: `/email/undo?token=${undo.token}`,
     });
-    return HttpResponse.json({ email: outcome.to, notified: outcome.from });
+    // The passkeys' username is the email, so the browser's signals carry
+    // the new one.
+    return HttpResponse.json({
+      email: outcome.to,
+      notified: outcome.from,
+      passkeys: outcome.passkeys,
+    });
   }),
 
   // The undo link. Opening it shows what it undoes, and only a press of
@@ -336,8 +361,16 @@ export const emailHandlers = [
         if (
           each.userId === stored.id &&
           !(each.purpose === 'email-undo' && each.expiresAt < live.expiresAt)
-        )
+        ) {
+          // A later change's undo goes, and with it the hold on its address.
+          if (
+            each.purpose === 'email-undo' &&
+            each.id !== live.id &&
+            each.email
+          )
+            await tx.objectStore('meta').delete(holdKey(each.email));
           await cursor.delete();
+        }
         cursor = await cursor.continue();
       }
       await tokens.put({

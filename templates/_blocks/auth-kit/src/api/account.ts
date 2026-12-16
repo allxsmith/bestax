@@ -86,10 +86,13 @@ export const accountApi = {
     post<{ change: string; email: string }>('/api/account/email', { email }),
 
   confirmEmailChange: (change: string, code: string) =>
-    post<{ email: string; notified: string }>('/api/account/email/confirm', {
-      change,
-      code,
-    }),
+    post<{ email: string; notified: string; passkeys?: PasskeyState }>(
+      '/api/account/email/confirm',
+      {
+        change,
+        code,
+      }
+    ),
 
   // Deletes the account, given the confirm phrase. The passkeys come back
   // empty, for the browser's signals.
@@ -120,6 +123,8 @@ export interface SecurityState {
     at: number;
   }[];
   email: string;
+  // The organization whose single sign-on manages the address, if any.
+  emailManagedBy: string | null;
   // The team's only owner, who can't delete the account yet.
   lastOwner: boolean;
   password: boolean;

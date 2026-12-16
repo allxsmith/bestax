@@ -41,6 +41,7 @@ import {
   settlePasswordTry,
   takePasswordTry,
 } from '../lockout.ts';
+import { endsWithNewPassword } from '../tokens.ts';
 import { ssoOnly } from './links.ts';
 import { checkFactor } from './mfa.ts';
 
@@ -213,6 +214,9 @@ export const securityHandlers = [
           at: event.at,
         })),
       email: user.email,
+      // The organization whose single sign-on made the account, which finds
+      // it by its email, so the address is the organization's to change.
+      emailManagedBy: user.sso ?? null,
       // The team's only owner can't delete the account until someone else
       // is an owner too.
       lastOwner: user.role === 'owner' && owners === 1,
@@ -526,7 +530,11 @@ export const securityHandlers = [
       const tokens = tx.objectStore('tokens');
       let cursor = await tokens.openCursor();
       while (cursor) {
-        if (cursor.value.userId === user.id) await cursor.delete();
+        if (
+          cursor.value.userId === user.id &&
+          endsWithNewPassword(cursor.value)
+        )
+          await cursor.delete();
         cursor = await cursor.continue();
       }
     }

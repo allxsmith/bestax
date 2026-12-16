@@ -8,6 +8,13 @@ import { hashCode } from './password.ts';
 
 type TokenFields = Omit<TokenRecord, 'id' | 'purpose' | 'expiresAt'>;
 
+// Whether a new password ends this token of the account's. Every link sent
+// to it does, but an email change's undo: that went to an address the
+// account no longer has, so whoever holds the new one, and can reset its
+// password, mustn't be able to take it away.
+export const endsWithNewPassword = (token: TokenRecord) =>
+  token.purpose !== 'email-undo';
+
 // A new token and the id its record is stored under, its hash. Hashed
 // before any transaction opens: a transaction ends when it waits on
 // anything but itself, such as WebCrypto. A change that writes its own

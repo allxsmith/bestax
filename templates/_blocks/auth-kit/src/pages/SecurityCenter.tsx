@@ -116,10 +116,34 @@ async function perform(fields: Fields) {
         notice: `${fields.had ? 'Password changed' : 'Password set'}. Every other device is signed out.`,
       };
     case 'email-start': {
-      const started = await accountApi.startEmailChange(fields.email);
-      return {
-        emailChange: { ...started, inbox: await demoApi.outbox(started.email) },
-      };
+      try {
+        const started = await accountApi.startEmailChange(fields.email);
+        return {
+          emailChange: {
+            ...started,
+            inbox: await demoApi.outbox(started.email),
+          },
+        };
+      } catch (error) {
+        // A fresh check to take, or a session gone, is the page's to handle.
+        if (
+          error instanceof ApiError &&
+          (error.status === 401 || error.code === 'step_up')
+        )
+          throw error;
+        // Sent again from the code step, the code already sent still
+        // stands, so the dialog stays on it and says why.
+        if (fields.change)
+          return {
+            emailChange: {
+              change: fields.change,
+              email: fields.email,
+              inbox: await demoApi.outbox(fields.email),
+            },
+            codeError: errorMessage(error),
+          };
+        return { startError: errorMessage(error), typed: fields.email };
+      }
     }
     case 'email-confirm': {
       try {
@@ -127,6 +151,8 @@ async function perform(fields: Fields) {
           fields.change,
           fields.code
         );
+        // The passkeys' username is the email: the browser shows the new one.
+        syncPasskeys(done.passkeys);
         return {
           emailChanged: {
             ...done,
@@ -509,7 +535,7 @@ export function SecurityCenter() {
             <Paragraph textWeight="semibold" mb="3" data-testid="account-email">
               {breakable(state.email)}
             </Paragraph>
-            {state.organization ? (
+            {state.emailManagedBy ? (
               <Group gap="2" alignItems="flex-start" flexWrap="nowrap">
                 <Icon name="building" textColor="grey" />
                 <Paragraph textColor="grey">
@@ -817,7 +843,7 @@ export function SecurityCenter() {
         </FormDialog>
       )}
 
-      {emailOpen && (
+      {emailOpen && !stepUp && (
         <EmailChangeDialog
           answer={emailAnswer}
           doing={doing}
@@ -927,6 +953,8 @@ interface EmailAnswer {
     inbox: OutboxMessage[] | null;
   };
   codeError?: string;
+  startError?: string;
+  typed?: string;
   emailChanged?: {
     email: string;
     notified: string;
@@ -1026,6 +1054,7 @@ function EmailChangeDialog({
           <Form method="post">
             <input type="hidden" name="intent" value="email-start" />
             <input type="hidden" name="email" value={change.email} />
+            <input type="hidden" name="change" value={change.change} />
             <Button
               type="submit"
               size="small"
@@ -1068,7 +1097,10 @@ function EmailChangeDialog({
       }
     >
       <FormError
-        error={answer?.intent === 'email-start' ? answer.error : undefined}
+        error={
+          answer?.startError ??
+          (answer?.intent === 'email-start' ? answer.error : undefined)
+        }
       />
       <Form method="post" id={startId}>
         <input type="hidden" name="intent" value="email-start" />
@@ -1085,7 +1117,7 @@ function EmailChangeDialog({
           type="email"
           autoComplete="email"
           iconLeftName="envelope"
-          defaultValue={change?.email}
+          defaultValue={answer?.typed ?? change?.email}
           required
         />
       </Form>

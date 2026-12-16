@@ -19,7 +19,12 @@ import {
   newCode,
   passwordProblem,
 } from '../password.ts';
-import { issueToken, peekToken, takeToken } from '../tokens.ts';
+import {
+  endsWithNewPassword,
+  issueToken,
+  peekToken,
+  takeToken,
+} from '../tokens.ts';
 
 // Account recovery, for someone who has lost every way in: their password,
 // their authenticator, their phone and their recovery codes. The email
@@ -279,7 +284,10 @@ export const recoveryHandlers = [
       });
       let cursor = await tokens.openCursor();
       while (cursor) {
-        if (cursor.key === recoveryId || cursor.value.userId === user.id)
+        if (
+          cursor.key === recoveryId ||
+          (cursor.value.userId === user.id && endsWithNewPassword(cursor.value))
+        )
           await cursor.delete();
         cursor = await cursor.continue();
       }
