@@ -32,7 +32,7 @@ export function CallToAction({
 }: {
   /** A Tag above the heading. */
   eyebrow?: ReactNode;
-  /** An icon tile above the heading, in the centered layout. */
+  /** An icon tile: above the heading when centered, and before the words when split. */
   icon?: string;
   title: ReactNode;
   text?: ReactNode;
@@ -127,6 +127,11 @@ export function CallToAction({
   return (
     <Box shadow="shadowless" px="6" py="6" {...colors}>
       <Columns isVCentered isDesktop>
+        {icon && (
+          <Column isNarrow>
+            <IconTile name={icon} tone="on-primary" />
+          </Column>
+        )}
         <Column>{words}</Column>
         <Column isNarrow>
           <Flex flexDirection="column" gap="3">

@@ -65,7 +65,7 @@ const SCRIPT: DemoScript = {
   emptyText:
     "Sprout answers from the garden centre's guides and shows where it found each answer.",
   fallback: {
-    text: 'This demo answers from a script, so it only knows the questions below. In your app, `useChat` sends what you type to your own server route.',
+    text: 'This demo answers from a script, so it only knows its starter questions. In your app, `useChat` sends what you type to your own server route.',
   },
   files: names => ({
     text: `I can see **${names.join(', ')}**. This demo answers from a script, so it can't read files, but in your app the file goes to your server with the question.`,

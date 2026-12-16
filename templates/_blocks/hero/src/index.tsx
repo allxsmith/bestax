@@ -1,10 +1,11 @@
 /**
  * Heroes. `SplitHero` has its words on one side and its art on the other:
  * an eyebrow, a size 1 heading, a line under it, the actions and a footnote,
- * beside a scene or any picture, stacked on a phone. `BackdropHero` lays its
- * words over a picture that fills it, with the navbar in its head.
+ * beside a scene or any picture, stacked on a phone. With an `h2` it closes a
+ * page as well as opening one. `BackdropHero` lays its words over a picture
+ * that fills it, with the navbar in its head.
  */
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import {
   Block,
   Buttons,
@@ -23,6 +24,8 @@ export function SplitHero({
   actions,
   footnote,
   art,
+  artSize,
+  headingLevel = 'h1',
   className,
 }: {
   /** A Tag above the heading. */
@@ -35,8 +38,20 @@ export function SplitHero({
   footnote?: ReactNode;
   /** The picture, and anything that goes with it, on the right. */
   art?: ReactNode;
+  /**
+   * The art's share of the row from the desktop up, in twelfths, such as
+   * `7` for a live demo that needs the room. Left out, the two sides are
+   * even.
+   */
+  artSize?: ComponentProps<typeof Column>['sizeDesktop'];
+  /**
+   * `h1` for the hero a page opens with, at size 1, or `h2` for one further
+   * down, at size 3, the size a section's heading takes.
+   */
+  headingLevel?: 'h1' | 'h2';
   className?: string;
 }) {
+  const h1 = headingLevel === 'h1';
   return (
     <Hero className={className}>
       <Hero.Body px="5" py="6">
@@ -45,11 +60,11 @@ export function SplitHero({
             <Column>
               {eyebrow}
               <Title
-                as="h1"
-                textSize="1"
-                textSizeMobile="2"
+                as={headingLevel}
+                textSize={h1 ? '1' : '3'}
+                textSizeMobile={h1 ? '2' : undefined}
                 textWeight="bold"
-                mt="4"
+                mt={h1 ? '4' : '3'}
               >
                 {title}
               </Title>
@@ -61,7 +76,7 @@ export function SplitHero({
               {actions && <Buttons mt="5">{actions}</Buttons>}
               {footnote && <Block mt="4">{footnote}</Block>}
             </Column>
-            {art && <Column>{art}</Column>}
+            {art && <Column sizeDesktop={artSize}>{art}</Column>}
           </Columns>
         </Container>
       </Hero.Body>
