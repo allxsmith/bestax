@@ -73,7 +73,11 @@ export function SiteFooter({
                           {body}
                         </Link>
                       ) : item.href ? (
-                        <Link href={item.href} textColor="inherit">
+                        <Link
+                          href={item.href}
+                          textColor="inherit"
+                          textTransform="underlined"
+                        >
                           {body}
                         </Link>
                       ) : (
