@@ -2851,10 +2851,12 @@ async function idleFlows(scenario, { frame, go, record, account }) {
   await frame.getByRole('heading', { name: 'Something went wrong' }).waitFor();
   record(scenario, 'the error page keeps the warning', await warns());
 
-  // A request that never answers: the warning still ends, a moment late.
+  // Requests that never answer, the sign-out's included: the warning still
+  // ends, a moment late, and the sign-in page loads in the page's place.
   await unreachable('/api/session/', true);
+  await unreachable('/api/sign-out', true);
   await warning.getByRole('button', { name: 'Stay signed in' }).click();
-  url = await waitForPath(frame, u => u.pathname === '/sign-in', 25000);
+  url = await waitForPath(frame, u => u.pathname === '/sign-in', 30000);
   record(
     scenario,
     'a request that never answers still lets the warning end',

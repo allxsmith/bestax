@@ -41,6 +41,16 @@ export function safeNext(value: string | null | undefined) {
     : authConfig.signedInPath;
 }
 
+// Where a sign-out goes: the sign-in page, which comes back to `next`
+// afterwards when there is one, and says the session went idle when it did.
+export function signedOutUrl(next: string, timedOut: boolean) {
+  const query = new URLSearchParams();
+  if (timedOut) query.set('timedout', '1');
+  if (next) query.set('next', next);
+  const search = String(query);
+  return search ? `/sign-in?${search}` : '/sign-in';
+}
+
 // The sign-in address that comes back to `url` afterwards.
 export function signInUrl(url: URL) {
   const next = encodeURIComponent(url.pathname + url.search);

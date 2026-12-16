@@ -87,6 +87,7 @@ import {
   requireSignedOut,
   ROOT_ROUTE_ID,
   sessionContext,
+  signedOutUrl,
 } from './session.ts';
 
 // Every page route carries a handle with its title and the group it belongs
@@ -293,12 +294,9 @@ export const authRoutes: RouteObject[] = [
       await authApi.signOut().catch((error: unknown) => {
         if (reason !== 'idle' && reason !== 'ended') throw error;
       });
-      const query = new URLSearchParams();
-      if (reason === 'idle') query.set('timedout', '1');
-      const next = String(form.get('next') ?? '');
-      if (next) query.set('next', next);
-      const search = String(query);
-      return redirect(search ? `/sign-in?${search}` : '/sign-in');
+      return redirect(
+        signedOutUrl(String(form.get('next') ?? ''), reason === 'idle')
+      );
     },
   },
   // The owner may be signed in when the email's cancel link arrives.

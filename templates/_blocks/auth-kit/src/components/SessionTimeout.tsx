@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Form, useSubmit } from 'react-router';
 import { Button, Progress } from '@allxsmith/bestax-bulma';
 import { authApi, type IdleLeft } from '../api/auth.ts';
-import { useSession } from '../session.ts';
+import { signedOutUrl, useSession } from '../session.ts';
 import { AccountDialog, DialogActions } from './AccountDialog.tsx';
 
 // The idle timeout, on the page's side. The API ends a session left with no
@@ -23,6 +23,9 @@ const ACTIVITY = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
 // warning's end an answer may take before the page signs out without it.
 const RETRY_MS = 15 * 1000;
 const ANSWER_WITHIN_MS = 5 * 1000;
+// How long a sign-out may take before the browser loads the sign-in page
+// itself.
+const SIGN_OUT_WITHIN_MS = 5 * 1000;
 
 interface Warning {
   endsAt: number;
@@ -52,6 +55,7 @@ export function SessionTimeout() {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let telling: ReturnType<typeof setTimeout> | undefined;
     let cutoff: ReturnType<typeof setTimeout> | undefined;
+    let leaving: ReturnType<typeof setTimeout> | undefined;
     // Requests, numbered, so an answer that comes back after a newer one's
     // (a slow "how long is left" after a keep-alive) changes nothing.
     let asked = 0;
@@ -79,6 +83,13 @@ export function SessionTimeout() {
       void submit(
         { reason: idle ? 'idle' : 'ended', next },
         { method: 'post', action: '/sign-out' }
+      );
+      // A sign-out that never finishes (a request that hangs) still takes
+      // the page away: the browser loads the sign-in page itself. Signing
+      // out ends this effect, which stops it first.
+      leaving = setTimeout(
+        () => location.assign(signedOutUrl(next, idle)),
+        SIGN_OUT_WITHIN_MS
       );
     };
     // What the API says is left decides: wait, warn, or sign out.
@@ -160,6 +171,7 @@ export function SessionTimeout() {
       clearTimeout(timer);
       clearTimeout(telling);
       clearTimeout(cutoff);
+      clearTimeout(leaving);
       for (const type of ACTIVITY)
         removeEventListener(type, used, { capture: true });
       document.removeEventListener('visibilitychange', shown);
