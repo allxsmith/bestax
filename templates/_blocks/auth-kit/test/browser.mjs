@@ -1014,28 +1014,31 @@ async function securityFlows(
   await presence(true);
   await checkingDialog.getByRole('button', { name: 'Cancel' }).click();
   await checkingDialog.waitFor({ state: 'hidden' });
-  // Cancel before the prompt opens, while the check's options are still on
-  // their way, stops the prompt opening at all, though the authenticator
-  // would answer it at once.
+  // Cancel before the prompt opens, while the check's options are held
+  // back, stops the prompt opening at all once they come, though the
+  // authenticator would answer it at once.
   await frame.evaluate(() => {
     const reach = window.fetch;
     window.reachableFetch = reach;
+    const held = new Promise(resolve => (window.releaseOptions = resolve));
     window.fetch = (input, init) =>
+      window.holdOptions &&
       String(input instanceof Request ? input.url : input).includes(
         '/api/account/step-up/options'
       )
-        ? new Promise(resolve => setTimeout(resolve, 1500)).then(() =>
-            reach(input, init)
-          )
+        ? held.then(() => reach(input, init))
         : reach(input, init);
   });
   await frame.getByRole('button', { name: 'Actions for Test key' }).click();
   await frame.getByRole('menuitem', { name: 'Remove' }).click();
   await frame.getByRole('button', { name: 'Remove passkey' }).click();
   await checkingDialog.waitFor();
+  // Only the check's own options are held, not the dialog's.
+  await frame.evaluate(() => (window.holdOptions = true));
   await frame.getByRole('button', { name: 'Use your passkey' }).click();
   await frame.waitForTimeout(300);
   await checkingDialog.getByRole('button', { name: 'Cancel' }).click();
+  await frame.evaluate(() => window.releaseOptions());
   const early = await checkingDialog
     .getByTestId('error')
     .waitFor({ timeout: 10000 })
@@ -1044,9 +1047,12 @@ async function securityFlows(
       () => ''
     );
   await frame.evaluate(() => (window.fetch = window.reachableFetch));
-  const stillListed = (
-    await frame.getByTestId('passkeys').textContent()
-  ).includes('Test key');
+  await frame.waitForTimeout(1000);
+  const stillListed = await frame.evaluate(async () =>
+    (await fetch('/api/account/security').then(r => r.json())).passkeys.some(
+      passkey => passkey.name === 'Test key'
+    )
+  );
   record(
     scenario,
     'Cancel before the passkey prompt opens stops it',
@@ -1943,12 +1949,30 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
   // Codes sent at once each take a try before they're compared, so once
   // the tries reach ten the rest are refused uncompared, the right code
   // among them too. After nine wrong ones, the mock's code checking, in
-  // this page, is held back a second for the burst, so the wrong ones are
-  // still being compared when the right one goes.
-  const right = await frame.evaluate(async () => {
+  // this page, is held for the burst, and the right code goes once a wrong
+  // one is being compared, which only the one holding the tenth try can be.
+  const right = await frame.evaluate(async name => {
+    // The spent-ahead check above left the last step in the future: back
+    // to a while ago, so the demo has a code the API takes.
+    const ask = request =>
+      new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    const database = await ask(indexedDB.open(name));
+    const tx = database.transaction('users', 'readwrite');
+    for (const user of await ask(tx.objectStore('users').getAll()))
+      if (user.totpSecret)
+        tx.objectStore('users').put({
+          ...user,
+          totpLastStep: Math.floor(Date.now() / 30000) - 4,
+        });
+    await new Promise(resolve => (tx.oncomplete = resolve));
+    database.close();
     const { code } = await fetch('/api/demo/authenticator').then(response =>
       response.json()
     );
+    if (!/^\d{6}$/.test(code ?? '')) return `no code to try (${code})`;
     const check = guess =>
       fetch('/api/account/step-up', {
         method: 'POST',
@@ -1958,21 +1982,27 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
     const wrong = code === '000000' ? '111111' : '000000';
     for (let tries = 0; tries < 9; tries += 1) await check(wrong);
     const sign = crypto.subtle.sign;
+    let begun;
+    const started = new Promise(resolve => (begun = resolve));
+    let release;
+    const released = new Promise(resolve => (release = resolve));
     crypto.subtle.sign = function (...args) {
-      return new Promise(resolve => setTimeout(resolve, 1000)).then(() =>
-        sign.apply(this, args)
-      );
+      begun();
+      return released.then(() => sign.apply(this, args));
     };
     try {
       const wrongs = Array.from({ length: 20 }, () => check(wrong));
-      await new Promise(resolve => setTimeout(resolve, 200));
-      const answer = await check(code);
+      await started;
+      const answer = check(code);
+      setTimeout(release, 1000);
+      const result = await answer;
       await Promise.all(wrongs);
-      return answer;
+      return result;
     } finally {
+      release();
       crypto.subtle.sign = sign;
     }
-  });
+  }, `${APP_ID}-mock-api`);
   record(
     scenario,
     'codes sent at once stop at the lock, the right one too',
@@ -2558,8 +2588,9 @@ async function lockFlows(scenario, { frame, go, record, presence, linden }) {
   // Passwords sent at once: each takes its try before it's checked, so
   // once the tries reach ten the rest are refused unchecked, the right one
   // among them too, and the next is still locked out. The mock's password
-  // hashing, in this page, is held back a second for the burst, so the
-  // wrong ones are still being checked when the right one goes.
+  // hashing, in this page, is held for the burst, and the right one goes
+  // once a wrong one is being checked, which only the one holding the
+  // tenth try can be.
   await wrongPasswords(frame, linden.email, 9);
   const burst = await frame.evaluate(
     async ({ email, right }) => {
@@ -2570,18 +2601,24 @@ async function lockFlows(scenario, { frame, go, record, presence, linden }) {
           body: JSON.stringify({ email, password }),
         }).then(response => response.status);
       const derive = crypto.subtle.deriveBits;
+      let begun;
+      const started = new Promise(resolve => (begun = resolve));
+      let release;
+      const released = new Promise(resolve => (release = resolve));
       crypto.subtle.deriveBits = function (...args) {
-        return new Promise(resolve => setTimeout(resolve, 1000)).then(() =>
-          derive.apply(this, args)
-        );
+        begun();
+        return released.then(() => derive.apply(this, args));
       };
       try {
         const wrong = Array.from({ length: 20 }, () => send('all at once'));
-        await new Promise(resolve => setTimeout(resolve, 200));
-        const answer = await send(right);
+        await started;
+        const answer = send(right);
+        setTimeout(release, 1000);
+        const result = await answer;
         await Promise.all(wrong);
-        return { right: answer, next: await send('one more') };
+        return { right: result, next: await send('one more') };
       } finally {
+        release();
         crypto.subtle.deriveBits = derive;
       }
     },
