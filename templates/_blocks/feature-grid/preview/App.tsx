@@ -14,6 +14,11 @@ const footer = (price: string) => (
   </>
 );
 
+// `?with=aside` gives the first card a tag beside its icon, for the
+// browser tests.
+const withAside =
+  new URLSearchParams(window.location.search).get('with') === 'aside';
+
 // The block on its own, as an invented bookshop's services.
 export default function App() {
   return (
@@ -32,6 +37,11 @@ export default function App() {
             title: 'Reading room',
             text: 'A quiet room upstairs, free for anyone with a book.',
             footer: footer('Free'),
+            aside: withAside && (
+              <Tag isRounded data-testid="aside">
+                New
+              </Tag>
+            ),
           },
           {
             icon: 'mug-hot',
