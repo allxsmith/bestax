@@ -22,9 +22,16 @@ import { demoAccountList } from '../seed.ts';
 export const demoHandlers = [
   http.get('/api/demo/health', () => HttpResponse.json({ ok: true })),
 
-  http.get('/api/demo/accounts', () =>
-    HttpResponse.json({ accounts: demoAccountList() })
-  ),
+  // Only the demo accounts the database still has at their own address:
+  // one deleted, or moved to another, is no longer one to sign in as.
+  http.get('/api/demo/accounts', async () => {
+    const emails = new Set(
+      (await (await db()).getAll('users')).map(user => user.email)
+    );
+    return HttpResponse.json({
+      accounts: demoAccountList().filter(account => emails.has(account.email)),
+    });
+  }),
 
   http.post('/api/demo/sign-in-as', async ({ request }) => {
     const email = text((await body(request)).email).toLowerCase();

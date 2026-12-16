@@ -16,7 +16,7 @@ import { issueToken, peekToken, takeTokenWithUser } from '../tokens.ts';
 // that follows links can't spend one.
 
 const LINK_TTL_MS = 1000 * 60 * 15;
-const RESET_TTL_MS = 1000 * 60 * 30;
+export const RESET_TTL_MS = 1000 * 60 * 30;
 
 const expired = () =>
   fail(
@@ -163,7 +163,11 @@ export const linkHandlers = [
     const user =
       record?.userId && (await (await db()).get('users', record.userId));
     if (!user) return expired();
-    return HttpResponse.json({ email: user.email });
+    // A reset an email change's undo handed out says so, for its page.
+    return HttpResponse.json({
+      email: user.email,
+      afterUndo: Boolean(record.ref),
+    });
   }),
 
   // A new password signs the account out everywhere, since whoever knew

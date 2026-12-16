@@ -1,40 +1,98 @@
 import {
+  Form,
+  useActionData,
+  useLoaderData,
+  useNavigation,
+  useSubmit,
+  type ActionFunctionArgs,
+} from 'react-router';
+import {
   Avatar,
   Card,
   Group,
   Icon,
   Media,
   Paragraph,
+  Select,
   Table,
   Tag,
 } from '@allxsmith/bestax-bulma';
-import { PageHeading } from './blocks/auth-kit';
+import {
+  errorMessage,
+  FormError,
+  FormNotice,
+  PageHeading,
+  teamApi,
+  useSession,
+  type Role,
+} from './blocks/auth-kit';
 
-// The demo's own accounts, as the mock seeds them.
-const PEOPLE = [
-  ['Avery Okonjo', 'avery.okonjo@example.com', 'owner', 'crown'],
-  ['Mateo Ferreira', 'mateo.ferreira@example.com', 'admin', 'user-gear'],
-  ['Rosa Lindqvist', 'rosa.lindqvist@example.com', 'member', 'user'],
-] as const;
+const ROLES: Role[] = ['owner', 'admin', 'member'];
+const ROLE_ICONS: Record<Role, string> = {
+  owner: 'crown',
+  admin: 'user-gear',
+  member: 'user',
+};
+const ROLE_NAMES: Record<Role, string> = {
+  owner: 'Owner',
+  admin: 'Admin',
+  member: 'Member',
+};
+const A_ROLE: Record<Role, string> = {
+  owner: 'an owner',
+  admin: 'an admin',
+  member: 'a member',
+};
 
-// Open to owners and admins only (requireRole in App.tsx), so a member
-// sees the 403 page here.
+export async function teamLoader() {
+  return teamApi.members();
+}
+
+export async function teamAction({ request }: ActionFunctionArgs) {
+  const form = await request.formData();
+  try {
+    const { member } = await teamApi.setRole(
+      String(form.get('id') ?? ''),
+      String(form.get('role') ?? '') as Role
+    );
+    return { notice: `${member.name} is now ${A_ROLE[member.role]}.` };
+  } catch (error) {
+    return { error: errorMessage(error) };
+  }
+}
+
+// The team, as the mock API knows it: every account, with its role. Open
+// to owners and admins only (requireRole in App.tsx), so a member sees the
+// 403 page here. An owner sets everyone else's role; the API keeps the team
+// from losing its last owner.
 export function Team() {
+  const { members, canChangeRoles } = useLoaderData<typeof teamLoader>();
+  const result = useActionData<typeof teamAction>();
+  const you = useSession()?.user.id;
+  const submit = useSubmit();
+  // A role being set shows at once, before the list comes back.
+  const sent = useNavigation().formData;
   return (
     <>
       <PageHeading icon="users" title="Team">
-        Owners and admins invite people and set their roles here. A member who
-        opens this page gets the 403 page instead.
+        Owners set everyone else's role here, and admins can see it. A member
+        who opens this page gets the 403 page instead.
       </PageHeading>
+      <FormError
+        error={result && 'error' in result ? result.error : undefined}
+      />
+      <FormNotice
+        notice={result && 'notice' in result ? result.notice : undefined}
+      />
       <Card
         header={
           <Group gap="2" alignItems="center">
             <Icon name="users" textColor="grey" />
-            <span>The demo's accounts</span>
+            <span>Members</span>
           </Group>
         }
       >
-        <Table isFullwidth>
+        <Table isFullwidth data-testid="team">
           <Table.Thead>
             <Table.Tr>
               <Table.Th>Name</Table.Th>
@@ -42,32 +100,67 @@ export function Team() {
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
-            {PEOPLE.map(([name, email, role, icon]) => (
-              <Table.Tr key={email}>
-                <Table.Td>
-                  <Media>
-                    <Media.Left>
-                      <Avatar
-                        name={name}
-                        size="32x32"
-                        color="light"
-                        aria-hidden
-                      />
-                    </Media.Left>
-                    <Media.Content>
-                      <Paragraph textWeight="semibold">{name}</Paragraph>
-                      <Paragraph textColor="grey">{email}</Paragraph>
-                    </Media.Content>
-                  </Media>
-                </Table.Td>
-                <Table.Td>
-                  <Tag isRounded>
-                    <Icon name={icon} size="small" />
-                    <span>{role}</span>
-                  </Tag>
-                </Table.Td>
-              </Table.Tr>
-            ))}
+            {members.map(member => {
+              const role =
+                sent?.get('id') === member.id
+                  ? (String(sent.get('role')) as Role)
+                  : member.role;
+              const isYou = member.id === you;
+              return (
+                <Table.Tr key={member.id}>
+                  <Table.Td isVcentered>
+                    <Media>
+                      <Media.Left visibilityMobile="hidden">
+                        <Avatar
+                          name={member.name}
+                          size="32x32"
+                          color="light"
+                          aria-hidden
+                        />
+                      </Media.Left>
+                      <Media.Content>
+                        <Group gap="2" alignItems="center">
+                          <Paragraph textWeight="semibold">
+                            {member.name}
+                          </Paragraph>
+                          {isYou && <Tag isRounded>You</Tag>}
+                        </Group>
+                        <Paragraph textColor="grey">{member.email}</Paragraph>
+                      </Media.Content>
+                    </Media>
+                  </Table.Td>
+                  <Table.Td isVcentered>
+                    {canChangeRoles && !isYou ? (
+                      <Form method="post">
+                        <input type="hidden" name="id" value={member.id} />
+                        <Select
+                          name="role"
+                          size="small"
+                          aria-label={`${member.name}'s role`}
+                          iconLeftName={ROLE_ICONS[role]}
+                          value={role}
+                          onChange={event => {
+                            const form = event.currentTarget.form;
+                            if (form) void submit(form);
+                          }}
+                        >
+                          {ROLES.map(each => (
+                            <option key={each} value={each}>
+                              {ROLE_NAMES[each]}
+                            </option>
+                          ))}
+                        </Select>
+                      </Form>
+                    ) : (
+                      <Tag isRounded>
+                        <Icon name={ROLE_ICONS[role]} size="small" />
+                        <span>{ROLE_NAMES[role]}</span>
+                      </Tag>
+                    )}
+                  </Table.Td>
+                </Table.Tr>
+              );
+            })}
           </Table.Tbody>
         </Table>
       </Card>

@@ -720,6 +720,12 @@ async function passwordFlows(
     record,
     account: { email: linden.email, password: linden.reset },
   });
+  await accountChangeFlows(scenario, {
+    frame,
+    go,
+    record,
+    linden: { email: linden.email, password: linden.reset },
+  });
 }
 
 /**
@@ -3066,6 +3072,664 @@ async function idleFlows(scenario, { frame, go, record, account }) {
   // after: the tab forgets the test's limit first.
   await frame.evaluate(() => sessionStorage.removeItem('idle-seconds'));
   await go('/');
+}
+
+// A request to the mock API from the page, as the app makes one: its status
+// and its JSON. With a body it's a POST.
+const api = (frame, path, body) =>
+  frame.evaluate(
+    async ({ path, body }) => {
+      const response = await fetch(
+        path,
+        body === undefined
+          ? {}
+          : {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify(body),
+            }
+      );
+      return {
+        status: response.status,
+        body: await response.json().catch(() => null),
+      };
+    },
+    { path, body }
+  );
+
+// The token an emailed link carries.
+const tokenOf = link =>
+  link ? new URL(link, 'https://app.example').searchParams.get('token') : null;
+
+// Reads or clears what the mock API keeps for an account: its id by email,
+// what's left under an id, or a `meta` key gone.
+const inDatabase = (frame, op, arg) =>
+  frame.evaluate(
+    async ({ name, op, arg }) => {
+      const ask = request =>
+        new Promise((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      const database = await ask(indexedDB.open(name));
+      const store = each => database.transaction(each).objectStore(each);
+      try {
+        if (op === 'userId')
+          return (await ask(store('users').index('email').get(arg)))?.id;
+        if (op === 'left') {
+          const left = {
+            user: (await ask(store('users').count(arg))) > 0 ? 1 : 0,
+          };
+          for (const each of ['credentials', 'sessions', 'events'])
+            left[each] = await ask(store(each).index('userId').count(arg));
+          left.tokens = (await ask(store('tokens').getAll())).filter(
+            token => token.userId === arg
+          ).length;
+          return left;
+        }
+        const tx = database.transaction('meta', 'readwrite');
+        tx.objectStore('meta').delete(arg);
+        await new Promise(resolve => (tx.oncomplete = resolve));
+        return true;
+      } finally {
+        database.close();
+      }
+    },
+    { name: `${APP_ID}-mock-api`, op, arg }
+  );
+
+// Signs in through the demo identity provider, as "Continue with SSO" does.
+const ssoSignIn = (frame, email) =>
+  frame.evaluate(async email => {
+    const post = (path, body) =>
+      fetch(path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      }).then(response => response.json());
+    const started = await post('/api/sign-in/sso', { email });
+    const state = new URL(started.redirect, location.origin).searchParams.get(
+      'state'
+    );
+    const back = await post('/api/demo/sso/authorize', { state });
+    const query = new URL(back.redirect, location.origin).searchParams;
+    return (
+      await fetch('/api/sign-in/sso/callback', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          state: query.get('state'),
+          code: query.get('code'),
+        }),
+      })
+    ).status;
+  }, email);
+
+/**
+ * Changing the account's email and deleting the account: the code to the
+ * new address, an address with an account that looks the same, the codes'
+ * tries, the old address's undo and the hold on it, the team's last owner,
+ * the Team page's roles, and deleting.
+ */
+async function accountChangeFlows(scenario, { frame, go, record, linden }) {
+  const tag = scenario.replace(/\W/g, '');
+  const address = name => `${name}.${tag}@example.com`;
+  const security = async () => {
+    await go('/app/account/security');
+    await frame.getByRole('heading', { name: 'Security' }).waitFor();
+  };
+  const dialog = name => frame.getByRole('dialog', { name });
+  const stepUp = async password => {
+    await dialog("Confirm it's you").waitFor();
+    await frame.getByLabel('Your password', { exact: true }).fill(password);
+    await frame
+      .getByRole('button', { name: 'Confirm with your password' })
+      .click();
+  };
+  const emailNow = async () =>
+    (await api(frame, '/api/session')).body?.user?.email;
+  const sessionsLeft = async id =>
+    (await inDatabase(frame, 'left', id)).sessions;
+  const oldEmail = linden.email;
+  const newEmail = address('linden.new');
+
+  await api(frame, '/api/sign-out', {});
+  await api(frame, '/api/sign-in/password', linden);
+  await security();
+  record(
+    scenario,
+    "the security center shows the account's email",
+    (await frame.getByTestId('account-email').textContent()) === oldEmail
+  );
+
+  // Without a fresh check, the API sends no code.
+  const unchecked = await api(frame, '/api/account/email', { email: newEmail });
+  record(
+    scenario,
+    'an email change takes a fresh check',
+    unchecked.status === 403 && unchecked.body?.error?.code === 'step_up',
+    String(unchecked.status)
+  );
+
+  // A reset link sent to the old address before the change, to see it end.
+  await inDatabase(frame, 'forget', `sent:reset:${oldEmail}`);
+  await api(frame, '/api/password/forgot', { email: oldEmail });
+  const resetBefore = tokenOf((await lastSent(frame, oldEmail))?.link);
+
+  // The check, the new address, then the code the demo inbox shows.
+  await frame.getByRole('button', { name: 'Change email' }).click();
+  await stepUp(linden.password);
+  await dialog('Change your email').waitFor();
+  await frame.getByLabel('New email', { exact: true }).fill(newEmail);
+  await frame.getByRole('button', { name: 'Send a code' }).click();
+  const codeStep = dialog('Check your new inbox');
+  await codeStep.waitFor();
+  const code = (await codeStep.getByTestId('demo-code').textContent()).trim();
+  record(
+    scenario,
+    'a code goes to the new address, and the demo inbox shows it',
+    /^\d{6}$/.test(code) && (await lastSent(frame, newEmail))?.code === code,
+    code
+  );
+
+  // A wrong code keeps the dialog on the code, and says so.
+  await frame
+    .getByLabel('Code', { exact: true })
+    .fill(code === '000000' ? '111111' : '000000');
+  await codeStep.getByRole('button', { name: 'Change email' }).click();
+  const saidWrong = await codeStep
+    .getByTestId('error')
+    .waitFor()
+    .then(
+      () => true,
+      () => false
+    );
+  record(
+    scenario,
+    'a wrong code changes nothing, and the dialog says so',
+    saidWrong && (await emailNow()) === oldEmail
+  );
+
+  // The right one changes it, and tells the old address, with an undo.
+  await frame.getByLabel('Code', { exact: true }).fill(code);
+  await codeStep.getByRole('button', { name: 'Change email' }).click();
+  const doneStep = dialog('Email changed');
+  await doneStep.waitFor();
+  const notice = await lastSent(frame, oldEmail);
+  const undoFirst = tokenOf(notice?.link);
+  record(
+    scenario,
+    'the right code changes the email, and the old address gets an undo link',
+    (await emailNow()) === newEmail &&
+      notice?.subject === `Your ${APP_NAME} email was changed` &&
+      Boolean(undoFirst) &&
+      (await doneStep.getByTestId('demo-link').count()) === 1,
+    notice?.subject
+  );
+  await doneStep.getByRole('button', { name: 'Done' }).click();
+  record(
+    scenario,
+    'the page shows the new email, and the activity logs the change',
+    (await frame.getByTestId('account-email').textContent()) === newEmail &&
+      (await frame.getByTestId('activity').getByText('Email changed').count()) >
+        0
+  );
+  const resetAfter = await api(
+    frame,
+    `/api/password/reset?token=${encodeURIComponent(resetBefore)}`
+  );
+  record(
+    scenario,
+    'a change ends the links sent to the old address',
+    Boolean(resetBefore) && resetAfter.status === 410,
+    String(resetAfter.status)
+  );
+
+  // An address with an account: the same code step, an email that says so
+  // to that address, and no code works.
+  await frame.getByRole('button', { name: 'Change email' }).click();
+  await dialog('Change your email').waitFor();
+  await frame.getByLabel('New email', { exact: true }).fill(OWNER.email);
+  await frame.getByRole('button', { name: 'Send a code' }).click();
+  await codeStep.waitFor();
+  const told = await lastSent(frame, OWNER.email);
+  await frame.getByLabel('Code', { exact: true }).fill('123456');
+  await codeStep.getByRole('button', { name: 'Change email' }).click();
+  const takenWrong = await codeStep
+    .getByTestId('error')
+    .waitFor()
+    .then(
+      () => true,
+      () => false
+    );
+  record(
+    scenario,
+    'an address with an account looks the same, its email says so, and no code works',
+    takenWrong &&
+      told?.subject === `This address already has a ${APP_NAME} account` &&
+      !told.code &&
+      (await emailNow()) === newEmail,
+    told?.subject
+  );
+  await codeStep.getByRole('button', { name: 'Cancel' }).click();
+
+  // Codes sent at once: each takes a try before its code is checked, so
+  // once five are spent the right code is refused unchecked. The page's
+  // own hashing of a code is held, so the wrong ones are still being
+  // checked when the right one is sent.
+  const burstTo = address('linden.burst');
+  const burstChange = (
+    await api(frame, '/api/account/email', { email: burstTo })
+  ).body?.change;
+  const burstCode = (await lastSent(frame, burstTo))?.code;
+  const burst = await frame.evaluate(
+    async ({ change, right }) => {
+      const subtle = crypto.subtle;
+      const digest = subtle.digest;
+      let held = 0;
+      let release;
+      const released = new Promise(resolve => (release = resolve));
+      let fiveHeld;
+      const allHeld = new Promise(resolve => (fiveHeld = resolve));
+      subtle.digest = async function (algorithm, data) {
+        if (data.byteLength === 6) {
+          held += 1;
+          if (held >= 5) fiveHeld();
+          await released;
+        }
+        return digest.call(subtle, algorithm, data);
+      };
+      const send = code =>
+        fetch('/api/account/email/confirm', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ change, code }),
+        }).then(response => response.status);
+      const within = (ms, value) =>
+        new Promise(resolve => setTimeout(() => resolve(value), ms));
+      try {
+        const wrong = ['100001', '100002', '100003', '100004', '100005']
+          .filter(each => each !== right)
+          .slice(0, 5)
+          .map(send);
+        const ready = await Promise.race([
+          allHeld.then(() => 'held'),
+          within(10000, 'the wrong codes never reached their check'),
+        ]);
+        if (ready !== 'held') return { problem: ready };
+        const rightAnswer = send(right);
+        const early = await Promise.race([rightAnswer, within(1500, 'held')]);
+        release();
+        const status = early === 'held' ? await rightAnswer : early;
+        await Promise.all(wrong);
+        return { status };
+      } finally {
+        release();
+        subtle.digest = digest;
+      }
+    },
+    { change: burstChange, right: burstCode }
+  );
+  record(
+    scenario,
+    'codes sent at once stop at five tries, the right one among them too',
+    burst.status === 429 && (await emailNow()) === newEmail,
+    burst.problem ?? String(burst.status)
+  );
+
+  // A code works only from the session that asked for it: signed in again
+  // elsewhere, the same account can't confirm it.
+  const elsewhere = address('linden.elsewhere');
+  const asked = (await api(frame, '/api/account/email', { email: elsewhere }))
+    .body?.change;
+  await api(frame, '/api/sign-in/password', { ...linden, email: newEmail });
+  const fromOther = await api(frame, '/api/account/email/confirm', {
+    change: asked,
+    code: (await lastSent(frame, elsewhere))?.code,
+  });
+  record(
+    scenario,
+    'a code works only from the session that asked for it',
+    Boolean(asked) &&
+      fromOther.status === 410 &&
+      (await emailNow()) === newEmail,
+    String(fromOther.status)
+  );
+  await api(frame, '/api/account/step-up', {
+    method: 'password',
+    password: linden.password,
+  });
+
+  // Two more changes, each with its own undo: the first change's undo
+  // outlives them, and an undo ends only the links issued after its own.
+  const lindenId = await inDatabase(frame, 'userId', newEmail);
+  const changeTo = async to => {
+    const { change } = (await api(frame, '/api/account/email', { email: to }))
+      .body;
+    await api(frame, '/api/account/email/confirm', {
+      change,
+      code: (await lastSent(frame, to))?.code,
+    });
+  };
+  const thirdEmail = address('linden.third');
+  const fourthEmail = address('linden.fourth');
+  await changeTo(thirdEmail);
+  const undoSecond = tokenOf((await lastSent(frame, newEmail))?.link);
+  await changeTo(fourthEmail);
+  const undoThird = tokenOf((await lastSent(frame, thirdEmail))?.link);
+  const peek = async token =>
+    (await api(frame, `/api/email/undo?token=${encodeURIComponent(token)}`))
+      .status;
+  const firstOutlived = (await peek(undoFirst)) === 200;
+  const sessionsBefore = await sessionsLeft(lindenId);
+  const undone = await api(frame, '/api/email/undo', { token: undoSecond });
+  record(
+    scenario,
+    'a later change keeps an earlier undo link, and an undo ends only the links after its own',
+    firstOutlived &&
+      undone.status === 200 &&
+      (await peek(undoFirst)) === 200 &&
+      (await peek(undoThird)) === 410,
+    `${undone.status}`
+  );
+  record(
+    scenario,
+    'an undo ends every session of the account',
+    sessionsBefore > 0 &&
+      (await sessionsLeft(lindenId)) === 0 &&
+      !(await emailNow()),
+    `${sessionsBefore} before`
+  );
+
+  // While the first undo can still be used, the old address is held:
+  // signing up with it gets the "you already have an account" email.
+  await api(frame, '/api/sign-up', {
+    name: LINDEN.name,
+    email: oldEmail,
+    terms: true,
+  });
+  const signUpTold = (await lastSent(frame, oldEmail))?.subject;
+  await api(frame, '/api/sign-in/password', OWNER);
+  await api(frame, '/api/account/step-up', {
+    method: 'password',
+    password: OWNER.password,
+  });
+  await api(frame, '/api/account/email', { email: oldEmail });
+  const changeTold = await lastSent(frame, oldEmail);
+  await api(frame, '/api/sign-out', {});
+  record(
+    scenario,
+    'the old address is held while its undo can be used',
+    signUpTold === `You already have a ${APP_NAME} account` &&
+      changeTold?.subject ===
+        `This address already has a ${APP_NAME} account` &&
+      !changeTold.code,
+    `${signUpTold} / ${changeTold?.subject}`
+  );
+
+  // The first undo, from its page: it puts the old address back and goes
+  // straight on to a new password, and the old password no longer works.
+  await go(`/email/undo?token=${encodeURIComponent(undoFirst)}`);
+  await frame.getByRole('heading', { name: 'Undo the email change' }).waitFor();
+  const shown = await frame.locator('main, body').first().textContent();
+  await frame.getByRole('button', { name: 'Undo the change' }).click();
+  await waitForPath(frame, u => u.pathname === '/reset-password');
+  const back = await frame
+    .getByTestId('notice')
+    .waitFor()
+    .then(
+      () => true,
+      () => false
+    );
+  record(
+    scenario,
+    'the undo link puts the old address back, and goes on to a new password',
+    shown.includes(oldEmail) &&
+      back &&
+      (await frame.getByText(oldEmail).count()) > 0
+  );
+  // Spent by the undo itself, before any new password ends the links.
+  record(
+    scenario,
+    'an undo link works once',
+    (await peek(undoFirst)) === 410,
+    String(await peek(undoFirst))
+  );
+  const oldPassword = await signInAnswer(frame, oldEmail, linden.password);
+  record(
+    scenario,
+    'after an undo, the old password no longer signs in',
+    oldPassword.startsWith('401'),
+    oldPassword
+  );
+  const reborn = 'cedar-ridge-path-77';
+  await frame.getByLabel('New password', { exact: true }).fill(reborn);
+  await frame.getByRole('button', { name: 'Save the new password' }).click();
+  await frame
+    .getByRole('heading', { name: 'Your password is changed' })
+    .waitFor();
+  record(
+    scenario,
+    "the undo's new password signs in",
+    (await signInAnswer(frame, oldEmail, reborn)) === '200 ok'
+  );
+  await go(`/email/undo?token=${encodeURIComponent(undoFirst)}`);
+  record(
+    scenario,
+    'a used undo link is refused',
+    await frame
+      .getByRole('heading', { name: "This link can't be used" })
+      .waitFor()
+      .then(
+        () => true,
+        () => false
+      )
+  );
+
+  // The team's only owner can't delete the account, and is sent to the
+  // Team page to make someone else an owner. The other owners the flows
+  // before made (each sign-up starts as one) become members first.
+  await api(frame, '/api/sign-in/password', OWNER);
+  const team = (await api(frame, '/api/team')).body;
+  for (const member of team.members)
+    if (member.role === 'owner' && member.email !== OWNER.email)
+      await api(frame, '/api/team/role', { id: member.id, role: 'member' });
+  await security();
+  const blocked = await frame
+    .getByTestId('last-owner')
+    .waitFor()
+    .then(
+      () => true,
+      () => false
+    );
+  await api(frame, '/api/account/step-up', {
+    method: 'password',
+    password: OWNER.password,
+  });
+  const refused = await api(frame, '/api/account/delete', {
+    confirm: 'delete my account',
+  });
+  record(
+    scenario,
+    "the team's only owner sees why the account can't go, and the API refuses",
+    blocked &&
+      (await frame.getByRole('button', { name: 'Delete account' }).count()) ===
+        0 &&
+      refused.status === 409 &&
+      refused.body?.error?.code === 'last_owner',
+    String(refused.status)
+  );
+  const averyId = team.members.find(each => each.email === OWNER.email)?.id;
+  const self = await api(frame, '/api/team/role', {
+    id: averyId,
+    role: 'member',
+  });
+  record(
+    scenario,
+    'nobody changes their own role',
+    self.status === 400 && self.body?.error?.code === 'self',
+    String(self.status)
+  );
+  await frame.getByRole('link', { name: 'Go to Team' }).click();
+  await waitForPath(frame, u => u.pathname === '/app/team');
+  await frame.getByLabel(`${LINDEN.name}'s role`).selectOption('owner');
+  const madeOwner = await frame
+    .getByTestId('notice')
+    .getByText(`${LINDEN.name} is now an owner.`)
+    .waitFor()
+    .then(
+      () => true,
+      () => false
+    );
+  await security();
+  record(
+    scenario,
+    'an owner makes someone else an owner on the Team page, and can then delete',
+    madeOwner &&
+      (await frame.getByTestId('last-owner').count()) === 0 &&
+      (await frame.getByRole('button', { name: 'Delete account' }).count()) ===
+        1
+  );
+  // Rosa, a member, by the demo's own sign-in: a flow before may have
+  // given her a new password.
+  await api(frame, '/api/demo/sign-in-as', { email: MEMBER.email });
+  const memberSees = await api(frame, '/api/team');
+  const memberSets = await api(frame, '/api/team/role', {
+    id: lindenId,
+    role: 'member',
+  });
+  record(
+    scenario,
+    'only owners change roles, and a member sees no team',
+    memberSees.status === 403 && memberSets.status === 403,
+    `${memberSees.status} ${memberSets.status}`
+  );
+
+  // Deleting: a fresh check, the phrase, then a signed-out page with the
+  // goodbye email, and the browser told to forget the passkeys.
+  await api(frame, '/api/sign-in/password', {
+    email: oldEmail,
+    password: reborn,
+  });
+  await security();
+  await frame.evaluate(() => {
+    window.signalsSent = [];
+    if (window.PublicKeyCredential)
+      window.PublicKeyCredential.signalAllAcceptedCredentials =
+        async options => {
+          window.signalsSent.push(options);
+        };
+  });
+  const unconfirmed = await api(frame, '/api/account/delete', {
+    confirm: 'delete my account',
+  });
+  record(
+    scenario,
+    'deleting takes a fresh check',
+    unconfirmed.status === 403 && unconfirmed.body?.error?.code === 'step_up',
+    String(unconfirmed.status)
+  );
+  await frame.getByRole('button', { name: 'Delete account' }).click();
+  await stepUp(reborn);
+  const deleting = dialog('Delete your account?');
+  await deleting.waitFor();
+  const deleteButton = deleting.getByRole('button', {
+    name: 'Delete my account',
+  });
+  const armedBefore = await deleteButton.isEnabled();
+  await deleting.getByRole('textbox').fill('delete my account');
+  const armedAfter = await deleteButton.isEnabled();
+  const noPhrase = await api(frame, '/api/account/delete', {
+    confirm: 'delete it',
+  });
+  record(
+    scenario,
+    'deleting takes the phrase, and typing it arms the button',
+    noPhrase.status === 400 && !armedBefore && armedAfter,
+    String(noPhrase.status)
+  );
+  await deleteButton.click();
+  await waitForPath(frame, u => u.pathname === '/account-deleted');
+  await frame
+    .getByRole('heading', { name: 'Your account is deleted' })
+    .waitFor();
+  record(
+    scenario,
+    'deleting lands on a signed-out page, with the goodbye email',
+    (await frame
+      .getByText(`Your ${APP_NAME} account is deleted`, { exact: true })
+      .count()) === 1 && !(await emailNow())
+  );
+  const signals = await frame.evaluate(() => window.signalsSent);
+  record(
+    scenario,
+    "the browser is told to forget the account's passkeys",
+    signals.some(each =>
+      Object.values(each).some(
+        value => Array.isArray(value) && value.length === 0
+      )
+    ),
+    JSON.stringify(signals)
+  );
+  const left = await inDatabase(frame, 'left', lindenId);
+  record(
+    scenario,
+    'everything the API kept for the account is gone, and it no longer signs in',
+    Object.values(left).every(count => count === 0) &&
+      (await signInAnswer(frame, oldEmail, reborn)).startsWith('401'),
+    JSON.stringify(left)
+  );
+
+  // An account single sign-on made: its organization manages the address.
+  const ssoStatus = await ssoSignIn(frame, 'noor.haddad@ashgrove.example');
+  const ssoChange = await api(frame, '/api/account/email', {
+    email: address('noor'),
+  });
+  await security();
+  record(
+    scenario,
+    "an account single sign-on made can't change its email",
+    ssoStatus === 200 &&
+      ssoChange.status === 403 &&
+      ssoChange.body?.error?.code === 'organization' &&
+      (await frame.getByRole('button', { name: 'Change email' }).count()) === 0,
+    `${ssoStatus} ${ssoChange.status}`
+  );
+
+  // A demo account deleted drops out of the demo accounts the page viewer
+  // offers. Rosa's fresh check is set in the database, since a flow before
+  // may have given her a new password.
+  await api(frame, '/api/demo/sign-in-as', { email: MEMBER.email });
+  await frame.evaluate(
+    async ({ name, email }) => {
+      const ask = request =>
+        new Promise((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      const database = await ask(indexedDB.open(name));
+      const tx = database.transaction(['users', 'sessions'], 'readwrite');
+      const user = await ask(tx.objectStore('users').index('email').get(email));
+      const sessions = tx.objectStore('sessions');
+      for (const session of await ask(sessions.index('userId').getAll(user.id)))
+        sessions.put({ ...session, steppedUpAt: Date.now() });
+      await new Promise(resolve => (tx.oncomplete = resolve));
+      database.close();
+    },
+    { name: `${APP_ID}-mock-api`, email: MEMBER.email }
+  );
+  const rosaGone = await api(frame, '/api/account/delete', {
+    confirm: 'delete my account',
+  });
+  const offered = (await api(frame, '/api/demo/accounts')).body?.accounts ?? [];
+  record(
+    scenario,
+    'a deleted demo account drops out of the demo accounts',
+    rosaGone.status === 200 &&
+      !offered.some(each => each.email === MEMBER.email) &&
+      offered.some(each => each.email === OWNER.email),
+    `${rosaGone.status} ${offered.map(each => each.email).join(', ')}`
+  );
 }
 
 /** Firefox and WebKit: everything but a passkey ceremony. */

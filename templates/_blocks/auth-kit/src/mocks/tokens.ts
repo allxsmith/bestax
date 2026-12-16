@@ -8,17 +8,23 @@ import { hashCode } from './password.ts';
 
 type TokenFields = Omit<TokenRecord, 'id' | 'purpose' | 'expiresAt'>;
 
+// A new token and the id its record is stored under, its hash. Hashed
+// before any transaction opens: a transaction ends when it waits on
+// anything but itself, such as WebCrypto. A change that writes its own
+// token record in its own transaction mints it first.
+export async function mintToken() {
+  const token = isoBase64URL.fromBuffer(
+    crypto.getRandomValues(new Uint8Array(32))
+  );
+  return { token, id: await hashCode(token) };
+}
+
 export async function issueToken(
   purpose: TokenRecord['purpose'],
   fields: TokenFields,
   ttlMs: number
 ) {
-  const token = isoBase64URL.fromBuffer(
-    crypto.getRandomValues(new Uint8Array(32))
-  );
-  // Hashed before the transaction opens: a transaction ends when it waits
-  // on anything but itself, such as WebCrypto.
-  const id = await hashCode(token);
+  const { token, id } = await mintToken();
   const database = await db();
   // Expired tokens go first, so the store doesn't grow with every link
   // nobody opened.

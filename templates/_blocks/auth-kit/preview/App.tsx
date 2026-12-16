@@ -11,7 +11,7 @@ import {
 import { AppLayout } from './AppLayout.tsx';
 import { Dashboard } from './Dashboard.tsx';
 import { Home } from './Home.tsx';
-import { Team } from './Team.tsx';
+import { Team, teamAction, teamLoader } from './Team.tsx';
 
 // The app is its routes. main.tsx hands this to the kit's startApp, which
 // calls it once the mock API answers.
@@ -30,6 +30,8 @@ export function createAppRouter() {
             path: 'team',
             middleware: [requireRole('owner', 'admin')],
             Component: Team,
+            loader: teamLoader,
+            action: teamAction,
             ...page('Team', 'App'),
           },
           ...accountRoutes,

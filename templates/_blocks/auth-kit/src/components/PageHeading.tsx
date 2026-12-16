@@ -42,18 +42,21 @@ export function PageHeading({
 // Card's `header`.
 export function CardTitle({
   icon,
+  tone,
   action,
   children,
 }: {
   icon: string;
+  // A section that ends something for good, such as deleting the account.
+  tone?: 'danger';
   action?: ReactNode;
   children: ReactNode;
 }) {
   // A heading, so screen readers can move between a page's sections.
   const title = (
     <Group gap="2" alignItems="center">
-      <Icon name={icon} textColor="grey" />
-      <Title as="h2" textSize="6" mb="0">
+      <Icon name={icon} textColor={tone ?? 'grey'} />
+      <Title as="h2" textSize="6" mb="0" textColor={tone}>
         {children}
       </Title>
     </Group>

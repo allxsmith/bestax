@@ -52,11 +52,11 @@ export const STEP_UP_MS = 1000 * 60 * 5;
 // How far back the activity list goes.
 const ACTIVITY_MS = 1000 * 60 * 60 * 24 * 30;
 
-const signedOut = () => fail(401, 'signed_out', 'Sign in first.');
+export const signedOut = () => fail(401, 'signed_out', 'Sign in first.');
 
 // What a sensitive change answers without a fresh check: the page asks for
 // one, then tries the change again.
-const stepUpFirst = () =>
+export const stepUpFirst = () =>
   fail(403, 'step_up', 'Confirm it’s you before making this change.');
 
 const tooManyTries = () =>
@@ -103,7 +103,7 @@ async function checkedUntil(user: UserRecord, session: SessionRecord) {
     : null;
 }
 
-const checkedFresh = async (user: UserRecord, session: SessionRecord) =>
+export const checkedFresh = async (user: UserRecord, session: SessionRecord) =>
   (await checkedUntil(user, session)) !== null;
 
 // A browser and system, from a user agent, for the sessions list.
@@ -159,16 +159,24 @@ async function markSteppedUp(sessionId: string) {
   return live;
 }
 
+// How many accounts are owners. The mock keeps no team record: every
+// account is on the one team, and its role says what it may do there.
+export async function ownerCount(users?: { getAll(): Promise<UserRecord[]> }) {
+  const all = users ? await users.getAll() : await (await db()).getAll('users');
+  return all.filter(each => each.role === 'owner').length;
+}
+
 export const securityHandlers = [
   http.get('/api/account/security', async ({ cookies }) => {
     const current = await currentSession(cookies);
     if (!current) return signedOut();
     const { user, session } = current;
     const database = await db();
-    const [passkeys, sessions, events] = await Promise.all([
+    const [passkeys, sessions, events, owners] = await Promise.all([
       database.getAllFromIndex('credentials', 'userId', user.id),
       database.getAllFromIndex('sessions', 'userId', user.id),
       database.getAllFromIndex('events', 'userId', user.id),
+      ownerCount(),
     ]);
     const now = Date.now();
     return HttpResponse.json({
@@ -204,6 +212,10 @@ export const securityHandlers = [
           device: deviceOf(event.userAgent).label,
           at: event.at,
         })),
+      email: user.email,
+      // The team's only owner can't delete the account until someone else
+      // is an owner too.
+      lastOwner: user.role === 'owner' && owners === 1,
       password: Boolean(user.passwordHash),
       passwordChangedAt: user.passwordHash
         ? (user.passwordChangedAt ?? null)

@@ -136,6 +136,9 @@ export const ssoHandlers = [
         webauthnUserId: newUserHandle(),
         createdAt: Date.now(),
       });
+      // An address held for the undo of another account's email change
+      // isn't anyone's to sign in to yet.
+      if (!added.user) return expired();
       user = added.user;
       if (added.created)
         await logEvent(user, 'Account created', request, 'By single sign-on');
