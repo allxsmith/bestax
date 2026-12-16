@@ -521,20 +521,23 @@ async function repDetail(id: string, url: string): Promise<RepDetail | null> {
   ];
   const next = seeded(rep.quota);
   const mine = s.deals.filter(d => d.owner === rep.id);
+  // An earlier quarter's months vary, and add up to the rep's share of it,
+  // as the Year view's figures count it.
+  const spread = EARLIER_QUARTERS.map(q => {
+    const weights = [0, 1, 2].map(() => 0.82 + next() * 0.36);
+    const whole = sum(weights);
+    const share = earlierShare(rep) * q.booked;
+    const months = weights.map(w => Math.round((share * w) / whole));
+    months[2] += Math.round(share) - sum(months);
+    return months;
+  });
   const monthly = months.map((month, k) => {
     const quota =
       k < 9
         ? (earlierShare(rep) * EARLIER_QUARTERS[Math.floor(k / 3)].target) / 3
         : rep.quota / 3;
     if (k < 9) {
-      const q = EARLIER_QUARTERS[Math.floor(k / 3)];
-      return {
-        month,
-        quota,
-        booked: Math.round(
-          ((earlierShare(rep) * q.booked) / 3) * (0.82 + next() * 0.36)
-        ),
-      };
+      return { month, quota, booked: spread[Math.floor(k / 3)][k % 3] };
     }
     const from = `2026-${String(k + 1).padStart(2, '0')}-01`;
     const to =
@@ -626,6 +629,16 @@ async function territories(url: string): Promise<TerritoriesData> {
   const wonIn = s.all.filter(
     d => d.stage === 'Won' && d.close >= START[s.period]
   );
+  // The Year view carries the earlier quarters too, which have no deals here:
+  // each territory's are spread over its industries as its wins this quarter
+  // are, so the blocks add up to what the territories booked.
+  const yearScale = (territory: string) => {
+    if (s.period !== 'year') return 1;
+    const reps = REPS.filter(r => r.territory === territory);
+    const quarter = sum(reps.map(r => bookedFor(r, 'quarter', s.all)));
+    const year = sum(reps.map(r => bookedFor(r, 'year', s.all)));
+    return quarter ? year / quarter : 1;
+  };
   return {
     range: rangeOf(s.period),
     territories: TERRITORIES.map(t => {
@@ -644,15 +657,15 @@ async function territories(url: string): Promise<TerritoriesData> {
       };
     }),
     industries: INDUSTRIES.map(name => {
-      const deals = wonIn.filter(d => d.industry === name);
-      return {
-        name,
-        value: total(deals),
-        children: TERRITORIES.map(t => ({
-          name: t.name,
-          value: total(deals.filter(d => d.territory === t.id)),
-        })).filter(c => c.value > 0),
-      };
+      const children = TERRITORIES.map(t => ({
+        name: t.name,
+        value: Math.round(
+          total(
+            wonIn.filter(d => d.industry === name && d.territory === t.id)
+          ) * yearScale(t.id)
+        ),
+      })).filter(c => c.value > 0);
+      return { name, value: sum(children.map(c => c.value)), children };
     })
       .filter(i => i.value > 0)
       .sort((a, b) => b.value - a.value),
@@ -664,7 +677,9 @@ async function forecast(url: string): Promise<ForecastData> {
   const s = { ...(await scoped(url)), period: 'quarter' as Period };
   const totals = await totalsFor(s);
   const calls = await store.calls();
-  const share = sum(s.reps.map(r => r.quota)) / sum(REPS.map(r => r.quota));
+  // Past quarters belong to the reps who were there then, as the Year
+  // view's figures count them.
+  const share = sum(s.reps.map(earlierShare));
   const next = seeded(11);
   const weeks = 11;
   const history = Array.from({ length: weeks }, (_, k) => {
@@ -842,7 +857,6 @@ export const salesHandlers = [
     ) {
       return fail(400, 'The close date has to be today or later.');
     }
-    const deals = await store.deals();
     const added: Deal = {
       id: `d${Date.now()}`,
       company: deal.company.trim(),
@@ -859,7 +873,7 @@ export const salesHandlers = [
       daysInStage: 0,
       next: 'Just added',
     };
-    await store.saveDeals([added, ...deals]);
+    await store.addDeal(added);
     return json({ deal: added }, 201);
   }),
 
@@ -871,6 +885,9 @@ export const salesHandlers = [
     } = await body<{ rep: string; commit: number; best: number }>(request);
     const rep = REPS.find(r => r.id === id);
     if (!rep) return fail(404, 'No rep has that id.');
+    if (await store.submitted()) {
+      return fail(409, 'The team’s call is sent, so the calls are locked.');
+    }
     const deals = await store.deals();
     const closed = bookedFor(rep, 'quarter', deals);
     if (!Number.isFinite(commit) || !Number.isFinite(best)) {
@@ -884,13 +901,12 @@ export const salesHandlers = [
     }
     if (best! < commit!)
       return fail(400, 'Best case has to be at least the commit.');
-    const calls = await store.calls();
     const call: Call = {
       commit: Math.round(commit!),
       best: Math.round(best!),
       sent: 'Wed',
     };
-    await store.saveCalls({ ...calls, [rep.id]: call });
+    await store.saveCall(rep.id, call);
     return json({ ok: true });
   }),
 

@@ -2,7 +2,7 @@
 // and the territory kept in the page's address, so a link, a reload or the
 // back button keeps what every panel shows.
 import type { ReactNode } from 'react';
-import { useNavigation, useSearchParams } from 'react-router';
+import { useLocation, useNavigation, useSearchParams } from 'react-router';
 import { PeriodBar } from '../blocks/period-bar';
 import { TERRITORIES } from '../data/seed';
 import { scopeOf, type Range } from '../api';
@@ -52,19 +52,22 @@ export function ScopeBar({
   hasTerritory?: boolean;
 }) {
   const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const navigation = useNavigation();
   const scope = scopeOf(`?${params}`);
-  // Each change starts from the address as it stands, so two in a row both
-  // land, and a value at its default leaves the address.
-  const set = (key: string, value: string, fallback: string) =>
-    setParams(
-      previous => {
-        const next = new URLSearchParams(previous);
-        if (value === fallback) next.delete(key);
-        else next.set(key, value);
-        return next;
-      },
-      { preventScrollReset: true }
-    );
+  // Each change starts from where the page is going, if it's still loading
+  // an earlier change, so two in a row both land; a value at its default
+  // leaves the address.
+  const set = (key: string, value: string, fallback: string) => {
+    const going =
+      navigation.location?.pathname === location.pathname
+        ? navigation.location.search
+        : location.search;
+    const next = new URLSearchParams(going);
+    if (value === fallback) next.delete(key);
+    else next.set(key, value);
+    setParams(next, { preventScrollReset: true });
+  };
   return (
     <PeriodBar
       range={range.label}

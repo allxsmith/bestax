@@ -2,6 +2,7 @@
 // and invoicing software to small businesses. Every person, business,
 // territory and number here is made up, and drawn from a seed, so the app
 // opens on the same figures each time until a visitor changes them.
+import { seeded } from '../blocks/live-data';
 
 /** The day the demo stands on. */
 export const TODAY = '2026-12-16';
@@ -252,17 +253,9 @@ export const HISTORY: { quarter: string; booked: number }[] = [
   { quarter: 'Q3 26', booked: 5_020_000 },
 ];
 
-/** A stream of numbers from 0 up to 1, the same for the same seed. */
-export function seeded(seed: number) {
-  let s = seed >>> 0;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+// The stream every made-up number draws from: the live-data block's, so the
+// app and its clock take their numbers the same way.
+export { seeded };
 
 const pick = <T>(next: () => number, list: readonly T[]) =>
   list[Math.floor(next() * list.length)];

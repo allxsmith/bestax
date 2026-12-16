@@ -20,6 +20,7 @@ import { KpiTile } from '../blocks/kpi-tile';
 import { SectionBox } from '../blocks/section-box';
 import { dollars, money, salesApi, scopeOf, shortDay } from '../api';
 import { StageTag } from '../composites/StageTag';
+import { useScope } from '../composites/Scope';
 import { useNarrow } from '../composites/useNarrow';
 
 export async function repLoader({ params, request }: LoaderFunctionArgs) {
@@ -30,6 +31,9 @@ export function RepPage() {
   const { rep, team, skills, monthly, deals, activity, range } =
     useLoaderData<typeof repLoader>();
   const narrow = useNarrow();
+  // The breadcrumbs keep the period the page shows.
+  const { period } = useScope();
+  const search = period === 'quarter' ? '' : `?period=${period}`;
   const size = narrow ? 'small' : undefined;
   const first = rep.name.split(' ')[0];
   const open = deals.reduce((sum, d) => sum + d.amount, 0);
@@ -37,13 +41,13 @@ export function RepPage() {
     <>
       <Breadcrumb mb="4" aria-label="You are here">
         <li>
-          <Link to="/app/reps">
+          <Link to={`/app/reps${search}`}>
             <Icon name="user-tie" size="small" />
             <span>Reps</span>
           </Link>
         </li>
         <li className="is-active">
-          <Link to={`/app/reps/${rep.id}`} aria-current="page">
+          <Link to={`/app/reps/${rep.id}${search}`} aria-current="page">
             {rep.name}
           </Link>
         </li>

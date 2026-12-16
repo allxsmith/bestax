@@ -367,6 +367,7 @@ export function Forecast() {
                     aria-label={`Change ${call.name}'s call`}
                     color="text"
                     size="small"
+                    isDisabled={Boolean(data.submitted)}
                     onClick={() => setEditing(call)}
                   />
                 </Table.Td>

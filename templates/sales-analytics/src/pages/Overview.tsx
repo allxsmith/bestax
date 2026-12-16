@@ -63,6 +63,36 @@ function useArrivals(upcoming: Win[], scope: string) {
   return upcoming.slice(0, count).reverse();
 }
 
+/**
+ * The bookings line with the wins that landed since the page opened: today's
+ * figure rises by them, and the forecast's range starts from there, still
+ * ending at the calls, which counted those deals already.
+ */
+function withLanded(buckets: Data['buckets'], landed: number) {
+  const now = buckets.findLastIndex(b => b.booked !== null);
+  if (!landed || now < 0) return buckets;
+  const booked = (buckets[now].booked ?? 0) + landed;
+  const left = buckets.length - 1 - now;
+  const shift = (value: number | null, k: number) =>
+    value === null
+      ? null
+      : Math.max(
+          booked,
+          Math.round(value + landed * (left ? 1 - (k - now) / left : 0))
+        );
+  return buckets.map((b, k) =>
+    k < now
+      ? b
+      : {
+          ...b,
+          booked: b.booked === null ? null : booked,
+          forecast: shift(b.forecast, k),
+          low: shift(b.low, k),
+          high: shift(b.high, k),
+        }
+  );
+}
+
 function TargetPanel({
   data,
   landed,
@@ -162,7 +192,7 @@ function TargetPanel({
           </Paragraph>
           <LineChart
             label="Booked against target, adding up"
-            data={data.buckets}
+            data={withLanded(data.buckets, landed)}
             dataKey="label"
             series={[
               { name: 'booked', label: 'Booked', color: 'primary' },

@@ -46,11 +46,25 @@ async function write<T>(key: string, value: T) {
   await (await db()).put('kv', value, key);
 }
 
+// Reads a value and writes its change in one transaction, so two tabs
+// changing it at once both land.
+async function change<T>(key: string, seed: () => T, next: (value: T) => T) {
+  const tx = (await db()).transaction('kv', 'readwrite');
+  const stored = (await tx.store.get(key)) as T | undefined;
+  await tx.store.put(next(stored ?? seed()), key);
+  await tx.done;
+}
+
 export const store = {
   deals: () => read<Deal[]>('deals', makeDeals),
-  saveDeals: (deals: Deal[]) => write('deals', deals),
+  addDeal: (deal: Deal) =>
+    change<Deal[]>('deals', makeDeals, deals => [deal, ...deals]),
   calls: () => read<Record<string, Call>>('calls', seedCalls),
-  saveCalls: (calls: Record<string, Call>) => write('calls', calls),
+  saveCall: (rep: string, call: Call) =>
+    change<Record<string, Call>>('calls', seedCalls, calls => ({
+      ...calls,
+      [rep]: call,
+    })),
   /** When the team's call went to the board, or null before it has. */
   submitted: () => read<string | null>('submitted', () => null),
   saveSubmitted: (at: string | null) => write('submitted', at),

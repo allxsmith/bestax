@@ -235,16 +235,18 @@ export function Deals() {
     pageSize,
   });
   // A search or an owner the address names, from the header's search or a
-  // rep's page, reaches the table while it's open, too.
+  // rep's page, reaches the table while it's open, too, and goes when the
+  // address drops it, as Back does.
   const asked = `${params.get('q') ?? ''}|${params.get('owner') ?? ''}`;
   const [following, setFollowing] = useState(asked);
   if (following !== asked) {
     setFollowing(asked);
-    if (params.has('q')) table.setSearch(params.get('q') ?? '');
-    if (params.has('owner')) setOwner(params.get('owner') ?? '');
+    table.setSearch(params.get('q') ?? '');
+    setOwner(params.get('owner') ?? '');
   }
-  // A selection is of the rows on show: a new view or filter starts it again.
-  const shown = `${view.key}|${owner}|${territory}|${stage}`;
+  // A selection is of the rows on show: a new view, filter or search starts
+  // it again.
+  const shown = `${view.key}|${owner}|${territory}|${stage}|${table.state.search}`;
   const [selectionFor, setSelectionFor] = useState(shown);
   if (selectionFor !== shown) {
     setSelectionFor(shown);
