@@ -3320,7 +3320,11 @@ async function pageViewer(scenario, { browser, app, record }) {
 
     // A mock that stumbles: every demo read fails while the page moves, and
     // the viewer keeps what it showed rather than emptying the inbox or
-    // dropping the tabs.
+    // dropping the accounts.
+    const cards = panel.getByTestId('viewer-account');
+    await panel.getByRole('tab', { name: /Accounts/ }).click();
+    const cardsBefore = await cards.allTextContents();
+    await panel.getByRole('tab', { name: /Inbox/ }).click();
     await page.evaluate(() => {
       const real = window.fetch;
       window.__failedReads = 0;
@@ -3339,14 +3343,23 @@ async function pageViewer(scenario, { browser, app, record }) {
     await waitForPath(frame, u => u.pathname === '/');
     await page.waitForFunction(() => window.__failedReads >= 3);
     await page.waitForTimeout(200);
-    const kept =
-      (await panel.getByRole('tab', { name: /Accounts/ }).count()) === 1 &&
-      (await panel.getByRole('tab', { name: /Inbox/ }).count()) === 1;
-    if (kept) await panel.getByRole('tab', { name: /Inbox/ }).click();
+    const inbox = panel.getByRole('tab', { name: /Inbox/ });
+    const accounts = panel.getByRole('tab', { name: /Accounts/ });
+    if ((await inbox.count()) === 1) await inbox.click();
     record(
       scenario,
-      'keeps the accounts and the inbox when a read of them fails',
-      kept && (await panel.getByTestId('viewer-code').count()) === 1
+      'keeps the inbox when a read of it fails',
+      (await panel.getByTestId('viewer-code').count()) === 1
+    );
+    if ((await accounts.count()) === 1) await accounts.click();
+    const kept = await cards.allTextContents();
+    record(
+      scenario,
+      'keeps the accounts when a read of them fails',
+      cardsBefore.length > 0 &&
+        kept.length === cardsBefore.length &&
+        kept.every((text, i) => text === cardsBefore[i]),
+      { before: cardsBefore.length, kept: kept.length }
     );
     await page.evaluate(() => {
       window.fetch = window.__realFetch;
