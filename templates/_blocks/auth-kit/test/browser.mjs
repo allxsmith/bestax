@@ -410,6 +410,9 @@ async function chromiumScenario(scenario, { browser, app, dist, record }) {
     `${optionsRequests.length - before} options request(s) since the click`
   );
 
+  // The authenticator answers on its own again, for the security center's
+  // new passkey.
+  await presence(true);
   await passwordFlows(scenario, { frame, go, record });
   await context.close();
 }
@@ -579,6 +582,15 @@ async function passwordFlows(scenario, { frame, go, record }) {
   await linkFlows(scenario, { frame, go, record });
   await twoFactorFlows(scenario, { frame, go, record });
   await recoveryFlows(scenario, { frame, go, record });
+  // Mateo, as recovery left him: a new password, no second factor and no
+  // passkey, so the step-up asks for the password.
+  await securityFlows(scenario, {
+    frame,
+    go,
+    record,
+    account: { email: TWO_FACTOR.email, password: 'recovered at last 7' },
+    passkeys: scenario === 'top',
+  });
 
   // The error pages.
   await go('/no-such-page');
@@ -587,6 +599,123 @@ async function passwordFlows(scenario, { frame, go, record }) {
   await go('/errors/401');
   await frame.getByRole('heading', { name: 'Sign in to continue' }).waitFor();
   record(scenario, 'the 401 page opens', true);
+}
+
+/**
+ * The security center: the step-up that sensitive changes ask for, a new
+ * password signing other devices out, signing one device out, and, where
+ * the browser has an authenticator, adding, naming and removing a passkey.
+ */
+async function securityFlows(
+  scenario,
+  { frame, go, record, account, passkeys }
+) {
+  // A fresh sign-in, whoever the flows before left signed in.
+  await frame.evaluate(() => fetch('/api/sign-out', { method: 'POST' }));
+  await passwordSignIn(frame, go, account);
+  await waitForPath(frame, u => u.pathname === '/app');
+  await go('/app/account/security');
+  await frame.getByRole('heading', { name: 'Security' }).waitFor();
+  record(
+    scenario,
+    'the security center lists this device',
+    (await frame.getByTestId('session').first().textContent()).includes(
+      'This device'
+    )
+  );
+
+  // A new password asks for the current one first, then signs the other
+  // devices out and keeps this one.
+  const stepUpWithPassword = async password => {
+    await frame.getByRole('dialog', { name: "Confirm it's you" }).waitFor();
+    await frame.getByLabel('Your password', { exact: true }).fill(password);
+    await frame
+      .getByRole('button', { name: 'Confirm with your password' })
+      .click();
+  };
+  const changed = `${account.password} again`;
+  await frame.getByRole('button', { name: 'Change password' }).click();
+  await frame.getByLabel('New password', { exact: true }).fill(changed);
+  await frame.getByRole('button', { name: 'Save the new password' }).click();
+  await stepUpWithPassword(account.password);
+  await frame.getByTestId('notice').waitFor();
+  record(
+    scenario,
+    'a new password asks to confirm it is them, then changes',
+    /Password changed/.test(await frame.getByTestId('notice').textContent()),
+    await frame.getByTestId('notice').textContent()
+  );
+
+  // Another sign-in in this browser leaves this session behind as another
+  // device, which its Sign out button ends.
+  await frame.evaluate(
+    ({ email, password }) =>
+      fetch('/api/sign-in/password', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      }),
+    { email: account.email, password: changed }
+  );
+  await go('/app/account/security');
+  await frame.getByRole('heading', { name: 'Security' }).waitFor();
+  const before = await frame.getByTestId('session').count();
+  await frame
+    .getByTestId('session')
+    .filter({ hasNotText: 'This device' })
+    .first()
+    .getByRole('button', { name: 'Sign out' })
+    .click();
+  await frame.getByTestId('notice').waitFor();
+  let after = await frame.getByTestId('session').count();
+  for (let tries = 0; after >= before && tries < 20; tries += 1) {
+    await frame.waitForTimeout(250);
+    after = await frame.getByTestId('session').count();
+  }
+  record(
+    scenario,
+    'signing another device out ends its session',
+    before >= 2 && after === before - 1,
+    `${before} -> ${after}`
+  );
+
+  if (!passkeys) return;
+  // A passkey: added after a fresh check, named, then removed.
+  await frame.getByRole('button', { name: 'Add a passkey' }).click();
+  await stepUpWithPassword(changed);
+  await frame.getByRole('dialog', { name: 'Add a passkey' }).waitFor();
+  await frame.getByLabel('Name').fill('Test key');
+  await frame.getByRole('button', { name: 'Done' }).click();
+  await frame.getByTestId('passkeys').getByText('Test key').waitFor();
+  record(scenario, 'a passkey is added after a fresh check, and named', true);
+  await frame.getByRole('button', { name: 'Actions for Test key' }).click();
+  await frame.getByRole('menuitem', { name: 'Remove' }).click();
+  await frame.getByRole('button', { name: 'Remove passkey' }).click();
+  await frame
+    .getByTestId('notice')
+    .filter({ hasText: 'Passkey removed' })
+    .waitFor();
+  // The activity list names it, so only the passkeys table is read, as
+  // it settles.
+  const listed = () =>
+    frame.evaluate(() =>
+      Boolean(
+        document
+          .querySelector('[data-testid="passkeys"]')
+          ?.textContent.includes('Test key')
+      )
+    );
+  let still = await listed();
+  for (let tries = 0; still && tries < 20; tries += 1) {
+    await frame.waitForTimeout(250);
+    still = await listed();
+  }
+  record(
+    scenario,
+    'a passkey is removed',
+    !still,
+    await frame.getByTestId('notice').textContent()
+  );
 }
 
 /** The emailed sign-in link, single sign-on, and a password reset. */

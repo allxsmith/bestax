@@ -66,6 +66,9 @@ export interface SessionRecord {
   createdAt: number;
   lastSeenAt: number;
   expiresAt: number;
+  // When this session last confirmed it was the owner (step-up), for the
+  // security center's sensitive changes.
+  steppedUpAt?: number;
 }
 
 // A WebAuthn challenge the API issued, keyed by the challenge itself, so a

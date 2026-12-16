@@ -55,6 +55,11 @@ import {
   ssoStartAction,
 } from './pages/Sso.tsx';
 import {
+  SecurityCenter,
+  securityAction,
+  securityLoader,
+} from './pages/SecurityCenter.tsx';
+import {
   TwoFactorSetup,
   twoFactorSetupAction,
   twoFactorSetupLoader,
@@ -271,6 +276,13 @@ export const authRoutes: RouteObject[] = [
 // app's signed-in route (the one with requireSignedIn), so they sit inside
 // its layout: under /app, two-factor is at /app/account/two-factor.
 export const accountRoutes: RouteObject[] = [
+  {
+    path: 'account/security',
+    Component: SecurityCenter,
+    loader: securityLoader,
+    action: securityAction,
+    ...page('Security', 'App'),
+  },
   {
     path: 'account/two-factor',
     Component: TwoFactorSetup,
