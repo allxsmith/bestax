@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import Link from '@docusaurus/Link';
+import useBrokenLinks from '@docusaurus/useBrokenLinks';
 import Heading from '@theme/Heading';
 import {
   EMPTY_STATE,
@@ -248,6 +249,10 @@ export default function TemplateBrowser({
     [labels, omit]
   );
   const [state, setState, hrefFor] = useGalleryState(facets);
+  // The build checks each link's anchor against the ids pages register, and
+  // only Heading and Link register theirs, so the results section registers
+  // its own: the pager's links and the home page's rails land on it.
+  useBrokenLinks().collectAnchor(RESULTS);
   const index = useMemo(() => searchWords(rows, labels), [rows, labels]);
   const test = useMemo(() => searchTest(state.q, index), [state.q, index]);
   const matches = useMemo(
