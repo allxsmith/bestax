@@ -31,8 +31,8 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-// The block on its own: a ranking with its bars, one loading, and one with
-// nobody on it yet.
+// The block on its own: a ranking with its bars, one stacked for a narrow
+// column, one loading, and one with nobody on it yet.
 export default function App() {
   return (
     <Section>
@@ -48,6 +48,14 @@ export default function App() {
             </Panel>
           </Column>
           <Column sizeDesktop="half">
+            <Panel title="In a narrow column">
+              <Leaderboard
+                entries={REPS.slice(0, 3)}
+                label="Top three"
+                goalLabel="of quota"
+                stacked
+              />
+            </Panel>
             <Panel title="Loading">
               <Leaderboard entries={[]} label="Top reps" loading rows={4} />
             </Panel>

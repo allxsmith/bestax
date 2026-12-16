@@ -48,6 +48,11 @@ export interface LeaderboardProps {
   progressColor?: (progress: number) => Tone;
   /** The first entry's place, for a page after the first. */
   start?: number;
+  /**
+   * Puts each bar under its name at every width, for a list in a narrow
+   * column. Left out, the bar sits beside the name from a tablet up.
+   */
+  stacked?: boolean;
   /** Skeleton rows while the entries load. */
   loading?: boolean;
   /** How many skeleton rows `loading` shows. */
@@ -83,6 +88,7 @@ export function Leaderboard({
   renderName = (_entry, name) => name,
   progressColor = byProgress,
   start = 1,
+  stacked = false,
   loading = false,
   rows = 5,
   empty,
@@ -161,7 +167,11 @@ export function Leaderboard({
                 </Paragraph>
               )}
               {bar && (
-                <Block mt="1" mb="0" displayTablet="none">
+                <Block
+                  mt="1"
+                  mb="0"
+                  displayTablet={stacked ? undefined : 'none'}
+                >
                   {bar}
                 </Block>
               )}
@@ -171,7 +181,7 @@ export function Leaderboard({
                 {entry.value}
               </Column>
             )}
-            {bar && (
+            {bar && !stacked && (
               <Column size="5" displayMobile="none">
                 {bar}
               </Column>

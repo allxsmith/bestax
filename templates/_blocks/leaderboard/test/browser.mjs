@@ -3,7 +3,8 @@
  * docs/scripts/part-browser-test.mjs (`browser-test block:leaderboard`):
  *
  *   ranking  the list is named, best first, each row says its place and
- *            each bar is named with its figure and its goal, full past 100
+ *            each bar is named with its figure and its goal, full past 100;
+ *            a stacked list puts the bar under the name at every width
  *   states   a loading list says it's busy, and an empty one shows what it's
  *            given in its place
  *
@@ -69,6 +70,20 @@ export async function run({
           `${at}: a bar past its goal is full`,
           (await first.getAttribute('value')) === '100',
           String(await first.getAttribute('value'))
+        );
+      }
+
+      if (scenarios.includes('ranking')) {
+        const record = recorder('ranking');
+        const narrow = page.getByRole('list', { name: 'Top three' });
+        const row = narrow.getByRole('listitem').first();
+        const name = await row.getByText('Ana Ferreira').boundingBox();
+        const bars = row.getByRole('progressbar').filter({ visible: true });
+        const bar = await bars.first().boundingBox();
+        record(
+          `${at}: a stacked list draws one bar, under the name`,
+          (await bars.count()) === 1 && bar.y > name.y + name.height,
+          `bar at ${Math.round(bar.y)}, name ends ${Math.round(name.y + name.height)}`
         );
       }
 

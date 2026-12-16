@@ -14,5 +14,7 @@ and its rows are divided edge to edge.
   `progressColor` sets your own steps.
 - `renderName` makes each name a link, with a router's `Link`.
 - `start` numbers a later page from where the first ended, and only place 1 wears the crown.
+- `stacked` puts each bar under its name at every width, for a list in a narrow column such as
+  a third of the page. On a phone it's always under it.
 - `loading` shows skeleton rows, and `empty` is what shows with no entries, such as an
   `EmptyState`.
