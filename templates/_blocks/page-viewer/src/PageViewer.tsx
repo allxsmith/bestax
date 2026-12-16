@@ -365,7 +365,7 @@ function Viewer({
                   textColor="grey"
                 >
                   {template.scheme === 'both'
-                    ? 'This template has its own light and dark switch'
+                    ? 'This template sets light and dark itself'
                     : `This template is ${template.scheme} only`}
                 </IconText>
               )}

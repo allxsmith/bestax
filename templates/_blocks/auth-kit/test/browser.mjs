@@ -843,7 +843,30 @@ async function pageViewer(scenario, { browser, app, record }) {
     panel.getByText(`Signed in as ${name}`, { exact: true });
   try {
     await go('/sign-in');
+    // The kit sets its scheme itself, not through the color-scheme store, so
+    // the viewer offers no switch and reads the scheme off the page.
+    const themed = async scheme => {
+      await page.evaluate(
+        value => document.documentElement.setAttribute('data-theme', value),
+        scheme
+      );
+      await page.waitForTimeout(100);
+      return /\bis-light\b/.test((await button.getAttribute('class')) ?? '');
+    };
+    record(
+      scenario,
+      'the button reads the scheme off the page: light on a dark one, dark on a light one',
+      (await themed('dark')) && !(await themed('light'))
+    );
     await button.click();
+    record(
+      scenario,
+      'offers no scheme switch to a page that sets its own',
+      (await panel.getByRole('radio').count()) === 0 &&
+        (await panel
+          .getByText('This template sets light and dark itself')
+          .count()) === 1
+    );
     await panel.getByRole('tab', { name: /Accounts/ }).click();
     await panel.getByRole('button', { name: 'Sign in as Avery' }).click();
     await waitForPath(frame, u => u.pathname === '/app');

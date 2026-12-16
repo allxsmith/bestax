@@ -2340,11 +2340,13 @@ export function composeProject(root, target, shared, manifest) {
   if (closure.ids.includes(PAGE_VIEWER)) {
     const demo = parts.some(part => part.demoApi === true);
     // The viewer's scheme switch sets the color-scheme block's store, so it
-    // shows where the template keeps its scheme there. A template with a
-    // switch of its own and no store would fall out of step with it.
-    const schemeSwitch = asPart
-      ? closure.ids.includes(COLOR_SCHEME)
-      : ownDesign(manifest, shared.parts).has(COLOR_SCHEME);
+    // shows where the template, or the part a project is the preview of,
+    // keeps its scheme there itself. One that sets its scheme another way,
+    // with a switch of its own, would fall out of step with it.
+    const schemeSwitch = ownDesign(
+      asPart ? shared.parts.get(target) : manifest,
+      shared.parts
+    ).has(COLOR_SCHEME);
     generated.push([
       PAGE_VIEWER_INFO,
       asPart

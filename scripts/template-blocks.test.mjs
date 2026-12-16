@@ -1897,6 +1897,10 @@ describe('the page viewer every template holds', () => {
     writePart(root, 'block:color-scheme', {
       files: { 'preview/App.tsx': 'export default function App() {}\n' },
     });
+    writePart(root, 'block:accounts', {
+      fields: { blocks: ['page-viewer'] },
+      files: { 'preview/App.tsx': 'export default function App() {}\n' },
+    });
     // The viewer brings the store into every project, as the real one does.
     write(
       root,
@@ -1914,8 +1918,10 @@ describe('the page viewer every template holds', () => {
     assert.equal(await switches('store'), true);
     // One scheme, pinned: nothing to switch.
     assert.equal(await switches('pinned'), false);
-    // The viewer's own project holds the store, and shows the switch.
+    // The viewer's own project names the store, and shows the switch. A part
+    // that holds the store only through the viewer sets its scheme itself.
     assert.equal(await switches(PAGE_VIEWER), true);
+    assert.equal(await switches('block:accounts'), false);
   });
 
   it('writes what a broken manifest leaves, for the checks to name', () => {
