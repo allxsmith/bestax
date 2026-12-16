@@ -25,4 +25,12 @@ if (art === 'cover') {
   configureAuth({ art: <KeyShield seed={7} fit="contain" />, artFit: 'cover' });
 }
 
+// Opened with ?idle-seconds=, the mock ends a session after that many
+// seconds with no activity, so the browser suite sees the idle warning and
+// the sign-out after it without waiting a quarter of an hour.
+const idleSeconds = Number(
+  new URLSearchParams(location.search).get('idle-seconds')
+);
+if (idleSeconds > 0) configureAuth({ idleTimeoutMinutes: idleSeconds / 60 });
+
 void startApp(createAppRouter);

@@ -17,6 +17,7 @@ import {
   logEvent,
   passkeyState,
   send,
+  sessionLive,
   text,
 } from '../http.ts';
 import { hashPassword, passwordProblem, verifyPassword } from '../password.ts';
@@ -35,13 +36,14 @@ import {
   saveChallenge,
   takeChallenge,
 } from '../webauthn.ts';
-import { ssoOnly } from './links.ts';
 import {
-  checkFactor,
-  clearWrongFactors,
-  countWrongFactor,
-  isLocked,
-} from './mfa.ts';
+  clearWrongPasswords,
+  countWrongPassword,
+  passwordLocked,
+  passwordLockedOut,
+} from '../lockout.ts';
+import { ssoOnly } from './links.ts';
+import { checkFactor } from './mfa.ts';
 
 // The security center's API: what the account signs in with and where it's
 // signed in, and the changes to those that need a fresh check first.
@@ -145,9 +147,8 @@ async function sessionHandle(id: string) {
 }
 
 // Whether a session read in a write's transaction still stands: there, and
-// not run out while the request waited.
-const standing = (session: SessionRecord | undefined) =>
-  Boolean(session && session.expiresAt >= Date.now());
+// not run out, or gone idle, while the request waited.
+const standing = (session: SessionRecord | undefined) => sessionLive(session);
 
 // Records a fresh check on the session, while the session still stands.
 async function markSteppedUp(sessionId: string) {
@@ -183,7 +184,7 @@ export const securityHandlers = [
         })),
       sessions: await Promise.all(
         sessions
-          .filter(each => each.expiresAt > now)
+          .filter(each => sessionLive(each, now))
           .sort((a, b) => b.lastSeenAt - a.lastSeenAt)
           .map(async each => ({
             id: await sessionHandle(each.id),
@@ -299,15 +300,18 @@ export const securityHandlers = [
       // the check takes the code.
       !(user.mfaEnabledAt && user.totpSecret)
     ) {
-      if (await isLocked(user)) return tooManyTries();
+      // Wrong passwords here count toward the same lock as at sign-in, so
+      // a stolen session can't guess more of them than a stranger can.
+      if (await passwordLocked(user.email, user)) return passwordLockedOut();
       // As typed: spaces at either end are part of a password.
       checked = await verifyPassword(
         typeof input.password === 'string' ? input.password : '',
         user.passwordHash,
         user.passwordSalt ?? ''
       );
-      if (checked) await clearWrongFactors(user);
-      else if (await countWrongFactor(user)) return tooManyTries();
+      if (checked) await clearWrongPasswords(user.email, user);
+      else if (await countWrongPassword(user.email, user, request))
+        return passwordLockedOut();
     }
     if (!checked)
       return fail(400, 'step_up_failed', 'That didn’t check out. Try again.');

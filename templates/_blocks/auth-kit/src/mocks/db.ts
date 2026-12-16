@@ -125,7 +125,7 @@ export interface EventRecord {
 }
 
 // A single-use secret the API emailed or handed out: a sign-in link, a
-// password reset, an SSO round trip. Keyed by the token's SHA-256, so the
+// password reset, an SSO round trip, a link that lifts a password lock. Keyed by the token's SHA-256, so the
 // store never holds a token that works.
 export interface TokenRecord {
   id: string;
@@ -136,7 +136,8 @@ export interface TokenRecord {
     | 'sso-code'
     | 'mfa'
     | 'recovery'
-    | 'recovery-cancel';
+    | 'recovery-cancel'
+    | 'unlock';
   userId?: string;
   email?: string;
   next?: string;

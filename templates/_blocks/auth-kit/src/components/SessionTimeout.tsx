@@ -36,7 +36,7 @@ export function SessionTimeout() {
   const submit = useSubmit();
   const [warning, setWarning] = useState<Warning | null>(null);
   // "Stay signed in", which the timer below hands out.
-  const stayRef = useRef(() => {});
+  const onStayRef = useRef(() => {});
 
   useEffect(() => {
     if (!userId || !limited) return undefined;
@@ -48,6 +48,10 @@ export function SessionTimeout() {
     let over = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let telling: ReturnType<typeof setTimeout> | undefined;
+    // Requests, numbered, so an answer that comes back after a newer one's
+    // (a slow "how long is left" after a keep-alive) changes nothing.
+    let asked = 0;
+    let heardUpTo = 0;
     // A short limit (a template's own) scales both down.
     const warnMs = () => Math.min(WARN_MS, limitMs / 2);
     const tellEvery = () => Math.min(TELL_EVERY_MS, limitMs / 4);
@@ -79,7 +83,6 @@ export function SessionTimeout() {
       }
       if (idleMs <= 0) return signOut();
       const now = Date.now();
-      if (told) toldAt = now;
       if (told || !limitMs) limitMs = idleMs;
       const endsAt = now + idleMs;
       if (idleMs > warnMs()) {
@@ -91,24 +94,29 @@ export function SessionTimeout() {
       setWarning({ endsAt, shownAt: now, ofMs: warnMs() });
       at(endsAt, check);
     };
-    const ask = (load: () => Promise<IdleLeft>, told: boolean) =>
-      load().then(
-        answer => heard(answer, told),
+    const ask = (load: () => Promise<IdleLeft>, told: boolean) => {
+      const number = (asked += 1);
+      return load().then(
+        answer => {
+          if (number < heardUpTo) return;
+          heardUpTo = number;
+          heard(answer, told);
+        },
         () => {
-          if (!over) at(Date.now() + RETRY_MS, check);
+          if (!over && number >= heardUpTo) at(Date.now() + RETRY_MS, check);
         }
       );
+    };
     const tell = () => {
       clearTimeout(telling);
       telling = undefined;
+      toldAt = Date.now();
       return ask(authApi.keepAlive, true);
     };
     // Activity the API hasn't heard of yet goes first, so a warning only
     // shows once nobody has used the page for a while.
     const check = () =>
-      telling !== undefined && !warned
-        ? tell()
-        : ask(authApi.idleLeft, false);
+      telling !== undefined && !warned ? tell() : ask(authApi.idleLeft, false);
     // While the warning shows, only its buttons answer it.
     const used = () => {
       if (warned || over || telling !== undefined) return;
@@ -122,7 +130,7 @@ export function SessionTimeout() {
     const shown = () => {
       if (document.visibilityState === 'visible' && !over) void check();
     };
-    stayRef.current = () => void tell();
+    onStayRef.current = () => void tell();
     const listening = { capture: true, passive: true };
     for (const type of ACTIVITY) addEventListener(type, used, listening);
     document.addEventListener('visibilitychange', shown);
@@ -139,7 +147,9 @@ export function SessionTimeout() {
   }, [userId, limited, submit]);
 
   if (!warning) return null;
-  return <TimeoutWarning warning={warning} onStay={() => stayRef.current()} />;
+  return (
+    <TimeoutWarning warning={warning} onStay={() => onStayRef.current()} />
+  );
 }
 
 // Still there? The countdown, a bar of the time left, and the two ways out.
@@ -160,8 +170,8 @@ function TimeoutWarning({
   const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   // Staying is what most people want, so it takes the focus, after the
   // dialog's own, whose effect runs first: Enter keeps them signed in.
-  const stay = useRef<HTMLButtonElement>(null);
-  useEffect(() => stay.current?.focus(), []);
+  const stayRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => stayRef.current?.focus(), []);
   return (
     <AccountDialog
       icon="stopwatch"
@@ -174,7 +184,7 @@ function TimeoutWarning({
           <Form method="post" action="/sign-out">
             <Button type="submit">Sign out now</Button>
           </Form>
-          <Button ref={stay} type="button" color="primary" onClick={onStay}>
+          <Button ref={stayRef} type="button" color="primary" onClick={onStay}>
             Stay signed in
           </Button>
         </DialogActions>

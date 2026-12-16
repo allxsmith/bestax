@@ -34,7 +34,12 @@ export const unlockHandlers = [
     if (!taken) return expired();
     const { user } = taken;
     await clearWrongPasswords(user.email, user);
-    await logEvent(user, 'Passwords unlocked', request, 'From the emailed link');
+    await logEvent(
+      user,
+      'Passwords unlocked',
+      request,
+      'From the emailed link'
+    );
     return HttpResponse.json({ email: user.email });
   }),
 ];

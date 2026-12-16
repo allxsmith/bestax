@@ -45,6 +45,12 @@ const TWO_FACTOR = {
   password: 'copper-kettle-58',
   recoveryCode: 'k7mq-3xtd',
 };
+// Made by the lock flows, one per scenario, and given a new password there.
+const LINDEN = {
+  name: 'Linden Achterberg',
+  password: 'pine-needle-trail-31',
+  reset: 'pine-needle-trail-32',
+};
 // Where the framed scenarios load the app. Both answer from the build, never
 // the network: Playwright fulfils every request to them.
 const FRAMED_APP = 'https://preview.webcontainer.example';
@@ -702,6 +708,18 @@ async function passwordFlows(
   await go('/errors/401');
   await frame.getByRole('heading', { name: 'Sign in to continue' }).waitFor();
   record(scenario, 'the 401 page opens', true);
+
+  const linden = {
+    ...LINDEN,
+    email: `linden.${scenario.replace(/\W/g, '')}@example.com`,
+  };
+  await lockFlows(scenario, { frame, go, record, presence, linden });
+  await idleFlows(scenario, {
+    frame,
+    go,
+    record,
+    account: { email: linden.email, password: linden.reset },
+  });
 }
 
 /**
@@ -1949,6 +1967,480 @@ async function recoveryFlows(scenario, { frame, go, record }) {
     lasts.expiresAt - lasts.readyAt >= 47 * 60 * 60 * 1000,
     `${Math.round((lasts.expiresAt - lasts.readyAt) / 3600000)}h after the hold${lasts.seen}`
   );
+}
+
+// The API's answer to a password sign-in, from the page.
+const signInAnswer = (frame, email, password) =>
+  frame.evaluate(
+    async ({ email, password }) => {
+      const response = await fetch('/api/sign-in/password', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const body = await response.json();
+      return `${response.status} ${body.error?.code ?? 'ok'}`;
+    },
+    { email, password }
+  );
+
+// Wrong passwords for `email`, one after another, as the API answers each.
+const wrongPasswords = (frame, email, times) =>
+  frame.evaluate(
+    async ({ email, times }) => {
+      const seen = [];
+      for (let tries = 0; tries < times; tries += 1)
+        seen.push(
+          (
+            await fetch('/api/sign-in/password', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ email, password: 'not the password' }),
+            })
+          ).status
+        );
+      return seen;
+    },
+    { email, times }
+  );
+
+// The newest message the API sent `email`.
+const lastSent = (frame, email) =>
+  frame.evaluate(
+    async email =>
+      (
+        await fetch(`/api/demo/outbox?to=${encodeURIComponent(email)}`).then(
+          response => response.json()
+        )
+      ).messages[0] ?? null,
+    email
+  );
+
+/**
+ * A password lock: ten wrong passwords pause password sign-in, for an email
+ * with no account as for one with, the emailed link lifts it, a new
+ * password ends it, the security center's fresh check counts toward it, and
+ * a passkey still signs in while it holds.
+ */
+async function lockFlows(scenario, { frame, go, record, presence, linden }) {
+  // An account of its own, with a password, made through the API.
+  await frame.evaluate(async ({ name, email, password }) => {
+    const post = (path, json) =>
+      fetch(path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(json),
+      });
+    await post('/api/sign-out', {});
+    await post('/api/sign-up', { name, email, terms: true });
+    const { messages } = await fetch(
+      `/api/demo/outbox?to=${encodeURIComponent(email)}`
+    ).then(response => response.json());
+    await post('/api/sign-up/verify', {
+      code: messages.find(m => m.code)?.code,
+    });
+    await post('/api/sign-up/password', { password });
+    await post('/api/sign-out', {});
+  }, linden);
+
+  // Nine wrong passwords are refused as wrong, and the tenth, on the form,
+  // shows the locked page, with the lock's email in the demo inbox.
+  const nine = await wrongPasswords(frame, linden.email, 9);
+  await go('/sign-in?next=%2Fapp%2Faccount%2Fsecurity');
+  await frame.getByLabel('Email').fill(linden.email);
+  await frame.getByLabel('Password', { exact: true }).fill('not it either');
+  await frame.getByRole('button', { name: 'Sign in', exact: true }).click();
+  const locked = await frame
+    .getByRole('heading', { name: 'Your account is locked' })
+    .waitFor({ timeout: 10000 })
+    .then(
+      () => true,
+      async () => (await errorText(frame)) || false
+    );
+  const inbox =
+    locked === true ? await frame.getByTestId('demo-inbox').textContent() : '';
+  record(
+    scenario,
+    'the tenth wrong password locks password sign-in',
+    nine.every(status => status === 401) &&
+      locked === true &&
+      /account is locked/.test(inbox),
+    `${nine.join(',')} then ${locked}`
+  );
+  const whileLocked = await signInAnswer(frame, linden.email, linden.password);
+  record(
+    scenario,
+    'while locked, the right password is refused too',
+    whileLocked === '429 password_locked',
+    whileLocked
+  );
+
+  // An email with no account locks the same way, so a lock tells a
+  // stranger nothing, and its email says there's no account.
+  const nobody = `nobody.locked.${scenario.replace(/\W/g, '')}@example.com`;
+  const theirs = await wrongPasswords(frame, nobody, 11);
+  const ours = [...nine, 429, 429];
+  const told = await lastSent(frame, nobody);
+  record(
+    scenario,
+    'an email with no account locks the same way',
+    theirs.join() === ours.join() &&
+      /no account/.test(told?.text) &&
+      !told?.link,
+    `${theirs.join(',')}; ${told?.subject}`
+  );
+
+  // The emailed link shows whose account it unlocks, and a press lifts the
+  // lock: the right password signs in again.
+  await frame.getByTestId('demo-link').click();
+  await frame.getByRole('heading', { name: 'Unlock your account' }).waitFor();
+  const unlockLink = frame.url();
+  const named = (await frame.locator('body').innerText()).includes(linden.name);
+  await frame.getByRole('button', { name: 'Unlock my account' }).click();
+  await frame.getByTestId('notice').waitFor();
+  record(
+    scenario,
+    'the emailed link unlocks password sign-in',
+    named && /back on/.test(await frame.getByTestId('notice').textContent()),
+    await frame.getByTestId('notice').textContent()
+  );
+  await frame.getByRole('link', { name: 'Go to sign in' }).click();
+  await frame.getByLabel('Email').fill(linden.email);
+  await frame.getByLabel('Password', { exact: true }).fill(linden.password);
+  await frame.getByRole('button', { name: 'Sign in', exact: true }).click();
+  let url = await waitForPath(frame, u => u.pathname === '/app');
+  record(
+    scenario,
+    'once unlocked, the right password signs in',
+    url.pathname === '/app',
+    (await errorText(frame)) || url.pathname
+  );
+  await go('/app/account/security');
+  await frame.getByRole('heading', { name: 'Security' }).waitFor();
+  const activity = await frame.locator('body').innerText();
+  record(
+    scenario,
+    'the activity list shows the lock and the unlock',
+    activity.includes('Passwords locked') &&
+      activity.includes('Passwords unlocked')
+  );
+  await frame.goto(unlockLink);
+  await frame
+    .getByRole('heading', { name: "This link can't be used" })
+    .waitFor();
+  record(scenario, 'a used unlock link is refused', true);
+
+  // Wrong passwords in the security center's fresh check count toward the
+  // same lock, so a stolen session can't guess more than a stranger.
+  const checks = await frame.evaluate(async () => {
+    const seen = [];
+    for (let tries = 0; tries < 10; tries += 1) {
+      const response = await fetch('/api/account/step-up', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ method: 'password', password: 'a guess' }),
+      });
+      seen.push(
+        `${response.status} ${(await response.json()).error?.code ?? 'ok'}`
+      );
+    }
+    return seen;
+  });
+  const afterChecks = await signInAnswer(frame, linden.email, linden.password);
+  record(
+    scenario,
+    'wrong passwords in a fresh check lock password sign-in too',
+    checks.at(-1) === '429 password_locked' &&
+      checks.slice(0, -1).every(answer => answer === '400 step_up_failed') &&
+      afterChecks === '429 password_locked',
+    `${checks.at(-1)}; then ${afterChecks}`
+  );
+
+  // A new password ends the lock: the guesses were at the old one.
+  const reset = await frame.evaluate(
+    async ({ email, password }) => {
+      const post = (path, json) =>
+        fetch(path, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(json),
+        });
+      await post('/api/password/forgot', { email });
+      const { messages } = await fetch(
+        `/api/demo/outbox?to=${encodeURIComponent(email)}`
+      ).then(response => response.json());
+      const link = messages.find(m => m.subject.startsWith('Reset your'))?.link;
+      const token = new URL(link, location.origin).searchParams.get('token');
+      return (await post('/api/password/reset', { token, password })).status;
+    },
+    { email: linden.email, password: linden.reset }
+  );
+  const afterReset = await signInAnswer(frame, linden.email, linden.reset);
+  record(
+    scenario,
+    'a new password ends the lock',
+    reset === 200 && afterReset === '200 ok',
+    `reset ${reset}; then ${afterReset}`
+  );
+
+  // Wrong passwords sent at once: the one that sets the lock isn't undone by
+  // another counted alongside it, so the next is still locked out.
+  const burst = await frame.evaluate(
+    async email => {
+      const wrong = () =>
+        fetch('/api/sign-in/password', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ email, password: 'all at once' }),
+        }).then(response => response.status);
+      await Promise.all(Array.from({ length: 14 }, wrong));
+      return wrong();
+    },
+    `burst.${scenario.replace(/\W/g, '')}@example.com`
+  );
+  record(
+    scenario,
+    'wrong passwords sent at once still lock',
+    burst === 429,
+    burst
+  );
+
+  if (!presence) return;
+  // A passkey still signs in while passwords are locked, from the locked
+  // page's own address, and keeps ?next=. The account gets one first.
+  await go('/app/account/security');
+  await frame.getByRole('heading', { name: 'Security' }).waitFor();
+  await frame.getByRole('button', { name: 'Add a passkey' }).click();
+  await frame.getByRole('dialog', { name: "Confirm it's you" }).waitFor();
+  await frame.getByLabel('Your password', { exact: true }).fill(linden.reset);
+  await frame
+    .getByRole('button', { name: 'Confirm with your password' })
+    .click();
+  await frame.getByLabel('Name').fill('Linden key');
+  await frame.getByRole('button', { name: 'Done' }).click();
+  await frame.getByTestId('passkeys').getByText('Linden key').waitFor();
+  // Autofill on a sign-in page would answer with the new passkey at once
+  // while the authenticator simulates presence, so presence waits for the
+  // locked page's own button.
+  await presence(false);
+  await frame.evaluate(() => fetch('/api/sign-out', { method: 'POST' }));
+  await wrongPasswords(frame, linden.email, 10);
+  await go('/sign-in/locked?next=%2Fapp%2Faccount%2Fsecurity');
+  await frame
+    .getByRole('heading', { name: 'Your account is locked' })
+    .waitFor();
+  await presence(true);
+  await frame.getByTestId('locked-passkey').click();
+  url = await waitForPath(frame, u => u.pathname === '/app/account/security');
+  record(
+    scenario,
+    'a passkey still signs in while passwords are locked',
+    url.pathname === '/app/account/security',
+    (await errorText(frame)) || url.pathname
+  );
+  // The passkey stays in the authenticator, so presence is off again and
+  // the sign-in pages after this keep autofill waiting.
+  await presence(false);
+  // Lifted for the flows after, as the owner's link would.
+  const { link } = await lastSent(frame, linden.email);
+  await frame.evaluate(async link => {
+    const token = new URL(link, location.origin).searchParams.get('token');
+    await fetch('/api/sign-in/unlock', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ token }),
+    });
+  }, link);
+}
+
+// Sets back when each of the account's sessions was last active, by
+// `minutes`, or only those `pick` chooses from the list, oldest first.
+const idleFor = (frame, email, minutes, pick = 'all') =>
+  frame.evaluate(
+    async ({ name, email, minutes, pick }) => {
+      const ask = request =>
+        new Promise((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      const database = await ask(indexedDB.open(name));
+      const tx = database.transaction(['users', 'sessions'], 'readwrite');
+      const user = await ask(tx.objectStore('users').index('email').get(email));
+      const sessions = tx.objectStore('sessions');
+      const mine = (await ask(sessions.index('userId').getAll(user.id))).sort(
+        (a, b) => a.createdAt - b.createdAt
+      );
+      const aged = pick === 'oldest' ? mine.slice(0, 1) : mine;
+      for (const session of aged)
+        sessions.put({
+          ...session,
+          lastSeenAt: Date.now() - minutes * 60 * 1000,
+        });
+      await new Promise(resolve => (tx.oncomplete = resolve));
+      database.close();
+      return aged.length;
+    },
+    { name: `${APP_ID}-mock-api`, email, minutes, pick }
+  );
+
+/**
+ * The idle timeout: the API ends a session with no activity for its limit,
+ * and the page warns a minute before, with ?idle-seconds= on the preview
+ * making the limit short enough to watch.
+ */
+async function idleFlows(scenario, { frame, go, record, account }) {
+  await frame.evaluate(() => fetch('/api/sign-out', { method: 'POST' }));
+  await passwordSignIn(frame, go, account);
+  await waitForPath(frame, u => u.pathname === '/app');
+
+  // A session idle past the limit drops off the devices list, and once the
+  // last one is, a request answers as signed out.
+  await frame.evaluate(
+    ({ email, password }) =>
+      fetch('/api/sign-in/password', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      }),
+    account
+  );
+  const left = await frame.evaluate(() =>
+    fetch('/api/session/idle').then(response => response.json())
+  );
+  await idleFor(frame, account.email, 16, 'oldest');
+  const listed = await frame.evaluate(
+    async () =>
+      (await fetch('/api/account/security').then(r => r.json())).sessions.length
+  );
+  record(
+    scenario,
+    'a session idle past the limit drops off the devices list',
+    left.idleMs > 14 * 60 * 1000 && listed === 1,
+    `${Math.round(left.idleMs / 1000)}s left, ${listed} listed`
+  );
+  await idleFor(frame, account.email, 16);
+  const after = await frame.evaluate(async () => ({
+    session: (await fetch('/api/session').then(r => r.json())).user,
+    security: (await fetch('/api/account/security')).status,
+    idle: (await fetch('/api/session/idle').then(r => r.json())).idleMs,
+  }));
+  record(
+    scenario,
+    'a request after the idle limit answers as signed out',
+    after.session === null && after.security === 401 && after.idle === 0,
+    JSON.stringify(after)
+  );
+
+  // With a ten-second limit the warning shows with five seconds left, and
+  // keys and clicks reach the API every two and a half.
+  const warning = frame.getByRole('alertdialog', { name: 'Still there?' });
+  const warns = (timeout = 20000) =>
+    warning.waitFor({ timeout }).then(
+      () => true,
+      () => false
+    );
+  await passwordSignIn(frame, go, account, '/sign-in?idle-seconds=10');
+  await waitForPath(frame, u => u.pathname === '/app');
+  await frame.getByRole('link', { name: 'Security', exact: true }).click();
+  await frame.getByRole('heading', { name: 'Security' }).waitFor();
+  const shows = await warns();
+  const says = shows ? await warning.innerText() : '';
+  const focused = await frame.evaluate(() =>
+    document.activeElement?.textContent?.trim()
+  );
+  record(
+    scenario,
+    'the warning shows before the limit, with the time left',
+    shows && /signed out in 0:0[0-5]\b/.test(says),
+    says.replace(/\s+/g, ' ').slice(0, 80)
+  );
+  record(
+    scenario,
+    'the warning has "Stay signed in" in focus',
+    focused === 'Stay signed in',
+    focused
+  );
+  await warning.getByRole('button', { name: 'Stay signed in' }).click();
+  await warning.waitFor({ state: 'hidden' });
+  const stayed = await frame.evaluate(() =>
+    fetch('/api/session/idle').then(response => response.json())
+  );
+  record(
+    scenario,
+    '"Stay signed in" keeps the session and puts the warning away',
+    stayed.idleMs > 8000,
+    `${stayed.idleMs}ms left`
+  );
+
+  // Someone using the page keeps the warning away.
+  let seen = false;
+  for (let presses = 0; presses < 20 && !seen; presses += 1) {
+    await frame.page().keyboard.press('Shift');
+    await frame.waitForTimeout(600);
+    seen = (await warning.count()) > 0;
+  }
+  record(scenario, 'someone using the page keeps the warning away', !seen);
+
+  // The account in use in another tab: the API heard of it two seconds into
+  // this tab's warning, so when the countdown ends there's more than a
+  // warning's worth left, and the page carries on.
+  await warns();
+  await frame.waitForTimeout(2000);
+  await frame.evaluate(() =>
+    fetch('/api/session/keep-alive', { method: 'POST' })
+  );
+  const putAway = await warning
+    .waitFor({ state: 'hidden', timeout: 8000 })
+    .then(
+      () => true,
+      () => false
+    );
+  record(
+    scenario,
+    "activity in another tab puts this tab's warning away",
+    putAway && new URL(frame.url()).pathname === '/app/account/security',
+    frame.url()
+  );
+
+  // Left alone, the page signs out at the limit, and the sign-in page says
+  // why and goes back where the visitor was.
+  await warns();
+  let url = await waitForPath(frame, u => u.pathname === '/sign-in', 20000);
+  const notice = await frame
+    .getByTestId('notice')
+    .textContent({ timeout: 5000 })
+    .catch(() => '');
+  record(
+    scenario,
+    'at the limit the page signs out, and the sign-in page says why',
+    url.searchParams.get('timedout') === '1' &&
+      url.searchParams.get('next') === '/app/account/security' &&
+      /signed you out/.test(notice),
+    url.pathname + url.search
+  );
+  await frame.getByLabel('Email').fill(account.email);
+  await frame.getByLabel('Password', { exact: true }).fill(account.password);
+  await frame.getByRole('button', { name: 'Sign in', exact: true }).click();
+  url = await waitForPath(frame, u => u.pathname === '/app/account/security');
+  record(
+    scenario,
+    'signing in again goes back where the visitor was',
+    url.pathname === '/app/account/security',
+    (await errorText(frame)) || url.pathname
+  );
+
+  // "Sign out now" signs out at once, with no notice.
+  await warns();
+  await warning.getByRole('button', { name: 'Sign out now' }).click();
+  url = await waitForPath(frame, u => u.pathname === '/sign-in');
+  record(
+    scenario,
+    '"Sign out now" signs out at once',
+    url.pathname === '/sign-in' && !url.searchParams.has('timedout'),
+    url.pathname + url.search
+  );
+  // A fresh load, with the usual limit, for anything after.
+  await go('/');
 }
 
 /** Firefox and WebKit: everything but a passkey ceremony. */

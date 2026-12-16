@@ -3,6 +3,7 @@ import {
   Outlet,
   redirect,
   useMatches,
+  type ActionFunctionArgs,
   type LoaderFunctionArgs,
   type RouteObject,
 } from 'react-router';
@@ -36,6 +37,12 @@ import {
   emailLinkAction,
 } from './pages/EmailLink.tsx';
 import { Privacy, Terms } from './pages/Legal.tsx';
+import {
+  AccountLocked,
+  UnlockAccount,
+  unlockAction,
+  unlockLoader,
+} from './pages/Lockout.tsx';
 import {
   ForgotPassword,
   forgotPasswordAction,
@@ -74,6 +81,7 @@ import {
   verifyEmailAction,
   verifyEmailLoader,
 } from './pages/VerifyEmail.tsx';
+import { SessionTimeout } from './components/SessionTimeout.tsx';
 import {
   loadSession,
   requireSignedOut,
@@ -127,12 +135,25 @@ function Root() {
   );
 }
 
+// The root's page with the idle timeout's warning beside it, so whatever
+// root a template gives, no signed-in page goes without it.
+function withSessionTimeout(Page: ComponentType) {
+  return function AuthRootPage() {
+    return (
+      <>
+        <Page />
+        <SessionTimeout />
+      </>
+    );
+  };
+}
+
 // The root route of an app with accounts. Its middleware asks the API who
 // is signed in on every navigation; the guards and loaders below read that
 // answer, and pages read it with useSession. A template passes its own
 // routes as `children`, with the kit's authRoutes and errorRoutes among
 // them, and may give the root a Component of its own (one that renders
-// PageTitle and an Outlet).
+// PageTitle and an Outlet). The idle timeout's warning goes beside it.
 export function authRoot(
   children: RouteObject[],
   { Component = Root }: { Component?: ComponentType } = {}
@@ -140,7 +161,7 @@ export function authRoot(
   return {
     id: ROOT_ROUTE_ID,
     path: '/',
-    Component,
+    Component: withSessionTimeout(Component),
     ErrorBoundary: RouteError,
     // Shown while the first navigation's middleware and loaders run.
     HydrateFallback: Loading,
@@ -181,6 +202,11 @@ export const authRoutes: RouteObject[] = [
         Component: SignIn,
         action: signInAction,
         ...page('Sign in', 'Account'),
+      },
+      {
+        path: 'sign-in/locked',
+        Component: AccountLocked,
+        ...page('Account locked', 'Account'),
       },
       {
         path: 'sign-in/two-factor',
@@ -245,11 +271,26 @@ export const authRoutes: RouteObject[] = [
     action: resetPasswordAction,
     ...page('Choose a new password', 'Account'),
   },
+  // The link a password lock emails works signed in or out too.
+  {
+    path: 'sign-in/unlock',
+    Component: UnlockAccount,
+    loader: unlockLoader,
+    action: unlockAction,
+    ...page('Unlock your account', 'Account'),
+  },
+  // Signed out for inactivity (SessionTimeout), the sign-in page says so,
+  // and signing in again goes back where the visitor was.
   {
     path: 'sign-out',
-    action: async () => {
+    action: async ({ request }: ActionFunctionArgs) => {
+      const form = await request.formData();
       await authApi.signOut();
-      return redirect('/sign-in');
+      if (form.get('reason') !== 'idle') return redirect('/sign-in');
+      const next = String(form.get('next') ?? '');
+      const query = new URLSearchParams({ timedout: '1' });
+      if (next) query.set('next', next);
+      return redirect(`/sign-in?${query}`);
     },
   },
   // The owner may be signed in when the email's cancel link arrives.

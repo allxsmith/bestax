@@ -35,12 +35,18 @@ export interface AuthConfig {
   // when the logo is dark itself. The name is always beside it, so the mark
   // is hidden from screen readers, a logo's alt text included.
   brand?: { icon?: ReactNode; logo?: ReactNode; logoOnNight?: ReactNode };
+  // How long the mock API keeps a session with no activity, in minutes, or
+  // false for no limit. The pages warn a minute before it ends. A real
+  // backend keeps its own limit and tells the pages, so this sets only the
+  // mock's.
+  idleTimeoutMinutes: number | false;
 }
 
 export const authConfig: AuthConfig = {
   appId: 'auth-kit',
   appName: 'Auth kit',
   signedInPath: '/app',
+  idleTimeoutMinutes: 15,
 };
 
 export function configureAuth(config: Partial<AuthConfig>) {

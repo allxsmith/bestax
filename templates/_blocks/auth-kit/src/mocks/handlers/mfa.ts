@@ -33,7 +33,7 @@ const MAX_ATTEMPTS = 5;
 // Wrong second factors an account may take, across every sign-in, the
 // account's own two-factor page and the security center's fresh checks,
 // before codes are refused for a while: a fresh sign-in starts no new count.
-// A wrong password in a fresh check counts too.
+// Wrong passwords keep a count of their own (mocks/lockout.ts).
 const MAX_FAILURES = 10;
 const LOCK_MS = 1000 * 60 * 15;
 
