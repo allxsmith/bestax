@@ -1,7 +1,9 @@
 import { demoHandlers } from './demo.ts';
+import { linkHandlers } from './links.ts';
 import { sessionHandlers } from './session.ts';
 import { signInHandlers } from './signIn.ts';
 import { signUpHandlers } from './signUp.ts';
+import { ssoHandlers } from './sso.ts';
 
 // The mock API. Each handler plays the server: it reads the request, checks
 // it against IndexedDB, and answers the way a real backend would, with a
@@ -11,5 +13,7 @@ export const authHandlers = [
   ...sessionHandlers,
   ...signUpHandlers,
   ...signInHandlers,
+  ...linkHandlers,
+  ...ssoHandlers,
   ...demoHandlers,
 ];

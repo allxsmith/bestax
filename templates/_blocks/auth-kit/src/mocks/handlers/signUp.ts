@@ -5,7 +5,7 @@ import {
   type RegistrationResponseJSON,
 } from '@simplewebauthn/server';
 import { isoBase64URL } from '@simplewebauthn/server/helpers';
-import { db, type SignUpRecord, type UserRecord } from '../db.ts';
+import { addUserOnce, db, type SignUpRecord, type UserRecord } from '../db.ts';
 import { authConfig } from '../../config.ts';
 import {
   body,
@@ -21,6 +21,7 @@ import {
   SESSION_TTL_MS,
   SIGN_UP_COOKIE,
   SIGN_UP_TTL_MS,
+  staleSignIn,
   startSession,
   text,
 } from '../http.ts';
@@ -108,12 +109,6 @@ async function finish(
   request: Request,
   credentials: Pick<UserRecord, 'passwordHash' | 'passwordSalt'>
 ) {
-  const database = await db();
-  if (await database.getFromIndex('users', 'email', record.email)) {
-    return {
-      problem: fail(409, 'taken', 'That email already has an account.'),
-    };
-  }
   const user: UserRecord = {
     id: crypto.randomUUID(),
     email: record.email,
@@ -123,10 +118,15 @@ async function finish(
     ...credentials,
     createdAt: Date.now(),
   };
-  await database.add('users', user);
-  await database.delete('signUps', record.id);
+  if (!(await addUserOnce(user)).created) {
+    return {
+      problem: fail(409, 'taken', 'That email already has an account.'),
+    };
+  }
+  await (await db()).delete('signUps', record.id);
   await logEvent(user, 'Account created', request);
   const session = await startSession(user, 'sign-up', request);
+  if (!session) return { problem: staleSignIn() };
   const headers = new Headers();
   headers.append(
     'Set-Cookie',

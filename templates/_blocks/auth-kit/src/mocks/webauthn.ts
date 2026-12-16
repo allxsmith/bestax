@@ -30,16 +30,17 @@ export async function saveChallenge(
 }
 
 // Takes a challenge out of the store: it can be used once, before it
-// expires, for the purpose it was issued for.
+// expires, for the purpose it was issued for. The read and the delete share
+// one transaction, so of two responses to one challenge only one gets it.
 export async function takeChallenge(
   challenge: string,
   purpose: ChallengeRecord['purpose']
 ) {
-  const database = await db();
-  const record = await database.get('challenges', challenge);
-  if (!record) return undefined;
-  await database.delete('challenges', challenge);
-  if (record.purpose !== purpose || record.expiresAt < Date.now()) {
+  const tx = (await db()).transaction('challenges', 'readwrite');
+  const record = await tx.store.get(challenge);
+  if (record) await tx.store.delete(challenge);
+  await tx.done;
+  if (!record || record.purpose !== purpose || record.expiresAt < Date.now()) {
     return undefined;
   }
   return record;

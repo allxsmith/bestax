@@ -18,9 +18,22 @@ import '@allxsmith/bestax-bulma/bestax.css';
 import { configureAuth, startApp } from './blocks/auth-kit';
 import { createAppRouter } from './App.tsx';
 
-configureAuth({ appId: 'larkspur', appName: 'Larkspur', signedInPath: '/app' });
+configureAuth({
+  appId: 'larkspur',
+  appName: 'Larkspur',
+  signedInPath: '/app',
+  tagline: 'Shared notes for small teams.',
+});
 void startApp(createAppRouter);
 ```
+
+`tagline` is optional: one line on what the app is, which the signed-out pages show beside their
+art. So is `art`, the picture beside them: the kit's mascot by default, a button that plays its
+trick, or the template's own (a scene from `src/scenes/`), or `false` for none, which centers the
+pages on their own. And `brand` sets the app's mark beside its name: `{ icon }` puts the template's
+own icon on the kit's tile in place of its key, and `{ logo }` puts the template's logo in place of
+the tile, with `logoOnNight` for the dark art panel when the logo is dark itself. The name sits
+beside the mark, so the mark is hidden from screen readers.
 
 `src/App.tsx` puts the kit's routes beside the app's own under `authRoot`, whose middleware asks
 the API who is signed in on every navigation:
@@ -52,19 +65,38 @@ export function createAppRouter() {
   lists it under (`Public`, `App`, `Account` or `Errors`). Every page route has one, so the viewer
   builds its page list from the router itself.
 
+## The look
+
+Every signed-out page sits in `AuthLayout`: the art on one side and the page on the other from the
+tablet breakpoint up, or the art as a band above it on a phone. The art is the key-shield scene from
+`src/scenes/key-shield/`, on a night sky that `NightSky` paints in both color schemes, with a scoped
+`Theme`, so the app's own colors stay its own. `AuthLayout` takes an `icon` and a `tone` for the
+tile over its heading. `Brand` is the app's mark and name, `BrandMark` the mark alone, `OrDivider`
+the line with a word in it between two ways in, `IconTile` an icon on a tinted tile, `Callout` a
+tinted panel with an icon (the form's errors and notices are ones), `AccountRow` an account's
+avatar, name and email, and `BackLink` a link with an arrow. All of them are exported for the app's
+own pages. Icons come from Font Awesome through bestax's `Icon`, and `startApp` loads its
+stylesheet.
+
 ## The pages
 
-| Path                                    | What it does                                                      |
-| --------------------------------------- | ----------------------------------------------------------------- |
-| `/sign-up`                              | Name, email and the terms, then a code is emailed                 |
-| `/sign-up/verify`                       | The six-digit code, and a new one on request                      |
-| `/sign-up/finish`                       | A passkey, or a password, which makes the account                 |
-| `/sign-in`                              | A password, the passkey button, or a passkey from email autofill  |
-| `/legal/terms`, `/legal/privacy`        | What the sign-up form's terms box links to                        |
-| `/errors/401`, `/errors/403`, any other | The 401 and 403 pages, and the 404 for an address nothing matches |
+| Path                                     | What it does                                                          |
+| ---------------------------------------- | --------------------------------------------------------------------- |
+| `/sign-up`                               | Name, email and the terms, then a code is emailed                     |
+| `/sign-up/verify`                        | The six-digit code, and a new one on request                          |
+| `/sign-up/finish`                        | A passkey, or a password, which makes the account                     |
+| `/sign-in`                               | A password, the passkey button, or a passkey from email autofill      |
+| `/sign-in/link`, `/sign-in/link/confirm` | A sign-in link by email; opening it asks before it signs in           |
+| `/sign-in/sso`, `/sso/callback`          | Single sign-on: a work email finds the organization's provider        |
+| `/sso/authorize`                         | The demo's stand-in for an organization's identity provider           |
+| `/forgot-password`, `/reset-password`    | A reset link by email, then a new password, which signs out elsewhere |
+| `/legal/terms`, `/legal/privacy`         | What the sign-up form's terms box links to                            |
+| `/errors/401`, `/errors/403`, any other  | The 401 and 403 pages, and the 404 for an address nothing matches     |
 
-Sign-up asks nothing that tells a stranger who has an account: an email that has one gets the same
-next page, and the email it receives says so instead of carrying a code.
+No form tells a stranger who has an account. A sign-up, a sign-in link or a reset for an email
+that has one gets the same next page as one that doesn't, and only the email it receives differs.
+An emailed link shows what it's for and waits for a press of its button, so a mail scanner that
+follows links can't use one up.
 
 ## The mock API
 
@@ -80,8 +112,10 @@ its own service worker in charge of its preview, so there that is the only path.
 `/api/demo/*` exists only in the mock, for the page viewer: `GET /api/demo/accounts` lists the
 demo accounts (invented people, with their passwords), `POST /api/demo/sign-in-as` signs in as
 one, `GET /api/demo/outbox` lists the emails and texts the API would have sent (`?to=` for one
-address), and `POST /api/demo/reset` puts everything back. `api/demo.ts` reads a missing endpoint
-as "nothing to show", so a real backend needs none of them.
+address), and `POST /api/demo/reset` puts everything back. `/api/demo/sso/authorize` plays the
+identity provider behind "Continue with SSO", for an invented organization: try
+`sam.ortega@ashgrove.example`. `api/demo.ts` reads a missing endpoint as "nothing to show", so a
+real backend needs none of them.
 
 A template's own data API goes beside the kit's handlers:
 `startApp(createAppRouter, { mockHandlers: () => import('./mocks.ts').then(m => m.handlers) })`.
@@ -113,7 +147,11 @@ verification" ticked. Passkeys made while it's on live only in that panel.
    out.
 3. Make your server answer the paths in `api/auth.ts` with the same JSON, and errors as
    `{ "error": { "code", "message" } }`. `mocks/handlers/` is a working reference for each one,
-   including the SimpleWebAuthn server calls.
+   including the SimpleWebAuthn server calls. For single sign-on, `POST /api/sign-in/sso` answers
+   with your identity provider's address, which sends the visitor back to `/sso/callback`. The
+   demo's own provider can then go: the `sso/authorize` route and its imports in `routes.tsx`,
+   `SsoAuthorize` with its loader and action in `pages/Sso.tsx`, with the imports only they use,
+   and `ssoRequest` and `approveSso` in `api/demo.ts`.
 4. Delete `mocks/`, and in `start.tsx` the block that starts it and the `mockHandlers` option,
    then the packages only the mock used (`msw`, `@mswjs/interceptors`,
    `@simplewebauthn/server`, `idb`), the `msw` plugin in `vite.config.ts`, and the

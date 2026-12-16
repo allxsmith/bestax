@@ -1,6 +1,5 @@
-import { Link } from 'react-router';
-import { Content } from '@allxsmith/bestax-bulma';
-import { AuthLayout } from '../components/AuthLayout.tsx';
+import { Content, Icon, Media } from '@allxsmith/bestax-bulma';
+import { AuthLayout, BackLink } from '../components/AuthLayout.tsx';
 import { authConfig } from '../config.ts';
 
 // The pages the sign-up form's terms box links to. They describe this demo
@@ -9,26 +8,23 @@ import { authConfig } from '../config.ts';
 export function Terms() {
   return (
     <AuthLayout
+      icon="file-lines"
       title="Terms of service"
-      footer={<Link to="/sign-up">Back to sign up</Link>}
+      intro={`${authConfig.appName} is a demo. Its accounts, messages and data live only in this browser, and nothing you enter leaves it.`}
+      footer={<BackLink to="/sign-up">Back to sign up</BackLink>}
     >
-      <Content>
-        <p>
-          {authConfig.appName} is a demo. Its accounts, messages and data live
-          only in this browser, and nothing you enter leaves it.
-        </p>
-        <ul>
-          <li>Use it to try the sign-up and sign-in flows.</li>
-          <li>
-            Don't enter a password you use anywhere else, since the demo is not
-            a place to keep one.
-          </li>
-          <li>
-            Resetting the demo, or clearing this site's data in your browser,
-            deletes every account here.
-          </li>
-        </ul>
-      </Content>
+      {[
+        'Use it to try the sign-up and sign-in flows.',
+        "Don't enter a password you use anywhere else, since the demo is not a place to keep one.",
+        "Resetting the demo, or clearing this site's data in your browser, deletes every account here.",
+      ].map(term => (
+        <Media key={term} mb="3">
+          <Media.Left>
+            <Icon name="circle-check" textColor="primary" />
+          </Media.Left>
+          <Media.Content>{term}</Media.Content>
+        </Media>
+      ))}
     </AuthLayout>
   );
 }
@@ -36,8 +32,9 @@ export function Terms() {
 export function Privacy() {
   return (
     <AuthLayout
+      icon="user-shield"
       title="Privacy policy"
-      footer={<Link to="/sign-up">Back to sign up</Link>}
+      footer={<BackLink to="/sign-up">Back to sign up</BackLink>}
     >
       <Content>
         <p>

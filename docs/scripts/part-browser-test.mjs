@@ -53,8 +53,12 @@ const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 /** Where a part keeps its browser tests, inside its folder. */
 export const BROWSER_TEST = 'test/browser.mjs';
 
-/** This runner's own code: a change to it reaches every part it runs. */
+/**
+ * This runner's own code, and the package.json that gives it Playwright: a
+ * change to either reaches every part it runs.
+ */
 export const RUNNER_CODE = [
+  'docs/package.json',
   'docs/scripts/part-browser-test.mjs',
   'docs/scripts/template-build.mjs',
 ];
