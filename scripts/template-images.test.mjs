@@ -581,6 +581,11 @@ describe('an export', () => {
       problems[3],
       /design\/icon\.svg is in design\/, which holds the sources of raster exports, but no entry is exported from it/
     );
+    // A hash left out is no hash, and nothing to compare the source with.
+    assertOne(
+      problemsOf([original(SOURCE, ICON), exported({}, { sha256: undefined })]),
+      /`exportOf\.sha256` must be the source's hash, 64 lowercase hex digits/
+    );
     for (const scale of [0, 5, '2']) {
       assertOne(
         problemsOf([original(SOURCE, ICON), exported({}, { scale })]),
