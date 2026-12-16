@@ -1,6 +1,6 @@
 // Adding a deal, in a modal card: who it's with, what it's for, who owns
 // it, its stage, its amount and when it should close.
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   Button,
   Buttons,
@@ -48,8 +48,10 @@ export function AddDeal({
   }
   // Which opening is showing, read when a request answers: one sent from a
   // form since cancelled leaves the form opened after it alone.
-  const latest = useRef(opening);
-  latest.current = opening;
+  const openingRef = useRef(opening);
+  useEffect(() => {
+    openingRef.current = opening;
+  }, [opening]);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const sentFrom = opening;
@@ -66,9 +68,9 @@ export function AddDeal({
         close: String(form.get('close')),
       });
       onAdded();
-      if (latest.current === sentFrom) onClose();
+      if (openingRef.current === sentFrom) onClose();
     } catch (problem) {
-      if (latest.current === sentFrom) setError(errorMessage(problem));
+      if (openingRef.current === sentFrom) setError(errorMessage(problem));
     } finally {
       setBusy(false);
     }
