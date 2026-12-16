@@ -313,10 +313,12 @@ mascot or hero object per template, seeded scatters of small lights, still under
     inline SVG reaches the whole page.
   - `useSceneIds(name, idPrefix)`, which gives `id('sky')` to define a gradient and `url('sky')`
     to paint with it. Each copy of a scene on a page gets ids of its own.
-  - Palettes: `night`, `aurora`, `dusk`, `day` and `sunlit`, each a deep or light field, a glow
-    accent, a warm accent and pale highlights, written `#rrggbb`. A night scene keeps its own sky
-    in both color modes, the way the art sits in its own panel. A day scene draws on a light field,
-    and a template passes `palette="dusk"` on its dark pages.
+  - Palettes: `night`, `aurora`, `dusk`, `ember`, `day` and `sunlit`, each a deep or light field,
+    a glow accent, a warm accent and pale highlights, written `#rrggbb`. A night scene keeps its
+    own sky in both color modes, the way the art sits in its own panel. A day scene draws on a light
+    field, and a template passes `palette="dusk"` on its dark pages. `ember`'s field starts at the
+    deep brown a warm template's hero takes, so a firelit scene meets the hero's edge with no
+    seam.
   - Paint: `Linear` and `Radial` gradients of two or three stops, `Glow` for a soft halo, `rim()`
     for the thin luminous outline round a hero object, `Field` for a sky, and `Stars` and `Sparkle`
     for the small lights in it.
