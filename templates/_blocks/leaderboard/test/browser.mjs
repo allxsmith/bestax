@@ -90,7 +90,20 @@ export async function run({
       if (scenarios.includes('states') && width === 1280) {
         const record = recorder('states');
         const busy = page.locator('ul[aria-busy="true"]');
-        record('a loading list says it is busy', (await busy.count()) === 1);
+        record('a loading list says it is busy', (await busy.count()) === 2);
+        const stackedLoading = page.getByRole('list', {
+          name: 'Top three, loading',
+        });
+        const columns = await stackedLoading
+          .getByRole('listitem')
+          .first()
+          .locator('.column')
+          .count();
+        record(
+          'a stacked list loads with no column beside the name',
+          columns === 2,
+          `${columns} columns`
+        );
         record(
           'an empty list shows what it is given',
           await page.getByText('Everyone starts at zero').isVisible()

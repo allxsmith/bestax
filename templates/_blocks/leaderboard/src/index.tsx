@@ -108,11 +108,14 @@ export function Leaderboard({
               <Icon name="user" textColor="grey" />
             </Column>
             <Column>
-              <Skeleton variant="lines" lines={2} />
+              {/* A stacked row's bar is a third line, under the name. */}
+              <Skeleton variant="lines" lines={stacked ? 3 : 2} />
             </Column>
-            <Column size="5" displayMobile="none">
-              <Skeleton variant="lines" lines={1} />
-            </Column>
+            {!stacked && (
+              <Column size="5" displayMobile="none">
+                <Skeleton variant="lines" lines={1} />
+              </Column>
+            )}
           </Row>
         ))}
       </Flex>
@@ -126,7 +129,8 @@ export function Leaderboard({
         const crowned = place === 1;
         const progress = entry.progress;
         // One bar, beside the name from a tablet up and under it on a
-        // phone, where the row has no room for both.
+        // phone, where the row has no room for both, or under it at every
+        // width when the list is stacked.
         const bar = progress !== undefined && (
           <Flex alignItems="center" gap="2">
             <Progress

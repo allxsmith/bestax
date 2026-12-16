@@ -59,6 +59,15 @@ export default function App() {
             <Panel title="Loading">
               <Leaderboard entries={[]} label="Top reps" loading rows={4} />
             </Panel>
+            <Panel title="Loading, stacked">
+              <Leaderboard
+                entries={[]}
+                label="Top three, loading"
+                loading
+                rows={3}
+                stacked
+              />
+            </Panel>
             <Panel title="Nobody yet">
               <Leaderboard
                 entries={[]}
