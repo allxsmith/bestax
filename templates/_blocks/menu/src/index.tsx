@@ -5,7 +5,7 @@
  * side column, such as a tasting menu, sits beside the dishes.
  */
 import '@fortawesome/fontawesome-free/css/all.min.css';
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import {
   Box,
   Button,
@@ -265,6 +265,11 @@ export function Menu({
     )
   );
   const [pressed, setPressed] = useState<string[]>([]);
+  const id = useId();
+  // An empty state's actions take away the button that was pressed, so focus
+  // moves where it can stay: the first filter, or the tab just opened.
+  const focusSoon = (find: () => HTMLElement | null | undefined) =>
+    requestAnimationFrame(() => find()?.focus());
   const filters = filterBy
     .map(key => marks.find(mark => mark.key === key))
     .filter((mark): mark is DietMark => Boolean(mark));
@@ -274,142 +279,165 @@ export function Menu({
     );
   const show = (value: string) => {
     const i = tabs.findIndex(tab => tab.value === value);
-    if (i >= 0) setIndex(i);
+    if (i < 0) return;
+    setIndex(i);
+    focusSoon(
+      () =>
+        document
+          .getElementById(`${id}-menu`)
+          ?.querySelectorAll<HTMLElement>('[role="tab"]')[i]
+    );
+  };
+  const clear = (tab: MenuTab) => {
+    setPressed([]);
+    focusSoon(() =>
+      document
+        .getElementById(`${id}-filters-${tab.value}`)
+        ?.querySelector<HTMLElement>('button')
+    );
   };
 
   return (
-    <Tabs value={index} onChange={setIndex} align="centered" size="medium">
-      <Tabs.List>
-        {tabs.map((tab, i) => (
-          <Tabs.Tab key={tab.value} index={i} icon={tab.icon}>
-            {tab.label}
-          </Tabs.Tab>
-        ))}
-      </Tabs.List>
-      <Tabs.Content>
-        {tabs.map((tab, i) => {
-          const offers = tab.filters !== false && filters.length > 0;
-          const keys = offers ? pressed : [];
-          const sections = filtered(tab, keys);
-          const total = count(tab.sections);
-          const shown = count(sections);
-          const lifted = pressed.filter(key => filterBy.includes(key));
-          return (
-            <Tabs.Content.Item key={tab.value} index={i}>
-              <Band tone="muted">
-                <Columns isDesktop gap="5">
-                  <Column>
-                    <Flex
-                      justifyContent="space-between"
-                      alignItems="center"
-                      flexWrap="wrap"
-                      gap="3"
-                      mb="5"
-                    >
-                      <IconText>
-                        <Icon
-                          name="clock"
-                          textColor="primary"
-                          colorShade="on-scheme"
-                        />
-                        <span>{tab.served}</span>
-                      </IconText>
-                      {offers && (
-                        <Flex
-                          role="group"
-                          aria-label="Show only"
-                          alignItems="center"
-                          flexWrap="wrap"
-                          gap="2"
-                          ml="auto"
-                        >
-                          <Span textColor="grey" aria-hidden="true">
-                            Show only
-                          </Span>
-                          {filters.map(mark => {
-                            const on = pressed.includes(mark.key);
-                            return (
-                              <ToggleButton
-                                key={mark.key}
-                                color="primary"
-                                size="small"
-                                isRounded
-                                pressed={on}
-                                onPressedChange={next => toggle(mark.key, next)}
-                              >
-                                <Icon name={on ? 'check' : mark.icon} />
-                                <span>{mark.label}</span>
-                              </ToggleButton>
-                            );
-                          })}
-                          <Span textSize="7" textColor="grey" role="status">
-                            {keys.length
-                              ? `${shown} of ${total} dishes`
-                              : `${total} dishes`}
-                          </Span>
-                        </Flex>
-                      )}
-                    </Flex>
-                    {sections.length === 0 && keys.length > 0 ? (
-                      empty ? (
-                        empty({
-                          tab,
-                          pressed: filters.filter(mark =>
-                            keys.includes(mark.key)
-                          ),
-                          hidden: total,
-                          clear: () => setPressed([]),
-                          show,
-                        })
-                      ) : (
-                        <Card>
-                          <Card.Content>
-                            <EmptyState
-                              icon={<Icon name="filter-circle-xmark" />}
-                              title="No dish here matches"
-                              description="Lift a filter to see the rest of this menu."
-                            >
-                              <Button onClick={() => setPressed([])}>
-                                <Icon name="filter-circle-xmark" />
-                                <span>
-                                  {lifted.length > 1
-                                    ? 'Clear the filters'
-                                    : 'Clear the filter'}
-                                </span>
-                              </Button>
-                            </EmptyState>
-                          </Card.Content>
-                        </Card>
-                      )
-                    ) : (
-                      // Columns, not a fixed Grid: a fixed Grid counts its
-                      // own width, which the side column keeps under a
-                      // desktop's, where Columns count the window's.
-                      <Columns isMultiline gap="5">
-                        {sections.map(section => (
-                          <Column
-                            key={section.title}
-                            size="full"
-                            sizeWidescreen="half"
+    <div id={`${id}-menu`}>
+      <Tabs value={index} onChange={setIndex} align="centered" size="medium">
+        <Tabs.List>
+          {tabs.map((tab, i) => (
+            <Tabs.Tab key={tab.value} index={i} icon={tab.icon}>
+              {tab.label}
+            </Tabs.Tab>
+          ))}
+        </Tabs.List>
+        <Tabs.Content>
+          {tabs.map((tab, i) => {
+            const offers = tab.filters !== false && filters.length > 0;
+            const keys = offers ? pressed : [];
+            const sections = filtered(tab, keys);
+            const total = count(tab.sections);
+            const shown = count(sections);
+            const lifted = pressed.filter(key => filterBy.includes(key));
+            return (
+              <Tabs.Content.Item key={tab.value} index={i}>
+                <Band tone="muted">
+                  <Columns isDesktop gap="5">
+                    <Column>
+                      <Flex
+                        justifyContent="space-between"
+                        alignItems="center"
+                        flexWrap="wrap"
+                        gap="3"
+                        mb="5"
+                      >
+                        <IconText>
+                          <Icon
+                            name="clock"
+                            textColor="primary"
+                            colorShade="on-scheme"
+                          />
+                          <span>{tab.served}</span>
+                        </IconText>
+                        {offers && (
+                          <Flex
+                            id={`${id}-filters-${tab.value}`}
+                            role="group"
+                            aria-label="Show only"
+                            alignItems="center"
+                            flexWrap="wrap"
+                            gap="2"
+                            ml="auto"
                           >
-                            <MenuSectionCard section={section} marks={marks} />
-                          </Column>
-                        ))}
-                      </Columns>
-                    )}
-                    {tab.extra && (
-                      <Box shadow="shadowless" p="0" mt="5" bgColor="inherit">
-                        {tab.extra}
-                      </Box>
-                    )}
-                  </Column>
-                  {aside && <Column sizeDesktop="4">{aside(tab)}</Column>}
-                </Columns>
-              </Band>
-            </Tabs.Content.Item>
-          );
-        })}
-      </Tabs.Content>
-    </Tabs>
+                            <Span textColor="grey" aria-hidden="true">
+                              Show only
+                            </Span>
+                            {filters.map(mark => {
+                              const on = pressed.includes(mark.key);
+                              return (
+                                <ToggleButton
+                                  key={mark.key}
+                                  color="primary"
+                                  size="small"
+                                  isRounded
+                                  pressed={on}
+                                  onPressedChange={next =>
+                                    toggle(mark.key, next)
+                                  }
+                                >
+                                  <Icon name={on ? 'check' : mark.icon} />
+                                  <span>{mark.label}</span>
+                                </ToggleButton>
+                              );
+                            })}
+                            <Span textSize="7" textColor="grey" role="status">
+                              {keys.length
+                                ? `${shown} of ${total} dishes`
+                                : `${total} dishes`}
+                            </Span>
+                          </Flex>
+                        )}
+                      </Flex>
+                      {sections.length === 0 && keys.length > 0 ? (
+                        empty ? (
+                          empty({
+                            tab,
+                            pressed: filters.filter(mark =>
+                              keys.includes(mark.key)
+                            ),
+                            hidden: total,
+                            clear: () => clear(tab),
+                            show,
+                          })
+                        ) : (
+                          <Card>
+                            <Card.Content>
+                              <EmptyState
+                                icon={<Icon name="filter-circle-xmark" />}
+                                title="No dish here matches"
+                                description="Lift a filter to see the rest of this menu."
+                              >
+                                <Button onClick={() => clear(tab)}>
+                                  <Icon name="filter-circle-xmark" />
+                                  <span>
+                                    {lifted.length > 1
+                                      ? 'Clear the filters'
+                                      : 'Clear the filter'}
+                                  </span>
+                                </Button>
+                              </EmptyState>
+                            </Card.Content>
+                          </Card>
+                        )
+                      ) : (
+                        // Columns, not a fixed Grid: a fixed Grid counts its
+                        // own width, which the side column keeps under a
+                        // desktop's, where Columns count the window's.
+                        <Columns isMultiline gap="5">
+                          {sections.map(section => (
+                            <Column
+                              key={section.title}
+                              size="full"
+                              sizeWidescreen="half"
+                            >
+                              <MenuSectionCard
+                                section={section}
+                                marks={marks}
+                              />
+                            </Column>
+                          ))}
+                        </Columns>
+                      )}
+                      {tab.extra && (
+                        <Box shadow="shadowless" p="0" mt="5" bgColor="inherit">
+                          {tab.extra}
+                        </Box>
+                      )}
+                    </Column>
+                    {aside && <Column sizeDesktop="4">{aside(tab)}</Column>}
+                  </Columns>
+                </Band>
+              </Tabs.Content.Item>
+            );
+          })}
+        </Tabs.Content>
+      </Tabs>
+    </div>
   );
 }

@@ -8,6 +8,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
+/* global document */
 
 /** The dish names the open tab shows. */
 const dishes = page =>
@@ -87,7 +88,18 @@ const SCENARIOS = {
       'empty state',
       await page.getByText('No dish here matches').isVisible()
     );
-    await page.getByRole('button', { name: 'Clear the filter' }).click();
+    await page.getByRole('button', { name: 'Clear the filter' }).press('Enter');
+    const focused = await page
+      .waitForFunction(
+        () =>
+          document.activeElement?.hasAttribute('aria-pressed') &&
+          document.activeElement.closest('[aria-label="Show only"]') !== null,
+        null,
+        { timeout: 2000 }
+      )
+      .then(() => true)
+      .catch(() => false);
+    expect('focus on a filter, not lost with the button', focused);
     expect(
       'dishes back',
       (await dishes(page)).includes('Patty melt'),
