@@ -1,4 +1,4 @@
-import { Fragment, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Button,
   Command,
@@ -85,12 +85,15 @@ function Marks({
 }
 
 export function PagesTab({
+  active,
   pages,
   current,
   signedIn,
   role,
   onPick,
 }: {
+  // Whether the tab is showing, when `/` moves to its search.
+  active: boolean;
   pages: readonly ViewerPage[];
   current?: ViewerPage;
   signedIn: boolean;
@@ -108,6 +111,24 @@ export function PagesTab({
       )
     : [];
   const grouped = groupPages(pages);
+
+  // `/` moves to the search, as its hint says, unless the visitor is typing.
+  useEffect(() => {
+    if (!active) return;
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const typing =
+        target?.isContentEditable ||
+        ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName ?? '');
+      if (event.key !== '/' || typing || event.metaKey || event.ctrlKey) {
+        return;
+      }
+      event.preventDefault();
+      fieldRef.current?.focus();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [active]);
   const clear = () => {
     setQuery('');
     fieldRef.current?.focus();

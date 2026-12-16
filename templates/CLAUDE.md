@@ -212,14 +212,15 @@ in every template that uses the piece, in one change.
   in the project: `./blocks/hero` from `src/App.tsx`, `../page-viewer` from one block to
   another, `../../scenes/key-shield` from a block to a scene.
 - **The page viewer is in every template** (#2726): the button in the corner that lists every
-  page, the demo accounts and the messages the template would have sent. No manifest names it,
-  and the reader refuses one that does. The template's own code starts it, in the line its notes
-  give (`_blocks/page-viewer/CLAUDE.project.md`), and the checks name a template whose code
-  doesn't, so a visitor turns it off by deleting a line of their own copy, which has no manifest.
-  The reader writes `src/blocks/page-viewer/template.ts` into each project that holds it, from the
-  manifest and the parts: the title, the template's folder as StackBlitz opens it, its schemes, its
-  pages, and whether a part it holds has a mock for the demo paths. Routes give it their pages with
-  `page()` from `./blocks/page-viewer`.
+  page, the demo accounts and the messages the template would have sent. No template's manifest
+  names it, and the reader refuses one that does. A part that uses it, as the auth kit does,
+  names it in its `blocks` like any other part. The template's own code starts it, in the line
+  its notes give (`_blocks/page-viewer/CLAUDE.project.md`), and the checks name a template whose
+  code doesn't, so a visitor turns it off by deleting a line of their own copy, which has no
+  manifest. The reader writes `src/blocks/page-viewer/template.ts` into each project that holds
+  it, from the manifest and the parts: the title, the template's folder as StackBlitz opens it,
+  its schemes, its pages, and whether a part it holds has a mock for the demo paths. Routes give
+  it their pages with `page()` from `./blocks/page-viewer`.
 - **A project's `package.json` is written**, never copied: the base's, named after the template,
   with the packages of each part and of the template's manifest (`dependencies`,
   `devDependencies`, `overrides`). Two that name one package merge when both are carets on one

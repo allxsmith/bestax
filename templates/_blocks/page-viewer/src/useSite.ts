@@ -64,7 +64,11 @@ export function useSite(
       } else if (window.location.hash) {
         // A hash-routed template's home page is its address with no hash,
         // which setting the hash to nothing can't give.
-        history.pushState(null, '', window.location.pathname);
+        history.pushState(
+          null,
+          '',
+          window.location.pathname + window.location.search
+        );
         window.dispatchEvent(new HashChangeEvent('hashchange'));
       }
     },

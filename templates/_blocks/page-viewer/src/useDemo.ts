@@ -30,13 +30,16 @@ export interface Demo {
   reload(): void;
 }
 
+// The demo as the API gives it, or null when nothing answers its paths, as
+// on a copy moved to a real backend, which leaves the viewer its pages.
 async function load() {
   const [accounts, messages, user] = await Promise.all([
     demoApi.accounts(),
     demoApi.outbox(),
     demoApi.session(),
   ]);
-  return { accounts: accounts ?? [], messages: messages ?? [], user };
+  if (accounts === null) return null;
+  return { accounts, messages: messages ?? [], user };
 }
 
 // What the mock API says about the demo: its accounts, what it sent and
@@ -44,9 +47,7 @@ async function load() {
 // (template.demo false), which asks for none of them. Read again each time
 // `settled` changes, which is each finished navigation, and on `reload`.
 export function useDemo(settled: unknown): Demo | null {
-  const [data, setData] = useState<Awaited<ReturnType<typeof load>> | null>(
-    null
-  );
+  const [data, setData] = useState<Awaited<ReturnType<typeof load>>>(null);
   // Bumped to read the demo again after the viewer's own change to it.
   const [asked, setAsked] = useState(0);
   const [seen, setSeen] = useState(readSeen);

@@ -5,7 +5,8 @@ import App from './App.tsx';
 import { PAGES } from './pages.ts';
 
 // The page viewer over a stand-in site with no router, as it sits on a
-// ported template. At #card it opens at once, for the gallery's picture.
+// ported template. It opens at once, which is the picture the gallery's
+// Blocks page shows, unless the address says ?closed.
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
@@ -15,6 +16,6 @@ createRoot(document.getElementById('root')!).render(
 void import('./blocks/page-viewer').then(viewer =>
   viewer.showPageViewer({
     pages: PAGES,
-    defaultOpen: window.location.hash === '#card',
+    defaultOpen: !new URLSearchParams(window.location.search).has('closed'),
   })
 );

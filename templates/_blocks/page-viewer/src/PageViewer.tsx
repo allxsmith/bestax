@@ -20,7 +20,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { AccountsTab } from './AccountsTab.tsx';
 import { InboxTab } from './InboxTab.tsx';
-import type { RouterLike } from './pages.ts';
+import type { RouterLike, ViewerPage } from './pages.ts';
 import { PagesTab } from './PagesTab.tsx';
 import { SchemeSwitch, useColorMode, type Scheme } from '../color-scheme';
 import { sourceOf } from './sources.ts';
@@ -82,18 +82,23 @@ function Viewer({
   // opens it pays nothing for it, and shows no edge of it.
   const [drawn, setDrawn] = useState(defaultOpen);
   const [tab, setTab] = useState(0);
-  const [source, setSource] = useState<string>();
+  // The file of the page it was found for, so a page opened since shows
+  // none until its own is found.
+  const [found, setFound] = useState<{ page: ViewerPage; file: string }>();
   const titleId = useId();
 
   const here = site.current;
   useEffect(() => {
     if (!open || !here) return;
     let live = true;
-    void sourceOf(here, APP_FILE).then(file => live && setSource(file));
+    void sourceOf(here, APP_FILE).then(file => {
+      if (live) setFound({ page: here, file });
+    });
     return () => {
       live = false;
     };
   }, [open, here]);
+  const source = found && found.page === here ? found.file : undefined;
 
   // The inbox's tab counts as read once it's showing.
   const inboxShown = open && tab === 2 && demo !== null;
@@ -115,6 +120,7 @@ function Viewer({
 
   const pagesTab = (
     <PagesTab
+      active={open && (demo === null || tab === 0)}
       pages={site.pages}
       current={here}
       signedIn={Boolean(demo?.user)}
@@ -143,6 +149,10 @@ function Viewer({
             aria-expanded={open}
             aria-haspopup="dialog"
             onClick={() => {
+              if (open) {
+                close();
+                return;
+              }
               setDrawn(true);
               // A frame after the panel is first drawn, so it slides in.
               requestAnimationFrame(() =>
@@ -266,7 +276,13 @@ function Viewer({
               </Box>
             )}
             {demo ? (
-              <Tabs isFullwidth value={tab} onChange={setTab}>
+              <Tabs
+                isFullwidth
+                // Three tabs with their icons and counts fit a phone small.
+                size={phone ? 'small' : undefined}
+                value={tab}
+                onChange={setTab}
+              >
                 <Tabs.List>
                   <Tabs.Tab index={0}>
                     <Icon name="sitemap" />

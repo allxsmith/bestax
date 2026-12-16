@@ -32,11 +32,11 @@ function Detail({
   code?: boolean;
 }) {
   return (
-    <Flex alignItems="center" gap="2">
-      <Icon name={icon} textColor="grey" />
-      <Span flexGrow="1" fontFamily={code ? 'code' : undefined}>
-        {value}
-      </Span>
+    <Flex alignItems="center" justifyContent="space-between" gap="2">
+      <Group gap="2" alignItems="center">
+        <Icon name={icon} textColor="grey" />
+        <Span fontFamily={code ? 'code' : undefined}>{value}</Span>
+      </Group>
       <CopyButton
         value={value}
         showLabel={false}

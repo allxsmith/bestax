@@ -98,7 +98,8 @@ async function open(browser, app, viewport) {
     const { pathname } = new URL(request.url());
     if (pathname.startsWith('/api/')) asked.push(pathname);
   });
-  await page.goto(`${app}/`);
+  // The preview opens the panel at once, for the gallery, unless asked not to.
+  await page.goto(`${app}/?closed`);
   const button = page.getByRole('button', { name: BUTTON });
   await button.waitFor();
   return { context, page, button, asked };
@@ -238,6 +239,12 @@ async function desktop({ browser, app, record, scenario }) {
 
     await button.click();
     await rested(page, panel);
+    await page.keyboard.press('/');
+    record(
+      scenario,
+      '/ moves to the search, as its hint says',
+      await search.evaluate(field => field === document.activeElement)
+    );
     await panel.getByRole('radio', { name: /Dark/ }).click();
     const dark = await page.evaluate(
       () => document.documentElement.dataset.theme
