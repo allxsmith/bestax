@@ -1,0 +1,70 @@
+/**
+ * The live data block, in Chromium against a build of its preview, by
+ * docs/scripts/part-browser-test.mjs (`browser-test block:live-data`): the
+ * first render is the same on every load, the clock moves the figures on,
+ * and the Live switch stops it.
+ *
+ * The runner hands in Playwright and the build, so this file imports
+ * nothing.
+ */
+
+export const SCENARIOS = ['ticks'];
+
+export async function run({ playwright, url, log = console.log }) {
+  const results = [];
+  const record = (step, ok, detail = '') => {
+    results.push({ scenario: 'ticks', step, ok, detail });
+    log(
+      `${ok ? 'PASS' : 'FAIL'} [ticks] ${step}${detail ? ` :: ${detail}` : ''}`
+    );
+  };
+  const app = url.replace(/\/$/, '');
+  const browser = await playwright.chromium.launch();
+  // The preview's clock ticks every 1.5 seconds.
+  const tick = 1500;
+  const figure = page =>
+    page.locator('.stat').nth(2).locator('dd').first().innerText();
+  const series = page => page.locator('.tags').innerText();
+  try {
+    const page = await browser.newPage();
+    await page.goto(app);
+    const first = await series(page);
+    await page.goto(app);
+    record(
+      'the first render is the same on every load',
+      (await series(page)) === first,
+      first
+    );
+
+    await page.waitForTimeout(tick * 2.5);
+    const ticked = Number(await figure(page));
+    record('the clock moves the figures on', ticked >= 2, String(ticked));
+
+    const live = page.getByRole('button', { name: /Live/ });
+    await live.click();
+    record(
+      'the switch is up once paused',
+      (await live.getAttribute('aria-pressed')) === 'false'
+    );
+    const paused = await figure(page);
+    await page.waitForTimeout(tick * 2.5);
+    record(
+      'nothing moves while paused',
+      (await figure(page)) === paused,
+      paused
+    );
+
+    await live.click();
+    await page.waitForTimeout(tick * 2.5);
+    record(
+      'it moves again once restarted',
+      Number(await figure(page)) > Number(paused)
+    );
+    await page.close();
+  } catch (error) {
+    record('a step threw', false, String(error?.message ?? error));
+  } finally {
+    await browser.close();
+  }
+  return results;
+}

@@ -1,0 +1,220 @@
+import { useState, type ReactNode } from 'react';
+import {
+  Avatar,
+  Badge,
+  Block,
+  Button,
+  Command,
+  Dropdown,
+  Flex,
+  Icon,
+  IconButton,
+  Kbd,
+  Paragraph,
+  Popover,
+  Span,
+  Tag,
+  type CommandAction,
+} from '@allxsmith/bestax-bulma';
+
+// ---------------------------------------------------------------- search
+
+export interface SearchButtonProps {
+  /** What the palette lists: pages, records, actions, each with a group. */
+  actions: CommandAction[];
+  /** Runs the action picked, by its id. */
+  onSelect: (id: string) => void;
+  /** The hint in the field, and the palette's placeholder. */
+  placeholder?: string;
+  /** The key that opens the palette with Ctrl or ⌘. */
+  shortcutKey?: string;
+}
+
+/**
+ * The header's search: a field-shaped button that opens a command palette,
+ * which ⌘K or Ctrl+K opens too. On a phone it's an icon.
+ */
+export function SearchButton({
+  actions,
+  onSelect,
+  placeholder = 'Search',
+  shortcutKey = 'k',
+}: SearchButtonProps) {
+  const [open, setOpen] = useState(false);
+  const keys = `Control+${shortcutKey.toUpperCase()} Meta+${shortcutKey.toUpperCase()}`;
+  // The modifier the hint shows: ⌘ on a Mac, Ctrl everywhere else.
+  const mac =
+    typeof navigator !== 'undefined' &&
+    /Mac|iPhone|iPad/.test(navigator.userAgent);
+  return (
+    <>
+      <Button
+        displayMobile="none"
+        textColor="grey"
+        aria-keyshortcuts={keys}
+        onClick={() => setOpen(true)}
+      >
+        <Icon name="magnifying-glass" />
+        <Span mr="6">{placeholder}</Span>
+        <Kbd.Group>
+          {mac ? <Kbd label="Command">⌘</Kbd> : <Kbd>Ctrl</Kbd>}
+          <Kbd>{shortcutKey.toUpperCase()}</Kbd>
+        </Kbd.Group>
+      </Button>
+      <IconButton
+        icon="magnifying-glass"
+        aria-label={placeholder}
+        aria-keyshortcuts={keys}
+        color="text"
+        displayTablet="none"
+        onClick={() => setOpen(true)}
+      />
+      <Command.Dialog
+        portal
+        shortcut={`mod+${shortcutKey}`}
+        open={open}
+        onOpenChange={setOpen}
+        placeholder={placeholder}
+        label={placeholder}
+        actions={actions}
+        onSelect={id => {
+          setOpen(false);
+          onSelect(id);
+        }}
+      />
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- account
+
+export interface AccountMenuProps {
+  name: string;
+  /** A line under the name, such as the role. */
+  detail?: string;
+  /** The menu's items: `Dropdown.Item`s and `Dropdown.Divider`s. */
+  children: ReactNode;
+}
+
+/** The account in the header: the avatar, the name and a menu. */
+export function AccountMenu({ name, detail, children }: AccountMenuProps) {
+  return (
+    <Dropdown
+      right
+      label={
+        <Span display="flex" alignItems="center">
+          <Avatar name={name} size="24x24" color="primary" aria-hidden />
+          <Span displayTouch="none" textWeight="semibold" ml="2">
+            {name}
+          </Span>
+          {/* Below the desktop breakpoint the name is hidden from sight, so
+              the button keeps it as its name for a screen reader. */}
+          <Span visibility="sr-only" displayDesktop="none">
+            {name}
+          </Span>
+          {detail && (
+            <Span displayTouch="none" textColor="grey" textSize="7" ml="2">
+              {detail}
+            </Span>
+          )}
+        </Span>
+      }
+    >
+      {children}
+    </Dropdown>
+  );
+}
+
+// ---------------------------------------------------------------- the bell
+
+export interface Notice {
+  id: string;
+  /** A Font Awesome name. */
+  icon: string;
+  color?: 'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger';
+  text: ReactNode;
+  /** When, as it reads: "2 min ago". */
+  when: string;
+  unread?: boolean;
+}
+
+export interface NotificationsProps {
+  notices: Notice[];
+  /** Marks every notice read. */
+  onMarkAllRead?: () => void;
+  /** What sits under the list, such as a link to all of them. */
+  footer?: ReactNode;
+}
+
+/** The bell: a button with a dot while anything is unread, and the list in a popover. */
+export function Notifications({
+  notices,
+  onMarkAllRead,
+  footer,
+}: NotificationsProps) {
+  const unread = notices.filter(n => n.unread).length;
+  const name = unread ? `Notifications, ${unread} new` : 'Notifications';
+  return (
+    <Popover
+      position="bottom-right"
+      ariaLabel="Notifications"
+      trigger={
+        <IconButton
+          icon={
+            <Badge dot color="danger" invisible={unread === 0}>
+              <Icon name="bell" />
+            </Badge>
+          }
+          aria-label={name}
+          color="text"
+        />
+      }
+    >
+      <Popover.Header>
+        <Flex alignItems="center" justifyContent="space-between" gap="4">
+          <Span display="flex" alignItems="center">
+            Notifications
+            {unread > 0 && (
+              <Tag color="danger" isLight isRounded ml="2">
+                {unread} new
+              </Tag>
+            )}
+          </Span>
+          {onMarkAllRead && unread > 0 && (
+            <Button size="small" color="ghost" onClick={onMarkAllRead}>
+              <Icon name="check-double" />
+              <Span>Mark all read</Span>
+            </Button>
+          )}
+        </Flex>
+      </Popover.Header>
+      <Popover.Body p="0">
+        {notices.map(n => (
+          <Flex
+            key={n.id}
+            gap="3"
+            px="4"
+            py="3"
+            bgColor={n.unread ? 'link' : undefined}
+            backgroundColorShade={n.unread ? 'soft' : undefined}
+          >
+            <Avatar
+              icon={<Icon name={n.icon} />}
+              color={n.color ?? 'primary'}
+              size="32x32"
+              aria-hidden
+            />
+            <Block mb="0" flexGrow="1">
+              <Paragraph>{n.text}</Paragraph>
+              <Paragraph textSize="7" textColor="grey">
+                {n.when}
+                {n.unread && <Span visibility="sr-only">, new</Span>}
+              </Paragraph>
+            </Block>
+          </Flex>
+        ))}
+      </Popover.Body>
+      {footer && <Popover.Footer>{footer}</Popover.Footer>}
+    </Popover>
+  );
+}

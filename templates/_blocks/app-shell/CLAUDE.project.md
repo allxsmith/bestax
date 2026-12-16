@@ -1,0 +1,16 @@
+## The frame: app-shell
+
+`src/blocks/app-shell/` holds `AppShell`, the frame every signed-in page sits in, on bestax's
+`AppFrame`: a header across the top, a nav column down the side, and the page on the scheme's
+second shade. On a wide screen the burger folds the column to a rail of icons. On a phone the
+column is a drawer.
+
+- `nav` is the column's links in groups, each with an `icon`, which the rail keeps, and an
+  optional `count`. The current item comes from the address: `end` keeps a parent path from
+  matching its children, and `search` makes an item current only with that query, for a view of a
+  list.
+- The header takes the `brand`, a `search` and the `actions`. The block gives the usual ones:
+  `SearchButton`, which opens a command palette (Ctrl or ⌘ K), `Notifications`, the bell with its
+  list, and `AccountMenu`. The color-scheme block's `SchemeToggle` is the light and dark switch.
+- A page renders its content straight into the frame, which pads it and centers it in a
+  `Container`.
