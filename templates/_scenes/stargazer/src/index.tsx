@@ -369,19 +369,6 @@ export function Stargazer(props: SceneProps) {
         ))}
       </g>
 
-      {/* The reticle round the star the telescope is aimed at. */}
-      <circle
-        className="bxs-twinkle"
-        cx={RISE[0][0]}
-        cy={RISE[0][1]}
-        r={12}
-        fill="none"
-        stroke={p.glow}
-        strokeOpacity={0.45}
-        strokeWidth={1.5}
-        strokeDasharray="4 4"
-      />
-
       {/* The tripod: long, straight legs with jointed knees, and its pillar. */}
       <g fill="none" strokeLinecap="round">
         <path d={LEGS} stroke={metal} strokeWidth={7} />
@@ -421,13 +408,6 @@ export function Stargazer(props: SceneProps) {
         transform={`translate(${MOUNT[0]} ${MOUNT[1]}) rotate(${AIM}) scale(${SCALE})`}
       >
         <g className="stargazer-track">
-          <path
-            d={`M${lx + 10} 0H${lx + 64}`}
-            stroke={p.glow}
-            strokeOpacity={0.5}
-            strokeWidth={1.5}
-            strokeDasharray="5 5"
-          />
           <path d={HOUSING} fill={metal} {...rim(p.glow, 1.5, 0.55)} />
           <path
             d="M-64 -14H-38M-64 -6H-38M-64 2H-38"

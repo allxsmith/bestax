@@ -3,9 +3,9 @@
   "images": [
     {
       "path": "test/stargazer.svg",
-      "sha256": "078f16b839e014c1ba4e4e24abfd8871952c64462ce8bcfd7f9bf7834117da71",
+      "sha256": "63e58cb41e7f09fb8789af3caeb655bed7b33f7793e3add360ef5a47ca3eb16d",
       "origin": "original",
-      "made": "2026-12-15",
+      "made": "2026-12-16",
       "madeBy": "Alex Smith, for the bestax scene library",
       "method": "Drawn by code: templates/_scenes/stargazer/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
       "depicts": "A sleek telescope on an engineered tripod on a hilltop, its glowing lens aimed at a rising constellation of linked stars, by a ringed planet and a comet.",
