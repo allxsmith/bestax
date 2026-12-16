@@ -352,10 +352,17 @@ export const recoveryHandlers = [
   }),
 
   // The demo can't wait a day, so it can end the hold at once.
+  // On the recovery as it is now, in one transaction, so one cancelled
+  // meanwhile stays cancelled.
   http.post('/api/demo/recovery/skip-hold', async ({ cookies }) => {
     const record = await peekToken(cookies[RECOVERY_COOKIE], 'recovery');
-    if (!record?.verifiedAt) return startOver();
-    await (await db()).put('tokens', { ...record, readyAt: Date.now() });
+    if (!record) return startOver();
+    const tx = (await db()).transaction('tokens', 'readwrite');
+    const current = await tx.store.get(record.id);
+    if (current?.verifiedAt)
+      await tx.store.put({ ...current, readyAt: Date.now() });
+    await tx.done;
+    if (!current?.verifiedAt) return startOver();
     return HttpResponse.json({ ok: true });
   }),
 ];
