@@ -31,6 +31,7 @@ import {
 import {
   credentialRecord,
   passkeyName,
+  recordPasskeyUse,
   saveChallenge,
   takeChallenge,
 } from '../webauthn.ts';
@@ -132,6 +133,17 @@ export function deviceOf(userAgent: string) {
   };
 }
 
+// What the page knows a signed-in device by: a hash of its session's id,
+// so the page never holds another device's session credential, which the
+// HttpOnly cookie keeps from scripts.
+async function sessionHandle(id: string) {
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(id)
+  );
+  return isoBase64URL.fromBuffer(new Uint8Array(digest)).slice(0, 22);
+}
+
 // Records a fresh check on the session, while the session still exists.
 async function markSteppedUp(sessionId: string) {
   const tx = (await db()).transaction('sessions', 'readwrite');
@@ -163,17 +175,19 @@ export const securityHandlers = [
           createdAt: passkey.createdAt,
           lastUsedAt: passkey.lastUsedAt ?? null,
         })),
-      sessions: sessions
-        .filter(each => each.expiresAt > now)
-        .sort((a, b) => b.lastSeenAt - a.lastSeenAt)
-        .map(each => ({
-          id: each.id,
-          device: deviceOf(each.userAgent),
-          method: each.method,
-          createdAt: each.createdAt,
-          lastSeenAt: each.lastSeenAt,
-          current: each.id === session.id,
-        })),
+      sessions: await Promise.all(
+        sessions
+          .filter(each => each.expiresAt > now)
+          .sort((a, b) => b.lastSeenAt - a.lastSeenAt)
+          .map(async each => ({
+            id: await sessionHandle(each.id),
+            device: deviceOf(each.userAgent),
+            method: each.method,
+            createdAt: each.createdAt,
+            lastSeenAt: each.lastSeenAt,
+            current: each.id === session.id,
+          }))
+      ),
       activity: events
         .filter(event => now - event.at < ACTIVITY_MS)
         .sort((a, b) => b.at - a.at)
@@ -248,13 +262,13 @@ export const securityHandlers = [
           },
           requireUserVerification: true,
         });
-        checked = verification.verified;
-        if (checked)
-          await database.put('credentials', {
-            ...credential,
-            counter: verification.authenticationInfo.newCounter,
-            lastUsedAt: Date.now(),
-          });
+        checked =
+          verification.verified &&
+          // Removed while it was checked, it proves nothing.
+          (await recordPasskeyUse(
+            credential.id,
+            verification.authenticationInfo.newCounter
+          ));
       } catch (cause) {
         return fail(400, 'passkey', (cause as Error).message);
       }
@@ -280,8 +294,9 @@ export const securityHandlers = [
       !(user.mfaEnabledAt && user.totpSecret)
     ) {
       if (await isLocked(user)) return tooManyTries();
+      // As typed: spaces at either end are part of a password.
       checked = await verifyPassword(
-        text(input.password),
+        typeof input.password === 'string' ? input.password : '',
         user.passwordHash,
         user.passwordSalt ?? ''
       );
@@ -356,7 +371,14 @@ export const securityHandlers = [
       verification.registrationInfo,
       name
     );
-    await (await db()).add('credentials', record);
+    const tx = (await db()).transaction(
+      ['sessions', 'credentials'],
+      'readwrite'
+    );
+    const live = Boolean(await tx.objectStore('sessions').get(session.id));
+    if (live) await tx.objectStore('credentials').add(record);
+    await tx.done;
+    if (!live) return signedOut();
     await logEvent(user, 'Passkey added', request, name);
     await send({
       channel: 'email',
@@ -377,11 +399,19 @@ export const securityHandlers = [
     const input = await body(request);
     const name = text(input.name).slice(0, 60);
     if (!name) return fail(400, 'name', 'Give the passkey a name.');
-    const tx = (await db()).transaction('credentials', 'readwrite');
-    const passkey = await tx.store.get(text(input.id));
+    const tx = (await db()).transaction(
+      ['sessions', 'credentials'],
+      'readwrite'
+    );
+    const live = Boolean(
+      await tx.objectStore('sessions').get(current.session.id)
+    );
+    const credentials = tx.objectStore('credentials');
+    const passkey = await credentials.get(text(input.id));
     const mine = passkey?.userId === current.user.id;
-    if (passkey && mine) await tx.store.put({ ...passkey, name });
+    if (live && passkey && mine) await credentials.put({ ...passkey, name });
     await tx.done;
+    if (!live) return signedOut();
     if (!mine) return fail(404, 'no_passkey', 'That passkey isn’t here.');
     return HttpResponse.json({ ok: true });
   }),
@@ -395,7 +425,11 @@ export const securityHandlers = [
     // The account must keep a way in without it, a password or another
     // passkey, checked in the transaction that removes it, so two removes
     // at once can't take the last two.
-    const tx = (await db()).transaction(['users', 'credentials'], 'readwrite');
+    const tx = (await db()).transaction(
+      ['users', 'credentials', 'sessions'],
+      'readwrite'
+    );
+    const live = Boolean(await tx.objectStore('sessions').get(session.id));
     const credentials = tx.objectStore('credentials');
     const passkey = await credentials.get(id);
     const mine = passkey?.userId === user.id;
@@ -405,8 +439,9 @@ export const securityHandlers = [
       (await credentials.index('userId').getAllKeys(user.id)).some(
         key => key !== id
       );
-    if (mine && keepsAWayIn) await credentials.delete(id);
+    if (live && mine && keepsAWayIn) await credentials.delete(id);
     await tx.done;
+    if (!live) return signedOut();
     if (!passkey || !mine)
       return fail(404, 'no_passkey', 'That passkey isn’t here.');
     if (!keepsAWayIn)
@@ -437,7 +472,17 @@ export const securityHandlers = [
       ['users', 'sessions', 'tokens'],
       'readwrite'
     );
-    const stored = await tx.objectStore('users').get(user.id);
+    // The session that asked must still stand, and on the account as it was
+    // read: a device another change signed out, or one a change has moved
+    // on from, sets nothing.
+    const asking = await tx.objectStore('sessions').get(session.id);
+    const read = await tx.objectStore('users').get(user.id);
+    const stored =
+      asking &&
+      read &&
+      (read.credentialsVersion ?? 0) === asking.credentialsVersion
+        ? read
+        : undefined;
     const had = Boolean(stored?.passwordHash);
     if (stored) {
       const credentialsVersion = (stored.credentialsVersion ?? 0) + 1;
@@ -485,13 +530,22 @@ export const securityHandlers = [
   http.post('/api/account/sessions/sign-out', async ({ request, cookies }) => {
     const current = await currentSession(cookies);
     if (!current) return signedOut();
-    const id = text((await body(request)).id);
+    // The page names the device by its handle: find the session it is
+    // among this account's.
+    const handle = text((await body(request)).id);
+    let id: string | undefined;
+    for (const key of await (
+      await db()
+    ).getAllKeysFromIndex('sessions', 'userId', current.user.id))
+      if ((await sessionHandle(key)) === handle) id = key;
     const tx = (await db()).transaction('sessions', 'readwrite');
-    const target = await tx.store.get(id);
+    const live = Boolean(await tx.store.get(current.session.id));
+    const target = id ? await tx.store.get(id) : undefined;
     const other =
-      target?.userId === current.user.id && id !== current.session.id;
-    if (other) await tx.store.delete(id);
+      live && target?.userId === current.user.id && id !== current.session.id;
+    if (other) await tx.store.delete(id!);
     await tx.done;
+    if (!live) return signedOut();
     if (!target || !other)
       return fail(404, 'no_session', 'That device isn’t signed in.');
     await logEvent(
@@ -511,6 +565,11 @@ export const securityHandlers = [
       const { user, session } = current;
       if (!(await checkedFresh(user, session))) return stepUpFirst();
       const tx = (await db()).transaction('sessions', 'readwrite');
+      // Only a session that still stands signs the others out.
+      if (!(await tx.store.get(session.id))) {
+        await tx.done;
+        return signedOut();
+      }
       let count = 0;
       for (const id of await tx.store.index('userId').getAllKeys(user.id))
         if (id !== session.id) {

@@ -81,12 +81,16 @@ export const clearWrongFactors = (user: UserRecord) =>
 // Counts one wrong factor against the account, and says whether that
 // locked it.
 export async function countWrongFactor(user: UserRecord) {
-  const after = await failures(user, ({ count }) =>
-    count + 1 >= MAX_FAILURES
-      ? { count: 0, until: Date.now() + LOCK_MS }
-      : { count: count + 1 }
+  const after = await failures(user, now =>
+    // A lock still running stays: a wrong try counted alongside the one that
+    // set it doesn't start the count again.
+    (now.until ?? 0) > Date.now()
+      ? now
+      : now.count + 1 >= MAX_FAILURES
+        ? { count: 0, until: Date.now() + LOCK_MS }
+        : { count: now.count + 1 }
   );
-  return Boolean(after.until);
+  return (after.until ?? 0) > Date.now();
 }
 
 // Writes what a factor spent, in one transaction with the check that it's

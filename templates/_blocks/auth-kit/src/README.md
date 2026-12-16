@@ -124,10 +124,12 @@ every passkey.
 add, rename or remove; whether two-factor is on; the password, to change; each device signed in,
 to sign out; and the 20 latest events of the last 30 days. Adding or removing a passkey, a new
 password and signing out everywhere else first ask the visitor to confirm it's them: with a
-passkey, or an authenticator code when two-factor is on and the password when it's off. Wrong codes
-and passwords count against the account as a sign-in's second step does. A check covers the next
-five minutes. An account single sign-on made takes no password or passkey of its own, so its
-organization's sign-in is its check, for five minutes after. The last way in can't be removed, and
+passkey, or an authenticator code when two-factor is on and the password when it's off. A new
+password's dialog opens after the check, so the password is typed once the check has passed. Wrong
+codes and passwords count against the account as a sign-in's second step does. A check covers the
+next five minutes. An account single sign-on made takes no password or passkey of its own, so its
+organization's sign-in is its check, for five minutes after, unless it has turned two-factor on,
+when it confirms with a code like any other. The last way in can't be removed, and
 a new password signs out every other device and ends the links already emailed. `PageHeading` and
 `CardTitle` are its heading and its cards' titles, and the app's own pages can use them too.
 

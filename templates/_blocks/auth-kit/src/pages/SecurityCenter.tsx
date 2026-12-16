@@ -13,6 +13,7 @@ import {
   useNavigation,
   redirect,
   useResolvedPath,
+  useSubmit,
   type ActionFunctionArgs,
 } from 'react-router';
 import {
@@ -124,11 +125,14 @@ function signInAgainIf(error: unknown, request: Request) {
   }
 }
 
-// What the step-up dialog offers, for the change it holds.
+// What the step-up dialog offers, for the change it holds. The change goes
+// into the page as data, so a new password never rides along: after the
+// check, its dialog asks for it.
 async function askToStepUp(fields: Fields, request: Request) {
   try {
     const { methods } = await accountApi.stepUpOptions();
-    return { methods, retry: fields };
+    const { password: _secret, ...retry } = fields;
+    return { methods, retry };
   } catch (error) {
     signInAgainIf(error, request);
     throw error;
@@ -152,6 +156,13 @@ async function attempt(fields: Fields, request: Request) {
 
 export async function securityAction({ request }: ActionFunctionArgs) {
   const form = Object.fromEntries(await request.formData()) as Fields;
+  // A change that needs the check before its own dialog (a new password)
+  // asks for it first.
+  if (form.intent === 'check-first')
+    return {
+      intent: form.for,
+      stepUp: await askToStepUp({ intent: form.for }, request),
+    };
   if (form.intent !== 'step-up') return attempt(form, request);
   // A step-up carries the change it was asked for, and makes it once the
   // check passes. A check that fails asks again; a change that fails after
@@ -174,8 +185,11 @@ export async function securityAction({ request }: ActionFunctionArgs) {
   }
   // The passkey prompt just used the click that started it, and a browser
   // may want a fresh one before it makes a passkey, so adding one waits for
-  // a Continue.
-  if (form.method === 'passkey' && fields.intent === 'add-passkey')
+  // a Continue. A new password's dialog opens now, to take it.
+  if (
+    (form.method === 'passkey' && fields.intent === 'add-passkey') ||
+    fields.intent === 'change-password'
+  )
     return { intent: fields.intent, confirmed: true };
   return attempt(fields, request);
 }
@@ -205,6 +219,7 @@ export function SecurityCenter() {
   }).pathname;
   const result = useActionData<typeof securityAction>();
   const navigation = useNavigation();
+  const submit = useSubmit();
   const sent = navigation.state === 'submitting' ? navigation.formData : null;
   const submitting = sent?.get('intent');
   // The change being made, through a step-up or not.
@@ -226,7 +241,7 @@ export function SecurityCenter() {
   const putAway = () => setClosed(result);
   const answer = result !== closed ? result : undefined;
   const added = answer && 'added' in answer ? answer.added : undefined;
-  const confirmed = answer && 'confirmed' in answer;
+  const confirmed = answer && 'confirmed' in answer ? answer.intent : '';
   const stepUp = answer && 'stepUp' in answer ? answer.stepUp : undefined;
   const error =
     result && 'error' in result && !('stepUp' in result) ? result.error : '';
@@ -398,7 +413,15 @@ export function SecurityCenter() {
             {!state.organization && (
               <Button
                 size="small"
-                onClick={() => setDialog({ kind: 'password' })}
+                onClick={() =>
+                  // The check comes before the new password is typed.
+                  (state.steppedUpUntil ?? 0) > Date.now()
+                    ? setDialog({ kind: 'password' })
+                    : submit(
+                        { intent: 'check-first', for: 'change-password' },
+                        { method: 'post' }
+                      )
+                }
               >
                 <Icon name="key" />
                 <span>
@@ -563,12 +586,15 @@ export function SecurityCenter() {
         </FormDialog>
       )}
 
-      {dialog?.kind === 'password' && (
+      {(dialog?.kind === 'password' || confirmed === 'change-password') && (
         <FormDialog
           icon="key"
           title={state.password ? 'Change your password' : 'Set a password'}
           intro="Every other device signed in to your account will be signed out."
-          onClose={close}
+          onClose={() => {
+            close();
+            putAway();
+          }}
           action={
             <Button name="intent" value="change-password" color="primary">
               <Icon name="key" />
@@ -638,7 +664,7 @@ export function SecurityCenter() {
         </FormDialog>
       )}
 
-      {confirmed && doing !== 'add-passkey' && (
+      {confirmed === 'add-passkey' && doing !== 'add-passkey' && (
         <FormDialog
           icon="fingerprint"
           title="Add a passkey"
@@ -660,7 +686,9 @@ export function SecurityCenter() {
           methods={stepUp.methods}
           retry={stepUp.retry}
           error={answer && 'error' in answer ? answer.error : undefined}
-          busy={submitting === 'step-up'}
+          checking={
+            submitting === 'step-up' ? String(sent?.get('method')) : undefined
+          }
           onClose={putAway}
         />
       )}
@@ -786,16 +814,26 @@ function StepUpDialog({
   methods,
   retry,
   error,
-  busy,
-  onClose: close,
+  checking,
+  onClose,
 }: {
   methods: { passkey: boolean; code: boolean; password: boolean };
   retry: Fields;
   error?: string;
-  busy: boolean;
+  // The way being checked, while the check (and the change after it) runs.
+  checking?: string;
   onClose: () => void;
 }) {
   const id = useId();
+  const busy = Boolean(checking);
+  // While a check runs, the dialog stays: putting it away wouldn't stop
+  // the change. Cancel then ends a passkey prompt, which ends the check.
+  const close = busy ? undefined : onClose;
+  const cancel = busy
+    ? checking === 'passkey'
+      ? () => WebAuthnAbortService.cancelCeremony()
+      : undefined
+    : onClose;
   const carry = (
     <input type="hidden" name="retry" value={JSON.stringify(retry)} />
   );
@@ -834,7 +872,7 @@ function StepUpDialog({
       intro={`${STEP_UP_FOR[retry.intent] ?? 'This change'} needs a fresh check. Use ${ways.join(', or ')}.`}
       onClose={close}
       footer={
-        <DialogActions onCancel={close}>
+        <DialogActions onCancel={cancel}>
           {typed && (
             <Button
               type="submit"

@@ -9,7 +9,7 @@ import { body, fail, signedIn, text } from '../http.ts';
 import { signedInOrSecondFactor } from '../mfa.ts';
 import { hashPassword, verifyPassword } from '../password.ts';
 import { allowedTopOrigins, expectedOrigin, rpID } from '../rp.ts';
-import { saveChallenge, takeChallenge } from '../webauthn.ts';
+import { recordPasskeyUse, saveChallenge, takeChallenge } from '../webauthn.ts';
 
 let standIn: ReturnType<typeof hashPassword> | undefined;
 const standInHash = () => (standIn ??= hashPassword(crypto.randomUUID()));
@@ -100,11 +100,18 @@ export const signInHandlers = [
     }
     if (!verification.verified)
       return fail(400, 'passkey', 'The passkey could not be verified.');
-    await database.put('credentials', {
-      ...credential,
-      counter: verification.authenticationInfo.newCounter,
-      lastUsedAt: Date.now(),
-    });
+    // Removed while it was checked: it no longer signs in.
+    if (
+      !(await recordPasskeyUse(
+        credential.id,
+        verification.authenticationInfo.newCounter
+      ))
+    )
+      return fail(
+        404,
+        'unknown_credential',
+        "That passkey isn't registered here anymore."
+      );
     return signedIn(
       user,
       'passkey',

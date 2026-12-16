@@ -37,8 +37,9 @@ export function PageHeading({
   );
 }
 
-// A card's title on the account pages: its icon, the title, and an action
-// on the right if it has one. Pass it as a Card's `header`.
+// A card's title on the account pages: its icon, the title as a heading, and
+// an action on the right, outside the heading, if it has one. Pass it as a
+// Card's `header`.
 export function CardTitle({
   icon,
   action,
@@ -48,10 +49,13 @@ export function CardTitle({
   action?: ReactNode;
   children: ReactNode;
 }) {
+  // A heading, so screen readers can move between a page's sections.
   const title = (
     <Group gap="2" alignItems="center">
       <Icon name={icon} textColor="grey" />
-      <span>{children}</span>
+      <Title as="h2" textSize="6" mb="0">
+        {children}
+      </Title>
     </Group>
   );
   if (!action) return title;
