@@ -1,7 +1,14 @@
-import type { ComponentProps, ReactNode } from 'react';
+import {
+  cloneElement,
+  Fragment,
+  isValidElement,
+  type ComponentProps,
+  type ReactNode,
+} from 'react';
 import { Link } from 'react-router';
 import {
   Avatar,
+  Block,
   Box,
   Column,
   Columns,
@@ -98,13 +105,30 @@ export function Brand({
 // a button that plays its trick. Its words are key-shield's own, from the
 // mascot in its block.json.
 function Art() {
-  if (authConfig.art) return authConfig.art;
-  return (
-    <SceneButton label="Turn the key" says="The shield turns its key">
-      <KeyShield />
-    </SceneButton>
-  );
+  const { art } = authConfig;
+  if (!art) {
+    return (
+      <SceneButton label="Turn the key" says="The shield turns its key">
+        <KeyShield />
+      </SceneButton>
+    );
+  }
+  // Only a component takes fit: a DOM element would get a stray attribute,
+  // and a fragment a warning.
+  if (
+    covers() &&
+    isValidElement<{ fit?: unknown }>(art) &&
+    typeof art.type !== 'string' &&
+    art.type !== Fragment &&
+    art.props.fit === undefined
+  )
+    return cloneElement(art, { fit: 'cover' });
+  return art;
 }
+
+// Whether the art fills the whole panel (authConfig.artFit), which only a
+// template's own art does.
+const covers = () => authConfig.artFit === 'cover' && Boolean(authConfig.art);
 
 // The art beside every signed-out page from the tablet breakpoint up: the
 // mark, the picture, and the app's pitch under it. It fills its column, so
@@ -112,8 +136,15 @@ function Art() {
 function ArtPanel() {
   return (
     <NightSky fullHeight>
-      <Hero color="primary" size="fullheight" fullHeight>
-        <Hero.Head p="6">
+      <Hero color="primary" size="fullheight" fullHeight pos="relative">
+        {/* A covering art is a layer under the whole panel. The head, body
+            and foot are positioned too, so they paint over it. */}
+        {covers() && (
+          <Block overlay mb="0">
+            <Art />
+          </Block>
+        )}
+        <Hero.Head p="6" pos="relative">
           <Flex
             justifyContent="space-between"
             alignItems="center"
@@ -132,16 +163,18 @@ function ArtPanel() {
             )}
           </Flex>
         </Hero.Head>
-        <Hero.Body>
-          <Container>
-            <Columns isCentered>
-              <Column size="9">
-                <Art />
-              </Column>
-            </Columns>
-          </Container>
+        <Hero.Body pos="relative">
+          {!covers() && (
+            <Container>
+              <Columns isCentered>
+                <Column size="9">
+                  <Art />
+                </Column>
+              </Columns>
+            </Container>
+          )}
         </Hero.Body>
-        <Hero.Foot p="6">
+        <Hero.Foot p="6" pos="relative">
           {authConfig.tagline && (
             <Title as="p" size="3" mb="2">
               {authConfig.tagline}
@@ -162,13 +195,22 @@ function ArtBand() {
   return (
     <NightSky>
       <Hero color="primary">
-        <Hero.Body py="3">
-          <Columns isCentered isMobile>
-            <Column size="half">
-              <Art />
-            </Column>
-          </Columns>
-        </Hero.Body>
+        {covers() ? (
+          // A covering art runs edge to edge, in a band twice as wide as it
+          // is tall, whatever the scene's own shape, so the form stays on
+          // the first screen.
+          <Block aspectRatio="2by1" overflow="hidden" mb="0">
+            <Art />
+          </Block>
+        ) : (
+          <Hero.Body py="3">
+            <Columns isCentered isMobile>
+              <Column size="half">
+                <Art />
+              </Column>
+            </Columns>
+          </Hero.Body>
+        )}
       </Hero>
     </NightSky>
   );
