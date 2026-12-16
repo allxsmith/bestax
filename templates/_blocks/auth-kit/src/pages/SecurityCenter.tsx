@@ -73,6 +73,15 @@ function cancelAdding() {
   WebAuthnAbortService.cancelCeremony();
 }
 
+// The same for Cancel during a passkey check: before the check's options
+// come back there's no prompt to end, so the check is marked to stop
+// before it opens one.
+let checkCancelled = false;
+function cancelCheck() {
+  checkCancelled = true;
+  WebAuthnAbortService.cancelCeremony();
+}
+
 async function perform(fields: Fields) {
   switch (fields.intent) {
     case 'add-passkey': {
@@ -119,6 +128,7 @@ async function perform(fields: Fields) {
 async function stepUp(fields: Fields) {
   if (fields.method === 'passkey') {
     const { options } = await accountApi.stepUpOptions();
+    if (checkCancelled) throw new Error('The passkey request was cancelled.');
     const response = await startAuthentication({ optionsJSON: options });
     return accountApi.stepUp({ method: 'passkey', response });
   }
@@ -176,6 +186,7 @@ async function attempt(fields: Fields, request: Request) {
 
 export async function securityAction({ request }: ActionFunctionArgs) {
   addingCancelled = false;
+  checkCancelled = false;
   const form = Object.fromEntries(await request.formData()) as Fields;
   // A change that needs the check before its own dialog (a new password)
   // asks for it first.
@@ -783,7 +794,7 @@ function StepUpDialog({
   const close = busy ? undefined : onClose;
   const cancel = busy
     ? checking === 'passkey'
-      ? () => WebAuthnAbortService.cancelCeremony()
+      ? cancelCheck
       : undefined
     : onClose;
   const carry = (

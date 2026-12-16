@@ -1014,6 +1014,47 @@ async function securityFlows(
   await presence(true);
   await checkingDialog.getByRole('button', { name: 'Cancel' }).click();
   await checkingDialog.waitFor({ state: 'hidden' });
+  // Cancel before the prompt opens, while the check's options are still on
+  // their way, stops the prompt opening at all, though the authenticator
+  // would answer it at once.
+  await frame.evaluate(() => {
+    const reach = window.fetch;
+    window.reachableFetch = reach;
+    window.fetch = (input, init) =>
+      String(input instanceof Request ? input.url : input).includes(
+        '/api/account/step-up/options'
+      )
+        ? new Promise(resolve => setTimeout(resolve, 1500)).then(() =>
+            reach(input, init)
+          )
+        : reach(input, init);
+  });
+  await frame.getByRole('button', { name: 'Actions for Test key' }).click();
+  await frame.getByRole('menuitem', { name: 'Remove' }).click();
+  await frame.getByRole('button', { name: 'Remove passkey' }).click();
+  await checkingDialog.waitFor();
+  await frame.getByRole('button', { name: 'Use your passkey' }).click();
+  await frame.waitForTimeout(300);
+  await checkingDialog.getByRole('button', { name: 'Cancel' }).click();
+  const early = await checkingDialog
+    .getByTestId('error')
+    .waitFor({ timeout: 10000 })
+    .then(
+      async () => checkingDialog.getByTestId('error').textContent(),
+      () => ''
+    );
+  await frame.evaluate(() => (window.fetch = window.reachableFetch));
+  const stillListed = (
+    await frame.getByTestId('passkeys').textContent()
+  ).includes('Test key');
+  record(
+    scenario,
+    'Cancel before the passkey prompt opens stops it',
+    /cancelled/.test(early) && stillListed,
+    early || 'no error in the dialog'
+  );
+  await checkingDialog.getByRole('button', { name: 'Cancel' }).click();
+  await checkingDialog.waitFor({ state: 'hidden' });
   await frame.getByRole('button', { name: 'Add a passkey' }).click();
   await frame.getByRole('button', { name: 'Use your passkey' }).click();
   const waitsForContinue = await frame
