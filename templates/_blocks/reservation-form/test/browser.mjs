@@ -78,6 +78,17 @@ const SCENARIOS = {
   // moves focus to the first.
   async 'missing-details-are-named'({ page, url, expect }) {
     await pickTable(page, url);
+    // The fields the check asks for are marked required before anyone sends.
+    const required = await page.evaluate(() =>
+      [...document.querySelectorAll('form :required')].map(el =>
+        el.type === 'checkbox' ? 'policy' : el.labels?.[0]?.textContent?.trim()
+      )
+    );
+    expect(
+      'the needed fields are required',
+      required.join() === 'First name,Last name,Email,Mobile phone,policy',
+      required
+    );
     await reserve(page).click();
     const alert = (await page.getByRole('alert').textContent()) ?? '';
     expect('five things', alert.includes('Five things need a look'), alert);

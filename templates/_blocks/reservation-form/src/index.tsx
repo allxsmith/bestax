@@ -480,6 +480,7 @@ export function ReservationForm({
                   label="First name"
                   iconLeftName="user"
                   autoComplete="given-name"
+                  required
                   value={details.firstName}
                   onChange={e => set('firstName', e.target.value)}
                   {...field('firstName')}
@@ -490,6 +491,7 @@ export function ReservationForm({
                   label="Last name"
                   iconLeftName="user"
                   autoComplete="family-name"
+                  required
                   value={details.lastName}
                   onChange={e => set('lastName', e.target.value)}
                   {...field('lastName')}
@@ -502,6 +504,7 @@ export function ReservationForm({
                   iconLeftName="envelope"
                   autoComplete="email"
                   placeholder="name@example.com"
+                  required
                   value={details.email}
                   onChange={e => set('email', e.target.value)}
                   {...field('email')}
@@ -514,6 +517,7 @@ export function ReservationForm({
                   iconLeftName="mobile-screen"
                   autoComplete="tel"
                   placeholder="For the reminder text"
+                  required
                   value={details.phone}
                   onChange={e => set('phone', e.target.value)}
                   {...field('phone')}
@@ -574,6 +578,7 @@ export function ReservationForm({
                 <Block mt="2">
                   <Checkbox
                     id={`${id}-policy`}
+                    required
                     checked={details.policy}
                     onChange={e => set('policy', e.target.checked)}
                     aria-invalid={problems.policy ? true : undefined}
