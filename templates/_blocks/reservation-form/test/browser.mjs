@@ -113,6 +113,35 @@ const SCENARIOS = {
     expect('reserve waits', await reserve(page).isDisabled());
   },
 
+  // Section 1 is done once the party, day and time are, before any seat.
+  async 'section-one-done-before-a-seat'({ page, url, expect }) {
+    await page.goto(`${url}?day=${next(2)}`);
+    await page
+      .locator('[aria-label="Open tables"] button:not([disabled])')
+      .first()
+      .click();
+    expect('step 1 done', await page.getByLabel('Step 1, done').isVisible());
+    expect(
+      'step 2 not done',
+      await page.getByLabel('Step 2', { exact: true }).isVisible()
+    );
+  },
+
+  // A table offered on a full day moves the form there, keeping the party.
+  async 'a-full-day-picks-another-table-in-place'({ page, url, expect }) {
+    await page.goto(`${url}?day=${next(6)}`);
+    await page.getByRole('radio', { name: '4', exact: true }).click();
+    await page.getByRole('button', { name: /^Sunday at/ }).click();
+    const text = await summary(page);
+    expect('party kept', text.includes('4 guests'), text);
+    expect('moved to Sunday', text.includes('Sunday'), text);
+    expect(
+      'a time picked',
+      !text.includes('Pick a time') && !text.includes('Fully booked'),
+      text
+    );
+  },
+
   // A party too big for the form sees the template's word in place of the Calendar.
   async 'a-big-party-is-sent-elsewhere'({ page, url, expect }) {
     await page.goto(url);

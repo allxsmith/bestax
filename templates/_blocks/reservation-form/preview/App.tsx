@@ -109,19 +109,31 @@ export default function App() {
             <Paragraph>No deposit. Change or cancel until noon.</Paragraph>
           }
           note="We hold every table for 15 minutes."
-          noTimes={() => (
-            <EmptyState
-              size="small"
-              icon={<Icon name="calendar-xmark" />}
-              title="That day is fully booked"
-              description="Join the waitlist and we text you if a table opens."
-            >
-              <Button color="primary" size="small">
-                <Icon name="bell" />
-                <span>Join the waitlist</span>
-              </Button>
-            </EmptyState>
-          )}
+          noTimes={(day, { pick }) => {
+            const sunday = new Date(day);
+            sunday.setDate(day.getDate() + 1);
+            const free =
+              openTimes(sunday)
+                .flatMap(group => group.times)
+                .find(slot => !slot.taken)?.time ?? '19:00';
+            return (
+              <EmptyState
+                size="small"
+                icon={<Icon name="calendar-xmark" />}
+                title="That day is fully booked"
+                description="Join the waitlist and we text you if a table opens."
+              >
+                <Button size="small" onClick={() => pick(sunday, free)}>
+                  <Icon name="clock" />
+                  <span>Sunday at {formatTime(free)}</span>
+                </Button>
+                <Button color="primary" size="small">
+                  <Icon name="bell" />
+                  <span>Join the waitlist</span>
+                </Button>
+              </EmptyState>
+            );
+          }}
           initial={initial}
           onSubmit={setReserved}
         />

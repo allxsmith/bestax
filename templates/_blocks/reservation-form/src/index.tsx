@@ -114,14 +114,33 @@ export interface ReservationFormProps {
   note?: ReactNode;
   /** The line under "Pick a day first", before a day is picked. */
   pickFirst?: ReactNode;
-  /** What a day with no table left shows, such as the nearest open times and a waitlist. */
-  noTimes?: (day: Date) => ReactNode;
+  /**
+   * What a day with no table left shows, such as the nearest open tables and
+   * a waitlist. `pick` moves the form to another day and time, keeping
+   * everything else the guest has entered.
+   */
+  noTimes?: (
+    day: Date,
+    form: { pick: (day: Date, time: string) => void }
+  ) => ReactNode;
   /** What sits under the Calendar, such as the days it's closed. */
   belowCalendar?: ReactNode;
   /** What sits under the summary. */
   aside?: ReactNode;
-  /** What to start with, such as a party, day and time picked on another page. */
-  initial?: { party?: number; day?: Date; time?: string };
+  /**
+   * What to start with: a party, day and time picked on another page, or a
+   * whole reservation being changed, whose `id` the form keeps.
+   */
+  initial?: {
+    party?: number;
+    day?: Date;
+    time?: string;
+    /** A seat's `value`. */
+    seat?: string;
+    occasion?: string;
+    details?: Partial<GuestDetails>;
+    id?: string;
+  };
   onSubmit: (reservation: Reservation) => void;
 }
 
@@ -182,9 +201,19 @@ export function ReservationForm({
   );
   const slots = useDayAndTime({ openTimes, isClosed, first, last, initial });
   const { day, time, anyOpen } = slots;
-  const [seatValue, setSeat] = useState('');
-  const [occasion, setOccasion] = useState(occasions[0] ?? '');
-  const [details, setDetails] = useState<GuestDetails>(EMPTY);
+  const [seatValue, setSeat] = useState(initial?.seat ?? '');
+  const [occasion, setOccasion] = useState(
+    initial?.occasion && occasions.includes(initial.occasion)
+      ? initial.occasion
+      : (occasions[0] ?? '')
+  );
+  const [details, setDetails] = useState<GuestDetails>(() => ({
+    ...EMPTY,
+    ...initial?.details,
+  }));
+  // A reservation being changed keeps its id, so a calendar takes the new
+  // file as a change to the old one.
+  const [reservationId] = useState(() => initial?.id ?? null);
   const [problems, setProblems] = useState<Problems>({});
 
   const big = party > maxParty;
@@ -213,7 +242,7 @@ export function ReservationForm({
     }
     if (!ready || !day || !time || !seat) return;
     onSubmit({
-      id: bookingId(),
+      id: reservationId ?? bookingId(),
       party,
       day,
       time,
@@ -283,7 +312,11 @@ export function ReservationForm({
     <form onSubmit={submit} noValidate aria-label="Book a table">
       <Columns isDesktop gap="5">
         <Column>
-          <BookingSection n={1} title="How many, and when?" done={ready}>
+          <BookingSection
+            n={1}
+            title="How many, and when?"
+            done={Boolean(!big && day && time)}
+          >
             <Paragraph id={partyLabel} textWeight="semibold" mb="2">
               Guests
             </Paragraph>
@@ -308,7 +341,16 @@ export function ReservationForm({
                   label="Day of your table"
                   timesLabel="Open tables"
                   pickFirst={pickFirst}
-                  noTimes={noTimes}
+                  noTimes={
+                    noTimes &&
+                    (day =>
+                      noTimes(day, {
+                        pick: (next, nextTime) => {
+                          slots.pickDay(next);
+                          slots.pickTime(nextTime);
+                        },
+                      }))
+                  }
                   belowCalendar={belowCalendar}
                 />
               )}
