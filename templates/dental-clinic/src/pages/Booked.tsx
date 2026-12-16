@@ -67,7 +67,7 @@ export function Booked() {
   }
 
   const { reason, provider, day, time, details } = booking;
-  const reference = `CL-${day.getDate()}${time.replace(':', '')}`;
+  const reference = `CL-${booking.id.slice(0, 6).toUpperCase()}`;
   return (
     <Band tone="muted">
       <Columns isCentered>
@@ -127,7 +127,7 @@ export function Booked() {
                     downloadCalendarFile(booking, {
                       title: `${reason.title} at ${PRACTICE.name}`,
                       location: PRACTICE.address,
-                      uid: `${reference}@copperleafdental.example`,
+                      uid: `${booking.id}@copperleafdental.example`,
                       fileName: 'copperleaf-visit.ics',
                     })
                   }

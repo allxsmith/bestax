@@ -173,11 +173,14 @@ export const HOURS: [day: string, open: string | null, close: string | null][] =
 export const CATALOG: {
   icon: string;
   label: string;
+  /** The booking form's reason a "Book this" from this tab starts with. */
+  reason: string;
   services: [title: string, text: string, time: string, price: string][];
 }[] = [
   {
     icon: 'tooth',
     label: 'General care',
+    reason: 'checkup',
     services: [
       [
         'Checkup and cleaning',
@@ -208,6 +211,7 @@ export const CATALOG: {
   {
     icon: 'wand-magic-sparkles',
     label: 'Cosmetic',
+    reason: 'whitening',
     services: [
       [
         'In-chair whitening',
@@ -238,6 +242,7 @@ export const CATALOG: {
   {
     icon: 'face-smile',
     label: 'Straightening',
+    reason: 'aligners',
     services: [
       [
         'Aligner consultation',
@@ -262,6 +267,7 @@ export const CATALOG: {
   {
     icon: 'truck-medical',
     label: 'Urgent care',
+    reason: 'pain',
     services: [
       [
         'Emergency visit',
@@ -345,8 +351,12 @@ export const REASONS: Reason[] = [
   },
 ];
 
+/** A dentist's value in the booking form, from their name: `moreno`. */
+export const providerValue = (name: string) =>
+  name.split(' ').at(-1)!.toLowerCase();
+
 export const PROVIDERS: Provider[] = TEAM.map(dentist => ({
-  value: dentist.name.split(' ').at(-1)!.toLowerCase(),
+  value: providerValue(dentist.name),
   name: dentist.name,
   focus: dentist.focus,
 }));

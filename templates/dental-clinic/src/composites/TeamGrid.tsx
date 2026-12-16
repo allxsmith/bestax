@@ -12,7 +12,7 @@ import {
   Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
-import { TEAM } from '../content';
+import { TEAM, providerValue } from '../content';
 
 /** The dentists, each with their initials, their letters, what they do and a way to book them. */
 export function TeamGrid() {
@@ -53,7 +53,14 @@ export function TeamGrid() {
               <Paragraph mt="3" flexGrow="1">
                 {dentist.text}
               </Paragraph>
-              <Button as={Link} to="/book" color="primary" isOutlined mt="5">
+              <Button
+                as={Link}
+                to="/book"
+                state={{ start: { provider: providerValue(dentist.name) } }}
+                color="primary"
+                isOutlined
+                mt="5"
+              >
                 <Icon name="calendar-plus" />
                 <span>
                   Book with{' '}

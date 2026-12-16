@@ -35,13 +35,15 @@ export function openTimes(day: Date): TimeGroup[] {
     { label: 'Afternoon', icon: 'cloud-sun', times: [] },
     { label: 'Evening', icon: 'moon', times: [] },
   ];
-  // Visits stop an hour before closing, and the team takes lunch at noon.
+  // Visits stop an hour before closing, and the team takes lunch from noon
+  // to 12:45.
   for (
     let start = minutesOf(hours.open), i = 0;
     start <= minutesOf(hours.close) - 60;
     start += 45, i++
   ) {
-    if (start >= 12 * 60 && start < 12 * 60 + 45) continue;
+    // A visit of up to an hour from here would run into lunch.
+    if (start + 60 > 12 * 60 && start < 12 * 60 + 45) continue;
     if (isToday && start <= nowMinutes + 60) continue;
     const taken = (day.getDate() + i) % 4 === 1;
     const group = start < 12 * 60 ? 0 : start < 17 * 60 ? 1 : 2;

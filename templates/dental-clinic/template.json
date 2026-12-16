@@ -16,6 +16,7 @@
   ],
   "blocks": [
     "color-scheme",
+    "marketing-kit",
     "site-navbar",
     "hero",
     "feature-grid",

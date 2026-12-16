@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { Button, Flex, Icon, Paragraph, Strong } from '@allxsmith/bestax-bulma';
 import { BookingForm, type Booking } from '../blocks/booking-form';
 import { AskUs } from '../blocks/faq';
@@ -7,13 +7,24 @@ import { PageHeader } from '../composites/PageHeader';
 import { PAYMENT_OPTIONS, PRACTICE, PROVIDERS, REASONS } from '../content';
 import { isClosed, openTimes } from '../schedule';
 
-const today = new Date();
-today.setHours(0, 0, 0, 0);
-const lastDay = new Date(today);
-lastDay.setDate(today.getDate() + 60);
+/** What another page can hand the form: a reason, a dentist, a day and time. */
+export interface BookingStart {
+  reason?: string;
+  provider?: string;
+  day?: Date;
+  time?: string;
+}
 
 export function Book() {
   const navigate = useNavigate();
+  const initial = (useLocation().state as { start?: BookingStart } | null)
+    ?.start;
+  // Today and the last day a visit can be booked, read on each visit to the
+  // page, so a tab left open past midnight doesn't offer yesterday.
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const lastDay = new Date(today);
+  lastDay.setDate(today.getDate() + 60);
   // A real site would send the booking to its server here; the template
   // shows the confirmation with the booking it was handed.
   const request = (booking: Booking) =>
@@ -61,6 +72,7 @@ export function Book() {
               </Button>
             </AskUs>
           }
+          initial={initial}
           onSubmit={request}
         />
       </Band>

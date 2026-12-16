@@ -35,7 +35,14 @@ export function NextVisit() {
             {dayWord(next.offset, next.day)}, {formatTime(next.time)}
           </Strong>
         </Block>
-        <Button as={Link} to="/book" size="small" color="primary" isOutlined>
+        <Button
+          as={Link}
+          to="/book"
+          state={{ start: { day: next.day, time: next.time } }}
+          size="small"
+          color="primary"
+          isOutlined
+        >
           <span>Take it</span>
           <Icon name="arrow-right" />
         </Button>
