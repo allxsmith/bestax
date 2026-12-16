@@ -90,10 +90,11 @@ function LiveFrame({ demo, title, device, screenshot }) {
 }
 
 /**
- * A look at the template: its home page's screenshot, in each width and
- * color scheme captured, and, where it has a live demo, the demo itself in a
- * frame at a desktop, tablet or phone width. Without captures it is the one
- * screenshot the docs keep.
+ * A look at the template: the screenshot of the page its card shows (its
+ * home page unless its manifest names another), in each width and color
+ * scheme captured, and, where it has a live demo, the demo itself, opened at
+ * that page, in a frame at a desktop, tablet or phone width. Without
+ * captures it is the one screenshot the docs keep.
  */
 export default function Preview({ template }) {
   const { preview, demo, title } = template;
@@ -122,7 +123,10 @@ export default function Preview({ template }) {
   const image = view?.image ?? preview.full;
   const src = useBaseUrl(image.src);
   const alt =
-    `The home page of the ${title} template` +
+    (preview.page.path === '/'
+      ? 'The home page'
+      : `The ${preview.page.title} page`) +
+    ` of the ${title} template` +
     (view?.viewport === 'phone' ? ', on a phone' : '') +
     (view && shownSchemes.length > 1 ? `, in its ${view.scheme} scheme` : '');
   return (
@@ -168,7 +172,15 @@ export default function Preview({ template }) {
         </div>
       )}
       {live ? (
-        <LiveFrame demo={demo} title={title} device={device} screenshot={src} />
+        <LiveFrame
+          demo={
+            template.pages.find(item => item.path === preview.page.path)?.url ??
+            demo
+          }
+          title={title}
+          device={device}
+          screenshot={src}
+        />
       ) : (
         <img
           src={src}

@@ -137,6 +137,15 @@ so whatever builds, screenshots or publishes one starts from that.
   A template on a router names its paths (`/services`), and a hash-routed port names the hash its
   router reads after the home path (`/#/fruits`). Every path stays inside the template's own
   folder of a host, so none starts `//` or climbs out with `..`.
+- **`card`** names the page the template's card shows, and its preview at the top of its own
+  page, one of `pages`' paths; left out, it's the home page. A dashboard behind a sign-in names
+  the page a signed-in visitor lands on (`/app`).
+- **A template that holds the auth kit is captured as a visitor sees each page.** A page a
+  signed-out visitor stays on, such as the sign-in page at `/`, is captured signed out. A page
+  that sends them to the kit's sign-in page is captured signed in as the kit's first demo account,
+  through the demo endpoints its mock API serves (`openSignedIn` in
+  `scripts/lib/template-shots.mjs`), and one that still sends them there once signed in fails the
+  capture.
 - **`flagship` and `skips`** feed the coverage check (**The checks**). A template marked
   `flagship` is held to the share of the library flagships aim for, and `skips` names each
   component the template leaves out on purpose, by its API page's title, with the reason, which
