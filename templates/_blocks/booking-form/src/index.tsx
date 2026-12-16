@@ -533,7 +533,7 @@ export function BookingForm({
                     <Paragraph textWeight="semibold" mb="3">
                       {formatDay(day)}
                     </Paragraph>
-                    <Times groups={groups} value={time} onChange={setTime} />
+                    <Times groups={groups} value={picked} onChange={setTime} />
                   </>
                 )}
               </Column>
