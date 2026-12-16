@@ -96,7 +96,8 @@ export async function takePasswordTry(
 
 // Ends a try once the password is checked: a right one clears the count,
 // and the lock its try set, while the password it matched is still the
-// account's, and a wrong last one emails the address.
+// account's. A last try that cleared nothing (wrong, or right for a
+// password since replaced) leaves its lock, and emails the address.
 export async function settlePasswordTry(
   email: string,
   user: UserRecord | undefined,
@@ -104,13 +105,15 @@ export async function settlePasswordTry(
   attempt: PasswordTry,
   right: boolean
 ) {
-  if (right) await clearWrongPasswords(email, user, passwordOf(user));
-  else if (attempt.last) await sayLocked(email, user, request);
+  const cleared =
+    right && (await clearWrongPasswords(email, user, passwordOf(user)));
+  if (!cleared && attempt.last) await sayLocked(email, user, request);
 }
 
 // Clears the count and any lock: the emailed link, or a right password,
 // which names the password it matched (when it was set), so one checked
-// just before a new password leaves the new one's count alone.
+// just before a new password leaves the new one's count alone. Says
+// whether it cleared.
 export async function clearWrongPasswords(
   email: string,
   user?: UserRecord,
@@ -118,9 +121,11 @@ export async function clearWrongPasswords(
 ) {
   const tx = (await db()).transaction(['meta', 'users'], 'readwrite');
   const current = user && (await tx.objectStore('users').get(user.id));
-  if (matched === undefined || passwordOf(current || undefined) === matched)
-    await tx.objectStore('meta').delete(keyFor(email, user));
+  const clears =
+    matched === undefined || passwordOf(current || undefined) === matched;
+  if (clears) await tx.objectStore('meta').delete(keyFor(email, user));
   await tx.done;
+  return clears;
 }
 
 const address = (path: string) => `${location.origin}${path}`;
