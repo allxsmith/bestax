@@ -1,10 +1,12 @@
 import { createBrowserRouter } from 'react-router';
+import { page } from './blocks/page-viewer';
 import { Layout } from './Layout';
 import { Home } from './pages/Home';
 import { NotFound } from './pages/NotFound';
 import { Pricing } from './pages/Pricing';
 
-// Each page's handle names it for the browser tab and the page viewer.
+// Each page's handle, from page(), names it for the browser tab and the
+// page viewer.
 export const router = createBrowserRouter([
   {
     path: '/',
@@ -13,17 +15,17 @@ export const router = createBrowserRouter([
       {
         index: true,
         Component: Home,
-        handle: { title: 'Home', group: 'Public' },
+        ...page('Home', 'Public'),
       },
       {
         path: 'pricing',
         Component: Pricing,
-        handle: { title: 'Pricing', group: 'Public' },
+        ...page('Pricing', 'Public'),
       },
       {
         path: '*',
         Component: NotFound,
-        handle: { title: 'Page not found', group: 'Errors' },
+        ...page('Page not found', 'Errors'),
       },
     ],
   },
