@@ -3,6 +3,7 @@ import { RouterProvider } from 'react-router/dom';
 import {
   Button,
   Container,
+  Hero,
   Icon,
   IconButton,
   Section,
@@ -11,31 +12,54 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { SiteNavbar } from './blocks/site-navbar';
 
+// `?over=hero` lays the navbar over a dark hero, transparent, as a landing
+// page holds it. The browser test reads the current link's colors there.
+const overHero =
+  new URLSearchParams(window.location.search).get('over') === 'hero';
+
 function Page() {
+  const navbar = (
+    <SiteNavbar
+      brand={
+        <Strong textSize="5">
+          <Icon name="leaf" textColor="primary" /> Fernhill Books
+        </Strong>
+      }
+      links={[
+        { label: 'Shop', to: '/' },
+        { label: 'Events', to: '/events' },
+        { label: 'About', to: '/about' },
+        { label: 'Contact', to: '/#contact' },
+      ]}
+      touchActions={
+        <IconButton icon={<Icon name="phone" />} aria-label="Call the shop" />
+      }
+      actions={
+        <Button as={Link} to="/events" color="primary">
+          <Icon name="ticket" />
+          <span>Book a seat</span>
+        </Button>
+      }
+      transparent={overHero}
+    />
+  );
+  if (overHero) {
+    return (
+      <Hero color="dark">
+        <Hero.Head>{navbar}</Hero.Head>
+        <Hero.Body>
+          <Container>
+            <Title as="h1" textSize="4" textColor="white">
+              The same navbar over a dark hero
+            </Title>
+          </Container>
+        </Hero.Body>
+      </Hero>
+    );
+  }
   return (
     <>
-      <SiteNavbar
-        brand={
-          <Strong textSize="5">
-            <Icon name="leaf" textColor="primary" /> Fernhill Books
-          </Strong>
-        }
-        links={[
-          { label: 'Shop', to: '/' },
-          { label: 'Events', to: '/events' },
-          { label: 'About', to: '/about' },
-          { label: 'Contact', to: '/#contact' },
-        ]}
-        touchActions={
-          <IconButton icon={<Icon name="phone" />} aria-label="Call the shop" />
-        }
-        actions={
-          <Button as={Link} to="/events" color="primary">
-            <Icon name="ticket" />
-            <span>Book a seat</span>
-          </Button>
-        }
-      />
+      {navbar}
       <Section>
         <Container>
           <Title as="h1" textSize="4">

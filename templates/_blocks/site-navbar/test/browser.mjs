@@ -3,9 +3,11 @@
  * invented bookshop), by docs/scripts/part-browser-test.mjs
  * (`browser-test block:site-navbar`): the current page is marked, and on a
  * phone the burger opens the menu and a link followed from it closes it.
+ * Over a dark hero, the current page's link reads hovered and focused.
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
+/* global getComputedStyle */
 
 const SCENARIOS = {
   // The page the address names is marked for screen readers; a link to a
@@ -34,6 +36,51 @@ const SCENARIOS = {
       'Events after following it',
       (await current.first().textContent())?.trim() === 'Events'
     );
+    await page.close();
+  },
+
+  // Over a dark hero, the current page's link reads at rest, hovered and
+  // focused: 4.5:1 against whatever is behind it, the fill the hero gives a
+  // hovered or focused item included.
+  async 'current-page-reads-over-a-hero'({ browser, url, expect }) {
+    const page = await browser.newPage({
+      viewport: { width: 1280, height: 800 },
+    });
+    await page.goto(`${url}?over=hero`);
+    const current = page.locator('nav a[aria-current="page"]');
+    const contrast = async () => {
+      // The item's fill eases in, so read it once it has settled.
+      await page.waitForTimeout(400);
+      return current.evaluate(link => {
+        const rgb = color => color.match(/[\d.]+/g).map(Number);
+        const behind = node => {
+          for (let n = node; n; n = n.parentElement) {
+            const fill = rgb(getComputedStyle(n).backgroundColor);
+            if (fill.length < 4 || fill[3] > 0) return fill;
+          }
+          return [255, 255, 255];
+        };
+        const lum = ([r, g, b]) => {
+          const f = v =>
+            v / 255 <= 0.03928
+              ? v / 255 / 12.92
+              : ((v / 255 + 0.055) / 1.055) ** 2.4;
+          return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+        };
+        const a = lum(rgb(getComputedStyle(link).color));
+        const b = lum(behind(link));
+        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      });
+    };
+    const rest = await contrast();
+    expect('reads at rest', rest >= 4.5, rest);
+    await current.hover();
+    const hovered = await contrast();
+    expect('reads hovered', hovered >= 4.5, hovered);
+    await page.mouse.move(0, 799);
+    await current.focus();
+    const focused = await contrast();
+    expect('reads focused', focused >= 4.5, focused);
     await page.close();
   },
 

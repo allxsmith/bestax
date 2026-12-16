@@ -14,20 +14,22 @@ export interface SiteLink {
   to: string;
 }
 
-function PageItem({ label, to }: SiteLink) {
+function PageItem({ label, to, inverted }: SiteLink & { inverted?: boolean }) {
   const [path] = to.split('#');
   const current = useMatch({ path: path || '/', end: true });
   // A link to a section of a page is never the current page. The current
-  // page takes primary's text, bold, rather than Bulma's active fill.
+  // page takes primary's text, bold, rather than Bulma's active fill. On a
+  // transparent navbar over a colored hero it's bold in the hero's own item
+  // color, which the hero swaps on hover and focus as it does for the rest.
   const active = Boolean(current) && !to.includes('#');
   return (
     <Navbar.Item
       as={Link}
       to={to}
       aria-current={active ? 'page' : undefined}
-      textColor={active ? 'primary' : undefined}
-      colorShade={active ? 'on-scheme' : undefined}
-      textWeight={active ? 'semibold' : undefined}
+      textColor={active && !inverted ? 'primary' : undefined}
+      colorShade={active && !inverted ? 'on-scheme' : undefined}
+      textWeight={active ? (inverted ? 'bold' : 'semibold') : undefined}
     >
       {label}
     </Navbar.Item>
@@ -88,7 +90,7 @@ export function SiteNavbar({
       >
         <Navbar.Start mx="auto">
           {links.map(link => (
-            <PageItem key={link.to} {...link} />
+            <PageItem key={link.to} {...link} inverted={transparent} />
           ))}
         </Navbar.Start>
         {actions && (

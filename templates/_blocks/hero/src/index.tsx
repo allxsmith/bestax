@@ -1,7 +1,8 @@
 /**
- * A hero with its words on one side and its art on the other: an eyebrow, a
- * size 1 heading, a line under it, the actions and a footnote, beside a
- * scene or any picture. On a phone the art sits under the words.
+ * Heroes. `SplitHero` has its words on one side and its art on the other:
+ * an eyebrow, a size 1 heading, a line under it, the actions and a footnote,
+ * beside a scene or any picture, stacked on a phone. `BackdropHero` lays its
+ * words over a picture that fills it, with the navbar in its head.
  */
 import type { ReactNode } from 'react';
 import {
@@ -62,6 +63,57 @@ export function SplitHero({
             </Column>
             {art && <Column>{art}</Column>}
           </Columns>
+        </Container>
+      </Hero.Body>
+    </Hero>
+  );
+}
+
+/**
+ * A dark hero with a picture behind its words, such as a night-sky scene
+ * that fills it from a tablet up (`backdrop`), and the navbar in its head.
+ * On a phone the backdrop goes, and `phoneArt`, the whole picture, sits
+ * under the words instead, so nothing is drawn behind text on a small
+ * screen.
+ */
+export function BackdropHero({
+  navbar,
+  backdrop,
+  phoneArt,
+  children,
+  size,
+}: {
+  /** The site's navbar, transparent over the backdrop. */
+  navbar?: ReactNode;
+  /** What fills the hero from a tablet up, such as a scene with `fit="cover"`. */
+  backdrop: ReactNode;
+  /** What sits under the words on a phone. */
+  phoneArt?: ReactNode;
+  children: ReactNode;
+  /** `medium` for a home page's hero, left out for a page's band. */
+  size?: 'medium';
+}) {
+  return (
+    <Hero
+      color="dark"
+      bgColor="primary"
+      backgroundColorShade="05"
+      size={size}
+      relative
+      overflow="clipped"
+    >
+      <Block overlay mb="0" visibilityMobile="hidden">
+        {backdrop}
+      </Block>
+      {navbar && <Hero.Head relative>{navbar}</Hero.Head>}
+      <Hero.Body relative px="5">
+        <Container>
+          {children}
+          {phoneArt && (
+            <Block mt="6" mb="0" visibilityTablet="hidden">
+              {phoneArt}
+            </Block>
+          )}
         </Container>
       </Hero.Body>
     </Hero>
