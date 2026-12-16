@@ -27,6 +27,13 @@
  * nothing ships from (PART_IMAGE_DIRS), such as the drawing a scene's test
  * holds it to.
  *
+ * An original is drawn as SVG. The one original raster is an export: a PNG a
+ * page or a device needs as pixels (a link preview, an icon), rendered from
+ * an SVG source in the template's design/ folder, whose entry names that
+ * source in `exportOf` with the source's hash and the scale it was rendered
+ * at. A source changed since its export fails until the PNG is exported
+ * again, by docs/scripts/template-art/export.mjs, which writes the entry too.
+ *
  * A template is what git tracks under its folder, as scripts/lib/templates.mjs
  * defines it, so `root` must be a git checkout.
  */
@@ -196,8 +203,39 @@ export const ORIGIN_FIELDS = {
   'third-party': ['source', 'author', 'licenseName', 'licenseUrl', 'retrieved'],
 };
 
-/** Fields an entry may leave out. */
+/** Fields an entry may leave out, said in words. */
 const OPTIONAL_FIELDS = ['replaces'];
+
+/**
+ * Where a template keeps the SVG sources its raster images are exported
+ * from: a link preview, an icon, anything a page or a device needs as
+ * pixels. Each export's entry names its source in `exportOf`.
+ */
+export const DESIGN_DIR = 'design/';
+
+/** What an export's `exportOf` holds: its source, that source's hash, its scale. */
+const EXPORT_FIELDS = ['path', 'sha256', 'scale'];
+
+/** The largest scale an export takes, a phone's 3x and one more. */
+export const MAX_SCALE = 4;
+
+/** Whether `path` can be an export's source: an SVG in design/. */
+const isSourcePath = path =>
+  nonEmpty(path) && path.startsWith(DESIGN_DIR) && extensionOf(path) === 'svg';
+
+/** Whether `value` is a scale an export takes. */
+const isScale = value =>
+  Number.isInteger(value) && value >= 1 && value <= MAX_SCALE;
+
+/**
+ * What an export's entry takes from its source's, since the export shows
+ * what the source draws, made by its maker, under its license.
+ */
+export const SOURCE_FIELDS = ['madeBy', 'depicts', 'license'];
+
+/** The command that writes a template's exports and their entries. */
+export const EXPORT_COMMAND =
+  'pnpm --filter @allxsmith/bestax-docs export:template-art';
 
 const DATE_FIELDS = ['made', 'retrieved'];
 const URL_FIELDS = ['source', 'licenseUrl'];
@@ -425,6 +463,7 @@ export function entryFieldProblems(at, entry) {
     ...COMMON_FIELDS,
     ...Object.values(ORIGIN_FIELDS).flat(),
     ...OPTIONAL_FIELDS,
+    'exportOf',
   ];
   for (const key of Object.keys(entry)) {
     if (!known.includes(key)) {
@@ -435,7 +474,8 @@ export function entryFieldProblems(at, entry) {
     } else if (
       origin &&
       !required.includes(key) &&
-      !OPTIONAL_FIELDS.includes(key)
+      !OPTIONAL_FIELDS.includes(key) &&
+      key !== 'exportOf'
     ) {
       problems.push(
         `${at}: \`${key}\` belongs to the other origin; an image is ` +
@@ -462,18 +502,119 @@ export function entryFieldProblems(at, entry) {
     problems.push(`${at}: \`sha256\` must be 64 lowercase hex digits`);
   }
   // A drawing made for the port is SVG, its own source; a raster image is a
-  // photo or a render of something, so only a third-party entry may name one.
-  if (
+  // photo or a render of something, so only a third-party entry may name
+  // one, or an export, which names the SVG it renders.
+  if (entry.exportOf !== undefined) {
+    problems.push(...exportFieldProblems(at, entry, origin));
+  } else if (
     origin === 'original' &&
     nonEmpty(entry.path) &&
     !SVG_EXTENSIONS.includes(extensionOf(entry.path))
   ) {
     problems.push(
       `${at}: an original image is drawn as SVG, so its file must be an ` +
-        `.svg or .svgz; draw it as one (${GUIDE})`
+        `.svg or .svgz; draw it as one, or export it from an SVG source in ` +
+        `${DESIGN_DIR} (${GUIDE})`
     );
   }
   return problems;
+}
+
+/**
+ * Problems with an export's own fields: an original PNG outside design/,
+ * whose `exportOf` names an SVG source in design/, that source's hash and a
+ * whole scale.
+ */
+function exportFieldProblems(at, entry, origin) {
+  const problems = [];
+  if (origin === 'third-party') {
+    problems.push(
+      `${at}: \`exportOf\` is an original's; a third-party image is its ` +
+        "owner's file, not an export of a source drawn here"
+    );
+  }
+  if (
+    nonEmpty(entry.path) &&
+    (extensionOf(entry.path) !== 'png' || entry.path.startsWith(DESIGN_DIR))
+  ) {
+    problems.push(
+      `${at}: an export is a .png outside ${DESIGN_DIR}, which holds its ` +
+        `source (${GUIDE})`
+    );
+  }
+  const source = entry.exportOf;
+  if (!isObject(source)) {
+    problems.push(
+      `${at}: \`exportOf\` must be an object with the source's ` +
+        `${EXPORT_FIELDS.join(', ')}`
+    );
+    return problems;
+  }
+  for (const key of Object.keys(source)) {
+    if (!EXPORT_FIELDS.includes(key)) {
+      problems.push(
+        `${at}: \`exportOf\` has an unknown field \`${key}\`; its fields ` +
+          `are ${EXPORT_FIELDS.join(', ')}`
+      );
+    }
+  }
+  if (!isSourcePath(source.path)) {
+    problems.push(
+      `${at}: \`exportOf.path\` must name the .svg in ${DESIGN_DIR} it is ` +
+        'exported from'
+    );
+  }
+  if (!HEX.test(source.sha256 ?? '')) {
+    problems.push(
+      `${at}: \`exportOf.sha256\` must be the source's hash, 64 lowercase ` +
+        `hex digits; ${EXPORT_COMMAND} writes it`
+    );
+  }
+  if (!isScale(source.scale)) {
+    problems.push(
+      `${at}: \`exportOf.scale\` must be a whole number from 1 to ` +
+        `${MAX_SCALE}, the PNG's pixels per pixel of its source`
+    );
+  }
+  return problems;
+}
+
+/**
+ * The size a PNG says it is, in its header: `{ width, height }`, or null for
+ * bytes that are not a PNG.
+ */
+export function pngSize(bytes) {
+  const signature = '89504e470d0a1a0a';
+  if (
+    bytes.length < 24 ||
+    bytes.subarray(0, 8).toString('hex') !== signature ||
+    bytes.subarray(12, 16).toString('latin1') !== 'IHDR'
+  ) {
+    return null;
+  }
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+}
+
+/**
+ * The size an SVG's root declares in whole pixels, `width="180"` or
+ * `width="180px"`: `{ width, height }`, or null when either is missing, in
+ * another unit or not a whole number above zero. An export is sized from it.
+ */
+export function svgSize(text) {
+  // The root is the first <svg> tag outside a comment.
+  const markup = text.replace(/<!--[\s\S]*?-->/g, '');
+  const root = /<svg\b[^>]*>/i.exec(markup)?.[0] ?? '';
+  const read = name => {
+    const match = new RegExp(
+      `\\s${name}\\s*=\\s*(["'])\\s*(\\d+)(?:px)?\\s*\\1`,
+      'i'
+    ).exec(root);
+    const value = match ? Number(match[2]) : 0;
+    return value > 0 ? value : null;
+  };
+  const width = read('width');
+  const height = read('height');
+  return width && height ? { width, height } : null;
 }
 
 /**
@@ -499,11 +640,12 @@ export function ownerOf(target) {
 
 /**
  * Problems with a folder's record, read against `images`, a map from each
- * image file's path in the folder to its SHA-256. `target` is a template's
- * slug or a part's name (ownerOf), and `record` the parsed JSON, or
- * undefined for a folder without one.
+ * image file's path in the folder to its SHA-256, and `sizes`, a map from
+ * each PNG's and SVG's path to the size pngSize or svgSize reads in it.
+ * `target` is a template's slug or a part's name (ownerOf), and `record` the
+ * parsed JSON, or undefined for a folder without one.
  */
-export function recordProblems(target, record, images) {
+export function recordProblems(target, record, images, sizes = new Map()) {
   const { dir, field, name } = ownerOf(target);
   const at = `${dir}/${RECORD}`;
   if (record === undefined) {
@@ -562,6 +704,100 @@ export function recordProblems(target, record, images) {
       );
     }
   }
+  problems.push(
+    ...exportProblems(ownerOf(target), record.images, images, sizes)
+  );
+  return problems;
+}
+
+/**
+ * Problems with a folder's exports, read against the folder: each source is
+ * an image it tracks, not someone else's, and unchanged since its export was
+ * written; each PNG is its source's size at its scale; and in a template,
+ * every image in design/ is some export's source. `owner` is ownerOf's, and
+ * `images` and `sizes` are recordProblems'.
+ */
+function exportProblems({ dir, field, name }, entries, images, sizes) {
+  const problems = [];
+  const at = `${dir}/${RECORD}`;
+  const again = `export it again with ${EXPORT_COMMAND} ${name}`;
+  const byPath = new Map(
+    entries.filter(isObject).map(entry => [entry.path, entry])
+  );
+  const sources = new Set();
+  for (const entry of entries) {
+    if (!isObject(entry) || !isObject(entry.exportOf)) continue;
+    const { path: source, sha256: hash, scale } = entry.exportOf;
+    // A source that is no SVG in design/ is its fields' to name.
+    if (!isSourcePath(source)) continue;
+    sources.add(source);
+    // An export git doesn't track is reported as an entry with no image.
+    if (!images.has(entry.path)) continue;
+    const where = `${at}, "${entry.path}"`;
+    if (!images.has(source)) {
+      problems.push(
+        `${where} is exported from ${source}, which git does not track in ` +
+          `${dir}; commit the source beside its export`
+      );
+      continue;
+    }
+    const drawnEntry = byPath.get(source);
+    if (drawnEntry?.origin === 'third-party') {
+      problems.push(
+        `${where} is exported from ${source}, a third-party image; an ` +
+          'export renders a source drawn here'
+      );
+    } else if (drawnEntry && entry.origin === 'original') {
+      const differ = SOURCE_FIELDS.filter(
+        key => entry[key] !== drawnEntry[key]
+      );
+      if (differ.length) {
+        problems.push(
+          `${where}: its ${differ.map(key => `\`${key}\``).join(', ')} ` +
+            `should be ${source}'s, which an export takes; ` +
+            `${EXPORT_COMMAND} ${name} writes ${differ.length > 1 ? 'them' : 'it'} again`
+        );
+      }
+    }
+    if (HEX.test(hash ?? '') && hash !== images.get(source)) {
+      problems.push(
+        `${where} was exported from ${source} when its sha256 was ${hash}, ` +
+          `and the source has changed since; ${again}`
+      );
+    }
+    // A PNG at a scale it takes, or its fields name the problem.
+    if (extensionOf(entry.path) !== 'png' || !isScale(scale)) continue;
+    const png = sizes.get(entry.path);
+    const drawn = sizes.get(source);
+    // Sizes a caller didn't read leave the size unchecked.
+    if (png === undefined || drawn === undefined) continue;
+    if (png === null) {
+      problems.push(`${where} is not a PNG file; ${again}`);
+    } else if (drawn === null) {
+      problems.push(
+        `${dir}/${source} declares no width and height in whole pixels on ` +
+          `its root <svg>, which ${entry.path} is sized from`
+      );
+    } else if (
+      png.width !== drawn.width * scale ||
+      png.height !== drawn.height * scale
+    ) {
+      problems.push(
+        `${where} is ${png.width}x${png.height}, not its source's ` +
+          `${drawn.width}x${drawn.height} at ${scale}x; ${again}`
+      );
+    }
+  }
+  if (field !== 'template') return problems;
+  for (const path of images.keys()) {
+    if (path.startsWith(DESIGN_DIR) && !sources.has(path)) {
+      problems.push(
+        `${dir}/${path} is in ${DESIGN_DIR}, which holds the sources of ` +
+          'raster exports, but no entry is exported from it; export it, or ' +
+          `move a picture a page shows to public/ (${GUIDE})`
+      );
+    }
+  }
   return problems;
 }
 
@@ -591,6 +827,7 @@ export function templateImageProblems(root, target, files) {
   const dir = join(root, owner.dir);
   const problems = [];
   const images = new Map();
+  const sizes = new Map();
   for (const file of files.filter(isImagePath)) {
     if (
       owner.field !== 'template' &&
@@ -605,7 +842,12 @@ export function templateImageProblems(root, target, files) {
     const bytes = readRegular(join(dir, file));
     // A tracked file that is missing or a link is the templates test's to
     // report; with no bytes it has no hash, so its entry fails here too.
-    if (bytes) images.set(file, sha256(bytes));
+    if (!bytes) continue;
+    images.set(file, sha256(bytes));
+    // What an export is held to: its own size, and its source's.
+    const extension = extensionOf(file);
+    if (extension === 'png') sizes.set(file, pngSize(bytes));
+    if (extension === 'svg') sizes.set(file, svgSize(bytes.toString('utf8')));
   }
   // Undefined when the folder has no record.
   let record;
@@ -618,7 +860,7 @@ export function templateImageProblems(root, target, files) {
       parsed = false;
     }
   }
-  if (parsed) problems.push(...recordProblems(target, record, images));
+  if (parsed) problems.push(...recordProblems(target, record, images, sizes));
   problems.push(...filesTextProblems(dir, owner.dir, files));
   return problems;
 }
