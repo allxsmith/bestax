@@ -1,0 +1,5 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Split hero",
+  "description": "A hero with its heading, a line, actions and a footnote on one side and a scene or picture on the other, stacked on a phone."
+}

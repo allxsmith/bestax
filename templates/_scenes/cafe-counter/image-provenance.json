@@ -3,7 +3,7 @@
   "images": [
     {
       "path": "test/cafe-counter.svg",
-      "sha256": "774945fb2a0c8cdf9e795de925b6ed8f1c0bd7e9317e9abf79319b1166a052ed",
+      "sha256": "f868987d5fe2b70427ac10fa67bd4c5ce9a36a3604ba578521064e891daf794a",
       "origin": "original",
       "made": "2026-12-15",
       "madeBy": "Alex Smith, for the bestax scene library",

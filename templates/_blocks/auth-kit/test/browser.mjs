@@ -421,6 +421,98 @@ async function chromiumScenario(scenario, { browser, app, dist, record }) {
     credentials,
   });
   await context.close();
+  if (scenario === 'top') await coverArt(scenario, { browser, app, record });
+}
+
+/**
+ * artFit: 'cover': the preview, opened with ?art=cover, gives the kit art of
+ * its own to fill the panel. On a wide screen the art is a layer the size of
+ * the whole panel, under the brand and the pitch; on a phone it runs the
+ * band's full width. Without the switch the art stays in its box.
+ */
+async function coverArt(scenario, { browser, app, record }) {
+  const measure = () => {
+    const visible = el => el && el.getClientRects().length > 0;
+    const panel = [...document.querySelectorAll('.hero.is-primary')].find(
+      visible
+    );
+    const layer = panel?.querySelector(':scope > .is-overlay');
+    const art = panel?.querySelector('svg.bxs');
+    const box = el => el && el.getBoundingClientRect().toJSON();
+    const name = [...document.querySelectorAll('[data-testid="brand-mark"]')]
+      .find(visible)
+      ?.parentElement?.querySelector('a');
+    const at = name && box(name);
+    const top =
+      at &&
+      document.elementFromPoint(at.x + at.width / 2, at.y + at.height / 2);
+    const email = document.querySelector('input[type="email"]');
+    return {
+      panel: box(panel),
+      layer: box(layer),
+      art: box(art),
+      nameOnTop: Boolean(top && name.contains(top)),
+      width: document.documentElement.clientWidth,
+      height: document.documentElement.clientHeight,
+      emailTop: box(email)?.top,
+    };
+  };
+  const near = (a, b) => Math.abs(a - b) <= 1;
+  for (const [size, viewport] of [
+    ['wide', { width: 1100, height: 900 }],
+    ['phone', { width: 390, height: 844 }],
+  ]) {
+    const context = await browser.newContext({ viewport });
+    const page = await context.newPage();
+    await page.goto(`${app}/sign-in?art=cover`);
+    await page.getByLabel('Email').waitFor();
+    const cover = await page.evaluate(measure);
+    if (size === 'wide') {
+      record(
+        scenario,
+        'covering art fills the whole panel, under the brand',
+        Boolean(cover.layer && cover.art) &&
+          near(cover.layer.width, cover.panel.width) &&
+          near(cover.layer.height, cover.panel.height) &&
+          near(cover.art.height, cover.panel.height) &&
+          cover.nameOnTop,
+        JSON.stringify(cover)
+      );
+    } else {
+      record(
+        scenario,
+        "covering art runs the phone band's full width, half as tall",
+        Boolean(cover.art) &&
+          near(cover.art.width, cover.width) &&
+          near(cover.art.height, cover.width / 2) &&
+          cover.emailTop < cover.height,
+        JSON.stringify(cover)
+      );
+    }
+    if (size === 'wide') {
+      // An art that gives its own fit keeps it: the layer still covers the
+      // panel, but a contained scene inside it is shorter than the layer.
+      await page.goto(`${app}/sign-in?art=cover-own`);
+      await page.getByLabel('Email').waitFor();
+      const own = await page.evaluate(measure);
+      record(
+        scenario,
+        'covering art that gives its own fit keeps it',
+        Boolean(own.layer && own.art) && own.art.height < own.layer.height - 1,
+        JSON.stringify(own)
+      );
+    }
+    await page.goto(`${app}/sign-in`);
+    await page.getByLabel('Email').waitFor();
+    const boxed = await page.evaluate(measure);
+    record(
+      scenario,
+      `the default art stays in its box (${size})`,
+      !boxed.layer && Boolean(boxed.art) && boxed.art.width < boxed.width,
+      JSON.stringify(boxed)
+    );
+    await context.close();
+  }
 }
 
 /** The flows with no passkey in them, in any browser. */
@@ -1473,4 +1565,5 @@ async function withoutPasskeys(scenario, { browser, app, record }) {
   await frame.getByRole('heading', { name: APP_NAME }).waitFor();
   await passwordFlows(scenario, { frame, go, record });
   await context.close();
+  await coverArt(scenario, { browser, app, record });
 }

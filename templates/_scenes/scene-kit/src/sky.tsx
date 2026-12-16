@@ -74,7 +74,8 @@ export function Field({
 
 /**
  * A four-point sparkle with curved sides, centred on (x, y), `size` from its
- * centre to each point.
+ * centre to each point. Its own `transform` places it, so a class that
+ * animates a transform, such as `bxs-pulse`, goes on a group round it.
  */
 export function Sparkle({
   x,

@@ -1,16 +1,24 @@
 /**
  * Every image a ported template ships is drawn by code, in
  * `template-art/scenes/<slug>.mjs`, and this holds each file to it: every
- * image git tracks in a template is one its scene draws, byte for byte, and
- * its provenance entry names that scene. So an image can only change when
- * the code that draws it does, and `draw.mjs` is how it changes.
+ * image git tracks in a ported template is one its scene draws, byte for
+ * byte, and its provenance entry names that scene. So an image can only
+ * change when the code that draws it does, and `draw.mjs` is how it changes.
+ * A template made for the gallery draws from the scene library instead
+ * (`portedSlugs` in draw.mjs says why), so it has no scene here.
  */
 import { strict as assert } from 'node:assert';
-import { readFileSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'vitest';
 
 import { isImagePath, RECORD } from '../../scripts/lib/template-images.mjs';
+import {
+  fixtureRepo,
+  PORT_MANIFEST,
+  stage,
+  writeManifest,
+} from '../../scripts/lib/template-fixture.mjs';
 import {
   templatePaths,
   trackedTemplates,
@@ -19,6 +27,7 @@ import {
   REPO,
   drawTemplate,
   method,
+  portedSlugs,
   sceneSlugs,
 } from './template-art/draw.mjs';
 import {
@@ -29,10 +38,31 @@ import {
   sin,
 } from './template-art/voxel.mjs';
 
-const { slugs, files } = templatePaths(trackedTemplates(REPO));
+const { files } = templatePaths(trackedTemplates(REPO));
+const slugs = portedSlugs(REPO);
+
+describe('which templates have a scene here', () => {
+  it('holds a ported template to one, and an unreadable one, but not a template made for the gallery', () => {
+    const root = fixtureRepo();
+    try {
+      writeManifest(root, 'login');
+      writeManifest(root, 'dental-clinic', {
+        ...PORT_MANIFEST,
+        title: 'Dental Clinic',
+        origin: { type: 'original', author: { name: 'Alex Smith' } },
+      });
+      // A manifest the reader can't read keeps its template on the list.
+      writeManifest(root, 'rent', { ...PORT_MANIFEST, kind: 'no-such-kind' });
+      stage(root);
+      assert.deepEqual(portedSlugs(root), ['login', 'rent']);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
 
 describe('template images', () => {
-  it('has a scene for every template, and none for a template that is gone', () => {
+  it('has a scene for every ported template, and none for a template that is gone', () => {
     assert.deepEqual(sceneSlugs(), slugs);
   });
 

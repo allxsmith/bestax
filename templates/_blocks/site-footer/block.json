@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Site footer",
+  "description": "A site's footer: the brand and a line, columns of links and contact details, the copyright and the color scheme switch.",
+  "blocks": ["color-scheme"],
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  }
+}
