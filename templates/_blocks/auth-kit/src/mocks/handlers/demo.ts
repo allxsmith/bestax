@@ -29,7 +29,9 @@ export const demoHandlers = [
 
   // Each account as it stands now: its seeded password and recovery code
   // only while they still sign in, so the viewer never offers one the demo
-  // has changed, spent or replaced. A reset brings them back.
+  // has changed, spent or replaced, and no account the database no longer
+  // has at its own address (deleted, or moved to another). A reset brings
+  // them back.
   http.get('/api/demo/accounts', async () => {
     const database = await db();
     const accounts = await Promise.all(
@@ -39,9 +41,10 @@ export const demoHandlers = [
           'email',
           account.email
         );
+        if (!user) return null;
         const passwordWorks = Boolean(
           account.password &&
-          user?.passwordHash &&
+          user.passwordHash &&
           user.passwordSalt &&
           (await verifyPassword(
             account.password,
@@ -51,18 +54,22 @@ export const demoHandlers = [
         );
         const codeWorks = Boolean(
           account.recoveryCode &&
-          user?.recoveryCodes?.includes(
+          user.recoveryCodes?.includes(
             await hashCode(normalizeRecoveryCode(account.recoveryCode))
           )
         );
         return {
           ...account,
+          // Its role as it is now: an owner may have changed it.
+          role: user.role,
           password: passwordWorks ? account.password : undefined,
           recoveryCode: codeWorks ? account.recoveryCode : undefined,
         };
       })
     );
-    return HttpResponse.json({ accounts });
+    return HttpResponse.json({
+      accounts: accounts.filter(account => account !== null),
+    });
   }),
 
   http.post('/api/demo/sign-in-as', async ({ request }) => {

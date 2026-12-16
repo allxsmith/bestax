@@ -40,6 +40,10 @@ export interface AuthConfig {
   // backend keeps its own limit and tells the pages, so this sets only the
   // mock's.
   idleTimeoutMinutes: number | false;
+  // Where the app's team page is, for the team's only owner to make someone
+  // else an owner before deleting their account. Left out, the security
+  // center says why without a link.
+  teamPath?: string;
 }
 
 export const authConfig: AuthConfig = {

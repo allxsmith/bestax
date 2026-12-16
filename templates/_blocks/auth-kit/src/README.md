@@ -75,6 +75,8 @@ export function createAppRouter() {
 - `accountRoutes` are the signed-in account's own pages: the security center and two-factor.
   They go among the children of the app's signed-in route, so they sit in its layout: under
   `/app`, the security center is at `/app/account/security`.
+- `configureAuth({ teamPath: '/app/team' })` names the app's team page, where the security
+  center sends the team's only owner to make someone else an owner before deleting the account.
 - `authRoot` puts the idle timeout's warning beside every page, whatever root `Component` the
   template gives it.
 - `useSession()` gives a page the signed-in user, or null.
@@ -112,6 +114,8 @@ stylesheet.
 | `/sign-in/unlock`                        | The link a lock emails, which lifts it; it works signed in or out        |
 | `/account-recovery`                      | When every way in is lost: an emailed code, a day's hold, a new password |
 | `/account-recovery/cancel`               | The link the recovery email carries, to stop a recovery that isn't yours |
+| `/email/undo`                            | The link an email change sends the old address, which puts it back       |
+| `/account-deleted`                       | Where deleting the account lands, signed out                             |
 | `account/security` (signed in)           | Passkeys, two-factor, the password, signed-in devices and activity       |
 | `account/two-factor` (signed in)         | Set up an authenticator app and a backup phone, keep recovery codes      |
 | `/legal/terms`, `/legal/privacy`         | What the sign-up form's terms box links to                               |
@@ -120,8 +124,9 @@ stylesheet.
 **Two-factor.** A password or an emailed link signs in only after a second factor when the
 account has two-factor on: a code from an authenticator app (TOTP, the six-digit codes every app
 reads from an `otpauth://` link), a code texted to a backup phone, or one of ten recovery codes,
-each used once. A passkey counts as two factors on its own, and single sign-on leaves the second
-factor to the organization's provider, so neither asks.
+each used once. Setting up the app shows its link as a QR code to scan, with the key beside it
+for anyone who can't. A passkey counts as two factors on its own, and single sign-on leaves the
+second factor to the organization's provider, so neither asks.
 
 **Account recovery** is for someone who has lost every factor. The code goes to the account's
 email, then the request waits a day while a warning with a link to cancel it goes to that email and
@@ -132,9 +137,10 @@ finishes after the day whether or not anyone read it. Finishing sets a new passw
 two-factor and every passkey.
 
 **The security center** lists the account's passkeys, with when each was added and last used, to
-add, rename or remove; whether two-factor is on; the password, to change; each device signed in,
-to sign out; and the 20 latest events of the last 30 days. Adding or removing a passkey, a new
-password and signing out everywhere else first ask the visitor to confirm it's them: with a
+add, rename or remove; the email and the password, to change; whether two-factor is on; each
+device signed in, to sign out; the 20 latest events of the last 30 days; and deleting the account.
+Adding or removing a passkey, a new password, a new email, deleting the account and signing out
+everywhere else first ask the visitor to confirm it's them: with a
 passkey, or an authenticator code when two-factor is on and the password when it's off. A new
 password's dialog opens after the check, so the password is typed once the check has passed. Wrong
 codes count against the account as a sign-in's second step does, and wrong passwords toward the
@@ -144,6 +150,33 @@ organization's sign-in is its check, for five minutes after, unless it has turne
 when it confirms with a code like any other. The last way in can't be removed, and
 a new password signs out every other device and ends the links already emailed. `PageHeading` and
 `CardTitle` are its heading and its cards' titles, and the app's own pages can use them too.
+
+**Changing the email.** After the check, a six-digit code goes to the new address, and the code
+makes the change, from the session that asked for it, in one transaction with the check that no
+other account has the address. A change gets five tries, each taken before its code is checked, so
+codes sent at once can't all be. An address that already has an account looks the same: it gets an
+email saying so, and no code works, so the dialog tells nobody who has an account. The change ends
+the links already sent to the old address, and the old address gets a notice with a link that
+undoes the change, once, for 7 days. Undoing puts the old address back, ends every session and
+takes the password away, since whoever made the change had a session and may know it: until a new
+password is set, only a passkey, an emailed link or single sign-on gets in, and the undo goes
+straight on to choosing one. Meanwhile the old address is held for the account, so sign-up, single
+sign-on and other accounts' changes treat it as taken and nobody can claim it to break the undo.
+An undo ends only the undo links sent after its own, so a second change can't take away the first
+one's undo. A new password ends every other link the account has, but not these, so whoever holds
+the new address can't reset its password to take the undo away. An account single sign-on made can't change its email, since its organization finds it
+by that address.
+
+**Deleting the account.** After the check, typing "delete my account" arms the button. The account
+goes with its passkeys, sessions, links and activity, in one transaction; the browser is told to
+forget its passkeys; and the visitor lands, signed out, on a page that says so. The address gets a
+last email, in case it wasn't them. The team's only owner can't delete their account: the security
+center says why, and links to `teamPath` to make someone else an owner first.
+
+**The team.** The mock keeps no team record: every account is on the one team, and its role
+(owner, admin or member) says what it may do there. `teamApi.members()` lists the team for owners
+and admins, and `teamApi.setRole(id, role)` lets an owner set anyone's role but their own, checked
+in one transaction, so the team always keeps an owner. The preview's Team page uses both.
 
 Wrong second factors count against the account, not one sign-in, so starting again doesn't buy
 more guesses, and texts and recovery emails go out at most once a half-minute.
@@ -183,7 +216,7 @@ page can't register one, the same handlers run behind a patched `fetch` instead.
 its own service worker in charge of its preview, so there that is the only path.
 
 `/api/demo/*` exists only in the mock, for the page viewer: `GET /api/demo/accounts` lists the
-demo accounts (invented people, with their passwords), `POST /api/demo/sign-in-as` signs in as
+demo accounts (invented people, with their passwords) the database still has, `POST /api/demo/sign-in-as` signs in as
 one, `GET /api/demo/outbox` lists the emails and texts the API would have sent (`?to=` for one
 address), and `POST /api/demo/reset` puts everything back. `/api/demo/sso/authorize` plays the
 identity provider behind "Continue with SSO", for an invented organization: try
@@ -221,7 +254,7 @@ verification" ticked. Passkeys made while it's on live only in that panel.
    the same origin as the app, so the session cookie stays first-party.
 2. Set `VITE_API_MOCK=off` (in `.env`, say). `startApp` then skips the mock, and the build leaves it
    out.
-3. Make your server answer the paths in `api/auth.ts` and `api/account.ts` with the same JSON, and errors as
+3. Make your server answer the paths in `api/auth.ts`, `api/account.ts` and `api/team.ts` with the same JSON, and errors as
    `{ "error": { "code", "message" } }`. `mocks/handlers/` is a working reference for each one,
    including the SimpleWebAuthn server calls. For single sign-on, `POST /api/sign-in/sso` answers
    with your identity provider's address, which sends the visitor back to `/sso/callback`. The

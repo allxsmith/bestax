@@ -1943,6 +1943,14 @@ export function projectGuide(root, source, { manifest, parts, paths }) {
               `\`${PROVENANCE}\`.`,
           ]
         : []),
+      ...(paths.some(path => path.startsWith('design/'))
+        ? [
+            '- `design/`: the SVG sources its PNG images are rendered from. ' +
+              'Change a source, then render its PNG again at the width and ' +
+              'height its root `<svg>` declares, times the `exportOf.scale` ' +
+              `its PNG's entry in \`${PROVENANCE}\` gives.`,
+          ]
+        : []),
     ].join('\n'),
     parts: notes.join('\n\n'),
   };

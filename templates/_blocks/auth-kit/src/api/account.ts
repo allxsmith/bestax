@@ -79,6 +79,25 @@ export const accountApi = {
 
   signOutOthers: () =>
     post<{ count: number }>('/api/account/sessions/sign-out-others'),
+
+  // A new email: a code goes to it, and `change` names the change for the
+  // code to confirm, from this session.
+  startEmailChange: (email: string) =>
+    post<{ change: string; email: string }>('/api/account/email', { email }),
+
+  confirmEmailChange: (change: string, code: string) =>
+    post<{ email: string; notified: string; passkeys?: PasskeyState }>(
+      '/api/account/email/confirm',
+      {
+        change,
+        code,
+      }
+    ),
+
+  // Deletes the account, given the confirm phrase. The passkeys come back
+  // empty, for the browser's signals.
+  deleteAccount: (confirm: string) =>
+    post<{ passkeys?: PasskeyState }>('/api/account/delete', { confirm }),
 };
 
 export interface SecurityState {
@@ -103,6 +122,11 @@ export interface SecurityState {
     device: string;
     at: number;
   }[];
+  email: string;
+  // The organization whose single sign-on manages the address, if any.
+  emailManagedBy: string | null;
+  // The team's only owner, who can't delete the account yet.
+  lastOwner: boolean;
   password: boolean;
   // When it was last set, if the record knows.
   passwordChangedAt: number | null;
