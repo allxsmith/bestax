@@ -13,8 +13,8 @@ import { useEffect } from 'react';
 import {
   Button,
   Buttons,
+  Icon,
   Input,
-  Paragraph,
   PasswordInput,
   PinInput,
   Strong,
@@ -23,8 +23,9 @@ import { authApi } from '../api/auth.ts';
 import { demoApi } from '../api/demo.ts';
 import {
   AuthLayout,
+  BackLink,
+  Callout,
   FormError,
-  FormNotice,
 } from '../components/AuthLayout.tsx';
 import { DemoInbox } from '../components/DemoInbox.tsx';
 import { errorMessage } from '../errors.ts';
@@ -91,11 +92,12 @@ export function AccountRecovery() {
     return () => clearTimeout(timer);
   }, [recovery?.readyAt, ready, revalidator]);
 
-  const footer = <Link to="/sign-in">Back to sign in</Link>;
+  const footer = <BackLink to="/sign-in">Back to sign in</BackLink>;
 
   if (!recovery) {
     return (
       <AuthLayout
+        icon="life-ring"
         title="Recover your account"
         intro="Lost your password, your authenticator, your phone and your recovery codes? Start with your email address."
         footer={footer}
@@ -106,6 +108,7 @@ export function AccountRecovery() {
             label="Email"
             name="email"
             type="email"
+            iconLeftName="envelope"
             autoComplete="email"
             required
           />
@@ -117,7 +120,8 @@ export function AccountRecovery() {
             isFullwidth
             isLoading={intent === 'start'}
           >
-            Send a code
+            <Icon name="paper-plane" />
+            <span>Send a code</span>
           </Button>
         </Form>
       </AuthLayout>
@@ -127,6 +131,7 @@ export function AccountRecovery() {
   if (!recovery.verified) {
     return (
       <AuthLayout
+        icon="envelope-circle-check"
         title="Check your email"
         intro={
           <>
@@ -147,13 +152,15 @@ export function AccountRecovery() {
               color="primary"
               isLoading={intent === 'verify'}
             >
-              Continue
+              <span>Continue</span>
+              <Icon name="arrow-right" />
             </Button>
             <Button
               type="submit"
               name="intent"
               value="restart"
               formNoValidate
+              color="ghost"
               isLoading={intent === 'restart'}
             >
               Use a different email
@@ -167,14 +174,23 @@ export function AccountRecovery() {
 
   if (!ready) {
     return (
-      <AuthLayout title="Your request is on hold" footer={footer}>
-        <Paragraph mb="4">
-          To protect your account, recovery waits until{' '}
-          <Strong>{new Date(recovery.readyAt!).toLocaleString()}</Strong>. We
-          emailed {recovery.email} a link to cancel it, so if someone else
-          started this, the owner can stop it. Come back here after that time to
-          choose a new password.
-        </Paragraph>
+      <AuthLayout
+        icon="hourglass-half"
+        tone="warning"
+        title="Your request is on hold"
+        footer={footer}
+      >
+        <Callout
+          icon="clock"
+          tone="warning"
+          title={`Ready ${new Date(recovery.readyAt!).toLocaleString()}`}
+          mb="4"
+        >
+          To protect your account, recovery waits a day. We emailed{' '}
+          {recovery.email} a link to cancel it, so if someone else started this,
+          the owner can stop it. Come back here after that time to choose a new
+          password.
+        </Callout>
         <FormError error={error} />
         {demo && (
           <Form method="post">
@@ -183,9 +199,11 @@ export function AccountRecovery() {
                 type="submit"
                 name="intent"
                 value="skip"
+                isFullwidth
                 isLoading={intent === 'skip'}
               >
-                Skip the wait (demo only)
+                <Icon name="wand-magic-sparkles" />
+                <span>Skip the wait (demo only)</span>
               </Button>
             </Buttons>
           </Form>
@@ -197,6 +215,7 @@ export function AccountRecovery() {
 
   return (
     <AuthLayout
+      icon="key"
       title="Choose a new password"
       intro="Finishing turns off two-factor and removes your passkeys, and signs out every device. Set them up again once you're in."
       footer={footer}
@@ -214,6 +233,7 @@ export function AccountRecovery() {
         <PasswordInput
           label="New password"
           name="password"
+          iconLeftName="lock"
           autoComplete="new-password"
           minLength={10}
           required
@@ -227,7 +247,8 @@ export function AccountRecovery() {
           isFullwidth
           isLoading={intent === 'complete'}
         >
-          Recover my account
+          <Icon name="life-ring" />
+          <span>Recover my account</span>
         </Button>
       </Form>
     </AuthLayout>
@@ -263,8 +284,20 @@ export function CancelRecovery() {
   const done = result && 'notice' in result;
   return (
     <AuthLayout
+      icon={done ? 'shield-halved' : 'triangle-exclamation'}
+      tone={done ? 'success' : 'danger'}
       title="Cancel account recovery"
-      footer={<Link to="/sign-in">Go to sign in</Link>}
+      intro={
+        'email' in link && !done ? (
+          <>
+            Someone asked to recover <Strong>{link.email}</Strong>. If it wasn't
+            you, cancel it, then change your password.
+          </>
+        ) : undefined
+      }
+      footer={
+        done ? undefined : <BackLink to="/sign-in">Go to sign in</BackLink>
+      }
     >
       <FormError
         error={
@@ -275,16 +308,30 @@ export function CancelRecovery() {
               : undefined
         }
       />
-      <FormNotice notice={done ? result.notice : undefined} />
+      {done && (
+        <>
+          <Callout
+            icon="circle-check"
+            tone="success"
+            title="Recovery cancelled"
+            mb="4"
+            role="status"
+            data-testid="notice"
+          >
+            {result.notice}
+          </Callout>
+          <Button as={Link} to="/sign-in" color="primary" isFullwidth>
+            <Icon name="right-to-bracket" />
+            <span>Go to sign in</span>
+          </Button>
+        </>
+      )}
       {'email' in link && !done && (
         <Form method="post">
-          <Paragraph mb="4">
-            Someone asked to recover <Strong>{link.email}</Strong>. If it wasn't
-            you, cancel it, then change your password.
-          </Paragraph>
           <input type="hidden" name="token" value={link.token} />
           <Button type="submit" color="danger" isFullwidth isLoading={busy}>
-            Cancel the recovery
+            <Icon name="shield-halved" />
+            <span>Cancel the recovery</span>
           </Button>
         </Form>
       )}

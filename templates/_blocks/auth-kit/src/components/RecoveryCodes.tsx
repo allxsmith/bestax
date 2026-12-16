@@ -1,11 +1,14 @@
+import { Link } from 'react-router';
 import {
+  Box,
   Button,
   Buttons,
   Code,
+  Column,
+  Columns,
   CopyButton,
-  Grid,
-  Cell,
-  Notification,
+  Icon,
+  Paragraph,
 } from '@allxsmith/bestax-bulma';
 import { authConfig } from '../config.ts';
 
@@ -22,21 +25,30 @@ export function RecoveryCodes({ codes }: { codes: string[] }) {
   };
   return (
     <>
-      <Notification color="warning" isLight>
+      <Paragraph textColor="grey" mb="4">
         Keep these somewhere safe, away from this device. Each one signs you in
         once if you lose your authenticator app and phone. They won't be shown
         again.
-      </Notification>
-      <Grid minCol={8} mb="4" data-testid="recovery-codes">
-        {codes.map(code => (
-          <Cell key={code}>
-            <Code>{code}</Code>
-          </Cell>
-        ))}
-      </Grid>
+      </Paragraph>
+      <Box hasShadow={false} bgColor="scheme-main-bis" p="4" mb="4">
+        <Columns isMultiline isMobile gap="2" data-testid="recovery-codes">
+          {codes.map(code => (
+            <Column key={code} size="half" sizeTablet="one-fifth">
+              <Code>{code}</Code>
+            </Column>
+          ))}
+        </Columns>
+      </Box>
       <Buttons>
-        <Button onClick={download}>Download</Button>
+        <Button onClick={download}>
+          <Icon name="download" />
+          <span>Download</span>
+        </Button>
         <CopyButton value={codes.join('\n')} showLabel />
+        <Button as={Link} to="." color="primary">
+          <Icon name="check" />
+          <span>I've saved them</span>
+        </Button>
       </Buttons>
     </>
   );

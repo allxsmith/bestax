@@ -5,8 +5,7 @@ import {
   Icon,
   Tag,
 } from '@allxsmith/bestax-bulma';
-import { useSession } from './blocks/auth-kit';
-import { PageHeading } from './PageHeading.tsx';
+import { PageHeading, useSession } from './blocks/auth-kit';
 
 const METHODS: Record<string, string> = {
   password: 'A password',

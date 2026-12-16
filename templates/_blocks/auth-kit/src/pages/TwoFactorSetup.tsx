@@ -1,29 +1,31 @@
 import {
   Form,
-  Link,
   useActionData,
   useLoaderData,
   useNavigation,
   type ActionFunctionArgs,
 } from 'react-router';
+import type { ReactNode } from 'react';
 import {
   Box,
   Button,
   Buttons,
+  Card,
   Code,
-  Container,
+  Column,
+  Columns,
   CopyButton,
+  Flex,
   Group,
+  Icon,
   Input,
-  OrderedList,
   Paragraph,
   PinInput,
-  Section,
   Tag,
-  Title,
 } from '@allxsmith/bestax-bulma';
 import { accountApi } from '../api/account.ts';
 import { FormError, FormNotice } from '../components/AuthLayout.tsx';
+import { PageHeading } from '../components/PageHeading.tsx';
 import { DemoAuthenticator } from '../components/DemoAuthenticator.tsx';
 import { RecoveryCodes } from '../components/RecoveryCodes.tsx';
 import { errorMessage } from '../errors.ts';
@@ -90,134 +92,183 @@ export function TwoFactorSetup() {
   const setup = result && 'setup' in result ? result.setup : undefined;
   const codes =
     result && 'recoveryCodes' in result ? result.recoveryCodes : undefined;
+  const stateTag = (
+    <Tag
+      color={state.enabled ? 'success' : 'light'}
+      isRounded
+      data-testid="mfa-state"
+    >
+      {state.enabled ? 'On' : 'Off'}
+    </Tag>
+  );
 
   return (
-    <Section>
-      <Container>
-        <Title as="h1">
-          Two-factor sign-in{' '}
-          <Tag
-            color={state.enabled ? 'success' : 'light'}
-            data-testid="mfa-state"
-          >
-            {state.enabled ? 'On' : 'Off'}
-          </Tag>
-        </Title>
-        <Box>
-          <FormError
-            error={result && 'error' in result ? result.error : undefined}
-          />
-          <FormNotice
-            notice={result && 'notice' in result ? result.notice : undefined}
-          />
-          {codes ? (
-            <>
-              <RecoveryCodes codes={codes} />
-              <Paragraph mt="4">
-                <Link to=".">I've saved them</Link>
-              </Paragraph>
-            </>
-          ) : setup ? (
-            <Form method="post">
-              <input type="hidden" name="secret" value={setup.secret} />
-              <input type="hidden" name="uri" value={setup.uri} />
-              <OrderedList mb="4">
-                <li>
-                  In your authenticator app, add an account with this key:
-                  <Group gap="2" mt="2">
+    <>
+      <PageHeading
+        icon="shield-halved"
+        title={
+          <Group gap="3" alignItems="center">
+            <span>Two-factor sign-in</span>
+            {stateTag}
+          </Group>
+        }
+      >
+        A second step after a password or an emailed link. A passkey already
+        counts as two.
+      </PageHeading>
+      <FormError
+        error={result && 'error' in result ? result.error : undefined}
+      />
+      <FormNotice
+        notice={result && 'notice' in result ? result.notice : undefined}
+      />
+      {codes ? (
+        <Card
+          header={<CardTitle icon="key">Save your recovery codes</CardTitle>}
+        >
+          <RecoveryCodes codes={codes} />
+        </Card>
+      ) : setup ? (
+        <Card
+          header={
+            <CardTitle icon="mobile-screen">
+              Set up your authenticator app
+            </CardTitle>
+          }
+        >
+          <Form method="post">
+            <input type="hidden" name="secret" value={setup.secret} />
+            <input type="hidden" name="uri" value={setup.uri} />
+            <Columns isDesktop>
+              <Column>
+                <Paragraph textWeight="semibold" mb="2">
+                  1. Add an account in the app with this key
+                </Paragraph>
+                <Box hasShadow={false} bgColor="scheme-main-bis" p="3" mb="2">
+                  <Flex
+                    justifyContent="space-between"
+                    alignItems="center"
+                    gap="2"
+                  >
                     <Code data-testid="totp-secret">
                       {grouped(setup.secret)}
                     </Code>
-                    <CopyButton value={setup.secret} size="small" />
-                  </Group>
-                  <Paragraph mt="2">
-                    On the phone with the app,{' '}
-                    <a href={setup.uri}>open this link</a> to add it in one
-                    step.
-                  </Paragraph>
-                </li>
-                <li>Enter the six-digit code the app shows.</li>
-              </OrderedList>
-              <PinInput
-                label="Code from the app"
-                name="code"
-                length={6}
-                required
-              />
-              <Input
-                label="Backup phone (optional)"
-                name="phone"
-                type="tel"
-                autoComplete="tel"
-                message="We can text a code here if you don't have the app to hand."
-              />
+                    <CopyButton value={setup.secret} showLabel={false} />
+                  </Flex>
+                </Box>
+                <Paragraph textColor="grey" textSize="7">
+                  On the phone with the app,{' '}
+                  <a href={setup.uri}>open this link</a> to add it in one step.
+                </Paragraph>
+              </Column>
+              <Column>
+                <Paragraph textWeight="semibold" mb="2">
+                  2. Enter the code it shows
+                </Paragraph>
+                <PinInput
+                  label="Code from the app"
+                  name="code"
+                  length={6}
+                  required
+                />
+                <Input
+                  label="Backup phone (optional)"
+                  name="phone"
+                  type="tel"
+                  iconLeftName="phone"
+                  autoComplete="tel"
+                  message="We can text a code here if you don't have the app to hand."
+                />
+              </Column>
+            </Columns>
+            <Button
+              type="submit"
+              name="intent"
+              value="confirm"
+              color="primary"
+              isLoading={intent === 'confirm'}
+            >
+              <Icon name="shield-halved" />
+              <span>Turn on two-factor</span>
+            </Button>
+            <DemoAuthenticator />
+          </Form>
+        </Card>
+      ) : state.enabled ? (
+        <Card
+          header={<CardTitle icon="mobile-screen">Authenticator app</CardTitle>}
+        >
+          <Form method="post">
+            <Paragraph textColor="grey" mb="4">
+              Signing in with a password or an emailed link asks for a code from
+              your authenticator app
+              {state.phoneHint ? `, or one texted to ${state.phoneHint}` : ''}.
+              You have {state.recoveryCodesLeft} unused recovery codes.
+            </Paragraph>
+            <Input
+              label="Current code from your app, or a recovery code"
+              name="code"
+              iconLeftName="key"
+              autoComplete="one-time-code"
+              required
+            />
+            <Buttons>
               <Button
                 type="submit"
                 name="intent"
-                value="confirm"
-                color="primary"
-                isLoading={intent === 'confirm'}
+                value="codes"
+                isLoading={intent === 'codes'}
               >
-                Turn on two-factor
+                <Icon name="rotate-right" />
+                <span>Get new recovery codes</span>
               </Button>
-              <DemoAuthenticator />
-            </Form>
-          ) : state.enabled ? (
-            <Form method="post">
-              <Paragraph mb="4">
-                Signing in with a password or an emailed link asks for a code
-                from your authenticator app
-                {state.phoneHint ? `, or one texted to ${state.phoneHint}` : ''}
-                . You have {state.recoveryCodesLeft} unused recovery codes.
-              </Paragraph>
-              <Input
-                label="Current code from your app, or a recovery code"
-                name="code"
-                autoComplete="one-time-code"
-                required
-              />
-              <Buttons>
-                <Button
-                  type="submit"
-                  name="intent"
-                  value="codes"
-                  isLoading={intent === 'codes'}
-                >
-                  Get new recovery codes
-                </Button>
-                <Button
-                  type="submit"
-                  name="intent"
-                  value="disable"
-                  color="danger"
-                  isOutlined
-                  isLoading={intent === 'disable'}
-                >
-                  Turn off two-factor
-                </Button>
-              </Buttons>
-              <DemoAuthenticator />
-            </Form>
-          ) : (
-            <Form method="post">
-              <Paragraph mb="4">
-                Add a second step to signing in with a password or an emailed
-                link: a code from an authenticator app on your phone. A passkey
-                already counts as two, so it signs in without one.
-              </Paragraph>
               <Button
                 type="submit"
                 name="intent"
-                value="start"
-                color="primary"
-                isLoading={intent === 'start'}
+                value="disable"
+                color="danger"
+                isLoading={intent === 'disable'}
               >
-                Set up an authenticator app
+                <Icon name="power-off" />
+                <span>Turn off two-factor</span>
               </Button>
-            </Form>
-          )}
-        </Box>
-      </Container>
-    </Section>
+            </Buttons>
+            <DemoAuthenticator />
+          </Form>
+        </Card>
+      ) : (
+        <Card
+          header={<CardTitle icon="mobile-screen">Authenticator app</CardTitle>}
+        >
+          <Form method="post">
+            <Paragraph textColor="grey" mb="4">
+              Add a second step to signing in with a password or an emailed
+              link: a code from an authenticator app on your phone. A passkey
+              already counts as two, so it signs in without one.
+            </Paragraph>
+            <Button
+              type="submit"
+              name="intent"
+              value="start"
+              color="primary"
+              isLoading={intent === 'start'}
+            >
+              <Icon name="mobile-screen" />
+              <span>Set up an authenticator app</span>
+            </Button>
+          </Form>
+        </Card>
+      )}
+    </>
+  );
+}
+
+// A card's title, with its icon.
+function CardTitle({ icon, children }: { icon: string; children: ReactNode }) {
+  return (
+    <Group gap="2" alignItems="center">
+      <Icon name={icon} textColor="grey" />
+      <span>{children}</span>
+    </Group>
   );
 }

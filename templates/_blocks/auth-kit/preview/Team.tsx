@@ -8,7 +8,7 @@ import {
   Table,
   Tag,
 } from '@allxsmith/bestax-bulma';
-import { PageHeading } from './PageHeading.tsx';
+import { PageHeading } from './blocks/auth-kit';
 
 // The demo's own accounts, as the mock seeds them.
 const PEOPLE = [

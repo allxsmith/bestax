@@ -11,6 +11,7 @@ import {
 import {
   Button,
   Buttons,
+  Icon,
   Input,
   Paragraph,
   PinInput,
@@ -84,6 +85,12 @@ const LABELS: Record<MfaMethod, string> = {
   recovery: 'Recovery code',
 };
 
+const ICONS: Record<MfaMethod, string> = {
+  totp: 'mobile-screen',
+  sms: 'comment-sms',
+  recovery: 'life-ring',
+};
+
 export function TwoFactorSignIn() {
   const { methods, phoneHint } = useLoaderData<typeof twoFactorLoader>();
   const result = useActionData<typeof twoFactorAction>();
@@ -107,6 +114,7 @@ export function TwoFactorSignIn() {
 
   return (
     <AuthLayout
+      icon="mobile-screen"
       title="Two-factor sign-in"
       intro="That checked out. Now confirm it's you with a second step."
       footer={
@@ -124,7 +132,8 @@ export function TwoFactorSignIn() {
         <Tabs.List>
           {methods.map((each, index) => (
             <Tabs.Tab key={each} index={index}>
-              {LABELS[each]}
+              <Icon name={ICONS[each]} size="small" />
+              <span>{LABELS[each]}</span>
             </Tabs.Tab>
           ))}
         </Tabs.List>
@@ -188,6 +197,7 @@ function SecondFactorForm({
           <Input
             label="Recovery code"
             name="code"
+            iconLeftName="life-ring"
             autoComplete="off"
             spellCheck={false}
             required
@@ -202,7 +212,8 @@ function SecondFactorForm({
             color="primary"
             isLoading={intent === 'verify'}
           >
-            Verify
+            <Icon name="circle-check" />
+            <span>Verify</span>
           </Button>
           {method === 'sms' && (
             <Button
@@ -210,9 +221,11 @@ function SecondFactorForm({
               name="intent"
               value="text"
               formNoValidate
+              color="ghost"
               isLoading={intent === 'text'}
             >
-              Text me a code
+              <Icon name="rotate-right" />
+              <span>Text me a code</span>
             </Button>
           )}
         </Buttons>
