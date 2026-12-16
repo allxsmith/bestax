@@ -19,8 +19,10 @@ const WARN_MS = 60 * 1000;
 const TELL_EVERY_MS = 60 * 1000;
 // What counts as someone using the page.
 const ACTIVITY = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
-// How soon to ask again when the API doesn't answer.
+// How soon to ask again when the API doesn't answer, and how long past the
+// warning's end an answer may take before the page signs out without it.
 const RETRY_MS = 15 * 1000;
+const ANSWER_WITHIN_MS = 5 * 1000;
 
 interface Warning {
   endsAt: number;
@@ -49,6 +51,7 @@ export function SessionTimeout() {
     let over = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let telling: ReturnType<typeof setTimeout> | undefined;
+    let cutoff: ReturnType<typeof setTimeout> | undefined;
     // Requests, numbered, so an answer that comes back after a newer one's
     // (a slow "how long is left" after a keep-alive) changes nothing.
     let asked = 0;
@@ -62,6 +65,7 @@ export function SessionTimeout() {
     };
     const quiet = () => {
       warned = false;
+      clearTimeout(cutoff);
       setWarning(null);
     };
     // Signs out, back to this page after signing in, and with the sign-in
@@ -98,6 +102,12 @@ export function SessionTimeout() {
       warningEndsAt = endsAt;
       setWarning({ endsAt, shownAt: now, ofMs: warnMs() });
       at(endsAt, check);
+      // A request that never answers still lets the warning end.
+      clearTimeout(cutoff);
+      cutoff = setTimeout(
+        () => signOut(true),
+        endsAt + ANSWER_WITHIN_MS - Date.now()
+      );
     };
     const ask = (load: () => Promise<IdleLeft>, told: boolean) => {
       const number = (asked += 1);
@@ -149,6 +159,7 @@ export function SessionTimeout() {
       over = true;
       clearTimeout(timer);
       clearTimeout(telling);
+      clearTimeout(cutoff);
       for (const type of ACTIVITY)
         removeEventListener(type, used, { capture: true });
       document.removeEventListener('visibilitychange', shown);

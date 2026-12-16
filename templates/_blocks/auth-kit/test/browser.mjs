@@ -2509,21 +2509,29 @@ async function idleFlows(scenario, { frame, go, record, account }) {
   );
 
   // The page's requests fail from here (the page's own fetch refuses them,
-  // as a dropped connection would), first the security center's: its error
-  // page keeps the warning.
-  const unreachable = pattern =>
-    frame.evaluate(pattern => {
-      const reach = window.reachableFetch ?? window.fetch;
-      window.reachableFetch = reach;
-      const refused = window.refusedPaths ?? [];
-      window.refusedPaths = [...refused, pattern];
-      window.fetch = (input, init) =>
-        window.refusedPaths.some(path =>
-          String(input instanceof Request ? input.url : input).includes(path)
-        )
-          ? Promise.reject(new TypeError('Failed to fetch'))
-          : reach(input, init);
-    }, pattern);
+  // as a dropped connection would, or never answers them), first the
+  // security center's: its error page keeps the warning.
+  const unreachable = (pattern, hang = false) =>
+    frame.evaluate(
+      ({ pattern, hang }) => {
+        const reach = window.reachableFetch ?? window.fetch;
+        window.reachableFetch = reach;
+        window.refusedPaths = [...(window.refusedPaths ?? []), pattern];
+        window.hungPaths = [
+          ...(window.hungPaths ?? []),
+          ...(hang ? [pattern] : []),
+        ];
+        window.fetch = (input, init) => {
+          const url = String(input instanceof Request ? input.url : input);
+          if (window.hungPaths.some(path => url.includes(path)))
+            return new Promise(() => {});
+          if (window.refusedPaths.some(path => url.includes(path)))
+            return Promise.reject(new TypeError('Failed to fetch'));
+          return reach(input, init);
+        };
+      },
+      { pattern, hang }
+    );
   await passwordSignIn(frame, go, account, '/sign-in?idle-seconds=10');
   await waitForPath(frame, u => u.pathname === '/app');
   await unreachable('/api/account/security');
@@ -2531,8 +2539,22 @@ async function idleFlows(scenario, { frame, go, record, account }) {
   await frame.getByRole('heading', { name: 'Something went wrong' }).waitFor();
   record(scenario, 'the error page keeps the warning', await warns());
 
+  // A request that never answers: the warning still ends, a moment late.
+  await unreachable('/api/session/', true);
+  await warning.getByRole('button', { name: 'Stay signed in' }).click();
+  url = await waitForPath(frame, u => u.pathname === '/sign-in', 25000);
+  record(
+    scenario,
+    'a request that never answers still lets the warning end',
+    url.searchParams.get('timedout') === '1',
+    url.pathname + url.search
+  );
+
   // With the API out of reach, "Stay signed in" can't reach it, and the
   // warning still ends on time.
+  await passwordSignIn(frame, go, account, '/sign-in?idle-seconds=10');
+  await waitForPath(frame, u => u.pathname === '/app');
+  await warns();
   await unreachable('/api/session/');
   await warning.getByRole('button', { name: 'Stay signed in' }).click();
   url = await waitForPath(frame, u => u.pathname === '/sign-in', 20000);
