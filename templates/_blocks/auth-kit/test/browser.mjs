@@ -2366,31 +2366,53 @@ async function recoveryFlows(scenario, { frame, go, record }) {
 
   // The warning's cancel link, once the recovery is over (dropped for
   // another email here), says so rather than reporting a cancel.
-  const lateCancel = await frame.evaluate(async email => {
-    const post = (path, json) =>
-      fetch(path, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(json),
-      });
-    const { messages } = await fetch(
-      `/api/demo/outbox?to=${encodeURIComponent(email)}`
-    ).then(response => response.json());
-    const link = messages.find(m =>
-      m.link?.startsWith('/account-recovery/cancel')
-    )?.link;
-    const token = new URL(link, location.origin).searchParams.get('token');
-    await post('/api/recovery/restart', {});
-    const page = (
-      await fetch(`/api/recovery/cancel?token=${encodeURIComponent(token)}`)
-    ).status;
-    const press = (await post('/api/recovery/cancel', { token })).status;
-    return `${page} ${press}`;
-  }, OWNER.email);
+  const lateCancel = await frame.evaluate(
+    async ({ name, email }) => {
+      const post = (path, json) =>
+        fetch(path, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(json),
+        });
+      const { messages } = await fetch(
+        `/api/demo/outbox?to=${encodeURIComponent(email)}`
+      ).then(response => response.json());
+      const link = messages.find(m =>
+        m.link?.startsWith('/account-recovery/cancel')
+      )?.link;
+      const token = new URL(link, location.origin).searchParams.get('token');
+      const page = async () =>
+        (await fetch(`/api/recovery/cancel?token=${encodeURIComponent(token)}`))
+          .status;
+      // Over because it ran out (its record lingers until swept), then over
+      // because it was dropped for another email.
+      const ask = request =>
+        new Promise((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      const database = await ask(indexedDB.open(name));
+      const tx = database.transaction('tokens', 'readwrite');
+      for (const each of await ask(tx.objectStore('tokens').getAll()))
+        if (each.purpose === 'recovery' && each.email === email)
+          tx.objectStore('tokens').put({
+            ...each,
+            expiresAt: Date.now() - 1000,
+          });
+      await new Promise(resolve => (tx.oncomplete = resolve));
+      database.close();
+      const expired = await page();
+      await post('/api/recovery/restart', {});
+      const dropped = await page();
+      const press = (await post('/api/recovery/cancel', { token })).status;
+      return `${expired} ${dropped} ${press}`;
+    },
+    { name: `${APP_ID}-mock-api`, email: OWNER.email }
+  );
   record(
     scenario,
     'a cancel link for a recovery already over says so',
-    lateCancel === '410 410',
+    lateCancel === '410 410 410',
     lateCancel
   );
 }

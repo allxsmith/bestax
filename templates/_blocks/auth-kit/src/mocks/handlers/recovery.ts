@@ -320,9 +320,10 @@ export const recoveryHandlers = [
     const token = new URL(request.url).searchParams.get('token');
     const record = await peekToken(token, 'recovery-cancel');
     const database = await db();
-    const recovery = record?.ref
+    const found = record?.ref
       ? await database.get('tokens', record.ref)
       : undefined;
+    const recovery = found && found.expiresAt >= Date.now() ? found : undefined;
     const user =
       recovery && record?.userId
         ? await database.get('users', record.userId)
@@ -344,8 +345,8 @@ export const recoveryHandlers = [
     const live =
       record?.purpose === 'recovery-cancel' && record.expiresAt >= Date.now();
     if (live) await tokens.delete(id);
-    const recovery =
-      live && record.ref ? await tokens.get(record.ref) : undefined;
+    const found = live && record.ref ? await tokens.get(record.ref) : undefined;
+    const recovery = found && found.expiresAt >= Date.now() ? found : undefined;
     const user =
       recovery && record?.userId
         ? await tx.objectStore('users').get(record.userId)
