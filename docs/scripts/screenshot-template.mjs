@@ -114,6 +114,8 @@ import {
   touchedTemplates,
 } from '../../scripts/lib/template-shots.mjs';
 import {
+  PAGE_VIEWER,
+  PAGE_VIEWER_HIDDEN,
   TemplateError,
   materializeTemplate,
   hasPreview,
@@ -377,8 +379,19 @@ async function quiet(network) {
  * failing on an uncaught error in the page or a request to `origin` that
  * does not succeed.
  */
-async function openPage(context, url, origin) {
+async function openPage(context, url, origin, { viewer = false } = {}) {
   const page = await context.newPage();
+  // A capture shows the template, not the gallery's page viewer in its
+  // corner, but for the viewer's own project, which is a picture of it.
+  if (!viewer) {
+    await page.addInitScript(({ key, value }) => {
+      try {
+        localStorage.setItem(key, value);
+      } catch {
+        // A page that refuses storage shows the viewer; nothing fails.
+      }
+    }, PAGE_VIEWER_HIDDEN);
+  }
   const problems = [];
   const ours = address => new URL(address).origin === origin;
   page.on('pageerror', err => problems.push(`the page threw: ${err.message}`));
@@ -491,13 +504,21 @@ function contextFor(browser, viewport, scheme) {
 
 /**
  * One capture as a PNG, with its size in pixels, signed in where the page
- * needs it when `signIn` is given (openSignedIn).
+ * needs it when `signIn` is given (openSignedIn), and with the page viewer
+ * as `opening` says (openPage).
  */
-async function capture(browser, url, origin, { viewport, scheme }, signIn) {
+async function capture(
+  browser,
+  url,
+  origin,
+  { viewport, scheme },
+  signIn,
+  opening
+) {
   const context = await contextFor(browser, viewport, scheme);
   try {
     const { page, check } = await openSignedIn(
-      address => openPage(context, address, origin),
+      address => openPage(context, address, origin, opening),
       url,
       signIn
     );
@@ -555,10 +576,18 @@ async function shootTemplate(
     server = await serveBuild(join(work, 'dist'));
     const origin = new URL(server.url).origin;
     const signIn = signsIn(record) ? signInDemo : null;
+    const opening = { viewer: record.target === PAGE_VIEWER };
     const shots = [];
     for (const step of capturePlan(record)) {
       const url = pageUrl(server.url, step.path);
-      const { png, size } = await capture(browser, url, origin, step, signIn);
+      const { png, size } = await capture(
+        browser,
+        url,
+        origin,
+        step,
+        signIn,
+        opening
+      );
       const image = {};
       for (const [name, dims] of [
         ['full', size],
@@ -585,7 +614,7 @@ async function shootTemplate(
       });
       try {
         const { page, check } = await openSignedIn(
-          address => openPage(context, address, origin),
+          address => openPage(context, address, origin, opening),
           pageUrl(server.url, cardPage(record)),
           signIn
         );
