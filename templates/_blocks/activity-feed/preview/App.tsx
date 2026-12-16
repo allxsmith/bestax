@@ -128,6 +128,16 @@ export default function App() {
       ...wins,
     ]);
   };
+  // A refresh loads the wins again, a new one among them: what a load
+  // brings is no arrival, so it's not announced.
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = () => {
+    setRefreshing(true);
+    setTimeout(() => {
+      add();
+      setRefreshing(false);
+    }, 600);
+  };
   return (
     <Section>
       <Container>
@@ -137,13 +147,24 @@ export default function App() {
               title="Recent wins"
               flush
               actions={
-                <Button size="small" onClick={add}>
-                  <Icon name="plus" />
-                  <Span>Add a win</Span>
-                </Button>
+                <Flex gap="2">
+                  <Button size="small" onClick={refresh}>
+                    <Icon name="rotate" />
+                    <Span>Refresh</Span>
+                  </Button>
+                  <Button size="small" onClick={add}>
+                    <Icon name="plus" />
+                    <Span>Add a win</Span>
+                  </Button>
+                </Flex>
               }
             >
-              <ActivityFeed events={wins} variant="list" live />
+              <ActivityFeed
+                events={wins}
+                variant="list"
+                live
+                loading={refreshing}
+              />
             </Panel>
           </Column>
           <Column sizeDesktop="half">

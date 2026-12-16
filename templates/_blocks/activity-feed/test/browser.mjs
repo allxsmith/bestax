@@ -4,8 +4,8 @@
  *
  *   feed  no event's title is a heading: a list row reads its title, detail,
  *         figure and time, and a timeline's title is a plain line
- *   live  a live feed announces nothing as it opens, and announces an event
- *         that arrives at the top
+ *   live  a live feed announces nothing as it opens or as a refresh loads,
+ *         and announces an event that arrives at the top
  *
  * The runner hands in Playwright and the build, so this file imports
  * nothing.
@@ -77,6 +77,13 @@ export async function run({
         'nothing is announced as the feed opens',
         (await status.innerText()).trim() === ''
       );
+      await page.getByRole('button', { name: 'Refresh' }).click();
+      await page.getByText('Copperline Plumbing').first().waitFor();
+      record(
+        'a refresh that loads a new event announces nothing',
+        (await status.innerText()).trim() === '',
+        (await status.innerText()).trim()
+      );
       await page.getByRole('button', { name: 'Add a win' }).click();
       await page.waitForFunction(
         () => document.querySelector('[role="status"]')?.textContent !== ''
@@ -84,7 +91,7 @@ export async function run({
       const said = (await status.innerText()).trim();
       record(
         'an arriving event is announced',
-        said === 'New: Copperline Plumbing',
+        said === 'New: Lumen Yoga',
         said
       );
     }

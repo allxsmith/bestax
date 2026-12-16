@@ -88,9 +88,21 @@ export async function run({
       );
       const button = page.getByRole('button', { name: /^Filters/ });
       record('the Filters button shows', await button.isVisible());
+      record(
+        'it is a plain button, which submits no form around the bar',
+        (await button.getAttribute('type')) === 'button'
+      );
       await button.click();
       const dialog = page.getByRole('dialog');
       await dialog.waitFor();
+      const types = await dialog
+        .getByRole('button', { name: /^(Reset|Done)$/ })
+        .evaluateAll(buttons => buttons.map(b => b.getAttribute('type')));
+      record(
+        'Reset and Done submit no form either',
+        types.length === 2 && types.every(type => type === 'button'),
+        types.join(', ')
+      );
       const region = dialog.getByLabel('Region');
       record('the modal holds Region with its label', await region.isVisible());
       await region.selectOption('south');

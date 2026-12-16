@@ -189,6 +189,7 @@ export function PeriodBar({
             <Block mb="0" displayTablet="none">
               <Badge content={changed} color="link" overlap="square">
                 <Button
+                  type="button"
                   aria-label={
                     changed > 0 ? `Filters, ${changed} set` : undefined
                   }
@@ -213,6 +214,7 @@ export function PeriodBar({
           modalCardFoot={
             <Flex justifyContent="space-between" gap="2" flexGrow="1">
               <Button
+                type="button"
                 onClick={
                   onReset ??
                   (() =>
@@ -227,7 +229,11 @@ export function PeriodBar({
                 <Icon name="rotate-left" />
                 <Span>Reset</Span>
               </Button>
-              <Button color="primary" onClick={() => setOpen(false)}>
+              <Button
+                type="button"
+                color="primary"
+                onClick={() => setOpen(false)}
+              >
                 Done
               </Button>
             </Flex>

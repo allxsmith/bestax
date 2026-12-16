@@ -148,19 +148,28 @@ function List({ events, live }: { events: ActivityEvent[]; live: boolean }) {
 
 /**
  * The words to announce when events arrive: those the list gains ahead of
- * the event it last showed first. A list that loads, swaps for another set
- * or loses its newest event has gained nothing, so it announces nothing.
+ * the event it last showed first. A list that loads, swaps for another set,
+ * loses its newest event, or changes while it's loading or as a load ends
+ * has gained nothing, so it announces nothing.
  * The newest event's id is kept in state and moved on as it changes, during
  * render, as React does for state that follows a prop.
  */
-function useArrival(events: ActivityEvent[], live: boolean) {
+function useArrival(events: ActivityEvent[], live: boolean, loading: boolean) {
   const newest = events[0]?.id;
   const [shown, setShown] = useState(newest);
   const [said, setSaid] = useState({ text: '', count: 0 });
+  // Whether the last render was loading: a load's events often land in the
+  // same render that ends it, and they're where the feed starts from too.
+  const [wasLoading, setWasLoading] = useState(loading);
+  if (loading !== wasLoading) setWasLoading(loading);
   if (newest !== shown) {
     setShown(newest);
     const before = events.findIndex(event => event.id === shown);
-    if (live && shown !== undefined && before > 0) {
+    // What a load brings is where the feed starts from, not news, so a list
+    // that changes while it loads, or as it finishes, moves the baseline and
+    // says nothing.
+    const loaded = loading || wasLoading;
+    if (live && !loaded && shown !== undefined && before > 0) {
       const first = events[0];
       const words =
         first.announce ??
@@ -187,7 +196,7 @@ export function ActivityFeed({
   empty,
   variant = 'timeline',
 }: ActivityFeedProps) {
-  const said = useArrival(events, live);
+  const said = useArrival(events, live, loading);
   // The region is there from the first render, whatever the feed shows, since
   // a screen reader reads changes to a region it already knows.
   const status = live && (
