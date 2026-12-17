@@ -77,7 +77,7 @@ export async function run({
         'diff',
         'the patch has the paths, the hunk and the marked lines',
         patch ===
-          '--- a/src/x.ts\n+++ b/src/x.ts\n@@ -1,2 +1,2 @@\n a\n-b\n+c\n',
+          'diff --git a/src/x.ts b/src/x.ts\n--- a/src/x.ts\n+++ b/src/x.ts\n@@ -1,2 +1,2 @@\n a\n-b\n+c\n',
         JSON.stringify(patch)
       );
       const noEnd = unifiedPatch('x.ts', 'a\nb', 'a\nc');
@@ -85,7 +85,7 @@ export async function run({
         'diff',
         "a last line with no line break carries git's marker in the patch",
         noEnd ===
-          '--- a/x.ts\n+++ b/x.ts\n@@ -1,2 +1,2 @@\n a\n-b\n\\ No newline at end of file\n+c\n\\ No newline at end of file\n',
+          'diff --git a/x.ts b/x.ts\n--- a/x.ts\n+++ b/x.ts\n@@ -1,2 +1,2 @@\n a\n-b\n\\ No newline at end of file\n+c\n\\ No newline at end of file\n',
         JSON.stringify(noEnd)
       );
       record(
@@ -117,8 +117,50 @@ export async function run({
         'diff',
         "a new file's patch comes from /dev/null",
         unifiedPatch('n.ts', '', 'x\n', true).startsWith(
-          '--- /dev/null\n+++ b/n.ts\n@@ -0,0 +1,1 @@'
+          'diff --git a/n.ts b/n.ts\nnew file mode 100644\n--- /dev/null\n+++ b/n.ts\n@@ -0,0 +1,1 @@'
         )
+      );
+      record(
+        'diff',
+        'an empty file the chat made is a header that creates it, with no hunk',
+        unifiedPatch('e.ts', '', '', true) ===
+          'diff --git a/e.ts b/e.ts\nnew file mode 100644\n'
+      );
+      record(
+        'diff',
+        'a version that changes nothing is no patch',
+        unifiedPatch('u.ts', 'a\n', 'a\n') === ''
+      );
+      const tabbed = unifiedPatch('dir/a\tb.ts', 'x\n', 'y\n');
+      record(
+        'diff',
+        'a path with a tab or a quote is quoted as git quotes it',
+        tabbed.startsWith(
+          'diff --git "a/dir/a\\tb.ts" "b/dir/a\\tb.ts"\n--- "a/dir/a\\tb.ts"\n+++ "b/dir/a\\tb.ts"\n'
+        ),
+        JSON.stringify(tabbed.split('\n').slice(0, 3))
+      );
+      const long = Array.from({ length: 200_000 }, (_, i) => `same ${i}`).join(
+        '\n'
+      );
+      const huge = (() => {
+        try {
+          return diffLines(`first\n${long}\n`, `changed\n${long}\n`).length;
+        } catch (error) {
+          return String(error);
+        }
+      })();
+      record(
+        'diff',
+        'a change before 200,000 kept lines lists them all without overflowing a call',
+        huge === 200_002,
+        String(huge)
+      );
+      const { diffLinesCached } = await import('../src/diff.ts');
+      record(
+        'diff',
+        'the cached diff gives the same listing again for the same two versions',
+        diffLinesCached('a\n', 'b\n') === diffLinesCached('a\n', 'b\n')
       );
     });
 
@@ -198,7 +240,7 @@ export async function run({
         'patch',
         'Copy patch copies the version as a unified patch',
         copied.startsWith(
-          '--- a/src/orders/groupByDay.ts\n+++ b/src/orders/groupByDay.ts\n@@ -1,17 +1,14 @@'
+          'diff --git a/src/orders/groupByDay.ts b/src/orders/groupByDay.ts\n--- a/src/orders/groupByDay.ts\n+++ b/src/orders/groupByDay.ts\n@@ -1,17 +1,14 @@'
         ),
         copied.slice(0, 90)
       );
@@ -222,7 +264,7 @@ export async function run({
       record(
         'files',
         'Files lists the files in their folders',
-        (await tree.getByRole('treeitem').count()) === 5
+        (await tree.getByRole('treeitem').count()) === 6
       );
       await tree.getByRole('treeitem', { name: /SeatsCard\.tsx/ }).click();
       record(
@@ -234,6 +276,25 @@ export async function run({
           (await panel
             .getByRole('button', { name: /SeatsCard\.tsx/ })
             .count()) === 1
+      );
+      await panel.getByRole('tab', { name: /Files/ }).click();
+      await tree.getByRole('treeitem', { name: /SeatsCard\.tsx/ }).click();
+      record(
+        'files',
+        'picking the open file again goes back to Code',
+        (await panel
+          .getByRole('tab', { name: /Code/ })
+          .getAttribute('aria-selected')) === 'true'
+      );
+      await panel.getByRole('tab', { name: /Files/ }).click();
+      await tree.getByRole('treeitem', { name: /SeatsCard\.tsx/ }).focus();
+      await page.keyboard.press('Enter');
+      record(
+        'files',
+        'Enter on the open file goes back to Code too',
+        (await panel
+          .getByRole('tab', { name: /Code/ })
+          .getAttribute('aria-selected')) === 'true'
       );
       await page.close();
     });
@@ -256,6 +317,29 @@ export async function run({
       record(
         'preview',
         "a file's registered component shows in the preview",
+        await panel.getByText('18 of 20 seats used').isVisible()
+      );
+      await panel.getByRole('tab', { name: /Code/ }).click();
+      await panel.getByRole('button', { name: /SeatsCard\.tsx/ }).click();
+      await page
+        .getByRole('button', { name: 'src/billing/Broken.tsx' })
+        .click();
+      await panel.getByRole('tab', { name: /Preview/ }).click();
+      record(
+        'preview',
+        'a preview that throws stays inside its view',
+        (await panel.getByText('The preview failed').isVisible()) &&
+          (await panel.getByRole('tab', { name: /Code/ }).isVisible())
+      );
+      await panel.getByRole('tab', { name: /Code/ }).click();
+      await panel.getByRole('button', { name: /Broken\.tsx/ }).click();
+      await page
+        .getByRole('button', { name: 'src/billing/SeatsCard.tsx' })
+        .click();
+      await panel.getByRole('tab', { name: /Preview/ }).click();
+      record(
+        'preview',
+        "the next file's preview shows, whatever the last one did",
         await panel.getByText('18 of 20 seats used').isVisible()
       );
       await page.close();
