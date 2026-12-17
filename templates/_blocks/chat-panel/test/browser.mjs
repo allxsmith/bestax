@@ -11,6 +11,7 @@
  * The runner hands in Playwright and the build. The one module this file
  * imports is the block's own diff, which imports nothing.
  */
+/* global document */
 
 export const SCENARIOS = [
   'diff',
@@ -295,6 +296,23 @@ export async function run({
         (await panel
           .getByRole('tab', { name: /Code/ })
           .getAttribute('aria-selected')) === 'true'
+      );
+      const onCodeTab = await page
+        .waitForFunction(
+          () =>
+            document.activeElement?.getAttribute('role') === 'tab' &&
+            /Code/.test(document.activeElement.textContent ?? ''),
+          null,
+          { timeout: 2000 }
+        )
+        .then(
+          () => true,
+          () => false
+        );
+      record(
+        'files',
+        'opening a file from the tree takes focus to the Code tab, not the page',
+        onCodeTab
       );
       await page.close();
     });

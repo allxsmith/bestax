@@ -10,6 +10,7 @@ import '@fortawesome/fontawesome-free/css/all.min.css';
 import './chat-panel.css';
 import {
   Component,
+  useRef,
   useState,
   type ComponentType,
   type ErrorInfo,
@@ -407,6 +408,19 @@ function PanelBody({
     </Flex>
   );
 
+  // Opening a file from Files hides the tree, and the focus with it, so
+  // focus goes to the Code tab, where Tab carries on in the panel.
+  const treeRef = useRef<HTMLUListElement>(null);
+  const showCode = () => {
+    const root = treeRef.current?.closest('.chat-panel');
+    setTab('code');
+    requestAnimationFrame(() =>
+      root
+        ?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+        ?.focus()
+    );
+  };
+
   const folder = treeOf(files);
   const branch = (at: Folder, prefix: string): ReactNode => [
     ...[...at.folders].map(([name, sub]) => (
@@ -773,6 +787,7 @@ function PanelBody({
             style={{ minHeight: 0 }}
           >
             <TreeView
+              ref={treeRef}
               aria-label={labels.files}
               selectionMode="single"
               selected={file?.path ?? null}
@@ -780,17 +795,17 @@ function PanelBody({
               onSelectedChange={value => {
                 if (value.endsWith('/')) return;
                 setPath(value);
-                setTab('code');
+                showCode();
               }}
               // The tree tells no one when its selected item is picked
               // again, so a click or Enter on the open file, a leaf, goes
               // back to Code from here.
               onClick={event => {
-                if (isOpenFile(event.target)) setTab('code');
+                if (isOpenFile(event.target)) showCode();
               }}
               onKeyDown={event => {
                 if (event.key === 'Enter' && isOpenFile(event.target))
-                  setTab('code');
+                  showCode();
               }}
             >
               {branch(folder, '')}
