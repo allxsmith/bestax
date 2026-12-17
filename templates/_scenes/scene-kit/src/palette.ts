@@ -77,6 +77,22 @@ const ember: Palette = {
   dark: true,
 };
 
+/**
+ * Ink and paper: a calm slate that barely lifts toward the floor, a cool
+ * paper-blue glow, lamplight and paper white. Its field starts at #0b1020,
+ * an inky slate a sign-in panel can take, so a scene on that panel meets its
+ * edge with no seam.
+ */
+const slate: Palette = {
+  field: ['#0b1020', '#10182c', '#18233d'],
+  glow: '#8ab8e0',
+  warm: '#f3c47a',
+  pale: '#f4f1ea',
+  body: ['#6c8db3', '#3e5a80', '#22344f'],
+  ink: '#060913',
+  dark: true,
+};
+
 /** Daylight: a soft blue-white field, a deeper teal so the glow reads on it. */
 const day: Palette = {
   field: ['#eef6ff', '#f7fbff', '#fff8ef'],
@@ -99,7 +115,15 @@ const sunlit: Palette = {
   dark: false,
 };
 
-export const palettes = { night, aurora, dusk, ember, day, sunlit } as const;
+export const palettes = {
+  night,
+  aurora,
+  dusk,
+  ember,
+  slate,
+  day,
+  sunlit,
+} as const;
 
 export type PaletteName = keyof typeof palettes;
 

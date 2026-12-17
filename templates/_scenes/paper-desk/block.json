@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Paper desk",
+  "description": "A laptop on a writing desk by a window, with a folded paper bird perched on its lid, a desk lamp, a mug and a small plant.",
+  "scenes": ["scene-kit"],
+  "mascot": {
+    "label": "Wake the paper bird",
+    "says": "The paper bird flutters up and lands again"
+  }
+}
