@@ -385,6 +385,22 @@ const SCENARIOS = {
     await page.close();
   },
 
+  // A file's media type comes from its extension, by own key, so a file
+  // named after one of an object's built-ins is an unknown kind.
+  async 'media-types'({ expect }) {
+    const { mediaTypeOf } = await import('../src/script.ts');
+    expect(
+      'a known extension gives its media type',
+      mediaTypeOf('ci-run.png') === 'image/png'
+    );
+    expect(
+      "a name like an object's built-in is an unknown kind",
+      ['constructor', '__proto__', 'toString'].every(
+        name => mediaTypeOf(name) === 'application/octet-stream'
+      )
+    );
+  },
+
   // A call names only its tool, so a script that gives two actions one name
   // is refused, rather than one action's card taking the other's words. One
   // action offered by two replies is fine.

@@ -26,19 +26,21 @@ import type { DemoAction, DemoPrompt, DemoSource } from './script';
 /** The Font Awesome icon for a file, from its name's extension. */
 export function fileIcon(name: string): string {
   const ext = name.split('.').pop()?.toLowerCase();
-  return (
-    {
-      pdf: 'file-pdf',
-      csv: 'file-csv',
-      xlsx: 'file-excel',
-      docx: 'file-word',
-      md: 'file-lines',
-      txt: 'file-lines',
-      png: 'file-image',
-      jpg: 'file-image',
-      jpeg: 'file-image',
-    }[ext ?? ''] ?? 'file'
-  );
+  // Own keys only, so a file named after one of an object's built-ins
+  // falls back as an unknown kind.
+  const known: Record<string, string> = {
+    pdf: 'file-pdf',
+    csv: 'file-csv',
+    xlsx: 'file-excel',
+    docx: 'file-word',
+    md: 'file-lines',
+    txt: 'file-lines',
+    png: 'file-image',
+    jpg: 'file-image',
+    jpeg: 'file-image',
+  };
+  const key = ext ?? '';
+  return Object.hasOwn(known, key) ? known[key] : 'file';
 }
 
 /**

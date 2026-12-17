@@ -140,20 +140,22 @@ const nextId = (kind: string) => `demo-${kind}-${++next}`;
 /** A source's media type, from its extension. */
 export function mediaTypeOf(title: string): string {
   const ext = title.split('.').pop()?.toLowerCase();
-  return (
-    {
-      pdf: 'application/pdf',
-      csv: 'text/csv',
-      md: 'text/markdown',
-      docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      png: 'image/png',
-      jpg: 'image/jpeg',
-      txt: 'text/plain',
-      log: 'text/plain',
-      json: 'application/json',
-    }[ext ?? ''] ?? 'application/octet-stream'
-  );
+  // Own keys only, so a file named after one of an object's built-ins
+  // falls back as an unknown kind.
+  const known: Record<string, string> = {
+    pdf: 'application/pdf',
+    csv: 'text/csv',
+    md: 'text/markdown',
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    png: 'image/png',
+    jpg: 'image/jpeg',
+    txt: 'text/plain',
+    log: 'text/plain',
+    json: 'application/json',
+  };
+  const key = ext ?? '';
+  return Object.hasOwn(known, key) ? known[key] : 'application/octet-stream';
 }
 
 /** A reply's words as stream chunks, one per word, so it types itself out. */
