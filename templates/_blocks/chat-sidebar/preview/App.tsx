@@ -5,6 +5,7 @@ import { RouterProvider } from 'react-router/dom';
 import {
   AppFrame,
   Box,
+  ConfigProvider,
   Button,
   Flex,
   Icon,
@@ -187,6 +188,16 @@ const router = createBrowserRouter([
   { path: '*', Component: Frame },
 ]);
 
+// At ?prefix, the whole page under a class prefix, as an app on a prefixed
+// Bulma build has it: the classes change, and the keys must still work.
+const PREFIX = new URLSearchParams(window.location.search).has('prefix');
+
 export default function App() {
-  return <RouterProvider router={router} />;
+  return PREFIX ? (
+    <ConfigProvider classPrefix="acme-">
+      <RouterProvider router={router} />
+    </ConfigProvider>
+  ) : (
+    <RouterProvider router={router} />
+  );
 }
