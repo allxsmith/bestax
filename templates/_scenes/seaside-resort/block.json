@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Seaside resort",
+  "description": "A resort hotel's two wings round a glowing pool, with palms, parasols and loungers on the deck, lanterns strung over the water, and the sea beyond.",
+  "scenes": ["scene-kit"],
+  "mascot": {
+    "label": "Light the lanterns",
+    "says": "The lanterns over the pool light up one by one"
+  }
+}

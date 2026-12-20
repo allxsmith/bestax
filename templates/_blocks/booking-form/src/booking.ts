@@ -3,6 +3,8 @@
  * time written out for a person, and an .ics file a calendar app opens.
  */
 
+import { saveFile } from '../file-save';
+
 export interface Reason {
   value: string;
   title: string;
@@ -132,19 +134,11 @@ export function downloadCalendarFile(
   booking: Visit,
   options: { title: string; location: string; uid: string; fileName?: string }
 ) {
-  const blob = new Blob([calendarFile(booking, options)], {
-    type: 'text/calendar',
-  });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = options.fileName ?? 'visit.ics';
-  document.body.append(link);
-  link.click();
-  link.remove();
-  // Some browsers start the download after click() returns, so the file's
-  // address has to outlive it.
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  saveFile(
+    options.fileName ?? 'visit.ics',
+    calendarFile(booking, options),
+    'text/calendar'
+  );
 }
 
 /** Whether `value` reads as an email address: a name, an @ and a domain with a dot. */
