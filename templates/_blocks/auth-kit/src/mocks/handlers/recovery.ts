@@ -128,6 +128,9 @@ export const recoveryHandlers = [
     );
   }),
 
+  // No recovery under way is an answer, not an error, as signed out is for
+  // the session: 200 with `recovery: null`, so the page that asks logs no
+  // failed request.
   http.get('/api/recovery', async ({ cookies }) => {
     const record = await peekToken(cookies[RECOVERY_COOKIE], 'recovery');
     // Out of tries and not confirmed, it's over, so the page offers a fresh
@@ -136,11 +139,13 @@ export const recoveryHandlers = [
       !record ||
       ((record.attempts ?? 0) >= MAX_ATTEMPTS && !record.verifiedAt)
     )
-      return startOver();
+      return HttpResponse.json({ recovery: null });
     return HttpResponse.json({
-      email: record.email,
-      verified: Boolean(record.verifiedAt),
-      readyAt: record.readyAt ?? null,
+      recovery: {
+        email: record.email,
+        verified: Boolean(record.verifiedAt),
+        readyAt: record.readyAt ?? null,
+      },
     });
   }),
 
