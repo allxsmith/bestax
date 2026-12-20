@@ -17,8 +17,9 @@ page it started from.
 npm install && npm run dev
 ```
 
-Inside the bestax repository, install with `pnpm install --ignore-workspace` instead, so pnpm
-treats the folder as a project of its own.
+Inside the bestax repository, the folder doesn't run on its own: run
+`pnpm --filter @allxsmith/bestax-docs template dev coming-soon`, which writes the project out,
+installs it and starts it.
 
 ## What's inside
 

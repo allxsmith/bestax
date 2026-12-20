@@ -242,6 +242,9 @@ export function ReservationForm({
     event.preventDefault();
     const next = check(details);
     setProblems(next);
+    // A day or time gone since it was picked is dropped now too, and its
+    // word takes focus, since it comes first on the page.
+    if (!big && day && time && !slots.recheck()) return;
     const firstProblem = Object.keys(next)[0];
     if (firstProblem) {
       document.getElementById(`${id}-${firstProblem}`)?.focus();

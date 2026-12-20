@@ -4,7 +4,14 @@
  * a Calendar beside that day's open times, and a summary that fills in as
  * the visitor picks.
  */
-import { useMemo, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   Block,
   Box,
@@ -152,11 +159,20 @@ export function bookable(
 }
 
 export interface DayAndTimeOptions {
-  /** The open times on a day, in groups such as morning and afternoon. */
+  /**
+   * The open times on a day, in groups such as morning and afternoon. Leave
+   * out a time on today that has started, as a real schedule does: the form
+   * checks the picked time against the clock again when it's sent either
+   * way, and works the times out again when that drops one.
+   */
   openTimes: (day: Date) => TimeGroup[];
   /** Days the place is shut, which the Calendar won't let a visitor pick. */
   isClosed: (day: Date) => boolean;
-  /** The first and last days that can be booked. */
+  /**
+   * The first and last days that can be booked. The first is today at the
+   * earliest, whatever is passed, since a page left open past midnight
+   * keeps the `first` it was given.
+   */
   first: Date;
   last: Date;
   /** What to start with, such as a day and time picked on another page. */
@@ -169,21 +185,44 @@ export interface DayAndTimeOptions {
  * `time` is the picked time only while it's a free slot on the picked day,
  * since one handed in may have passed or been taken since. Picking a day
  * clears the time.
+ *
+ * A page left open keeps what was picked while the clock moves on, so a
+ * form calls `recheck()` before it sends: it checks the picked start against
+ * the clock and the day's open times again, drops the day once that has
+ * passed or the time once it has gone, says which in `gone` for
+ * `DayAndTime` to show, and returns whether both still hold.
  */
 export function useDayAndTime({
   openTimes,
   isClosed,
-  first,
+  first: given,
   last,
   initial,
 }: DayAndTimeOptions) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const first = dayStart(given) > today.getTime() ? given : today;
   const [day, setDay] = useState<Date | null>(() =>
     initial?.day && bookable(initial.day, first, last, isClosed)
       ? initial.day
       : null
   );
   const [chosen, setChosen] = useState<string | null>(initial?.time ?? null);
-  const groups = useMemo(() => (day ? openTimes(day) : []), [day, openTimes]);
+  // What the last recheck dropped. Each drop is a new object with its own
+  // number, so the same thing dropped twice still counts as news.
+  const [gone, setGone] = useState<{ what: 'day' | 'time'; n: number } | null>(
+    null
+  );
+  const dropsRef = useRef(0);
+  const focusedRef = useRef(0);
+  const groups = useMemo(
+    () => (day ? openTimes(day) : []),
+    // `gone` isn't read here: a drop asks for the day's times again, so a
+    // schedule that leaves out times gone by no longer offers the one
+    // dropped.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [day, openTimes, gone]
+  );
   const anyOpen = groups.some(group => group.times.some(slot => !slot.taken));
   const time =
     chosen !== null &&
@@ -200,11 +239,41 @@ export function useDayAndTime({
     first,
     last,
     isClosed,
+    gone: gone?.what ?? null,
+    // Whether the line saying what was dropped should take focus: once for
+    // each drop, so showing the line again, after the Calendar comes back
+    // in place of a big party's word, say, leaves focus where it is.
+    takeFocus: () => {
+      if (!gone || gone.n === focusedRef.current) return false;
+      focusedRef.current = gone.n;
+      return true;
+    },
     pickDay: (value: Date | null) => {
       setDay(value);
       setChosen(null);
+      setGone(null);
     },
-    pickTime: setChosen,
+    pickTime: (value: string | null) => {
+      setChosen(value);
+      setGone(null);
+    },
+    recheck: () => {
+      if (!day || time === null) return false;
+      const now = new Date();
+      const [hours, minutes] = time.split(':').map(Number);
+      const start = new Date(day);
+      start.setHours(hours, minutes, 0, 0);
+      const open = openTimes(day).some(group =>
+        group.times.some(slot => slot.time === time && !slot.taken)
+      );
+      if (start > now && open) return true;
+      const dayGone = dayStart(day) < dayStart(now);
+      if (dayGone) setDay(null);
+      setChosen(null);
+      dropsRef.current += 1;
+      setGone({ what: dayGone ? 'day' : 'time', n: dropsRef.current });
+      return false;
+    },
   };
 }
 
@@ -236,7 +305,13 @@ export function DayAndTime({
   /** What sits under the Calendar, such as a key to its marks. */
   belowCalendar?: ReactNode;
 }) {
-  const { day, time, groups, anyOpen, first, last, isClosed } = state;
+  const { day, time, groups, anyOpen, first, last, isClosed, gone } = state;
+  // What a recheck dropped takes focus, so the visitor hears why the form
+  // didn't send. takeFocus() says yes once for each drop.
+  const goneId = useId();
+  useEffect(() => {
+    if (state.takeFocus()) document.getElementById(goneId)?.focus();
+  }, [state, goneId]);
   return (
     <Columns isDesktop gap="5">
       <Column>
@@ -253,6 +328,21 @@ export function DayAndTime({
         {belowCalendar}
       </Column>
       <Column>
+        {gone && (
+          <Paragraph
+            id={goneId}
+            tabIndex={-1}
+            textColor="danger"
+            colorShade="on-scheme"
+            textWeight="semibold"
+            mb="3"
+          >
+            <Icon name="clock-rotate-left" />{' '}
+            {gone === 'day'
+              ? 'The day you picked has passed. Pick another day and time.'
+              : 'The time you picked is no longer open. Pick another.'}
+          </Paragraph>
+        )}
         {!day ? (
           <Box
             shadow="shadowless"
