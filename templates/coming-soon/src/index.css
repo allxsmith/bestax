@@ -1,6 +1,6 @@
 /*
- * The original's stylesheet, ported. Its background image is in public/, so
- * it loads from the site root. The page is light only: index.html pins
+ * The original's stylesheet, ported. Its background picture is the building-site
+ * scene, fixed behind the page in App.tsx. The page is light only: index.html pins
  * Bulma's light scheme with data-theme="light", and the colors below are the
  * original's own.
  */
@@ -15,11 +15,6 @@ body {
 
 html {
   background-color: #c8ccd8;
-  background-image: url('/media/background.svg');
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-attachment: fixed;
   min-height: 100vh;
 }
 
