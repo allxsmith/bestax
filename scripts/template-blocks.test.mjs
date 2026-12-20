@@ -37,6 +37,7 @@ import {
   parsePartId,
   PART_SLUG_PREFIXES,
   SCENE_KIT,
+  devCommand,
   hasPreview,
   partClosure,
   partDir,
@@ -111,7 +112,11 @@ function writeTemplate(root, slug, fields = {}) {
   write(root, `${dir}/index.html`, '');
   write(root, `${dir}/public/bestax.svg`, '');
   write(root, `${dir}/LICENSE`, 'MIT License\n');
-  write(root, `${dir}/README.md`, 'An original.\n');
+  write(
+    root,
+    `${dir}/README.md`,
+    `An original. Run \`${devCommand(slug)}\`.\n`
+  );
   write(
     root,
     `${dir}/src/main.tsx`,
@@ -1969,7 +1974,11 @@ describe('the page viewer every template holds', () => {
     );
     // A call in a file outside src/, or in a stylesheet, starts nothing.
     const root = viewerTree({ idle: ['one'] });
-    write(root, 'templates/one/README.md', START);
+    write(
+      root,
+      'templates/one/README.md',
+      `${START}\n\n${devCommand('one')}\n`
+    );
     write(root, 'templates/one/src/index.css', `/* ${START} */`);
     stage(root);
     assertOne(problemsOf(root), /one\/src\/ never starts the page viewer/);
