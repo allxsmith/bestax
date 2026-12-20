@@ -1,3 +1,10 @@
+## [5.89.1](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.89.0...@allxsmith/bestax-bulma@5.89.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **bulma-ui:** keep a Slider tooltip while focus or hover still holds ([4419558](https://github.com/allxsmith/bestax/commit/4419558d38f726201e6c21603d4b0c5aaa198b17))
+
 # [5.89.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.88.0...@allxsmith/bestax-bulma@5.89.0) (2026-12-20)
 
 

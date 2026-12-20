@@ -1,0 +1,48 @@
+/* The header's row gives way to fit the window, which no helper gives.
+   Bulma's navbar brand holds the row and keeps the width of what it holds,
+   so here it may be narrower. From the tablet breakpoint up, the search takes
+   the room the brand and the actions leave, and its hint ends in an ellipsis
+   when that's narrower than the hint. On a phone the search is an icon,
+   spaced by its own padding, and the account is its avatar alone, and a brand
+   too long for the room left is cut at its end, on its one line. 769px is
+   Bulma's tablet breakpoint. */
+
+.app-shell-row {
+  min-width: 0;
+}
+
+/* A button centers what it holds, so a field narrower than its icon and
+   keys would cut the icon; from the start, the keys go first. */
+.app-shell-search-field {
+  justify-content: flex-start;
+}
+
+.app-shell-search-hint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media screen and (min-width: 769px) {
+  .app-shell-search {
+    min-width: 0;
+    padding-inline: 0.5rem;
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .app-shell-brand {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  /* The Dropdown draws an arrow in its button, which no prop takes away. */
+  .app-shell-account .dropdown-trigger > .button {
+    --bulma-button-padding-horizontal: 0.5em;
+  }
+
+  .app-shell-account .dropdown-trigger > .button > .icon:last-child {
+    display: none;
+  }
+}
