@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router/dom';
 import '@allxsmith/bestax-bulma/bestax.css';
 import '@fortawesome/fontawesome-free/css/all.min.css';
+import './index.css';
 import { router } from './App.tsx';
 
 createRoot(document.getElementById('root')!).render(
