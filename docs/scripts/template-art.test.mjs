@@ -11,7 +11,7 @@
  * why), so neither has a scene here.
  */
 import { strict as assert } from 'node:assert';
-import { readFileSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'vitest';
 
@@ -91,9 +91,10 @@ describe('template images', () => {
 
   it('leaves no image drawn by a retired module in a port that draws from the library', () => {
     for (const slug of moved) {
-      const record = JSON.parse(
-        readFileSync(join(REPO, 'templates', slug, RECORD), 'utf8')
-      );
+      // A port with no image file of its own has no record, and nothing left behind.
+      const path = join(REPO, 'templates', slug, RECORD);
+      if (!existsSync(path)) continue;
+      const record = JSON.parse(readFileSync(path, 'utf8'));
       const left = record.images
         .filter(e => e.method === method(slug))
         .map(e => e.path);
