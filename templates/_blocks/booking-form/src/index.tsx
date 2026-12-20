@@ -263,6 +263,7 @@ export function BookingForm({
                   label="First name"
                   iconLeftName="user"
                   autoComplete="given-name"
+                  required
                   value={details.firstName}
                   onChange={e => set('firstName', e.target.value)}
                   {...field('firstName')}
@@ -273,6 +274,7 @@ export function BookingForm({
                   label="Last name"
                   iconLeftName="user"
                   autoComplete="family-name"
+                  required
                   value={details.lastName}
                   onChange={e => set('lastName', e.target.value)}
                   {...field('lastName')}
@@ -284,6 +286,7 @@ export function BookingForm({
                   type="email"
                   iconLeftName="envelope"
                   autoComplete="email"
+                  required
                   value={details.email}
                   onChange={e => set('email', e.target.value)}
                   {...field('email')}
@@ -295,6 +298,7 @@ export function BookingForm({
                   type="tel"
                   iconLeftName="mobile-screen"
                   autoComplete="tel"
+                  required
                   value={details.phone}
                   onChange={e => set('phone', e.target.value)}
                   {...field('phone')}
@@ -365,8 +369,10 @@ export function BookingForm({
                 <Block mt="2">
                   <Checkbox
                     id={`${id}-consent`}
+                    required
                     checked={details.consent}
                     onChange={e => set('consent', e.target.checked)}
+                    aria-invalid={problems.consent ? true : undefined}
                     aria-describedby={
                       problems.consent ? `${id}-consent-problem` : undefined
                     }

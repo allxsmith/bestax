@@ -91,6 +91,19 @@ const TABS: MenuTab[] = [
         icon: 'bread-slice',
         dishes: [
           { name: 'Patty melt', text: 'Rye, onions, cheddar.', price: '$14' },
+          // A name long enough to wrap beside its price on a phone, and two
+          // words as long as a menu's longest, which keep one line.
+          {
+            name: 'Smoked brisket on toasted sourdough',
+            text: 'Pickles, horseradish cream.',
+            price: '$16',
+          },
+          {
+            name: 'Fire-charred sweetcorn',
+            text: 'Lime butter, chili salt.',
+            price: '$9',
+            marks: ['v', 'gf'],
+          },
           {
             name: 'Grilled cheese',
             text: 'Three cheeses, tomato soup.',

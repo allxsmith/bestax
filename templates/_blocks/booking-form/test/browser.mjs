@@ -71,6 +71,18 @@ const SCENARIOS = {
   // Requesting with no details names each missing one and moves focus to the first.
   async 'missing-details-are-named'({ page, expect }) {
     await pickVisit(page);
+    // The fields the check asks for are marked required before anyone sends.
+    const required = await page.evaluate(() =>
+      [...document.querySelectorAll('form :required')].map(el =>
+        el.labels?.[0]?.textContent?.trim()
+      )
+    );
+    expect(
+      'the needed fields are required',
+      required.join() ===
+        'First name,Last name,Email,Mobile phone,I have read the privacy notice',
+      required
+    );
     await page.getByRole('button', { name: 'Request this visit' }).click();
     const body = await page.locator('form').textContent();
     expect('first name asked for', body.includes('Enter your first name'));
@@ -83,6 +95,50 @@ const SCENARIOS = {
       focused,
     });
     expect('not booked', (await page.getByRole('status').count()) === 0);
+  },
+
+  // With only the privacy notice box left unticked, focus goes to the box,
+  // which says it's the problem.
+  async 'an-unticked-box-is-invalid'({ page, expect }) {
+    await pickVisit(page);
+    await page.getByLabel('First name').fill('Jordan');
+    await page.getByLabel('Last name').fill('Avery');
+    await page.getByLabel('Email').fill('jordan@example.com');
+    await page.getByLabel('Mobile phone').fill('(555) 013-7714');
+    await page.getByRole('button', { name: 'Request this visit' }).click();
+    const focused = await page.evaluate(() => {
+      const box = document.activeElement;
+      const described = box?.getAttribute('aria-describedby');
+      return {
+        type: box?.getAttribute('type'),
+        invalid: box?.getAttribute('aria-invalid'),
+        message: described
+          ? document.getElementById(described)?.textContent
+          : null,
+      };
+    });
+    expect(
+      'focus on the box, marked invalid',
+      focused.type === 'checkbox' && focused.invalid === 'true',
+      focused
+    );
+    expect(
+      'the box names its message',
+      focused.message?.includes('Read the privacy notice'),
+      focused
+    );
+    await page.getByText('I have read the privacy notice').click();
+    const cleared = await page
+      .waitForFunction(
+        () => !document.querySelector('input[type="checkbox"][aria-invalid]'),
+        null,
+        { timeout: 2000 }
+      )
+      .then(
+        () => true,
+        () => false
+      );
+    expect('ticked, it is no longer invalid', cleared);
   },
 
   // A visit handed in from another page counts only while it can still be

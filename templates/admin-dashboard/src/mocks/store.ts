@@ -45,8 +45,8 @@ const DEFAULT_TEAM: Member[] = [
     lastSeen: 12,
   },
   {
-    name: 'Mateo Silva',
-    email: 'mateo.silva@example.com',
+    name: 'Amara Diallo',
+    email: 'amara.diallo@example.com',
     role: 'Support',
     lastSeen: 130,
   },

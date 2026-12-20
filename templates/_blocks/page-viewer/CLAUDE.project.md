@@ -20,11 +20,17 @@ bestax template gallery, not part of the app's design.
   `Account` and `Errors`. A third argument says who may open it, `'signed-in'` or
   `{ role: ['owner'] }`, and a route that guards the pages under it can say so once in its own
   `handle: { access }`. A route with no title in its handle isn't listed, and nor is one whose
-  path takes a parameter (`customers/:id`), since the viewer can't tell which one to open.
+  path has an optional segment (`:lang?`) or a splat inside it (`files/*`).
+- A route whose path takes a parameter (`customers/:id`) names no one page, so the viewer lists
+  it at each of the template's pages in `template.ts` that fits it
+  (`/app/customers/cedar-analytics`), under the route's title. Where none fits, it isn't listed,
+  and the viewer says so in the browser's console, naming the route: add a page at a real
+  address of it to fix that.
 - `template.ts` beside it is written from the template when the project is made: its name, where
-  its source opens in StackBlitz, its color schemes, its pages for a template without a router,
-  whether its mock API answers the demo paths, and whether the viewer may switch the scheme. It
-  offers a switch only where the template keeps its scheme in `./blocks/color-scheme`'s store,
-  so it never falls out of step with a switch of the template's own.
+  its source opens in StackBlitz, its color schemes, its pages (the list for a template without a
+  router, and the addresses of the routes that take a parameter for one with), whether its mock
+  API answers the demo paths, and whether the viewer may switch the scheme. It offers a switch
+  only where the template keeps its scheme in `./blocks/color-scheme`'s store, so it never falls
+  out of step with a switch of the template's own.
 - It reads the demo accounts and the messages from `/api/demo/*` with `fetch`, and shows them only
   when a mock answers there, so a real backend needs none of those paths.
