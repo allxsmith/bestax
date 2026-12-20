@@ -24,8 +24,8 @@ treats the folder as a project of its own.
 
 - `src/App.tsx` lays out the page, and `LoginForm.tsx`, `AccountLinks.tsx` and `SiteFooter.tsx`
   hold its sections, built from bestax components in place of the original's Bulma markup.
-- `src/index.css` is the original's stylesheet, ported, and `public/` holds the background drawn
-  for this port (see [Images](#images)) and the favicon.
+- `src/index.css` is the original's stylesheet, ported. The page's picture is drawn by
+  `src/scenes/lighthouse/` (see [Images](#images)), and `public/` holds the favicon.
 - The social buttons take their brand colors from aldi's
   [bulma-social](https://github.com/aldi/bulma-social), as the original does: its classes go on
   bestax's `Button` through `className`, and `src/main.tsx` imports the file for each brand the
@@ -44,19 +44,28 @@ treats the folder as a project of its own.
 - The original's canonical link named its own demo site, so it's left out. Add your own where you
   deploy.
 
+## Color contrast
+
+The Login button keeps the original's white label on its amber gradient, which reads at 2.15:1 at
+the gradient's light end and 3.19:1 at its dark end, under the 4.5:1 WCAG asks of text. It is kept
+as the original draws it. To raise it, give the label a dark color, or deepen the gradient's light
+end.
+
 ## Images
 
-`public/media/background.svg`, a blocky sea at sunset with a sailboat and a lighthouse, and
-`public/favicon.svg`, a pixel padlock, are voxel art drawn by code for this port:
-[`scenes/login.mjs`](https://github.com/allxsmith/bestax/blob/main/docs/scripts/template-art/scenes/login.mjs)
-in the bestax repository places every block, and the renderer beside it writes the SVG, so running
-it again writes the same files. No photo, illustration, stock image or image-generation model went
-into them, and none copies existing artwork. They replace the original's background photo, whose
-source the original does not record, and an earlier favicon whose making was not recorded, so this
-port ships no image of unknown origin.
+The page's picture is the bestax scene library's lighthouse, a React component in
+`src/scenes/lighthouse/` that draws the SVG in the page: a lighthouse on a headland above the sea,
+its beam reaching across pages and chat bubbles under the stars, in the library's dusk palette for
+the original's sunset. It takes the place of the original's background photo, whose source the
+original does not record, and sits fixed behind the page as that photo did.
+[`templates/_scenes/lighthouse`](https://github.com/allxsmith/bestax/tree/main/templates/_scenes/lighthouse)
+in the bestax repository holds its source and its reference picture. `public/favicon.svg`, a gold
+padlock, is an SVG written by hand for this port, in the scenes' style. No photo, illustration,
+stock image or image-generation model went into either, and neither copies existing artwork, so
+this port ships no image of unknown origin.
 
-`image-provenance.json` records each image with its SHA-256 hash, so anyone can check that the file
-shipped is the one described here.
+`image-provenance.json` records each image with its SHA-256 hash, the scene among them, so anyone
+can check that the file shipped is the one described here.
 
 ## License
 

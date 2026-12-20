@@ -19,8 +19,7 @@ body {
     'Noto Sans',
     'Liberation Sans',
     sans-serif;
-  background: #0b0b0b url('/media/background.svg') center / cover no-repeat
-    fixed;
+  background: #0b0b0b;
   color: #4a3728;
 }
 
