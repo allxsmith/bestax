@@ -2243,6 +2243,10 @@ describe('TreeView', () => {
         // Named by the message and the button, so a screen reader says
         // what pressing it does.
         const failed = item(RETRY);
+        // Its text keeps the message and the button's two words, as they
+        // show, so a check of the text against the name, such as axe's
+        // label-content-name-mismatch, finds no word the name lacks.
+        expect(failed.textContent).toBe(RETRY);
         expect(failed.parentElement).toHaveAttribute('role', 'group');
         expect(failed).not.toHaveAttribute('aria-disabled');
         expect(failed).toHaveAttribute('aria-level', '2');

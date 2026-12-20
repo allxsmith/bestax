@@ -42,6 +42,7 @@
   "related": ["Button", "SegmentedControl", "ToggleButton", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/elements-button--default",
   "summary": "The `Buttons` component lets you group multiple `Button` elements together with Bulma's spacing, alignment, and add-on features.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Buttons } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/elements/Buttons.tsx",
   "rootClass": "buttons",
@@ -137,7 +138,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Buttons.Button",
@@ -331,7 +333,8 @@
         }
       ],
       "catchAll": "Remaining props of the element or component selected by as (default <button>) and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Buttons.LinkButton",
@@ -507,7 +510,8 @@
         }
       ],
       "catchAll": "Remaining props of the element or component selected by as (default <button>) and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Buttons.ToggleButton",
@@ -654,7 +658,8 @@
         }
       ],
       "catchAll": "All standard <button> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Buttons.IconButton",
@@ -884,7 +889,8 @@
         }
       ],
       "catchAll": "Remaining props of the element or component selected by as (default <button>) and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Buttons.CopyButton",
@@ -1132,7 +1138,8 @@
         }
       ],
       "catchAll": "All standard <button> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": []

@@ -1,10 +1,12 @@
-import { forwardRef, useCallback, useEffect, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { warnOnce } from '../helpers/devWarnings';
 import { useFieldHelperClasses } from '../helpers/useFieldHelperClasses';
 import { useClientLayoutEffect } from '../helpers/useClientLayoutEffect';
 import { useLatestRef } from '../helpers/useLatestRef';
+import { useControlled } from '../helpers/useControlled';
+import { useMergedRef } from '../helpers/mergeRefs';
 import { InputBase, InputBaseProps } from './InputBase';
 import { useControlLoading } from './controlLoading';
 import { useFieldsetDisabled } from './FormContext';
@@ -193,9 +195,7 @@ export const PasswordInputBase = forwardRef<
     checkLabelInName(hidePassword, hide);
   }
 
-  const isControlled = visibleProp !== undefined;
-  const [internalVisible, setInternalVisible] = useState(defaultVisible);
-  const visible = isControlled ? visibleProp : internalVisible;
+  const [visible, setOwnVisible] = useControlled(visibleProp, defaultVisible);
   // Whether the field shows now: as last reported, until `visible` changes.
   // Two hide events before React renders, as from an effect, or a caller
   // holding `visible` that keeps it `true`, report `false` once.
@@ -205,35 +205,12 @@ export const PasswordInputBase = forwardRef<
   }, [visible]);
   const setVisible = (next: boolean) => {
     shownRef.current = next;
-    if (!isControlled) setInternalVisible(next);
+    setOwnVisible(next);
     onVisibleChange?.(next);
   };
 
   const inputRef = useRef<HTMLInputElement | null>(null);
-  // A caller's callback ref may return a cleanup, as React 19 allows. It's
-  // held here and run on detach in place of a call with `null`, on React 18
-  // as well, since this ref is the one React calls.
-  const refCleanup = useRef<(() => void) | null>(null);
-  const combinedRef = useCallback(
-    (node: HTMLInputElement | null) => {
-      inputRef.current = node;
-      if (typeof ref === 'function') {
-        if (node === null) {
-          const cleanup = refCleanup.current;
-          refCleanup.current = null;
-          if (cleanup) cleanup();
-          else ref(null);
-          return;
-        }
-        const cleanup: unknown = ref(node);
-        refCleanup.current =
-          typeof cleanup === 'function' ? (cleanup as () => void) : null;
-      } else if (ref) {
-        ref.current = node;
-      }
-    },
-    [ref]
-  );
+  const combinedRef = useMergedRef(inputRef, ref);
 
   // A toggle with focus that leaves while the input stays, as it does when a
   // Control starts loading, hands focus to the input rather than dropping it

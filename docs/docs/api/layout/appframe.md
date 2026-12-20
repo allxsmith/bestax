@@ -664,6 +664,16 @@ The parts are attached to `AppFrame`, and also exported on their own as `AppFram
 | `ref`                  | `React.Ref<HTMLDivElement>`                                             | —           | Ref forwarded to the root `<div>`.                                                                                                                                                                                                                                                                                                                                             |
 | `...`                  | All standard `<div>` attributes and Bulma helper props                  | —           | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                              |
 
+**Types:**
+
+- `AppFrameLabels`: The strings AppFrame renders, each with an English default. A key left out, or set to an empty string, keeps its default. Its fields:
+  - `skipLink`: `string` — The skip link's text. Default `'Skip to main content'`.
+  - `nav`: `string` — The nav's accessible name, when `AppFrame.Nav` has no `aria-label` or `aria-labelledby`. Leave the word "navigation" out: the role says it. Default `'Sections'`.
+  - `closeNav`: `string` — The name of the close button at the top of the drawer. Default `'Close navigation'`.
+  - `burger`: `string` — The burger's name, when `AppFrame.Burger` has no `aria-label`. Default `'menu', Navbar.Burger's`.
+  - `shrinkNav`: `string` — The name of the button that narrows the column, which `AppFrame.Nav`'s `stepButtons` shows. Default `'Shrink navigation'`.
+  - `growNav`: `string` — The name of the button that widens the column, which `AppFrame.Nav`'s `stepButtons` shows. Default `'Grow navigation'`.
+
 **Subcomponents:**
 
 - `AppFrame.Header`: The top bar of an AppFrame, which sticks while the page scrolls.

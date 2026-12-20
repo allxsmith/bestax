@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { withSubComponents } from '../helpers/withSubComponents';
 import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
+import { useControlled } from '../helpers/useControlled';
 import { Collapse } from './Collapse';
 import { CollapsesItemContext } from './collapsesContext';
 import { flattenChildren } from '../helpers/flattenChildren';
@@ -100,14 +101,14 @@ const CollapsesComponent: React.FC<CollapsesProps> = ({
 }) => {
   const { bulmaHelperClasses, rest } = useBulmaClasses({ ...props });
 
-  // Controlled vs uncontrolled, as in Tabs. State is held as a list of open
-  // indexes in both modes; `multiple` only decides how a change is computed
-  // and which shape `onChange` receives.
-  const isControlled = value !== undefined;
-  const [internalOpen, setInternalOpen] = useState(() =>
-    toIndexes(defaultValue)
+  // Controlled vs uncontrolled, as in Tabs. Either mode's value is read as
+  // the list of open indexes; `multiple` only decides how a change is
+  // computed and which shape `onChange` receives.
+  const [held, setOwnOpen] = useControlled<number | number[] | null>(
+    value,
+    defaultValue ?? null
   );
-  const openIndexes = isControlled ? toIndexes(value) : internalOpen;
+  const openIndexes = toIndexes(held);
 
   // Each mode types `onChange` for its own shape, and the value built below
   // always matches `multiple`, the union's discriminant.
@@ -122,7 +123,7 @@ const CollapsesComponent: React.FC<CollapsesProps> = ({
     const next = (
       open ? (multiple ? [...others, index] : [index]) : others
     ).sort((a, b) => a - b);
-    if (!isControlled) setInternalOpen(next);
+    setOwnOpen(next);
     reportChange?.(multiple ? next : (next[0] ?? null));
   };
 

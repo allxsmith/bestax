@@ -1,0 +1,102 @@
+// ChatThread Styles
+// A conversation's messages in a box that scrolls, with a button that floats
+// over its bottom while you're scrolled away from the latest.
+//
+// The thread is a flex column whose ScrollArea fills it, so it scrolls in the
+// height the thread gets from `height`, `maxHeight` or its layout. The
+// messages are a Stack, which spaces them with its gap and zeroes their own
+// top and bottom margins, so the gap is the only space between them.
+
+@use 'bulma/sass/utilities/initial-variables' as iv;
+@use 'bulma/sass/utilities/css-variables' as cv;
+
+// The space between messages: Bulma's block spacing, as between its blocks.
+$chat-thread-gap: cv.getVar('block-spacing') !default;
+// The space around the messages, inside the part that scrolls.
+$chat-thread-padding: calc(#{cv.getVar('block-spacing')} * 0.5) !default;
+// How far below the top a reply's question stops when the thread stops
+// following the reply, and where a link or focus puts a message: a length,
+// or a percentage of the thread's height. A calc() that mixes the two moves
+// the browser's scrolling but not where the question stops.
+$chat-thread-scroll-padding: $chat-thread-padding !default;
+// How far the jump button floats above the thread's bottom.
+$chat-thread-jump-offset: $chat-thread-padding !default;
+// The jump button's shadow lifts it off the messages under it.
+$chat-thread-jump-shadow: cv.getVar('shadow') !default;
+// Over the messages, which the thread stacks on their own beneath it.
+$chat-thread-jump-z-index: 1 !default;
+
+.#{iv.$class-prefix}chat-thread {
+  @include cv.register-vars(
+    (
+      'chat-thread-gap': #{$chat-thread-gap},
+      'chat-thread-padding': #{$chat-thread-padding},
+      'chat-thread-scroll-padding': #{$chat-thread-scroll-padding},
+      'chat-thread-jump-offset': #{$chat-thread-jump-offset},
+      'chat-thread-jump-shadow': #{$chat-thread-jump-shadow},
+      'chat-thread-jump-z-index': #{$chat-thread-jump-z-index},
+    )
+  );
+}
+
+// Not on a `hidden` one: a `display` here outranks the browser's own
+// `[hidden] { display: none }`.
+.#{iv.$class-prefix}chat-thread:not([hidden]) {
+  display: flex;
+}
+
+.#{iv.$class-prefix}chat-thread {
+  position: relative;
+  flex-direction: column;
+  min-height: 0;
+}
+
+// The ScrollArea takes the thread's height, and none of the bottom margin
+// ScrollArea gives itself before a sibling, which here is the status region.
+// It stacks the messages on their own, so one that sets a z-index of its own
+// stays under the jump button, which comes after it.
+.#{iv.$class-prefix}chat-thread
+  > .#{iv.$class-prefix}scroll-area.#{iv.$class-prefix}chat-thread-scroll {
+  flex: 1 1 auto;
+  margin-bottom: 0;
+  isolation: isolate;
+}
+
+.#{iv.$class-prefix}chat-thread-scroll
+  > .#{iv.$class-prefix}scroll-area-viewport {
+  scroll-padding-top: cv.getVar('chat-thread-scroll-padding');
+}
+
+// ScrollArea draws its focus ring outside its frame where `:has` works. A
+// thread usually fills a panel edge to edge, whose overflow would clip a ring
+// outside it, so the thread draws it just inside its edge instead, where the
+// viewport's own ring sits without `:has`.
+.#{iv.$class-prefix}chat-thread
+  > .#{iv.$class-prefix}scroll-area.#{iv.$class-prefix}chat-thread-scroll:has(
+    > .#{iv.$class-prefix}scroll-area-viewport:focus-visible
+  ) {
+  outline-offset: -2px;
+}
+
+// The Stack's own gap, set to the thread's, two classes deep to outrank the
+// one Stack registers on itself wherever the stylesheets load.
+.#{iv.$class-prefix}stack.#{iv.$class-prefix}chat-thread-log {
+  --#{iv.$cssvars-prefix}stack-gap: #{cv.getVar('chat-thread-gap')};
+  padding: cv.getVar('chat-thread-padding');
+}
+
+// Centered with physical offsets, which a right-to-left thread leaves
+// centered. The shadow gives way to Bulma's focus ring, which is a shadow
+// too, as FloatButton's does. Forced colors drop the shadow, and the
+// button's own border stays.
+.#{iv.$class-prefix}button.#{iv.$class-prefix}chat-thread-jump {
+  position: absolute;
+  left: 50%;
+  bottom: cv.getVar('chat-thread-jump-offset');
+  z-index: cv.getVar('chat-thread-jump-z-index');
+  transform: translateX(-50%);
+
+  &:not(:focus-visible):not(.#{iv.$class-prefix}is-focused) {
+    box-shadow: cv.getVar('chat-thread-jump-shadow');
+  }
+}

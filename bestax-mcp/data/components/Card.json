@@ -71,6 +71,7 @@
   "related": ["Icon", "Image", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/components-card--default",
   "summary": "The `Card` component renders a Bulma-styled card with optional header, image, content, and footer.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Card, CardHeader, CardHeaderTitle, CardHeaderIcon, CardImage, CardContent, CardFooter, CardFooterItem } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/Card.tsx",
   "rootClass": "card",
@@ -203,7 +204,8 @@
         }
       ],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Card.Header",
@@ -280,7 +282,8 @@
         }
       ],
       "catchAll": "All standard HTML attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Card.Header.Title",
@@ -356,7 +359,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> / <h1>–<h6> / <p> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Card.Header.Icon",
@@ -433,7 +437,8 @@
         }
       ],
       "catchAll": "All standard <button> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Card.Image",
@@ -491,7 +496,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Card.Content",
@@ -549,7 +555,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Card.Footer",
@@ -617,7 +624,8 @@
         }
       ],
       "catchAll": "All standard HTML attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Card.FooterItem",
@@ -684,7 +692,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <a> / <button> / <span> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": [

@@ -1,7 +1,6 @@
 import React, {
   createContext,
   forwardRef,
-  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -15,6 +14,8 @@ import { buttonType } from '../helpers/buttonType';
 import { type PolymorphicRef } from '../helpers/polymorphic';
 import { isDev, warnOnce } from '../helpers/devWarnings';
 import { useLatestRef } from '../helpers/useLatestRef';
+import { useControlled } from '../helpers/useControlled';
+import { useMergedRef } from '../helpers/mergeRefs';
 import { useIsHydrated } from '../helpers/useIsHydrated';
 import { useClientLayoutEffect } from '../helpers/useClientLayoutEffect';
 import { useNumberFormat } from '../helpers/localeFormat';
@@ -22,6 +23,7 @@ import { visuallyHidden } from '../helpers/statusRegion';
 import { usePrefersReducedMotion } from '../helpers/usePrefersReducedMotion';
 import { useSwipe } from '../helpers/useSwipe';
 import { ChevronNextIcon, ChevronPrevIcon } from '../helpers/chevronIcons';
+import { moveFocusOut } from '../helpers/moveFocusOut';
 import { Modal } from './Modal';
 import { Button } from '../elements/Button';
 import { Buttons } from '../elements/Buttons';
@@ -82,6 +84,27 @@ export interface LightboxLabels {
    * @defaultValue 'Reset zoom'
    */
   resetZoom?: string;
+  /**
+   * The name of the pan button that shows more of a zoomed image's left
+   * side, as Left Arrow does.
+   * @defaultValue 'Pan left'
+   */
+  panLeft?: string;
+  /**
+   * The name of the pan button that shows more of its right side.
+   * @defaultValue 'Pan right'
+   */
+  panRight?: string;
+  /**
+   * The name of the pan button that shows more of its top.
+   * @defaultValue 'Pan up'
+   */
+  panUp?: string;
+  /**
+   * The name of the pan button that shows more of its bottom.
+   * @defaultValue 'Pan down'
+   */
+  panDown?: string;
   /**
    * The `Loader`'s name while an image loads.
    * @defaultValue 'Loading image'
@@ -168,8 +191,10 @@ export interface LightboxProps
   /**
    * Zoom with the buttons, the wheel, a double click or tap, pinch and the
    * `+`, `-` and `0` keys, and pan a zoomed image by dragging or with the
-   * arrow keys. Zoom waits for the image to load. `false` drops the zoom
-   * buttons and all of it.
+   * arrow keys. Zoom waits for the image to load, and an image that fails
+   * to load is fitted again. As the viewer resizes, a zoomed image is kept
+   * to its edges, as a pan keeps it. `false` drops the zoom buttons and all
+   * of it.
    * @defaultValue true
    */
   zoomable?: boolean;
@@ -180,6 +205,19 @@ export interface LightboxProps
    */
   maxZoom?: number;
   /**
+   * Shows four buttons along the bottom while the image is zoomed, so a
+   * pointer that can't drag can pan it with a click or a tap. Each pans it
+   * as the arrow key pointing the same way does, and is `aria-disabled`
+   * while the image can go no further that way, as the zoom buttons are at
+   * their limits: at an edge, and both ways along an axis the zoomed image
+   * still fits the viewer. Their names come from `labels`. They go
+   * as the image is fitted again, as it is when it fails to load, and focus
+   * on one then waits on the dialog.
+   * With `zoomable` off there's no zoom, so there are none.
+   * @defaultValue false
+   */
+  panButtons?: boolean;
+  /**
    * Close on Escape. Only the topmost open overlay answers, as with Modal.
    * @defaultValue true
    */
@@ -187,7 +225,8 @@ export interface LightboxProps
   /**
    * Close on a click on the dark background around the image. The space
    * around the image, beside the toolbar's buttons and under the caption is
-   * all background.
+   * all background, except between two of `panButtons`' buttons, where a
+   * click does nothing.
    * @defaultValue true
    */
   closeOnClickOutside?: boolean;
@@ -384,8 +423,26 @@ function measure(image: HTMLElement, root: HTMLElement): Geometry {
   };
 }
 
+/** Whether two measures are the same. */
+const sameGeometry = (a: Geometry, b: Geometry) =>
+  (Object.keys(a) as (keyof Geometry)[]).every(key => a[key] === b[key]);
+
 const clamp = (value: number, min: number, max: number) =>
   Math.min(Math.max(value, min), max);
+
+/**
+ * The offsets along one axis that put the image's start edge on the
+ * viewer's, and its end edge, and whether it's larger than the viewer that
+ * way, so it can move between them.
+ */
+function axisBounds(centre: number, size: number, room: number, zoom: number) {
+  const half = (size * zoom) / 2;
+  return {
+    overflows: half * 2 > room,
+    start: half - centre,
+    end: room - centre - half,
+  };
+}
 
 /**
  * An offset along one axis, kept to the image's edges: a zoomed image wider
@@ -399,11 +456,37 @@ function fitAxis(
   room: number,
   zoom: number
 ): number {
-  const half = (size * zoom) / 2;
-  // The offsets that put the image's start edge on the viewer's, and its end edge.
-  const start = half - centre;
-  const end = room - centre - half;
-  return half * 2 > room ? clamp(offset, end, start) : clamp(0, start, end);
+  const { overflows, start, end } = axisBounds(centre, size, room, zoom);
+  return overflows ? clamp(offset, end, start) : clamp(0, start, end);
+}
+
+/**
+ * Which ways a pan can still move the view, within the bounds `fitView`
+ * keeps it to: a pan left raises `x` toward its start bound, and a pan up
+ * `y`.
+ */
+function panRoomOf(view: View, geometry: Geometry): PanRoom {
+  const x = axisBounds(
+    geometry.cx,
+    geometry.width,
+    geometry.viewWidth,
+    view.zoom
+  );
+  const y = axisBounds(
+    geometry.cy,
+    geometry.height,
+    geometry.viewHeight,
+    view.zoom
+  );
+  // An axis the image still fits holds its offset between the two bounds,
+  // so neither way has room. Within a hundredth of a pixel of a bound is on
+  // it, since a zoom about a point can land a rounding error inside one.
+  return {
+    left: view.x < x.start - EDGE_TOLERANCE,
+    right: view.x > x.end + EDGE_TOLERANCE,
+    up: view.y < y.start - EDGE_TOLERANCE,
+    down: view.y > y.end + EDGE_TOLERANCE,
+  };
 }
 
 /** The view, with its offsets kept to the image's edges. */
@@ -499,11 +582,90 @@ const ZoomOutIcon = () => (
   </svg>
 );
 
+/**
+ * An arrow pointing left, turned `turn` degrees clockwise, for a pan button.
+ */
+const PanIcon = ({ turn }: { turn: number }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <path d="M19 12H5M11 6l-6 6 6 6" transform={`rotate(${turn} 12 12)`} />
+  </svg>
+);
+
 const ResetZoomIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
     <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />
   </svg>
 );
+
+/** Which ways a zoomed image can still pan. */
+interface PanRoom {
+  left: boolean;
+  up: boolean;
+  down: boolean;
+  right: boolean;
+}
+
+/** How close to a bound, in CSS pixels, a pan counts as at it. */
+const EDGE_TOLERANCE = 0.01;
+
+/** Each pan button's move, and the arrow key's that points the same way. */
+const PAN_MOVES: Record<keyof PanRoom, [number, number]> = {
+  left: [PAN_STEP, 0],
+  up: [0, PAN_STEP],
+  down: [0, -PAN_STEP],
+  right: [-PAN_STEP, 0],
+};
+
+/**
+ * The pan buttons along the bottom of a zoomed image, left, up, down and
+ * right, each moving it as that arrow key does. They go as the image is
+ * fitted again, by a key, a zoom button, a double click or the wheel, so
+ * focus on one waits on the dialog, as it does when Retry goes.
+ */
+function PanButtons({
+  className,
+  names,
+  room,
+  pan,
+  dialogRef,
+}: {
+  className: string;
+  names: { left: string; up: string; down: string; right: string };
+  /** Which ways the image can still go. */
+  room: PanRoom;
+  pan: (dx: number, dy: number) => void;
+  dialogRef: React.RefObject<HTMLDivElement | null>;
+}) {
+  const barRef = useRef<HTMLDivElement | null>(null);
+  useClientLayoutEffect(() => {
+    const bar = barRef.current!;
+    const dialog = dialogRef.current;
+    return () => moveFocusOut([bar], dialog, null);
+  }, [dialogRef]);
+  const button = (way: keyof PanRoom, name: string, turn: number) => (
+    <Button
+      type="button"
+      aria-label={name}
+      aria-disabled={!room[way] || undefined}
+      // A disabled one still pans: the pan measures again and keeps the
+      // image to its edges, so where nothing reports a resize it finds any
+      // room the last measure missed, and does nothing where there's none.
+      onClick={() => pan(...PAN_MOVES[way])}
+    >
+      <PanIcon turn={turn} />
+    </Button>
+  );
+  return (
+    <div ref={barRef} className={className}>
+      <Buttons>
+        {button('left', names.left, 0)}
+        {button('up', names.up, 90)}
+        {button('down', names.down, 270)}
+        {button('right', names.right, 180)}
+      </Buttons>
+    </div>
+  );
+}
 
 /**
  * A button around a thumbnail, or a line of text, that opens the viewer at its `index`.
@@ -533,17 +695,7 @@ export const LightboxTrigger = forwardRef(function LightboxTrigger(
   const triggerClass = usePrefixedClassNames('lightbox-trigger');
   const buttonRef = useRef<HTMLElement | null>(null);
 
-  const setRefs = useCallback(
-    (node: HTMLElement | null) => {
-      buttonRef.current = node;
-      if (typeof ref === 'function') return ref(node);
-      if (ref) {
-        (ref as React.MutableRefObject<HTMLElement | null>).current = node;
-      }
-      return undefined;
-    },
-    [ref]
-  );
+  const setRefs = useMergedRef(buttonRef, ref);
 
   if (!lightbox) {
     warnOnce(
@@ -636,6 +788,7 @@ const LightboxViewer = forwardRef<HTMLDivElement, LightboxViewerProps>(
       repeat,
       zoomable = true,
       maxZoom = 3,
+      panButtons = false,
       closeOnEscape = true,
       closeOnClickOutside = true,
       portal = true,
@@ -664,6 +817,10 @@ const LightboxViewer = forwardRef<HTMLDivElement, LightboxViewerProps>(
       zoomIn: labels?.zoomIn || 'Zoom in',
       zoomOut: labels?.zoomOut || 'Zoom out',
       resetZoom: labels?.resetZoom || 'Reset zoom',
+      panLeft: labels?.panLeft || 'Pan left',
+      panRight: labels?.panRight || 'Pan right',
+      panUp: labels?.panUp || 'Pan up',
+      panDown: labels?.panDown || 'Pan down',
       loading: labels?.loading || 'Loading image',
       loadError: labels?.loadError || "This image didn't load.",
       retry: labels?.retry || 'Retry',
@@ -677,17 +834,7 @@ const LightboxViewer = forwardRef<HTMLDivElement, LightboxViewerProps>(
     const hydrated = useIsHydrated();
 
     const rootRef = useRef<HTMLDivElement | null>(null);
-    const setRoot = useCallback(
-      (node: HTMLDivElement | null) => {
-        rootRef.current = node;
-        if (typeof ref === 'function') return ref(node);
-        if (ref) {
-          (ref as React.MutableRefObject<HTMLDivElement | null>).current = node;
-        }
-        return undefined;
-      },
-      [ref]
-    );
+    const setRoot = useMergedRef(rootRef, ref);
     const [image, setImage] = useState<HTMLImageElement | null>(null);
 
     // The image shown and how it's doing. `leaving` is the image before it,
@@ -732,9 +879,12 @@ const LightboxViewer = forwardRef<HTMLDivElement, LightboxViewerProps>(
       setView(FITTED);
     }
 
+    // A failed image has no zoom to keep. A new `sizes` alone keeps the
+    // zoom, and the image it picks can fail.
     const fail = () => {
       setStatus('error');
       setLeaving(undefined);
+      setView(FITTED);
     };
 
     // An image the server rendered loads or fails before hydration, so its
@@ -754,6 +904,7 @@ const LightboxViewer = forwardRef<HTMLDivElement, LightboxViewerProps>(
           if (!live) return;
           setStatus('error');
           setLeaving(undefined);
+          setView(FITTED);
         }
       );
       return () => {
@@ -864,8 +1015,20 @@ const LightboxViewer = forwardRef<HTMLDivElement, LightboxViewerProps>(
 
     // Only called with an image on screen: every way to zoom or pan checks
     // `canZoom` first, and a pan needs a zoom.
-    const geometry = () =>
-      measure(image as HTMLImageElement, rootRef.current as HTMLDivElement);
+    const [measured, setMeasured] = useState<Geometry | null>(null);
+    const geometry = () => {
+      const g = measure(
+        image as HTMLImageElement,
+        rootRef.current as HTMLDivElement
+      );
+      // Kept for the pan buttons, which read which ways the image can still
+      // go from it: every pan and zoom measures before it moves the view. An
+      // unchanged measure keeps the one stored, so it renders nothing.
+      setMeasured(previous =>
+        previous && sameGeometry(previous, g) ? previous : g
+      );
+      return g;
+    };
 
     /** Zooms to `zoom`, kept within the limits, about the viewer's centre. */
     const zoomTo = (next: (zoom: number) => number) => {
@@ -902,6 +1065,11 @@ const LightboxViewer = forwardRef<HTMLDivElement, LightboxViewerProps>(
             )
       );
     };
+
+    // The pan buttons show while zoomed, and say which ways the image can
+    // still go, from the bounds a pan is kept to, so one that would do
+    // nothing is aria-disabled. A zoom always measures first.
+    const showPan = canZoom && panButtons && zoomed && measured !== null;
 
     const pan = (dx: number, dy: number) => {
       const g = geometry();
@@ -975,6 +1143,20 @@ const LightboxViewer = forwardRef<HTMLDivElement, LightboxViewerProps>(
       };
     };
 
+    /** A pinch between the first two pointers, from the view as it is. */
+    const startPinch = () => {
+      const g = geometry();
+      const [a, b] = Array.from(pointersRef.current.values());
+      gestureRef.current = {
+        kind: 'pinch',
+        distance: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+        x: (a.x + b.x) / 2 - g.left,
+        y: (a.y + b.y) / 2 - g.top,
+        from: viewRef.current,
+        geometry: g,
+      };
+    };
+
     const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
       onPointerDown?.(event);
       lastPointerTypeRef.current = event.pointerType;
@@ -991,18 +1173,9 @@ const LightboxViewer = forwardRef<HTMLDivElement, LightboxViewerProps>(
 
       // Two or more is a pinch, between the first two.
       if (pointersRef.current.size > 1) {
-        const g = geometry();
-        const [a, b] = Array.from(pointersRef.current.values());
         tapRef.current = null;
         swipe.cancel();
-        gestureRef.current = {
-          kind: 'pinch',
-          distance: Math.hypot(a.x - b.x, a.y - b.y) || 1,
-          x: (a.x + b.x) / 2 - g.left,
-          y: (a.y + b.y) / 2 - g.top,
-          from: viewRef.current,
-          geometry: g,
-        };
+        startPinch();
       } else {
         tapRef.current = { x: event.clientX, y: event.clientY };
         if (zoomed) {
@@ -1111,6 +1284,39 @@ const LightboxViewer = forwardRef<HTMLDivElement, LightboxViewerProps>(
       tapRef.current = null;
     };
 
+    // A zoomed view keeps to the edges measured as a gesture starts, so a
+    // viewer that changes size on its own, as when the window is resized or
+    // a phone turns, measures again. The view is kept within the new edges
+    // at once, the pan buttons follow, and a gesture under way goes on from
+    // where it is, within them.
+    const refit = useLatestRef(() => {
+      const g = geometry();
+      const v = viewRef.current;
+      const kept = fitView(v, g);
+      if (kept.x !== v.x || kept.y !== v.y) {
+        updateView(() => ({ ...kept, animate: false }));
+      }
+      const current = gestureRef.current;
+      if (current && !sameGeometry(current.geometry, g)) {
+        if (current.kind === 'pinch') {
+          startPinch();
+        } else {
+          const [point] = Array.from(pointersRef.current.values());
+          startPan(point.x, point.y);
+        }
+      }
+    });
+    useEffect(() => {
+      if (!canZoom || !zoomed || typeof ResizeObserver === 'undefined') {
+        return undefined;
+      }
+      // The image too, whose fitted size can change on its own.
+      const resizes = new ResizeObserver(() => refit.current());
+      resizes.observe(rootRef.current as HTMLDivElement);
+      resizes.observe(image as HTMLImageElement);
+      return () => resizes.disconnect();
+    }, [canZoom, zoomed, image, refit]);
+
     // ---- Keys -----------------------------------------------------------------
 
     const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -1128,19 +1334,22 @@ const LightboxViewer = forwardRef<HTMLDivElement, LightboxViewerProps>(
         return;
       }
       const forward = isRtl(event.currentTarget) ? -1 : 1;
+      // The arrows pan a zoomed image that can zoom, and otherwise left and
+      // right step, as when `zoomable` turns off on a zoomed one.
+      const panning = zoomed && canZoom;
       switch (event.key) {
         case 'ArrowLeft':
-          if (zoomed) pan(PAN_STEP, 0);
+          if (panning) pan(...PAN_MOVES.left);
           else step(forward === 1 ? -1 : 1);
           break;
         case 'ArrowRight':
-          if (zoomed) pan(-PAN_STEP, 0);
+          if (panning) pan(...PAN_MOVES.right);
           else step(forward === 1 ? 1 : -1);
           break;
         case 'ArrowUp':
         case 'ArrowDown':
-          if (!zoomed) return;
-          pan(0, event.key === 'ArrowUp' ? PAN_STEP : -PAN_STEP);
+          if (!panning) return;
+          pan(...PAN_MOVES[event.key === 'ArrowUp' ? 'up' : 'down']);
           break;
         case 'Home':
           go(0);
@@ -1180,6 +1389,7 @@ const LightboxViewer = forwardRef<HTMLDivElement, LightboxViewerProps>(
       'is-zoomed': zoomed,
     });
     const toolbarClass = usePrefixedClassNames('lightbox-toolbar');
+    const panClass = usePrefixedClassNames('lightbox-pan');
     const progressClass = usePrefixedClassNames('lightbox-progress');
     const figureClass = usePrefixedClassNames('lightbox-figure');
     const imageClass = usePrefixedClassNames('lightbox-image');
@@ -1368,6 +1578,20 @@ const LightboxViewer = forwardRef<HTMLDivElement, LightboxViewerProps>(
             </Button>
           </>
         )}
+        {showPan && (
+          <PanButtons
+            className={panClass}
+            names={{
+              left: words.panLeft,
+              up: words.panUp,
+              down: words.panDown,
+              right: words.panRight,
+            }}
+            room={panRoomOf(view, measured)}
+            pan={pan}
+            dialogRef={rootRef}
+          />
+        )}
         <div role="status" aria-live="polite" style={visuallyHidden}>
           {said}
         </div>
@@ -1414,9 +1638,8 @@ const LightboxRoot = forwardRef<HTMLDivElement, LightboxProps>(
     },
     ref
   ) => {
-    const [ownOpen, setOwnOpen] = useState(defaultOpen);
-    const open = controlledOpen ?? ownOpen;
-    const [ownValue, setOwnValue] = useState(defaultValue);
+    const [open, setOwnOpen] = useControlled(controlledOpen, defaultOpen);
+    const [value, setOwnValue] = useControlled(controlledValue, defaultValue);
     const count = items.length;
 
     if (items.some(item => typeof item.alt !== 'string')) {
@@ -1428,20 +1651,20 @@ const LightboxRoot = forwardRef<HTMLDivElement, LightboxProps>(
     }
 
     /** An index as one of the images: rounded, then held to the ends or wrapped. */
-    const fit = (value: number) => {
-      const whole = Number.isFinite(value) ? Math.trunc(value) : 0;
+    const fit = (at: number) => {
+      const whole = Number.isFinite(at) ? Math.trunc(at) : 0;
       return repeat
         ? ((whole % count) + count) % count
         : clamp(whole, 0, count - 1);
     };
-    const index = fit(controlledValue ?? ownValue);
+    const index = fit(value);
 
     const setOpen = (next: boolean) => {
-      if (controlledOpen === undefined) setOwnOpen(next);
+      setOwnOpen(next);
       onOpenChange?.(next);
     };
     const setValue = (next: number) => {
-      if (controlledValue === undefined) setOwnValue(next);
+      setOwnValue(next);
       onChange?.(next);
     };
 

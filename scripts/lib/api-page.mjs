@@ -332,6 +332,20 @@ export function escapeCell(text) {
 }
 
 /**
+ * TSDoc prose made safe to splice into a page outside a table: a bare
+ * `<Tag>` becomes a code span, as `escapeCell` makes it, and a brace outside
+ * a code span is escaped. The pages render as MDX, which reads `{…}` as an
+ * expression, so prose such as `DataTableLabels`' "{the table's name} pages"
+ * fails the build.
+ */
+export function escapeProse(text) {
+  return codeSpanBareTags(String(text))
+    .split(/(`[^`]*`)/)
+    .map((part, i) => (i % 2 ? part : part.replace(/[{}]/g, c => `\\${c}`)))
+    .join('');
+}
+
+/**
  * Backtick a bare `<Tag>` that is not already inside a code span.
  *
  * MDX parses `<Icon>` in a table cell as JSX and then fails the whole build

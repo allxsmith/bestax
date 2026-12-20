@@ -3,6 +3,9 @@
  *
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
+ *
+ * bestax:provenance-ok: Docusaurus's copy button styles, MIT, kept with their
+ * notice and credited in NOTICE.
  */
 
 :global(.theme-code-block:hover) .copyButtonCopied {

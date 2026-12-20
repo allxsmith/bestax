@@ -1,3 +1,357 @@
+## [1.20.6](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.20.5...bestax-mcp@1.20.6) (2026-12-20)
+
+
+### Bug Fixes
+
+* **bulma-ui:** take the shadow off a closed Sidebar ([24b6336](https://github.com/allxsmith/bestax/commit/24b63364bd2edfee3d60108681a7de6d6c1b6610)), closes [#2754](https://github.com/allxsmith/bestax/issues/2754)
+
+
+### Features
+
+* **bulma-ui:** let Dropdown draw an icon-only trigger, for row action menus ([412d94d](https://github.com/allxsmith/bestax/commit/412d94dd2afdc0f824ca84cd2019b9409daef4fc)), closes [#2767](https://github.com/allxsmith/bestax/issues/2767)
+
+## [1.20.5](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.20.4...bestax-mcp@1.20.5) (2026-12-13)
+
+
+### Bug Fixes
+
+* **bestax-charts:** write a stacked bar's labels in a color readable on the bar ([a664ade](https://github.com/allxsmith/bestax/commit/a664adeab8db8c0b1821ee28ad44dfa62b87ea4a)), closes [#1712](https://github.com/allxsmith/bestax/issues/1712) [#2653](https://github.com/allxsmith/bestax/issues/2653)
+* **bulma-ui:** disable the controls in a disabled Fieldset's message, as the browser does ([03ec037](https://github.com/allxsmith/bestax/commit/03ec0375ce6ea705302f46e3afc2b00f9feae7bf)), closes [#2632](https://github.com/allxsmith/bestax/issues/2632)
+* **bulma-ui:** fall back to addListener in the viewport hooks ([9281e75](https://github.com/allxsmith/bestax/commit/9281e7599806d5ce55af43d45ea1b48ccc5d69a0)), closes [#2677](https://github.com/allxsmith/bestax/issues/2677)
+* **bulma-ui:** fall back to addListener in usePrefersReducedMotion ([3645728](https://github.com/allxsmith/bestax/commit/36457286a87c6ea3d315b39558b1db3595f4131c))
+* **bulma-ui:** keep one ref callback for Slider's input across renders ([560ca4f](https://github.com/allxsmith/bestax/commit/560ca4f8a155fa4591eb74cd83dcba469737c4e9))
+* **bulma-ui:** round a file size before choosing its unit ([4bf450d](https://github.com/allxsmith/bestax/commit/4bf450dc714309144b1fb304a19aeaf1408756b7))
+* **bulma-ui:** take every file for accept */*, and ignore a malformed token ([341633d](https://github.com/allxsmith/bestax/commit/341633d5b9e68f12d6561362b688943a368614cc))
+
+
+### Features
+
+* **bulma-ui:** add scss/mixins-only, the extras-* mixins without the library's keyframes ([41311cf](https://github.com/allxsmith/bestax/commit/41311cf12ef2f499e4da6422cef8c07665af95e9)), closes [#2628](https://github.com/allxsmith/bestax/issues/2628)
+* **bulma-ui:** export useFieldsetDisabled, so a component of your own follows a disabled Fieldset ([157135d](https://github.com/allxsmith/bestax/commit/157135db0b5d109054dfd805ed1dbc10bbc429aa)), closes [#2632](https://github.com/allxsmith/bestax/issues/2632)
+
+## [1.20.4](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.20.3...bestax-mcp@1.20.4) (2026-12-12)
+
+
+### Bug Fixes
+
+* **bestax-charts:** anchor a collection's tooltip on its largest part ([fda64e0](https://github.com/allxsmith/bestax/commit/fda64e0829b3c0fac18c3ec0ae4e3c0ed6207bf6))
+* **bestax-charts:** hide a map's tooltip with Escape wherever focus is ([9c1d4af](https://github.com/allxsmith/bestax/commit/9c1d4af7db1b48a9b6ed591f53d251428b10137e))
+* **bestax-charts:** keep the focus ring on the focused region while another is hovered ([4b0d286](https://github.com/allxsmith/bestax/commit/4b0d2868ff70088c4c28672562ad1d6e22a61e09))
+* **bestax-charts:** leave the legend's empty swatch off for a blank label ([b305c67](https://github.com/allxsmith/bestax/commit/b305c673fe875303b2651d18866861589da2a5b5))
+* **bestax-charts:** skip a map shape whose outline has no coordinates ([e43b9c4](https://github.com/allxsmith/bestax/commit/e43b9c40867a7a6782c5c4ba14d1b4b31fca7b71))
+* **bestax-charts:** skip a map shape with a part d3-geo can't read, at any depth ([c8756e9](https://github.com/allxsmith/bestax/commit/c8756e97f8b6361e67b85769d321527755987521))
+
+
+### Features
+
+* **bestax-charts:** add ChoroplethChart, a map colored by region ([477de77](https://github.com/allxsmith/bestax/commit/477de7739cbdd32e84ece60c79164b7388176e04)), closes [#2635](https://github.com/allxsmith/bestax/issues/2635)
+
+## [1.20.3](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.20.2...bestax-mcp@1.20.3) (2026-12-12)
+
+
+### Features
+
+* **bestax-charts:** draw BarChart's series diverging from zero, in scale order ([774da01](https://github.com/allxsmith/bestax/commit/774da01d4101cf7318ee539555532acc4631e6f5)), closes [#2651](https://github.com/allxsmith/bestax/issues/2651)
+
+## [1.20.2](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.20.1...bestax-mcp@1.20.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* **bulma-ui:** accept material-symbols 0.50 in the peer range ([75d3e03](https://github.com/allxsmith/bestax/commit/75d3e0328630b5162619ccbd986b249e98d77dcb))
+
+## [1.20.1](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.20.0...bestax-mcp@1.20.1) (2026-12-08)
+
+
+### Features
+
+* **bulma-ui:** export acceptsFile and filesFromTransfer, the checks Dropzone runs on its files ([422348a](https://github.com/allxsmith/bestax/commit/422348ab02829493029cdd71630fe9d0a1517343)), closes [#2615](https://github.com/allxsmith/bestax/issues/2615)
+* **bulma-ui:** export the helpers the AI kit's components build on ([9e9a4af](https://github.com/allxsmith/bestax/commit/9e9a4af0bd0f4d2bb861cde9b7b33e1db63c74df)), closes [#2615](https://github.com/allxsmith/bestax/issues/2615)
+
+# [1.20.0](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.19.12...bestax-mcp@1.20.0) (2026-12-08)
+
+
+### Features
+
+* **bestax-mcp:** index the AI kit, its hooks as the library's are ([1ad8dba](https://github.com/allxsmith/bestax/commit/1ad8dba3a0fc488f6cb287f8e2ca0bd6f5e3d47d)), closes [#2605](https://github.com/allxsmith/bestax/issues/2605)
+
+## [1.19.12](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.19.11...bestax-mcp@1.19.12) (2026-12-07)
+
+
+### Features
+
+* **bulma-ui:** add a Show more button to CodeBlock for long code ([44ca6c3](https://github.com/allxsmith/bestax/commit/44ca6c370af68eba299b5cd2f8658352a741d2d5)), closes [#2466](https://github.com/allxsmith/bestax/issues/2466)
+
+## [1.19.11](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.19.10...bestax-mcp@1.19.11) (2026-12-06)
+
+
+### Bug Fixes
+
+* **bestax-charts:** keep a chart's hidden data table from widening the page ([df4655a](https://github.com/allxsmith/bestax/commit/df4655af8512fbb30e11b09bd87c9f93d33dc378)), closes [#2572](https://github.com/allxsmith/bestax/issues/2572)
+
+## [1.19.10](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.19.9...bestax-mcp@1.19.10) (2026-12-06)
+
+
+### Features
+
+* **bestax-charts:** add ifOverflow to reference lines ([efedfc3](https://github.com/allxsmith/bestax/commit/efedfc3dcdcc94273d1bee452861a462eb4e6f11)), closes [#2556](https://github.com/allxsmith/bestax/issues/2556)
+
+## [1.19.9](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.19.8...bestax-mcp@1.19.9) (2026-12-06)
+
+
+### Features
+
+* **bestax-charts:** format the right axis' values apart from the left's ([36d1720](https://github.com/allxsmith/bestax/commit/36d1720b35685666414c14e46795c1cdb2339eb9)), closes [#2557](https://github.com/allxsmith/bestax/issues/2557)
+
+## [1.19.8](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.19.7...bestax-mcp@1.19.8) (2026-12-06)
+
+
+### Bug Fixes
+
+* **bestax-charts:** keep a vertical chart's passed-on key inside the plot ([fb44ee3](https://github.com/allxsmith/bestax/commit/fb44ee3ff494fbb37a4c6299664cafc021bb877b)), closes [#2585](https://github.com/allxsmith/bestax/issues/2585)
+* **bestax-charts:** keep a wide tooltip inside a narrow chart ([d1f8473](https://github.com/allxsmith/bestax/commit/d1f847329d23573b2e74229486a3c473c0af5223)), closes [#2565](https://github.com/allxsmith/bestax/issues/2565)
+* **bestax-charts:** step a vertical chart's categories with the down and up keys ([87b4979](https://github.com/allxsmith/bestax/commit/87b4979c9c4f4482886c89bb7b6004789cfbf928)), closes [#2585](https://github.com/allxsmith/bestax/issues/2585)
+
+## [1.19.7](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.19.6...bestax-mcp@1.19.7) (2026-12-06)
+
+
+### Bug Fixes
+
+* **bestax-charts:** count the gap to the next bar as a side-by-side label's room ([dcba534](https://github.com/allxsmith/bestax/commit/dcba534591bc0a7b69febcfd7e1dfd5931a56491)), closes [#2566](https://github.com/allxsmith/bestax/issues/2566)
+* **bestax-charts:** leave a CandlestickChart field with no value out of the tooltip ([6673ee9](https://github.com/allxsmith/bestax/commit/6673ee98d27a9b9743fce5d01c9d30b0e7d0c5b0)), closes [#2555](https://github.com/allxsmith/bestax/issues/2555) [#2562](https://github.com/allxsmith/bestax/issues/2562)
+* **bestax-charts:** leave out a bar's value label where it has no room ([2753573](https://github.com/allxsmith/bestax/commit/27535734f73914609b26f44871640cc6c9b0d768)), closes [#2566](https://github.com/allxsmith/bestax/issues/2566) [#2566](https://github.com/allxsmith/bestax/issues/2566)
+* **bestax-charts:** leave out ComposedChart bar labels and point labels that don't fit ([9ef49a4](https://github.com/allxsmith/bestax/commit/9ef49a4a742098c6e8adc6fa6cab19e6a4503a34)), closes [#2580](https://github.com/allxsmith/bestax/issues/2580) [#2591](https://github.com/allxsmith/bestax/issues/2591) [#2581](https://github.com/allxsmith/bestax/issues/2581) [#2581](https://github.com/allxsmith/bestax/issues/2581)
+* **bestax-charts:** let ScatterChart's arrow keys pass a point with no x ([a279176](https://github.com/allxsmith/bestax/commit/a2791764f85c666ee4bdab153a37408b7c723759)), closes [#2563](https://github.com/allxsmith/bestax/issues/2563)
+* **bestax-charts:** measure a label list's room once, and keep showLabels' TSDoc to each chart ([25b7499](https://github.com/allxsmith/bestax/commit/25b7499948d927a2dd2278fe3d53f06c789be73a)), closes [#2581](https://github.com/allxsmith/bestax/issues/2581)
+* **bestax-charts:** place a scatter point as Recharts does on every axis ([804e60c](https://github.com/allxsmith/bestax/commit/804e60cb08e1ba5db3955a65451e8c4173fcf1a2)), closes [#2563](https://github.com/allxsmith/bestax/issues/2563)
+* **bestax-charts:** read an auto scatter axis as Recharts does ([291b994](https://github.com/allxsmith/bestax/commit/291b9940d6ad11ff7f5b608cee781728f8291f07)), closes [#2563](https://github.com/allxsmith/bestax/issues/2563)
+* **bestax-charts:** stack a bar label by any stack id, as the Bar is given it ([e1fca1c](https://github.com/allxsmith/bestax/commit/e1fca1c8e5462ded3fe5d1eda9afb7834a8949c0)), closes [#2582](https://github.com/allxsmith/bestax/issues/2582)
+* **bestax-charts:** write a stackId stack's value labels inside each slice ([3fa9926](https://github.com/allxsmith/bestax/commit/3fa9926cc17d5de82724939457cda7e2df3dedc1)), closes [#2582](https://github.com/allxsmith/bestax/issues/2582) [#2580](https://github.com/allxsmith/bestax/issues/2580) [#2582](https://github.com/allxsmith/bestax/issues/2582)
+
+## [1.19.6](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.19.5...bestax-mcp@1.19.6) (2026-12-06)
+
+
+### Bug Fixes
+
+* **bestax-mcp:** carry the fields of a prop's named types into the index ([3be792f](https://github.com/allxsmith/bestax/commit/3be792f9665482d3e6dcb9bf957924ee114f4624)), closes [#2573](https://github.com/allxsmith/bestax/issues/2573)
+* **bestax-mcp:** list a prop's named types with their fields in get_props ([95669e3](https://github.com/allxsmith/bestax/commit/95669e30576ac4b2660ce8bdba436c104d43a2a4)), closes [#2573](https://github.com/allxsmith/bestax/issues/2573)
+
+## [1.19.5](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.19.4...bestax-mcp@1.19.5) (2026-12-06)
+
+
+### Features
+
+* **bestax-charts:** draw a referenceLines entry against the right axis ([e2cb55e](https://github.com/allxsmith/bestax/commit/e2cb55e997b0dcb583c59a46c0ca686d5138f380)), closes [#2558](https://github.com/allxsmith/bestax/issues/2558)
+* **bestax-charts:** place a referenceLines entry's label with labelPosition ([35f0b39](https://github.com/allxsmith/bestax/commit/35f0b399a4af25ebc48e2ab4161777c879b0a415)), closes [#2567](https://github.com/allxsmith/bestax/issues/2567)
+
+## [1.19.4](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.19.3...bestax-mcp@1.19.4) (2026-12-06)
+
+
+### Bug Fixes
+
+* **bestax-charts:** draw each Heatmap category once with interval 0 ([0053b3c](https://github.com/allxsmith/bestax/commit/0053b3cb4636d3e42305436e9b4913b9407ace0f)), closes [#2551](https://github.com/allxsmith/bestax/issues/2551)
+* **bestax-charts:** leave a series with no value out of the tooltip ([c071c8f](https://github.com/allxsmith/bestax/commit/c071c8f0b89a0c9fed7391b4a05d6731adfca6d1)), closes [#2555](https://github.com/allxsmith/bestax/issues/2555)
+
+## [1.19.3](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.19.2...bestax-mcp@1.19.3) (2026-12-04)
+
+
+### Features
+
+* **bestax-charts:** add Heatmap ([5f5c713](https://github.com/allxsmith/bestax/commit/5f5c7133de8b66d31e273b49aba3ed88a59655da)), closes [#2513](https://github.com/allxsmith/bestax/issues/2513)
+
+## [1.19.2](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.19.1...bestax-mcp@1.19.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* **bestax-charts:** draw no band around a series stacked through areaProps ([52e9166](https://github.com/allxsmith/bestax/commit/52e9166718ff4aeaf36166397d66ce514b6f68e6)), closes [#2512](https://github.com/allxsmith/bestax/issues/2512)
+* **bestax-charts:** say AreaChart's series props skip the bands ([e5787b1](https://github.com/allxsmith/bestax/commit/e5787b1704544be9123d970b950359a2196d03f7)), closes [#2512](https://github.com/allxsmith/bestax/issues/2512)
+
+
+### Features
+
+* **bestax-charts:** add CandlestickChart, with an optional volume pane ([90d6ee4](https://github.com/allxsmith/bestax/commit/90d6ee4a2ce05a89674731f4ea13c2b56761e581)), closes [#2511](https://github.com/allxsmith/bestax/issues/2511)
+* **bestax-charts:** add range bands to LineChart and AreaChart ([d52f02c](https://github.com/allxsmith/bestax/commit/d52f02c521794e0f352168a0dfaca6c9b48d9766)), closes [#2512](https://github.com/allxsmith/bestax/issues/2512)
+
+## [1.19.1](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.19.0...bestax-mcp@1.19.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **bestax-charts:** color a waterfall step's tooltip swatch as its bar ([856f43e](https://github.com/allxsmith/bestax/commit/856f43edc3cfcef404d40aa7dc7ef31f41708d9c)), closes [#2542](https://github.com/allxsmith/bestax/issues/2542)
+* **bestax-charts:** keep a pie's outside labels inside a narrow chart ([96e1a41](https://github.com/allxsmith/bestax/commit/96e1a41d27484e9dc2e0c7084abbee414f2ec5d9)), closes [#2545](https://github.com/allxsmith/bestax/issues/2545)
+* **bestax-charts:** leave a pie its radius when pieProps sets outerRadius ([a57c63a](https://github.com/allxsmith/bestax/commit/a57c63a9356184226e5969feae35d0c83f7f645e))
+* **bestax-charts:** show a split area chart's tooltip with no series ([0e34769](https://github.com/allxsmith/bestax/commit/0e3476988eada45752a01949664395d7b5e5f2a2)), closes [#2503](https://github.com/allxsmith/bestax/issues/2503)
+
+# [1.19.0](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.18.106...bestax-mcp@1.19.0) (2026-12-03)
+
+
+### Bug Fixes
+
+* **bestax-ai:** act after a commit only if its callback left the reply to it ([9e9db24](https://github.com/allxsmith/bestax/commit/9e9db24e0b4d69ad5933929e00f4f2e1b221000c))
+* **bestax-ai:** ask no later call's needsApproval once one stops the chat ([240f9c6](https://github.com/allxsmith/bestax/commit/240f9c60f5dfd18b2a6acaf355d9f879357244a4))
+* **bestax-ai:** build useConvos actions on the newest render's values ([83e8fbc](https://github.com/allxsmith/bestax/commit/83e8fbc0121e34c96728a4b9cb0293e720d7aa7d))
+* **bestax-ai:** build useConvos changes on the caller's list when it holds it ([54e97f5](https://github.com/allxsmith/bestax/commit/54e97f542dfcf06d824ac0b7ea6474d4f6aace9f))
+* **bestax-ai:** check the question after the last build, and refuse a setMessages that undoes itself ([76f8d06](https://github.com/allxsmith/bestax/commit/76f8d0681c3cee98f55944229a8d660213b2c882))
+* **bestax-ai:** check the reply again after every app callback ([3daecb7](https://github.com/allxsmith/bestax/commit/3daecb7be3b22ece320b59bedef767387659a723))
+* **bestax-ai:** close link openers once each, autolinks included ([551d2e9](https://github.com/allxsmith/bestax/commit/551d2e975f3f89a565d81f1e1a13e6554d3aa0f3))
+* **bestax-ai:** commit a stopped reply before telling its request to stop ([36996fc](https://github.com/allxsmith/bestax/commit/36996fc6647fbb177e6751e0e6eefd471038fe13))
+* **bestax-ai:** end a turn that lost its question where the caller hears an error ([779ae67](https://github.com/allxsmith/bestax/commit/779ae6795c84741ef5cbdc101207eb8e48ad3fc6))
+* **bestax-ai:** fail an MCP tool call whose result is flagged as an error ([9eded28](https://github.com/allxsmith/bestax/commit/9eded28b2527d6e8fc4e3b7a8805f0521c751529))
+* **bestax-ai:** find a call again after stopping its tool for the app's output ([38779c9](https://github.com/allxsmith/bestax/commit/38779c9eec6240538d7a72da2d18fbaef9c50448))
+* **bestax-ai:** find an OpenAI tool call by its id before its index ([978087f](https://github.com/allxsmith/bestax/commit/978087ffa87287e1604e8eecd8dc5553049811a1))
+* **bestax-ai:** find HTML block starts and ends as plain text ([05ea548](https://github.com/allxsmith/bestax/commit/05ea5489481e8e3fce072b224a2b18ace53a4a19))
+* **bestax-ai:** go on after parallel tool calls when the user acted on any ([b7c2b8c](https://github.com/allxsmith/bestax/commit/b7c2b8c5c99fd8a70768d5b9c55a573119291b50))
+* **bestax-ai:** hand the hooks a render's options only once it commits ([00f007c](https://github.com/allxsmith/bestax/commit/00f007c9de4ff8c5de2137aa6ab9601ab24e1fe7))
+* **bestax-ai:** hold an Anthropic tool call with no input until the stop reason ([1fed412](https://github.com/allxsmith/bestax/commit/1fed412663f89caf84ae8661f09fbc42a0f82868))
+* **bestax-ai:** hold each async step to the reply it started for ([e28e4e9](https://github.com/allxsmith/bestax/commit/e28e4e9293b3220e6bf3dc1040babf151992a34c))
+* **bestax-ai:** keep a change the app's code makes without settling anything ([1a58de7](https://github.com/allxsmith/bestax/commit/1a58de7e4a364e9d332b5acd1fa521dbf4a999a1))
+* **bestax-ai:** keep a metadata field named __proto__ as a field ([e216843](https://github.com/allxsmith/bestax/commit/e216843a3aa283c5e2b9c37fee9de6ddb9f23112))
+* **bestax-ai:** keep a streaming reply's parent, strand no running call, keep a fetch's own error ([1bbe4c3](https://github.com/allxsmith/bestax/commit/1bbe4c3652d4839aa9743938e014d1a8958fe55b))
+* **bestax-ai:** keep an Anthropic compaction block's summary ([7e3ae7d](https://github.com/allxsmith/bestax/commit/7e3ae7d22f32f75fa0186a78848623f3dfb1f647))
+* **bestax-ai:** keep each reply's status and continuation true around the app's code ([78eff21](https://github.com/allxsmith/bestax/commit/78eff214419563f85c1ef918d4f5c05f71916b1d))
+* **bestax-ai:** keep OpenAI tool call indexes and ids to their own calls ([31abe52](https://github.com/allxsmith/bestax/commit/31abe52f2ca7f9e95fb6ce0d9f61cc7f8d10d60a))
+* **bestax-ai:** keep the hooks' own state when an older render comes first ([72f8f2b](https://github.com/allxsmith/bestax/commit/72f8f2bf3a5cb3a0f75989330bf6e491c4ab1f61))
+* **bestax-ai:** keep the message metadata an AI SDK route sends ([8ebb8fc](https://github.com/allxsmith/bestax/commit/8ebb8fc610d1c891d4b066e3c4cb1531f2179d90))
+* **bestax-ai:** keep what a call's first response said, and make up no input for a call cut short ([c1fc2b8](https://github.com/allxsmith/bestax/commit/c1fc2b8d4442ac800df7c402e44dbb8895cd9d3d))
+* **bestax-ai:** leave a set-aside reply waiting while another call in it still waits ([ce49edc](https://github.com/allxsmith/bestax/commit/ce49edc481c1bc2d6a329477865dc29462a1b9c5))
+* **bestax-ai:** make no approval ids for a reply that was stopped as it ended ([c888ed1](https://github.com/allxsmith/bestax/commit/c888ed1bea98a90f746f34b438883c4b37fc25a0))
+* **bestax-ai:** make no id for a file stored after the chat stopped ([3d425a4](https://github.com/allxsmith/bestax/commit/3d425a4188cfa47330475d8610e27f0cc7641c71))
+* **bestax-ai:** make the chat engine's own changes before it runs the app's code ([212d8d9](https://github.com/allxsmith/bestax/commit/212d8d997f1402033468eb16051061b7177c806c))
+* **bestax-ai:** open a new conversation only if it's still in the list ([47da251](https://github.com/allxsmith/bestax/commit/47da251b4be411bc599a01dbd9e023de4329a3ba))
+* **bestax-ai:** parse no event of a stream once a parser call has stopped it ([3c39bab](https://github.com/allxsmith/bestax/commit/3c39baba2fe3340ec739e7d2a9bc1311973516ae))
+* **bestax-ai:** read an Anthropic file's data URL in any case ([e6daeb6](https://github.com/allxsmith/bestax/commit/e6daeb6536bab12bae94ecfab78017df11bba200))
+* **bestax-ai:** regenerate only where the history still puts the reply ([4619d1b](https://github.com/allxsmith/bestax/commit/4619d1b174ee171fa063c53d27284d7466c82c2d))
+* **bestax-ai:** report an error the app's code throws on a stream as itself ([c707dd0](https://github.com/allxsmith/bestax/commit/c707dd0d4e8a61eec9305bd7e557ea413765cb6b))
+* **bestax-ai:** report stops as stops, build the request after buildRequest, strand no reply ([bff8333](https://github.com/allxsmith/bestax/commit/bff8333f357dcc889ea8f10ce313f3bc458e934c))
+* **bestax-ai:** say a reply paused when a server tool's turn did ([0e92750](https://github.com/allxsmith/bestax/commit/0e92750f40f1e0366775a5dcb060d84ec7ac53be))
+* **bestax-ai:** send a paused server tool call back only to resume its turn ([d79357e](https://github.com/allxsmith/bestax/commit/d79357ec41579f1d3ec84138ece2197703670f16))
+* **bestax-ai:** send a pending server tool call back with the browser's results ([79c26b5](https://github.com/allxsmith/bestax/commit/79c26b5c00aa98a61d7cddba5208374cb3b9bdff))
+* **bestax-ai:** send a tool decision to the call the user sees ([11084ef](https://github.com/allxsmith/bestax/commit/11084ef77691930eda9b9f0bdebfcc81517f23ba))
+* **bestax-ai:** send a tool decision with no reply named only to the branch on screen ([6560a6a](https://github.com/allxsmith/bestax/commit/6560a6a3139f61b11b397a54db5ba21430604e48))
+* **bestax-ai:** send an AI SDK route only the approvals it asked for ([80802a3](https://github.com/allxsmith/bestax/commit/80802a3e1f76f890b794fd47b7840eff9817762b))
+* **bestax-ai:** send no call without its result, and stop reading at a stop ([43e0de8](https://github.com/allxsmith/bestax/commit/43e0de844f78ff32ffe341876802dbc78c8a01b9))
+* **bestax-ai:** send no request once the app's code drops the reply's question ([3128faf](https://github.com/allxsmith/bestax/commit/3128faf1f4b73df3195b913cd6fd4a5e9bf52387))
+* **bestax-ai:** stop a reply in flight that the history marks as settled ([a884219](https://github.com/allxsmith/bestax/commit/a88421982485261d0f33d766e3400e971be692c4))
+* **bestax-ai:** stop a send waiting on its upload when another reply goes on ([a0b7bca](https://github.com/allxsmith/bestax/commit/a0b7bcaaab6271350e47745fd8fce60dd9eb4dfb))
+* **bestax-ai:** stop what a new history drops only once it's applied ([f99f9e4](https://github.com/allxsmith/bestax/commit/f99f9e496c900f9c70168eead47a2c1ce55d23ce))
+* **bestax-ai:** take a new epoch for every new turn, continuations included ([accb418](https://github.com/allxsmith/bestax/commit/accb418cae33f0a8dc2444793b6efa6d8e3d72aa))
+* **bestax-ai:** take the page an Anthropic web fetch read as a source ([782ea4b](https://github.com/allxsmith/bestax/commit/782ea4b30c71a8ec556e68e8e0d63c56214f241a))
+* **bestax-ai:** tell uploads and tools to stop only once the chat has stopped ([dc09ba5](https://github.com/allxsmith/bestax/commit/dc09ba5310a6072a36fdad312d334c5d92e3466c))
+* **bestax-ai:** tell what a stop or a new history drops even when saving throws ([f1f2452](https://github.com/allxsmith/bestax/commit/f1f2452bdee5cbdcb4ee52f071255cdfad3294e8))
+* **bestax-ai:** treat an Anthropic turn resumed after a pause as unfinished again ([e1504e8](https://github.com/allxsmith/bestax/commit/e1504e803ca131242ccb601ce1bf3a12aa8815c1))
+* **bestax-charts:** draw a scatter's points with one Scatter, so the keys reach every series ([a18f66d](https://github.com/allxsmith/bestax/commit/a18f66d7ecee426663ac9f547674bec9c61daad4))
+* **bestax-charts:** lay a sunburst's rings out to a pixel width given without a height ([20b424f](https://github.com/allxsmith/bestax/commit/20b424fd9f8bac457837c26b2ea22e1a7357413f))
+* **bestax-charts:** pad a scatter's axes for any point shape, and format z its own way ([72729d9](https://github.com/allxsmith/bestax/commit/72729d914348213e34a24198f165e8b9ac5ecf19))
+* **bestax-charts:** read a key with dots as Recharts does, in the table and the tooltip ([2beda33](https://github.com/allxsmith/bestax/commit/2beda33c179f7cebfce72c616fa263c94f56cfaf))
+* **bestax-mcp:** name a chart's package atop get_props and get_examples too ([5aeeb15](https://github.com/allxsmith/bestax/commit/5aeeb1540fb38e2e97c362aef9c442d0ed59715d))
+* **bestax-mcp:** pin react-is in the charts' install command, and find chart variables ([44b46ed](https://github.com/allxsmith/bestax/commit/44b46ed4ddfb00b5e5fcf95c6a233c207ef4f344)), closes [#2454](https://github.com/allxsmith/bestax/issues/2454)
+* **bestax-mcp:** read each indexed package's build and exports, not the library's alone ([4b3d919](https://github.com/allxsmith/bestax/commit/4b3d919cd74ad5158291ff9f9ff1939fa81a7d06)), closes [#2454](https://github.com/allxsmith/bestax/issues/2454)
+* **bestax-mcp:** release with every bestax-charts release too ([ac5e8e9](https://github.com/allxsmith/bestax/commit/ac5e8e9d75c2c097733e52ce07f6ef37baa10d26)), closes [#932](https://github.com/allxsmith/bestax/issues/932) [#2454](https://github.com/allxsmith/bestax/issues/2454)
+* **bestax-mcp:** word the chart variable search right for a single chart ([f8176cf](https://github.com/allxsmith/bestax/commit/f8176cf9ce1745227d8e1bcf555776df2da6eb10)), closes [#2454](https://github.com/allxsmith/bestax/issues/2454)
+* **bestax-migrate:** refuse a page URL whose decoded path names another root ([0447522](https://github.com/allxsmith/bestax/commit/04475229c75c4af2ed9c8745c52754b41ff58bd4))
+
+
+### Features
+
+* **bestax-ai:** add Markdown, a streaming markdown renderer for model replies ([fdfa96a](https://github.com/allxsmith/bestax/commit/fdfa96ab8042c756b1eed10be2736b6df82f59db)), closes [#2477](https://github.com/allxsmith/bestax/issues/2477)
+* **bestax-ai:** add useChat, useConvos and adapters, with a scripted stream ([8a646c5](https://github.com/allxsmith/bestax/commit/8a646c56aa095c0522a211e6b103479171a4b4c1))
+* **bestax-charts:** add ScatterChart and RadarChart ([5f97c54](https://github.com/allxsmith/bestax/commit/5f97c542adb0e3f3f46bc6a6f10d99241ac22796))
+* **bestax-charts:** add Treemap, SunburstChart and Sankey ([235096c](https://github.com/allxsmith/bestax/commit/235096c38e31ae7d489389cd7ba474efd11e4222))
+* **bestax-mcp:** index the charts, each with its package and what to install ([5d2b520](https://github.com/allxsmith/bestax/commit/5d2b520f7b96bc3be96ca98f91db36657668b5d0)), closes [#2454](https://github.com/allxsmith/bestax/issues/2454)
+
+## [1.18.106](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.18.105...bestax-mcp@1.18.106) (2026-12-02)
+
+
+### Bug Fixes
+
+* **bestax-charts:** write a radial bar's label in strong text when it doesn't fit on the bar ([c962601](https://github.com/allxsmith/bestax/commit/c962601fda1a8b5c7f8a70de70f216875f8dbf8e))
+* **bestax-migrate:** point rbx's Highlight TODO at CodeBlock, and list its ref ([fbbab06](https://github.com/allxsmith/bestax/commit/fbbab06cc19817e0c1d35221520eba6f6f522654))
+* **bulma-ui:** call CodeBlock's highlighter as an object, and name and draw it in more cases ([06e98c0](https://github.com/allxsmith/bestax/commit/06e98c040c87ccc63417cf2be86e6094ecfcc6fe))
+* **bulma-ui:** let Escape hide a Slider's value bubble ([58dda40](https://github.com/allxsmith/bestax/commit/58dda40d7495cd91fac01f7e1faff860893b077b)), closes [#2458](https://github.com/allxsmith/bestax/issues/2458)
+* **bulma-ui:** run a forwarded callback ref's cleanup the same way on React 18 and 19 ([b2a8f70](https://github.com/allxsmith/bestax/commit/b2a8f7018f6308302dae9b86a14ed3dff631cbfb)), closes [#2456](https://github.com/allxsmith/bestax/issues/2456)
+* **bulma-ui:** spell out CodeBlockTokenType, so its API page lists the token types ([fd1596b](https://github.com/allxsmith/bestax/commit/fd1596bc166c886886bd0b801045827dc227d2da))
+* **bulma-ui:** tell CodeBlock's highlighters apart by the highlighter, not its tokenize ([d119b11](https://github.com/allxsmith/bestax/commit/d119b11fc3d242be7b2ac8cfa2be10b7d25149a6))
+
+
+### Features
+
+* **bestax-charts:** add PieChart, FunnelChart and RadialBarChart ([e6f1d87](https://github.com/allxsmith/bestax/commit/e6f1d87e3a8e72d22167bd02fec5dd91121740b3))
+* **bulma-ui:** add CodeBlock, a code block that highlights through a tokenizer you pass ([1ba62ef](https://github.com/allxsmith/bestax/commit/1ba62ef50706bde861684d3e850c71637d9b4cee)), closes [#2465](https://github.com/allxsmith/bestax/issues/2465)
+
+## [1.18.105](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.18.104...bestax-mcp@1.18.105) (2026-12-01)
+
+
+### Bug Fixes
+
+* **bestax-charts:** give a waterfall's running totals in its table and tooltip ([b69f2fe](https://github.com/allxsmith/bestax/commit/b69f2fe19ab5505786844069571e312ba319fb5a))
+* **bestax-migrate:** bind a constructor's parameter property in the constructor ([0daa030](https://github.com/allxsmith/bestax/commit/0daa030c1f573532671863372b8588123992f469))
+* **bestax-migrate:** bind a mapped type's key in the mapped type ([65f1751](https://github.com/allxsmith/bestax/commit/65f175153bdd1f62e2530e1c793b83ca1add5f68))
+* **bestax-migrate:** give bestax another name beside an import a computed key keeps ([d93cca6](https://github.com/allxsmith/bestax/commit/d93cca63479914bb4a41d8e4e1af6af226a2d161))
+* **bestax-migrate:** keep a destructuring by computed key, which names no member ([df158f9](https://github.com/allxsmith/bestax/commit/df158f94ac6d47c45f13235c143d48e654db9211))
+* **bestax-migrate:** keep a falsy spacing value that overrides a spread ([2e88fc8](https://github.com/allxsmith/bestax/commit/2e88fc83b6409d8d54ab3555639da739605a2a97)), closes [#2433](https://github.com/allxsmith/bestax/issues/2433)
+* **bestax-migrate:** keep a library import an object's computed key reads, and say so ([433c30e](https://github.com/allxsmith/bestax/commit/433c30e88183df9e0bf871e239098a96813f977f)), closes [#2366](https://github.com/allxsmith/bestax/issues/2366)
+* **bestax-migrate:** keep a re-export's string public name and its type modifier ([22a2ec8](https://github.com/allxsmith/bestax/commit/22a2ec876cadbfc18ce17c83f2e94b11d0ae927a)), closes [#2383](https://github.com/allxsmith/bestax/issues/2383)
+* **bestax-migrate:** keep bestax's import off a function or class expression's own name ([723aded](https://github.com/allxsmith/bestax/commit/723aded54570985477e07a5706745bce2429797c))
+* **bestax-migrate:** keep bestax's import off any parameter's name ([c2bf17b](https://github.com/allxsmith/bestax/commit/c2bf17bfe12f7e9d2883816c5ec5e18cd575bc08))
+* **bestax-migrate:** keep rbx's ellipsis reached through an alias below bestax-bulma 5.78.4 ([1854862](https://github.com/allxsmith/bestax/commit/18548621387040c84ca41dfb1cd31622cc1e16f9)), closes [#2399](https://github.com/allxsmith/bestax/issues/2399)
+* **bestax-migrate:** keep react-bulma-components' hidden as the HTML attribute ([c9a7478](https://github.com/allxsmith/bestax/commit/c9a7478df190b869569fce5dabed9beee1d26c15)), closes [#2434](https://github.com/allxsmith/bestax/issues/2434)
+* **bestax-migrate:** keep the import an assignment names, and read a redeclaration as a write ([95eed33](https://github.com/allxsmith/bestax/commit/95eed3396d111c5ff5acd874b2627eba5bb55e38))
+* **bestax-migrate:** leave a label, private name, declared name or assignment target as written ([168856a](https://github.com/allxsmith/bestax/commit/168856ac01563f69a8d3d0813eb7142c2b92d6ce)), closes [#2392](https://github.com/allxsmith/bestax/issues/2392)
+* **bestax-migrate:** migrate a decorator's arguments and a call's type arguments ([9a8a4bb](https://github.com/allxsmith/bestax/commit/9a8a4bbfc972d861a363d4e03962037f2e30741d)), closes [#2451](https://github.com/allxsmith/bestax/issues/2451)
+* **bestax-migrate:** reach a JSX element and a declaration in a decorator too ([7327365](https://github.com/allxsmith/bestax/commit/732736561f6135e6f361438461baca40e98f5609))
+* **bestax-migrate:** read a type named like a type parameter or infer as that parameter ([2a2869c](https://github.com/allxsmith/bestax/commit/2a2869ca0780086b355a9f2cfd22dabf93c77f7c)), closes [#2446](https://github.com/allxsmith/bestax/issues/2446)
+* **bestax-migrate:** read an infer in an infer's constraint, and an infer in its own ([96e9d05](https://github.com/allxsmith/bestax/commit/96e9d05d35c723270001e2d1e7c8b0d29496bbeb))
+* **bestax-migrate:** read TextAreaBase's new hasAutoSize, minRows and maxRows props as its own ([df1e26a](https://github.com/allxsmith/bestax/commit/df1e26a007dab7e9bc01bc962a41f5b4769ee7d7))
+* **bestax-migrate:** resolve a destructuring of an alias declared later in the file ([5036f18](https://github.com/allxsmith/bestax/commit/5036f1824e5b529c1ddf3a6a8c61a97a0b9006f8)), closes [#2405](https://github.com/allxsmith/bestax/issues/2405)
+* **bestax-migrate:** resolve a name by the block that binds it, not the function ([de3bc23](https://github.com/allxsmith/bestax/commit/de3bc2372bd13d293f7a4d09507127bca7d3198b)), closes [#2391](https://github.com/allxsmith/bestax/issues/2391)
+* **bestax-migrate:** write every source's helper classes through one hint ([e265802](https://github.com/allxsmith/bestax/commit/e26580291e5967412061b7fe66de03bf26eecc7c)), closes [#2399](https://github.com/allxsmith/bestax/issues/2399)
+* **bestax-migrate:** write nothing for a falsy value helper in every source ([268ea5b](https://github.com/allxsmith/bestax/commit/268ea5bad63262b3835fdc8dd70ccad9cdc03596)), closes [#2433](https://github.com/allxsmith/bestax/issues/2433) [#2442](https://github.com/allxsmith/bestax/issues/2442)
+* **bestax-migrate:** write nothing for react-bulma-components' falsy spacing ([9331fbd](https://github.com/allxsmith/bestax/commit/9331fbde616f9de0e61e8d059404ec5b72cf5c3d)), closes [#2433](https://github.com/allxsmith/bestax/issues/2433)
+* **bulma-ui:** dim a disabled range Slider's track with its thumbs ([7b26314](https://github.com/allxsmith/bestax/commit/7b26314027a937b79c1e5811136bc681919ca0ae)), closes [#2355](https://github.com/allxsmith/bestax/issues/2355)
+* **bulma-ui:** give a colored Taginput's focused box the highlight border in forced colors ([75a4d76](https://github.com/allxsmith/bestax/commit/75a4d7621e33689507f162579d5f72aa368b437f)), closes [#2385](https://github.com/allxsmith/bestax/issues/2385)
+* **bulma-ui:** give bold text and links in a Tooltip its own text color ([91d77d6](https://github.com/allxsmith/bestax/commit/91d77d696cd6d7ca66ec206a5990548af92dba2a)), closes [#2191](https://github.com/allxsmith/bestax/issues/2191)
+* **bulma-ui:** hold a default or small range Slider's press boxes in its box ([3eb471a](https://github.com/allxsmith/bestax/commit/3eb471ad3ac0237954ecffcffb7d184e614863c9)), closes [#2195](https://github.com/allxsmith/bestax/issues/2195)
+* **bulma-ui:** keep a disabled Taginput's GrayText border in forced colors under the pointer ([c314867](https://github.com/allxsmith/bestax/commit/c314867d7896260753a526c41149fc7f18975e91)), closes [#2426](https://github.com/allxsmith/bestax/issues/2426)
+* **bulma-ui:** keep a failed load's message and Retry two words in the row's text ([3d5ea04](https://github.com/allxsmith/bestax/commit/3d5ea04bb2f0c4ed42ea74499ce8cdbb7bc0cf54))
+* **bulma-ui:** keep a range Slider's tick labels inside its box ([805feea](https://github.com/allxsmith/bestax/commit/805feea33d9a3fe6306e21cd610ec06b118cabc5)), closes [#2439](https://github.com/allxsmith/bestax/issues/2439)
+* **bulma-ui:** keep a single Slider's ticks on its track whatever the type ([57465c2](https://github.com/allxsmith/bestax/commit/57465c2a801105e473e634cbfb88084c06d9b5e7)), closes [#2295](https://github.com/allxsmith/bestax/issues/2295)
+* **bulma-ui:** keep a Slider's end and vertical tick labels in their room ([d948a14](https://github.com/allxsmith/bestax/commit/d948a14356725d38d9491bbe30813f1d1808e1c3)), closes [#2444](https://github.com/allxsmith/bestax/issues/2444)
+* **bulma-ui:** keep a thick single Slider track in its box, and its rule light ([fd25487](https://github.com/allxsmith/bestax/commit/fd25487adf3187de115c54828621c1d320f581a3))
+* **bulma-ui:** keep a vertical Slider's label room light and where they start ([475a53c](https://github.com/allxsmith/bestax/commit/475a53c0a1cde1b329e0edc6d46f74c48e6db822))
+* **bulma-ui:** keep a zoomed Lightbox image to its edges as the viewer resizes ([8bf487e](https://github.com/allxsmith/bestax/commit/8bf487e7533bfb910ed3bdf81d2a5842fa448239)), closes [#2410](https://github.com/allxsmith/bestax/issues/2410)
+* **bulma-ui:** make a range or vertical Slider's box hold its thumbs ([8018586](https://github.com/allxsmith/bestax/commit/8018586ccb9b29b76c76249876f4c915a9d2f104)), closes [#2345](https://github.com/allxsmith/bestax/issues/2345)
+* **create-bestax:** bump vite to ^8.4.0 in the vite starters ([417f26b](https://github.com/allxsmith/bestax/commit/417f26bb45578f4b22def870ffcfc8adee4d89c8)), closes [#1624](https://github.com/allxsmith/bestax/issues/1624)
+
+
+### Features
+
+* **bestax-charts:** add LineChart, AreaChart and ComposedChart ([3bc851a](https://github.com/allxsmith/bestax/commit/3bc851a17b5e370bf4f551efb52e705cd2d89fbd))
+* **bestax-charts:** add the package with BarChart ([778e68c](https://github.com/allxsmith/bestax/commit/778e68cbcc6fa026488d3885b66969ace1c31da0)), closes [#1324](https://github.com/allxsmith/bestax/issues/1324)
+* **bulma-ui:** grow a TextArea with its content, with hasAutoSize, minRows and maxRows ([7752b7b](https://github.com/allxsmith/bestax/commit/7752b7b679b6d397eea3ab9e452053a2f8cd5ac9)), closes [#2464](https://github.com/allxsmith/bestax/issues/2464)
+
+
+### Performance Improvements
+
+* **bestax-migrate:** look for a detached path's node at its index first ([c907e88](https://github.com/allxsmith/bestax/commit/c907e881c84fbd15ddc6ebe6b565652cab2d6c33)), closes [#2399](https://github.com/allxsmith/bestax/issues/2399)
+* **bestax-migrate:** walk the tree once in findAll ([f4a824b](https://github.com/allxsmith/bestax/commit/f4a824b8fb023d04b290a6d3068ccd5b5bcc2f64))
+* **bulma-ui:** read a Slider thumb's outset from the style its size comes from ([b3b2f05](https://github.com/allxsmith/bestax/commit/b3b2f053754e6aceeafc8922a6cdfd83f8c39102))
+
+## [1.18.104](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.18.103...bestax-mcp@1.18.104) (2026-11-30)
+
+
+### Bug Fixes
+
+* **bulma-ui:** fit a zoomed Lightbox image again when it fails to load ([97d7a7c](https://github.com/allxsmith/bestax/commit/97d7a7cbe23148d05db71be5d793881c9cc88514))
+* **bulma-ui:** hide a Lightbox's pan buttons, and pan nothing, while its image is unavailable ([e6886b1](https://github.com/allxsmith/bestax/commit/e6886b1340e24ceaf367d2ae439d2c675d83e9f6))
+* **bulma-ui:** let a disabled Lightbox pan button measure again, so a resize can give it room ([adeb848](https://github.com/allxsmith/bestax/commit/adeb848878cdbf265ea8246e43c09d4c0fb80a65))
+* **bulma-ui:** mark a Lightbox pan button aria-disabled where the image can go no further ([b7c46bc](https://github.com/allxsmith/bestax/commit/b7c46bc4971235dd7d347766bc19260cdef20386))
+
+
+### Features
+
+* **bulma-ui:** add panButtons, so a zoomed Lightbox image pans with a click ([bbcd37c](https://github.com/allxsmith/bestax/commit/bbcd37cd7b9e9fc2c7dee82b1319d2cd9bbca46c))
+
 ## [1.18.103](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.18.102...bestax-mcp@1.18.103) (2026-11-30)
 
 

@@ -16,6 +16,7 @@ import {
 import { useClassPrefix } from '../helpers/Config';
 import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useClientLayoutEffect } from '../helpers/useClientLayoutEffect';
+import { useMergedRef } from '../helpers/mergeRefs';
 import { withSubComponents } from '../helpers/withSubComponents';
 import { ColorSwatch } from '../elements/ColorSwatch';
 import {
@@ -162,17 +163,6 @@ const rgbChannels = (color: Hsva) => {
 const startsDrag = (event: React.PointerEvent) =>
   event.pointerType !== 'mouse' || event.button === 0;
 
-/** Hands a node to a forwarded ref and to one of the part's own. */
-function setRefs<T>(
-  node: T | null,
-  own: React.MutableRefObject<T | null>,
-  forwarded: React.ForwardedRef<T>
-) {
-  own.current = node;
-  if (typeof forwarded === 'function') forwarded(node);
-  else if (forwarded) forwarded.current = node;
-}
-
 // ---------------------------------------------------------------------------
 // ColorPicker.Area
 // ---------------------------------------------------------------------------
@@ -207,6 +197,7 @@ export const ColorPickerArea = forwardRef<HTMLDivElement, ColorPickerAreaProps>(
     const { bulmaHelperClasses, rest } = useBulmaClasses(props);
 
     const rootRef = useRef<HTMLDivElement | null>(null);
+    const setRoot = useMergedRef(rootRef, ref);
     const xRef = useRef<HTMLInputElement>(null);
     const yRef = useRef<HTMLInputElement>(null);
     // The axis whose input holds the tab stop: the one focused or moved last.
@@ -332,7 +323,7 @@ export const ColorPickerArea = forwardRef<HTMLDivElement, ColorPickerAreaProps>(
 
     return (
       <div
-        ref={node => setRefs(node, rootRef, ref)}
+        ref={setRoot}
         className={classNames(areaClass, bulmaHelperClasses, className)}
         style={
           {
@@ -414,6 +405,7 @@ const ChannelSlider = forwardRef<HTMLDivElement, ChannelSliderProps>(
     const { color, change, end, disabled, labels, percent, degrees } = live;
     const { bulmaHelperClasses, rest } = useBulmaClasses(props);
     const rootRef = useRef<HTMLDivElement | null>(null);
+    const setRoot = useMergedRef(rootRef, ref);
     const draggingRef = useRef(false);
 
     const isHue = channel === 'hue';
@@ -476,7 +468,7 @@ const ChannelSlider = forwardRef<HTMLDivElement, ChannelSliderProps>(
 
     return (
       <div
-        ref={node => setRefs(node, rootRef, ref)}
+        ref={setRoot}
         className={classNames(sliderClass, bulmaHelperClasses, className)}
         style={
           {
@@ -601,6 +593,7 @@ export const ColorPickerSwatches = forwardRef<
   const classPrefix = useClassPrefix();
   const groupClass = usePrefixedClassNames('color-picker-swatches');
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const setRoot = useMergedRef(rootRef, ref);
 
   const given = ownSwatches ?? live.swatches;
   const list = useMemo(
@@ -690,7 +683,7 @@ export const ColorPickerSwatches = forwardRef<
 
   return (
     <div
-      ref={node => setRefs(node, rootRef, ref)}
+      ref={setRoot}
       className={classNames(groupClass, bulmaHelperClasses, className)}
       role="radiogroup"
       aria-label={labels.swatches}

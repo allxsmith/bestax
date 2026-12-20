@@ -1,5 +1,6 @@
 import React, { forwardRef, useCallback, useRef } from 'react';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
+import { useMergedRef } from '../helpers/mergeRefs';
 import {
   useBulmaClasses,
   BulmaClassesProps,
@@ -144,18 +145,9 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
       ...props,
     });
 
-    // The input's own ref, merged with the forwarded one. A callback ref's
-    // return value is handed back, so React 19 still runs a cleanup it
-    // returns, as it did when the ref went straight to the input.
+    // The input's own ref, merged with the forwarded one.
     const inputRef = useRef<HTMLInputElement | null>(null);
-    const setRefs = useCallback(
-      (node: HTMLInputElement | null) => {
-        inputRef.current = node;
-        if (typeof ref === 'function') return ref(node);
-        if (ref) ref.current = node;
-      },
-      [ref]
-    );
+    const setRefs = useMergedRef(inputRef, ref);
 
     // `indeterminate` is a DOM property with no attribute, so it's set on the
     // input rather than rendered. A click clears it, so this runs after every

@@ -115,6 +115,7 @@
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/elements-button--default",
   "summary": "The `Button` component provides a flexible and highly customizable button for your Bulma React UI.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Button } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/elements/Button.tsx",
   "rootClass": "button",
@@ -311,7 +312,8 @@
         }
       ],
       "catchAll": "Remaining props of the element or component selected by as (default <button>) and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": [

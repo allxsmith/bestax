@@ -26,9 +26,20 @@ const OPTIONS = {
   logger: sass.Logger.silent,
 };
 
+// Each sheet compiled so far. The sources don't change during a run, and a
+// suite that links a sheet on either side of Bulma's, or builds it in more
+// than one block, would otherwise compile it again each time.
+const compiled = new Map<string, string>();
+
 /** The CSS the file at `file` under `src/scss` compiles to. */
-export const compileSheet = (file: string) =>
-  sass.compile(path.join(SCSS, file), OPTIONS).css;
+export const compileSheet = (file: string) => {
+  let css = compiled.get(file);
+  if (css === undefined) {
+    css = sass.compile(path.join(SCSS, file), OPTIONS).css;
+    compiled.set(file, css);
+  }
+  return css;
+};
 
 /** The CSS `source` compiles to, its `@use`s loaded as a sheet's are. */
 export const compileScss = (source: string) =>

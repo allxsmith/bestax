@@ -12,11 +12,19 @@
  * llms.txt is a gitignored build artifact that requires a full docs build,
  * whereas this must run from source with no build and commit a tracked file.)
  *
- * Completeness guard: after writing, cross-check `bulma-ui/src/index.ts` and FAIL
- * if any exported component lacks an API page — so a new component can't be
- * silently missing from the catalog (which would let an agent reinvent it).
- * The page walk and the guard live in scripts/lib/api-catalog.mjs, shared with
- * gen-mcp-index.mjs, so the two catalogs agree on what counts as documented.
+ * Completeness guard: after writing, cross-check every package's barrel
+ * (`API_PACKAGES`) and FAIL if any exported component lacks an API page — so a
+ * new component can't be silently missing from the catalog (which would let an
+ * agent reinvent it). The page walk and the guard live in
+ * scripts/lib/api-catalog.mjs, shared with gen-mcp-index.mjs, so the two
+ * catalogs agree on what counts as documented, and on the pages they leave
+ * out (`CATALOG_EXCLUDED_PAGES`).
+ *
+ * A category whose components come from a package beside the library, the
+ * charts and the AI kit, gets a line under its heading with the package to
+ * import from and the command that adds it with its peers
+ * (`categoryPackages`, `installOf`), since the header's import is the
+ * library's (#2454, #2605).
  *
  * Output (committed, names + one-line purpose only — full props stay in the API
  * pages, loaded on demand):
@@ -30,7 +38,7 @@
  * formats its output with prettier before writing, so the committed bytes are
  * what `format:check` wants.
  */
-import { readFile, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { join, relative, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
@@ -38,19 +46,21 @@ import { createRequire } from 'node:module';
 import { docsRoute } from './lib/docs-url.mjs';
 import { firstSentence } from './lib/api-page.mjs';
 import {
+  catalogCategories,
+  categoryPackages,
   clipAtClause,
   firstProseLine,
-  missingApiPages,
   missingApiPagesMessage,
+  missingPackagePages,
   readApiPages,
 } from './lib/api-catalog.mjs';
+import { LIBRARY, installOf } from './lib/api-packages.mjs';
 import { byCodePoint } from './lib/skills.mjs';
 
 const require = createRequire(import.meta.url);
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '..');
 const API_DIR = join(REPO, 'docs', 'docs', 'api');
-const INDEX_TS = join(REPO, 'bulma-ui', 'src', 'index.ts');
 const OUT = join(
   REPO,
   'skills',
@@ -70,16 +80,75 @@ export function overviewSentence(src) {
   return line ? clipAtClause(firstSentence(line)) : '';
 }
 
+const code = text => `\`${text}\``;
+
+/**
+ * The line under a section whose components come from a package beside the
+ * library, from `installOf`: the command that adds the package and the peers
+ * an app using the library lacks, what a peer's own peer follows (`react-is`
+ * at your `react`'s major), the library release it needs, and where to import
+ * from. A peer that follows a major is pinned in the command to the highest
+ * one (`react-is@19`), since an unpinned one is the newest, and the line names
+ * the others (`react-is@18` with `react` 18).
+ */
+export function packageLine(pkg) {
+  const follows = pkg.install
+    .filter(entry => entry.follows)
+    .map(
+      entry =>
+        `${code(entry.name)} at your ${code(entry.follows)}'s major` +
+        (entry.majors ?? [])
+          .slice(0, -1)
+          .map(
+            major =>
+              `, ${code(`${entry.name}@${major}`)} with ` +
+              `${code(entry.follows)} ${major}`
+          )
+          .join('')
+    );
+  const spec = entry =>
+    entry.majors?.length ? `${entry.name}@${entry.majors.at(-1)}` : entry.name;
+  const library = pkg.needs.find(need => need.name === LIBRARY.name);
+  return (
+    `From ${code(pkg.name)}, a package of its own: install it with ` +
+    code(`npm install ${pkg.install.map(spec).join(' ')}`) +
+    (follows.length ? ` (${follows.join(', ')})` : '') +
+    (library ? `, beside ${code(library.name)} ${library.range}` : '') +
+    `, and import from ${code(pkg.name)}.`
+  );
+}
+
+/** The opening paragraph of a catalog of the library alone. */
+const INTRO = `Every **documented** component of \`@allxsmith/bestax-bulma\`, so you **don't
+reinvent one that already exists**. Import everything from the package root
+(\`@allxsmith/bestax-bulma\`). Scan this list first; if a component fits, use it
+instead of hand-writing markup.`;
+
+/** `a`, `a and b`, `a, b and c`. */
+const inWords = items =>
+  items.length < 2
+    ? items.join('')
+    : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
+
+/** The opening paragraph of a catalog of the library and `packages` beside it. */
+const intro = packages => `Every **documented** component of
+${inWords(packages.map(code))}, so you
+**don't reinvent one that already exists**. Import each from its package's root:
+\`@allxsmith/bestax-bulma\`, unless its section names another package. Scan this
+list first; if a component fits, use it instead of hand-writing markup.`;
+
 /**
  * The catalog markdown for `categories` (from readApiPages), before
- * formatting, and how many components it lists. Pure, so the tests can drive
- * it with fixtures.
+ * formatting, and how many components it lists. `beside` maps the dir of a
+ * category whose components come from a package beside the library to that
+ * package's `installOf`. Pure, so the tests can drive it with fixtures.
  */
-export function renderCatalog(categories) {
+export function renderCatalog(categories, beside = new Map()) {
   const sections = [];
   let total = 0;
+  const packages = [LIBRARY.name];
 
-  for (const { label, pages } of categories) {
+  for (const { dir, label, pages } of categories) {
     const rows = pages.map(({ src, fm, slug }) => ({
       title: fm.title,
       purpose: overviewSentence(src),
@@ -93,18 +162,22 @@ export function renderCatalog(categories) {
         `- [${r.title}](${DOCS_BASE}/${docsRoute(r.slug)})` +
         (r.purpose ? ` — ${r.purpose}` : '')
     );
-    sections.push(`## ${label}\n\n${lines.join('\n')}`);
+    const pkg = beside.get(dir);
+    if (pkg && !packages.includes(pkg.name)) packages.push(pkg.name);
+    sections.push(
+      `## ${label}\n\n` +
+        (pkg ? `${packageLine(pkg)}\n\n` : '') +
+        lines.join('\n')
+    );
   }
+  const others = packages.length > 1;
 
   const markdown = `<!-- GENERATED by scripts/gen-component-catalog.mjs — do not edit by hand. -->
 <!-- Regenerate with \`pnpm gen:catalog\`. Source: docs/docs/api/**. -->
 
 # Component catalog
 
-Every **documented** component of \`@allxsmith/bestax-bulma\`, so you **don't
-reinvent one that already exists**. Import everything from the package root
-(\`@allxsmith/bestax-bulma\`). Scan this list first; if a component fits, use it
-instead of hand-writing markup.
+${others ? intro(packages) : INTRO}
 
 - **Full props are not listed here** (that would be too large to keep in context).
   Follow a component's link for its complete prop table, or see the per-skill
@@ -150,17 +223,25 @@ ${sections.join('\n\n')}
  * The catalog as it is committed, formatted through prettier, with the
  * exported components that have no API page. Category dirs come in display
  * order, each with its titled pages, and the guard reads the same list, so a
- * page it counts as documented is a page the catalog lists.
+ * page it counts as documented is a page the catalog lists, unless it is one
+ * of the pages the catalog leaves out (CATALOG_EXCLUDED_PAGES).
  */
 export async function build() {
   const categories = await readApiPages(API_DIR);
-  const { markdown, total } = renderCatalog(categories);
+  const listed = catalogCategories(categories);
+  const packageOf = await categoryPackages();
+  const beside = new Map();
+  for (const { dir } of listed) {
+    const pkg = packageOf.get(dir);
+    if (pkg && pkg !== LIBRARY) beside.set(dir, await installOf(pkg));
+  }
+  const { markdown, total } = renderCatalog(listed, beside);
   const prettier = require('prettier');
   const text = await prettier.format(markdown, {
     ...(await prettier.resolveConfig(OUT)),
     filepath: OUT,
   });
-  const missing = missingApiPages(await readFile(INDEX_TS, 'utf8'), categories);
+  const missing = await missingPackagePages(categories);
   return { text, total, missing };
 }
 

@@ -1,0 +1,9 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Reservation form",
+  "description": "A table reservation: the party, a day and an open time, where to sit and the occasion, then the guest's details, beside a summary that fills in.",
+  "blocks": ["booking-form"],
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}

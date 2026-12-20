@@ -18,20 +18,19 @@
 import type { API, FileInfo } from 'jscodeshift';
 import type { TransformOptions } from '../../types.js';
 import {
+  HELPER_CLASSES,
   MAPPING,
   RESPONSIVE_BREAKPOINTS,
   UNIVERSAL_PROPS,
-  helperClassHint,
   resolveMapping,
 } from './mapping.js';
 import {
   addTodo,
   attributesOf,
-  findAttr,
   forgetJsxParens,
+  isDetached,
   jsxNameParts,
   renameElement,
-  replaceChain,
   reprintDirectives,
   type TransformContext,
 } from '../_shared/jsx-utils.js';
@@ -42,6 +41,7 @@ import {
   applyPropAction,
   applyUniversalProps,
   dropPropsTargetIgnores,
+  removeFalsyHelpers,
   writeHelpersAsClasses,
 } from '../_shared/props.js';
 import { applyTextColor } from '../_shared/text-color-props.js';
@@ -58,19 +58,26 @@ import {
 } from '../_shared/bestax-import.js';
 import { rewriteStylesheetImports } from '../_shared/css-imports.js';
 import {
+  assignedAnywhere,
+  assignedAt,
   bindingOwner,
   collectBoundNames,
   convertsAsElement,
   convertsAsValue,
   flatReExportTarget,
+  findAll,
+  findIdentifiers,
+  forEachDestructuring,
   keptForExport,
   makeAliasRegistry,
   makeDestructuringPlan,
   makeReserve,
   nameOf,
   namesNoLocal,
+  namesRatherThanReads,
   prefersTabs,
   reExportedLocals,
+  reExportSpecifier,
   resolvesToBinding,
 } from '../_shared/imports.js';
 import { applyColorVariant } from './color-variant.js';
@@ -194,10 +201,9 @@ export default function transform(
 
   // ---- 1b. Resolve `const { Input, Field: F } = Form` destructuring -----
   const destructurings = makeDestructuringPlan(ctx, root, resolveMapping);
-  root.find(j.VariableDeclarator).forEach(path => {
+  // An alias declared further down resolves too (`forEachDestructuring`).
+  forEachDestructuring(j, root, path => {
     const node = path.node;
-    if (node.id?.type !== 'ObjectPattern' || node.init?.type !== 'Identifier')
-      return;
     const base = node.init.name;
     // By binding: a parameter named like the import is the caller's object.
     const fromImport =
@@ -205,14 +211,20 @@ export default function transform(
     const basePath = fromImport
       ? [imports.get(base) as string]
       : aliasAt(base, path);
-    if (!basePath || basePath[0] === '*') return;
+    if (!basePath || basePath[0] === '*') return false;
 
     let allResolved = true;
     for (const prop of node.id.properties) {
+      // A computed key (`{ [k]: H }`) names whatever `k` holds, not a
+      // member called `k`, so it resolves to no path and keeps the
+      // declaration, its name left as written. So does a name the file
+      // assigns to, which can come to hold anything.
       if (
         (prop.type === 'ObjectProperty' || prop.type === 'Property') &&
+        !prop.computed &&
         prop.key?.type === 'Identifier' &&
-        prop.value?.type === 'Identifier'
+        prop.value?.type === 'Identifier' &&
+        !assignedAnywhere(j, root, path, prop.value.name)
       ) {
         const owner = bindingOwner(path, prop.value.name);
         const target = [...basePath, prop.key.name];
@@ -236,6 +248,7 @@ export default function transform(
       : `could not resolve every name destructured from \`${base}\`; migrate the leftovers by hand`;
     if (kept) destructurings.keep(path, basePath[0], kept);
     else destructurings.prune(path, basePath);
+    return true;
   });
 
   /** Resolve a JSX name into a canonical RBC component path, or null. */
@@ -300,7 +313,7 @@ export default function transform(
   // Scanned rather than reserved wholesale: adding every partial root to
   // `bound` would alias them in every file that uses one, whether or not
   // anything is actually retained.
-  root.find(j.JSXElement).forEach(path => {
+  findAll(j, root, j.JSXElement).forEach(path => {
     const head = jsxNameParts(path.node.openingElement.name)?.[0];
     if (!head || !imports.has(head)) return;
     const parts = resolveJsxPath(path.node.openingElement.name, path);
@@ -310,12 +323,24 @@ export default function transform(
   // The same root can be retained by a VALUE chain -- `const X = Icon.Unknown`
   // -- which only the value-reference pass discovers, after `reserve` has
   // already handed the plain local to bestax. Scan those chains here too.
-  root.find(j.Identifier).forEach(path => {
+  findIdentifiers(j, root).forEach(path => {
     if (path.node.type !== 'Identifier') return;
     const head: string = path.node.name;
     const imported = imports.get(head);
     if (imported === undefined || imported === '*') return;
     const parent = path.parent?.node;
+    // An object's computed key and an assignment's target stay as written,
+    // and the value-reference pass retains the import they name, so bestax
+    // can't have the name.
+    if (
+      ((parent?.type === 'ObjectProperty' || parent?.type === 'Property') &&
+        parent.computed &&
+        parent.key === path.node) ||
+      assignedAt(path)
+    ) {
+      bound.add(head);
+      return;
+    }
     if (
       parent?.type !== 'MemberExpression' ||
       parent.object !== path.node ||
@@ -349,7 +374,7 @@ export default function transform(
   const bestaxImportState = seedBestaxImport(ctx, root);
 
   // ---- 2. Transform JSX elements ----------------------------------------
-  root.find(j.JSXElement).forEach(path => {
+  findAll(j, root, j.JSXElement).forEach(path => {
     const element = path.node;
     const rbcPath = resolveJsxPath(element.openingElement.name, path);
     if (!rbcPath) return;
@@ -412,13 +437,8 @@ export default function transform(
     // universal helpers, so each becomes the Bulma class it stood for, as
     // bloomer's and rbx's do (`writeHelpersAsClasses`).
     if (HELPERLESS_TARGETS.has(target) || NO_CLASSNAME_TARGETS.has(target)) {
-      // RBC passed `hidden` to the DOM as HTML's own attribute, which these
-      // parts take as it is.
-      if (!NO_CLASSNAME_TARGETS.has(target) && findAttr(element, 'hidden')) {
-        handled.add('hidden');
-      }
       writeHelpersAsClasses(ctx, path, element, target, handled, {
-        classOf: helperClassHint,
+        classes: HELPER_CLASSES,
         isBreakpoints: name => Object.hasOwn(RESPONSIVE_BREAKPOINTS, name),
       });
     }
@@ -438,6 +458,8 @@ export default function transform(
       : 'generic';
     flattenResponsiveProps(ctx, path, element, kind);
 
+    // A falsy helper set no class, so it goes before any pass names it.
+    removeFalsyHelpers(ctx, element, handled, UNIVERSAL_PROPS);
     // Component-specific prop actions, then the universal modifier pass.
     if (mapping.props) {
       for (const attr of [...attributesOf(element)]) {
@@ -482,10 +504,12 @@ export default function transform(
   // and marking the root retained when it was not.
   const handledValueRefs = new WeakSet<object>();
 
-  root.find(j.Identifier).forEach(path => {
+  findIdentifiers(j, root).forEach(path => {
     // find(Identifier) also matches JSXIdentifier (a subtype) — JSX names
     // were already handled by the element walker above.
     if (path.node.type !== 'Identifier') return;
+    // A rewrite above it took it out: its parent is now the new code.
+    if (isDetached(path)) return;
     if (handledValueRefs.has(path.node)) return;
     if (destructurings.kept.has(path.node)) return;
     const name = path.node.name;
@@ -504,22 +528,25 @@ export default function transform(
     }
     const parentNode = path.parent?.node;
     const parentType = parentNode?.type;
-    if (
-      parentType === 'ImportSpecifier' ||
-      parentType === 'ImportDefaultSpecifier' ||
-      parentType === 'ImportNamespaceSpecifier' ||
-      parentType === 'JSXOpeningElement' ||
-      parentType === 'JSXClosingElement' ||
-      parentType === 'JSXMemberExpression'
-    ) {
+    // Keys, members, specifiers and JSX names name a thing; they don't read
+    // the import. Nor does a public name (`export { Card as Header }`) or a
+    // name in `export { Header } from './other'`, which binds nothing here.
+    if (namesRatherThanReads(path) || namesNoLocal(path)) return;
+    // An assignment writes the name rather than reading it, so it stays as
+    // written, and the import stays for it: `Box = x` throws as it did, and
+    // `Box ||= x`, which reads first, still finds the import and writes
+    // nothing.
+    if (assignedAt(path)) {
+      if (imported === '*') namespaceStillReferenced = true;
+      else ctx.retained.add(imported);
+      addTodo(
+        ctx,
+        path,
+        'value-reference',
+        `\`${name}\` is assigned here; migrate this use by hand`
+      );
       return;
     }
-    // A TS qualified name (`RBC.ButtonProps` in a type position) is erased at
-    // runtime, so it is not a value use of the namespace at all.
-    if (parentType === 'TSQualifiedName') return;
-    // A public name (`export { Card as Header }`) or a name in
-    // `export { Header } from './other'` binds nothing here.
-    if (namesNoLocal(path)) return;
     // A namespace binding in a real value position. `RBC.Box` is still a
     // mappable component reference, so fall through to the member-expression
     // branch below with an empty prefix (the namespace itself is not part of
@@ -544,26 +571,15 @@ export default function transform(
       );
       return;
     }
-    // Members, keys and signatures name a thing; they do not reference the
-    // import. An export specifier does, and is handled on its own: a flat
+    // An export specifier reads the import, and is handled on its own: a flat
     // target keeps the public name (\`export { SubTitle as Subtitle }\`), a
     // dotted one cannot be re-exported under a member name and is flagged.
     if (parentType === 'ExportSpecifier') {
-      const exportedName = nameOf(parentNode.exported ?? parentNode.local);
       const mapping = aliasPath ? resolveMapping(aliasPath) : MAPPING[imported];
       const flat = flatReExportTarget(mapping);
       if (flat) {
-        const local = ctx.reserve(flat);
-        // Replace the node: recast reprints a specifier whose identifiers were
-
-        // swapped in place in its original shorthand form, dropping the `as`.
-
         path.parent.replace(
-          j.exportSpecifier.from({
-            local: j.identifier(local),
-
-            exported: j.identifier(exportedName),
-          })
+          reExportSpecifier(j, parentNode, ctx.reserve(flat))
         );
         ctx.dirty = true;
         return;
@@ -575,28 +591,6 @@ export default function transform(
         'value-reference',
         `\`${name}\` is re-exported; ${mapping?.target ? `its bestax counterpart \`${mapping.target}\` is a member of \`${mapping.target.split('.')[0]}\` and cannot be re-exported under this name` : 'it has no bestax counterpart to re-export'} — migrate the consumers by hand`
       );
-      return;
-    }
-    if (
-      parentType === 'TSEnumMember' ||
-      ((parentType === 'ObjectMethod' ||
-        parentType === 'ClassMethod' ||
-        parentType === 'ClassProperty' ||
-        parentType === 'PropertyDefinition' ||
-        parentType === 'MethodDefinition' ||
-        parentType === 'TSPropertySignature' ||
-        parentType === 'TSMethodSignature') &&
-        parentNode.key === path.node &&
-        !parentNode.computed)
-    ) {
-      return;
-    }
-    // Non-reference positions: member property names and object keys.
-    if (
-      parentType === 'MemberExpression' &&
-      parentNode.property === path.node &&
-      !parentNode.computed
-    ) {
       return;
     }
     // Member-expression value references (`Icon.Text`, `Columns.Column` used
@@ -646,7 +640,7 @@ export default function transform(
             for (const part of rest) {
               rebuilt = j.memberExpression(rebuilt, j.identifier(part));
             }
-            replaceChain(outer, rebuilt, handledValueRefs);
+            outer.replace(rebuilt);
             ctx.dirty = true;
             return;
           }
@@ -662,7 +656,7 @@ export default function transform(
             for (const part of aliasRest) {
               rebuilt = j.memberExpression(rebuilt, j.identifier(part));
             }
-            replaceChain(outer, rebuilt, handledValueRefs);
+            outer.replace(rebuilt);
             ctx.dirty = true;
             return;
           }
@@ -677,7 +671,7 @@ export default function transform(
         if (!memberMapping.target.includes('.')) {
           // Flat target (Icon.Text → IconText): swap the whole chain.
           const local = ctx.reserve(memberMapping.target);
-          replaceChain(outer, j.identifier(local), handledValueRefs);
+          outer.replace(j.identifier(local));
           ctx.dirty = true;
           return;
         }
@@ -690,7 +684,7 @@ export default function transform(
         for (const part of targetRest) {
           rebuilt = j.memberExpression(rebuilt, j.identifier(part));
         }
-        replaceChain(outer, rebuilt, handledValueRefs);
+        outer.replace(rebuilt);
         ctx.dirty = true;
         return;
       }
@@ -704,11 +698,24 @@ export default function transform(
       else ctx.retained.add(imported);
       return;
     }
+    // A computed key reads the binding, but stays as written: its key is the
+    // component turned into a string, which converting would change. The
+    // destructuring plan keeps an alias's declaration for it (#2366), and an
+    // import stays for it here.
     if (
       (parentType === 'ObjectProperty' || parentType === 'Property') &&
-      parentNode.key === path.node &&
-      !parentNode.shorthand
+      parentNode.computed &&
+      parentNode.key === path.node
     ) {
+      if (!aliasPath) {
+        ctx.retained.add(imported);
+        addTodo(
+          ctx,
+          path,
+          'value-reference',
+          `\`${name}\` is read here as written; migrate this use by hand`
+        );
+      }
       return;
     }
     // A shorthand property is both the key and the reference. Renaming the

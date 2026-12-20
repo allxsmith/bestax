@@ -2,6 +2,8 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { useClientLayoutEffect } from './useClientLayoutEffect';
 import { useLatestRef } from './useLatestRef';
+import { useMergedRef } from './mergeRefs';
+import { whenFontsLoad } from './whenFontsLoad';
 
 /** Which way the element scrolls: the axis it measures for overflow. */
 export type ScrollRegionOrientation = 'vertical' | 'horizontal' | 'both';
@@ -38,47 +40,6 @@ const sameMeasure = (a: ScrollMeasure | null, b: ScrollMeasure): boolean =>
   a.barInline === b.barInline &&
   a.barBlock === b.barBlock &&
   SCROLL_REGION_EDGES.every(edge => a.edges[edge] === b.edges[edge]);
-
-/**
- * Hands a node to the hook's own ref and to the caller's, and passes on what
- * a callback ref of the caller's returns.
- */
-function setRefs<T>(
-  node: T | null,
-  own: React.MutableRefObject<T | null>,
-  theirs: React.ForwardedRef<T> | undefined
-) {
-  own.current = node;
-  if (typeof theirs === 'function') return theirs(node);
-  if (theirs) theirs.current = node;
-}
-
-/**
- * Calls `onLoad` once the fonts the document is loading now, or starts
- * loading later, are ready, and returns the function that stops it. It waits
- * on `ready` rather than listening for `loadingdone`, which not every browser
- * fires for a stylesheet's font, and waits on each `ready` once, since a load
- * that is under way already also fires `loading` as it starts. Where the Font
- * Loading API is missing it does nothing.
- */
-function whenFontsLoad(doc: Document, onLoad: () => void): () => void {
-  const fonts: FontFaceSet | undefined = doc.fonts;
-  if (!fonts) return () => {};
-  // Cleared on stop, so a load still pending holds no element.
-  let callback: (() => void) | null = onLoad;
-  let waitingOn: Promise<FontFaceSet> | undefined;
-  const wait = () => {
-    if (fonts.ready === waitingOn) return;
-    waitingOn = fonts.ready;
-    waitingOn.then(() => callback?.());
-  };
-  if (fonts.status === 'loading') wait();
-  fonts.addEventListener('loading', wait);
-  return () => {
-    callback = null;
-    fonts.removeEventListener('loading', wait);
-  };
-}
 
 export interface UseScrollRegionOptions<T extends HTMLElement> {
   /** The axes the element scrolls, which are the ones it measures. */
@@ -154,10 +115,7 @@ export function useScrollRegion<T extends HTMLElement>({
   'aria-labelledby': ariaLabelledby,
 }: UseScrollRegionOptions<T>): ScrollRegion<T> {
   const elementRef = useRef<T | null>(null);
-  const setRef = useCallback(
-    (node: T | null) => setRefs(node, elementRef, ref),
-    [ref]
-  );
+  const setRef = useMergedRef(elementRef, ref);
 
   const [measured, setMeasured] = useState<ScrollMeasure | null>(null);
   const [focused, setFocused] = useState(false);

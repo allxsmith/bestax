@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Scene kit",
+  "description": "What every scene draws with: seeded scatters, smooth paths, palettes, gradient fills, a glow, the scene frame and the mascot button.",
+  "internal": true
+}

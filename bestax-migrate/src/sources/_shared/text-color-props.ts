@@ -5,7 +5,7 @@ import {
   literalValueOf,
   type TransformContext,
 } from './jsx-utils.js';
-import { applyPropAction } from './props.js';
+import { applyPropAction, isFalsyLiteral } from './props.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -135,6 +135,12 @@ export function applyTextColor(
   const attr = findAttr(element, 'textColor');
   if (!attr) return;
   handled.add('textColor');
+  // Neither source that calls this wrote a class for a falsy value, and this
+  // target has no `textColor` to carry one past a spread, so it goes.
+  if (isFalsyLiteral(attr)) {
+    applyPropAction(ctx, path, element, attr, { drop: true });
+    return;
+  }
   if (!TEXT_COLOR_VIA_COLOR.has(target)) {
     applyPropAction(ctx, path, element, attr, { todo: NO_TEXT_COLOR_TODO });
     return;

@@ -203,7 +203,7 @@ jobs:
       # dependency, and the session below sets
       # CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC so nothing attempts it.
       - name: Harden runner
-        uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: block
           disable-sudo-and-containers: true
@@ -310,7 +310,7 @@ jobs:
         # into their class. Do not move this back under `with:`.
         env:
           CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1'
-        uses: anthropics/claude-code-action@d535f5172dec02b204866b393d6b20b9b2aaf98d # v1.0.266
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # Read-only job token; explicit so the action skips its OIDC→app
@@ -332,6 +332,7 @@ jobs:
           # read env (the OAuth token), fetch, or reach another issue. It can only
           # read the checkout + the pre-fetched issue and write ONE test file.
           claude_args: |
+            --permission-mode default
             --max-turns 30
             --model claude-sonnet-5
             --allowedTools "Read,Glob,Grep,Write,Edit"
@@ -490,7 +491,7 @@ jobs:
 
       # No pnpm, no cache: the sanitizer below is dependency-free
       # (node: builtins only), so plain Node 24 is all it needs.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
 

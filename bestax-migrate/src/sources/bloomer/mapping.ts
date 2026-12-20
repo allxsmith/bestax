@@ -23,6 +23,7 @@
  */
 
 import type { ComponentMapping, PropAction } from '../../types.js';
+import type { HelperClasses } from '../_shared/helper-classes.js';
 
 const DOCS = 'https://bestax.io/docs';
 
@@ -70,6 +71,7 @@ const FULLWIDTH: PropAction = { rename: 'isFullwidth' };
  */
 const TEXT_COLOR_OK: PropAction = {
   rename: 'textColor',
+  dropFalsy: true,
 };
 
 const size: PropAction = { rename: 'size' };
@@ -106,12 +108,14 @@ const MESSAGE_COLOR_TODO = Object.fromEntries(
  */
 export const UNIVERSAL_PROPS: Record<string, PropAction> = {
   // --- typography ----------------------------------------------------------
-  hasTextAlign: { rename: 'textAlign' }, // left | right | centered — same union
+  // bloomer wrote these classes only for a truthy value, so a falsy one goes
+  // (`dropFalsy`, #2442).
+  hasTextAlign: { rename: 'textAlign', dropFalsy: true }, // left | right | centered — same union
   // Per-component maps override this wherever the target declares `textColor`.
-  hasTextColor: { toClassPrefix: 'has-text-' },
+  hasTextColor: { toClassPrefix: 'has-text-', dropFalsy: true },
 
   // --- float / overlay -----------------------------------------------------
-  isPulled: { rename: 'float' }, // left | right — same union
+  isPulled: { rename: 'float', dropFalsy: true }, // left | right — same union
   isClearfix: { booleanToProp: { name: 'clearfix' } },
   isOverlay: { booleanToProp: { name: 'overlay' } },
   isUnselectable: {
@@ -140,40 +144,29 @@ export const RESPONSIVE_PROPS: Record<string, string | null> = {
 };
 
 /**
- * The Bulma class a helper prop stood for, written on a target that takes no
- * helper props (`HELPERLESS_TARGETS` in `_shared/props.ts`) or named in its
- * TODO.
+ * The Bulma class each of the universal helpers above stood for, and the two
+ * responsive.ts reads, written on a target that takes no helper props
+ * (`HELPERLESS_TARGETS` in `_shared/props.ts`) or named in its TODO. An array
+ * or object for `isDisplay` or `isHidden` stands for several classes, so the
+ * transform names those instead.
  */
-export function helperClassHint(
-  name: string,
-  value: string | number | boolean | undefined
-): string | null {
-  const v = typeof value === 'string' ? value : undefined;
-  switch (name) {
-    case 'hasTextAlign':
-      return `has-text-${v ?? '<alignment>'}`;
-    case 'hasTextColor':
-      return `has-text-${v ?? '<colour>'}`;
-    case 'isPulled':
-      return `is-pulled-${v ?? '<side>'}`;
-    case 'isClearfix':
-      return 'is-clearfix';
-    case 'isOverlay':
-      return 'is-overlay';
-    case 'isUnselectable':
-      return 'is-unselectable';
-    case 'isMarginless':
-      return 'm-0';
-    case 'isPaddingless':
-      return 'p-0';
-    case 'isDisplay':
-      return `is-${v ?? '<display>[-<viewport>]'}`;
-    case 'isHidden':
-      return v ? `is-hidden-${v}` : 'is-hidden';
-    default:
-      return null;
-  }
-}
+export const HELPER_CLASSES: HelperClasses = {
+  hasTextAlign: { prefix: 'has-text-', placeholder: '<alignment>' },
+  hasTextColor: { prefix: 'has-text-', placeholder: '<colour>' },
+  isPulled: { prefix: 'is-pulled-', placeholder: '<side>' },
+  isClearfix: 'is-clearfix',
+  isOverlay: 'is-overlay',
+  isUnselectable: 'is-unselectable',
+  // Bulma v1 removed `is-marginless` and `is-paddingless`; these do their job.
+  isMarginless: 'm-0',
+  isPaddingless: 'p-0',
+  isDisplay: { prefix: 'is-', placeholder: '<display>' },
+  isHidden: {
+    prefix: 'is-hidden-',
+    placeholder: '<viewport>',
+    bare: 'is-hidden',
+  },
+};
 
 /** Bloomer's fraction and width spellings → bestax's `BulmaColumnSize` names. */
 export const COLUMN_SIZE_MAP: Record<string, string> = {

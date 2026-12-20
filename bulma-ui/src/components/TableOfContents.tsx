@@ -1,11 +1,6 @@
-import React, {
-  forwardRef,
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-} from 'react';
+import React, { forwardRef, useEffect, useId, useRef } from 'react';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
+import { useMergedRef } from '../helpers/mergeRefs';
 import {
   useBulmaClasses,
   BulmaClassesProps,
@@ -154,14 +149,7 @@ export const TableOfContents = forwardRef<HTMLElement, TableOfContentsProps>(
     const active = useScrollSpy({ ids: idsOf(items), offset, onCurrentChange });
 
     const navRef = useRef<HTMLElement | null>(null);
-    const setRefs = useCallback(
-      (node: HTMLElement | null) => {
-        navRef.current = node;
-        if (typeof ref === 'function') return ref(node);
-        if (ref) ref.current = node;
-      },
-      [ref]
-    );
+    const setRefs = useMergedRef(navRef, ref);
 
     // A list taller than the room it has scrolls itself to keep the current
     // link in view. Only the list moves: scrollIntoView would move the page

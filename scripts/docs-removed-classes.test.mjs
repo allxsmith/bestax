@@ -9,7 +9,8 @@
  *
  * The dropped classes are read from the MCP index's Bulma class table, which
  * bestax-migrate's `REMOVED_IN_V1` generates, less any class bestax's own
- * stylesheet defines again for one of its extras.
+ * stylesheets define again, the library's for one of its extras or the AI
+ * kit's for one of its components.
  * The examples are what a reader copies: the jsx, tsx, and html fences in the
  * markdown under `docs/docs` and `skills`, a skill's `.jsx`/`.tsx` files, and
  * bulma-ui's stories. Only literal `class`/`className` strings are read.
@@ -51,7 +52,11 @@ function deadClasses() {
       }
     }
   };
-  visit(join(REPO, 'bulma-ui/src/scss'));
+  // bestax-bulma's Sass and the AI kit's, which each style classes of their
+  // own (#2614).
+  for (const dir of ['bulma-ui/src/scss', 'bestax-ai/src/scss']) {
+    visit(join(REPO, dir));
+  }
   return new Set(table.removed.filter(name => !own.has(name)));
 }
 

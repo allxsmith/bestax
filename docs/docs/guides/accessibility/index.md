@@ -37,6 +37,8 @@ but some things only the app can do:
   with `rotationControl`, so turn that on too, or give the page a way of its own.
 - **Let people resize without dragging.** `Splitter` and `AppFrame`'s resizable column take a
   click only with `stepButtons`, so turn that on wherever people resize.
+- **Let people pan without dragging.** A zoomed `Lightbox` pans with a click only with
+  `panButtons`, so turn that on wherever people zoom.
 - **Structure the page.** Headings in order, landmarks, a page title and the page's language.
 - **Write the content.** Link text that says where it goes, error messages that say how to fix
   the error, captions and transcripts for media.
@@ -72,7 +74,8 @@ What these don't cover yet:
 
 - **Color contrast.** axe's contrast rule is off for the stories until
   [#2188](https://github.com/allxsmith/bestax/issues/2188) is settled, and exempted on this site
-  until [#2215](https://github.com/allxsmith/bestax/issues/2215).
+  until [#2215](https://github.com/allxsmith/bestax/issues/2215). It stays exempted after that for
+  the colors the site keeps by design.
 - **Real assistive technology.** We haven't recorded the components with NVDA, JAWS, VoiceOver or
   TalkBack, or in a real Windows contrast theme rather than Chromium's emulation of one.
 - **Other browsers.** The automated checks run in Chromium only.

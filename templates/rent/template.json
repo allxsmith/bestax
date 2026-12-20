@@ -1,0 +1,34 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Rent",
+  "description": "A rental listings landing page with a search box, listing cards, and rentals by state and neighborhood.",
+  "kind": "listings/real-estate",
+  "industries": ["real-estate/property-management"],
+  "style": ["minimal"],
+  "scheme": "light",
+  "layout": ["top-navbar", "card-grid"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Home"
+    }
+  ],
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  },
+  "tags": ["rentals", "search", "listings"],
+  "origin": {
+    "type": "ported",
+    "author": {
+      "name": "aldi",
+      "url": "https://github.com/aldi"
+    },
+    "source": "https://github.com/aldi/bulma-rent-template",
+    "sourceSha": "3d6bff06730d7274ab11f29f9b1c663819125dab",
+    "demo": "https://aldi.github.io/bulma-rent-template/",
+    "copyright": "Copyright (c) 2020 aldi (aldi)"
+  },
+  "license": "MIT",
+  "added": "2026-10-23"
+}

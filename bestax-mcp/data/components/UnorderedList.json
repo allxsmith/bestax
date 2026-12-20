@@ -34,6 +34,7 @@
   "related": ["Content", "ListItem", "OrderedList", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/elements-unorderedlist--default",
   "summary": "The `UnorderedList` component renders a styled unordered list (`<ul>`) element with Bulma helper class integration.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { UnorderedList, ListItem } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/elements/UnorderedList.tsx",
   "rootClass": null,
@@ -94,7 +95,8 @@
         }
       ],
       "catchAll": "All standard <ul> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "UnorderedList.Item",
@@ -152,7 +154,8 @@
         }
       ],
       "catchAll": "All standard <li> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": []

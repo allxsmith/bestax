@@ -12,7 +12,8 @@ where to report a vulnerability.
 ## What you install is what we built
 
 The packages released through CI — `@allxsmith/bestax-bulma`, `create-bestax`,
-`bestax-migrate`, `bestax-mcp` and `@allxsmith/eslint-plugin-bestax` — carry
+`bestax-migrate`, `bestax-mcp`, `@allxsmith/eslint-plugin-bestax`,
+`@allxsmith/bestax-charts` and `@allxsmith/bestax-ai` — carry
 **npm provenance**: every version in the supported release lines below carries
 a signed attestation generated at publish time that links the tarball on the
 registry to the exact source commit and the public CI run that built it.
@@ -26,9 +27,10 @@ push a rogue release.
 
 Only the **latest release line** of each package receives security fixes
 (currently bestax-bulma 5.x, create-bestax 4.x, bestax-migrate 2.x, bestax-mcp
-1.x, and eslint-plugin-bestax 1.x). Releases are fully automated from `main`
-via semantic-release, so the newest published version is always the patched
-one — staying current is the supported posture. See
+1.x, eslint-plugin-bestax 1.x, bestax-charts 1.x and bestax-ai 1.x). Releases
+are fully automated from `main` via semantic-release, so the newest published
+version is always the patched one — staying current is the supported posture.
+See
 [SECURITY.md](https://github.com/allxsmith/bestax/blob/main/SECURITY.md) for
 the full policy.
 
@@ -38,8 +40,10 @@ the full policy.
   [`@allxsmith/bestax-bulma`](https://www.npmjs.com/package/@allxsmith/bestax-bulma),
   [`create-bestax`](https://www.npmjs.com/package/create-bestax),
   [`bestax-migrate`](https://www.npmjs.com/package/bestax-migrate),
-  [`bestax-mcp`](https://www.npmjs.com/package/bestax-mcp) and
-  [`@allxsmith/eslint-plugin-bestax`](https://www.npmjs.com/package/@allxsmith/eslint-plugin-bestax)
+  [`bestax-mcp`](https://www.npmjs.com/package/bestax-mcp),
+  [`@allxsmith/eslint-plugin-bestax`](https://www.npmjs.com/package/@allxsmith/eslint-plugin-bestax),
+  [`@allxsmith/bestax-charts`](https://www.npmjs.com/package/@allxsmith/bestax-charts) and
+  [`@allxsmith/bestax-ai`](https://www.npmjs.com/package/@allxsmith/bestax-ai)
   each show a _Provenance_ section linking an attested version to its source
   commit and build.
 - **`npm audit signatures`** — in projects installed with the npm CLI, run it
@@ -47,6 +51,14 @@ the full policy.
   in your tree, Bestax included. (It's an npm command — for pnpm or yarn
   projects, rely on the lockfile guidance below and the provenance UI on
   npmjs.com.)
+- **Provenance on GitHub releases.** A package's GitHub release carries its
+  npm provenance as `<package>-<version>.intoto.jsonl` (a scoped name drops
+  its `@` and turns its `/` into a `-`), for tools that read release assets
+  rather than the registry. CI attaches it only after checking that the
+  attestation says this repository built that tarball, so a release whose
+  check failed has none. The file is the attestation's signed envelope, but
+  the certificate its signature verifies against stays in the bundle npm
+  serves, so verify it through npm as above.
 - **Lockfiles** — commit your lockfile and install with a frozen/ci install
   (`npm ci`, `pnpm install --frozen-lockfile`) so your builds resolve exactly
   what you reviewed. Bestax's own CI does the same.
@@ -74,6 +86,16 @@ The monorepo applies defense-in-depth against supply-chain attacks:
   TypeScript sources and the workflow files themselves; a dependency-review
   gate blocks PRs that introduce dependencies with known advisories; grouped
   Dependabot PRs keep the tree current on a weekly cadence.
+
+## What to expect, and why it holds
+
+What each package does and doesn't do that matters to your security (whether
+it makes network requests, what a CLI writes and runs, how bestax-ai's
+`Markdown` treats a model's reply) is listed in
+[SECURITY.md](https://github.com/allxsmith/bestax/blob/main/SECURITY.md#what-you-can-expect-from-bestax).
+The [security assurance case](/docs/guides/security-assurance) argues that
+those expectations hold: its threat model, its trust boundaries, the design
+principles behind the controls above, and the common weaknesses they counter.
 
 ## OpenSSF assessments
 

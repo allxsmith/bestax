@@ -34,6 +34,7 @@
   "related": ["Field", "Radio"],
   "storybook": "https://bestax.io/storybook/?path=/story/form-radios--default",
   "summary": "The `Radios` component wraps multiple `Radio` components in a Bulma-styled group.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Radios, Radio } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/form/Radios.tsx",
   "rootClass": "radios",
@@ -172,7 +173,8 @@
       ],
       "extraProps": [],
       "catchAll": "Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Radios.Radio",
@@ -247,7 +249,8 @@
       "extraProps": [],
       "catchAll": "All standard <input> attributes and Bulma helper props",
       "helperPropsNote": "Helper props go on the outer `<label>`, with `className`. The other attributes go on the `<input>`.",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": []

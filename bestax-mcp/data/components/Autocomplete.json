@@ -62,6 +62,7 @@
   "related": ["Combobox", "Input", "Select", "Taginput"],
   "storybook": "https://bestax.io/storybook/?path=/story/form-autocomplete",
   "summary": "The `Autocomplete` component provides an input field with dropdown suggestions that filter based on user input.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Autocomplete } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/form/Autocomplete.tsx",
   "rootClass": "autocomplete",
@@ -437,7 +438,37 @@
         }
       ],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "AutocompleteItem",
+          "kind": "interface",
+          "summary": "An item in the Autocomplete dropdown list.",
+          "fields": [
+            {
+              "name": "value",
+              "type": "string",
+              "default": null,
+              "description": "The value used for filtering and selection.",
+              "required": true
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "default": null,
+              "description": "Display label (optional).",
+              "required": false
+            },
+            {
+              "name": "disabled",
+              "type": "boolean",
+              "default": null,
+              "description": "Whether the item is disabled and unselectable.",
+              "required": false
+            }
+          ]
+        }
+      ]
     }
   ],
   "cssVars": [

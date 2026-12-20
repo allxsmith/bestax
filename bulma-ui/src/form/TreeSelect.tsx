@@ -19,6 +19,7 @@ import {
   toggledList,
 } from '../helpers/useTreeView';
 import { useControlled } from '../helpers/useControlled';
+import { useMergedRef } from '../helpers/mergeRefs';
 import {
   checkRecords,
   checkedByStrategy,
@@ -720,29 +721,7 @@ export const TreeSelect = forwardRef<HTMLInputElement, TreeSelectProps>(
       ? picked.length > 0
       : uncheckable.size > 0 || picked.some(value => !index.has(value));
     const inputRef = useRef<HTMLInputElement | null>(null);
-    // A forwarded callback's cleanup, which React 19 lets it return, run on
-    // detach in place of a call with `null`, on React 18 as well.
-    const refCleanupRef = useRef<(() => void) | null>(null);
-    const fieldRef = useCallback(
-      (node: HTMLInputElement | null) => {
-        inputRef.current = node;
-        if (typeof ref === 'function') {
-          if (node === null) {
-            const cleanup = refCleanupRef.current;
-            refCleanupRef.current = null;
-            if (cleanup) cleanup();
-            else ref(null);
-            return;
-          }
-          const cleanup: unknown = ref(node);
-          refCleanupRef.current =
-            typeof cleanup === 'function' ? (cleanup as () => void) : null;
-        } else if (ref) {
-          ref.current = node;
-        }
-      },
-      [ref]
-    );
+    const fieldRef = useMergedRef(inputRef, ref);
     const tagsId = useId();
     const ids = tagIds(tagsId, picked);
 

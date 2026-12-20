@@ -348,6 +348,13 @@ keep the current link in view. Only the list moves, never the page.
 | `ref`             | `React.Ref<HTMLElement>`                                                     | —       | Ref forwarded to the `<nav>`.                                                                                                                                                                                                                                                                                                          |
 | `...`             | All standard HTML attributes and Bulma helper props                          | —       | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                      |
 
+**Types:**
+
+- `TableOfContentsItem`: One entry in a TableOfContents. Its fields:
+  - `id`: `string` — **Required.** The `id` of the section or heading it links to, without the `#`. Unique on the page.
+  - `label`: `React.ReactNode` — **Required.** What the link says, usually the heading's own text.
+  - `children`: `{ id: string; label: React.ReactNode; children?: TableOfContentsItem[] }[]` — Entries under this one, drawn as a nested list.
+
 <!-- /bestax:generated props -->
 
 ---

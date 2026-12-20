@@ -10,6 +10,8 @@ import EnhancedAddons from '@site/src/components/EnhancedAddons';
 import PickerShowcase from '@site/src/components/PickerShowcase';
 import AiReady from '@site/src/components/AiReady';
 import CreateBestax from '@site/src/components/CreateBestax';
+import ChartsShowcase from '@site/src/components/ChartsShowcase';
+import AiKitShowcase from '@site/src/components/AiKitShowcase';
 import Heading from '@theme/Heading';
 import styles from './index.module.css';
 
@@ -122,6 +124,8 @@ export default function Home() {
           slideMinHeight="280px"
         />
         <PickerShowcase />
+        <ChartsShowcase />
+        <AiKitShowcase />
         <PronunciationSection />
       </main>
     </Layout>

@@ -10,8 +10,9 @@ import tsconfigApp from '!!raw-loader!@site/../create-bestax/templates/vite-ts/t
 import tsconfig from '!!raw-loader!@site/../create-bestax/templates/vite-ts/tsconfig.json';
 import tsconfigNode from '!!raw-loader!@site/../create-bestax/templates/vite-ts/tsconfig.node.json';
 import viteConfig from '!!raw-loader!@site/../create-bestax/templates/vite-ts/vite.config.ts';
-import { docsOnlyNames, reactScopeNames } from '../scope';
+import { docsOnlyNames, packageExports, reactScopeNames } from '../scope';
 import { toExampleModule } from './example.mjs';
+import { EXTRA_PACKAGES, packageSheetsFor, packagesFor } from './packages.mjs';
 import { importedStylesheets } from './moduleLines.mjs';
 import {
   codesandboxFiles,
@@ -58,22 +59,35 @@ const LIBRARY_EXPORTS = Object.keys(BestaxBulma);
  *   so an origin that serves them without a CORP header breaks them in an
  *   isolated preview.
  * @param {string} options.bestaxVersion The library release the docs build read.
+ * @param {Record<string, string>} options.packageVersions The version of each
+ *   package in `EXTRA_PACKAGES` the docs build read, by name.
  */
-function prepare({ code, sourceUrl, bestaxVersion }) {
+function prepare({ code, sourceUrl, bestaxVersion, packageVersions }) {
   const example = toExampleModule(code, {
     libraryExports: LIBRARY_EXPORTS,
+    packageExports,
     reactNames: reactScopeNames,
     docsOnlyNames,
     sourceUrl,
   });
   if (!example) return null;
   const pageTitle = document.title.split(' | ')[0].trim() || 'bestax';
+  const stylesheets = importedStylesheets(code);
   return {
     app: example.source,
     icons: iconLibrariesIn(code),
-    sheets: librarySheetsIn(importedStylesheets(code)),
+    sheets: librarySheetsIn(stylesheets),
+    packages: packagesFor(example.packages),
+    packageSheets: packageSheetsFor(example.packageImports, stylesheets),
     template: TEMPLATE,
-    versions: sandboxVersions(bestaxVersion, docsPackage.dependencies),
+    versions: sandboxVersions(
+      bestaxVersion,
+      docsPackage.dependencies,
+      EXTRA_PACKAGES.map(pkg => ({
+        ...pkg,
+        version: packageVersions[pkg.name],
+      }))
+    ),
     title: `${pageTitle} example`,
     sourceUrl,
   };

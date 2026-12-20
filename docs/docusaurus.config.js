@@ -8,6 +8,7 @@ import { themes as prismThemes } from 'prism-react-renderer';
 import { readFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { EXTRA_PACKAGES } from './src/theme/CodeBlock/sandbox/packages.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -18,6 +19,18 @@ const __dirname = path.dirname(__filename);
 const bestaxVersion = JSON.parse(
   readFileSync(path.join(__dirname, '../bulma-ui/package.json'), 'utf8')
 ).version;
+// The same for each package beside the library in the live scope, which the
+// sandbox of an example that imports it installs too. Before a package's first
+// release this is a placeholder, and `releaseRange` in
+// src/theme/CodeBlock/sandbox/projects.mjs says what a sandbox installs then.
+const packageVersions = Object.fromEntries(
+  EXTRA_PACKAGES.map(({ name, dir }) => [
+    name,
+    JSON.parse(
+      readFileSync(path.join(__dirname, '..', dir, 'package.json'), 'utf8')
+    ).version,
+  ])
+);
 
 // Compact security posture for generated llms.txt / llms-full.txt. Keep in
 // sync with the same block in bulma-ui/llms.txt and bulma-ui/AGENTS.md (#413).
@@ -26,7 +39,7 @@ const llmsSecurityBlock = [
   'Supply-chain posture — same claims as the package README; every item is verifiable:',
   '',
   '- Signed provenance on every release (sigstore; check `npm audit signatures` or the npm Provenance section)',
-  '- npm OIDC trusted publishing — no long-lived `NPM_TOKEN`; release commits and tags are GPG-signed',
+  '- npm OIDC trusted publishing — no long-lived `NPM_TOKEN`; release commits are GPG-signed',
   '- Socket.dev scans every PR for malware, install scripts, obfuscated code, and privilege escalation',
   '- Install scripts blocked unless allow-listed; versions younger than 3 days will not install',
   '- Every GitHub Action pinned to a full commit SHA',
@@ -58,6 +71,7 @@ const config = {
 
   customFields: {
     bestaxVersion,
+    packageVersions,
   },
 
   onBrokenLinks: 'throw',
@@ -131,6 +145,9 @@ const config = {
     // with images and internal links rewritten to production URLs. Publishing
     // to dev.to itself stays a manual act.
     './plugins/devto-preprocessor.js',
+    // Reads each template's manifest under templates/ at the repo root, with
+    // the taxonomy, through scripts/lib/templates.mjs, for the Templates page.
+    './plugins/templates.js',
     [
       // docusaurus-plugin-llms, which takes these options, followed by a note
       // in what it writes on the live examples' site images.

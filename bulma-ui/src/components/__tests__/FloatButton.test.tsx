@@ -1147,7 +1147,11 @@ describe('FloatButton.BackToTop', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
     expect(main).toHaveFocus();
-    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    // Tried as it is, then with the tabindex, neither time scrolling.
+    expect(focus.mock.calls).toEqual([
+      [{ preventScroll: true }],
+      [{ preventScroll: true }],
+    ]);
     expect(main).toHaveAttribute('tabindex', '-1');
     act(() => screen.getByRole('link').focus());
     expect(main).not.toHaveAttribute('tabindex');
@@ -1216,8 +1220,9 @@ describe('FloatButton.BackToTop', () => {
     );
     flush();
     const main = screen.getByRole('main');
-    vi.spyOn(main, 'focus').mockImplementation(() => {});
+    const focus = vi.spyOn(main, 'focus').mockImplementation(() => {});
     fireEvent.click(backToTop());
+    expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
     expect(main).toHaveAttribute('tabindex', '0');
     expect(main.style.outline).toBe('');
   });
@@ -1248,6 +1253,30 @@ describe('FloatButton.BackToTop', () => {
     fireEvent.click(backToTop());
     expect(screen.getByRole('main')).toHaveFocus();
     expect(screen.getByRole('main')).toHaveAttribute('tabindex', '0');
+    expect(screen.getByRole('main')).not.toHaveAttribute('style');
+  });
+
+  it('leaves an element that takes focus on its own without a tabindex or a ring', () => {
+    const Page = () => {
+      const ref = useRef<HTMLAnchorElement>(null);
+      return (
+        <>
+          <a ref={ref} href="#top">
+            Top
+          </a>
+          <FloatButton.BackToTop moveFocus={ref} />
+        </>
+      );
+    };
+    render(<Page />);
+    flush();
+    const top = screen.getByRole('link');
+    const focus = vi.spyOn(top, 'focus');
+    fireEvent.click(backToTop());
+    expect(top).toHaveFocus();
+    expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
+    expect(top).not.toHaveAttribute('tabindex');
+    expect(top).not.toHaveAttribute('style');
   });
 
   it('focuses <body> when there is no <main>, until focus moves on', () => {
@@ -1258,8 +1287,12 @@ describe('FloatButton.BackToTop', () => {
       </>
     );
     flush();
+    const focus = vi.spyOn(document.body, 'focus');
     fireEvent.click(backToTop());
     expect(document.activeElement).toBe(document.body);
+    // Only with the tabindex, since <body> reads as focused whenever nothing
+    // else is.
+    expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
     expect(document.body).toHaveAttribute('tabindex', '-1');
     expect(document.body.style.outline).toBe('none');
     act(() => screen.getByRole('link').focus());

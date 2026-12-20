@@ -159,7 +159,7 @@ A build with a responsive `Table` also wants bestax's `elements/table` partial, 
 
 A build with a `Select` also wants bestax's `form/select` partial, which outlines a focused select in forced colors and draws a disabled one's arrow in the disabled color there.
 
-A build with an `Input` or a `TextArea` also wants bestax's `form/input-textarea` partial, which gives a focused read-only field Bulma's focus ring, and an outline in forced colors, and so does one with a `TreeSelect` or a `Cascader`, whose field is read-only.
+A build with an `Input` or a `TextArea` also wants bestax's `form/input-textarea` partial, which gives a focused read-only field Bulma's focus ring, and an outline in forced colors, and sizes a `hasAutoSize` `TextArea` to its content, and so does one with a `TreeSelect` or a `Cascader`, whose field is read-only.
 
 Pull in only the helper categories you use:
 
@@ -234,7 +234,7 @@ Some partials adjust a stock Bulma component rather than add one of bestax's.
 
 - `form/select` outlines a focused `Select` in forced colors (Windows' contrast themes), where Bulma's focus ring is a shadow those themes drop and only the border's color would change, and draws a disabled one's arrow there in the system's disabled color at full strength, so a build that uses `bulma/sass/form/select` wants it too.
 
-- `form/input-textarea` draws Bulma's focus ring on a focused read-only `Input` or `TextArea`, which Bulma's module leaves off, and an outline in forced colors (Windows' contrast themes), where the ring doesn't show. The read-only field of a `TreeSelect`, a `Cascader`, a `ColorInput` or `PasswordInput`, or a `DateInput`, `TimeInput`, `DateTimeInput` or `Numberinput` that can't be typed in gets them too, so a build that uses `bulma/sass/form/input-textarea` wants it too.
+- `form/input-textarea` draws Bulma's focus ring on a focused read-only `Input` or `TextArea`, which Bulma's module leaves off, and an outline in forced colors (Windows' contrast themes), where the ring doesn't show. The read-only field of a `TreeSelect`, a `Cascader`, a `ColorInput` or `PasswordInput`, or a `DateInput`, `TimeInput`, `DateTimeInput` or `Numberinput` that can't be typed in gets them too. It also sizes a `hasAutoSize` `TextArea` to its content with `field-sizing: content`, bounds it by `rows`, `minRows` and `maxRows`, and takes its resize handle away. Without the partial, that `TextArea` still grows, but those props don't reliably bound it, and it keeps Bulma's handle. So a build that uses `bulma/sass/form/input-textarea` wants it too.
 
 - `helpers/color` gives a color's text (`textColor`, `has-text-*`) the color's on-scheme lightness on the dark scheme wherever that's the lighter one, so a dark color such as the bestax blue primary reads there, and a build that uses `bulma/sass/helpers/color` wants it too.
 
@@ -245,6 +245,8 @@ A partial like that can end in the same name as the Bulma module it adjusts, and
 Others draw on a stock Bulma component without adjusting it.
 
 - `components/dialog` is drawn inside Bulma's modal, which makes it an overlay, with Bulma's buttons for its actions, so a build that uses it wants `bulma/sass/components/modal`, `bulma/sass/elements/button` and `elements/button` too. Without the modal module the dialog sits in the page's flow with no backdrop. A `Command.Dialog` is drawn inside the modal too, and `components/lightbox`'s viewer is one as well, with the button, loader and delete modules its controls use.
+
+- `components/codeblock` draws its code in Bulma's `<pre>`, which Bulma's base draws in every build, with `elements/pre`'s focus ring, and its copy button and wrap toggle are Bulma buttons holding an icon, so a build that uses it wants `elements/pre`, `bulma/sass/elements/button`, `bulma/sass/elements/icon`, `elements/button` and `elements/iconbutton` too.
 
 - `components/tableofcontents` is Bulma's menu, so a build that uses it wants `bulma/sass/components/menu` and `components/menu` too.
 
@@ -272,6 +274,7 @@ Others draw on a stock Bulma component without adjusting it.
 
 - `@use '@allxsmith/bestax-bulma/scss/bestax'` — SCSS source for the full combined bundle (Bulma + all extras). Use this instead of `bestax.css` when you want a single SCSS entry point that participates in your Sass build.
 - `@use '@allxsmith/bestax-bulma/scss'` — extras only (equivalent to `extras.css` but from source).
+- `@use '@allxsmith/bestax-bulma/scss/mixins-only' as *` — bestax's `extras-*` mixins, such as `extras-sr-only` and `extras-focus-outline`, for your own Sass. It writes no CSS of its own.
   :::
 
 #### Complete example

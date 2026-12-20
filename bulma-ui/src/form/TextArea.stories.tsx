@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, userEvent, within } from 'storybook/test';
 import { TextArea } from './TextArea';
 import { Field } from './Field';
 import { Control } from './Control';
@@ -71,6 +72,22 @@ const meta: Meta<typeof TextArea> = {
     rows: {
       control: 'number',
       description: 'Number of visible text lines',
+    },
+    hasFixedSize: {
+      control: 'boolean',
+      description: 'Removes the resize handle',
+    },
+    hasAutoSize: {
+      control: 'boolean',
+      description: 'Grows with its content, from minRows up to maxRows',
+    },
+    minRows: {
+      control: 'number',
+      description: 'The fewest lines shown while it grows with its content',
+    },
+    maxRows: {
+      control: 'number',
+      description: 'The most lines it grows to before it scrolls',
     },
   },
 };
@@ -214,6 +231,37 @@ export const FixedSize: Story = {
     hasFixedSize: true,
     rows: 3,
     placeholder: 'Fixed size textarea',
+  },
+};
+
+/**
+ * Set `hasAutoSize` to grow the textarea with its content, from `minRows` up
+ * to `maxRows`, after which it scrolls. A chat composer starts at one line.
+ */
+export const AutoSize: Story = {
+  args: {
+    label: 'Message',
+    hasAutoSize: true,
+    minRows: 1,
+    maxRows: 5,
+    placeholder: 'Write a message',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const field = canvas.getByLabelText('Message');
+    const height = () => field.getBoundingClientRect().height;
+    const empty = height();
+    await userEvent.click(field);
+    await userEvent.keyboard('One{Enter}Two{Enter}Three');
+    const three = height();
+    await expect(three).toBeGreaterThan(empty);
+    await userEvent.keyboard('{Enter}Four{Enter}Five');
+    const five = height();
+    await expect(five).toBeGreaterThan(three);
+    // It stops growing at five lines, and the rest scrolls.
+    await userEvent.keyboard('{Enter}Six{Enter}Seven');
+    await expect(height()).toBe(five);
+    await expect(field.scrollHeight).toBeGreaterThan(field.clientHeight);
   },
 };
 

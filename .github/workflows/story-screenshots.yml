@@ -89,8 +89,8 @@ jobs:
           # This job runs PR code; don't leave the token in .git/config.
           persist-credentials: false
 
-      # If nothing under bulma-ui/src changed there is nothing to map to
-      # stories: skip the whole storybook/playwright pipeline and ship an
+      # If nothing under a source tree with stories changed, there is nothing
+      # to map to stories: skip the whole storybook/playwright pipeline and ship an
       # empty manifest so publish still upserts an explicit "nothing to
       # screenshot" comment (silence is indistinguishable from breakage,
       # and a re-handoff that goes some→none must clear stale images).
@@ -109,10 +109,15 @@ jobs:
           # checkout. Three-dot: changes since the merge base, i.e. the PR's.
           gh api --paginate "repos/$REPO/compare/$BASE_SHA...$HEAD_SHA" \
             --jq '.files[].filename' > /tmp/changed-files.txt
-          if grep -q '^bulma-ui/src/' /tmp/changed-files.txt; then
+          # The source trees whose stories this Storybook holds: the
+          # library's, and the charts' and AI kit's beside it
+          # (bulma-ui/.storybook/main.ts). STORY_ROOTS in
+          # bulma-ui/scripts/capture-stories.mjs maps the same trees, and
+          # scripts/story-screenshots.test.mjs holds them together.
+          if grep -qE '^(bulma-ui|bestax-charts|bestax-ai)/src/' /tmp/changed-files.txt; then
             echo "any=true" >> "$GITHUB_OUTPUT"
           else
-            echo "no bulma-ui/src changes — writing empty manifest"
+            echo "no changes under a source tree with stories — writing empty manifest"
             echo "any=false" >> "$GITHUB_OUTPUT"
             mkdir -p /tmp/story-screenshots
             printf '%s' '{"totalMatched":0,"changedSrcFiles":[],"skipped":[],"stories":[]}' \
@@ -146,11 +151,11 @@ jobs:
 
       - name: Setup pnpm
         if: steps.changed.outputs.any == 'true'
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Setup Node.js
         if: steps.changed.outputs.any == 'true'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: 'pnpm'
@@ -363,7 +368,7 @@ jobs:
                 MARKER,
                 heading,
                 '',
-                `**${captured.length}** stories (light + dark) from this PR's changed files under \`bulma-ui/src/\` ([workflow run](${runUrl}) · artifact \`${artifactName}\`, 30-day retention).`,
+                `**${captured.length}** stories (light + dark) from this PR's changed source files ([workflow run](${runUrl}) · artifact \`${artifactName}\`, 30-day retention).`,
                 '',
               ].join('\n');
               const blocks = captured.map((s, i) => [

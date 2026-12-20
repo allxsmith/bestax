@@ -153,6 +153,26 @@ Centered; a collection of items → Card grid. For mixed requests, pick the domi
   shows a `Skeleton` in place of a figure that isn't there yet. One figure on its own is a lone
   `Stat`. For a card look, a `Box` goes around a lone `Stat` or the whole `Stats` row, never around
   one `Stat` inside a row, which would break the row's list.
+- **A chart (revenue by month, signups by source, a share of a whole) is a chart from
+  `@allxsmith/bestax-charts`**, not an SVG or canvas drawn by hand: `BarChart`, `LineChart`,
+  `AreaChart`, `PieChart` and the rest, listed in the bestax-custom-component skill's catalog.
+  Install it with `npm install @allxsmith/bestax-charts recharts react-is@19` (`react-is@18` in a
+  React 18 app, since `react-is` follows your `react`'s major) and import from
+  `@allxsmith/bestax-charts`:
+  `<BarChart label="Revenue by month" data={rows} dataKey="month" series={[{ name: 'revenue', label: 'Revenue', color: 'primary' }]} />`.
+  `label` is required, since it names the chart and the data table screen readers read. A chart
+  is as wide as its container and 300px tall unless `width` and `height` say otherwise, so the
+  `Column` or `Box` it sits in sets its width.
+- **A chat with a model (an assistant panel, a support chat) runs on the AI kit,
+  `@allxsmith/bestax-ai`**, not a streaming hook or a markdown renderer written by hand: `useChat`
+  holds the messages and streams each reply from your own server route, `Markdown` renders a reply
+  as it streams (`<Markdown content={text} isStreaming={busy} />`), and `useConvos` holds a
+  sidebar's conversations. They're in the bestax-custom-component skill's catalog, under AI kit.
+  Install it with `npm install @allxsmith/bestax-ai` (with a bestax-bulma recent enough for its
+  peer range) and import from `@allxsmith/bestax-ai`. The
+  API key stays on the server: the adapter (`anthropicAdapter()`, `openAIAdapter()` and the rest)
+  takes your route's URL, never a key, and the route calls the provider. Build what that section
+  doesn't list from bestax-bulma's parts.
 - **A file browser, a checkbox tree (permissions, filters) or an outline you browse is
   `TreeView`**, with `<TreeView.Item value="…" label="…" icon="folder">` items nested inside each
   other: `<TreeView aria-label="Files" selectionMode="single">` with `selected`/`onSelectedChange`

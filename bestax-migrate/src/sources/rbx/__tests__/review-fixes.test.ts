@@ -1570,8 +1570,9 @@ describe('a destructuring the pass keeps (#2350)', () => {
     expect(todos).toEqual([]);
   });
 
-  it('keeps every declaration in the scope of the name a kept one reads', () => {
-    // The scope table has no blocks, so either `Footer` could be the one read.
+  it('keeps the declaration a kept one reads, not a block one of its name', () => {
+    // The block's `Footer` binds in the block only (#2391), so the kept
+    // declaration reads the function's, and the block's goes.
     const { output } = kept([
       "import { Card } from 'rbx';",
       'export function F(x: boolean) {',
@@ -1581,7 +1582,11 @@ describe('a destructuring the pass keeps (#2350)', () => {
       '  return <Bogus><Item /></Bogus>;',
       '}',
     ]);
-    expect(output.match(/const \{ Footer \} = Card;/g)).toHaveLength(2);
+    expect(output).toContain('    return <BulmaCard.Footer />;');
+    expect(output).toContain(
+      'that stays; migrate that one first\n  const { Footer } = Card;'
+    );
+    expect(output.match(/const \{ Footer \} = Card;/g)).toHaveLength(1);
   });
 
   it('says a declaration kept only for a re-export is kept for it', () => {

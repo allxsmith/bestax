@@ -10,6 +10,11 @@ import type { ComponentProps } from 'react';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { Tooltip } from '../Tooltip';
 import { ConfigProvider } from '../../helpers/Config';
+import {
+  cascade,
+  compilePartial,
+  compileSource,
+} from '../../__tests__/css-cascade';
 
 const SCSS = path.resolve(__dirname, '../../scss');
 const NODE_MODULES = path.resolve(__dirname, '../../../../node_modules');
@@ -348,5 +353,107 @@ describe('Tooltip box width in the default build', () => {
     const style = getComputedStyle(content());
     expect(style.width).toBe('var(--bulma-tooltip-multiline-width)');
     expect(style.textAlign).toBe('center');
+  });
+});
+
+// Bulma colors bold text and links with the page's colors, which the
+// tooltip's box doesn't share, so on the default box bold text was about
+// 1.05:1 (#2191). They take the tooltip's own text color, whatever its color,
+// and a link keeps an underline. This resolves the cascade across Bulma's
+// rules and the partial, in either load order, with and without a prefix.
+describe.each([
+  ['no prefix', ''],
+  ['a class prefix', 'bestax-'],
+])('rich content in a tooltip, with %s', (_n, prefix) => {
+  const bulma = compileSource(
+    `@use 'bulma/sass/utilities/initial-variables' with ($class-prefix: '${prefix}');
+     @use 'bulma/sass/base/generic';
+     @use 'bulma/sass/elements/button';
+     @use 'bulma/sass/elements/tag';
+     @use 'bulma/sass/components/dropdown';`
+  );
+  const tooltip = compilePartial('components/tooltip', prefix);
+
+  /** The tooltip's box, with rich content of every kind in it. */
+  const box = () => {
+    render(
+      <ConfigProvider classPrefix={prefix}>
+        <Tooltip
+          content={
+            <>
+              <strong>Bold</strong> <a href="#more">link</a>{' '}
+              <a href="#act" className={`${prefix}button`}>
+                Button
+              </a>{' '}
+              <a href="#item" className={`${prefix}dropdown-item`}>
+                Item
+              </a>{' '}
+              <a href="#tag" className={`${prefix}tag`}>
+                Tag
+              </a>{' '}
+              <code>code</code> <em>em</em> <b>b</b> <small>small</small>{' '}
+              <h3>Heading</h3>
+            </>
+          }
+        >
+          <button>Trigger</button>
+        </Tooltip>
+      </ConfigProvider>
+    );
+    const tip = content();
+    const one = (selector: string) => tip.querySelector(selector)!;
+    return {
+      tip,
+      strong: one('strong'),
+      link: one('a[href="#more"]'),
+      styled: ['#act', '#item', '#tag'].map(id => one(`a[href="${id}"]`)),
+      code: one('code'),
+      others: ['em', 'b', 'small', 'h3'].map(one),
+    };
+  };
+
+  // jsdom writes `currentColor` in lowercase.
+  const valueOf = (el: Element, css: string, property: string) =>
+    cascade(
+      el,
+      css,
+      [property],
+      (style, p) => style.getPropertyValue(p) || undefined,
+      { forcedColors: false }
+    );
+
+  describe.each([
+    ['Bulma first', () => bulma + tooltip],
+    ['the partial first', () => tooltip + bulma],
+  ])('with %s', (_order, sheet) => {
+    // currentColor is the color the box passes down, its text color, which
+    // each color variant registers.
+    it("gives bold text and links the tooltip's text color", () => {
+      const { tip, strong, link } = box();
+      expect(valueOf(tip, sheet(), 'color')).toBe('var(--bulma-tooltip-color)');
+      expect(valueOf(strong, sheet(), 'color')).toBe('currentcolor');
+      expect(valueOf(link, sheet(), 'color')).toBe('currentcolor');
+      expect(valueOf(link, sheet(), 'text-decoration')).toBe('underline');
+    });
+
+    it('leaves a link drawn as a button, a dropdown item or a tag as it was', () => {
+      for (const el of box().styled) {
+        for (const property of ['color', 'text-decoration']) {
+          expect(valueOf(el, sheet(), property)).toBe(
+            valueOf(el, bulma, property)
+          );
+        }
+        expect(valueOf(el, sheet(), 'color')).not.toBe('currentcolor');
+      }
+    });
+
+    it('leaves code and the rest as they were', () => {
+      const { code, others } = box();
+      expect(valueOf(code, sheet(), 'color')).toBe('var(--bulma-code)');
+      // Neither sheet colors these, so they take the tooltip's color.
+      for (const el of others) {
+        expect(valueOf(el, sheet(), 'color')).toBeUndefined();
+      }
+    });
   });
 });

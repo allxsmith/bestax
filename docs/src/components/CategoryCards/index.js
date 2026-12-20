@@ -37,42 +37,62 @@ function FadeInCard({ children, index }) {
   );
 }
 
+function CategoryCard({ cat, index }) {
+  const Icon = CATEGORY_ICONS[cat.icon];
+  return (
+    <FadeInCard index={index}>
+      <div className={styles.card}>
+        <div className={styles.cardHeader}>
+          <div className={styles.iconChip}>
+            <Icon />
+          </div>
+          <Heading as="h3" className={styles.cardHeading}>
+            {cat.heading}
+          </Heading>
+          {cat.package && <code className={styles.package}>{cat.package}</code>}
+        </div>
+        <p className={styles.cardBlurb}>{cat.blurb}</p>
+        <div className={styles.pillRow}>
+          {cat.items.map(item => (
+            <Link key={item.name} to={item.link} className={styles.pill}>
+              {item.name}
+            </Link>
+          ))}
+        </div>
+      </div>
+    </FadeInCard>
+  );
+}
+
+/**
+ * The library's categories, then the packages beside it under a heading of
+ * their own, since their components aren't Bulma's.
+ */
 export default function CategoryCards() {
+  const library = categories.filter(cat => !cat.package);
+  const packages = categories.filter(cat => cat.package);
   return (
     <section className={styles.section}>
       <div className="container">
         <Heading as="h2" className={styles.sectionHeading}>
           Bulma Supported Components
         </Heading>
-        {categories.map((cat, i) => {
-          const Icon = CATEGORY_ICONS[cat.icon];
-          return (
-            <FadeInCard key={cat.heading} index={i}>
-              <div className={styles.card}>
-                <div className={styles.cardHeader}>
-                  <div className={styles.iconChip}>
-                    <Icon />
-                  </div>
-                  <Heading as="h3" className={styles.cardHeading}>
-                    {cat.heading}
-                  </Heading>
-                </div>
-                <p className={styles.cardBlurb}>{cat.blurb}</p>
-                <div className={styles.pillRow}>
-                  {cat.items.map(item => (
-                    <Link
-                      key={item.name}
-                      to={item.link}
-                      className={styles.pill}
-                    >
-                      {item.name}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            </FadeInCard>
-          );
-        })}
+        {library.map((cat, i) => (
+          <CategoryCard key={cat.heading} cat={cat} index={i} />
+        ))}
+        {packages.length > 0 && (
+          <>
+            <Heading
+              as="h2"
+              className={clsx(styles.sectionHeading, styles.packagesHeading)}
+            >
+              Packages Built on Bestax
+            </Heading>
+            {packages.map((cat, i) => (
+              <CategoryCard key={cat.heading} cat={cat} index={i} />
+            ))}
+          </>
+        )}
       </div>
     </section>
   );

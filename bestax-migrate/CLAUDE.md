@@ -31,8 +31,8 @@ is the one with no library behind it, converting raw Bulma classes on plain JSX.
   everything library-agnostic: `jsx-utils.ts` (AST helpers + `TransformContext`),
   `props.ts` (the `PropAction` interpreter — its universal table is a parameter, not an
   import — plus `HELPERLESS_TARGETS`, the bestax parts no helper prop lands on, where
-  `writeHelpersAsClasses` writes rbx's and react-bulma-components' helpers as classes from each
-  one's `helperClassHint` (bloomer has a loop of its own), and `NO_CLASSNAME_TARGETS`, the ones
+  `writeHelpersAsClasses` writes each library source's helpers as classes from its
+  `HELPER_CLASSES` table, read by `helper-classes.ts`, and `NO_CLASSNAME_TARGETS`, the ones
   that take no props at all, whose leftovers `dropPropsTargetIgnores` names), `imports.ts`
   (binding collection and import aliasing),
   `specials-utils.ts`
@@ -218,7 +218,9 @@ is the one with no library behind it, converting raw Bulma classes on plain JSX.
   module for `bulmaReferenced` as it reads a JSX file's output, so the manifest step agrees.
   Not in a Next.js app (its Pages Router takes a global stylesheet only in `pages/_app`), and
   not for a `<link media>`, which an import can't stand for. A local file is read only inside
-  the page's folder, and a `<script src>` only when its type is JavaScript.
+  the page's folder (`insideFolder`, which also refuses a decoded path that names a root, since
+  on Windows `path.relative` gives one on another drive or share back whole, with no `../`), and
+  a `<script src>` only when its type is JavaScript.
   The page converts once (`html-file:exists` after that), so each re-run the transform's TODOs
   ask for names the module ("re-run on `index.tsx`"), in the report and in the module's
   comments, where they also carry the page's lines. A re-run on the module keeps the earlier copy

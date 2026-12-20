@@ -13,12 +13,21 @@
  */
 import { test, vi } from 'vitest';
 import assert from 'node:assert/strict';
-import { mkdtemp, writeFile, mkdir } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
+import { mkdtemp, writeFile, mkdir, readdir, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import {
   parseArgs,
+  selectProvenance,
+  packageSlug,
+  provenanceFileName,
+  provenanceLine,
+  writeProvenance,
+  PROVENANCE_SUFFIX,
+  DSSE_PAYLOAD_TYPE,
   packagesInTree,
   STATEMENT_TYPE,
   installedVersion,
@@ -41,6 +50,12 @@ import {
   DEFAULT_SLEEP_SECONDS,
 } from './npm-install-retry.mjs';
 import { DEFAULT_ATTEMPTS } from './lib/fetch-retry.mjs';
+import {
+  yamlGet,
+  yamlItems,
+  yamlMap,
+  yamlScalar,
+} from './check-conformance.mjs';
 
 const NO_WAIT = { backoffMs: [0, 0] };
 
@@ -88,23 +103,31 @@ function goodStatement({ pkg = 'bestax-migrate', version = '2.0.0' } = {}) {
   };
 }
 
+/** The SLSA bundle's DSSE envelope, in the fields the registry serves. */
+function slsaEnvelope(statement) {
+  return {
+    payload: Buffer.from(JSON.stringify(statement)).toString('base64'),
+    payloadType: DSSE_PAYLOAD_TYPE,
+    signatures: [{ keyid: '', sig: 'c2lnbmF0dXJl' }],
+  };
+}
+
 /** The registry response shape: npm's publish attestation plus the SLSA one. */
-function registryResponse(statement) {
+function registryResponse(statement, envelope = slsaEnvelope(statement)) {
   return JSON.stringify({
     attestations: [
       {
         predicateType:
           'https://github.com/npm/attestation/tree/main/specs/publish/v0.1',
-        bundle: { dsseEnvelope: { payload: 'ignored' } },
-      },
-      {
-        predicateType: SLSA_PREDICATE,
         bundle: {
           dsseEnvelope: {
-            payload: Buffer.from(JSON.stringify(statement)).toString('base64'),
+            payload: 'ignored',
+            payloadType: DSSE_PAYLOAD_TYPE,
+            signatures: [{ keyid: 'publish', sig: 'bm90IHRoaXMgb25l' }],
           },
         },
       },
+      { predicateType: SLSA_PREDICATE, bundle: { dsseEnvelope: envelope } },
     ],
   });
 }
@@ -186,6 +209,7 @@ test('parseArgs takes --dir, --event and --release in both spellings plus the pa
       release: 'a@1.0.0',
       printSpec: false,
       awaitAttestation: false,
+      writeProvenance: null,
     }
   );
   assert.deepEqual(
@@ -203,6 +227,7 @@ test('parseArgs takes --dir, --event and --release in both spellings plus the pa
       release: '',
       printSpec: true,
       awaitAttestation: false,
+      writeProvenance: null,
     }
   );
   assert.equal(
@@ -289,6 +314,7 @@ test('an omitted package list is allowed — the roster comes from the tree', ()
       release: '',
       printSpec: false,
       awaitAttestation: false,
+      writeProvenance: null,
     }
   );
 });
@@ -524,6 +550,8 @@ test('verifyPackage passes for a good package and requests the right URL', async
       version: '2.0.0',
       ok: true,
       problems: [],
+      // The envelope the statement was decoded from, for --write-provenance.
+      envelope: slsaEnvelope(goodStatement()),
     });
     assert.equal(s.calls[0].url, attestationUrl('bestax-migrate', '2.0.0'));
     assert.equal(s.calls[0].method, 'GET', 'needs the body, so never HEAD');
@@ -1217,4 +1245,393 @@ test('the assertion keeps its short budget on a release run', async () => {
   } finally {
     s.restore();
   }
+});
+
+// --- attaching the verified provenance (#2515) --------------------------------
+
+const SUPPLY_CHAIN = fileURLToPath(
+  new URL('../.github/workflows/supply-chain.yml', import.meta.url)
+);
+
+/** The lines of one job in supply-chain.yml, as the conformance reader sees it. */
+function supplyChainJob(id) {
+  const lines = readFileSync(SUPPLY_CHAIN, 'utf8').split(/\r?\n/);
+  const job = yamlGet(lines, 'jobs', id);
+  assert.ok(job, `supply-chain.yml has no ${id} job`);
+  return job.lines;
+}
+
+/** The files in `dir`, or none when it was never made. */
+async function filesIn(dir) {
+  try {
+    return (await readdir(dir)).sort();
+  } catch (err) {
+    if (err.code === 'ENOENT') return [];
+    throw err;
+  }
+}
+
+const RELEASE_ARGS = ['--dir=/t', '--event=release', '--release=a@1.0.0'];
+
+test('parseArgs takes --write-provenance in both spellings', () => {
+  const spaced = parseArgs([...RELEASE_ARGS, '--write-provenance', '/o', 'a']);
+  assert.equal(spaced.writeProvenance, '/o');
+  assert.deepEqual(spaced.packages, ['a']);
+  assert.equal(
+    parseArgs([...RELEASE_ARGS, '--write-provenance=/o']).writeProvenance,
+    '/o'
+  );
+});
+
+test('parseArgs refuses --write-provenance with no directory', () => {
+  for (const flag of [
+    ['--write-provenance'],
+    ['--write-provenance', ''],
+    ['--write-provenance='],
+  ]) {
+    assert.throws(
+      () => parseArgs([...RELEASE_ARGS, ...flag]),
+      /--write-provenance <dir> needs a directory/
+    );
+  }
+});
+
+test('parseArgs refuses --write-provenance beside the modes that verify nothing', () => {
+  for (const mode of ['--print-spec', '--await-attestation']) {
+    assert.throws(
+      () => parseArgs([...RELEASE_ARGS, mode, '--write-provenance', '/o']),
+      /does not go with --print-spec or --await-attestation/
+    );
+  }
+});
+
+test('a scoped name loses its @ and its slash, so the file is named like the SBOMs', () => {
+  assert.equal(
+    packageSlug('@allxsmith/bestax-charts'),
+    'allxsmith-bestax-charts'
+  );
+  assert.equal(packageSlug('bestax-migrate'), 'bestax-migrate');
+  assert.equal(
+    provenanceFileName('@allxsmith/bestax-charts', '1.3.0'),
+    'allxsmith-bestax-charts-1.3.0.intoto.jsonl'
+  );
+  assert.equal(
+    provenanceFileName('bestax-migrate', '2.41.5'),
+    'bestax-migrate-2.41.5.intoto.jsonl'
+  );
+});
+
+test('every consumer-sbom leg is named with the slug packageSlug makes', () => {
+  // The consumer SBOMs take their slug from the matrix, written by hand; this
+  // holds that hand to the rule the provenance file is named by.
+  const include = yamlGet(
+    supplyChainJob('consumer-sbom'),
+    'strategy',
+    'matrix',
+    'include'
+  );
+  const legs = yamlItems(include?.lines ?? []).map(yamlMap);
+  assert.ok(legs.length > 0, 'no consumer-sbom matrix legs were read');
+  for (const leg of legs) {
+    const pkg = yamlScalar(leg.get('package') ?? null);
+    assert.equal(packageSlug(pkg), yamlScalar(leg.get('slug') ?? null), pkg);
+  }
+});
+
+test('the suffix is what both jobs in supply-chain.yml glob on', () => {
+  // verify-provenance uploads and attach-sbom attaches by this glob, from jobs
+  // that cannot read the name the script built.
+  assert.equal(PROVENANCE_SUFFIX, '.intoto.jsonl');
+  for (const id of ['verify-provenance', 'attach-sbom']) {
+    // Comments dropped, so a mention of the glob cannot stand in for one.
+    const code = supplyChainJob(id).filter(l => !/^\s*#/.test(l));
+    assert.ok(
+      code.some(l => l.includes(`*${PROVENANCE_SUFFIX}`)),
+      `${id} does not glob *${PROVENANCE_SUFFIX}`
+    );
+  }
+});
+
+test('a name or version that could leave the directory makes no file name', () => {
+  for (const pkg of ['../evil', '..', '', undefined, 'a\\b', 'Upper']) {
+    assert.throws(() => packageSlug(pkg), /does not make a file name/);
+  }
+  // The complaint about a crafted name must not itself be a workflow command.
+  assert.throws(
+    () => packageSlug('a\n::error::forged'),
+    err => !err.message.includes('\n')
+  );
+  assert.throws(
+    () => provenanceFileName('bestax-migrate', '../2.0.0'),
+    /unexpected characters/
+  );
+});
+
+test('the file is the envelope as one JSON line', () => {
+  const envelope = slsaEnvelope(goodStatement());
+  const line = provenanceLine(envelope);
+  assert.ok(line.endsWith('\n'));
+  assert.equal(line.split('\n').length, 2);
+  assert.deepEqual(JSON.parse(line), envelope);
+  // A newline inside a value stays escaped rather than starting a second line.
+  const odd = { ...envelope, signatures: [{ keyid: 'a\nb', sig: 'x' }] };
+  assert.equal(provenanceLine(odd).split('\n').length, 2);
+});
+
+test('an envelope with no signature or another payload type is not a provenance line', () => {
+  const envelope = slsaEnvelope(goodStatement());
+  assert.throws(
+    () => provenanceLine({ ...envelope, signatures: [] }),
+    /carries no signatures/
+  );
+  assert.throws(
+    () => provenanceLine({ ...envelope, signatures: undefined }),
+    /carries no signatures/
+  );
+  assert.throws(
+    () => provenanceLine({ ...envelope, payloadType: 'text/plain' }),
+    /payloadType is "text\/plain"/
+  );
+  assert.throws(() => provenanceLine(undefined), /payloadType is ""/);
+});
+
+test('writeProvenance checks the envelope and the name before it makes anything', async () => {
+  const out = join(await mkdtemp(join(tmpdir(), 'prov-')), 'provenance');
+  const envelope = slsaEnvelope(goodStatement());
+  assert.throws(
+    () => writeProvenance(out, { package: '../x', version: '1.0.0' }, envelope),
+    /does not make a file name/
+  );
+  assert.throws(
+    () =>
+      writeProvenance(
+        out,
+        { package: 'bestax-migrate', version: '2.0.0' },
+        { ...envelope, signatures: [] }
+      ),
+    /no signatures/
+  );
+  assert.deepEqual(await filesIn(out), []);
+});
+
+test('selectProvenance returns the envelope the statement was decoded from', () => {
+  const envelope = slsaEnvelope(goodStatement());
+  const { envelope: got, statement } = selectProvenance(
+    registryResponse(goodStatement(), envelope)
+  );
+  assert.deepEqual(got, envelope);
+  assert.deepEqual(
+    JSON.parse(Buffer.from(got.payload, 'base64').toString('utf8')),
+    statement
+  );
+});
+
+test('a failed verification carries no envelope to write', async () => {
+  const dir = await fixtureTree();
+  const bad = goodStatement();
+  bad.predicate.runDetails.builder.id = 'https://example.test/builder';
+  const s = stubFetch(() => ({ body: registryResponse(bad) }));
+  try {
+    const r = await verifyPackage('bestax-migrate', {
+      dir,
+      retryOptions: NO_WAIT,
+    });
+    assert.equal(r.ok, false);
+    assert.ok(!('envelope' in r), 'a failed result must not carry one');
+  } finally {
+    s.restore();
+  }
+});
+
+/**
+ * Run the assertion with --write-provenance. The tree holds `pkg` at `tree`,
+ * the registry answers every request with `response`, and the release is
+ * `tag` on a release event. Returns the exit code, where the provenance was
+ * asked to go, and what was printed.
+ */
+async function provenanceRun({
+  pkg = 'bestax-migrate',
+  tree = '2.0.1',
+  event = 'release',
+  tag = `${pkg}@2.0.1`,
+  response = registryResponse(goodStatement({ pkg, version: tree })),
+  out,
+} = {}) {
+  const lines = captureConsole();
+  const dir = await fixtureTree({ pkg, version: tree });
+  const outDir =
+    out ?? join(await mkdtemp(join(tmpdir(), 'prov-')), 'provenance');
+  const s = stubFetch(() => ({ body: response }));
+  try {
+    const code = await main(
+      [
+        '--dir',
+        dir,
+        '--event',
+        event,
+        '--release',
+        event === 'release' ? tag : '',
+        '--write-provenance',
+        outDir,
+        pkg,
+      ],
+      { retryOptions: NO_WAIT }
+    );
+    return { code, outDir, lines };
+  } finally {
+    s.restore();
+  }
+}
+
+test('a release that checks out gets the envelope it verified, named for the package', async () => {
+  const pkg = '@allxsmith/bestax-charts';
+  const { code, outDir, lines } = await provenanceRun({
+    pkg,
+    tree: '1.3.0',
+    tag: `${pkg}@1.3.0`,
+  });
+  assert.equal(code, 0, lines.join('\n'));
+  const name = 'allxsmith-bestax-charts-1.3.0.intoto.jsonl';
+  assert.deepEqual(await filesIn(outDir), [name]);
+  const content = await readFile(join(outDir, name), 'utf8');
+  assert.equal(content.split('\n').length, 2, 'one line, newline-terminated');
+  assert.deepEqual(
+    JSON.parse(content),
+    slsaEnvelope(goodStatement({ pkg, version: '1.3.0' }))
+  );
+  assert.ok(
+    lines.includes(
+      `verify-attestation: wrote the verified provenance of ${pkg}@1.3.0 to ${join(outDir, name)}`
+    ),
+    lines.join('\n')
+  );
+});
+
+test('nothing is written when the release attestation does not check out', async () => {
+  const bad = goodStatement({ version: '2.0.1' });
+  bad.predicate.buildDefinition.externalParameters.workflow.repository =
+    'https://github.com/someone-else/evil';
+  const { code, outDir, lines } = await provenanceRun({
+    response: registryResponse(bad),
+  });
+  assert.equal(code, 1);
+  assert.deepEqual(await filesIn(outDir), []);
+  assert.ok(
+    lines.includes(
+      'verify-attestation: no provenance written for bestax-migrate@2.0.1, since its attestation did not check out'
+    ),
+    lines.join('\n')
+  );
+});
+
+test('nothing is written when the tree holds another version than the release', async () => {
+  // The #719 shape: the previous version's attestation checks out, but it is
+  // not the release's, so it must not be attached to the release.
+  const { code, outDir } = await provenanceRun({ tree: '2.0.0' });
+  assert.equal(code, 1);
+  assert.deepEqual(await filesIn(outDir), []);
+});
+
+test('nothing is written on a run no release asked about', async () => {
+  const { code, outDir, lines } = await provenanceRun({ event: 'schedule' });
+  assert.equal(code, 0);
+  assert.deepEqual(await filesIn(outDir), []);
+  assert.ok(!lines.some(l => /provenance/.test(l)), lines.join('\n'));
+});
+
+test('a signature-less envelope fails the run rather than being attached', async () => {
+  const statement = goodStatement({ version: '2.0.1' });
+  const { code, outDir, lines } = await provenanceRun({
+    response: registryResponse(statement, {
+      ...slsaEnvelope(statement),
+      signatures: [],
+    }),
+  });
+  assert.equal(code, 1);
+  assert.deepEqual(await filesIn(outDir), []);
+  assert.ok(
+    lines.includes(
+      '::error::verify-attestation: could not write the provenance of bestax-migrate@2.0.1: the envelope carries no signatures'
+    ),
+    lines.join('\n')
+  );
+});
+
+test('a directory that cannot be made fails the run', async () => {
+  const base = await mkdtemp(join(tmpdir(), 'prov-'));
+  await writeFile(join(base, 'file'), '');
+  const { code, lines } = await provenanceRun({
+    out: join(base, 'file', 'provenance'),
+  });
+  assert.equal(code, 1);
+  assert.ok(
+    lines.some(l =>
+      l.startsWith(
+        '::error::verify-attestation: could not write the provenance of bestax-migrate@2.0.1: '
+      )
+    ),
+    lines.join('\n')
+  );
+});
+
+test('a sibling package failing does not withhold the release provenance', async () => {
+  // The release's own attestation checked out, so its file is written; the
+  // run still fails for the sibling.
+  const lines = captureConsole();
+  const dir = await fixtureTree({ version: '2.0.1' });
+  await mkdir(join(dir, 'node_modules', 'create-bestax'), { recursive: true });
+  await writeFile(
+    join(dir, 'node_modules', 'create-bestax', 'package.json'),
+    JSON.stringify({ name: 'create-bestax', version: '4.3.0' })
+  );
+  await writeFile(
+    join(dir, 'package-lock.json'),
+    JSON.stringify({
+      packages: {
+        'node_modules/bestax-migrate': {
+          version: '2.0.1',
+          integrity: INTEGRITY,
+        },
+        'node_modules/create-bestax': {
+          version: '4.3.0',
+          integrity: INTEGRITY,
+        },
+      },
+    })
+  );
+  const sibling = goodStatement({ pkg: 'create-bestax', version: '4.3.0' });
+  sibling.predicate.runDetails.builder.id = 'https://example.test/builder';
+  const s = stubFetch(url =>
+    url.includes('create-bestax')
+      ? { body: registryResponse(sibling) }
+      : { body: registryResponse(goodStatement({ version: '2.0.1' })) }
+  );
+  const out = join(await mkdtemp(join(tmpdir(), 'prov-')), 'provenance');
+  try {
+    const code = await main(
+      [
+        '--dir',
+        dir,
+        '--event',
+        'release',
+        '--release',
+        'bestax-migrate@2.0.1',
+        '--write-provenance',
+        out,
+        'bestax-migrate',
+        'create-bestax',
+      ],
+      { retryOptions: NO_WAIT }
+    );
+    assert.equal(code, 1);
+  } finally {
+    s.restore();
+  }
+  assert.deepEqual(await filesIn(out), ['bestax-migrate-2.0.1.intoto.jsonl']);
+  assert.ok(
+    lines.includes(
+      '::error::create-bestax@4.3.0 provenance does not check out'
+    ),
+    lines.join('\n')
+  );
 });

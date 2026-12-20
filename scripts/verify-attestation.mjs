@@ -56,8 +56,20 @@
  * consumer-sbom-meta.mjs's parseReleaseTag rather than a second last-`@` split
  * here.
  *
+ * ## Attaching what was verified (#2515)
+ *
+ * Scorecard's Signed-Releases check reads GitHub release assets, not npm, and
+ * counts a `.intoto.jsonl` there as provenance. `--write-provenance <dir>`
+ * writes the release's own provenance into `<dir>` for `attach-sbom` to
+ * attach: the DSSE envelope of the SLSA attestation this run fetched and
+ * checked, as one JSON line, in `<slug>-<version>.intoto.jsonl`. Only on a
+ * release event, and only once the release's package checked out and the tree
+ * is that release, so the file can never be one that failed. A sibling
+ * package failing does not withhold it, since the release's own attestation
+ * still checked out; the run exits 1 for the sibling all the same.
+ *
  * Usage:
- *   node scripts/verify-attestation.mjs --dir <scratch-tree> --event <name> --release <tag> [<pkg>...]
+ *   node scripts/verify-attestation.mjs --dir <scratch-tree> --event <name> --release <tag> [--write-provenance <dir>] [<pkg>...]
  *   node scripts/verify-attestation.mjs --dir <scratch-tree> --event <name> --release <tag> --print-spec
  *   node scripts/verify-attestation.mjs --dir <scratch-tree> --event <name> --release <tag> --await-attestation
  *
@@ -70,7 +82,8 @@
  * Exit codes: 0 every package's attestation checks out, or the spec was
  *               printed, or the release's attestation is served,
  *             1 at least one did not, the tree is not the release, the run's
- *               release cannot be decided, or its attestation never arrived,
+ *               release cannot be decided, its attestation never arrived, or
+ *               its verified provenance could not be written,
  *             2 bad usage or an unusable scratch tree — kept distinct so a
  *               typo'd flag is not reported as a provenance failure.
  */
@@ -192,6 +205,71 @@ export function attestationUrl(pkg, version) {
   return `https://registry.npmjs.org/-/npm/v1/attestations/${pkg}@${version}`;
 }
 
+/** The suffix Scorecard reads as provenance on a release asset (#2515). */
+export const PROVENANCE_SUFFIX = '.intoto.jsonl';
+
+/** The DSSE payload type of an in-toto statement, which npm's envelope carries. */
+export const DSSE_PAYLOAD_TYPE = 'application/vnd.in-toto+json';
+
+/**
+ * A package name as it appears in a release asset's file name:
+ * `@allxsmith/bestax-charts` becomes `allxsmith-bestax-charts`, the slug the
+ * consumer SBOMs are named with (a test holds the consumer-sbom matrix to
+ * this). The name is held to the roster before it gets here; the pattern still
+ * refuses anything that could leave the output directory.
+ */
+export function packageSlug(pkg) {
+  const slug = String(pkg ?? '')
+    .replace(/^@/, '')
+    .replaceAll('/', '-');
+  if (!/^[a-z0-9][a-z0-9._-]*$/.test(slug)) {
+    throw new Error(`package name ${forLog(pkg)} does not make a file name`);
+  }
+  return slug;
+}
+
+/** `<slug>-<version>.intoto.jsonl`, the release asset `attach-sbom` uploads. */
+export function provenanceFileName(pkg, version) {
+  const v = assertVersion(version, `${forLog(pkg)} provenance version`);
+  return `${packageSlug(pkg)}-${v}${PROVENANCE_SUFFIX}`;
+}
+
+/**
+ * The envelope as the one JSON line the file holds. JSON.stringify escapes
+ * every newline, so it cannot become two.
+ *
+ * Its shape is checked because nothing else here reads it: the verification
+ * reads only the payload. A provenance asset with no signature in it would
+ * claim more than it carries. The signature verifies only against the
+ * certificate in the rest of npm's bundle, which this file does not hold, so
+ * the file is what the registry attested and `npm audit signatures` is still
+ * how a reader verifies it.
+ */
+export function provenanceLine(envelope) {
+  if (envelope?.payloadType !== DSSE_PAYLOAD_TYPE) {
+    throw new Error(
+      `the envelope's payloadType is ${forLog(envelope?.payloadType)}, ` +
+        `expected "${DSSE_PAYLOAD_TYPE}"`
+    );
+  }
+  if (!Array.isArray(envelope.signatures) || envelope.signatures.length === 0) {
+    throw new Error('the envelope carries no signatures');
+  }
+  return `${JSON.stringify(envelope)}\n`;
+}
+
+/** Write a release's verified envelope into `dir`; returns the file's path. */
+export function writeProvenance(dir, release, envelope) {
+  const line = provenanceLine(envelope);
+  const file = path.join(
+    dir,
+    provenanceFileName(release.package, release.version)
+  );
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(file, line);
+  return file;
+}
+
 /**
  * Compare two package URLs without tripping over percent-encoding.
  *
@@ -236,6 +314,9 @@ export function parseArgs(argv) {
   let release = null;
   let printSpec = false;
   let awaitAttestation = false;
+  // Undefined until the flag is seen, so a flag given with no value is told
+  // apart from no flag at all.
+  let writeProvenance;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--dir') {
@@ -254,6 +335,10 @@ export function parseArgs(argv) {
       printSpec = true;
     } else if (arg === '--await-attestation') {
       awaitAttestation = true;
+    } else if (arg === '--write-provenance') {
+      writeProvenance = argv[++i] ?? '';
+    } else if (arg.startsWith('--write-provenance=')) {
+      writeProvenance = arg.slice('--write-provenance='.length);
     } else if (arg.startsWith('-')) {
       throw new Error(`unknown option "${arg}"`);
     } else {
@@ -274,7 +359,26 @@ export function parseArgs(argv) {
         'pinned install, so pass one'
     );
   }
-  return { dir, packages, event, release, printSpec, awaitAttestation };
+  if (writeProvenance !== undefined && !writeProvenance) {
+    throw new Error('--write-provenance <dir> needs a directory');
+  }
+  // Those modes return before anything is verified, so the flag would do
+  // nothing there, with nothing saying so.
+  if (writeProvenance && (printSpec || awaitAttestation)) {
+    throw new Error(
+      '--write-provenance writes what the assertion verified, so it does ' +
+        'not go with --print-spec or --await-attestation'
+    );
+  }
+  return {
+    dir,
+    packages,
+    event,
+    release,
+    printSpec,
+    awaitAttestation,
+    writeProvenance: writeProvenance ?? null,
+  };
 }
 
 /**
@@ -426,6 +530,15 @@ export function installedDigest(dir, pkg) {
  * first. The payload is a base64 DSSE envelope.
  */
 export function extractProvenance(responseText) {
+  return selectProvenance(responseText).statement;
+}
+
+/**
+ * The SLSA bundle's DSSE envelope and the statement decoded from it, so what
+ * `--write-provenance` writes is the envelope the checks read (#2515) rather
+ * than a second selection that could disagree with it.
+ */
+export function selectProvenance(responseText) {
   const parsed = JSON.parse(responseText);
   const bundles = Array.isArray(parsed?.attestations)
     ? parsed.attestations
@@ -436,7 +549,8 @@ export function extractProvenance(responseText) {
       `no ${SLSA_PREDICATE} attestation among [${bundles.map(b => b?.predicateType).join(', ')}]`
     );
   }
-  const payload = slsa?.bundle?.dsseEnvelope?.payload;
+  const envelope = slsa?.bundle?.dsseEnvelope;
+  const payload = envelope?.payload;
   if (typeof payload !== 'string' || payload === '') {
     throw new Error('SLSA attestation has no dsseEnvelope payload');
   }
@@ -457,7 +571,7 @@ export function extractProvenance(responseText) {
       `decoded predicateType is "${statement?.predicateType}", expected "${SLSA_PREDICATE}"`
     );
   }
-  return statement;
+  return { envelope, statement };
 }
 
 /**
@@ -605,7 +719,12 @@ export async function awaitAttestation(
   return { ...res, waited: Math.round((now() - started) / 1000) };
 }
 
-/** Verify one package end to end. Never throws; returns a result to report. */
+/**
+ * Verify one package end to end. Never throws; returns a result to report.
+ *
+ * A passing result carries the envelope it verified and a failing one does
+ * not, so nothing downstream has a failed envelope to write.
+ */
 export async function verifyPackage(pkg, { dir, retryOptions = {} }) {
   let version;
   let digest;
@@ -631,15 +750,47 @@ export async function verifyPackage(pkg, { dir, retryOptions = {} }) {
     };
   }
 
-  let statement;
+  let selected;
   try {
-    statement = extractProvenance(res.body);
+    selected = selectProvenance(res.body);
   } catch (err) {
     return { pkg, version, ok: false, problems: [err.message] };
   }
 
-  const problems = checkStatement(statement, { pkg, version, digest });
-  return { pkg, version, ok: problems.length === 0, problems };
+  const problems = checkStatement(selected.statement, { pkg, version, digest });
+  if (problems.length > 0) return { pkg, version, ok: false, problems };
+  return { pkg, version, ok: true, problems, envelope: selected.envelope };
+}
+
+/**
+ * Write the release's provenance when `--write-provenance` asked for it.
+ * Returns false only when a write that was due failed.
+ */
+function writeReleaseProvenance(dir, release, results, releaseProblems) {
+  const spec = `${release.package}@${release.version}`;
+  const verified = results.find(r => r.pkg === release.package);
+  // A tree that is not the release means the result above is some other
+  // version's, however well it checked out.
+  if (releaseProblems.length > 0 || !verified?.ok) {
+    console.log(
+      `verify-attestation: no provenance written for ${spec}, since its ` +
+        `attestation did not check out`
+    );
+    return true;
+  }
+  try {
+    const file = writeProvenance(dir, release, verified.envelope);
+    console.log(
+      `verify-attestation: wrote the verified provenance of ${spec} to ${file}`
+    );
+    return true;
+  } catch (err) {
+    console.error(
+      `::error::verify-attestation: could not write the provenance of ` +
+        `${spec}: ${err.message}`
+    );
+    return false;
+  }
 }
 
 export async function main(
@@ -744,6 +895,18 @@ export async function main(
     for (const p of releaseProblems) console.error(`  - ${p}`);
   }
 
+  // Before the exit code is decided, so a sibling package failing does not
+  // withhold the release's own provenance. No release, nothing to write.
+  const written =
+    args.writeProvenance && release
+      ? writeReleaseProvenance(
+          args.writeProvenance,
+          release,
+          results,
+          releaseProblems
+        )
+      : true;
+
   if (failed > 0) {
     console.error(
       `verify-attestation: ${failed}/${results.length} package(s) failed. An ` +
@@ -752,7 +915,7 @@ export async function main(
     );
     return 1;
   }
-  if (releaseProblems.length > 0) return 1;
+  if (releaseProblems.length > 0 || !written) return 1;
   console.log(
     `verify-attestation: ${results.length} package(s) check out` +
       (release

@@ -134,6 +134,31 @@ $tooltip-large-arrow-size: 7px !default;
     width: cv.getVar("tooltip-multiline-width");
     text-align: center;
   }
+
+  // Bulma colors bold text and links with the page's colors, `text-strong`
+  // and `link-text`, which the tooltip's box doesn't share, so on the default
+  // box bold text all but disappears. Both take the tooltip's text color, as
+  // Bulma does inside a notification, and a link keeps an underline to tell
+  // it from the text around it. A link drawn as a button, a dropdown item or
+  // a tag keeps its own colors, as Bulma's notification leaves the first
+  // two. `code` keeps its own chip, and a text helper's `!important` color
+  // still wins.
+  strong,
+  a:not(
+      .#{iv.$class-prefix}button,
+      .#{iv.$class-prefix}dropdown-item,
+      .#{iv.$class-prefix}tag
+    ) {
+    color: currentColor;
+  }
+
+  a:not(
+      .#{iv.$class-prefix}button,
+      .#{iv.$class-prefix}dropdown-item,
+      .#{iv.$class-prefix}tag
+    ) {
+    text-decoration: underline;
+  }
 }
 
 // Position: Top (default)

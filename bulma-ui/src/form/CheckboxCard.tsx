@@ -1,5 +1,6 @@
 import React, { forwardRef, useCallback, useId, useRef } from 'react';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
+import { useMergedRef } from '../helpers/mergeRefs';
 import {
   useBulmaClasses,
   BulmaClassesProps,
@@ -150,14 +151,7 @@ export const CheckboxCard = forwardRef<HTMLInputElement, CheckboxCardProps>(
     // The input's own ref, merged with the forwarded one, as Checkbox does,
     // so the mixed state can be set on it.
     const inputRef = useRef<HTMLInputElement | null>(null);
-    const setRefs = useCallback(
-      (node: HTMLInputElement | null) => {
-        inputRef.current = node;
-        if (typeof ref === 'function') return ref(node);
-        if (ref) ref.current = node;
-      },
-      [ref]
-    );
+    const setRefs = useMergedRef(inputRef, ref);
 
     // `indeterminate` is a DOM property with no attribute, and a click clears
     // it, so it's set after every render while the prop is set, and cleared

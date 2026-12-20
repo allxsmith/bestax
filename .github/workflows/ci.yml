@@ -37,10 +37,10 @@ jobs:
           persist-credentials: false
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: 'pnpm'
@@ -110,10 +110,10 @@ jobs:
           persist-credentials: false
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: 'pnpm'
@@ -146,10 +146,10 @@ jobs:
           persist-credentials: false
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: 'pnpm'
@@ -210,10 +210,10 @@ jobs:
           persist-credentials: false
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: 'pnpm'
@@ -244,10 +244,10 @@ jobs:
           persist-credentials: false
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: 'pnpm'
@@ -292,10 +292,10 @@ jobs:
           persist-credentials: false
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: 'pnpm'
@@ -315,6 +315,15 @@ jobs:
         # $FILTER is unquoted on purpose: it holds one or more --filter flags.
         run: pnpm exec turbo run test:coverage $FILTER
 
+      # bestax-ai's markdown parser against the CommonMark spec's examples,
+      # held to the ratchet in bestax-ai/conformance/commonmark.json. It
+      # downloads the examples from spec.commonmark.org at a pinned version
+      # and checks their SHA-256; the test's header says why they aren't
+      # committed. It runs in the leg that runs bestax-ai's suite.
+      - name: CommonMark conformance (bestax-ai)
+        if: matrix.part == 'others'
+        run: pnpm --filter @allxsmith/bestax-ai run test:conformance
+
       - name: Archive Coverage
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -325,6 +334,8 @@ jobs:
             bestax-migrate/coverage
             bestax-mcp/coverage
             eslint-plugin/coverage
+            bestax-charts/coverage
+            bestax-ai/coverage
           retention-days: 7
 
   storybook:
@@ -345,10 +356,10 @@ jobs:
           persist-credentials: false
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: 'pnpm'
@@ -406,11 +417,12 @@ jobs:
           jq -e 'all(.[]; .result == "success")' <<<"$NEEDS" > /dev/null
 
   react-compat:
-    # bestax-bulma supports React 18 and 19 (see peerDependencies). Each leg
-    # re-resolves its major to the newest release the cooldown admits and
-    # runs bulma-ui's tests on it, so a change that depends on a React-19-only
-    # API, breaks React 18, or meets a new minor that breaks the library fails
-    # here, before Dependabot brings that minor into the lockfile.
+    # bestax-bulma supports React 18 and 19 (see peerDependencies), and so
+    # do bestax-charts and bestax-ai. Each leg re-resolves its major to the
+    # newest release the cooldown admits and runs each package's tests on it,
+    # so a change that depends on a React-19-only API, breaks React 18, or
+    # meets a new minor that breaks one of them fails here, before Dependabot
+    # brings that minor into the lockfile.
     name: React ${{ matrix.react }} compatibility
     runs-on: ubuntu-latest
     # Same reason as the checks job's cap.
@@ -428,10 +440,10 @@ jobs:
           persist-credentials: false
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: 'pnpm'
@@ -471,6 +483,46 @@ jobs:
       - name: Test bulma-ui
         run: pnpm --filter @allxsmith/bestax-bulma run test
 
+      # The charts render Recharts, which reads React elements through
+      # react-is, so the leg checks that the charts package resolves the
+      # pinned major of each before running its tests. Through turbo,
+      # because the suite imports the built bestax-bulma.
+      - name: Verify bestax-charts' React major
+        run: |
+          pnpm --filter @allxsmith/bestax-charts exec node -e "
+            const major = process.argv[1];
+            for (const name of ['react', 'react-dom', 'react-is']) {
+              const { version } = require(name + '/package.json');
+              console.log(name, version);
+              if (version.split('.')[0] !== major) {
+                console.log('::error::bestax-charts resolves ' + name + ' ' + version + ', not ' + major + '.x');
+                process.exitCode = 1;
+              }
+            }
+          " ${{ matrix.react }}
+
+      - name: Test bestax-charts
+        run: pnpm exec turbo run test --filter=@allxsmith/bestax-charts
+
+      # The same check for the AI kit, which renders through React and
+      # bestax-bulma alone. Through turbo for the same reason as the charts.
+      - name: Verify bestax-ai's React major
+        run: |
+          pnpm --filter @allxsmith/bestax-ai exec node -e "
+            const major = process.argv[1];
+            for (const name of ['react', 'react-dom']) {
+              const { version } = require(name + '/package.json');
+              console.log(name, version);
+              if (version.split('.')[0] !== major) {
+                console.log('::error::bestax-ai resolves ' + name + ' ' + version + ', not ' + major + '.x');
+                process.exitCode = 1;
+              }
+            }
+          " ${{ matrix.react }}
+
+      - name: Test bestax-ai
+        run: pnpm exec turbo run test --filter=@allxsmith/bestax-ai
+
   publish:
     name: Publish to npm
     runs-on: ubuntu-latest
@@ -496,10 +548,10 @@ jobs:
           persist-credentials: false
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: 'pnpm'
@@ -544,7 +596,7 @@ jobs:
       # below is the load-bearing credential for both the push and the API.
       - name: Mint release token
         id: app-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
         with:
           app-id: ${{ secrets.RELEASE_BOT_APP_ID }}
           private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
@@ -567,9 +619,11 @@ jobs:
       # No NPM_TOKEN: publishing authenticates via OIDC trusted publishing.
       # A present NPM_TOKEN takes precedence over OIDC and reintroduces the
       # EOTP (one-time password) failure on 2FA-protected accounts.
-      # All release steps are identical on purpose: each package's
-      # release.config.js decides how it publishes, and since #532 all of them
-      # answer `pnpm publish` through the same shared helper.
+      # All release steps run the same semantic-release on purpose: each
+      # package's release.config.js decides how it publishes, and since #532
+      # all of them answer `pnpm publish` through the same shared helper. The
+      # bestax-ai step launches it with npx rather than `pnpm exec`, and its
+      # comment says why.
       - name: Semantic Release (bulma-ui)
         working-directory: bulma-ui
         env:
@@ -592,6 +646,28 @@ jobs:
 
       - name: Semantic Release (bestax-migrate)
         working-directory: bestax-migrate
+        env:
+          GIT_COMMITTER_EMAIL: ${{ secrets.GIT_COMMITTER_EMAIL }}
+          GIT_COMMITTER_NAME: ${{ secrets.GIT_COMMITTER_NAME }}
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          git log -1 --show-signature
+          pnpm exec semantic-release
+
+      # Before "Regenerate the MCP index", and that is load-bearing (#2518).
+      # The index documents the charts, and bestax-mcp patches with every
+      # charts release. Below it, a failed charts publish would leave npm
+      # serving an index that documents a chart or a prop npm does not have.
+      # Here a failure stops the job before bestax-mcp releases, at the cost
+      # any unguarded step ahead of the restamp has: the packages after it
+      # wait for the next run, and main can be left with a stale index (#521).
+      #
+      # Its place after the bulma-ui step is not load-bearing: the charts
+      # declare @allxsmith/bestax-bulma as a peer with a written range rather
+      # than `workspace:`, so nothing is computed from bulma-ui/package.json
+      # at pack time.
+      - name: Semantic Release (bestax-charts)
+        working-directory: bestax-charts
         env:
           GIT_COMMITTER_EMAIL: ${{ secrets.GIT_COMMITTER_EMAIL }}
           GIT_COMMITTER_NAME: ${{ secrets.GIT_COMMITTER_NAME }}
@@ -631,8 +707,8 @@ jobs:
       # (Same reason the `pnpm-lock.yaml` asset in bulma-ui/release.config.js
       # has never matched — the root lockfile is outside that cwd too.)
       #
-      # A failure here stops the job before bestax-mcp and eslint-plugin
-      # release, and skips the restamp push at the end of the job. In a run
+      # A failure here stops the job before bestax-mcp and the packages after
+      # it release, and skips the restamp push at the end of the job. In a run
       # that released bulma-ui, main is then stale as described above, so
       # Build and Test fails gen:mcp:check (in its checks part) on the pushes
       # to main that follow, and publish, which needs it, is skipped. Neither
@@ -699,6 +775,29 @@ jobs:
         run: |
           git log -1 --show-signature
           pnpm exec semantic-release
+
+      # bestax-ai declares @allxsmith/bestax-bulma as a peer with a written
+      # range rather than `workspace:`, as the charts do, so its place after
+      # the bulma-ui step is not load-bearing. It shares the eslint-plugin
+      # step's constraint of preceding the MCP restamp below.
+      #
+      # `npx --no` instead of `pnpm exec` is for OpenSSF Scorecard's Packaging
+      # check, which knows a semantic-release step by a run line matching
+      # `npx.*semantic-release` and has no pattern for pnpm (#2515).
+      # It runs the same binary: npx puts the workspace's node_modules/.bin on
+      # PATH, and `--no` refuses to download, so a missing install fails the
+      # step rather than fetching semantic-release from the registry. One step
+      # is enough for the check. It's this one because only the MCP restamp
+      # runs after it, so a launcher problem would cost the least here.
+      - name: Semantic Release (bestax-ai)
+        working-directory: bestax-ai
+        env:
+          GIT_COMMITTER_EMAIL: ${{ secrets.GIT_COMMITTER_EMAIL }}
+          GIT_COMMITTER_NAME: ${{ secrets.GIT_COMMITTER_NAME }}
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          git log -1 --show-signature
+          npx --no semantic-release
 
       # Runs last on purpose: after every publish has already succeeded, so a
       # failure here can never cost a release. If the push fails the job goes

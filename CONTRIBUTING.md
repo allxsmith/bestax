@@ -28,9 +28,9 @@ Before contributing, your PR **must** satisfy the following:
 
 - **All tests pass** (`pnpm test` & `pnpm test:coverage`)
   - Coverage thresholds are enforced per package by Vitest: **bulma-ui 99%** on all metrics
-    ([`bulma-ui/vitest.config.ts`](./bulma-ui/vitest.config.ts)); **every other published
-    package** 95% (78% branches), each in its own config. `docs` has no
-    coverage threshold
+    ([`bulma-ui/vitest.config.ts`](./bulma-ui/vitest.config.ts)); **bestax-charts and
+    bestax-ai** 95% on all metrics; **every other published package** 95% (78% branches),
+    each in its own config. `docs` has no coverage threshold
   - The root `scripts/` suite holds each file to its own floor in
     [`scripts/coverage-floors.json`](./scripts/coverage-floors.json), checked by
     `pnpm test`. A floor is where the file stood, less a small allowance on
@@ -82,9 +82,9 @@ is not your PR's fault, and this is the way out:
 1. Force the patched version in `overrides`, scoped to the affected range rather than unscoped.
    When each major ships its own backport, scope per major (`'thing@3': '>=3.1.6 <4'`) so the
    other majors are untouched. When the advisory has a single patched floor across majors, use
-   an unbounded-lower selector instead (`'thing@<3.1.6': '>=3.1.6'`), as the committed
-   `postcss` and `sharp` entries do — scoping that case to whichever major the lockfile happens
-   to hold today leaves older majors unguarded if a future dependency edge pulls one in.
+   an unbounded-lower selector instead (`'thing@<3.1.6': '>=3.1.6'`). Scoping that case to
+   whichever major the lockfile happens to hold today leaves older majors unguarded if a future
+   dependency edge pulls one in.
 2. If the patch is still inside the cooldown, add it to `minimumReleaseAgeExclude` too — without
    this the resolver refuses the version step 1 demands. **Qualify it with the exact version**
    (`- 'fast-uri@3.1.6'`, not `- fast-uri`): a bare package name waives the cooldown for every
@@ -104,8 +104,8 @@ is not your PR's fault, and this is the way out:
 When the advisory has no patched release at all (GitHub's `first_patched_version` is null and npm's
 latest is still in the vulnerable range), there is nothing for an override to force. Add the GHSA
 to `auditConfig.ignoreGhsas` instead, with the same review-date marker, and say in the comment above
-it how the package reaches this tree and why that exposure is acceptable, as the existing entries
-do. Remove the entry once a fix publishes.
+it how the package reaches this tree and why that exposure is acceptable. Remove the entry once a
+fix publishes or GitHub withdraws the advisory.
 
 Every bypass is temporary by construction, so `pnpm check:conformance --only=bypass-expiry` fails
 the build if an entry has no annotation, and fails again once a review date arrives — that is your
@@ -192,7 +192,7 @@ pnpm run build          # turbo build all packages
 pnpm run typecheck
 pnpm run test           # every package's suite, then the scripts/ suite
 pnpm run test:scripts   # the scripts/ suite alone, held to its per-file coverage floors
-pnpm run test:coverage  # coverage (bulma-ui 99%; every other published package 95%, 78% branches)
+pnpm run test:coverage  # coverage (bulma-ui 99%; bestax-charts and bestax-ai 95%; every other published package 95%, 78% branches)
 pnpm run lint
 pnpm run format:check   # prettier check (use `pnpm run format` to auto-fix)
 pnpm run bundle:stats   # writes bulma-ui/dist/stats.html
@@ -272,7 +272,7 @@ Runs the real commit analysis + next-version calc, but publishes nothing:
 
 ```bash
 export GITHUB_TOKEN=<a token with repo read>   # the github plugin needs it even in dry-run
-for pkg in bulma-ui create-bestax bestax-migrate bestax-mcp eslint-plugin; do
+for pkg in bulma-ui create-bestax bestax-migrate bestax-mcp eslint-plugin bestax-charts bestax-ai; do
   ( cd "$pkg" && pnpm exec semantic-release --dry-run --no-ci )
 done
 ```
@@ -307,7 +307,7 @@ no `npm publish`, no tag, no GitHub release.
    pnpm install
    ```
 4. **Make your changes** in the appropriate workspace (`bulma-ui` for components, `docs` for documentation).
-5. **Update/add unit tests** (coverage must stay above each package's threshold — 99% for bulma-ui, 95% with 78% branches for every other published package).
+5. **Update/add unit tests** (coverage must stay above each package's threshold — 99% for bulma-ui, 95% for bestax-charts and bestax-ai, 95% with 78% branches for every other published package).
 6. **Add or update Storybook stories** for UI-related changes.
 7. **Update documentation** in `/docs` as needed.
 8. **Run all checks**:
@@ -380,15 +380,16 @@ The short version for contributors:
 - **Reference related issues** if applicable.
 - **Keep PRs focused**: One feature/fix per PR is preferred.
 - **Ensure all quality checks pass** before requesting review.
+- **What ships is bestax's own; say where everything came from.** Build any feature you like for bestax, with AI or without. Code that ships, meaning anything a package publishes, is written for bestax: copying into it needs the maintainer's approval first, asked for in the issue or PR. Tests, stories and scripts can copy code whose license allows it (public domain, or permissive such as MIT), credited where it's used. Name every copy in its commit message and in the PR template's "Origin and references" section, which reviewers check. Don't copy copyleft or unlicensed code, and don't open the source of paid, commercial or unlicensed code. ["Other libraries: what ships is ours; copy elsewhere only with a license and a credit" in `CLAUDE.md`](./CLAUDE.md#other-libraries-what-ships-is-ours-copy-elsewhere-only-with-a-license-and-a-credit) has the rule.
 
 ---
 
 ## Semantic Release & Publishing
 
-We use [Semantic Release](https://semantic-release.gitbook.io/) to automate publishing of every package to npm: `bulma-ui` as [`@allxsmith/bestax-bulma`](https://www.npmjs.com/package/@allxsmith/bestax-bulma), plus [`create-bestax`](https://www.npmjs.com/package/create-bestax), [`bestax-migrate`](https://www.npmjs.com/package/bestax-migrate), [`bestax-mcp`](https://www.npmjs.com/package/bestax-mcp) and `eslint-plugin` as [`@allxsmith/eslint-plugin-bestax`](https://www.npmjs.com/package/@allxsmith/eslint-plugin-bestax).
+We use [Semantic Release](https://semantic-release.gitbook.io/) to automate publishing of every package to npm: `bulma-ui` as [`@allxsmith/bestax-bulma`](https://www.npmjs.com/package/@allxsmith/bestax-bulma), plus [`create-bestax`](https://www.npmjs.com/package/create-bestax), [`bestax-migrate`](https://www.npmjs.com/package/bestax-migrate), [`bestax-mcp`](https://www.npmjs.com/package/bestax-mcp), `eslint-plugin` as [`@allxsmith/eslint-plugin-bestax`](https://www.npmjs.com/package/@allxsmith/eslint-plugin-bestax), `bestax-charts` as [`@allxsmith/bestax-charts`](https://www.npmjs.com/package/@allxsmith/bestax-charts) and `bestax-ai` as [`@allxsmith/bestax-ai`](https://www.npmjs.com/package/@allxsmith/bestax-ai).
 
 - Use [Conventional Commits](https://www.conventionalcommits.org/) to trigger releases — see [Commit Message Guidelines](#commit-message-guidelines).
-- **Packages version and release independently, keyed off the commit scope**: `fix(create-bestax)` releases only create-bestax, and the one exception is the bestax-mcp patch that follows every bestax-bulma release. See [`VERSIONING.md`](./VERSIONING.md).
+- **Packages version and release independently, keyed off the commit scope**: `fix(create-bestax)` releases only create-bestax, and the one exception is the bestax-mcp patch that follows every bestax-bulma and bestax-charts release. See [`VERSIONING.md`](./VERSIONING.md).
 - Only the `main` branch is published.
 
 ### npm authentication (OIDC trusted publishing)
@@ -397,7 +398,7 @@ Publishing authenticates with npm via [OIDC trusted publishing](https://docs.npm
 
 For this to work, each published package must have a trusted publisher configured **once** on npmjs.com (Package → Settings → Trusted Publisher):
 
-- Packages: `@allxsmith/bestax-bulma`, `create-bestax`, `bestax-migrate`, `bestax-mcp` and `@allxsmith/eslint-plugin-bestax` — every publishable package, and a missing entry fails the publish _after_ the release commit and tag are pushed
+- Packages: `@allxsmith/bestax-bulma`, `create-bestax`, `bestax-migrate`, `bestax-mcp`, `@allxsmith/eslint-plugin-bestax`, `@allxsmith/bestax-charts` and `@allxsmith/bestax-ai` — every publishable package, and a missing entry fails the publish _after_ the release commit and tag are pushed
 - Provider: **GitHub Actions**
 - Repository: `allxsmith/bestax`
 - Workflow: `ci.yml`
@@ -524,9 +525,9 @@ To rotate the key, repeat steps 3 to 5, then remove the old deploy key with `gh 
 
 ### The bestax-templates repository
 
-The Bulma templates under `templates/` open in StackBlitz from their own public repository, [allxsmith/bestax-templates](https://github.com/allxsmith/bestax-templates), because StackBlitz's GitHub import clones the whole repository it names, and cloning this one took minutes for each new commit. The docs Templates page links each card there, and `TEMPLATES_REPO` and `stackblitzUrl` in `docs/src/data/templates.js` are the one place that names it. A card's **Code** link stays on this repository, where the source lives. Every file in bestax-templates is generated by `scripts/gen-templates-repo.mjs`: each template folder as git tracks it, a README that credits awesome-bulma-templates and each template's upstream author and repository from the docs data, and this repository's `LICENSE` and `NOTICE`. `templates/CLAUDE.md` and `templates/eslint.config.js` serve this repository and stay out. `.github/workflows/templates-publish.yml` pushes the result on a merge that touches those inputs and on a manual dispatch, and it commits only when the tree changed. Never edit bestax-templates by hand. Change the source here and the workflow carries it over.
+The Bulma templates under `templates/` open in StackBlitz from their own public repository, [allxsmith/bestax-templates](https://github.com/allxsmith/bestax-templates), because StackBlitz's GitHub import clones the whole repository it names, and cloning this one took minutes for each new commit. Each template's page in the docs gallery links there, and `TEMPLATES_REPO` and `stackblitzUrl` in `scripts/lib/templates.mjs`, the one reader of `templates/`, are the one place that names it. Its **View the code** link stays on this repository, where the source lives. Every file in bestax-templates is generated by `scripts/gen-templates-repo.mjs`, through that reader: each template as the standalone project a visitor gets (its folder as git tracks it, less its `template.json`, with what it shares from `templates/_base/`, the blocks and scenes it names, and a `package.json` written from their manifests), a README that credits each template's author, and a port's upstream repository, from its manifest, and this repository's `LICENSE` and `NOTICE`. The files at the top of `templates/` (its guide, lint config, taxonomy and schemas) serve this repository and stay out, and the shared folders reach it only inside the templates that use them. `.github/workflows/templates-publish.yml` pushes the result on a merge that touches those inputs and on a manual dispatch, and it commits only when the tree changed. Never edit bestax-templates by hand. Change the source here and the workflow carries it over.
 
-To preview the tree, run `node scripts/gen-templates-repo.mjs <new directory>` in a clone. It needs a git checkout, since the tree is what git tracks: a local `node_modules`, `dist` or lockfile in a template's folder never reaches it. It fails, naming each problem, on a template folder with no docs entry or an entry with no folder, an entry that breaks the docs data's schema, a tracked symbolic link, and a path Windows or macOS cannot hold.
+To preview the tree, run `node scripts/gen-templates-repo.mjs <new directory>` in a clone. It needs a git checkout, since the tree is what git tracks: a local `node_modules`, `dist` or lockfile in a template's folder never reaches it. It fails, naming each problem, on a template folder with no manifest, a manifest that breaks `templates/template.schema.json` or names a value `templates/taxonomy.json` lacks, a tracked symbolic link, and a path Windows or macOS cannot hold.
 
 The trust posture is the one bestax-skills has, above. The workflow pushes with an SSH deploy key that can write to bestax-templates and nothing else, held as a secret of the `templates-publish` environment, which admits `main` only and has no required reviewer. Only the `publish` job uses the key, and it checks out nothing and runs no repository code. The `generate` job, which has no secret, runs the generator on `main` and hands the tree on as a tar archive, and `publish` checks that the archive holds only regular files and directories inside the tree before it pushes. The workflow's header lists everything that job runs. Nothing installs a release of bestax-templates, so it carries no version.
 
@@ -624,7 +625,7 @@ To rotate the key, repeat steps 3 to 5, then remove the old deploy key with `gh 
 ## Code Quality Standards
 
 - **Unit tests** required for all new features and bug fixes.
-- **Coverage must not drop below the per-package thresholds** (bulma-ui 99%; every other published package 95%, 78% branches). `docs` has no threshold.
+- **Coverage must not drop below the per-package thresholds** (bulma-ui 99%; bestax-charts and bestax-ai 95% on all metrics; every other published package 95%, 78% branches). `docs` has no threshold.
 - **Linting, formatting, and type checks** must all pass.
 - **Storybook stories** required for any visible or interactive UI change.
 - **Documentation** must be updated to reflect your changes (see [Documentation](#documentation)).
@@ -640,21 +641,17 @@ commitlint via the husky `commit-msg` hook ([`commitlint.config.js`](./commitlin
   body with bullet points and context.
 - **Release types need a scope:** commits of type `feat`, `fix`, `perf`, `refactor`, `style`
   or `revert` **must** use a scope of `bulma-ui`, `docs`, `create-bestax`, `bestax-migrate`,
-  `bestax-mcp` or `eslint-plugin` (repo-specific commitlint rule — the scope decides which package releases,
+  `bestax-mcp`, `eslint-plugin`, `bestax-charts` or `bestax-ai` (repo-specific commitlint rule — the scope decides which package releases,
   see [`VERSIONING.md`](./VERSIONING.md)). One correction worth knowing about `revert`:
-  a scoped conventional `revert(<scope>): …` **releases nothing** — the only revert rule is
-  commit-analyzer's default `{ revert: true, release: 'patch' }`, keyed on the angular
-  `revertPattern`, which matches a `Revert "…"` **or** bare `revert: …` header followed by a
-  `This reverts commit <sha>` body; a parenthesized `revert(<scope>):` header matches
-  neither. The two detected forms differ in what fences them: an unscoped `revert: …` is
-  rejected by commitlint's scope rule before it can land, while git's own `Revert "…"` form
-  is skipped by commitlint's default `ignores` entirely — and its generated body **does**
-  trip the default patch rule for every package, making it the real hazard. So keep reverts
-  conventional and scoped, and ship an actual rollback release as a follow-up
-  `fix(<scope>): …`. `RELEASE_TYPES` and `RELEASE_SCOPES`
-  in `commitlint.config.js` are the source of truth.
-- **Breaking changes** need a `BREAKING CHANGE:` footer in the body — a `!` after the type is
-  **not** picked up by our release tooling.
+  a revert **cuts no release**, scoped or not, because every release config holds reverts
+  with catch-alls that release nothing (a breaking footer on a scoped one still cuts its
+  package's major, as on any type). git's own `Revert "…"` form is skipped by
+  commitlint's default `ignores` entirely, and without that catch-all it would fall back to
+  commit-analyzer's default patch rule for every package. So keep reverts conventional and
+  scoped, and ship an actual rollback release as a follow-up `fix(<scope>): …`.
+  `RELEASE_TYPES` and `RELEASE_SCOPES` in `commitlint.config.js` are the source of truth.
+- **Breaking changes** take a `BREAKING CHANGE:` footer in the body, or a `!` before the colon
+  (`feat(create-bestax)!: …`). Either cuts a major of the package the scope names.
 - Non-releasing types (`docs`, `chore`, `ci`, `test`, `build`) may omit the scope.
 
 **Example:**

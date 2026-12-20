@@ -12,12 +12,17 @@
  */
 
 import type { ComponentMapping, PropAction } from '../../types.js';
+import type { HelperClasses } from '../_shared/helper-classes.js';
 import { SIZE_UNIONS } from '../_shared/size-unions.js';
 
 const DOCS = 'https://bestax.io/docs';
 
-/** Bulma spacing values are string unions in bestax ('0'–'6'). */
-const spacing: PropAction = { numberToString: true };
+/**
+ * Bulma spacing values are string unions in bestax ('0'–'6'). RBC wrote a
+ * spacing class only for a truthy value (`[`m-${m}`]: m`), so `m={0}` set
+ * none, and a falsy one goes (#2433).
+ */
+const spacing: PropAction = { numberToString: true, dropFalsy: true };
 
 /**
  * Universal RBC modifier props (ElementProps) → bestax useBulmaClasses props.
@@ -32,17 +37,21 @@ export const UNIVERSAL_PROPS: Record<string, PropAction> = {
     todo: 'this bestax component has no `as` prop; restructure the element instead',
   },
   domRef: {
-    todo: 'bestax-bulma has no `domRef`. The form controls, plus `Affix`, `AppFrame`, `AppFrame.Aside`, `AppFrame.Burger`, `AppFrame.Footer`, `AppFrame.Header`, `AppFrame.Main`, `AppFrame.Nav`, `Avatar`, `Button`, `Carousel`, `CarouselItem`, `Center`, `ColorSwatch`, `Command`, `Command.Dialog`, `Command.Input`, `CopyButton`, `DataTable`, `DescriptionList`, `DescriptionList.Item`, `DescriptionList.Label`, `DescriptionList.Value`, `Dialog`, `Dropdown`, `EmptyState`, `Flex`, `FloatButton`, `FloatButton.BackToTop`, `FloatButton.SpeedDial`, `FloatButtons`, `Group`, `IconButton`, `Kbd`, `Kbd.Group`, `Lightbox`, `Lightbox.Trigger`, `Link`, `LinkButton`, `Loader`, `LocaleProvider`, `Menu.Item`, `Modal`, `Navbar`, `Navbar.Burger`, `Navbar.Dropdown`, `Navbar.Item`, `Navbar.Link`, `NumberFormatter`, `RingProgress`, `ScrollArea`, `SegmentedControl`, `SegmentedControl.Segment`, `Sidebar`, `Splitter`, `Splitter.Pane`, `Stack`, `Stat`, `Stat.Change`, `Stat.Description`, `Stat.Label`, `Stat.Value`, `Stats`, `TableOfContents`, `Timeline`, `Timeline.Item`, `Toast`, `ToggleButton`, `Tour`, `Tour.Back`, `Tour.Next`, `Tour.Skip`, `Tour.Step`, `TreeView` and `TreeView.Item` forward a ref — on those, rename `domRef` to `ref`, though not on the `Field`, `Field.Label`, `Field.Body`, `Checkboxes` and `Radios` wrappers, which forward none. Mind the `Navbar.Dropdown` collision: the `Navbar.Item` that wrapped your dropdown became bestax `Navbar.Dropdown` and forwards one, while your `Navbar.Dropdown` became `Navbar.DropdownMenu` and does not. The rest forward no ref: React 18 drops it with a warning, React 19 leaves it wherever the rest props go, so put the ref on a DOM child or wrap the component',
+    todo: 'bestax-bulma has no `domRef`. The form controls, plus `Affix`, `AppFrame`, `AppFrame.Aside`, `AppFrame.Burger`, `AppFrame.Footer`, `AppFrame.Header`, `AppFrame.Main`, `AppFrame.Nav`, `Avatar`, `Button`, `Carousel`, `CarouselItem`, `Center`, `CodeBlock`, `ColorSwatch`, `Command`, `Command.Dialog`, `Command.Input`, `CopyButton`, `DataTable`, `DescriptionList`, `DescriptionList.Item`, `DescriptionList.Label`, `DescriptionList.Value`, `Dialog`, `Dropdown`, `EmptyState`, `Flex`, `FloatButton`, `FloatButton.BackToTop`, `FloatButton.SpeedDial`, `FloatButtons`, `Group`, `IconButton`, `Kbd`, `Kbd.Group`, `Lightbox`, `Lightbox.Trigger`, `Link`, `LinkButton`, `Loader`, `LocaleProvider`, `Menu.Item`, `Modal`, `Navbar`, `Navbar.Burger`, `Navbar.Dropdown`, `Navbar.Item`, `Navbar.Link`, `NumberFormatter`, `RingProgress`, `ScrollArea`, `SegmentedControl`, `SegmentedControl.Segment`, `Sidebar`, `Splitter`, `Splitter.Pane`, `Stack`, `Stat`, `Stat.Change`, `Stat.Description`, `Stat.Label`, `Stat.Value`, `Stats`, `TableOfContents`, `Timeline`, `Timeline.Item`, `Toast`, `ToggleButton`, `Tour`, `Tour.Back`, `Tour.Next`, `Tour.Skip`, `Tour.Step`, `TreeView` and `TreeView.Item` forward a ref — on those, rename `domRef` to `ref`, though not on the `Field`, `Field.Label`, `Field.Body`, `Checkboxes` and `Radios` wrappers, which forward none. Mind the `Navbar.Dropdown` collision: the `Navbar.Item` that wrapped your dropdown became bestax `Navbar.Dropdown` and forwards one, while your `Navbar.Dropdown` became `Navbar.DropdownMenu` and does not. The rest forward no ref: React 18 drops it with a warning, React 19 leaves it wherever the rest props go, so put the ref on a DOM child or wrap the component',
   },
+  // RBC wrote each value helper's class only for a truthy value, so a falsy
+  // one goes (`dropFalsy`, #2433, #2442).
   // ColorProps
-  backgroundColor: { rename: 'bgColor' },
-  textColor: {},
+  backgroundColor: { rename: 'bgColor', dropFalsy: true },
+  textColor: { dropFalsy: true },
   colorVariant: {
+    dropFalsy: true,
     todo: "no direct equivalent; for 'light', use isLight (Button/Notification/Tag) or a color shade like bgColor='primary' backgroundColorShade='90'",
   },
   // TypographyProps
-  textSize: { numberToString: true },
+  textSize: { numberToString: true, dropFalsy: true },
   textAlign: {
+    dropFalsy: true,
     valueMap: {
       center: 'centered',
       justify: 'justified',
@@ -50,9 +59,9 @@ export const UNIVERSAL_PROPS: Record<string, PropAction> = {
       right: 'right',
     },
   },
-  textTransform: {},
-  textWeight: {},
-  textFamily: { rename: 'fontFamily' },
+  textTransform: { dropFalsy: true },
+  textWeight: { dropFalsy: true },
+  textFamily: { rename: 'fontFamily', dropFalsy: true },
   italic: { booleanToProp: { name: 'textTransform', value: 'italic' } },
   // SpacingProps
   m: spacing,
@@ -71,7 +80,7 @@ export const UNIVERSAL_PROPS: Record<string, PropAction> = {
   py: spacing,
   // HelperProps
   clearfix: {},
-  pull: { rename: 'float' },
+  pull: { rename: 'float', dropFalsy: true },
   marginless: { booleanToProp: { name: 'm', value: '0' } },
   paddingless: { booleanToProp: { name: 'p', value: '0' } },
   overlay: {},
@@ -82,16 +91,19 @@ export const UNIVERSAL_PROPS: Record<string, PropAction> = {
     booleanToProp: { name: 'interaction', value: 'unselectable' },
   },
   invisible: { booleanToProp: { name: 'visibility', value: 'invisible' } },
-  hidden: { booleanToProp: { name: 'visibility', value: 'hidden' } },
+  // `hidden` is left out: RBC's `Element` reads no `hidden`, so it reached the
+  // DOM as HTML's own attribute, and it stays one wherever the target takes
+  // HTML attributes (#2434).
   srOnly: { booleanToProp: { name: 'visibility', value: 'sr-only' } },
   // FlexboxProps carry identical names and values in bestax
-  flexDirection: {},
-  flexWrap: {},
-  justifyContent: {},
-  alignContent: {},
-  alignItems: {},
+  flexDirection: { dropFalsy: true },
+  flexWrap: { dropFalsy: true },
+  justifyContent: { dropFalsy: true },
+  alignContent: { dropFalsy: true },
+  alignItems: { dropFalsy: true },
   // ResponsiveProps.display (top-level)
   display: {
+    dropFalsy: true,
     valueMap: {
       block: 'block',
       flex: 'flex',
@@ -106,7 +118,7 @@ export const UNIVERSAL_PROPS: Record<string, PropAction> = {
   },
 };
 
-const SPACING_HELPERS = new Set([
+const SPACING_HELPERS = [
   'm',
   'mt',
   'mr',
@@ -121,87 +133,53 @@ const SPACING_HELPERS = new Set([
   'pl',
   'px',
   'py',
-]);
+];
 
 /**
- * The Bulma class one of the universal helpers above stood for, written on
+ * The Bulma class each of the universal helpers above stood for, written on
  * a target that takes no helper props (`HELPERLESS_TARGETS` in
- * `_shared/props.ts`) or named in its TODO. `value` is the helper's literal
- * value, undefined when it is dynamic, and a falsy one wrote no class in RBC,
- * so it gets null. `hidden` is left out: RBC passed it to the DOM as HTML's
- * own attribute, which those parts take.
+ * `_shared/props.ts`) or named in its TODO.
  */
-export function helperClassHint(
-  name: string,
-  value: string | number | boolean | undefined
-): string | null {
-  if (value !== undefined && !value) return null;
-  const v =
-    typeof value === 'string' || typeof value === 'number'
-      ? String(value)
-      : undefined;
-  if (SPACING_HELPERS.has(name)) return `${name}-${v ?? '<size>'}`;
-  switch (name) {
-    case 'textColor':
-      return `has-text-${v ?? '<color>'}`;
-    case 'backgroundColor':
-      return `has-background-${v ?? '<color>'}`;
-    case 'colorVariant':
-      return `is-${v ?? '<variant>'}`;
-    case 'textSize':
-      return `is-size-${v ?? '<size>'}`;
-    case 'textAlign': {
-      const aligned =
-        v === 'center' ? 'centered' : v === 'justify' ? 'justified' : v;
-      return `has-text-${aligned ?? '<alignment>'}`;
-    }
-    case 'textTransform':
-      return `is-${v ?? '<transform>'}`;
-    case 'textWeight':
-      return `has-text-weight-${v ?? '<weight>'}`;
-    case 'textFamily':
-      return `is-family-${v ?? '<family>'}`;
-    case 'italic':
-      return 'is-italic';
-    case 'pull':
-      return `is-pulled-${v ?? '<side>'}`;
-    case 'display':
-      return `is-${v ?? '<display>'}`;
-    case 'flexDirection':
-      return `is-flex-direction-${v ?? '<direction>'}`;
-    case 'flexWrap':
-      return `is-flex-wrap-${v ?? '<wrap>'}`;
-    case 'justifyContent':
-      return `is-justify-content-${v ?? '<value>'}`;
-    case 'alignContent':
-      return `is-align-content-${v ?? '<value>'}`;
-    case 'alignItems':
-      return `is-align-items-${v ?? '<value>'}`;
-    case 'clearfix':
-      return 'is-clearfix';
-    case 'overlay':
-      return 'is-overlay';
-    case 'clipped':
-      return 'is-clipped';
-    case 'invisible':
-      return 'is-invisible';
-    case 'srOnly':
-      return 'is-sr-only';
-    // Bulma v1 removed `is-marginless` and `is-paddingless`; these do their job.
-    case 'marginless':
-      return 'm-0';
-    case 'paddingless':
-      return 'p-0';
-    case 'radiusless':
-      return 'is-radiusless';
-    case 'shadowless':
-      return 'is-shadowless';
-    case 'unselectable':
-      return 'is-unselectable';
-    default:
-      return null;
-  }
-}
+export const HELPER_CLASSES: HelperClasses = {
+  // The spacing helpers, each its own class prefix.
+  ...Object.fromEntries(
+    SPACING_HELPERS.map(name => [
+      name,
+      { prefix: `${name}-`, placeholder: '<size>' },
+    ])
+  ),
+  textColor: { prefix: 'has-text-', placeholder: '<color>' },
+  backgroundColor: { prefix: 'has-background-', placeholder: '<color>' },
+  colorVariant: { prefix: 'is-', placeholder: '<variant>' },
+  textSize: { prefix: 'is-size-', placeholder: '<size>' },
+  textAlign: {
+    prefix: 'has-text-',
+    placeholder: '<alignment>',
+    values: { center: 'centered', justify: 'justified' },
+  },
+  textTransform: { prefix: 'is-', placeholder: '<transform>' },
+  textWeight: { prefix: 'has-text-weight-', placeholder: '<weight>' },
+  textFamily: { prefix: 'is-family-', placeholder: '<family>' },
+  italic: 'is-italic',
+  pull: { prefix: 'is-pulled-', placeholder: '<side>' },
+  display: { prefix: 'is-', placeholder: '<display>' },
+  flexDirection: { prefix: 'is-flex-direction-', placeholder: '<direction>' },
+  flexWrap: { prefix: 'is-flex-wrap-', placeholder: '<wrap>' },
+  justifyContent: { prefix: 'is-justify-content-', placeholder: '<value>' },
+  alignContent: { prefix: 'is-align-content-', placeholder: '<value>' },
+  alignItems: { prefix: 'is-align-items-', placeholder: '<value>' },
+  clearfix: 'is-clearfix',
+  overlay: 'is-overlay',
+  clipped: 'is-clipped',
+  invisible: 'is-invisible',
+  srOnly: 'is-sr-only',
+  // Bulma v1 removed `is-marginless` and `is-paddingless`; these do their job.
+  marginless: 'm-0',
+  paddingless: 'p-0',
+  radiusless: 'is-radiusless',
+  shadowless: 'is-shadowless',
+  unselectable: 'is-unselectable',
+};
 
 /** Breakpoint-object props flattened by the responsive pass. */
 export const RESPONSIVE_BREAKPOINTS: Record<string, string | null> = {

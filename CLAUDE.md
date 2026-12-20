@@ -11,6 +11,10 @@ React component library for **Bulma v1** in TypeScript. pnpm monorepo orchestrat
   (has its own CLAUDE.md)
 - `eslint-plugin/` — `@allxsmith/eslint-plugin-bestax`, lint rules for the library;
   its `src/generated/` metadata is **generated** (has its own CLAUDE.md)
+- `bestax-charts/` — `@allxsmith/bestax-charts`, Recharts' charts drawn with Bulma's colors and a
+  data table screen readers read (has its own CLAUDE.md)
+- `bestax-ai/`: `@allxsmith/bestax-ai`, the AI interface kit (chat, streaming markdown, agent views)
+  on bestax-bulma, with no runtime dependencies (has its own CLAUDE.md)
 - `skills/` — Agent Skills, a **shipped product** bundled into create-bestax (has its own CLAUDE.md)
 - `templates/`: Bulma templates rebuilt with bestax, each a create-bestax project the docs
   Templates page lists, published to a mirror StackBlitz opens; **not** workspace packages (has
@@ -32,6 +36,8 @@ React component library for **Bulma v1** in TypeScript. pnpm monorepo orchestrat
   (`node scripts/gen-skills-repo.mjs <dir>`, in a checkout with full history)
 - `scripts/gen-eslint-meta.mjs` — generates the ESLint plugin's component metadata
   (`pnpm gen:eslint-meta`)
+- `scripts/template-coverage.mjs`: the templates' component coverage report, and the baseline the
+  scripts suite holds the gallery to (`pnpm gen:template-coverage`)
 
 ## Toolchain
 
@@ -53,7 +59,8 @@ pnpm gen:catalog    # regenerate the skills component catalog (CI fails if stale
 pnpm gen:mcp        # regenerate the MCP server's data index (CI fails if stale)
 pnpm gen:skills     # regenerate the skill install rosters (conformance fails if stale)
 pnpm gen:eslint-meta # regenerate the ESLint plugin's metadata (CI fails if stale)
-pnpm gen            # every generator (api docs, catalog, MCP index, skill rosters, eslint metadata)
+pnpm gen:template-coverage # add what the templates now use to their coverage baseline (test:scripts fails if stale)
+pnpm gen            # every generator (api docs, catalog, MCP index, skill rosters, eslint metadata, template coverage baseline)
 pnpm docs           # Docusaurus dev server :3000
 pnpm storybook      # Storybook dev server :6006
 pnpm exec turbo run test --filter=@allxsmith/bestax-bulma   # scope any task to one package
@@ -71,7 +78,8 @@ pnpm exec turbo run test --filter=@allxsmith/bestax-bulma   # scope any task to 
 Enforced by CI (`.github/workflows/ci.yml`):
 
 - Coverage thresholds from each package's `vitest.config.ts`: **bulma-ui 99%** (all
-  metrics); every other published package 95% (78% branches). `docs` has none.
+  metrics); bestax-charts and bestax-ai 95% (all metrics); every other published package 95%
+  (78% branches). `docs` has none.
 - The root `scripts/` suite has a coverage floor per file in `scripts/coverage-floors.json`,
   checked by `pnpm test:scripts` (which `pnpm test` and `pnpm all` run). Per file because a
   total hides a small script losing most of its coverage. A floor is where the file stood,
@@ -82,8 +90,10 @@ Enforced by CI (`.github/workflows/ci.yml`):
   floor is the right fix.
 - A stale generated artefact fails its own step: the skill catalog
   (`gen:catalog:check`), the MCP index (`gen:mcp:check`) and the ESLint
-  plugin's metadata (`gen:eslint-meta:check`). Plus build, typecheck, lint,
-  format, audit.
+  plugin's metadata (`gen:eslint-meta:check`). The templates' coverage baseline
+  (`scripts/template-coverage.json`, `pnpm gen:template-coverage`) fails in
+  `pnpm test:scripts` instead, when it is stale or the gallery stops using a
+  component it lists. Plus build, typecheck, lint, format, audit.
 - **Tests and stories are type-checked too**, by a second project
   (`bulma-ui/tsconfig.test.json`, script `typecheck:tests`) — `tsconfig.json` excludes
   them because it is also the build's program. Vitest strips types rather than checking
@@ -174,6 +184,18 @@ as for a feature. CI catches some of these and not others, so a green run doesn'
   the reviewer: tile each before beside its after, label them, use as few images as show the
   change, and name in one line the variations you checked that didn't change. Attach the images
   to the PR rather than committing them, and if you can't, say so.
+- **Added something new to look at** (a component, a chart, a story, a docs example or a page):
+  show it in the PR with "after" screenshots, since there is no "before". Take them from the
+  PR's preview deployment, or a local build, in light and dark, at desktop and phone widths, and
+  in the states a reader reaches first (a tooltip on hover, keyboard focus, an open menu). The
+  rule above on keeping it short and attaching rather than committing holds here too: a labelled
+  sheet per page or component, not an image per example.
+- **Added or changed a live example in the docs** (a `live` fence, a gallery chart, an MDX demo:
+  anything a page renders rather than prints): the two rules above apply, and the images go in the
+  PR body itself, under Screenshots / Demos. A preview link alone, or a comment added later,
+  doesn't count, since the body is what the reviewer reads. Scroll each example into view before
+  capturing it, since it mounts only near the viewport. A change to prose, a heading or a plain
+  fence needs none. This asks it of AI contributors; CONTRIBUTING.md doesn't ask it of people.
 - **Changed more than one package:** one commit per package, each with that package's scope (see
   "Commits" below).
 - **Keep the PR body true.** Tick only what you did, name follow-up work as an issue or as not
@@ -214,18 +236,21 @@ Conventional Commits, enforced by commitlint (husky `commit-msg` hook) and consu
 semantic-release. Two repo-specific rules:
 
 - Commits of type `feat|fix|perf|refactor|style|revert` **must** use a scope of `bulma-ui`, `docs`,
-  `create-bestax`, `bestax-migrate`, `bestax-mcp`, or `eslint-plugin` — an unscoped commit of any of these
+  `create-bestax`, `bestax-migrate`, `bestax-mcp`, `eslint-plugin`, `bestax-charts`, or `bestax-ai` — an unscoped commit of any of these
   scope-gated types is rejected
   (`RELEASE_SCOPES` in `commitlint.config.js` is the source of truth). One exception worth
   knowing: commitlint's default ignores skip git's own `Revert "…"` messages, so the hook cannot
   reject an unscoped revert in that form — keep reverts conventional and scoped by hand, and
   know that a scoped revert releases nothing: ship a rollback as `fix(<scope>)` (see
-  VERSIONING.md for why).
+  VERSIONING.md for why). A `!` before the colon (`feat(scope)!:`) marks a commit
+  breaking just as a `BREAKING CHANGE:` footer does, and cuts a major of the package its scope
+  names.
 - **Packages release independently, keyed off the scope**: `fix(create-bestax)` bumps only
   `create-bestax`. The exception is bestax-mcp, which also cuts a patch with every
-  `@allxsmith/bestax-bulma` release because its index documents the library (VERSIONING.md,
-  "bestax-mcp releases with bestax-bulma"). The `releaseRules` in each package's
-  `release.config.js` are the source of truth.
+  `@allxsmith/bestax-bulma` and `@allxsmith/bestax-charts` release because its index documents
+  them (VERSIONING.md, "bestax-mcp releases with the packages it documents"). It documents
+  `@allxsmith/bestax-ai` too, but a bestax-ai release doesn't patch it. The `releaseRules` in each
+  package's `release.config.js` are the source of truth.
 - **A change to two packages needs a commit for each,** with that package's scope. A release reads
   the scope of each commit, so a bestax-migrate change inside a `fix(bulma-ui)` commit releases
   only the library, and the published codemod never gets it.
@@ -239,7 +264,8 @@ docs: fix typo in contributing guide     → no release; scope optional
 Full versioning details (breaking-change footers, tag formats): `VERSIONING.md`.
 
 **No breaking changes to `@allxsmith/bestax-bulma` until its next major.** A library change
-that would need a `BREAKING CHANGE:` footer doesn't ship: a removed or renamed export, prop or
+that would need a `BREAKING CHANGE:` footer (or a `!` before the colon) doesn't ship: a removed
+or renamed export, prop or
 type, a narrowed type or peer range, a raised Node floor, or a default or behavior existing code
 relies on. That includes what a value a caller passes means, and which CSS variable a selector
 reads, since a theme that set the old one has to keep working. A fix may change what happens by
@@ -282,6 +308,58 @@ issue. The other packages may take a major of their own when a change needs one:
   package that depends on a sibling at runtime on purpose (#644: the three CLIs and
   the ESLint plugin on `@allxsmith/bestax-bulma`, the way bulma-ui declares `bulma`); the test holds that declaration
   to the real manifests, so a removed dependency cannot leave a standing exemption.
+
+## Other libraries: what ships is ours; copy elsewhere only with a license and a credit
+
+Use AI and other libraries freely to work out what to build. A feature another library has is
+fair game to build for bestax, with the behavior and the prop names its users expect, written the
+way the bestax code beside it is written.
+
+**What ships is written as bestax's own.** That's anything a package publishes, such as React
+components, hooks, CSS, the CLIs, the MCP server, the ESLint plugin's rules and the skills. Copying code into it, even code whose license
+would allow the copy, needs the maintainer's approval first. Ask in the issue or the PR, and wait
+for a yes before the copy goes in. An AI agent asks rather than deciding this itself.
+
+**What doesn't ship can copy what its license allows** (tests, stories, scripts, docs tooling),
+credited where it's used:
+
+- **Public domain or CC0** (the Mulberry32 generator some tests use, say): a comment above it
+  that names the work, its author, its license and a link to where it came from.
+- **Permissive licenses** (MIT, ISC, BSD, Apache-2.0): the same comment with the upstream's
+  copyright line, and a line in `NOTICE`.
+- **Anything else** (copyleft such as GPL or CC BY-SA, or no license at all): don't copy it. Its
+  docs and how it behaves are fine to learn from.
+
+An approved copy into what ships follows the same license rules and credit, and its notice is
+published with the package when its license asks for that.
+
+**Every copy is stated loudly, where a reviewer sees it:**
+
+- The commit that adds it says in its message what it copies, from where, and under what license.
+  For shipped code it also links the maintainer's approval.
+- The PR's "Origin and references" section lists it. A copy into shipped code is also named at the
+  top of the PR body, and recorded on the issue.
+
+One hard line: don't open or reproduce the source of paid, commercial or unlicensed code (a Pro or
+enterprise package, a paid theme or template, a source-available product). Its docs and how it
+behaves are fine to use. An MIT repository can hold such packages, so when in doubt check the
+license of the package itself.
+
+In review, a copy without its credit, one missing from its commit message or the PR, or one in
+shipped code without the maintainer's approval is a finding, and so is an empty "Origin and
+references" section. A PR the fix loop opens leaves the boxes for who wrote the change and the
+right to contribute to the maintainer, who ticks them before merging, so those two unticked are
+not an empty section.
+
+`check:conformance` (rule `provenance`) fails on the signs that need no judgment: license text, a
+copyright notice that isn't bestax's, and a comment saying code is a port or an adaptation of a
+source it recognizes. It recognizes a URL, a scoped package, an `owner/repo's` file and the
+well-known libraries it lists. It is a backstop, not a proof: a port that names an unfamiliar
+project, or says nothing, still needs review. A credit the rule flags, such as one that keeps the
+upstream's copyright line, carries `bestax:provenance-ok: <reason>` in that same comment.
+
+The ported templates under `templates/` and the docs content adapted from bulma.io predate this
+rule and are larger than a snippet: each keeps its upstream's license, and `NOTICE` credits them.
 
 ## Workflow
 
@@ -480,6 +558,6 @@ controls** — `claude-repro`, `claude-fix`, `@claude` and `@bestaxbot` all refu
 item until a maintainer removes the label. If `@claude` seems to ignore a mention, check
 for that label first.
 
-**Stale automation.** PRs go `stale` at 30 days and close 14 days later — except
+**Stale automation.** PRs go `stale` at 14 days and close 7 days later — except
 Claude-assisted PRs (`claude-assisted` label or bestaxbot author), which skip that sweep
 and instead close after 90 days of inactivity; `neverstale` exempts a PR from both layers.

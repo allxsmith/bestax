@@ -3,10 +3,11 @@
 
 # Component catalog
 
-Every **documented** component of `@allxsmith/bestax-bulma`, so you **don't
-reinvent one that already exists**. Import everything from the package root
-(`@allxsmith/bestax-bulma`). Scan this list first; if a component fits, use it
-instead of hand-writing markup.
+Every **documented** component of
+`@allxsmith/bestax-bulma`, `@allxsmith/bestax-charts` and `@allxsmith/bestax-ai`, so you
+**don't reinvent one that already exists**. Import each from its package's root:
+`@allxsmith/bestax-bulma`, unless its section names another package. Scan this
+list first; if a component fits, use it instead of hand-writing markup.
 
 - **Full props are not listed here** (that would be too large to keep in context).
   Follow a component's link for its complete prop table, or see the per-skill
@@ -40,7 +41,7 @@ instead of hand-writing markup.
 - Raw `*Base` form exports (`InputBase`, `SelectBase`, `TextAreaBase`, …) are
   escape-hatch variants of the convenience wrappers above them; see the Form docs.
 
-139 documented components. Generated from the API docs — every exported
+170 documented components. Generated from the API docs — every exported
 component is guaranteed to appear (the generator fails if one lacks an API page).
 
 ## Elements
@@ -96,6 +97,7 @@ component is guaranteed to appear (the generator fails if one lacks an API page)
 - [Breadcrumb](https://bestax.io/docs/api/components/breadcrumb) — The `Breadcrumb` component renders a Bulma-styled breadcrumb navigation.
 - [Card](https://bestax.io/docs/api/components/card) — The `Card` component renders a Bulma-styled card with optional header, image, content, and footer.
 - [Carousel](https://bestax.io/docs/api/components/carousel) — The `Carousel` component provides an image/content slider with navigation arrows and indicators.
+- [CodeBlock](https://bestax.io/docs/api/components/codeblock) — The `CodeBlock` component renders a block of code with a header that labels its language and copies it, and lines a highlighter can color.
 - [Collapse](https://bestax.io/docs/api/components/collapse) — The `Collapse` component provides an expandable/collapsible content panel.
 - [Collapses](https://bestax.io/docs/api/components/collapses) — The `Collapses` component groups `Collapse` items into an accordion that keeps one item open at a time, or any number with `multiple`.
 - [Command](https://bestax.io/docs/api/components/command) — The `Command` component is a search field over a list of things to do, which narrows as you type and runs the top match on Enter: inline by default…
@@ -129,6 +131,38 @@ component is guaranteed to appear (the generator fails if one lacks an API page)
 - [Tour](https://bestax.io/docs/api/components/tour) — The `Tour` component walks a user through an interface one step at a time, each step a panel pointing at an element with the rest of the page dimmed around it.
 - [TreeView](https://bestax.io/docs/api/components/treeview) — The `TreeView` component renders a tree of items you browse and pick from, the way a file explorer works: one tab stop, the arrow keys to move…
 
+## Charts
+
+From `@allxsmith/bestax-charts`, a package of its own: install it with `npm install @allxsmith/bestax-charts recharts react-is@19` (`react-is` at your `react`'s major, `react-is@18` with `react` 18), beside `@allxsmith/bestax-bulma` ^5.83.0, and import from `@allxsmith/bestax-charts`.
+
+- [AreaChart](https://bestax.io/docs/api/charts/areachart) — The `AreaChart` component draws values as filled areas across the categories, one over another, stacked, as shares of a whole or split in two colors at zero.
+- [BarChart](https://bestax.io/docs/api/charts/barchart) — The `BarChart` component draws values as bars, one group per category, side by side, stacked, as shares of a whole, as a waterfall or diverging from zero.
+- [CandlestickChart](https://bestax.io/docs/api/charts/candlestickchart) — The `CandlestickChart` component draws each period's open, high, low and close prices as a candle or an OHLC bar…
+- [ChoroplethChart](https://bestax.io/docs/api/charts/choroplethchart) — The `ChoroplethChart` component draws a map whose regions are colored by value, such as population by state, from the GeoJSON shapes your app passes in.
+- [ComposedChart](https://bestax.io/docs/api/charts/composedchart) — The `ComposedChart` component draws several series against the same categories, each as bars, a line or an area…
+- [FunnelChart](https://bestax.io/docs/api/charts/funnelchart) — The `FunnelChart` component draws the stages of a process as a funnel, each stage as wide as its value, such as the visitors who reach each step of a sign-up.
+- [Heatmap](https://bestax.io/docs/api/charts/heatmap) — The `Heatmap` component draws a grid of cells colored by value, a column per x category and a row per y category…
+- [LineChart](https://bestax.io/docs/api/charts/linechart) — The `LineChart` component draws values as lines across the categories, one line per series, to show how they change.
+- [PieChart](https://bestax.io/docs/api/charts/piechart) — The `PieChart` component draws parts of a whole as the slices of a pie or a donut, with each slice's share in the tooltip and the data table.
+- [RadarChart](https://bestax.io/docs/api/charts/radarchart) — The `RadarChart` component draws each series as a shape through its values on spokes, one spoke per category, to compare a few measures at a glance.
+- [RadialBarChart](https://bestax.io/docs/api/charts/radialbarchart) — The `RadialBarChart` component draws values as bars bent into rings, one ring per value, each filled as far as its value goes toward a full ring.
+- [Sankey](https://bestax.io/docs/api/charts/sankey) — The `Sankey` component draws flows between nodes, each link as wide as the amount that runs along it.
+- [ScatterChart](https://bestax.io/docs/api/charts/scatterchart) — The `ScatterChart` component draws points by two values, x across and y up, in groups, with an optional third value as each point's size for a bubble chart.
+- [SunburstChart](https://bestax.io/docs/api/charts/sunburstchart) — The `SunburstChart` component draws a tree of values as rings, each node a sector sized by its share of the whole, around its parent.
+- [Treemap](https://bestax.io/docs/api/charts/treemap) — The `Treemap` component draws a tree of values as nested tiles, each sized by its share of the whole.
+
+## AI kit
+
+From `@allxsmith/bestax-ai`, a package of its own: install it with `npm install @allxsmith/bestax-ai`, beside `@allxsmith/bestax-bulma` ^5.88.0, and import from `@allxsmith/bestax-ai`.
+
+- [ChatEntry](https://bestax.io/docs/api/ai/chatentry) — The `ChatEntry` component renders one message in a chat: a user's in a bubble and an assistant's as prose, with who sent it, an avatar, a time…
+- [ChatThread](https://bestax.io/docs/api/ai/chatthread) — The `ChatThread` component renders a conversation's messages as a log that follows a reply as it streams in.
+- [Composer](https://bestax.io/docs/api/ai/composer) — The `Composer` component is the box where someone writes a message to a model and sends it, with the files they attach.
+- [FileCard](https://bestax.io/docs/api/ai/filecard) — The `FileCard` component shows a file in a chat, with its name, kind and size, as an attachment in the composer or in a sent message.
+- [Markdown](https://bestax.io/docs/api/ai/markdown) — The `Markdown` component renders markdown, such as a model's reply, as it streams in.
+- [useChat](https://bestax.io/docs/api/ai/usechat) — `useChat` holds a chat with a model through your own server route: the messages and their branches, the reply as it streams in…
+- [useConvos](https://bestax.io/docs/api/ai/useconvos) — `useConvos` holds the list of conversations for a chat app's sidebar: the conversations, which one is open, and creating, renaming, pinning and removing them.
+
 ## Form
 
 - [Autocomplete](https://bestax.io/docs/api/form/autocomplete) — The `Autocomplete` component provides an input field with dropdown suggestions that filter based on user input.
@@ -160,7 +194,7 @@ component is guaranteed to appear (the generator fails if one lacks an API page)
 - [Slider](https://bestax.io/docs/api/form/slider) — The `Slider` component provides a range slider input for selecting values within a range.
 - [Switch](https://bestax.io/docs/api/form/switch) — The `Switch` component provides a toggle switch for boolean on/off states.
 - [Taginput](https://bestax.io/docs/api/form/taginput) — The `Taginput` component provides a tag/chip input field for managing multiple tags.
-- [TextArea](https://bestax.io/docs/api/form/textarea) — The `TextArea` component provides a Bulma-styled multi-line text input, supporting color, size, hover/focus/loading states, fixed size, and Bulma helper props.
+- [TextArea](https://bestax.io/docs/api/form/textarea) — The `TextArea` component provides a Bulma-styled multi-line text input, supporting color, size, hover/focus/loading states…
 - [TimeInput](https://bestax.io/docs/api/form/datetime/timeinput) — The `TimeInput` component is a form input that opens a popover spinner for time-of-day selection.
 - [TreeSelect](https://bestax.io/docs/api/form/treeselect) — The `TreeSelect` component is a form field whose options are a tree, such as categories, places or teams: it opens a panel holding a real `TreeView`…
 
@@ -195,10 +229,18 @@ component is guaranteed to appear (the generator fails if one lacks an API page)
 - [ConfigProvider](https://bestax.io/docs/api/helpers/config) — The `ConfigProvider` component provides a React context for configuring global settings across all Bulma UI components.
 - [LocaleProvider](https://bestax.io/docs/api/helpers/localeprovider) — `LocaleProvider` sets the language and writing direction for the part of the app inside it, on a wrapper `<div>` and on what the library portals out of it.
 - [Portal](https://bestax.io/docs/api/helpers/portal) — `Portal` renders its children into another part of the page, `document.body` unless `container` or a `ConfigProvider` says otherwise…
+- [StatusRegion](https://bestax.io/docs/api/helpers/statusregion) — `StatusRegion` is a visually hidden, polite `status` live region that announces each item of a list once, as it appears: a "Copied" message, a count of results…
 - [Theme](https://bestax.io/docs/api/helpers/theme) — The `Theme` component provides a powerful way to customize Bulma's appearance using CSS custom properties (CSS variables).
 - [Valid value constants](https://bestax.io/docs/api/helpers/valid-values) — The helper tuples enumerate the core accepted values for the shared Bulma helper props — public API for building prop types and validation.
+- [acceptsFile](https://bestax.io/docs/api/helpers/acceptsfile) — `acceptsFile` checks whether a file matches an `accept` list, the way `Dropzone` checks each file a pick, drop or paste brings: by its extension, its MIME type…
 - [classNames](https://bestax.io/docs/api/helpers/classnames) — `classNames` is a utility function for conditionally joining class names together.
+- [filesFromTransfer](https://bestax.io/docs/api/helpers/filesfromtransfer) — `filesFromTransfer` reads the files a drop or a paste brings, in order, and marks each one that's really a folder, the way `Dropzone` reads them.
 - [useBulmaClasses](https://bestax.io/docs/api/helpers/usebulmaclasses) — `useBulmaClasses` is a custom React hook that generates Bulma helper class strings from a set of props.
 - [useClipboard](https://bestax.io/docs/api/helpers/useclipboard) — `useClipboard` copies text to the clipboard through the Clipboard API, falling back to the copy command where that's missing or refused…
+- [useControlled](https://bestax.io/docs/api/helpers/usecontrolled) — `useControlled` holds a component's state when the caller doesn't: the `value` / `defaultValue` pair of its props, or `open` / `defaultOpen`…
+- [useFieldsetDisabled](https://bestax.io/docs/api/helpers/usefieldsetdisabled) — `useFieldsetDisabled` works out a control's `disabled`: its own `disabled` prop when the caller set one, otherwise whether a disabled `Fieldset` holds it.
+- [useFileSizeFormat](https://bestax.io/docs/api/helpers/usefilesizeformat) — `useFileSizeFormat` returns a function that writes a file size for display, the way `Dropzone` writes one: in decimal units, to one decimal place ("1.2 MB"…
 - [useFocusTrap](https://bestax.io/docs/api/helpers/usefocustrap) — `useFocusTrap` keeps keyboard focus inside a container while it is active: focus moves in when the trap turns on…
+- [useMergedRef](https://bestax.io/docs/api/helpers/usemergedref) — `useMergedRef` gives an element one ref that hands it to up to three refs, such as a component's own ref and the one forwarded to it…
+- [usePrefersReducedMotion](https://bestax.io/docs/api/helpers/useprefersreducedmotion) — `usePrefersReducedMotion` says whether the user has asked for reduced motion (`prefers-reduced-motion: reduce`), for motion that runs in script…
 - [usePrefixedClassNames](https://bestax.io/docs/api/helpers/useprefixedclassnames) — `usePrefixedClassNames` builds a component class string that honors the `classPrefix` from `ConfigProvider` — the hook every bestax component uses for its own…

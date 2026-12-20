@@ -39,7 +39,8 @@ load-bearing**, not the file the change lives in:
   to read. That workflow reads it back only to decide whether to add or remove it, and no
   automation gates on it.
 - **Schedules are not uniformly inert.** A `schedule:` on `ai-scan` or the stale sweep decides
-  when a security control runs. A docs-build cadence does not.
+  when a security control runs, and the one on `on-slop` decides how long a flagged PR stays
+  open. A docs-build cadence does not.
 - **`dependabot.yml` ignores are not uniformly inert.** A `semver-major` ignore only declines a
   breaking upgrade, but one covering **patch or minor suppresses CVE fixes** for that dependency.
   Scope every ignore you add, and never widen an existing one's `update-types` as a drive-by.
@@ -258,6 +259,14 @@ Concrete rules:
 - Never add `Bash(gh api:*)` to a session that ingests untrusted issue/PR text — it is a
   general-purpose write primitive wearing a read-shaped name.
 - Never add `Edit`, `Write`, `MultiEdit`, or `Task` to `ai-scan.yml`.
+- Every `anthropics/claude-code-action` step sets `--permission-mode` in its `claude_args`, the
+  mode its run had before v1.0.273: `default` in agent mode (a `prompt` with no
+  `track_progress`), `acceptEdits` in tag mode (the mention run in `claude.yml`, and
+  `claude-implement`, whose `track_progress` puts it in tag mode). Since v1.0.273 the action
+  starts a session in auto mode when no mode is set (anthropics/claude-code-action#2004), and in
+  auto mode a safety review can run a call that no allow rule covers, so the allowlist would stop
+  being the boundary with no diff here. A new step sets one too, and `auto` is a widening under
+  this rule.
 - `--disallowedTools` is defense in depth, and its deny rules do take precedence over the
   allows — but do not lean on it as the primary control. Narrow the allowlist.
 - Prefer removing the need for the boundary over hardening it. #455 is the worked example:
@@ -330,6 +339,9 @@ identity instead, and `isDeepReviewAuthor` in `scripts/review-converged.mjs` say
 ### 7. Fork PRs never run with secrets
 
 Use plain `pull_request`, never `pull_request_target`, plus an explicit head-repo guard (#312).
+GitHub also blocks `pull_request_target` in public repositories by default now. A job that must
+write to fork PRs, which a fork PR's `pull_request` token cannot, sweeps the open PRs on a
+schedule from the default branch instead, as `on-slop` and `auto-label-claude-prs` do.
 
 ### 8. Sender exclusions belong on every comment-triggered workflow
 
@@ -555,7 +567,8 @@ scope here.
   `claude-implement` (`implement`), `bestaxbot-reply` (`respond`), `claude-review` (`review`),
   `claude-pr-loop` (`fix` and `verify`), `mcp-registry` (`publish`), `codemod-registry`
   (`validate` and `publish`), `review-converged` (`sync`), `skills-publish` (`relay`, `generate`
-  and `publish`), `templates-publish` (`generate` and `publish`). The command below lists them, and
+  and `publish`), `templates-publish` (`generate` and `publish`), `template-previews` (`upload`
+  and `deploy-demos`). The command below lists them, and
   `grep -rn "disable-sudo-and-containers: true" .github/workflows/` lists the jobs that set
   `disable-sudo-and-containers`.
 - **Audit, deliberately, pending a measured allowlist** — none, as of #578. That issue closed the
@@ -608,10 +621,10 @@ code at all).
 The authoritative check is that no `block` job lacks the assertion; parse the YAML rather than
 eyeballing it, because the two are in different jobs and sometimes several steps apart.
 
-`on-slop` and `auto-label-claude-prs` are the two to look at first if this group is ever
-worked: both run on `pull_request_target` — the highest-privilege trigger class here — with
-write scopes. They hold no model token, which is why they are not in the group above, but they
-are not "API-only" in the harmless sense either.
+`on-slop` and `auto-label-claude-prs` ran on `pull_request_target` until GitHub began blocking
+it in public repositories by default. They now sweep the open PRs on a schedule from the default
+branch, as `close-stale-bestaxbot-prs` does, so no PR event starts them. They still write to PRs
+with the job's `GITHUB_TOKEN`, and they hold no model token.
 
 `claude-repro` deserves the emphasis: only its `author` job is hardened. **`publish` — the job
 that runs the sanitizer over attacker-influenced text and holds `issues: write` — has no egress
@@ -629,9 +642,10 @@ included), and it does nothing about what a session does with an allow-listed ho
 Widening an allowlist remains a security change under rule 2, and `sign-sbom`'s list is still
 assembled by reading the actions rather than from a measured run.
 So are `mcp-registry`'s `publish` list, `codemod-registry`'s `validate` and `publish` lists,
-`skills-publish`'s `relay`, `generate` and `publish` lists and `templates-publish`'s `generate`
-and `publish` lists, which no run had exercised when they were written.
-The codemod-registry, skills-publish and templates-publish comments give the reason for each host.
+`skills-publish`'s `relay`, `generate` and `publish` lists, `templates-publish`'s `generate`
+and `publish` lists and `template-previews`' `upload` and `deploy-demos` lists, which no run had
+exercised when they were written. The codemod-registry, skills-publish, templates-publish and
+template-previews comments give the reason for each host.
 
 Verify rather than assume, on any run: the assertion step passes, and harden-runner's post-step
 prints the effective `EgressPolicy:`.
@@ -682,17 +696,14 @@ The agent adds these to every block job's list, each on port 443 (`addImplicitEn
 
 - **The meta list.** GitHub's `actions` domains as StepSecurity's `/github/meta` serves them at
   startup, minus any ending in `githubusercontent.com`, which is why a job that needs
-  `objects.githubusercontent.com` still lists it. It has included `github.com`, `*.github.com`
-  (which covers `api.github.com`), `ghcr.io`, `*.githubapp.com`, and the exact entries
-  `productionresultssa0.blob.core.windows.net` up to `productionresultssa<N>.blob.core.windows.net`,
-  N being wherever the list stops at the time. The agent resolves each of those at startup, as it
-  does any exact entry (below), and admits the address it gets on 443 when the firewall goes up,
-  before the job looks anything up. They are shared storage front-end addresses, so other storage
-  accounts served from them get through too ("Addresses, not names", below). And each one is a
-  further entry that reverts the firewall if it fails to resolve at startup. The list is
-  StepSecurity's, not ours, and can change with no diff here: a run's `Post Harden runner` log
-  shows what that run fetched (`fetched GitHub meta domains`), and
-  `curl -s https://agent.api.stepsecurity.io/v1/github/meta` what it would fetch now.
+  `objects.githubusercontent.com` still lists it, and minus the `productionresultssa<N>` storage
+  hosts, which the built-in wildcard below admits on demand (`apiclient.go` in the agent the pin
+  installs). It has included `github.com`, `*.github.com` (which covers `api.github.com`),
+  `ghcr.io` and `*.githubapp.com`. The agent resolves each exact entry at startup (below), and
+  one that fails to resolve reverts the firewall. The list is StepSecurity's, not ours, and can
+  change with no diff here: a run's `Post Harden runner` log shows what that run fetched
+  (`fetched GitHub meta domains`), and `curl -s https://agent.api.stepsecurity.io/v1/github/meta`
+  what it would fetch now.
 - **The built-in entries,** present even when that fetch fails: `codeload.github.com`,
   `*.actions.githubusercontent.com`, `actions-results-receiver-production.githubapp.com` and
   `productionresultssa*.blob.core.windows.net`. They carry the Actions cache and the runner
@@ -818,7 +829,9 @@ call as role `none`, so a dropped run logged that the user lacked access and ski
 they were untrusted. Each check now calls `lookup_role`. Its waits add up to 95 seconds and each
 call is capped at 10 seconds, so at worst it takes 155 seconds before it fails the step with an
 `::error::` that says the API call failed. `scripts/role-lookup.test.mjs` computes that worst case
-from the function, and a step that calls it needs a timeout longer than that.
+from the function, and a step that calls it needs a timeout longer than that. `on-slop`'s sweep
+calls it once per PR, so it caps its lookups with `MAX_PRS` in the step's env, and its timeout
+covers that many worst cases.
 
 - An answer from the API, `read` and `none` included, is handled as before.
 - A 404, which the endpoint returns for a renamed or deleted account, reads as `none`.
@@ -826,7 +839,8 @@ from the function, and a step that calls it needs a timeout longer than that.
 - Any other 4xx fails the step at once, since a retry won't change it.
 
 `scripts/role-lookup.test.mjs` runs each check against a stub `gh`, holds the copies of
-`lookup_role` equal, and checks each step's timeout against the worst case. The copies stay inline:
+`lookup_role` equal, and checks each step's timeout against the worst case, times `MAX_PRS` where
+a step sets it. `scripts/pr-sweeps.test.mjs` runs the `on-slop` sweep. The copies stay inline:
 each one runs before any checkout, and rule 1 keeps security steps in the workflow.
 
 In the deep review the steps after the role check read the API the same way. The dedupe step's read

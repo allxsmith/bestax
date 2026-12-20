@@ -1,67 +1,99 @@
 # Independent Versioning Strategy
 
-`@allxsmith/bestax-bulma`, `create-bestax`, `bestax-migrate`, `bestax-mcp`, and
-`@allxsmith/eslint-plugin-bestax` are versioned
-and released **independently**. Each package releases when a commit is scoped to it, except that
-bestax-mcp also releases with bestax-bulma ([below](#bestax-mcp-releases-with-bestax-bulma)). The
-version numbers are unrelated (e.g. bestax-bulma 5.x alongside create-bestax 3.x).
+`@allxsmith/bestax-bulma`, `create-bestax`, `bestax-migrate`, `bestax-mcp`,
+`@allxsmith/eslint-plugin-bestax`, `@allxsmith/bestax-charts` and `@allxsmith/bestax-ai` are
+versioned and released **independently**. Each package releases when a commit is scoped to it, except that
+bestax-mcp also releases with bestax-bulma and bestax-charts
+([below](#bestax-mcp-releases-with-the-packages-it-documents)). The version numbers are unrelated
+(e.g. bestax-bulma 5.x alongside create-bestax 3.x).
 
 The source of truth is the `releaseRules` in each package's semantic-release config:
 [`bulma-ui/release.config.js`](./bulma-ui/release.config.js),
 [`create-bestax/release.config.js`](./create-bestax/release.config.js),
 [`bestax-migrate/release.config.js`](./bestax-migrate/release.config.js),
-[`bestax-mcp/release.config.js`](./bestax-mcp/release.config.js), and
-[`eslint-plugin/release.config.js`](./eslint-plugin/release.config.js).
+[`bestax-mcp/release.config.js`](./bestax-mcp/release.config.js),
+[`eslint-plugin/release.config.js`](./eslint-plugin/release.config.js),
+[`bestax-charts/release.config.js`](./bestax-charts/release.config.js), and
+[`bestax-ai/release.config.js`](./bestax-ai/release.config.js).
 
 ## Release Rules
 
 A commit releases **only** the package its scope names, apart from the bestax-mcp patch that
-follows every bestax-bulma release ([below](#bestax-mcp-releases-with-bestax-bulma)). Representative
+follows every bestax-bulma and bestax-charts release
+([below](#bestax-mcp-releases-with-the-packages-it-documents)). Representative
 examples follow, and the same `feat`/`fix`/`perf`/`refactor`/`style` and `BREAKING CHANGE:` rules
 apply to every package through its own scope:
 
-| Commit                                          | bestax-bulma | create-bestax | bestax-migrate | bestax-mcp | eslint-plugin |
-| ----------------------------------------------- | ------------ | ------------- | -------------- | ---------- | ------------- |
-| `feat(bulma-ui): …`                             | minor        | —             | —              | patch      | —             |
-| `fix(bulma-ui): …`                              | patch        | —             | —              | patch      | —             |
-| `perf/refactor/style(bulma-ui): …`              | patch        | —             | —              | patch      | —             |
-| `feat(create-bestax): …`                        | —            | minor         | —              | —          | —             |
-| `fix(bestax-migrate): …`                        | —            | —             | patch          | —          | —             |
-| `feat(bestax-mcp): …`                           | —            | —             | —              | minor      | —             |
-| `feat(eslint-plugin): …`                        | —            | —             | —              | —          | minor         |
-| `feat(bulma-ui): …` + `BREAKING CHANGE:` footer | major        | —             | —              | patch      | —             |
+| Commit                                           | bestax-bulma | create-bestax | bestax-migrate | bestax-mcp | eslint-plugin | bestax-charts | bestax-ai |
+| ------------------------------------------------ | ------------ | ------------- | -------------- | ---------- | ------------- | ------------- | --------- |
+| `feat(bulma-ui): …`                              | minor        | —             | —              | patch      | —             | —             | —         |
+| `fix(bulma-ui): …`                               | patch        | —             | —              | patch      | —             | —             | —         |
+| `perf/refactor/style(bulma-ui): …`               | patch        | —             | —              | patch      | —             | —             | —         |
+| `feat(create-bestax): …`                         | —            | minor         | —              | —          | —             | —             | —         |
+| `fix(bestax-migrate): …`                         | —            | —             | patch          | —          | —             | —             | —         |
+| `feat(bestax-mcp): …`                            | —            | —             | —              | minor      | —             | —             | —         |
+| `feat(eslint-plugin): …`                         | —            | —             | —              | —          | minor         | —             | —         |
+| `fix(bestax-charts): …`                          | —            | —             | —              | patch      | —             | patch         | —         |
+| `feat(bestax-ai): …`                             | —            | —             | —              | —          | —             | —             | minor     |
+| `feat(bulma-ui): …` + `BREAKING CHANGE:` footer  | major        | —             | —              | patch      | —             | —             | —         |
+| `feat(bulma-ui)!: …`, with or without the footer | major        | —             | —              | patch      | —             | —             | —         |
+| `feat: …`, with no scope                         | —            | —             | —              | —          | —             | —             | —         |
+| git's `Revert "…"`                               | —            | —             | —              | —          | —             | —             | —         |
+
+A — means the commit cuts no release of that package. Whatever it changes in the package still
+ships, with the package's next release.
 
 Notes:
 
-- **Breaking changes require a `BREAKING CHANGE:` footer** in the commit body. The angular
-  commit-analyzer preset does **not** parse `feat(bulma-ui)!:` bang headers.
+- **A breaking change is a `BREAKING CHANGE:` footer or a `!` before the colon**
+  (`feat(bulma-ui)!: …`), and either cuts a major of the package the scope names, on any type.
+  With a `!` and no footer, the subject is the breaking note. The angular preset reads only the
+  plain header and the footer spelled with a space, so every config hands its analyzer and its
+  notes generator the `parserOpts` in
+  [`scripts/lib/release-parser.mjs`](./scripts/lib/release-parser.mjs), which read the `!` form
+  too, and the `BREAKING-CHANGE:` footer Conventional Commits also allows.
 - Commits of a scope-gated type (`feat`, `fix`, `perf`, `refactor`, `style`, `revert`) **must**
-  carry a scope of `bulma-ui`, `docs`, `create-bestax`, `bestax-migrate`, `bestax-mcp`, or
-  `eslint-plugin` —
-  enforced by commitlint ([`commitlint.config.js`](./commitlint.config.js)) via the husky
-  `commit-msg` hook. This is what guarantees the per-scope release rules can't be bypassed by
-  an unscoped commit.
-- `revert` is scope-gated too, but a scoped revert **releases nothing** — plan rollbacks
-  accordingly. The only revert rule anywhere is commit-analyzer's default
-  `{ revert: true, release: 'patch' }`, keyed on the parser's revert _detection_, and the
-  angular `revertPattern` matches only a `Revert "…"`/`revert: …` header followed by a
-  `This reverts commit <sha>` body — a scoped `revert(bulma-ui): …` header is invisible to
-  it, and no `releaseRules` entry here names the `revert` type. To actually publish a
-  rollback, follow the revert with `fix(<scope>): …` (or commit the rollback as a `fix`
-  directly). The hazard runs the other way for git's own `Revert "…"` form, which
-  commitlint's default ignore rules let through unexamined: with its generated body it trips the default
-  revert rule with **no scope to confine it** and would patch-release every package — so
-  keep reverts in conventional, scoped form, and don't expect them to publish on their own.
+  carry a scope of `bulma-ui`, `docs`, `create-bestax`, `bestax-migrate`, `bestax-mcp`,
+  `eslint-plugin`, `bestax-charts`, or `bestax-ai`, enforced by commitlint
+  ([`commitlint.config.js`](./commitlint.config.js)) via the husky `commit-msg` hook. An unscoped
+  one releases nothing, so the hook is what stops a change landing without the release it was
+  meant to cut.
+- Each config holds the commits that name no package, which commit-analyzer would otherwise hand
+  to its default rules, releasing **every** package at once: a git `Revert "…"` as a patch, an
+  unscoped `feat:` (or `FEAT:`) as a minor, an unscoped breaking change as a major (#2484).
+  Catch-alls at the top of its `releaseRules` release nothing for any breaking change, any revert
+  and any releasing type, and the package's own rules below them still win, because the analyzer
+  lets a later matching release replace an earlier `false`. They only work in that order.
+  `scripts/release-rules.test.mjs` runs every package's rules through the analyzer, and fails on a
+  commit that releases a package it doesn't name or loses a package its own bump.
+- `revert` is scope-gated too, but **a revert cuts no release**, scoped or not, so plan rollbacks
+  accordingly: what it undoes stays published until the package's next release. (A breaking footer
+  on a scoped one still cuts its package's major, as it does on any type.) To actually publish a
+  rollback, follow the revert with `fix(<scope>): …` (or commit the rollback as a `fix` directly).
+  git's own `Revert "…"` form is the one commitlint's default ignore rules let through unexamined,
+  and the catch-alls are what keep it from patch-releasing every package, so keep reverts in
+  conventional, scoped form all the same.
 - A commit scoped to `docs` never releases any package.
 
-### bestax-mcp releases with bestax-bulma
+### bestax-mcp releases with the packages it documents
 
-bestax-mcp ships an index of the library, and a new index only reaches npm when bestax-mcp
-releases. So every commit that releases bestax-bulma releases bestax-mcp too, in the same run, and
-the published index keeps up with the library (#932). That release is a patch whatever
-bestax-bulma's own bump, a major included. The rules, the reasons for them and what they do to
-bestax-mcp's changelog are in [`bestax-mcp/release.config.js`](./bestax-mcp/release.config.js),
-and `scripts/release-rules.test.mjs` holds them to bulma-ui's.
+bestax-mcp ships an index of the library, the charts and the AI kit, and a new index only reaches
+npm when bestax-mcp releases. So every commit that releases bestax-bulma or bestax-charts releases
+bestax-mcp too, in the same run, and the published index keeps up with them (#932, #2454). That
+release is a patch whatever the package's own bump, a major included. The rules, the reasons for
+them and what they do to bestax-mcp's changelog are in
+[`bestax-mcp/release.config.js`](./bestax-mcp/release.config.js), and
+`scripts/release-rules.test.mjs` holds them to bulma-ui's and bestax-charts'. A bestax-ai release
+doesn't release bestax-mcp, so the AI kit's records reach npm with bestax-mcp's next release
+(#2605).
+
+The job releases bestax-bulma and bestax-charts before it regenerates the index, so a failed
+publish of either stops the job before bestax-mcp publishes an index that documents it. bestax-ai
+releases after bestax-mcp, so a run that releases both publishes an index that documents the AI
+kit's change before npm serves it, and a failed bestax-ai publish leaves it that way until the
+next. The index is stamped with bestax-bulma's version only, and names the charts' and the AI
+kit's packages and peers rather than a release of theirs (`bestax-mcp/CLAUDE.md` has the
+reason).
 
 ## Tags & Changelogs
 
@@ -73,6 +105,15 @@ Each package tags and logs its own releases:
 - `bestax-mcp@X.Y.Z` tags, changelog at `bestax-mcp/CHANGELOG.md`
 - `@allxsmith/eslint-plugin-bestax@X.Y.Z` tags, changelog at
   `eslint-plugin/CHANGELOG.md`
+- `@allxsmith/bestax-charts@X.Y.Z` tags, changelog at `bestax-charts/CHANGELOG.md`
+- `@allxsmith/bestax-ai@X.Y.Z` tags, changelog at `bestax-ai/CHANGELOG.md`
+
+A release's notes, which its GitHub release and its changelog carry, list only the commits scoped to
+that package, and bestax-mcp's also those scoped to `bulma-ui` and `bestax-charts`, which it releases
+with (#2601). Entries written before then are as they were, so an older one can list other packages'
+commits. A git `Revert "…"` names no package, so no package's notes list it, where a scoped
+`revert(<scope>): …` is in its package's. `scripts/release-notes.test.mjs` holds each config's notes
+to the scopes it releases on.
 
 ## Release Process
 
@@ -94,7 +135,7 @@ On merge to `main`, CI (`.github/workflows/ci.yml`) runs semantic-release in eac
      **every** `prepare` step — including the release commit and tag — before **any** `publish`
      step. A publish that fails leaves the commit and tag behind, and that version is spent.
 3. A push may release any subset of the packages. None bumps another, apart from bestax-mcp
-   following bestax-bulma.
+   following bestax-bulma and bestax-charts.
 
 For `bestax-mcp`, the GitHub release then triggers `.github/workflows/mcp-registry.yml`, which
 lists that version in the official MCP Registry. The listing is metadata pointing at the npm
@@ -159,6 +200,9 @@ git commit -m "docs: update README"
 
 git commit -m "feat(bulma-ui): rename Theme props" -m "BREAKING CHANGE: bulmaVars renamed to vars"
 # → bestax-bulma major bump, bestax-mcp patch
+
+git commit -m "feat(create-bestax)!: require Node 22" -m "BREAKING CHANGE: Node 20 is not supported"
+# → create-bestax major bump, as the `!` alone would give
 ```
 
 ## History

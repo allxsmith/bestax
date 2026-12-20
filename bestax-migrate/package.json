@@ -1,6 +1,6 @@
 {
   "name": "bestax-migrate",
-  "version": "2.41.2",
+  "version": "2.41.6",
   "description": "Codemods for migrating existing React apps from other Bulma libraries to @allxsmith/bestax-bulma",
   "type": "module",
   "bin": {
@@ -55,7 +55,7 @@
   },
   "dependencies": {
     "@allxsmith/bestax-bulma": "workspace:^",
-    "@babel/parser": "^7.29.15",
+    "@babel/parser": "^7.29.17",
     "chalk": "^6.0.1",
     "commander": "^15.1.0",
     "jscodeshift": "^17.3.0",
@@ -64,16 +64,16 @@
   },
   "devDependencies": {
     "@types/jscodeshift": "^17.3.0",
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
+    "@types/node": "^26.6.10",
+    "@types/react": "^19.3.2",
     "@types/react-dom": "^19.3.0",
-    "@vitest/coverage-istanbul": "^5.1.1",
+    "@vitest/coverage-istanbul": "^5.1.2",
     "classnames": "^2.5.1",
     "clsx": "^2.1.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "^6.0.3",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   },
   "publishConfig": {
     "access": "public"

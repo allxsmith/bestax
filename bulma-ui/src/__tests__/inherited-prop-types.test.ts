@@ -31,6 +31,7 @@ const SRC = `${path.resolve(__dirname, '..').split(path.sep).join('/')}/`;
 const INSTANTIATE: Record<string, string> = {
   DataTableProps: '<unknown>',
   PolymorphicProps: "<'div', {}>",
+  StatusRegionProps: '<{ id: string }>',
 };
 
 function walk() {

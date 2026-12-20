@@ -8,6 +8,11 @@
   margin-bottom: 2rem;
 }
 
+/* The packages' heading, set off from the library's cards above it. */
+.packagesHeading {
+  margin-top: 3rem;
+}
+
 .fadeIn {
   opacity: 0;
   transform: translateY(30px);
@@ -38,6 +43,7 @@
 
 .cardHeader {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.85rem;
   margin-bottom: 1rem;
@@ -59,6 +65,13 @@
   font-size: 1.4rem;
   font-weight: 700;
   margin: 0;
+}
+
+/* The package a card's components install from, when it isn't the library. */
+.package {
+  margin-left: auto;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
 }
 
 .cardBlurb {

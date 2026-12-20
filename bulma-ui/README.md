@@ -133,7 +133,7 @@ View the package on npmjs:
 This package is one runtime dependency deep (Bulma) and is published under a deliberately strict pipeline:
 
 - **Signed provenance** — every release carries a sigstore attestation linking the tarball to the exact commit and CI run that built it. Verify it in the **Provenance** section of the [npm page](https://www.npmjs.com/package/@allxsmith/bestax-bulma#provenance), or run `npm audit signatures` in your project.
-- **npm OIDC trusted publishing** — short-lived, per-run credentials; no long-lived `NPM_TOKEN` exists to be stolen. Release commits and tags are GPG-signed.
+- **npm OIDC trusted publishing** — short-lived, per-run credentials; no long-lived `NPM_TOKEN` exists to be stolen. Release commits are GPG-signed.
 - **Socket.dev scans every PR** for malware, install scripts, obfuscated code, and privilege escalation before it can reach `main`.
 - **Dependencies are a deliberate act** — install scripts are blocked unless individually allow-listed, freshly published versions are refused for 3 days, and CI installs only what the reviewed lockfile resolves.
 - **Every GitHub Action is pinned to a full commit SHA**, so a compromised action release can't roll silently into a build of this package.
@@ -197,7 +197,7 @@ bestax-bulma is built on top of the incredible [Bulma](https://bulma.io) CSS fra
 [MIT License](https://github.com/jgthms/bulma/blob/main/LICENSE), whose notice ships with the
 package in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Some example content and documentation is
 adapted from the Bulma website
-([CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)), © Jeremy Thomas.
+([CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)), © Jeremy Thomas. <!-- bestax:provenance-ok: credited in NOTICE -->
 
 If you find Bulma useful, please consider
 [sponsoring Jeremy Thomas](https://github.com/sponsors/jgthms) to support its continued

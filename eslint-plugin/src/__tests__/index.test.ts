@@ -113,6 +113,22 @@ describe('plugin surface', () => {
     ]);
   });
 
+  it("reports on the charts' and the AI kit's elements through the preset", () => {
+    const linter = new Linter();
+    const messages = linter.verify(
+      "import { BarChart } from '@allxsmith/bestax-charts';\n" +
+        "import { Markdown } from '@allxsmith/bestax-ai';\n" +
+        'const x = <BarChart data={d} m="7" />;\n' +
+        'const y = <Markdown content="x" justifyContent="center" />;\n',
+      [configs.recommended],
+      'a.jsx'
+    );
+    expect(messages.map(m => [m.line, m.ruleId])).toEqual([
+      [3, '@allxsmith/bestax/valid-helper-value'],
+      [4, '@allxsmith/bestax/no-inert-flex-props'],
+    ]);
+  });
+
   it('leaves a .cjs file alone when require is shadowed', () => {
     const linter = new Linter();
     const messages = linter.verify(

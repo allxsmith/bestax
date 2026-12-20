@@ -21,7 +21,11 @@
  * it. Nothing here reads an image.
  */
 
-/** A seeded PRNG (mulberry32): scenes use it instead of Math.random(). */
+/**
+ * A seeded PRNG, which scenes use instead of Math.random(). It's Mulberry32, by Tommy Ettinger
+ * (2017), dedicated to the public domain under CC0 1.0:
+ * https://gist.github.com/tommyettinger/46a874533244883189143505d203312c
+ */
 export function rng(seed) {
   let a = seed >>> 0;
   return () => {
@@ -62,7 +66,11 @@ export function cos(x) {
   return sin(x + 1.5707963267948966);
 }
 
-/** A stable number in [0, 1) for a grid position, for per-block variety. */
+/**
+ * A stable number in [0, 1) for a grid position, for per-block variety. It mixes with the
+ * multipliers and shifts of MurmurHash3's 32-bit finalizer (fmix32), by Austin Appleby, who placed
+ * MurmurHash3 in the public domain: https://github.com/aappleby/smhasher/blob/master/src/MurmurHash3.cpp
+ */
 export function hash3(x, y, z, seed = 0) {
   let h = (seed ^ 0x9e3779b9) >>> 0;
   for (const n of [x, y, z]) {

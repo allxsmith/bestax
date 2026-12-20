@@ -100,7 +100,9 @@ still carries its own error.
 ```
 
 Prefer it to a hand-written `<fieldset disabled>`, which the browser applies to native controls
-only: a `Rate` inside one keeps taking input while its value is dropped from the form.
+only: a `Rate` inside one keeps taking input while its value is dropped from the form. A control of
+your own follows a disabled `Fieldset` through `useFieldsetDisabled(disabled)` (the
+bestax-custom-component skill's API reference has it).
 
 ## Component inventory
 
@@ -114,7 +116,7 @@ All import from `@allxsmith/bestax-bulma`. Convenience components auto-wrap Fiel
 | `Fieldset`                                              | A section named by its `legend`; `disabled` switches off all of it.        |
 | `Input` / `InputBase`                                   | Text input (convenience / raw).                                            |
 | `Select` / `SelectBase`                                 | Dropdown select.                                                           |
-| `TextArea` / `TextAreaBase`                             | Multiline text.                                                            |
+| `TextArea` / `TextAreaBase`                             | Multiline text; `hasAutoSize` grows it with its content.                   |
 | `Checkbox` / `Checkboxes`                               | Single checkbox / managed group (array value).                             |
 | `Radio` / `Radios`                                      | Single radio / managed single-select group.                                |
 | `CheckboxCard` / `RadioCard`                            | A checkbox or radio as a card with a title and a description.              |

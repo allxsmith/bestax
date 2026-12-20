@@ -1,0 +1,732 @@
+{
+  "name": "AreaChart",
+  "kind": "component",
+  "category": "charts",
+  "slug": "charts/areachart",
+  "docsUrl": "https://bestax.io/docs/api/charts/areachart",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "function example() {\n  const traffic = [\n    { month: 'Jan', organic: 1860, paid: 800 },\n    { month: 'Feb', organic: 3050, paid: 2000 },\n    { month: 'Mar', organic: 2370, paid: 1200 },\n    { month: 'Apr', organic: 730, paid: 1900 },\n    { month: 'May', organic: 2090, paid: 1300 },\n  ];\n\n  return (\n    <AreaChart\n      label=\"Traffic by source\"\n      data={traffic}\n      dataKey=\"month\"\n      series={[\n        { name: 'organic', label: 'Organic', color: 'primary' },\n        { name: 'paid', label: 'Paid', color: 'info' },\n      ]}\n      hasLegend\n    />\n  );\n}"
+    },
+    {
+      "title": "Stacked and Percent",
+      "code": "function example() {\n  const traffic = [\n    { month: 'Jan', organic: 1860, paid: 800, referral: 420 },\n    { month: 'Feb', organic: 3050, paid: 2000, referral: 610 },\n    { month: 'Mar', organic: 2370, paid: 1200, referral: 580 },\n    { month: 'Apr', organic: 730, paid: 1900, referral: 690 },\n  ];\n  const series = [\n    { name: 'organic', label: 'Organic', color: 'primary' },\n    { name: 'paid', label: 'Paid', color: 'info' },\n    { name: 'referral', label: 'Referral', color: 'warning' },\n  ];\n\n  return (\n    <Columns>\n      <Column>\n        <AreaChart\n          label=\"Traffic, stacked\"\n          showLabel\n          type=\"stacked\"\n          data={traffic}\n          dataKey=\"month\"\n          series={series}\n          height={240}\n        />\n      </Column>\n      <Column>\n        <AreaChart\n          label=\"Traffic, as shares\"\n          showLabel\n          type=\"percent\"\n          data={traffic}\n          dataKey=\"month\"\n          series={series}\n          height={240}\n        />\n      </Column>\n    </Columns>\n  );\n}"
+    },
+    {
+      "title": "Split at Zero",
+      "code": "function example() {\n  const cashFlow = [\n    { month: 'Jan', net: 1200 },\n    { month: 'Feb', net: 800 },\n    { month: 'Mar', net: -400 },\n    { month: 'Apr', net: -900 },\n    { month: 'May', net: 300 },\n    { month: 'Jun', net: 1500 },\n  ];\n\n  return (\n    <AreaChart\n      label=\"Net cash flow\"\n      type=\"split\"\n      data={cashFlow}\n      dataKey=\"month\"\n      series={[{ name: 'net', label: 'Net' }]}\n      referenceLines={[{ y: 0 }]}\n      hasDots\n    />\n  );\n}"
+    },
+    {
+      "title": "Range Bands",
+      "code": "function example() {\n  // A made-up town's average daily high, and the range most days fall in.\n  const highs = [\n    { month: 'Jan', average: 6, low: 1, high: 11 },\n    { month: 'Feb', average: 8, low: 3, high: 13 },\n    { month: 'Mar', average: 12, low: 6, high: 18 },\n    { month: 'Apr', average: 16, low: 10, high: 22 },\n    { month: 'May', average: 20, low: 14, high: 26 },\n    { month: 'Jun', average: 24, low: 18, high: 30 },\n  ];\n\n  return (\n    <AreaChart\n      label=\"Daily highs by month\"\n      data={highs}\n      dataKey=\"month\"\n      series={[{ name: 'average', label: 'Average high', color: 'warning' }]}\n      bands={[\n        {\n          series: 'average',\n          lower: 'low',\n          upper: 'high',\n          label: 'Usual range',\n          lowerLabel: 'Usual low',\n          upperLabel: 'Usual high',\n        },\n      ]}\n      unit=\"°C\"\n    />\n  );\n}"
+    },
+    {
+      "title": "Fill",
+      "code": "function example() {\n  const traffic = [\n    { month: 'Jan', organic: 1860, paid: 800 },\n    { month: 'Feb', organic: 3050, paid: 2000 },\n    { month: 'Mar', organic: 2370, paid: 1200 },\n    { month: 'Apr', organic: 730, paid: 1900 },\n  ];\n  const series = [\n    { name: 'organic', label: 'Organic', color: 'primary' },\n    { name: 'paid', label: 'Paid', color: 'info' },\n  ];\n\n  return (\n    <Columns>\n      <Column>\n        <AreaChart\n          label=\"Stronger gradient\"\n          showLabel\n          data={traffic}\n          dataKey=\"month\"\n          series={series}\n          fillOpacity={0.6}\n          height={220}\n        />\n      </Column>\n      <Column>\n        <AreaChart\n          label=\"Flat fill\"\n          showLabel\n          data={traffic}\n          dataKey=\"month\"\n          series={series}\n          hasGradient={false}\n          fillOpacity={0.35}\n          height={220}\n        />\n      </Column>\n    </Columns>\n  );\n}"
+    },
+    {
+      "title": "Curves, Dots and Gaps",
+      "code": "function example() {\n  const requests = [\n    { day: 'Mon', requests: 4200 },\n    { day: 'Tue', requests: 4800 },\n    { day: 'Wed', requests: null },\n    { day: 'Thu', requests: 5100 },\n    { day: 'Fri', requests: 5600 },\n    { day: 'Sat', requests: 3100 },\n  ];\n\n  return (\n    <AreaChart\n      label=\"Requests per day\"\n      data={requests}\n      dataKey=\"day\"\n      series={[\n        {\n          name: 'requests',\n          label: 'Requests',\n          color: 'success',\n          curveType: 'step',\n        },\n      ]}\n      connectNulls={false}\n      hasDots\n    />\n  );\n}"
+    },
+    {
+      "title": "Vertical",
+      "code": "function example() {\n  const traffic = [\n    { month: 'Jan', organic: 1860, paid: 800 },\n    { month: 'Feb', organic: 3050, paid: 2000 },\n    { month: 'Mar', organic: 2370, paid: 1200 },\n    { month: 'Apr', organic: 730, paid: 1900 },\n  ];\n\n  return (\n    <AreaChart\n      label=\"Traffic by source\"\n      orientation=\"vertical\"\n      grid=\"vertical\"\n      type=\"stacked\"\n      data={traffic}\n      dataKey=\"month\"\n      series={[\n        { name: 'organic', label: 'Organic', color: 'primary' },\n        { name: 'paid', label: 'Paid', color: 'info' },\n      ]}\n      hasLegend\n      height={260}\n    />\n  );\n}"
+    },
+    {
+      "title": "Axes, Grid and Labels",
+      "code": "function example() {\n  const visits = [\n    { day: 'Mon', visits: 320 },\n    { day: 'Tue', visits: 410 },\n    { day: 'Wed', visits: 380 },\n    { day: 'Thu', visits: 450 },\n    { day: 'Fri', visits: 290 },\n  ];\n\n  return (\n    <AreaChart\n      label=\"Visits per day\"\n      data={visits}\n      dataKey=\"day\"\n      series={[{ name: 'visits', label: 'Visits', color: 'link' }]}\n      xAxisLabel=\"Day\"\n      yAxisLabel=\"Visits\"\n      grid=\"both\"\n      showLabels\n    />\n  );\n}"
+    },
+    {
+      "title": "Two Value Axes",
+      "code": "function example() {\n  const server = [\n    { hour: '09:00', requests: 4200, latency: 180 },\n    { hour: '10:00', requests: 5300, latency: 210 },\n    { hour: '11:00', requests: 6100, latency: 260 },\n    { hour: '12:00', requests: 5800, latency: 240 },\n  ];\n\n  return (\n    <AreaChart\n      label=\"Requests and response time\"\n      data={server}\n      dataKey=\"hour\"\n      series={[\n        { name: 'requests', label: 'Requests', color: 'primary' },\n        {\n          name: 'latency',\n          label: 'Response time',\n          color: 'danger',\n          yAxisId: 'right',\n        },\n      ]}\n      hasRightYAxis\n      yAxisLabel=\"Requests\"\n      rightYAxisLabel=\"Response time\"\n      rightUnit=\" ms\"\n      hasLegend\n    />\n  );\n}"
+    },
+    {
+      "title": "Reference Lines",
+      "code": "function example() {\n  const storage = [\n    { month: 'Jan', used: 420 },\n    { month: 'Feb', used: 510 },\n    { month: 'Mar', used: 640 },\n    { month: 'Apr', used: 730 },\n  ];\n\n  return (\n    <AreaChart\n      label=\"Storage used\"\n      data={storage}\n      dataKey=\"month\"\n      series={[{ name: 'used', label: 'Used', color: 'warning' }]}\n      unit=\" GB\"\n      referenceLines={[{ y: 800, label: 'Quota', color: 'danger' }]}\n    />\n  );\n}"
+    },
+    {
+      "title": "Legend and Hidden Series",
+      "code": "function example() {\n  const traffic = [\n    { month: 'Jan', organic: 1860, paid: 800, referral: 420 },\n    { month: 'Feb', organic: 3050, paid: 2000, referral: 610 },\n    { month: 'Mar', organic: 2370, paid: 1200, referral: 580 },\n  ];\n  const [hidden, setHidden] = useState(['referral']);\n\n  return (\n    <>\n      <Buttons mb=\"3\">\n        <Button size=\"small\" onClick={() => setHidden([])}>\n          Show all\n        </Button>\n      </Buttons>\n      <AreaChart\n        label=\"Traffic by source\"\n        type=\"stacked\"\n        data={traffic}\n        dataKey=\"month\"\n        series={[\n          { name: 'organic', label: 'Organic', color: 'primary' },\n          { name: 'paid', label: 'Paid', color: 'info' },\n          { name: 'referral', label: 'Referral', color: 'warning' },\n        ]}\n        hasLegend\n        legendPosition=\"top\"\n        hiddenSeries={hidden}\n        onHiddenSeriesChange={setHidden}\n      />\n    </>\n  );\n}"
+    },
+    {
+      "title": "Formatting Values",
+      "code": "function example() {\n  const revenue = [\n    { quarter: 'Q1', revenue: 48200 },\n    { quarter: 'Q2', revenue: 53900 },\n    { quarter: 'Q3', revenue: 61400 },\n    { quarter: 'Q4', revenue: 58800 },\n  ];\n  const dollars = new Intl.NumberFormat('en-US', {\n    style: 'currency',\n    currency: 'USD',\n    maximumFractionDigits: 0,\n  });\n\n  return (\n    <AreaChart\n      label=\"Revenue by quarter\"\n      data={revenue}\n      dataKey=\"quarter\"\n      series={[{ name: 'revenue', label: 'Revenue', color: 'success' }]}\n      valueFormatter={value => dollars.format(value)}\n    />\n  );\n}"
+    },
+    {
+      "title": "Colors",
+      "code": "function example() {\n  const energy = [\n    { month: 'Jan', solar: 20, wind: 45, hydro: 35 },\n    { month: 'Feb', solar: 28, wind: 40, hydro: 32 },\n    { month: 'Mar', solar: 39, wind: 36, hydro: 30 },\n    { month: 'Apr', solar: 48, wind: 30, hydro: 29 },\n  ];\n\n  return (\n    <AreaChart\n      label=\"Energy by source\"\n      type=\"percent\"\n      data={energy}\n      dataKey=\"month\"\n      series={[\n        { name: 'solar', label: 'Solar', color: 'success-30' },\n        { name: 'wind', label: 'Wind', color: 'success-50' },\n        { name: 'hydro', label: 'Hydro', color: 'success-70' },\n      ]}\n      hasGradient={false}\n      fillOpacity={0.8}\n      hasLegend\n      height={240}\n    />\n  );\n}"
+    },
+    {
+      "title": "Showing the Data Table",
+      "code": "function example() {\n  const traffic = [\n    { month: 'Jan', organic: 1860, paid: 800 },\n    { month: 'Feb', organic: 3050, paid: 2000 },\n    { month: 'Mar', organic: 2370, paid: 1200 },\n  ];\n\n  return (\n    <AreaChart\n      label=\"Traffic by source\"\n      showLabel\n      showTable\n      data={traffic}\n      dataKey=\"month\"\n      series={[\n        { name: 'organic', label: 'Organic' },\n        { name: 'paid', label: 'Paid' },\n      ]}\n      height={200}\n    />\n  );\n}"
+    },
+    {
+      "title": "Recharts Props and Children",
+      "code": "function example() {\n  const price = [\n    { day: 'Mon', price: 182 },\n    { day: 'Tue', price: 185 },\n    { day: 'Wed', price: 180 },\n    { day: 'Thu', price: 188 },\n    { day: 'Fri', price: 192 },\n  ];\n\n  return (\n    <AreaChart\n      label=\"Closing price\"\n      data={price}\n      dataKey=\"day\"\n      series={[{ name: 'price', label: 'Price', color: 'link' }]}\n      areaProps={{ baseValue: 'dataMin' }}\n      yAxisProps={{ domain: ['dataMin', 'dataMax'] }}\n      chartProps={{ margin: { top: 16, right: 16, bottom: 0, left: 0 } }}\n    />\n  );\n}"
+    },
+    {
+      "title": "Size",
+      "code": "<AreaChart\n  label=\"Two months\"\n  data={[\n    { month: 'Jan', visitors: 1200 },\n    { month: 'Feb', visitors: 1900 },\n  ]}\n  dataKey=\"month\"\n  series={[{ name: 'visitors', label: 'Visitors' }]}\n  width={320}\n  height={180}\n/>"
+    }
+  ],
+  "accessibility": "- The chart is a `<figure>` named by `label`, and the drawing is named by the same caption.\n  `description` describes both.\n- A data table of every category and series renders beside the drawing, visually hidden with\n  Bulma's `is-sr-only`, so a screen reader reads the numbers the areas show\n  ([WAI: complex images](https://www.w3.org/WAI/tutorials/images/complex/)). Its first column is\n  a row header, and a hidden series stays in it. It lists the values the data holds, so a stacked\n  or percent chart's table reads the same as a default one's. `showTable` puts it on screen, in\n  Bulma's `table-container`, which scrolls a table wider than the chart sideways inside itself.\n  While it does, the container is a region a keyboard can reach and scroll, named by the table's\n  caption.\n- The drawing is a tab stop. Once it has focus, the left and right arrow keys move through the\n  categories; the tooltip shows each one's values and a dot marks each area's point there\n  (Recharts' keyboard layer).\n  With `orientation=\"vertical\"`, where the categories run down the side, the down and right\n  arrow keys step to the category below and the up and left keys to the one above, the other way\n  round on a `reversed` category axis.\n- Each legend entry is a `button` with `aria-pressed`. A hidden series' swatch is drawn hollow and\n  its label greyed, so its state isn't told by color alone.\n- The swatches in the legend and tooltip are `aria-hidden`; each entry's text says which series\n  it is.\n- Series colors are told apart by color alone in the drawing. When that matters, dash a series'\n  edge with its `strokeDasharray`, write the values with `showLabels`, or keep the series few. A\n  value with no room for its label is left out of the drawing, and the data table gives it.\n  A split chart's two colors repeat what the value axis already says, above or below zero, and\n  a reference line at zero marks where they meet.\n- A band isn't only drawn: the data table gives each of its bounds a column, and the tooltip\n  writes its range. Its fill is faint, and a thin edge in its series' color runs along each\n  bound, so its extent stays plain where the fill hardly shows, as on the dark page forced colors\n  can bring, where the chart keeps its own colors.",
+  "related": [
+    "BarChart",
+    "ComposedChart",
+    "LineChart",
+    "LocaleProvider",
+    "Table",
+    "useBulmaClasses"
+  ],
+  "storybook": "https://bestax.io/storybook/?path=/docs/charts-areachart--docs",
+  "summary": "The `AreaChart` component draws values as filled areas across the categories, one over another, stacked, as shares of a whole or split in two colors at zero. It wraps Recharts' `AreaChart` with Bulma colors, a legend that hides and shows series, a tooltip in a Bulma box, and a data table that screen readers read. The arrow keys move through the categories once the chart has focus.",
+  "package": "@allxsmith/bestax-charts",
+  "import": "import { AreaChart } from '@allxsmith/bestax-charts';",
+  "sourceFile": "bestax-charts/src/charts/AreaChart.tsx",
+  "rootClass": null,
+  "parts": [
+    {
+      "path": "AreaChart",
+      "summary": "The `AreaChart` component draws values as filled areas across the categories, one over another, stacked, as shares of a whole or split in two colors at zero. It wraps Recharts' `AreaChart` with Bulma colors, a legend that hides and shows series, a tooltip in a Bulma box, and a data table that screen readers read. The arrow keys move through the categories once the chart has focus.",
+      "component": null,
+      "props": [
+        {
+          "name": "series",
+          "type": "AreaChartSeries[]",
+          "default": null,
+          "description": "The series to draw, in order.",
+          "required": true,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "type",
+          "type": "'default' | 'stacked' | 'percent' | 'split'",
+          "default": "'default'",
+          "description": "How the series share the chart. `default` draws each area from the axis, one over another, `stacked` one on another, and `percent` stacked to the same height, each a share of its category's total. `split` draws the first series alone, in one color above zero and another below it, from `splitColors`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "splitColors",
+          "type": "[ChartColor, ChartColor]",
+          "default": "['success', 'danger']",
+          "description": "The colors a `split` chart draws its series in: above zero, then below it. The series' own `color` isn't used.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "curveType",
+          "type": "'linear' | 'monotone' | 'natural' | 'step' | 'stepBefore' | 'stepAfter' | 'bump'",
+          "default": "'monotone'",
+          "description": "How every area's edge runs between its points, unless its series names its own.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "hasDots",
+          "type": "boolean",
+          "default": "false",
+          "description": "Draws a dot on each point. The point under the pointer or keyboard focus is marked with a dot either way.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "connectNulls",
+          "type": "boolean",
+          "default": "true",
+          "description": "Draws an area across a gap in the data, a row whose value is missing or `null`, rather than breaking it there.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "strokeWidth",
+          "type": "number",
+          "default": "2",
+          "description": "How thick each series' edge is, in pixels. A band's edges take `bandProps`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "fillOpacity",
+          "type": "number",
+          "default": "0.2",
+          "description": "How opaque each series' fill is, from 0 to 1. With `hasGradient`, it's the opacity the fade starts from. A band's fill takes `bandProps`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "hasGradient",
+          "type": "boolean",
+          "default": "true",
+          "description": "Fades each series' fill from `fillOpacity` at its top to nothing at its bottom, or from its right to its left when the chart runs vertically, so an area of positive values is strongest along its edge and fades toward the axis. Without it, the fill is one flat color. A `split` chart always fills flat, in its two colors, and so does every band.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "bands",
+          "type": "ChartBand[]",
+          "default": null,
+          "description": "Shaded ranges around series, such as a forecast's spread or a 50% and a 90% range around a median. Each names its series, its lower and upper keys, and a label. A band is drawn at the values its keys hold, so a stacked series, drawn on top of the ones below it, takes none, however it's stacked: by `type`, its own `stackId`, or one in `areaProps`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "areaProps",
+          "type": "Partial<Omit<AreaProps<ChartRow, unknown>, 'ref'>>",
+          "default": null,
+          "description": "Props passed to every series' Recharts `Area`, after the chart's own, such as `baseValue`. A band's `Area` takes `bandProps`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "bandProps",
+          "type": "Partial<Omit<AreaProps<ChartRow, unknown>, 'ref'>>",
+          "default": null,
+          "description": "Props passed to the Recharts `Area` each band is drawn with, after the chart's own, such as `fillOpacity`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "chartProps",
+          "type": "Partial<React.ComponentProps<typeof RechartsAreaChart>>",
+          "default": null,
+          "description": "Props passed to Recharts' `AreaChart`, after the chart's own, such as `margin`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "data",
+          "type": "readonly ChartRow[]",
+          "default": null,
+          "description": "The rows to draw: one per category, with a key per series.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "dataKey",
+          "type": "string",
+          "default": null,
+          "description": "The key of `data` that holds each row's category, such as `month`. A key with dots or brackets, such as `period.month`, reads a nested value, as Recharts does, unless a row has that key itself.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "orientation",
+          "type": "'horizontal' | 'vertical'",
+          "default": "'horizontal'",
+          "description": "Which way the chart runs. `vertical` puts the categories down the side and the values across.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "grid",
+          "type": "'horizontal' | 'vertical' | 'both' | 'none'",
+          "default": "'horizontal'",
+          "description": "Which grid lines to draw.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "gridProps",
+          "type": "Partial<CartesianGridProps>",
+          "default": null,
+          "description": "Props passed to Recharts' `CartesianGrid`, after the chart's own.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "hasXAxis",
+          "type": "boolean",
+          "default": "true",
+          "description": "Draws the x axis.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "hasYAxis",
+          "type": "boolean",
+          "default": "true",
+          "description": "Draws the y axis.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "xAxisLabel",
+          "type": "string",
+          "default": null,
+          "description": "A title for the x axis.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "yAxisLabel",
+          "type": "string",
+          "default": null,
+          "description": "A title for the y axis.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "xAxisProps",
+          "type": "Partial<XAxisProps>",
+          "default": null,
+          "description": "Props passed to Recharts' `XAxis`, after the chart's own.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "yAxisProps",
+          "type": "Partial<YAxisProps>",
+          "default": null,
+          "description": "Props passed to Recharts' `YAxis`, after the chart's own.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "hasRightYAxis",
+          "type": "boolean",
+          "default": "false",
+          "description": "Draws a second value axis on the right, for the series and the reference lines whose `yAxisId` is `right`. Ignored with `orientation=\"vertical\"`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "rightYAxisLabel",
+          "type": "string",
+          "default": null,
+          "description": "A title for the right y axis.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "rightYAxisProps",
+          "type": "Partial<YAxisProps>",
+          "default": null,
+          "description": "Props passed to Recharts' `YAxis` for the right axis, after the chart's own.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "valueFormatter",
+          "type": "ChartValueFormatter",
+          "default": null,
+          "description": "Writes each value on the axes, in the tooltip, on the labels and in the data table. Without one, values are written as `useNumberFormat` writes a number, in the `LocaleProvider`'s locale. `rightValueFormatter` takes its place for the right axis' values, when set.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "default": null,
+          "description": "Written after every value, such as `%` or ` kg`. `rightUnit` takes its place for the right axis' values, when set.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "rightValueFormatter",
+          "type": "ChartValueFormatter",
+          "default": null,
+          "description": "Writes the values of the right axis and of the series whose `yAxisId` is `right`, in the tooltip, on the labels and in the data table, such as a share beside counts on the left. Defaults to `valueFormatter`. It applies only while the right axis is drawn. A `tickFormatter` in `rightYAxisProps` still writes that axis' ticks, and a `percent` chart's ticks are shares either way.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "rightUnit",
+          "type": "string",
+          "default": null,
+          "description": "Written after every value of the right axis and of the series whose `yAxisId` is `right`, such as `%`. Defaults to `unit`, so an empty string writes none there while the left's values have one.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "referenceLines",
+          "type": "ChartReferenceLine[]",
+          "default": null,
+          "description": "Lines drawn across the chart at given values, such as a target: each at a `y` value or an `x` category, with an optional `label`, the `labelPosition` it's written at, a `color`, the `yAxisId` its `y` is read on, and an `ifOverflow`, which draws a line outside its axis' range.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "showLabels",
+          "type": "boolean",
+          "default": "false",
+          "description": "Writes each value on the chart beside its mark. A value with no room is left out, so that neighboring labels don't run together on a narrow chart: one wider than the step from its point to the next along the category axis. The data table still gives every value, and so does the tooltip where the chart has one.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "tooltipProps",
+          "type": "Partial<TooltipProps>",
+          "default": null,
+          "description": "Props passed to Recharts' `Tooltip`, after the chart's own.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes to apply.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "default": null,
+          "description": "What the chart shows, such as \"Monthly sales\". It names the chart for assistive tech, and captions its data table. Shown above the chart with `showLabel`.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "default": null,
+          "description": "A sentence or two on what the chart says, such as the trend it shows. A screen reader reads it with the chart's name. Not shown on screen.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "showLabel",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows `label` above the chart as its caption.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "showTable",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows the chart's data table below it. The table is always there for screen readers, which read the numbers from it; this puts it on screen as well, in Bulma's `table-container`, which scrolls a table wider than the chart sideways inside itself. In a flex layout, such as a Bulma `Column`, the flex item around the chart needs `min-width: 0` for that, or it grows to the table's width.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "hasTooltip",
+          "type": "boolean",
+          "default": "true",
+          "description": "Shows a tooltip with the values under the pointer, or under the keyboard focus as the arrow keys move through the chart. One too wide for a narrow chart wraps its lines to stay inside it, unless `tooltipProps` gives it its own `content`, or takes its place out of the chart's hands with a `portal`, an `allowEscapeViewBox` whose `x` is `true`, or a `position` with a number for `x`. The tooltip has no such cap on its height: one taller than the plot, such as many long lines wrapped in a short, narrow chart, runs past the plot's bottom, over the axis and what follows the chart. So such a chart wants a `height` whose plot, what's left of it once the axes are drawn, holds the tooltip.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "width",
+          "type": "ChartSize",
+          "default": "'100%'",
+          "description": "The chart's width, in pixels or as a percentage of its container. A percentage makes the chart follow its container's size as the browser measures it. Recharts draws in the browser either way: a server render holds the figure, its caption, legend and data table, and the drawing appears once the page hydrates.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "height",
+          "type": "ChartSize",
+          "default": "300",
+          "description": "The chart's height, in pixels or as a percentage of its container, which then needs a height of its own.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "More Recharts elements to draw inside the chart, such as a `Brush`, a `ReferenceArea`, or `<defs>` for a pattern a color names with `url(#id)`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "hasLegend",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows a legend. Each entry is a toggle button that hides or shows its series.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "legendPosition",
+          "type": "'top' | 'bottom'",
+          "default": "'bottom'",
+          "description": "Where the legend sits.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "hiddenSeries",
+          "type": "string[]",
+          "default": null,
+          "description": "The names of the series that are hidden, when you hold that state.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "defaultHiddenSeries",
+          "type": "string[]",
+          "default": null,
+          "description": "The names of the series hidden to begin with, when the chart holds it.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onHiddenSeriesChange",
+          "type": "(hiddenSeries: string[]) => void",
+          "default": null,
+          "description": "Called with the names of the hidden series when the legend changes them.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLElement>",
+          "default": null,
+          "description": "Ref forwarded to the root `<figure>`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "catchAll": "All standard HTML attributes and Bulma helper props",
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "AreaChartSeries",
+          "kind": "interface",
+          "summary": "One series of an area chart: a line through its values, filled down to the axis.",
+          "fields": [
+            {
+              "name": "curveType",
+              "type": "'linear' | 'monotone' | 'natural' | 'step' | 'stepBefore' | 'stepAfter' | 'bump'",
+              "default": null,
+              "description": "How this area's edge runs between its points. Defaults to the chart's `curveType`.",
+              "required": false
+            },
+            {
+              "name": "strokeDasharray",
+              "type": "string",
+              "default": null,
+              "description": "Draws this area's edge dashed, as an SVG `stroke-dasharray` such as `5 5`: the length of each dash, then of each gap.",
+              "required": false
+            },
+            {
+              "name": "stackId",
+              "type": "string",
+              "default": null,
+              "description": "Areas with the same `stackId` stack one on another, so a default chart can stack some series and not others. With `stacked` and `percent`, a series without one stacks with the rest.",
+              "required": false
+            },
+            {
+              "name": "yAxisId",
+              "type": "'left' | 'right'",
+              "default": "'left'",
+              "description": "Which value axis it's drawn against. `right` needs `hasRightYAxis`; without it, and in a vertical chart, the series is drawn against the left axis.",
+              "required": false
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "default": null,
+              "description": "The key of `data` that holds this series' values, and the name `hiddenSeries` holds. No two series share one. A key with dots or brackets reads a nested value, as Recharts does: `scores.ana` reads `row.scores.ana`, unless a row has a `scores.ana` key of its own.",
+              "required": true
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "default": null,
+              "description": "What the legend, the tooltip and the data table call it. Defaults to `name`.",
+              "required": false
+            },
+            {
+              "name": "color",
+              "type": "ChartColor",
+              "default": null,
+              "description": "Its color. Without one, it takes the next of Bulma's palette colors.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "ChartBand",
+          "kind": "interface",
+          "summary": "A shaded range around a series, between two keys of `data`, such as a forecast's spread or a confidence interval. It's drawn in its series' color, faint, with a thin edge along each bound, and it hides and shows with its series. The data table gives each bound a column after its series', and the tooltip writes the range for the category under the pointer or the keyboard focus.",
+          "fields": [
+            {
+              "name": "series",
+              "type": "string",
+              "default": null,
+              "description": "The `name` of the series it surrounds. A series can have several bands, such as a 50% and a 90% range. A band whose series isn't drawn isn't either.",
+              "required": true
+            },
+            {
+              "name": "lower",
+              "type": "string",
+              "default": null,
+              "description": "The key of `data` that holds the band's lower bound, read as a series' `name` is. Where a row has no value for either bound, the band has a gap, drawn across or broken as the chart's `connectNulls` says.",
+              "required": true
+            },
+            {
+              "name": "upper",
+              "type": "string",
+              "default": null,
+              "description": "The key of `data` that holds the band's upper bound.",
+              "required": true
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "default": null,
+              "description": "What the tooltip calls the band, such as `90% range`. Defaults to its two bounds' labels with a dash between them.",
+              "required": false
+            },
+            {
+              "name": "lowerLabel",
+              "type": "string",
+              "default": null,
+              "description": "What the data table heads the column of lower bounds. Defaults to `lower`.",
+              "required": false
+            },
+            {
+              "name": "upperLabel",
+              "type": "string",
+              "default": null,
+              "description": "What the data table heads the column of upper bounds. Defaults to `upper`.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "ChartColor",
+          "kind": "alias",
+          "definition": "Bulma color | `${(typeof paletteColors)[number]}-${(typeof validColorShades)[number]}` | (string & {})",
+          "summary": "A color for a series, a slice or a mark. A Bulma color name such as `primary` or `grey-light`, a shade of one of Bulma's six palette colors such as `primary-60` or `info-dark`, or any CSS color, such as `#3e8ed0`, `var(--brand)` or `url(#stripes)` for a pattern the chart's children define. A Bulma name draws with Bulma's own CSS variable, so it follows `Theme` and dark mode.",
+          "valuesRef": "helpers/valid-values"
+        },
+        {
+          "name": "ChartReferenceLine",
+          "kind": "interface",
+          "summary": "A line drawn across a chart at one value, such as a target.",
+          "fields": [
+            {
+              "name": "x",
+              "type": "string | number",
+              "default": null,
+              "description": "Where it crosses the category axis, as a category of `data`. On a chart whose x axis holds numbers, such as a scatter chart, it's a number there.",
+              "required": false
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "default": null,
+              "description": "Where it crosses the value axis.",
+              "required": false
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "default": null,
+              "description": "Text written beside the line.",
+              "required": false
+            },
+            {
+              "name": "labelPosition",
+              "type": "'insideTop' | 'insideBottom' | 'insideLeft' | 'insideRight' | 'insideTopLeft' | 'insideTopRight' | 'insideBottomLeft' | 'insideBottomRight'",
+              "default": null,
+              "description": "Where `label` is written, as one of the positions Recharts names inside the line's own box. On a line across the chart, `insideTopLeft`, `insideTop` and `insideTopRight` hang it under the line at its start, middle or end, and the `insideBottom` ones stand it on the line there. On a line up the chart, `insideTopLeft`, `insideLeft` and `insideBottomLeft` write it to the line's right at its top, middle or bottom, and the `Right` ones to its left. The rest, `insideLeft` and `insideRight` across and `insideTop` and `insideBottom` up, write it over the line. Near the plot's edge, a label can reach past it. Without one, it's `insideTopRight` on a line across the chart and `insideTopLeft` on a line up it.",
+              "required": false
+            },
+            {
+              "name": "color",
+              "type": "ChartColor",
+              "default": null,
+              "description": "Its color.",
+              "required": false
+            },
+            {
+              "name": "yAxisId",
+              "type": "'left' | 'right'",
+              "default": "'left'",
+              "description": "Which value axis its `y` is read on. `right` reads it on the right axis, on a chart with `hasRightYAxis` that runs horizontally. Where the chart draws no right axis, `y` is read on its one value axis: the left one, or the bottom one in a vertical chart.",
+              "required": false
+            },
+            {
+              "name": "ifOverflow",
+              "type": "'discard' | 'extendDomain' | 'visible' | 'hidden'",
+              "default": "'discard'",
+              "description": "What happens to a line outside its axis' range, which by default spans the data, such as a target above every value. Such a line is dropped unless this is set: `extendDomain` stretches a value axis to reach it, and `visible` draws it where it falls, past the edge of the plot. `hidden` clips the line to the plot, so a line wholly outside it is dropped, as with `discard`. A category that isn't in `data` has no place on its axis, so a line there is dropped whatever this says. Passed to Recharts' `ReferenceLine`.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "ChartRow",
+          "kind": "alias",
+          "definition": "Record<string, any>",
+          "summary": "One row of a chart's `data`: an object whose keys the chart's `dataKey` and series name."
+        },
+        {
+          "name": "ChartSize",
+          "kind": "alias",
+          "definition": "number | `${number}%`",
+          "summary": "A chart's width or height: pixels, or a percentage of its container."
+        },
+        {
+          "name": "ChartValueFormatter",
+          "kind": "alias",
+          "definition": "(value: number) => string",
+          "summary": "Writes a value for the axes, the tooltip, the labels and the data table."
+        }
+      ]
+    }
+  ],
+  "cssVars": [],
+  "theming": "The chart draws its grid, axes, text and reference lines from the same `--bulma-chart-*` CSS\nvariables as every chart, with the same fallbacks to Bulma's tokens; see\n[BarChart's Theming section](https://bestax.io/docs/api/charts/barchart#theming). The line that marks the focused category\ntakes the axis color, and the ring around each dot takes `--bulma-chart-stroke-color`, which falls\nback to `--bulma-scheme-main`, the page's background."
+}

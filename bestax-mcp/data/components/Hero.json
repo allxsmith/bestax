@@ -47,6 +47,7 @@
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/layout-hero--default",
   "summary": "The `Hero` component provides a responsive, flexible, and visually striking section for your Bulma React UI.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Hero } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/layout/Hero.tsx",
   "rootClass": "hero",
@@ -124,7 +125,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard HTML attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Hero.Head",
@@ -191,7 +193,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard HTML attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Hero.Body",
@@ -249,7 +252,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Hero.Foot",
@@ -316,7 +320,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard HTML attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": [

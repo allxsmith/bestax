@@ -3,7 +3,8 @@ name: Auto-close duplicates
 # Daily cron that closes issues the AI triage marked as duplicates, once the
 # objection window has elapsed with silence (#289, PR B). Ported from
 # oven-sh/bun's scripts/auto-close-duplicates.ts, with the window widened
-# from Bun's 3 days to 14.
+# from Bun's 3 days to 14. bestax:provenance-ok: a credited port, MIT, named
+# in NOTICE (#2499).
 #
 # A candidate is an open issue whose latest automation-authored comment
 # (bestaxbot today; github-actions[bot] or claude[bot] historically) carries
@@ -73,7 +74,7 @@ jobs:
       #
       # Derived from what the steps below documentedly reach rather than from a
       # measured run; widen it from a StepSecurity report if one is ever refused.
-      - uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: block
           disable-sudo-and-containers: true
@@ -150,7 +151,7 @@ jobs:
 
       # No pnpm, no cache: the script is dependency-free (node: builtins +
       # global fetch), so plain Node 24 is all it needs.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
 

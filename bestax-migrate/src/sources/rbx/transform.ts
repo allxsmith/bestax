@@ -25,10 +25,10 @@ import type { API, FileInfo } from 'jscodeshift';
 import type { TransformOptions } from '../../types.js';
 import {
   BADGE_PROPS,
+  HELPER_CLASSES,
   MAPPING,
   TOOLTIP_PROPS,
   UNIVERSAL_PROPS,
-  helperClassHint,
   resolveMapping,
 } from './mapping.js';
 import {
@@ -36,11 +36,11 @@ import {
   attributesOf,
   findAttr,
   forgetJsxParens,
+  isDetached,
   jsxNameParts,
   literalValueOf,
   removeAttr,
   renameElement,
-  replaceChain,
   reprintDirectives,
   type TransformContext,
 } from '../_shared/jsx-utils.js';
@@ -51,6 +51,7 @@ import {
   applyPropAction,
   applyUniversalProps,
   dropPropsTargetIgnores,
+  removeFalsyHelpers,
   writeHelpersAsClasses,
 } from '../_shared/props.js';
 import { applyTextColor } from '../_shared/text-color-props.js';
@@ -74,19 +75,26 @@ import {
   makeReferenceHold,
 } from '../_shared/bestax-floor.js';
 import {
+  assignedAnywhere,
+  assignedAt,
   bindingOwner,
   collectBoundNames,
   convertsAsElement,
   convertsAsValue,
   flatReExportTarget,
+  findAll,
+  findIdentifiers,
+  forEachDestructuring,
   keptForExport,
   makeAliasRegistry,
   makeDestructuringPlan,
   makeReserve,
   nameOf,
   namesNoLocal,
+  namesRatherThanReads,
   prefersTabs,
   reExportedLocals,
+  reExportSpecifier,
   resolvesToBinding,
 } from '../_shared/imports.js';
 import { flattenResponsiveProps, RESPONSIVE_KINDS } from './responsive.js';
@@ -253,11 +261,16 @@ export default function transform(
   const reExported = reExportedLocals(j, root);
 
   // ---- 1b. Resolve `const { Item } = Card` destructuring -----------------
-  const destructurings = makeDestructuringPlan(ctx, root, resolveMapping);
-  root.find(j.VariableDeclarator).forEach(path => {
+  // The plan keeps a declaration a use the release holds back reads too, so
+  // that use can stay rbx's like one through the import (`heldStays`).
+  const destructurings = makeDestructuringPlan(ctx, root, resolveMapping, {
+    floor: bestaxFloor,
+    source: 'rbx',
+    aliasAt: (name, at) => aliasAt(name, at),
+  });
+  // An alias declared further down resolves too (`forEachDestructuring`).
+  forEachDestructuring(j, root, path => {
     const node = path.node;
-    if (node.id?.type !== 'ObjectPattern' || node.init?.type !== 'Identifier')
-      return;
     const base = node.init.name;
     // By binding: a parameter named like the import is the caller's object.
     const fromImport =
@@ -265,14 +278,20 @@ export default function transform(
     const basePath = fromImport
       ? [imports.get(base) as string]
       : aliasAt(base, path);
-    if (!basePath || basePath[0] === '*') return;
+    if (!basePath || basePath[0] === '*') return false;
 
     let allResolved = true;
     for (const prop of node.id.properties) {
+      // A computed key (`{ [k]: H }`) names whatever `k` holds, not a
+      // member called `k`, so it resolves to no path and keeps the
+      // declaration, its name left as written. So does a name the file
+      // assigns to, which can come to hold anything.
       if (
         (prop.type === 'ObjectProperty' || prop.type === 'Property') &&
+        !prop.computed &&
         prop.key?.type === 'Identifier' &&
-        prop.value?.type === 'Identifier'
+        prop.value?.type === 'Identifier' &&
+        !assignedAnywhere(j, root, path, prop.value.name)
       ) {
         const owner = bindingOwner(path, prop.value.name);
         const target = [...basePath, prop.key.name];
@@ -294,18 +313,20 @@ export default function transform(
     const kept = allResolved
       ? keptForExport(path, basePath, reExported, resolveMapping)
       : `could not resolve every name destructured from \`${base}\`; migrate the leftovers by hand`;
-    if (kept) destructurings.keep(path, basePath[0], kept);
+    if (kept) destructurings.keep(path, basePath[0], kept, basePath);
     else destructurings.prune(path, basePath);
+    return true;
   });
 
   /**
-   * Whether an element `heldForRelease` names stays rbx's. One reached
-   * through an alias destructured from its root converts all the same, with
-   * the TODO, since that declaration goes with the other names destructured
-   * beside it.
+   * Whether an element `heldForRelease` names stays rbx's: one reached
+   * through the import does, and one reached through an alias does where
+   * the plan kept the declaration it reads for that (`heldAt`).
    */
   function heldStays(path: any, head: string): boolean {
-    return aliasAt(head, path) === undefined;
+    return (
+      aliasAt(head, path) === undefined || destructurings.heldAt(path, head)
+    );
   }
 
   /** Resolve a JSX name into a canonical rbx component path, or null. */
@@ -414,7 +435,7 @@ export default function transform(
   // anything is actually retained.
   // An element the release keeps rbx's (`heldForRelease`, `heldStays`)
   // retains its root too.
-  root.find(j.JSXElement).forEach(path => {
+  findAll(j, root, j.JSXElement).forEach(path => {
     const head = jsxNameParts(path.node.openingElement.name)?.[0];
     if (!head || !imports.has(head)) return;
     const parts = resolveJsxPath(path.node.openingElement.name, path);
@@ -431,12 +452,24 @@ export default function transform(
   // The same root can be retained by a VALUE chain -- `const X = Icon.Unknown`
   // -- which only the value-reference pass discovers, after `reserve` has
   // already handed the plain local to bestax. Scan those chains here too.
-  root.find(j.Identifier).forEach(path => {
+  findIdentifiers(j, root).forEach(path => {
     if (path.node.type !== 'Identifier') return;
     const head: string = path.node.name;
     const imported = imports.get(head);
     if (imported === undefined || imported === '*') return;
     const parent = path.parent?.node;
+    // An object's computed key and an assignment's target stay as written,
+    // and the value-reference pass retains the import they name, so bestax
+    // can't have the name.
+    if (
+      ((parent?.type === 'ObjectProperty' || parent?.type === 'Property') &&
+        parent.computed &&
+        parent.key === path.node) ||
+      assignedAt(path)
+    ) {
+      bound.add(head);
+      return;
+    }
     if (
       parent?.type !== 'MemberExpression' ||
       parent.object !== path.node ||
@@ -569,7 +602,7 @@ export default function transform(
   }
 
   // ---- 2. Transform JSX elements ----------------------------------------
-  root.find(j.JSXElement).forEach(path => {
+  findAll(j, root, j.JSXElement).forEach(path => {
     const element = path.node;
     const rbxPath = resolveJsxPath(element.openingElement.name, path);
     if (!rbxPath) return;
@@ -648,7 +681,7 @@ export default function transform(
     // bloomer's do (`writeHelpersAsClasses`).
     if (HELPERLESS_TARGETS.has(target) || NO_CLASSNAME_TARGETS.has(target)) {
       writeHelpersAsClasses(ctx, path, element, target, handled, {
-        classOf: helperClassHint,
+        classes: HELPER_CLASSES,
         isBreakpoints: name => name === 'responsive',
         since: classNameWaitsFor(target, bestaxFloor),
         // A tooltip or badge still becomes its wrapper.
@@ -674,6 +707,8 @@ export default function transform(
       : 'generic';
     flattenResponsiveProps(ctx, path, element, kind);
 
+    // A falsy helper set no class, so it goes before any pass names it.
+    removeFalsyHelpers(ctx, element, handled, UNIVERSAL_PROPS);
     // Component-specific prop actions, then the universal helper pass.
     if (mapping.props) {
       for (const attr of [...attributesOf(element)]) {
@@ -744,17 +779,19 @@ export default function transform(
   const handledValueRefs = new WeakSet<object>();
 
   // A reference to a target that waits for a release stays rbx's, retaining
-  // its root, unless it is reached through an alias, whose declaration goes
-  // with the names destructured beside it (`heldStays`).
+  // its root, as one reached through an alias does where the plan kept its
+  // declaration for it (`heldAt`).
   const holdReference = makeReferenceHold(ctx, bestaxFloor, 'rbx', imported => {
     if (imported === '*') namespaceStillReferenced = true;
     else ctx.retained.add(imported);
   });
 
-  root.find(j.Identifier).forEach(path => {
+  findIdentifiers(j, root).forEach(path => {
     // find(Identifier) also matches JSXIdentifier (a subtype) — JSX names
     // were already handled by the element walker above.
     if (path.node.type !== 'Identifier') return;
+    // A rewrite above it took it out: its parent is now the new code.
+    if (isDetached(path)) return;
     if (handledValueRefs.has(path.node)) return;
     if (destructurings.kept.has(path.node)) return;
     const name = path.node.name;
@@ -765,6 +802,13 @@ export default function transform(
     const aliasPath = aliasAt(name, path);
     const imported = aliasPath ? aliasPath[0] : imports.get(name);
     if (imported === undefined) return;
+    // Whether it can stay rbx's: always through the import, and through an
+    // alias where the plan kept the declaration for it, where a `typeof` stays as
+    // written too, describing the value beside it.
+    const canStay = !aliasPath || destructurings.heldAt(path, name);
+    if (aliasPath && canStay && path.parent?.node?.type === 'TSTypeQuery') {
+      return;
+    }
     // Resolve by BINDING, not by name: a local that shadows the import is a
     // different object, and rewriting it repoints the code at bestax's
     // component.
@@ -773,22 +817,25 @@ export default function transform(
     }
     const parentNode = path.parent?.node;
     const parentType = parentNode?.type;
-    if (
-      parentType === 'ImportSpecifier' ||
-      parentType === 'ImportDefaultSpecifier' ||
-      parentType === 'ImportNamespaceSpecifier' ||
-      parentType === 'JSXOpeningElement' ||
-      parentType === 'JSXClosingElement' ||
-      parentType === 'JSXMemberExpression'
-    ) {
+    // Keys, members, specifiers and JSX names name a thing; they don't read
+    // the import. Nor does a public name (`export { Card as Header }`) or a
+    // name in `export { Header } from './other'`, which binds nothing here.
+    if (namesRatherThanReads(path) || namesNoLocal(path)) return;
+    // An assignment writes the name rather than reading it, so it stays as
+    // written, and the import stays for it: `Tab = x` throws as it did, and
+    // `Tab ||= x`, which reads first, still finds the import and writes
+    // nothing.
+    if (assignedAt(path)) {
+      if (imported === '*') namespaceStillReferenced = true;
+      else ctx.retained.add(imported);
+      addTodo(
+        ctx,
+        path,
+        'value-reference',
+        `\`${name}\` is assigned here; migrate this use by hand`
+      );
       return;
     }
-    // A TS qualified name (`RBC.ButtonProps` in a type position) is erased at
-    // runtime, so it is not a value use of the namespace at all.
-    if (parentType === 'TSQualifiedName') return;
-    // A public name (`export { Card as Header }`) or a name in
-    // `export { Header } from './other'` binds nothing here.
-    if (namesNoLocal(path)) return;
     // A namespace binding in a real value position. `rbx.Button` is still a
     // mappable component reference, so fall through to the member-expression
     // branch below with an empty prefix (the namespace itself is not part of
@@ -811,26 +858,15 @@ export default function transform(
       );
       return;
     }
-    // Members, keys and signatures name a thing; they do not reference the
-    // import. An export specifier does, and is handled on its own: a flat
+    // An export specifier reads the import, and is handled on its own: a flat
     // target keeps the public name (\`export { SubTitle as Subtitle }\`), a
     // dotted one cannot be re-exported under a member name and is flagged.
     if (parentType === 'ExportSpecifier') {
-      const exportedName = nameOf(parentNode.exported ?? parentNode.local);
       const mapping = aliasPath ? resolveMapping(aliasPath) : MAPPING[imported];
       const flat = flatReExportTarget(mapping);
       if (flat) {
-        const local = ctx.reserve(flat);
-        // Replace the node: recast reprints a specifier whose identifiers were
-
-        // swapped in place in its original shorthand form, dropping the `as`.
-
         path.parent.replace(
-          j.exportSpecifier.from({
-            local: j.identifier(local),
-
-            exported: j.identifier(exportedName),
-          })
+          reExportSpecifier(j, parentNode, ctx.reserve(flat))
         );
         ctx.dirty = true;
         return;
@@ -842,28 +878,6 @@ export default function transform(
         'value-reference',
         `\`${name}\` is re-exported; ${mapping?.target ? `its bestax counterpart \`${mapping.target}\` is a member of \`${mapping.target.split('.')[0]}\` and cannot be re-exported under this name` : 'it has no bestax counterpart to re-export'} — migrate the consumers by hand`
       );
-      return;
-    }
-    if (
-      parentType === 'TSEnumMember' ||
-      ((parentType === 'ObjectMethod' ||
-        parentType === 'ClassMethod' ||
-        parentType === 'ClassProperty' ||
-        parentType === 'PropertyDefinition' ||
-        parentType === 'MethodDefinition' ||
-        parentType === 'TSPropertySignature' ||
-        parentType === 'TSMethodSignature') &&
-        parentNode.key === path.node &&
-        !parentNode.computed)
-    ) {
-      return;
-    }
-    // Non-reference positions: member property names and object keys.
-    if (
-      parentType === 'MemberExpression' &&
-      parentNode.property === path.node &&
-      !parentNode.computed
-    ) {
       return;
     }
     // Member-expression value references (`Card.Header`, `Tag.Group` used as
@@ -902,7 +916,7 @@ export default function transform(
       const memberMapping = resolveMapping(memberPath);
       const dotted = memberPath.join('.');
       if (convertsAsValue(memberMapping)) {
-        if (holdReference(outer, memberMapping.target, imported, !!aliasPath)) {
+        if (holdReference(outer, memberMapping.target, imported, canStay)) {
           return;
         }
         if (memberMapping.target === dotted) {
@@ -916,7 +930,7 @@ export default function transform(
             for (const part of rest) {
               rebuilt = j.memberExpression(rebuilt, j.identifier(part));
             }
-            replaceChain(outer, rebuilt, handledValueRefs);
+            outer.replace(rebuilt);
             ctx.dirty = true;
             return;
           }
@@ -931,7 +945,7 @@ export default function transform(
             for (const part of aliasRest) {
               rebuilt = j.memberExpression(rebuilt, j.identifier(part));
             }
-            replaceChain(outer, rebuilt, handledValueRefs);
+            outer.replace(rebuilt);
             ctx.dirty = true;
             return;
           }
@@ -946,7 +960,7 @@ export default function transform(
         if (!memberMapping.target.includes('.')) {
           // Flat target (Column.Group → Columns): swap the whole chain.
           const local = ctx.reserve(memberMapping.target);
-          replaceChain(outer, j.identifier(local), handledValueRefs);
+          outer.replace(j.identifier(local));
           ctx.dirty = true;
           return;
         }
@@ -959,7 +973,7 @@ export default function transform(
         for (const part of targetRest) {
           rebuilt = j.memberExpression(rebuilt, j.identifier(part));
         }
-        replaceChain(outer, rebuilt, handledValueRefs);
+        outer.replace(rebuilt);
         ctx.dirty = true;
         return;
       }
@@ -973,11 +987,24 @@ export default function transform(
       else ctx.retained.add(imported);
       return;
     }
+    // A computed key reads the binding, but stays as written: its key is the
+    // component turned into a string, which converting would change. The
+    // destructuring plan keeps an alias's declaration for it (#2366), and an
+    // import stays for it here.
     if (
       (parentType === 'ObjectProperty' || parentType === 'Property') &&
-      parentNode.key === path.node &&
-      !parentNode.shorthand
+      parentNode.computed &&
+      parentNode.key === path.node
     ) {
+      if (!aliasPath) {
+        ctx.retained.add(imported);
+        addTodo(
+          ctx,
+          path,
+          'value-reference',
+          `\`${name}\` is read here as written; migrate this use by hand`
+        );
+      }
       return;
     }
     // A shorthand property is both the key and the reference. Renaming the
@@ -996,9 +1023,7 @@ export default function transform(
         ? resolveMapping(aliasPath)
         : MAPPING[imported];
       if (convertsAsValue(shorthandMapping)) {
-        if (
-          holdReference(path, shorthandMapping.target, imported, !!aliasPath)
-        ) {
+        if (holdReference(path, shorthandMapping.target, imported, canStay)) {
           handledValueRefs.add(parentNode.key);
           handledValueRefs.add(parentNode.value);
           return;
@@ -1040,7 +1065,7 @@ export default function transform(
     }
     const mapping = aliasPath ? resolveMapping(aliasPath) : MAPPING[imported];
     if (convertsAsValue(mapping)) {
-      if (holdReference(path, mapping.target, imported, !!aliasPath)) return;
+      if (holdReference(path, mapping.target, imported, canStay)) return;
       const [root, ...rest] = mapping.target.split('.');
       const local = ctx.reserve(root);
       if (rest.length > 0) {

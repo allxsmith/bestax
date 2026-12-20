@@ -3,6 +3,7 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import { Slider } from '../Slider';
 import { Field } from '../Field';
 import { Control } from '../Control';
+import { Modal } from '../../components/Modal';
 import { resetDevWarnings } from '../../helpers/devWarnings';
 import {
   ShadowPreview,
@@ -894,6 +895,41 @@ describe('Slider', () => {
       expect(tickContainer!.querySelectorAll('.slider-tick').length).toBe(3);
     });
 
+    // The ends' labels align inward from the track's ends, so the ticks at
+    // `min` and `max` say which they are, whatever order the marks come in
+    // (#2444).
+    it('marks the ticks at the minimum and the maximum, in any order', () => {
+      const { container } = render(
+        <Slider
+          aria-label="Value"
+          min={10}
+          max={90}
+          marks={[
+            { value: 90, label: 'High' },
+            { value: 50, label: 'Mid' },
+            { value: 10, label: 'Low' },
+          ]}
+        />
+      );
+      const classesOf = (label: string) =>
+        Array.from(
+          (
+            Array.from(container.querySelectorAll('.slider-tick-label')).find(
+              el => el.textContent === label
+            )!.parentElement as HTMLElement
+          ).classList
+        );
+      expect(classesOf('Low')).toEqual(
+        expect.arrayContaining(['slider-tick', 'is-endpoint', 'is-min'])
+      );
+      expect(classesOf('Low')).not.toContain('is-max');
+      expect(classesOf('High')).toEqual(
+        expect.arrayContaining(['slider-tick', 'is-endpoint', 'is-max'])
+      );
+      expect(classesOf('High')).not.toContain('is-min');
+      expect(classesOf('Mid')).toEqual(['slider-tick']);
+    });
+
     it('renders mark labels', () => {
       const marks = [
         { value: 0, label: 'Start' },
@@ -1703,7 +1739,7 @@ describe('Slider', () => {
           <Slider value={50} showOutput min={0} max={100} />
         );
         // Force a re-render-triggering interaction so useLayoutEffect
-        // re-runs getThumbSizePx and traverses the rem branch.
+        // re-runs measureThumb and traverses the rem branch.
         const input = container.querySelector(
           'input[type="range"]'
         ) as HTMLInputElement;
@@ -2007,6 +2043,75 @@ describe('Slider', () => {
       }
     );
 
+    // The stylesheet sets the outset on the slider, and it's inherited, so
+    // the thumb's computed style, which its size is read from, has it too.
+    // The bubbles are placed after every render, each a drag moves a thumb
+    // through included, so the slider's style isn't computed a second time
+    // for it there (#2399). Each placement still reads the slider's direction.
+    it('reads the outset from the thumb’s own computed style as a thumb moves', () => {
+      const firefox = document.createElement('style');
+      firefox.textContent =
+        '.slider { --bulma-slider-thumb-size: 22px; --slider-thumb-outset: 4px; }';
+      document.head.appendChild(firefox);
+      const original = window.getComputedStyle;
+      const reads: [Element, string][] = [];
+      const computed: Element[] = [];
+      window.getComputedStyle = ((el: Element, pseudo?: string | null) => {
+        computed.push(el);
+        const style = original.call(window, el, pseudo);
+        return new Proxy(style, {
+          get(target, key) {
+            if (key === 'getPropertyValue') {
+              return (name: string) => {
+                reads.push([el, name]);
+                return target.getPropertyValue(name);
+              };
+            }
+            const value = Reflect.get(target, key, target);
+            return typeof value === 'function' ? value.bind(target) : value;
+          },
+        });
+      }) as typeof window.getComputedStyle;
+      try {
+        withMockedLayout({ left: 0, right: 100, width: 100 }, 80, () => {
+          const { container } = render(
+            <Slider range defaultValue={[0, 100]} showOutput />
+          );
+          const slider = container.querySelector('.slider') as HTMLElement;
+          const [low] = Array.from(container.querySelectorAll('input'));
+          reads.length = 0;
+          computed.length = 0;
+          fireEvent.change(low, { target: { value: '50' } });
+          const outsets = reads.filter(
+            ([, name]) => name === '--slider-thumb-outset'
+          );
+          expect(outsets.length).toBeGreaterThan(0);
+          expect(outsets.every(([el]) => el === low)).toBe(true);
+          expect(reads.filter(([el]) => el === slider)).toEqual([]);
+          // Each placement computes the thumb's style once and the slider's
+          // once, for its direction, where it computed the slider's twice.
+          const count = (el: Element) => computed.filter(c => c === el).length;
+          expect(count(low)).toBeGreaterThan(0);
+          expect(count(slider)).toBe(count(low));
+          // And the bubbles still take it: the thumb is 26px, so the high
+          // bubble is centred 13px in from the end and nudged back by 27px,
+          // and the low one, at the middle now, isn't nudged.
+          const outputs = Array.from(
+            container.querySelectorAll<HTMLElement>('.slider-output')
+          );
+          expect(outputs.map(output => output.style.transform)).toEqual(
+            ['0px', '-27px'].map(
+              nudge =>
+                `translateX(calc(var(--slider-output-shift, -50%) + ${nudge}))`
+            )
+          );
+        });
+      } finally {
+        window.getComputedStyle = original;
+        firefox.remove();
+      }
+    });
+
     // A range thumb at the default size takes presses on a 24px box, which
     // the browser insets it by, so the bubble is centred 12px in (#2195).
     it('measures a range thumb by its 24px box', () => {
@@ -2048,6 +2153,45 @@ describe('Slider', () => {
       const refFn = vi.fn();
       render(<Slider range defaultValue={[10, 90]} ref={refFn} />);
       expect(refFn).toHaveBeenCalled();
+    });
+
+    it('calls a function ref once across re-renders', () => {
+      const refFn = vi.fn();
+      const { rerender } = render(<Slider ref={refFn} className="first" />);
+      const input = refFn.mock.calls[0][0];
+      expect(input).toBeInstanceOf(HTMLInputElement);
+      rerender(<Slider ref={refFn} className="second" />);
+      fireEvent.change(input, { target: { value: '40' } });
+      expect(refFn).toHaveBeenCalledTimes(1);
+      expect(refFn).toHaveBeenCalledWith(input);
+    });
+
+    it('calls a function ref once across re-renders of a range', () => {
+      const refFn = vi.fn();
+      const { rerender } = render(
+        <Slider range defaultValue={[10, 90]} ref={refFn} className="first" />
+      );
+      const input = refFn.mock.calls[0][0];
+      expect(input).toBeInstanceOf(HTMLInputElement);
+      rerender(
+        <Slider range defaultValue={[10, 90]} ref={refFn} className="second" />
+      );
+      fireEvent.change(input, { target: { value: '40' } });
+      expect(refFn).toHaveBeenCalledTimes(1);
+      expect(refFn).toHaveBeenCalledWith(input);
+    });
+
+    it("runs a function ref's cleanup once when the input goes", () => {
+      const cleanup = vi.fn();
+      const refFn = vi.fn(() => cleanup);
+      const { rerender, unmount } = render(
+        <Slider ref={refFn} className="first" />
+      );
+      rerender(<Slider ref={refFn} className="second" />);
+      expect(cleanup).not.toHaveBeenCalled();
+      unmount();
+      expect(cleanup).toHaveBeenCalledTimes(1);
+      expect(refFn).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -2838,5 +2982,228 @@ describe('an unnamed Slider in development (#2201)', () => {
     render(<Slider placeholder="Volume" />);
     expect(screen.getByRole('slider')).toHaveAccessibleName('');
     expect(unnamedWarnings()).toHaveLength(1);
+  });
+});
+
+describe('Escape puts away a value bubble (#2458)', () => {
+  const tip = (container: HTMLElement, part = '') =>
+    container.querySelector(`.slider-output${part}`) as HTMLElement;
+  // Whether a listener marked the key used: fireEvent returns false then.
+  const escape = (target: Element | Document) =>
+    !fireEvent.keyDown(target, { key: 'Escape' });
+  // Real focus, which moves `document.activeElement` and fires focusin.
+  const focus = (el: HTMLElement) => act(() => el.focus());
+
+  it('hides the bubble focus shows, marks the key used, and leaves the value and focus', () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <Slider
+        aria-label="Volume"
+        showOutput
+        defaultValue={40}
+        onChange={onChange}
+      />
+    );
+    const thumb = screen.getByRole('slider');
+    focus(thumb);
+    expect(tip(container)).toHaveClass('is-visible');
+
+    expect(escape(thumb)).toBe(true);
+    expect(tip(container)).not.toHaveClass('is-visible');
+    expect(thumb).toHaveFocus();
+    expect(thumb).toHaveValue('40');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('keeps it away while focus stays, as the value moves, and lets a second Escape go on', () => {
+    const { container } = render(
+      <Slider aria-label="Volume" showOutput defaultValue={40} />
+    );
+    const thumb = screen.getByRole('slider');
+    focus(thumb);
+    escape(thumb);
+
+    fireEvent.change(thumb, { target: { value: '45' } });
+    fireEvent.keyDown(thumb, { key: 'Home' });
+    expect(tip(container)).not.toHaveClass('is-visible');
+    expect(escape(thumb)).toBe(false);
+    expect(tip(container)).not.toHaveClass('is-visible');
+  });
+
+  it('shows it again when focus comes back to the thumb', () => {
+    const { container } = render(<Slider aria-label="Volume" showOutput />);
+    const thumb = screen.getByRole('slider');
+    focus(thumb);
+    escape(thumb);
+    act(() => thumb.blur());
+    focus(thumb);
+    expect(tip(container)).toHaveClass('is-visible');
+  });
+
+  it('hides the bubble the pointer shows while focus is elsewhere, and lets the key go on', () => {
+    const { container } = render(
+      <>
+        <input aria-label="Name" />
+        <Slider aria-label="Volume" showOutput />
+      </>
+    );
+    const field = screen.getByRole('textbox');
+    focus(field);
+    fireEvent.mouseEnter(screen.getByRole('slider'));
+    expect(tip(container)).toHaveClass('is-visible');
+
+    expect(escape(field)).toBe(false);
+    expect(tip(container)).not.toHaveClass('is-visible');
+    expect(field).toHaveFocus();
+  });
+
+  it('shows it again when the pointer comes back onto the thumb, not as it moves over the rest', () => {
+    const { container } = render(<Slider aria-label="Volume" showOutput />);
+    const thumb = screen.getByRole('slider');
+    fireEvent.mouseEnter(thumb);
+    escape(document.body);
+    expect(tip(container)).not.toHaveClass('is-visible');
+
+    fireEvent.mouseOver(tip(container));
+    expect(tip(container)).not.toHaveClass('is-visible');
+
+    fireEvent.mouseLeave(thumb);
+    fireEvent.mouseEnter(thumb);
+    fireEvent.mouseOver(thumb);
+    expect(tip(container)).toHaveClass('is-visible');
+  });
+
+  it('shows it again when the pointer comes back while focus stays on the thumb', () => {
+    const { container } = render(<Slider aria-label="Volume" showOutput />);
+    const thumb = screen.getByRole('slider');
+    focus(thumb);
+    fireEvent.mouseEnter(thumb);
+    escape(thumb);
+    expect(tip(container)).not.toHaveClass('is-visible');
+
+    fireEvent.mouseOver(thumb);
+    expect(tip(container)).toHaveClass('is-visible');
+  });
+
+  it('lets an Escape with no bubble showing go on', () => {
+    render(<Slider aria-label="Volume" />);
+    const thumb = screen.getByRole('slider');
+    focus(thumb);
+    expect(escape(thumb)).toBe(false);
+  });
+
+  it('leaves a bubble tooltip="always" shows, and lets the key go on', () => {
+    const { container } = render(
+      <Slider aria-label="Volume" tooltip="always" />
+    );
+    const thumb = screen.getByRole('slider');
+    focus(thumb);
+    expect(escape(thumb)).toBe(false);
+    expect(tip(container)).toHaveClass('is-visible');
+  });
+
+  it('ignores other keys, and an Escape that ends an IME composition', () => {
+    const { container } = render(<Slider aria-label="Volume" showOutput />);
+    const thumb = screen.getByRole('slider');
+    focus(thumb);
+    expect(fireEvent.keyDown(thumb, { key: 'Enter' })).toBe(true);
+    expect(fireEvent.keyDown(thumb, { key: 'Escape', isComposing: true })).toBe(
+      true
+    );
+    expect(fireEvent.keyDown(thumb, { key: 'Escape', keyCode: 229 })).toBe(
+      true
+    );
+    expect(tip(container)).toHaveClass('is-visible');
+  });
+
+  it('stops listening once the Slider unmounts', () => {
+    const { unmount } = render(<Slider aria-label="Volume" showOutput />);
+    focus(screen.getByRole('slider'));
+    unmount();
+    expect(escape(document.body)).toBe(false);
+  });
+
+  it('keeps a Modal around it open on the Escape that hides the bubble, and closes it on the next', () => {
+    const onClose = vi.fn();
+    render(
+      <Modal active onClose={onClose}>
+        <Slider aria-label="Volume" showOutput />
+      </Modal>
+    );
+    const thumb = screen.getByRole('slider');
+    focus(thumb);
+    escape(thumb);
+    expect(onClose).not.toHaveBeenCalled();
+    escape(thumb);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  describe('on a range', () => {
+    it('hides both bubbles showing with one Escape, the focused thumb’s and the hovered one’s', () => {
+      const { container } = render(
+        <Slider range aria-label="Price" showOutput defaultValue={[60, 70]} />
+      );
+      const [low, high] = screen.getAllByRole('slider');
+      focus(low);
+      fireEvent.mouseEnter(high);
+      expect(tip(container, '-low')).toHaveClass('is-visible');
+      expect(tip(container, '-high')).toHaveClass('is-visible');
+
+      expect(escape(low)).toBe(true);
+      expect(tip(container, '-low')).not.toHaveClass('is-visible');
+      expect(tip(container, '-high')).not.toHaveClass('is-visible');
+      expect(low).toHaveFocus();
+    });
+
+    it('hides only the bubble showing, and brings back only the one focus arrives on', () => {
+      const { container } = render(
+        <Slider range aria-label="Price" showOutput defaultValue={[20, 80]} />
+      );
+      const [low, high] = screen.getAllByRole('slider');
+      focus(high);
+      expect(escape(high)).toBe(true);
+      expect(tip(container, '-high')).not.toHaveClass('is-visible');
+
+      focus(low);
+      expect(tip(container, '-low')).toHaveClass('is-visible');
+      expect(tip(container, '-high')).not.toHaveClass('is-visible');
+      focus(high);
+      expect(tip(container, '-high')).toHaveClass('is-visible');
+    });
+
+    it('brings back the high thumb’s bubble when the pointer comes onto it', () => {
+      const { container } = render(
+        <Slider range aria-label="Price" showOutput defaultValue={[20, 80]} />
+      );
+      const [, high] = screen.getAllByRole('slider');
+      fireEvent.mouseEnter(high);
+      escape(document.body);
+      expect(tip(container, '-high')).not.toHaveClass('is-visible');
+
+      fireEvent.mouseLeave(high);
+      fireEvent.mouseEnter(high);
+      fireEvent.mouseOver(high);
+      expect(tip(container, '-high')).toHaveClass('is-visible');
+    });
+  });
+
+  it('hides it in a shadow root the page portals into, marking the key used from the thumb', () => {
+    render(
+      <ShadowPreview>
+        <Slider tooltip="auto" ariaLabel="Volume" />
+      </ShadowPreview>
+    );
+    const thumb = previewRoot().querySelector('input')!;
+    const bubble = () => previewRoot().querySelector('.slider-output')!;
+    mouseInFromPage(thumb);
+    focus(thumb);
+    expect(bubble()).toHaveClass('is-visible');
+
+    expect(escape(thumb)).toBe(true);
+    expect(bubble()).not.toHaveClass('is-visible');
+
+    mouseOutToPage(thumb);
+    mouseInFromPage(thumb);
+    expect(bubble()).toHaveClass('is-visible');
   });
 });

@@ -3,9 +3,10 @@ name: Templates publish
 # Publishes templates/ to allxsmith/bestax-templates, the mirror StackBlitz
 # opens the ported Bulma templates from. That repository's whole tree is
 # generated here by scripts/gen-templates-repo.mjs, from the template folders
-# as git tracks them, the docs data in docs/src/data/templates.js, and the
-# root LICENSE and NOTICE. Each run replaces its tree with fresh output and
-# commits only when something changed. Nobody edits bestax-templates by hand:
+# as git tracks them, each with its manifest (template.json), read through
+# scripts/lib/templates.mjs, and the root LICENSE and NOTICE. Each run
+# replaces its tree with fresh output and commits only when something
+# changed. Nobody edits bestax-templates by hand:
 # a fix lands here and this workflow carries it over. The script has a node
 # --test sibling (rule 9), and its header says why the mirror is a
 # repository of its own. This file holds the trust decisions.
@@ -55,12 +56,12 @@ on:
     # publishes only when the tree comes out different.
     paths:
       - 'templates/**'
-      - 'docs/src/data/templates.js'
       - 'LICENSE'
       - 'NOTICE'
       - 'scripts/gen-templates-repo.mjs'
       - 'scripts/gen-skills-repo.mjs'
       - 'scripts/lib/templates.mjs'
+      - 'scripts/lib/json-schema-check.mjs'
       - 'scripts/lib/skills.mjs'
       - 'scripts/lib/api-page.mjs'
       - 'scripts/lib/fetch-retry.mjs'
@@ -118,7 +119,7 @@ jobs:
       # for the reason skills-publish's `generate` gives.
       - name: Harden runner
         timeout-minutes: 2
-        uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: block
           disable-sudo-and-containers: true
@@ -202,10 +203,11 @@ jobs:
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
 
       # The script checks the tree before and after writing it and fails with
-      # the reasons, including a template folder and a docs entry that do not
-      # match. It always requires a git checkout. Deliberately no setup-node,
-      # as in skills-publish's `generate`: the runner image's Node runs it,
-      # and the version is printed for the record.
+      # the reasons, including a template folder with no manifest, or one
+      # that breaks its schema or names a value the taxonomy lacks. It always
+      # requires a git checkout. Deliberately no setup-node, as in
+      # skills-publish's `generate`: the runner image's Node runs it, and the
+      # version is printed for the record.
       - name: Generate the bestax-templates tree
         timeout-minutes: 5
         run: |
@@ -255,7 +257,7 @@ jobs:
       # gives.
       - name: Harden runner
         timeout-minutes: 2
-        uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: block
           disable-sudo-and-containers: true

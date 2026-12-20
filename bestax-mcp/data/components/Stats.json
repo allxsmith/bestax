@@ -30,6 +30,7 @@
   "related": ["Grid", "Stat", "Title", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/elements-stats--default",
   "summary": "The `Stats` component lays out a row of `Stat`s, such as the key figures at the top of a dashboard, as one description list on Bulma's smart grid. It's a `<dl>` with a `<div>` for each Stat, so a screen reader announces the row once, then each label with its values. The tiles fill the grid's columns, each at least `minCol` wide, and wrap without media queries; the `gap` helper prop sets the space between them. Name the row with `aria-labelledby` pointing at the heading above it. `Stat` is also `Stats.Stat`.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Stats, Stat } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/elements/Stats.tsx",
   "rootClass": "stats",
@@ -123,7 +124,8 @@
           "expansion": "1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32",
           "summary": "Allowed minimum column values for Bulma grid."
         }
-      ]
+      ],
+      "typeDefs": []
     },
     {
       "path": "Stats.Stat",
@@ -271,7 +273,8 @@
         }
       ],
       "catchAll": "All standard HTML attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": []

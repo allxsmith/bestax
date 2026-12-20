@@ -1099,6 +1099,10 @@ describe('Taginput', () => {
 
       const updatedOptions = screen.getAllByRole('option');
       expect(updatedOptions[0]).toHaveClass('is-active');
+
+      // Leaving it keeps the highlight, as the keys' does.
+      fireEvent.mouseLeave(updatedOptions[0]);
+      expect(screen.getAllByRole('option')[0]).toHaveClass('is-active');
     });
 
     // A pointer that came onto an option in a shadow root from the page

@@ -34,6 +34,7 @@
   "related": [],
   "storybook": null,
   "summary": "The `Collapse` component provides an expandable/collapsible content panel.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Collapse } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/Collapse.tsx",
   "rootClass": "collapse",
@@ -173,7 +174,8 @@
         }
       ],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": [

@@ -13,6 +13,7 @@ import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { withSubComponents } from '../helpers/withSubComponents';
 import { warnOnce } from '../helpers/devWarnings';
 import { useClientLayoutEffect } from '../helpers/useClientLayoutEffect';
+import { useMergedRef } from '../helpers/mergeRefs';
 import {
   TreeViewHiddenContext,
   useTreeView,
@@ -296,14 +297,7 @@ const TreeViewRoot = forwardRef<HTMLUListElement, TreeViewProps>(
     });
 
     const { treeRef } = engine;
-    const setRefs = useCallback(
-      (node: HTMLUListElement | null) => {
-        treeRef.current = node;
-        if (typeof ref === 'function') ref(node);
-        else if (ref) ref.current = node;
-      },
-      [ref, treeRef]
-    );
+    const setRefs = useMergedRef(treeRef, ref);
 
     const named = Boolean(rest['aria-label'] || rest['aria-labelledby']);
     useEffect(() => {
@@ -440,15 +434,12 @@ export const TreeViewItem = forwardRef<HTMLLIElement, TreeViewItemProps>(
     }, [register, value, parent, disabled, isParent]);
 
     const setElement = tree?.setElement;
-    const setRefs = useCallback(
-      (node: HTMLLIElement | null) => {
-        // Only an item inside a tree renders an element to hand over.
-        setElement!(value, node);
-        if (typeof ref === 'function') ref(node);
-        else if (ref) ref.current = node;
-      },
-      [setElement, value, ref]
+    const handOver = useCallback(
+      // Only an item inside a tree renders an element to hand over.
+      (node: HTMLLIElement | null) => setElement!(value, node),
+      [setElement, value]
     );
+    const setRefs = useMergedRef(handOver, ref);
     const rowRef = useRef<HTMLDivElement | null>(null);
     const toggleRef = useRef<HTMLSpanElement | null>(null);
 
@@ -687,9 +678,14 @@ function StatusRow({
           {kind === 'loading' ? tree.loadingLabel : message}
         </span>
         {retry && (
-          <span className={retryClass} id={retryId} aria-hidden="true">
-            {tree.retryLabel}
-          </span>
+          // A space before the button, which the flex row doesn't draw, keeps
+          // the message and Retry two words in the row's text, as they show.
+          <>
+            {' '}
+            <span className={retryClass} id={retryId} aria-hidden="true">
+              {tree.retryLabel}
+            </span>
+          </>
         )}
       </div>
     </li>

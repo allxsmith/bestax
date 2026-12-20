@@ -2412,31 +2412,42 @@ describe('ProjectCreator', () => {
   });
 
   describe('setupRouter', () => {
-    it('warns, and leaves the entry file alone, when it no longer renders App', async () => {
-      (
-        fs.default.existsSync as MockedFunction<typeof fs.existsSync>
-      ).mockImplementation(p => String(p).endsWith('main.tsx'));
-      (
-        fs.default.readFile as MockedFunction<typeof fs.readFile>
-      ).mockResolvedValue(
-        "import Root from './Root.tsx';\n<Root />\n" as unknown
-      );
+    it.each([
+      ['react-router-ts', 'react-router', 'react-router/dom'],
+      ['tanstack-router-ts', 'tanstack-router', '@tanstack/react-router'],
+    ] as const)(
+      '%s warns, and leaves the entry file alone, when it no longer renders App',
+      async (template, router, providerModule) => {
+        (
+          fs.default.existsSync as MockedFunction<typeof fs.existsSync>
+        ).mockImplementation(p => String(p).endsWith('main.tsx'));
+        (
+          fs.default.readFile as MockedFunction<typeof fs.readFile>
+        ).mockResolvedValue(
+          "import Root from './Root.tsx';\n<Root />\n" as unknown
+        );
 
-      await projectCreator.setupRouter('/app', 'react-router-ts');
+        await projectCreator.setupRouter('/app', template);
 
-      expect(fs.default.copy).toHaveBeenCalledWith(
-        expect.stringContaining(
-          path.join('templates', 'overlays', 'react-router', 'vite-ts')
-        ),
-        '/app'
-      );
-      expect(fs.default.writeFile).not.toHaveBeenCalled();
-      expect(console.log).toHaveBeenCalledWith(
-        expect.stringContaining(
-          'src/main.tsx is not shaped the way the scaffolder expects'
-        )
-      );
-    });
+        expect(fs.default.copy).toHaveBeenCalledWith(
+          expect.stringContaining(
+            path.join('templates', 'overlays', router, 'vite-ts')
+          ),
+          '/app'
+        );
+        expect(fs.default.writeFile).not.toHaveBeenCalled();
+        expect(console.log).toHaveBeenCalledWith(
+          expect.stringContaining(
+            'src/main.tsx is not shaped the way the scaffolder expects'
+          )
+        );
+        expect(console.log).toHaveBeenCalledWith(
+          expect.stringContaining(
+            `Import RouterProvider from ${providerModule} and router from ./router`
+          )
+        );
+      }
+    );
 
     it('tells the skills step the app routes, so CLAUDE.md says how', async () => {
       const setupSkills = vi

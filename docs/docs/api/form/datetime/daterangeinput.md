@@ -380,6 +380,44 @@ function RangeFormDemo() {
 | `ref`                  | `React.Ref<HTMLInputElement>`                                                    | —                | Forwarded to the start `<input>`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `...`                  | All standard `<div>` attributes and Bulma helper props                           | —                | Helper props go on the root `.daterangeinput` `<div>`, with `className` and the other attributes, except that the background helpers go on the `.input` `<div>` that draws the field around the two `<input>`s, since Bulma's `.input` sets its own background. The text helpers go on the root and on both `<input>`s too, which take no alignment or case from around them. Inline they all go on the root. See [Helper Props](../../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
+**Types:**
+
+- `DateRangeValue`: `[Date | null, Date | null]` — A range of days, start first. Either end may be `null` while the range is half filled, and `[null, null]` is empty.
+- `PickerLabels`: Translatable strings used across all four pickers. Pass via the `labels` prop to override defaults; consumers manage their own locale-driven mapping. Its fields:
+  - `prevMonth`: `string`
+  - `nextMonth`: `string`
+  - `prevYear`: `string` — Month grid header: steps back a year.
+  - `nextYear`: `string` — Month grid header: steps forward a year.
+  - `chooseDate`: `string`
+  - `chooseMonth`: `string` — Launcher and popover name when the picker selects a month.
+  - `chooseYear`: `string` — Launcher, popover and year list name when the picker selects a year.
+  - `rangeStart`: `string` — Range picking: names the start of a range, in the calendar and the field.
+  - `rangeEnd`: `string` — Range picking: names the end of a range, in the calendar and the field.
+  - `rangePreviewEnd`: `string` — Range picking: describes the day a pending range would end on, the one the pointer or the keyboard is on, until it is picked.
+  - `rangeSeparator`: `string` — Range picking: shown between the start and end inputs.
+  - `chooseDateRange`: `string` — Range picking: names the launcher and the popover.
+  - `hours`: `string`
+  - `minutes`: `string`
+  - `seconds`: `string`
+  - `ampm`: `string` — Time wheels: names the AM/PM column a 12-hour picker shows. Default `'AM/PM'`.
+  - `increaseHours`: `string` — **Deprecated.** Rendered nowhere: no picker reads it. It goes in the next major.
+  - `decreaseHours`: `string` — **Deprecated.** Rendered nowhere: no picker reads it. It goes in the next major.
+  - `increaseMinutes`: `string` — **Deprecated.** Rendered nowhere: no picker reads it. It goes in the next major.
+  - `decreaseMinutes`: `string` — **Deprecated.** Rendered nowhere: no picker reads it. It goes in the next major.
+  - `increaseSeconds`: `string` — **Deprecated.** Rendered nowhere: no picker reads it. It goes in the next major.
+  - `decreaseSeconds`: `string` — **Deprecated.** Rendered nowhere: no picker reads it. It goes in the next major.
+  - `toggleAmPm`: `string` — **Deprecated.** Rendered nowhere: no picker reads it. It goes in the next major.
+  - `chooseTime`: `string`
+  - `chooseDateTime`: `string`
+  - `now`: `string`
+  - `today`: `string`
+  - `clear`: `string`
+  - `cancel`: `string`
+  - `ok`: `string`
+  - `reset`: `string` — Mobile footer: text link that reverts to the value at open (like iOS).
+  - `done`: `string` — Mobile footer: aria-label for the circular checkmark commit button.
+  - `time`: `string` — DateTimeInput footer: label preceding the selected-time display.
+
 <!-- /bestax:generated props -->
 
 ---

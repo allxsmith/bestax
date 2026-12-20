@@ -37,6 +37,7 @@ import {
 } from '../helpers/useAnchoredPosition';
 import type { AnchoredSide } from '../helpers/useAnchoredPosition';
 import { useLatestRef } from '../helpers/useLatestRef';
+import { useMergedRef } from '../helpers/mergeRefs';
 import { useScopedNumberFormat } from '../helpers/localeFormat';
 import { spokenText, visuallyHidden } from '../helpers/statusRegion';
 import {
@@ -900,35 +901,6 @@ const usesArrows = (element: Element): boolean =>
     element.getAttribute('role') ?? ''
   );
 
-/**
- * Sets `ownRef` and the ref a consumer forwarded to `node`, for a callback
- * ref. A consumer's callback that returns a cleanup, as React 19 allows, has
- * it held in `cleanupRef` and run on detach in place of a call with `null`,
- * on React 18 as well.
- */
-function attachRefs<T>(
-  node: T | null,
-  ownRef: React.MutableRefObject<T | null>,
-  forwardedRef: React.ForwardedRef<T>,
-  cleanupRef: React.MutableRefObject<(() => void) | null>
-): void {
-  ownRef.current = node;
-  if (typeof forwardedRef === 'function') {
-    if (node === null) {
-      const cleanup = cleanupRef.current;
-      cleanupRef.current = null;
-      if (cleanup) cleanup();
-      else forwardedRef(null);
-      return;
-    }
-    const cleanup: unknown = forwardedRef(node);
-    cleanupRef.current =
-      typeof cleanup === 'function' ? (cleanup as () => void) : null;
-  } else if (forwardedRef) {
-    forwardedRef.current = node;
-  }
-}
-
 /** The words a tour writes once its labels are filled in. */
 interface TourWords {
   skip: string;
@@ -1234,18 +1206,11 @@ function TourPanel({
   const bodyId = `${baseId}-body`;
   const titleRef = useRef<HTMLElement | null>(null);
   const { stepRef, focusHeldRef } = tour;
-  const cleanupRef = useRef<(() => void) | null>(null);
   // The panel, as state, for the popups in a modal step to portal into, as
   // Modal's do: outside it, its `aria-modal` hides them from screen readers
   // and the inert page takes them.
   const [panel, setPanel] = useState<HTMLDivElement | null>(null);
-  const setRef = useCallback(
-    (node: HTMLDivElement | null) => {
-      attachRefs(node, stepRef, forwardedRef, cleanupRef);
-      setPanel(node);
-    },
-    [stepRef, forwardedRef]
-  );
+  const setRef = useMergedRef<HTMLDivElement>(stepRef, forwardedRef, setPanel);
 
   // Whether the step holds focus at the moment it goes: a layout effect's
   // cleanup runs while the panel is still on the page, before focus falls
@@ -1619,12 +1584,7 @@ const TourRoot = forwardRef<HTMLDivElement, TourProps>(
     const beaconsClass = usePrefixedClassNames('tour-beacons');
 
     const rootRef = useRef<HTMLDivElement | null>(null);
-    const rootCleanupRef = useRef<(() => void) | null>(null);
-    const setRootRef = useCallback(
-      (node: HTMLDivElement | null) =>
-        attachRefs(node, rootRef, ref, rootCleanupRef),
-      [ref]
-    );
+    const setRootRef = useMergedRef(rootRef, ref);
     const stepRef = useRef<HTMLDivElement | null>(null);
 
     const beaconPlaces = useBeaconPlaces(

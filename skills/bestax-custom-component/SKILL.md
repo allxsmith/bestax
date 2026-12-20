@@ -1,6 +1,6 @@
 ---
 name: bestax-custom-component
-description: Build a custom React component in the bestax/Bulma style. In an app using @allxsmith/bestax-bulma — compose existing components, helper props, public hooks (useBulmaClasses, usePrefixedClassNames), and --bulma-* CSS variables. In the bestax monorepo — the full component pipeline (SCSS partial, stories, tests, docs, wiring). Use when creating a component beyond stock Bulma or extending one.
+description: Build a custom React component in the bestax/Bulma style. In an app using @allxsmith/bestax-bulma — compose existing components, helper props, public hooks (useBulmaClasses, usePrefixedClassNames), and --bulma-* CSS variables. In the bestax monorepo — the full component pipeline (SCSS partial, stories, tests, docs, wiring). Use when creating a component beyond stock Bulma or extending one, and before drawing a chart or building a chat interface by hand.
 license: MIT
 ---
 
@@ -46,6 +46,31 @@ State plainly which case applies before writing code, e.g. _"`Tag` already cover
 label — use that instead"_ or _"No `ProfileCard` exists; I'll build one composing the existing
 `Card`/`Image`/`Title` elements."_
 
+A chart (bars, lines, areas, a pie or donut, a funnel, a treemap, a heatmap, a map colored by
+region) is not a gap either: the catalog's **Charts** section lists `BarChart`, `LineChart`,
+`PieChart` and the rest, from the `@allxsmith/bestax-charts` package. They draw with Bulma's
+colors, follow dark mode, and render a data table screen readers read. Install the package with
+its peers, `npm install @allxsmith/bestax-charts recharts react-is@19` (`react-is@18` in a React 18
+app, since `react-is` follows your `react`'s major), and import from `@allxsmith/bestax-charts`,
+rather than drawing SVG or canvas by hand or adding another charting library. Every chart requires
+`label`, which names it. The map, `ChoroplethChart`, draws GeoJSON shapes the app loads itself,
+since the package ships none.
+
+A chat with a model (an assistant panel, a support chat, replies that stream in) isn't a gap
+either: the catalog's **AI kit** section lists `useChat`, `useConvos` and `Markdown`, from the
+`@allxsmith/bestax-ai` package. `useChat` holds the messages and streams each reply from your own
+server route, through the adapter for the format that route sends: `anthropicAdapter`,
+`openAIAdapter`, `aiSdkAdapter`, `textAdapter` or `sseAdapter`. `Markdown` renders a reply as it
+streams, as React elements, never as HTML: `<Markdown content={text} isStreaming={busy} />`.
+`useConvos` holds a sidebar's list of conversations. Install it with
+`npm install @allxsmith/bestax-ai` (it takes React and bestax-bulma as peers, so update the app's
+bestax-bulma first if npm says it's too old), and import from `@allxsmith/bestax-ai`, rather than
+writing a streaming hook or a markdown renderer, or adding a chat library. **The API key stays on the server.** An adapter takes your
+route's URL (`/api/chat` by default), never a key, so never call a provider's API from the browser
+or put a key in client code: the route holds the key, calls the provider and passes its stream on.
+useChat's page has a route for each provider (https://bestax.io/docs/api/ai/usechat#server-routes),
+and `scriptedAdapter` streams a scripted reply with no server, for a demo or a test.
+
 ## Composition first
 
 Build from existing components before writing any CSS: `Box`, `Card`, `Title`, `SubTitle`,
@@ -71,6 +96,11 @@ types require `aria-label`, or `aria-labelledby` in its place, so name the actio
 It takes every `Button` prop, is `type="button"` unless you pass `submit` or `reset`, and
 `isRounded` makes it a circle. Several go in `Buttons`, where it's also `Buttons.IconButton`. For a
 description on hover, wrap it in `Tooltip`, which describes it and doesn't name it.
+
+An icon that opens a menu of actions (the ⋯ at the end of a table row) is a `Dropdown` with `icon`:
+`<Dropdown icon="ellipsis" label="Actions for report.pdf" right>`. The trigger is then the glyph
+alone, with no caret, and `label` doesn't show but names the trigger and the menu, so say which
+row it acts on. The menu keeps Dropdown's keys and focus handling.
 
 A button that copies text (a share link, an API key, an install command) is `CopyButton`:
 `<CopyButton value={url} />`, rather than a `Button` calling `navigator.clipboard` yourself. It
@@ -264,7 +294,8 @@ render, prop→class mapping, helper-prop passthrough (`m="3"` → `m-3`), and t
 ## Checklist
 
 - [ ] Inventory checked (catalog + bestax.io/docs/api) and the decision surfaced to the user.
-- [ ] All imports from `@allxsmith/bestax-bulma` (no deep/internal paths).
+- [ ] All imports from a package root: `@allxsmith/bestax-bulma`, `@allxsmith/bestax-charts`
+      for a chart, or `@allxsmith/bestax-ai` for a chat (no deep/internal paths).
 - [ ] Composition first — existing components + helper props before any CSS; every reusable component gets the spine.
 - [ ] No inline `style={{}}` anywhere — translate via the rung-1 mapping table; values with
       no helper equivalent get a named class (rung 2).

@@ -52,6 +52,7 @@
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/form-cascader--default",
   "summary": "The `Cascader` component is a form field whose value sits at the end of a path, such as a city picked by country, then region, then city: it opens a panel of columns, one per level, and shows the path in the field. It's TreeSelect's field and `data` with columns in place of a tree. The field is a read-only `role=\"combobox\"` that opens a dialog, wired as DateInput's is, holding one `role=\"listbox\"` per open level, each named after the item that opened it, with real focus moving through them. Up, Down, Home, End and type-ahead move within a column, and the path you've opened follows focus, drawn with a tint, Right opens the next column and moves into it, and Left goes back. Only the picked node's path is `aria-selected`, filled in the colors Bulma gives an active dropdown item, so moving around never announces an item as selected that isn't. The value is the picked node's own `value`, unique across the tree, as in TreeView and TreeSelect, and the field works the path out from `data`, so it's right on the server. Leaves are picked, and any level with `parentsSelectable`. A value no node has is kept and shown as it is, with a warning in development.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Cascader } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/form/Cascader.tsx",
   "rootClass": "cascader",
@@ -461,7 +462,149 @@
         }
       ],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "CascaderLabels",
+          "kind": "interface",
+          "summary": "The visible and accessible strings, in your app's language.",
+          "fields": [
+            {
+              "name": "choose",
+              "type": "string",
+              "default": "the field's label",
+              "description": "Names the panel and its first column.",
+              "required": false
+            },
+            {
+              "name": "search",
+              "type": "string",
+              "default": "'Search'",
+              "description": "Names the search box and its results.",
+              "required": false
+            },
+            {
+              "name": "clear",
+              "type": "string",
+              "default": "'Clear'",
+              "description": "Names the clear button.",
+              "required": false
+            },
+            {
+              "name": "separator",
+              "type": "string",
+              "default": "' / '",
+              "description": "Sits between the path's labels in the field and in search results.",
+              "required": false
+            },
+            {
+              "name": "opens",
+              "type": "string",
+              "default": "'Opens a column'",
+              "description": "Describes an item that opens a column, since a listbox's option can't say it has items of its own.",
+              "required": false
+            },
+            {
+              "name": "loading",
+              "type": "string",
+              "default": "'Loading…'",
+              "description": "What a loading column's row says, as on TreeView.",
+              "required": false
+            },
+            {
+              "name": "retry",
+              "type": "string",
+              "default": "'Retry'",
+              "description": "The Retry button's text on a failed load's row, as on TreeView.",
+              "required": false
+            },
+            {
+              "name": "loadingAnnouncement",
+              "type": "(name: string) => string",
+              "default": "name => `Loading ${name}`",
+              "description": "What the live region says when a column starts loading, built from the name of the item that opened it, as on TreeView.",
+              "required": false
+            },
+            {
+              "name": "loadedAnnouncement",
+              "type": "(name: string) => string",
+              "default": "name => `${name} loaded`",
+              "description": "What the live region says when that load finishes, as on TreeView.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "TreeItemData",
+          "kind": "interface",
+          "summary": "One node in a TreeSelect's `data`: Combobox's item fields plus TreeView.Item's, with `children` for the nodes under it.",
+          "fields": [
+            {
+              "name": "value",
+              "type": "string",
+              "default": null,
+              "description": "**Required.** What the value holds and `name` posts. Unique in the whole tree.",
+              "required": true
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "default": null,
+              "description": "What the row, the field and the tags show, and what search matches. The `value` when it's left out.",
+              "required": false
+            },
+            {
+              "name": "disabled",
+              "type": "boolean",
+              "default": null,
+              "description": "Reachable, but never picked, checked, opened or closed.",
+              "required": false
+            },
+            {
+              "name": "icon",
+              "type": "React.ReactNode",
+              "default": null,
+              "description": "A picture before the label: an `Icon` name, or a node. Hidden from assistive tech.",
+              "required": false
+            },
+            {
+              "name": "children",
+              "type": "TreeItemData[]",
+              "default": null,
+              "description": "The nodes under this one.",
+              "required": false
+            },
+            {
+              "name": "hasChildren",
+              "type": "boolean",
+              "default": null,
+              "description": "Shows the node as a parent before its children are known, for a branch that loads when it opens.",
+              "required": false
+            },
+            {
+              "name": "isLoading",
+              "type": "boolean",
+              "default": null,
+              "description": "Its children are on their way: an open branch ends in a row that says so, and the live region says it too.",
+              "required": false
+            },
+            {
+              "name": "loadError",
+              "type": "React.ReactNode",
+              "default": null,
+              "description": "Its children didn't load: an open branch ends in this message, with a Retry button when there's an `onRetry`.",
+              "required": false
+            },
+            {
+              "name": "onRetry",
+              "type": "() => void",
+              "default": null,
+              "description": "Called by the Retry button on a failed load's row. Set `isLoading` while the retry runs.",
+              "required": false
+            }
+          ]
+        }
+      ]
     }
   ],
   "cssVars": [

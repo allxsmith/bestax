@@ -67,6 +67,17 @@ test('the index is regenerated after bulma-ui releases and before bestax-mcp doe
   assert.ok(regenerate < indexOf(steps, 'Semantic Release (bestax-mcp)'));
 });
 
+test('the charts release before the index is regenerated', () => {
+  // #2518: the index documents the charts and bestax-mcp patches with each of
+  // their releases, so a charts publish that failed after the regeneration
+  // would leave npm serving an index of charts it does not have.
+  const steps = publishSteps();
+  assert.ok(
+    indexOf(steps, 'Semantic Release (bestax-charts)') <
+      indexOf(steps, REGENERATE)
+  );
+});
+
 test('the restamp push is the last step, after every release', () => {
   // #521: a failure in it must not be able to cost a release.
   const steps = publishSteps();

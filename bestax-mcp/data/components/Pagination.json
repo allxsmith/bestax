@@ -46,6 +46,7 @@
   "related": ["Button", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/components-pagination--basic",
   "summary": "The `Pagination` component provides a flexible, composable Bulma pagination navigation for your Bulma React UI.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Pagination } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/Pagination.tsx",
   "rootClass": "pagination",
@@ -223,7 +224,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard HTML attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Pagination.Link",
@@ -309,7 +311,8 @@
         }
       ],
       "catchAll": "All standard <a> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Pagination.List",
@@ -367,7 +370,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <ul> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Pagination.Ellipsis",
@@ -386,7 +390,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <li> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Pagination.Previous",
@@ -433,7 +438,8 @@
         }
       ],
       "catchAll": "All standard <a> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Pagination.Next",
@@ -480,7 +486,8 @@
         }
       ],
       "catchAll": "All standard <a> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": [

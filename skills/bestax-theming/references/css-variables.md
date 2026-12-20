@@ -549,6 +549,44 @@ narrow a card gets in a `Checkboxes` row before the row wraps. In forced colors 
 `--bulma-checkbox-card-disabled-opacity` doesn't apply: a disabled card draws at full strength in
 the system's color for disabled text.
 
+### CodeBlock
+
+Declared on the block, `.code-block`, so set them there, through `className` or `style`. The
+surface and the text default to Bulma's `--bulma-pre-background` and `--bulma-pre`, so a theme
+that changes those changes the block too. Each token type is colored by its own variable,
+`--bulma-code-block-token-<type>-color` for `keyword`, `string`, `number`, `comment`, `function`,
+`type`, `property`, `tag`, `attribute`, `operator`, `punctuation` and `variable`, from Bulma's
+`*-on-scheme` colors (never `primary`), and the ones without a color of their own take
+`--bulma-code-block-color`. Code is text, so keep every token color, the code color and the line
+number color at 4.5:1 on the background and on the highlighted, added and removed line
+backgrounds, in both schemes; Bulma's `text-weak` falls short on `pre-background`, which is why
+the line numbers default to the text color. In forced colors the tokens take the system's text
+color and a highlighted line is `Mark` and `MarkText`, whatever these say. The footer that holds
+an `isCollapsible` block's "Show more" button takes the header's padding and rule unless its
+`--bulma-code-block-footer-*` variables say otherwise. The fade over collapsed code is as tall as
+`--bulma-code-block-padding-block` and ends in `--bulma-code-block-fade-color`, the block's
+background, so a block colored another way, such as with `bgColor`, sets it to match.
+
+`--bulma-code-block-actions-gap`, `--bulma-code-block-added-background`,
+`--bulma-code-block-background`, `--bulma-code-block-color`, `--bulma-code-block-fade-color`,
+`--bulma-code-block-footer-border-color`, `--bulma-code-block-footer-border-width`,
+`--bulma-code-block-footer-padding`, `--bulma-code-block-gutter-border-color`,
+`--bulma-code-block-gutter-border-width`, `--bulma-code-block-gutter-gap`,
+`--bulma-code-block-header-border-color`, `--bulma-code-block-header-border-width`,
+`--bulma-code-block-header-gap`, `--bulma-code-block-header-padding`,
+`--bulma-code-block-highlight-background`, `--bulma-code-block-highlight-border-color`,
+`--bulma-code-block-highlight-border-width`, `--bulma-code-block-language-font-size`,
+`--bulma-code-block-line-number-color`, `--bulma-code-block-padding-block`,
+`--bulma-code-block-padding-inline`, `--bulma-code-block-radius`,
+`--bulma-code-block-removed-background`, `--bulma-code-block-title-weight`,
+`--bulma-code-block-token-attribute-color`, `--bulma-code-block-token-comment-color`,
+`--bulma-code-block-token-comment-font-style`, `--bulma-code-block-token-function-color`,
+`--bulma-code-block-token-keyword-color`, `--bulma-code-block-token-number-color`,
+`--bulma-code-block-token-operator-color`, `--bulma-code-block-token-property-color`,
+`--bulma-code-block-token-punctuation-color`, `--bulma-code-block-token-string-color`,
+`--bulma-code-block-token-tag-color`, `--bulma-code-block-token-type-color`,
+`--bulma-code-block-token-variable-color`
+
 ### Collapse
 
 `--bulma-collapse-border-color`, `--bulma-collapse-group-gap`, `--bulma-collapse-header-weight`,
@@ -836,8 +874,9 @@ That's two classes, so a lone class through `className` loses to it: set them in
 library's. Its background is Bulma's modal background, `--bulma-modal-background-background-color`,
 near-black in both schemes, which is why the text and the icons default to white; keep them light
 if you change it. In forced colors the buttons' borders take the system's colors whatever these say.
-The zoom buttons start from the arrows' backgrounds and the error's text from the caption's color,
-so each follows the other until you set it apart. The fades and the zoom take Bulma's
+The zoom buttons, and the pan buttons `panButtons` shows along the bottom, take the `toolbar`
+variables, which start from the arrows' backgrounds, and the error's text starts from the
+caption's color, so each follows the other until you set it apart. The fades and the zoom take Bulma's
 `--bulma-duration` and `--bulma-easing`.
 
 `--bulma-lightbox-animation-duration`, `--bulma-lightbox-arrow-background`,
@@ -1122,6 +1161,9 @@ whatever these say.
 
 ### Sidebar
 
+A sidebar draws `--bulma-sidebar-shadow` while it's open. A closed one draws none once its slide
+out is over, so no band shows along the window's edge.
+
 In forced colors a sidebar other than a static one gets a `CanvasText` edge in place of
 `--bulma-sidebar-shadow`, and the close button's cross takes `CanvasText`, or `GrayText` when the
 button is `disabled` or `aria-disabled`, whatever `--bulma-sidebar-close-color` says.
@@ -1149,9 +1191,24 @@ colors neither `--bulma-slider-tick-opacity` nor `--bulma-slider-disabled-opacit
 system's colors replace the tick and label colors. Where a tick's line crosses the track there, it
 has a hairline in the page's color as long as the track is thick.
 
+A vertical Slider's tick labels sit to the right of its track, and the Slider keeps room for them
+with margins: half a label's line above and below, and `--bulma-slider-vertical-label-room` (2rem)
+to its right, where the labels start. Raise it for longer labels, since a label longer than that
+room reaches past it.
+
 A Slider's track, a range or vertical one's too, is as thick as its size's variable:
 `--bulma-slider-track-height-small`, `--bulma-slider-track-height-medium` or
 `--bulma-slider-track-height-large`. With no size it's `--bulma-slider-track-height`.
+
+`--bulma-slider-disabled-opacity` dims a disabled Slider's track and thumbs together. A single
+Slider takes it on its input, which paints both, so its ticks and value bubble keep their strength.
+A range Slider takes it as a whole, so its ticks, their labels and its value bubbles dim with it.
+
+A range or vertical Slider's box is at least as big across its track as its thumbs are drawn at
+rest, so a larger `--bulma-slider-thumb-size`, or its size's variable, makes the box bigger too. A
+circle thumb is drawn at 1.2 times that size. A default or small range Slider's box is at least 24px
+across, since it holds the box its thumbs take presses on (below). A horizontal range Slider is never
+shorter than `--bulma-slider-thumb-size`.
 
 At the stock thumb sizes, a range Slider's thumb at the default or small size takes presses on a
 box 24px square around the circle it draws. There `--bulma-slider-thumb-border`
@@ -1169,7 +1226,7 @@ so a shadow starts a little further out than the circle's edge.
 `--bulma-slider-tick-width`, `--bulma-slider-track-color`, `--bulma-slider-track-height`,
 `--bulma-slider-track-height-large`, `--bulma-slider-track-height-medium`,
 `--bulma-slider-track-height-small`, `--bulma-slider-transition-duration`,
-`--bulma-slider-vertical-height`
+`--bulma-slider-vertical-height`, `--bulma-slider-vertical-label-room`
 
 ### Splitter
 
@@ -1413,6 +1470,86 @@ are `Checkbox`'s, themed through `--bulma-checkbox-*`.
 `--bulma-tree-view-item-selected-h`, `--bulma-tree-view-item-selected-s`,
 `--bulma-tree-view-line-height`, `--bulma-tree-view-toggle-color`,
 `--bulma-tree-view-toggle-duration`, `--bulma-tree-view-toggle-size`
+
+## AI kit component variables
+
+The AI kit, `@allxsmith/bestax-ai`, follows the extras' rules for what it draws. A kit component
+with styles of its own registers `--bulma-<component>-*` variables on its own class, each
+defaulting to a Bulma token, so a theme's colors, scheme and radius reach it. The same advice
+holds: set a variable on the component, through `className` or its `style` prop or in your CSS on
+its class (mind the class prefix), and never on a wrapping `Theme`, whose value it doesn't take.
+Each kit component's variables are listed under its name in this section, and on its API page
+under **CSS & Sass Variables**.
+
+### ChatEntry
+
+Declared on the message, `.chat-entry`. A bubble defaults to Bulma's `--bulma-background` and
+`--bulma-text`, the name, time and status words to `--bulma-text-strong` and `--bulma-text-weak`,
+and a failed message's words to `--bulma-danger-on-scheme`, so a theme that changes those changes
+the message too. Keep the bubble's text at 4.5:1 on its background in both schemes. In forced
+colors the bubble keeps a border in the system's text color, whatever these say. For a reader who asks
+for reduced motion, the dots hold still at `--bulma-chat-entry-dot-still-opacity`.
+`--bulma-chat-entry-spacing` spaces a message from the next, Bulma's block spacing by default, and
+`--bulma-chat-entry-part-spacing` its name, status and actions from what it says.
+
+`--bulma-chat-entry-actions-gap`, `--bulma-chat-entry-bubble-background`,
+`--bulma-chat-entry-bubble-color`, `--bulma-chat-entry-bubble-max-width`,
+`--bulma-chat-entry-bubble-padding`, `--bulma-chat-entry-bubble-radius`,
+`--bulma-chat-entry-dot-duration`, `--bulma-chat-entry-dot-size`,
+`--bulma-chat-entry-dot-still-opacity`,
+`--bulma-chat-entry-failed-color`, `--bulma-chat-entry-gap`, `--bulma-chat-entry-meta-color`,
+`--bulma-chat-entry-meta-gap`, `--bulma-chat-entry-meta-size`, `--bulma-chat-entry-name-color`,
+`--bulma-chat-entry-name-weight`, `--bulma-chat-entry-part-spacing`,
+`--bulma-chat-entry-spacing`
+
+### ChatThread
+
+Declared on `.chat-thread`, so set them there, through `className` or `style`. The gap is the
+space between messages by default, since the messages sit in a Stack that zeroes their own top and
+bottom margins. A helper margin on a message, such as `mb="6"`, is `!important` and adds to it. The
+scroll padding is where a question stops while its reply streams, and where focus or a link puts a
+message. Give it a length or a percentage of the thread's height: a `calc()` that mixes the two
+still moves the browser's scrolling, but the question stops at the top as if it were `0`.
+The jump button floats `jump-offset` above the bottom, and its shadow gives way to Bulma's focus
+ring.
+
+`--bulma-chat-thread-gap`, `--bulma-chat-thread-jump-offset`, `--bulma-chat-thread-jump-shadow`,
+`--bulma-chat-thread-jump-z-index`, `--bulma-chat-thread-padding`,
+`--bulma-chat-thread-scroll-padding`
+
+### Composer
+
+Declared on the root, `.composer`. They draw the box around the attachments, the text box and the
+row of buttons: its fill, border and radius from Bulma's scheme tokens, so it follows dark mode
+with no override, and its focus border and ring from Bulma's `--bulma-focus-*` tokens, the way
+Bulma draws a focused input's. The text box inside is Bulma's `.textarea` with no border, fill or
+ring of its own, and the buttons are Bulma's `.button`s. While files are dragged over it the border
+is dashed in `--bulma-composer-dragover-border-color`, as Dropzone's is, and the words over it take
+the drop variables. In forced colors the focused box's border takes the system highlight color
+whatever these say.
+
+`--bulma-composer-background`, `--bulma-composer-border-color`, `--bulma-composer-border-width`,
+`--bulma-composer-disabled-background`, `--bulma-composer-disabled-border-color`,
+`--bulma-composer-drop-background`, `--bulma-composer-drop-color`, `--bulma-composer-drop-weight`,
+`--bulma-composer-drop-z-index`, `--bulma-composer-dragover-border-color`, `--bulma-composer-focus-border-color`,
+`--bulma-composer-focus-shadow`, `--bulma-composer-gap`, `--bulma-composer-hover-border-color`,
+`--bulma-composer-padding`, `--bulma-composer-radius`, `--bulma-composer-spacing`
+
+### FileCard
+
+Declared on the root, `.file-card`. The card's surface, border and text come from Bulma's scheme
+tokens, so it follows dark mode with no override. A card with an error takes
+`--bulma-file-card-danger-border-color` on its `.is-danger` class, and a card whose name opens the
+file draws `--bulma-file-card-hover-border-color` while the pointer is over it. In forced colors the
+hover border takes the system highlight color whatever these say.
+
+`--bulma-file-card-background`, `--bulma-file-card-border-color`, `--bulma-file-card-border-width`,
+`--bulma-file-card-danger-border-color`, `--bulma-file-card-gap`,
+`--bulma-file-card-hover-border-color`, `--bulma-file-card-max-width`,
+`--bulma-file-card-meta-color`, `--bulma-file-card-meta-font-size`, `--bulma-file-card-name-color`,
+`--bulma-file-card-name-weight`, `--bulma-file-card-padding`, `--bulma-file-card-preview-background`,
+`--bulma-file-card-preview-color`, `--bulma-file-card-preview-radius`,
+`--bulma-file-card-preview-size`, `--bulma-file-card-radius`, `--bulma-file-card-spacing`
 
 ## The scroll lock's offsets: read them, don't set them
 

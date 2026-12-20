@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A bestax template block's manifest",
+  "description": "templates/_blocks/<name>/block.json or templates/_scenes/<name>/block.json: what a block or a scene is and what it needs, for scripts/lib/templates.mjs, which copies its src/ into each template that names it. The folder's name is the block's name. templates/CLAUDE.md (\"Blocks and scenes\") is the guide.",
+  "type": "object",
+  "required": ["$schema", "title", "description"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "description": "Points an editor at this schema.",
+      "const": "../../block.schema.json"
+    },
+    "title": {
+      "description": "The block's name, as the Blocks page heads it.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "pattern": "^\\S(?:.*\\S)?$"
+    },
+    "description": {
+      "description": "One sentence on what the block is and what it shows, as the Blocks page and each template's guide give it.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "pattern": "^\\S[^\\n]*\\.$"
+    },
+    "blocks": {
+      "description": "The blocks this one imports, by folder name under templates/_blocks/. A template that names this block gets them too.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/id" },
+      "uniqueItems": true
+    },
+    "scenes": {
+      "description": "The scenes this one imports, by folder name under templates/_scenes/. A template that names this block gets them too.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/id" },
+      "uniqueItems": true
+    },
+    "dependencies": {
+      "description": "The packages its src/ imports at run time, beyond what every template has (templates/_base/package.json), each with a caret range. They merge into the package.json of each template that uses the block.",
+      "$ref": "#/$defs/ranges"
+    },
+    "devDependencies": {
+      "description": "The packages its build needs and no browser loads, such as a type package, each with a caret range. They merge as `dependencies` do.",
+      "$ref": "#/$defs/ranges"
+    },
+    "overrides": {
+      "description": "npm overrides: a package the block's dependencies pull in, held to an exact release, with the reason in the block's CLAUDE.project.md. They merge into each template that uses the block.",
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/package" },
+      "additionalProperties": {
+        "description": "The exact release.",
+        "type": "string",
+        "pattern": "^\\d+\\.\\d+\\.\\d+$"
+      }
+    },
+    "engines": {
+      "description": "What the block's packages need of the runtime, beyond the base's. A project takes the strictest of the base's and its parts'.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "node": {
+          "description": "The lowest Node release its packages run on, as `>=` a full release, the form a dependency's own `engines.node` says it in.",
+          "type": "string",
+          "pattern": "^>=\\d+\\.\\d+\\.\\d+$"
+        }
+      }
+    },
+    "demoApi": {
+      "description": "Whether the part's mock API answers the page viewer's demo paths (`/api/demo/*`): the demo accounts, the messages it would have sent, and a reset. The viewer of a project that holds such a part shows them, and in any other it asks for none of them. Leave it out for a part with no mock API.",
+      "type": "boolean",
+      "default": false
+    },
+    "internal": {
+      "description": "Whether the part is no piece of the template's own design: plumbing other parts are built with, such as the scene kit, or the gallery's own tool every template holds, the page viewer. A template's list of its custom pieces leaves it out, and so do its components used and its coverage. Leave it out for every other part.",
+      "type": "boolean",
+      "default": false
+    },
+    "mascot": {
+      "description": "A scene that is a template's mascot, a picture a visitor can press for a small trick: what its button says. A scene's preview passes both to the scene kit's SceneButton. Leave it out for a scene that is no mascot, and for a block.",
+      "type": "object",
+      "required": ["label", "says"],
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "description": "The button's accessible name, saying what pressing it does (\"Turn the key\").",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^\\S(?:.*\\S)?$"
+        },
+        "says": {
+          "description": "The status line once the trick has run (\"The shield turns its key\").",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^\\S(?:.*\\S)?$"
+        }
+      }
+    },
+    "preview": {
+      "description": "What the block's own project adds, the one its preview/ runs in, and no template gets.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dependencies": {
+          "description": "Packages the preview or its tests import, beyond the block's own.",
+          "$ref": "#/$defs/ranges"
+        },
+        "devDependencies": {
+          "description": "Packages the preview's scripts run, such as a test runner.",
+          "$ref": "#/$defs/ranges"
+        },
+        "scripts": {
+          "description": "Scripts beside the base's dev, build and preview, such as `test`.",
+          "type": "object",
+          "propertyNames": {
+            "description": "A script's name, other than the base's.",
+            "type": "string",
+            "pattern": "^(?!(?:dev|build|preview)$)[a-z][a-z0-9:-]*$"
+          },
+          "additionalProperties": {
+            "description": "What the script runs.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "description": "Lowercase words joined by hyphens.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "package": {
+      "description": "An npm package's name, scoped or not.",
+      "type": "string",
+      "pattern": "^(?:@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*$"
+    },
+    "ranges": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/package" },
+      "additionalProperties": {
+        "description": "A caret range on a full release, as the templates' package.json files give them, so two layers that name one package merge to the higher floor.",
+        "type": "string",
+        "pattern": "^\\^\\d+\\.\\d+\\.\\d+$"
+      }
+    }
+  }
+}

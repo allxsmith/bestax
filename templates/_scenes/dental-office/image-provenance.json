@@ -1,0 +1,15 @@
+{
+  "scene": "dental-office",
+  "images": [
+    {
+      "path": "test/dental-office.svg",
+      "sha256": "b80097844bbf2c35508af2b1cf8a4b79dd38a4d2bf3220682d55cff0cbd9cf75",
+      "origin": "original",
+      "made": "2026-12-15",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/dental-office/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A dental treatment room: a reclined chair under its lamp, a window with a plant, a stool, a cabinet and a framed smiling tooth among sparkles.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}

@@ -1,0 +1,386 @@
+{
+  "name": "FileCard",
+  "kind": "component",
+  "category": "ai",
+  "slug": "ai/filecard",
+  "docsUrl": "https://bestax.io/docs/api/ai/filecard",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "<FileCard\n  file={{\n    name: 'security.txt',\n    size: 781,\n    mediaType: 'text/plain',\n    url: 'https://bestax.io/.well-known/security.txt',\n  }}\n/>"
+    },
+    {
+      "title": "Images",
+      "code": "function example() {\n  const photo = {\n    name: 'carousel-banner-1-1by1.jpg',\n    size: 18_330,\n    mediaType: 'image/jpeg',\n    url: '/img/carousel/carousel-banner-1-1by1.jpg',\n  };\n\n  return (\n    <Group gap=\"2\" flexWrap=\"wrap\">\n      <FileCard file={photo} />\n      <FileCard file={photo} showThumbnail={false} />\n    </Group>\n  );\n}",
+      "note": "A path under /img/ here stands for a picture your own app serves, such as a file in its public/img/ folder."
+    },
+    {
+      "title": "In the Composer",
+      "code": "function example() {\n  const [files, setFiles] = useState([\n    { name: 'budget.csv', size: 48_200, mediaType: 'text/csv' },\n    { name: 'brief.pdf', size: 2_400_000, mediaType: 'application/pdf' },\n  ]);\n\n  return (\n    <Group gap=\"2\" flexWrap=\"wrap\">\n      {files.map(file => (\n        <FileCard\n          key={file.name}\n          file={file}\n          onRemove={() =>\n            setFiles(current => current.filter(other => other !== file))\n          }\n        />\n      ))}\n    </Group>\n  );\n}"
+    },
+    {
+      "title": "Upload Progress",
+      "code": "function example() {\n  const [progress, setProgress] = useState(0);\n\n  useEffect(() => {\n    const timer = setInterval(\n      () => setProgress(current => (current >= 100 ? 0 : current + 5)),\n      150\n    );\n    return () => clearInterval(timer);\n  }, []);\n\n  const file = { name: 'site-photos.zip', size: 18_400_000 };\n  return (\n    <Group gap=\"2\" flexWrap=\"wrap\">\n      <FileCard file={file} isUploading progress={progress} />\n      <FileCard file={file} isUploading />\n    </Group>\n  );\n}"
+    },
+    {
+      "title": "Errors",
+      "code": "<Group gap=\"2\" flexWrap=\"wrap\">\n  <FileCard\n    file={{ name: 'logo.png', size: 912_000, mediaType: 'image/png' }}\n    error\n    onRemove={() => {}}\n  />\n  <FileCard\n    file={{ name: 'recording.mov', size: 48_000_000 }}\n    error=\"Files over 20 MB can't be sent.\"\n    onRemove={() => {}}\n  />\n</Group>"
+    },
+    {
+      "title": "Downloading",
+      "code": "<Group gap=\"2\" flexWrap=\"wrap\">\n  <FileCard\n    file={{\n      name: 'bestax-type.svg',\n      size: 257,\n      mediaType: 'image/svg+xml',\n      url: '/img/bestax-type.svg',\n    }}\n    download\n  />\n  <FileCard\n    file={{\n      name: 'notes.txt',\n      size: 13,\n      mediaType: 'text/plain',\n      url: 'data:text/plain;base64,TWVldCBhdCBub29uLg==',\n    }}\n  />\n</Group>",
+      "note": "A path under /img/ here stands for a picture your own app serves, such as a file in its public/img/ folder."
+    },
+    {
+      "title": "Opening It Yourself",
+      "code": "function example() {\n  const [open, setOpen] = useState(false);\n  const photo = {\n    name: 'carousel-banner-1.jpg',\n    size: 889_296,\n    mediaType: 'image/jpeg',\n    url: '/img/carousel/carousel-banner-1.jpg',\n  };\n\n  return (\n    <>\n      <FileCard\n        file={photo}\n        onOpen={event => {\n          event.preventDefault();\n          setOpen(true);\n        }}\n      />\n      <Lightbox\n        items={[{ src: photo.url, alt: 'The first carousel banner' }]}\n        open={open}\n        onOpenChange={setOpen}\n      />\n    </>\n  );\n}",
+      "note": "A path under /img/ here stands for a picture your own app serves, such as a file in its public/img/ folder."
+    },
+    {
+      "title": "With Dropzone",
+      "code": "function example() {\n  const [files, setFiles] = useState<globalThis.File[]>([]);\n\n  return (\n    <>\n      <Dropzone\n        label=\"Attachments\"\n        multiple\n        files={files}\n        onFilesChange={setFiles}\n        showFileList={false}\n      />\n      <Group gap=\"2\" flexWrap=\"wrap\" mt=\"3\">\n        {files.map(file => (\n          <FileCard\n            key={`${file.name}:${file.size}:${file.lastModified}`}\n            file={file}\n            onRemove={() =>\n              setFiles(current => current.filter(other => other !== file))\n            }\n          />\n        ))}\n      </Group>\n    </>\n  );\n}"
+    },
+    {
+      "title": "In a Message",
+      "code": "<Group gap=\"2\" flexWrap=\"wrap\">\n  {message.parts.map(part =>\n    part.type === 'file' ? (\n      <FileCard\n        key={part.id}\n        file={part}\n        showThumbnail={message.role === 'user'}\n      />\n    ) : null\n  )}\n</Group>"
+    },
+    {
+      "title": "Translating",
+      "code": "<LocaleProvider locale=\"de-DE\">\n  <FileCard\n    file={{\n      name: 'bericht.pdf',\n      size: 1_284_000,\n      mediaType: 'application/pdf',\n    }}\n    onRemove={() => {}}\n    labels={{ remove: name => `${name} entfernen` }}\n  />\n</LocaleProvider>"
+    }
+  ],
+  "accessibility": "- **The file's name** is the link's text, or the button's with `onOpen` and no URL, and the kind\n  and size describe it through `aria-describedby`, as does an error. The dot between the kind and\n  the size is hidden from screen readers.\n- **New tabs and downloads say so:** a link that opens in a new tab ends with visually hidden text,\n  \"(opens in a new tab)\", and one that downloads with \"(download)\", which `labels.newTab` and\n  `labels.download` translate.\n- **The remove button** is a [`Delete`](https://bestax.io/docs/api/elements/delete) named for the file, \"Remove\n  report.pdf\", with a target at least 24px square. `labels.remove` translates it.\n- **Upload progress** is a native `<progress>`, so a `progressbar`, named \"Uploading report.pdf\" by\n  `labels.uploading`. Without `progress` it's indeterminate, as Bulma draws it.\n- **An error is words,** not only the red border, and one that arrives while the card is on screen\n  is announced once through a polite status region, with the file's name, and again when its words\n  change. One the card starts with, such as in a conversation loaded again, isn't.\n- **The thumbnail's `alt` is empty** by default, since the name beside it already says it, and\n  `alt` describes it when the picture says more. The document icon is hidden from screen readers.\n- **Focus:** the link or button draws its focus ring around the whole card, and the remove button\n  is a stop of its own after it.",
+  "related": [
+    "Dropzone",
+    "File",
+    "Lightbox",
+    "LocaleProvider",
+    "useBulmaClasses",
+    "useChat"
+  ],
+  "storybook": "https://bestax.io/storybook/?path=/story/ai-filecard--default",
+  "summary": "The `FileCard` component shows a file in a chat, with its name, kind and size, as an attachment in the composer or in a sent message. An image shows its thumbnail, and any other file a document icon. In the composer it takes a remove button (`onRemove`), upload progress (`isUploading`, `progress`) and an error in words (`error`). In a message, a file with a URL is a link that opens or downloads it, and the whole card takes the click. The size is written in the `LocaleProvider`'s locale, the way Dropzone writes it. The URL is checked before it becomes a link or a thumbnail: only `http`, `https`, `blob:` and `data:` URLs and paths rooted at your site are used, as the browser's URL parser reads them, and a thumbnail doesn't load over plain `http`. The card's look comes from the AI kit's stylesheet, so load `@allxsmith/bestax-ai/bestax-ai.css` after bestax-bulma's.",
+  "package": "@allxsmith/bestax-ai",
+  "import": "import { FileCard } from '@allxsmith/bestax-ai';",
+  "sourceFile": "bestax-ai/src/ai/FileCard.tsx",
+  "rootClass": "file-card",
+  "parts": [
+    {
+      "path": "FileCard",
+      "summary": "The `FileCard` component shows a file in a chat, with its name, kind and size, as an attachment in the composer or in a sent message. An image shows its thumbnail, and any other file a document icon. In the composer it takes a remove button (`onRemove`), upload progress (`isUploading`, `progress`) and an error in words (`error`). In a message, a file with a URL is a link that opens or downloads it, and the whole card takes the click. The size is written in the `LocaleProvider`'s locale, the way Dropzone writes it. The URL is checked before it becomes a link or a thumbnail: only `http`, `https`, `blob:` and `data:` URLs and paths rooted at your site are used, as the browser's URL parser reads them, and a thumbnail doesn't load over plain `http`. The card's look comes from the AI kit's stylesheet, so load `@allxsmith/bestax-ai/bestax-ai.css` after bestax-bulma's.",
+      "component": null,
+      "props": [
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes to apply.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "file",
+          "type": "File | { name?: string; size?: number; mediaType?: string; url?: string }",
+          "default": null,
+          "description": "The file: a `File` the user picked, dropped or pasted, or one that's stored, with its name, size, media type and URL, such as a message's file part. A `File` gets no link, and an image's thumbnail is read from it in the browser, so the server's HTML has none.",
+          "required": true,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onRemove",
+          "type": "(event: React.MouseEvent<HTMLButtonElement>) => void",
+          "default": null,
+          "description": "Shows a remove button, named for the file (\"Remove report.pdf\"), which calls this. The card doesn't move focus when it's removed: the list it's in does, as the composer does, since a removed button takes focus with it.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onOpen",
+          "type": "(event: React.MouseEvent<HTMLElement>) => void",
+          "default": null,
+          "description": "Called when the card is opened. With a link it's called first, and `event.preventDefault()` keeps the link from being followed, such as to show an image in a `Lightbox`. Without one, the file's name becomes a button that calls it, while the file uploads or has an error too, so a file the user attached can be looked at before it's sent.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "isUploading",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows the file as uploading: a progress bar named for the file, and no link yet.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "progress",
+          "type": "number",
+          "default": null,
+          "description": "How much of the upload is done, from 0 to 100, while `isUploading` is set. Left out, the bar is indeterminate.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "error",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "What went wrong, such as a failed upload, which the card shows in words in place of its progress bar, with Bulma's danger color. It's announced once when it arrives while the card is on screen, and again when its text changes, if it's a string. `true` shows `labels.failed`. A card with an error has no link.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "download",
+          "type": "boolean | string",
+          "default": null,
+          "description": "Downloads the file rather than opening it: `true` saves it under its name, a string under that name. It takes a path rooted at your site, or a `blob:` or `data:` URL. A browser ignores it for a file on another site, and the server can't tell whether an absolute URL is on the page's site, so an absolute `http` or `https` URL opens the file whatever this says. A `data:` URL always downloads, since a browser won't open one in a tab.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "linkTarget",
+          "type": "'_blank' | '_self'",
+          "default": "'_blank'",
+          "description": "Where the link opens. A new tab, the default, adds visually hidden text that says so. Every link gets `rel=\"noopener noreferrer\"` either way.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "showThumbnail",
+          "type": "boolean",
+          "default": "true",
+          "description": "Shows an image's thumbnail, read from its `File`, or loaded from its URL when that's `https`, `blob:` or `data:` or a path rooted at your site. It loads with no click, and its address can carry what a reply was tricked into leaking, so turn it off for a file whose URL you didn't choose, such as a file part in a model's reply.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "alt",
+          "type": "string",
+          "default": null,
+          "description": "Describes the thumbnail. Left out, it's empty, since the file's name beside it already names it.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "icon",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Drawn in place of the document icon for a file with no thumbnail, such as an `Icon` for its kind, and `null` draws none. It's decoration, so give it no name.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "labels",
+          "type": "FileCardLabels",
+          "default": null,
+          "description": "Translations for the text the card adds.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "textColor",
+          "type": "Bulma color | 'inherit' | 'current'",
+          "default": null,
+          "description": "Text color helper.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false,
+          "valuesRef": "helpers/valid-values"
+        },
+        {
+          "name": "bgColor",
+          "type": "Bulma color | 'inherit' | 'current'",
+          "default": null,
+          "description": "Background color helper.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false,
+          "valuesRef": "helpers/valid-values"
+        },
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLDivElement>",
+          "default": null,
+          "description": "Forwarded to the underlying element.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [],
+      "catchAll": "All standard <div> attributes and Bulma helper props",
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "FileCardLabels",
+          "kind": "interface",
+          "summary": "The text FileCard adds, each with an English default. A key left out, a string left empty or a function that returns an empty string keeps the English.",
+          "fields": [
+            {
+              "name": "remove",
+              "type": "(name: string) => string",
+              "default": "(name) => 'Remove ' + name",
+              "description": "Names the remove button. It gets the file's name.",
+              "required": false
+            },
+            {
+              "name": "uploading",
+              "type": "(name: string) => string",
+              "default": "(name) => 'Uploading ' + name",
+              "description": "Names the progress bar while the file uploads. It gets the file's name.",
+              "required": false
+            },
+            {
+              "name": "failed",
+              "type": "string",
+              "default": "'Upload failed'",
+              "description": "What the card says when `error` is `true` rather than words of your own.",
+              "required": false
+            },
+            {
+              "name": "newTab",
+              "type": "string",
+              "default": "'(opens in a new tab)'",
+              "description": "Read after the name of a link that opens in a new tab, and visually hidden.",
+              "required": false
+            },
+            {
+              "name": "download",
+              "type": "string",
+              "default": "'(download)'",
+              "description": "Read after the name of a link that downloads the file, and visually hidden.",
+              "required": false
+            },
+            {
+              "name": "unnamed",
+              "type": "string",
+              "default": "'File'",
+              "description": "What the card calls a file that has no name.",
+              "required": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "cssVars": [
+    {
+      "css": "--bulma-file-card-background",
+      "sass": "$file-card-background",
+      "default": "var(--bulma-scheme-main)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-file-card-border-color",
+      "sass": "$file-card-border-color",
+      "default": "var(--bulma-border)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-file-card-border-width",
+      "sass": "$file-card-border-width",
+      "default": "var(--bulma-control-border-width)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-file-card-hover-border-color",
+      "sass": "$file-card-hover-border-color",
+      "default": "var(--bulma-border-hover)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-file-card-danger-border-color",
+      "sass": "$file-card-danger-border-color",
+      "default": "var(--bulma-danger)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-file-card-radius",
+      "sass": "$file-card-radius",
+      "default": "var(--bulma-radius)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-file-card-padding",
+      "sass": "$file-card-padding",
+      "default": "0.5em 0.75em",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-file-card-gap",
+      "sass": "$file-card-gap",
+      "default": "0.75em",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-file-card-max-width",
+      "sass": "$file-card-max-width",
+      "default": "18rem",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-file-card-preview-size",
+      "sass": "$file-card-preview-size",
+      "default": "2.5rem",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-file-card-preview-radius",
+      "sass": "$file-card-preview-radius",
+      "default": "var(--bulma-radius-small)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-file-card-preview-background",
+      "sass": "$file-card-preview-background",
+      "default": "var(--bulma-background)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-file-card-preview-color",
+      "sass": "$file-card-preview-color",
+      "default": "var(--bulma-text-weak)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-file-card-name-color",
+      "sass": "$file-card-name-color",
+      "default": "var(--bulma-text-strong)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-file-card-name-weight",
+      "sass": "$file-card-name-weight",
+      "default": "var(--bulma-weight-medium)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-file-card-meta-color",
+      "sass": "$file-card-meta-color",
+      "default": "var(--bulma-text-weak)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-file-card-meta-font-size",
+      "sass": "$file-card-meta-font-size",
+      "default": "var(--bulma-size-small)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-file-card-spacing",
+      "sass": "$file-card-spacing",
+      "default": "0.25rem",
+      "scope": "root"
+    }
+  ]
+}

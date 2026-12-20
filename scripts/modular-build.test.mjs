@@ -27,7 +27,12 @@
  * The skill's worked example had none.
  *
  * A fence compiles in a throwaway app with bulma-ui and the Bulma it declares
- * linked into its `node_modules`, with the Sass bulma-ui declares. A package
+ * linked into its `node_modules`, with the Sass bulma-ui declares. That is
+ * `sass-embedded`, the Dart Sass that bulma-ui's `sass` is built from, held to
+ * the same version by `bulma-ui/src/__tests__/sass-compilers.test.ts`. It runs
+ * natively, outside the V8 coverage this suite runs under, where the
+ * JavaScript build of a fence that loads all of Bulma is slow, and one
+ * compiler serves the whole file. A package
  * URL in it (`bulma/sass/base`, `@allxsmith/bestax-bulma/scss/...`) goes to
  * Node's own resolver, asked from inside that app, and Sass then finds the
  * partial or index file at the path Node answers with. So the library's
@@ -83,7 +88,9 @@ const BULMA_UI = join(REPO, 'bulma-ui');
 const LIBRARY = '@allxsmith/bestax-bulma';
 
 const uiRequire = createRequire(join(BULMA_UI, 'package.json'));
-const sass = uiRequire('sass');
+const sass = uiRequire('sass-embedded');
+const compiler = sass.initCompiler();
+afterAll(() => compiler.dispose());
 const BULMA = dirname(uiRequire.resolve('bulma/package.json'));
 const { exports: EXPORTS } = JSON.parse(
   readFileSync(join(BULMA_UI, 'package.json'), 'utf8')
@@ -183,7 +190,7 @@ async function appWith(links) {
     },
   };
   const compile = code =>
-    sass.compileString(code, {
+    compiler.compileString(code, {
       importers: [packages],
       logger: sass.Logger.silent,
     }).css;

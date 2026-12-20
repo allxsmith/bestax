@@ -390,6 +390,11 @@ And around it:
   its arrow, so a long or `multiline` one on a trigger near the top of the window, as in a navbar or
   at a high zoom, opens below, where it fits, rather than above, where its first lines would run off
   the screen. Where no side has room for all of it, it goes on the side it overflows least.
+- Bold text and links in `content` take the tooltip's own text color, whatever its `color`, rather
+  than the page's colors for them, which can all but vanish on the tooltip's box. A link keeps an
+  underline to tell it apart. A link drawn as a `Button`, a dropdown item or a `Tag` keeps its own
+  colors, `code` keeps its own background, and a text color helper still wins.
+  A tooltip is for reading, so put a link someone should follow in a `HoverCard` or `Popover`.
 - The `dashed` style provides a visual cue that more information is available.
 - **Forced colors:** forced colors (Windows' contrast themes) gives the tooltip the page's own
   background and paints every side of the arrow, so the box would read as loose text and the arrow

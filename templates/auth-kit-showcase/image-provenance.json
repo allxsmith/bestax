@@ -1,0 +1,15 @@
+{
+  "template": "auth-kit-showcase",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "02abd42c6620f835e6c56401c5f89384a36a00acdf220b89c0637f43e5a14b3f",
+      "origin": "original",
+      "made": "2026-12-16",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square and two paths, a ring and a key's shaft and bit, typed as coordinates. No photograph, icon set, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A white key on a rounded blue square, Keyfold's icon in a browser tab.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

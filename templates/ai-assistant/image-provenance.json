@@ -1,0 +1,15 @@
+{
+  "template": "ai-assistant",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "e9b3251140e6e50c7c4df2191eadf90c6cf972ed0782a1a513ab004aa20f8690",
+      "origin": "original",
+      "made": "2026-12-16",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square, a ring, a four-sided needle and a dot, typed as coordinates. No photograph, icon set, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A white compass on a rounded blue square, the site's icon in a browser tab.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

@@ -10,6 +10,7 @@
 import type { ASTPath } from 'jscodeshift';
 import type { PropAction } from '../../types.js';
 import { releaseRaise } from './bestax-floor.js';
+import { helperClassHint, type HelperClasses } from './helper-classes.js';
 import {
   addAttr,
   addTodo,
@@ -19,6 +20,7 @@ import {
   jsxNameParts,
   jsxStringValue,
   literalValueOf,
+  type LiteralValue,
   makeAttr,
   removeAttr,
   resolveBooleanish,
@@ -107,6 +109,34 @@ export function mergeClass(
   );
 }
 
+/** Whether `attr` has a falsy literal value (`0`, `false`, `''`). */
+export function isFalsyLiteral(attr: any): boolean {
+  const literal = literalValueOf(attr);
+  return literal.kind !== 'expression' && !literal.value;
+}
+
+/** How a dynamic value's TODO ends for a `dropFalsy` prop. */
+const falsyClause = (example: string): string =>
+  `, and leave the prop off where the value is falsy (${example}), which set no class in the source library`;
+
+/** Whether a spread comes before `attr` on `element`. */
+export function followsSpread(element: any, attr: any): boolean {
+  const attributes: any[] = element?.openingElement?.attributes ?? [];
+  return attributes
+    .slice(0, attributes.indexOf(attr))
+    .some((a: any) => a.type === 'JSXSpreadAttribute');
+}
+
+/**
+ * Whether a `dropFalsy` action can remove `attr` from `element` with nothing
+ * in its place: its literal value is falsy, which the source wrote no class
+ * for, and no spread comes before it, whose own value of the prop it would
+ * otherwise be overriding.
+ */
+export function dropsAsFalsy(element: any, attr: any): boolean {
+  return isFalsyLiteral(attr) && !followsSpread(element, attr);
+}
+
 /** Apply one PropAction to `attr` on `element`. */
 export function applyPropAction(
   ctx: TransformContext,
@@ -120,6 +150,22 @@ export function applyPropAction(
 
   if (action.drop) {
     removeAttr(element, attr);
+    ctx.dirty = true;
+    return;
+  }
+  if (action.dropFalsy && isFalsyLiteral(attr)) {
+    // After a spread it overrides the spread's own value, which `undefined`
+    // still does where the prop keeps its name, and sets no class either way.
+    const keepsName =
+      !action.rename &&
+      !action.todo &&
+      !action.toClass &&
+      !action.toClassPrefix;
+    if (keepsName && followsSpread(element, attr)) {
+      attr.value = j.jsxExpressionContainer(j.identifier('undefined'));
+    } else {
+      removeAttr(element, attr);
+    }
     ctx.dirty = true;
     return;
   }
@@ -304,7 +350,7 @@ export function applyPropAction(
         ctx,
         path,
         `prop:${originalName}`,
-        `\`${renamedTo}\` takes a string in bestax-bulma ('${originalName}={4}' → '${renamedTo}="4"'); convert the dynamic value`
+        `\`${renamedTo}\` takes a string in bestax-bulma ('${originalName}={4}' → '${renamedTo}="4"'); convert the dynamic value${action.dropFalsy ? falsyClause('`0`') : ''}`
       );
     }
     return;
@@ -327,7 +373,9 @@ export function applyPropAction(
         )
           .filter(([from, to]) => from !== to)
           .map(([from, to]) => `'${from}'→'${to}'`)
-          .join(', ')}); convert the dynamic value`
+          .join(
+            ', '
+          )}); convert the dynamic value${action.dropFalsy ? falsyClause("`''`") : ''}`
       );
     }
   }
@@ -337,7 +385,7 @@ export function applyPropAction(
  * bestax targets that extend only React's HTML attributes, with no
  * `BulmaClassesProps`, so a source's universal helpers have no prop to land
  * on there. A source writes each as the Bulma class it stood for instead,
- * from its own `helperClassHint`.
+ * from its own table (`writeHelpersAsClasses`).
  */
 export const HELPERLESS_TARGETS: ReadonlySet<string> = new Set([
   'Pagination.Previous',
@@ -373,19 +421,18 @@ export const NO_CLASSNAME_TARGETS: ReadonlySet<string> = new Set([
 
 /**
  * On a `HELPERLESS_TARGETS` or `NO_CLASSNAME_TARGETS` element, write each of
- * the source's helpers as the Bulma class it stood for (`classOf`, the
- * source's `helperClassHint`), as bestax renders it on a part that takes the
- * prop, and add it to `handled` so the universal pass leaves it alone. Where
- * no `className` can carry the class, it is named in a TODO instead: a
- * dynamic value, a value helper given none, a dynamic `className`, a spread
- * that could replace the `className`, a target that takes no props at all,
- * and below `since`, the release a CLASSNAME_SINCE target keeps its own class
- * beside a `className` from. A literal that wrote no class, which `classOf`
- * gives null for, goes quietly. On
- * a target that takes no props, the rest is marked handled for
+ * the source's helpers as the Bulma class it stood for (from `classes`, the
+ * source's table, through `helperClassHint`), as bestax renders it on a part
+ * that takes the prop, and add it to `handled` so the universal pass leaves it
+ * alone. Where no `className` can carry the class, it is named in a TODO
+ * instead: a dynamic value, a value helper given none, a dynamic `className`,
+ * a spread that could replace the `className`, a target that takes no props
+ * at all, and below `since`, the release a CLASSNAME_SINCE target keeps its
+ * own class beside a `className` from. A literal that set no class goes
+ * quietly. On a target that takes no props, the rest is marked handled for
  * `dropPropsTargetIgnores`, apart from what `keepForLater` names.
- * `isBreakpoints` names the source's breakpoint-object props, which
- * stand for several classes, so each of those is named in a TODO.
+ * `isBreakpoints` picks out a helper whose value stands for several classes,
+ * such as a breakpoint object, so each of those is named in a TODO.
  */
 export function writeHelpersAsClasses(
   ctx: TransformContext,
@@ -394,16 +441,13 @@ export function writeHelpersAsClasses(
   target: string,
   handled: Set<string>,
   {
-    classOf,
+    classes,
     isBreakpoints,
     since,
     keepForLater = () => false,
   }: {
-    classOf: (
-      name: string,
-      value: string | number | boolean | undefined
-    ) => string | null;
-    isBreakpoints: (name: string) => boolean;
+    classes: HelperClasses;
+    isBreakpoints: (name: string, literal: LiteralValue) => boolean;
     since?: string;
     keepForLater?: (name: string) => boolean;
   }
@@ -427,9 +471,10 @@ export function writeHelpersAsClasses(
   for (const attr of [...attributesOf(element)]) {
     const name: string = attr.name.name;
     if (handled.has(name)) continue;
+    const literal = literalValueOf(attr);
     // Quoted wherever it goes, since what decided the class leaves the file.
     const quoted = (): string => `\`${attrSource(ctx.j, attr) || name}\``;
-    if (isBreakpoints(name)) {
+    if (isBreakpoints(name, literal)) {
       removeAttr(element, attr);
       handled.add(name);
       addTodo(
@@ -441,15 +486,15 @@ export function writeHelpersAsClasses(
       );
       continue;
     }
-    // A helper has a class with no value given; `classOf` gives null for a
-    // literal that wrote no class (`hidden={false}`).
-    const hint = classOf(name, undefined);
-    if (hint === null) continue;
+    if (!Object.hasOwn(classes, name)) continue;
     removeAttr(element, attr);
     handled.add(name);
-    const literal = literalValueOf(attr);
-    const cls =
-      literal.kind === 'expression' ? hint : classOf(name, literal.value);
+    const cls = helperClassHint(
+      classes,
+      name,
+      literal.kind === 'expression' ? undefined : literal.value
+    );
+    // A literal that set no class (`hidden={false}`) goes quietly.
     if (cls === null) continue;
     const refused = refusal(
       literal.kind === 'expression'
@@ -546,7 +591,10 @@ export function dropPropsTargetIgnores(
 /**
  * Apply the source library's universal modifier-prop conversions to every
  * attribute that was not already handled by the component's own prop map.
- * `universalProps` is the calling source's `UNIVERSAL_PROPS` table.
+ * `universalProps` is the calling source's `UNIVERSAL_PROPS` table. A falsy
+ * `dropFalsy` one goes first (`removeFalsyHelpers`), so a conversion that
+ * writes the same prop (`marginless` → `m="0"` beside `m={0}`) finds it gone
+ * rather than refusing.
  */
 export function applyUniversalProps(
   ctx: TransformContext,
@@ -555,11 +603,33 @@ export function applyUniversalProps(
   handled: Set<string>,
   universalProps: Record<string, PropAction>
 ): void {
+  removeFalsyHelpers(ctx, element, handled, universalProps);
   for (const attr of [...attributesOf(element)]) {
     const name: string = attr.name.name;
     if (handled.has(name)) continue;
     const action = universalProps[name];
-    if (!action) continue;
-    applyPropAction(ctx, path, element, attr, action);
+    if (action) applyPropAction(ctx, path, element, attr, action);
+  }
+}
+
+/**
+ * Remove each of the source's `dropFalsy` helpers that has a falsy literal
+ * value and no spread before it (`dropsAsFalsy`), since the source wrote no
+ * class for one. A transform runs this ahead of the component's own prop map
+ * and the passes that give a helper a target's own prop (`applyTextColor`,
+ * `applyBackgroundColor`), so none of them names a value that set nothing.
+ */
+export function removeFalsyHelpers(
+  ctx: TransformContext,
+  element: any,
+  handled: Set<string>,
+  universalProps: Record<string, PropAction>
+): void {
+  for (const attr of [...attributesOf(element)]) {
+    const name: string = attr.name.name;
+    if (handled.has(name) || !universalProps[name]?.dropFalsy) continue;
+    if (!dropsAsFalsy(element, attr)) continue;
+    removeAttr(element, attr);
+    ctx.dirty = true;
   }
 }

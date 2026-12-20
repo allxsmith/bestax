@@ -1,11 +1,12 @@
 /**
  * Turns a docs live example into the source of a standalone `App.tsx`.
  *
- * A live example is evaluated with the whole library in scope, so most of
- * them carry no imports, and it is either a bare JSX element or a function
- * component. A real project needs both fixed: this module writes the imports
- * the example actually uses and gives it a default export, so StackBlitz and
- * CodeSandbox can mount it as the app.
+ * A live example is evaluated with the whole library and every package in
+ * `EXTRA_PACKAGES` (`packages.mjs`) in scope, so most of them carry no
+ * imports, and it is either a bare JSX element or a function component. A
+ * real project needs both fixed: this module writes the imports the example
+ * actually uses, each from the package that exports it, and gives it a
+ * default export, so StackBlitz and CodeSandbox can mount it as the app.
  *
  * Pure and dependency-light on purpose: the docs bundle loads it on demand,
  * and `scripts/sandbox.test.mjs` plus the corpus check run it under Node.
@@ -336,18 +337,36 @@ function importLine(defaultName, names, from) {
  *   reader has since edited it.
  * @param {object} options
  * @param {string[]} options.libraryExports Every runtime export of the library.
+ * @param {Record<string, string[]>} [options.packageExports] The names the
+ *   live scope provides bare beside the library's, by the module they are
+ *   imported from: every runtime export of each package in `EXTRA_PACKAGES`,
+ *   then the names a package's `peerNames` take from a peer, such as
+ *   `recharts`. Its imports follow the library's in this order.
  * @param {string[]} [options.reactNames] React exports the live scope provides
  *   bare, such as `useState`.
  * @param {string[]} [options.docsOnlyNames] Scope names that exist only in the
  *   docs site. An example using one cannot run anywhere else.
  * @param {string} [options.sourceUrl] The docs page, linked from the header,
  *   and the address the example's site images load from (`withSiteImages`).
- * @returns {{ source: string, libraryImports: string[] } | null} `null` when
- *   the example depends on a docs-only name.
+ * @returns {{
+ *   source: string,
+ *   libraryImports: string[],
+ *   packageImports: Record<string, string[]>,
+ *   packages: string[],
+ * } | null} `null` when the example depends on a docs-only name.
+ *   `packageImports` holds the names imported from each package that has
+ *   any, and `packages` names every package the module imports from at all,
+ *   a type included, so its project has to install each one.
  */
 export function toExampleModule(
   code,
-  { libraryExports, reactNames = [], docsOnlyNames = [], sourceUrl } = {}
+  {
+    libraryExports,
+    packageExports = {},
+    reactNames = [],
+    docsOnlyNames = [],
+    sourceUrl,
+  } = {}
 ) {
   // The site drops `import type` lines only because types do not run. They
   // are how an example names a library type, so the sandbox keeps them.
@@ -364,6 +383,11 @@ export function toExampleModule(
   if (docsOnlyNames.some(uses)) return null;
 
   const libraryImports = libraryExports.filter(uses).sort();
+  const packageImports = Object.fromEntries(
+    Object.entries(packageExports)
+      .map(([name, names]) => [name, names.filter(uses).sort()])
+      .filter(([, names]) => names.length > 0)
+  );
   const hooks = reactNames.filter(uses).sort();
   // Type positions are compiled away before the scan, so a `React.ChangeEvent`
   // annotation has to be caught in the source.
@@ -380,11 +404,21 @@ export function toExampleModule(
   if (libraryImports.length > 0) {
     imports.push(importLine('', libraryImports, LIBRARY));
   }
+  for (const [name, names] of Object.entries(packageImports)) {
+    imports.push(importLine('', names, name));
+  }
   imports.push(...typeImports);
 
   const preamble = [header.join('\n'), imports.join('\n')]
     .filter(Boolean)
     .join('\n\n');
   const source = preamble ? `${preamble}\n\n${component}` : component;
-  return { source, libraryImports };
+  const packages = Object.keys(packageExports).filter(
+    name =>
+      name in packageImports ||
+      typeImports.some(
+        line => line.includes(`'${name}'`) || line.includes(`"${name}"`)
+      )
+  );
+  return { source, libraryImports, packageImports, packages };
 }

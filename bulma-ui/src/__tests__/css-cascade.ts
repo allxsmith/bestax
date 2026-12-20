@@ -33,6 +33,26 @@ export const compilePartial = (partial: string, prefix = '') =>
      @use '${partial}';`
   );
 
+/**
+ * `make` run once for each key, for a suite that asks for the same few sheets,
+ * compiled, read or parsed, many times over. Only the `keep` most recently
+ * used results are kept.
+ */
+export function memoize<T>(make: (key: string) => T, keep = Infinity) {
+  const made = new Map<string, T>();
+  return (key: string) => {
+    let value = made.get(key);
+    if (value === undefined) {
+      value = make(key);
+      if (made.size === keep) made.delete(made.keys().next().value!);
+    } else {
+      made.delete(key);
+    }
+    made.set(key, value);
+    return value;
+  };
+}
+
 /** One of Bulma's own stylesheets. */
 export const bulmaCss = (file = 'bulma.css') =>
   fs.readFileSync(path.join(BULMA, 'css', file), 'utf8');
@@ -77,14 +97,84 @@ export function rulesOf(css: string) {
 /** The at-rule a forced-colors page applies, as `rulesOf` reports it. */
 const FORCED_COLORS = /^@media\s*\(forced-colors:\s*active\)$/;
 
-// The last sheet `cascade` parsed. A suite resolves several properties on
-// several elements from one sheet, and parsing Bulma's whole stylesheet into
-// jsdom each time is slow.
-let lastParsed: { css: string; parsed: ReturnType<typeof rulesOf> } | undefined;
-const parse = (css: string) => {
-  if (lastParsed?.css !== css) lastParsed = { css, parsed: rulesOf(css) };
-  return lastParsed.parsed;
-};
+/**
+ * A parsed sheet, with what `cascade` reads off each of its rules worked out
+ * once rather than on every call. Rules are numbered by their place in
+ * `parsed.all`, which is source order.
+ */
+interface Sheet {
+  parsed: ReturnType<typeof rulesOf>;
+  /** Each rule's selector list, split at its own commas. */
+  parts: string[][];
+  /** The properties each rule declares, in the order it declares them. */
+  declares: string[][];
+  /** By property, the rules that declare it, in source order. */
+  declaring: Map<string, number[]>;
+  /**
+   * By property, the rules `getPropertyValue` reads a value for it from,
+   * worked out the first time a call asks.
+   */
+  reading: Map<string, number[]>;
+}
+
+function sheetOf(parsed: ReturnType<typeof rulesOf>): Sheet {
+  const declaring = new Map<string, number[]>();
+  const declares = parsed.all.map(({ rule }, index) => {
+    const { style } = rule;
+    // jsdom's sheet declarations index like an array but have no item().
+    const names = Array.from({ length: style.length }, (_, i) => style[i]);
+    for (const name of new Set(names)) {
+      const rules = declaring.get(name);
+      if (rules) rules.push(index);
+      else declaring.set(name, [index]);
+    }
+    return names;
+  });
+  return {
+    parsed,
+    parts: parsed.all.map(({ rule }) => splitList(rule.selectorText)),
+    declares,
+    declaring,
+    reading: new Map(),
+  };
+}
+
+/**
+ * The rules of `sheet` that `getPropertyValue` reads a value of one of
+ * `properties` from, in source order. A shorthand can give a longhand a value
+ * its rule doesn't list, and the other way around, so this asks each rule.
+ */
+function readingAny(sheet: Sheet, properties: string[]) {
+  const found = new Set<number>();
+  for (const property of properties) {
+    let rules = sheet.reading.get(property);
+    if (!rules) {
+      rules = [];
+      sheet.parsed.all.forEach(({ rule }, index) => {
+        if (rule.style.getPropertyValue(property)) rules!.push(index);
+      });
+      sheet.reading.set(property, rules);
+    }
+    rules.forEach(index => found.add(index));
+  }
+  return [...found].sort((a, b) => a - b);
+}
+
+/** The rules of `sheet` that declare one of `properties`, in source order. */
+function declaringAny(sheet: Sheet, properties: string[]) {
+  const found = new Set<number>();
+  for (const property of properties) {
+    sheet.declaring.get(property)?.forEach(index => found.add(index));
+  }
+  return [...found].sort((a, b) => a - b);
+}
+
+// The sheets `cascade` read last. A suite resolves several properties on
+// several elements from one sheet, and often from several in turn: a prefixed
+// build beside the plain one, a narrow page beside a wide one, or a focused
+// state beside the one at rest. Parsing Bulma's whole stylesheet into jsdom
+// each time is slow.
+const parse = memoize(css => sheetOf(rulesOf(css)), 8);
 
 /** Whether `el` matches `selector`; a pseudo-element never does. */
 export const matches = (el: Element, selector: string) => {
@@ -165,9 +255,9 @@ function specificity(selector: string): number[] {
   ];
 }
 
-/** The selectors in a rule's list that match `el`. */
-const matching = (el: Element, rule: CSSStyleRule) =>
-  splitList(rule.selectorText).filter(part => matches(el, part));
+/** The selectors in the list of `sheet`'s rule at `index` that match `el`. */
+const matching = (sheet: Sheet, index: number, el: Element) =>
+  sheet.parts[index].filter(part => matches(el, part));
 
 /**
  * The value `el` gets from the rules of `css` for one property, which
@@ -189,7 +279,8 @@ export function cascade(
   valueOf: (style: CSSStyleDeclaration, property: string) => string | undefined,
   { has = true, forcedColors }: { has?: boolean; forcedColors?: boolean } = {}
 ): string | undefined {
-  const parsed = parse(css);
+  const sheet = parse(css);
+  const { all } = sheet.parsed;
   const supported = (rule: CSSStyleRule) =>
     has || !rule.selectorText.includes(':has(');
   // Inside a forced-colors block that no other at-rule wraps, at any depth.
@@ -200,44 +291,36 @@ export function cascade(
   const applies = (within: string[]) =>
     within.length === 0 ||
     (forcedColors === true && within.length === 1 && forced(within));
-  const rules = parsed.all
-    .filter(({ rule, within }) => supported(rule) && applies(within))
-    .map(({ rule }) => rule);
-  const nested = parsed.all
-    .filter(
-      ({ rule, within }) =>
-        supported(rule) &&
-        !applies(within) &&
-        !(forcedColors === false && forced(within))
-    )
-    .map(({ rule, within }) => ({ rule, within: within.join(' ') }));
   // `@media`, `@supports`, `@layer` and the like change when or in what
   // order their rules apply, which this file doesn't model, so a value set
   // in one fails rather than being read as if it always applied.
-  for (const { rule, within } of nested) {
+  for (const index of readingAny(sheet, properties)) {
+    const { rule, within } = all[index];
     if (
-      properties.some(p => rule.style.getPropertyValue(p)) &&
-      matching(el, rule).length > 0
+      supported(rule) &&
+      !applies(within) &&
+      !(forcedColors === false && forced(within)) &&
+      matching(sheet, index, el).length > 0
     ) {
       throw new Error(
-        `${within} sets ${properties.join(' or ')} on ${rule.selectorText}, ` +
-          'in a block this resolver does not walk. Extend `cascade` before ' +
-          'trusting a result.'
+        `${within.join(' ')} sets ${properties.join(' or ')} on ` +
+          `${rule.selectorText}, in a block this resolver does not walk. ` +
+          'Extend `cascade` before trusting a result.'
       );
     }
   }
   let won: { value: string; rank: number[] } | undefined;
-  rules.forEach((rule, order) => {
+  // A rule's place in the sheet ranks it after the ones before it.
+  for (const order of declaringAny(sheet, properties)) {
+    const { rule, within } = all[order];
+    if (!supported(rule) || !applies(within)) continue;
     const { style } = rule;
-    // In the order the rule declares them, so a later one wins a tie. jsdom's
-    // sheet declarations index like an array but have no item().
-    const declared = Array.from(
-      { length: style.length },
-      (_, i) => style[i]
-    ).filter(property => properties.includes(property));
-    if (declared.length === 0) return;
-    const selectors = matching(el, rule);
-    if (selectors.length === 0) return;
+    // In the order the rule declares them, so a later one wins a tie.
+    const declared = sheet.declares[order].filter(property =>
+      properties.includes(property)
+    );
+    const selectors = matching(sheet, order, el);
+    if (selectors.length === 0) continue;
     const specific = selectors
       .map(specificity)
       .reduce((best, next) => (outranks(next, best) ? next : best));
@@ -252,7 +335,7 @@ export function cascade(
       ];
       if (!won || outranks(rank, won.rank)) won = { value, rank };
     });
-  });
+  }
   return won?.value;
 }
 
@@ -265,18 +348,17 @@ export function cascade(
  * there and nowhere else.
  */
 export function declaredFor(el: Element, css: string, properties: string[]) {
-  const { rules, nested } = rulesOf(css);
-  const read = (rule: CSSStyleRule) =>
-    matching(el, rule).length === 0
-      ? []
-      : properties.flatMap(property => {
-          const value = rule.style.getPropertyValue(property);
-          return value ? [`${property}: ${value}`] : [];
-        });
-  const out: Record<string, string[]> = { atRest: rules.flatMap(read) };
-  for (const { rule, within } of nested) {
-    const declared = read(rule);
-    if (declared.length > 0) (out[within] ??= []).push(...declared);
+  const sheet = parse(css);
+  const out: Record<string, string[]> = { atRest: [] };
+  // Only a rule with a value for one of them can add one.
+  for (const index of readingAny(sheet, properties)) {
+    if (matching(sheet, index, el).length === 0) continue;
+    const { rule, within } = sheet.parsed.all[index];
+    const declared = properties.flatMap(property => {
+      const value = rule.style.getPropertyValue(property);
+      return value ? [`${property}: ${value}`] : [];
+    });
+    (out[within.length ? within[0] : 'atRest'] ??= []).push(...declared);
   }
   return out;
 }

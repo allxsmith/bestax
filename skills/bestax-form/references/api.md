@@ -110,7 +110,11 @@ for any bar.
 
 Same convenience/raw split as Input. `Select` supports `isLoading` (a spinner in place of the
 chevron), `color`, `size`, `isRounded`, `isFullwidth`, `multiple` + `multipleSize`, plus the
-Field/Control/message props. `TextArea` adds `rows` and `hasFixedSize`.
+Field/Control/message props. `TextArea` adds `rows`, `hasFixedSize` and `hasAutoSize`, which
+grows it with its content from `minRows` up to `maxRows` lines and then scrolls, as a chat
+composer does (`hasAutoSize minRows={1} maxRows={6}`). Without them it grows between Bulma's
+textarea heights, 8em and 40em. An inline `style.height` stops it growing, so bound it with the
+row props instead.
 
 ## Checkbox / Checkboxes, Radio / Radios, CheckboxCard / RadioCard
 

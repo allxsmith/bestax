@@ -8,34 +8,33 @@
  * GitHub import clones the whole repository it names, and on the monorepo
  * that took minutes for each new commit. Every file in it comes from this
  * script, and .github/workflows/templates-publish.yml replaces its tree with
- * this output on each change. Nobody edits it by hand, so a fix goes here, in
- * templates/, or in the docs data the README is written from.
+ * this output on each change. Nobody edits it by hand, so a fix goes here or
+ * in templates/.
+ *
+ * Everything it knows about a template comes from scripts/lib/templates.mjs,
+ * the one reader of templates/, so the mirror, the docs gallery and the
+ * checks never disagree about what a template is or holds.
  *
  * The tree:
  *
- * - `<slug>/...`: each folder under templates/, as the files git tracks
- *   there, read from disk with their executable bit. The files at the top of
- *   templates/ (its CLAUDE.md and eslint.config.js) serve the monorepo and
- *   stay out. Each tracked file must be a regular file, not a link, and an
- *   untracked one never ships, so a local install or build left in a
+ * - `<slug>/...`: each template as the standalone project a visitor gets
+ *   (`projectFiles`), with each file's executable bit. The files at the top
+ *   of templates/ (its guide, lint config, taxonomy and schemas) serve the
+ *   monorepo and stay out, as does each template's manifest. Each file must
+ *   be a regular file git tracks, so a local install or build left in a
  *   template's folder publishes nothing.
- * - `README.md`, written here: what the repository is, the credit to aldi's
- *   awesome-bulma-templates and to each template's upstream author and
- *   repository, and a StackBlitz link per template. The credits come from
- *   docs/src/data/templates.js, whose entries are held to the schema
- *   scripts/templates.test.mjs holds them to (`entryProblems`), and the links
- *   from its `stackblitzUrl`, the one the Templates page uses.
+ * - `README.md`, written here: what the repository is, and each template's
+ *   credit and StackBlitz link, from its manifest (`readTemplates`, which
+ *   refuses a manifest that breaks its schema or names a value the taxonomy
+ *   lacks) and the reader's `stackblitzUrl`, the link the Templates page
+ *   uses.
  * - `LICENSE` and `NOTICE`, the monorepo's, copied.
  *
  * What it reuses rather than copies: the tracked listing and the refusal
- * that names what to do (`trackedRepoPaths`, `skillRefusal`, `failureText`)
+ * that names what to do (`trackedRepoPaths`, `failureText`)
  * from scripts/lib/skills.mjs, through the same gate gen-skills-repo.mjs
  * reads its inputs with, here always requiring a checkout, since the tree is
- * defined as what git tracks. That listing is split into templates by
- * scripts/lib/templates.mjs's `templatePaths`, the same split the templates
- * test checks, so the test and the mirror read the same files. The README
- * names each template's own `license` from its entry, which the schema
- * holds to an allowlist. The tree helpers (`writeTree`, `scanTree`,
+ * defined as what git tracks. The tree helpers (`writeTree`, `scanTree`,
  * `planMismatch`, `fileMode`, `nameProblem`, `TreeError`) come from
  * gen-skills-repo.mjs, and file-derived values in messages go through
  * consumer-sbom-meta.mjs's `forLog`.
@@ -61,30 +60,23 @@ import {
   writeTree,
 } from './gen-skills-repo.mjs';
 import { isMainModule } from './lib/main-module.mjs';
+import { byCodePoint, failureText, trackedRepoPaths } from './lib/skills.mjs';
 import {
-  byCodePoint,
-  failureText,
-  skillRefusal,
-  trackedRepoPaths,
-} from './lib/skills.mjs';
-import {
-  entryProblems,
-  loadTemplatesData,
-  templatePaths,
+  TEMPLATES_DIR,
+  TemplateError,
+  featuredFirst,
+  projectFiles,
+  readTemplates,
+  stackblitzUrl,
 } from './lib/templates.mjs';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-/** The docs data the README is written from. */
-export const DATA_FILE = 'docs/src/data/templates.js';
-
 /** Repo-root files copied into the tree under the same name. */
 export const COPIED = ['LICENSE', 'NOTICE'];
 
-/** Every file the tree is built from besides the templates' own. */
-export const INPUT_FILES = [DATA_FILE, ...COPIED];
-
-export const TEMPLATES_DIR = 'templates';
+/** Every file the tree is built from outside templates/. */
+export const INPUT_FILES = [...COPIED];
 
 export const AWESOME = 'https://github.com/aldi/awesome-bulma-templates';
 export const SITE_PAGE = 'https://bestax.io/templates';
@@ -104,6 +96,7 @@ export const PUBLISH_PATHS = [
   'scripts/gen-templates-repo.mjs',
   'scripts/gen-skills-repo.mjs',
   'scripts/lib/templates.mjs',
+  'scripts/lib/json-schema-check.mjs',
   'scripts/lib/skills.mjs',
   'scripts/lib/api-page.mjs',
   'scripts/lib/fetch-retry.mjs',
@@ -118,61 +111,34 @@ export const PUBLISH_PATHS = [
   '.github/workflows/templates-publish.yml',
 ];
 
-/**
- * The docs entries the README credits, in the page's order, after checking
- * that the entries and the template folders name the same slugs and that
- * each entry has the shape the docs test holds it to. Throws one TreeError
- * naming every problem.
- */
-export function creditedTemplates(data, slugs) {
-  const problems = [];
-  if (typeof data?.stackblitzUrl !== 'function') {
-    problems.push(`${DATA_FILE}: exports no stackblitzUrl(slug).`);
-  }
-  const entries = Array.isArray(data?.sortedTemplates)
-    ? data.sortedTemplates
-    : [];
-  if (!Array.isArray(data?.sortedTemplates)) {
-    problems.push(`${DATA_FILE}: exports no sortedTemplates array.`);
-  }
-  for (const entry of entries) {
-    for (const problem of entryProblems(entry, data.Tags)) {
-      problems.push(`${DATA_FILE}: ${forLog(problem)}`);
-    }
-  }
-  const named = entries.map(entry => entry?.slug);
-  for (const slug of slugs) {
-    if (!named.includes(slug)) {
-      problems.push(
-        `${forLog(`templates/${slug}/`)} has no entry in ${DATA_FILE}, so ` +
-          `the README cannot credit its upstream.`
-      );
-    }
-  }
-  for (const slug of named) {
-    if (!slugs.includes(slug)) {
-      problems.push(
-        `${DATA_FILE}: ${forLog(slug)} has no tracked files under ` +
-          `${forLog(`templates/${slug}/`)}.`
-      );
-    }
-  }
-  if (problems.length) {
-    throw new TreeError([
-      ...problems,
-      'Run `pnpm test:scripts`, whose templates test names the fix.',
-    ]);
-  }
-  return entries;
-}
-
 /** A repository URL as link text: owner/name on GitHub, the URL elsewhere. */
 export function repoLabel(url) {
   return url.replace(/^https:\/\/github\.com\//, '').replace(/\/$/, '');
 }
 
-/** The README, from the credited entries and the page's link builder. */
-export function renderReadme(templates, stackblitzUrl) {
+/** An author as Markdown: a link when the manifest gives one. */
+const authorLink = ({ name, url }) => (url ? `[${name}](${url})` : name);
+
+/** A template's credit line, from its manifest's `origin`. */
+export function creditLine({ origin }) {
+  if (origin.type === 'ported') {
+    return (
+      `- Ported from [${repoLabel(origin.source)}](${origin.source}) by ` +
+      `${authorLink(origin.author)}, at commit ` +
+      `\`${origin.sourceSha.slice(0, 7)}\``
+    );
+  }
+  return `- By ${authorLink(origin.author)}`;
+}
+
+/** A template's license line: a port's license is its upstream's. */
+export function licenseLine({ slug, license, origin }) {
+  const whose = origin.type === 'ported' ? ", the upstream's," : '';
+  return `- License: ${license}${whose} in [LICENSE](${slug}/LICENSE)`;
+}
+
+/** The README, from the templates' records in the gallery's order. */
+export function renderReadme(templates) {
   const listed = templates.length
     ? templates.flatMap(t => [
         `### ${t.title}`,
@@ -180,10 +146,8 @@ export function renderReadme(templates, stackblitzUrl) {
         t.description,
         '',
         `- [Open in StackBlitz](${stackblitzUrl(t.slug)})`,
-        `- Ported from [${repoLabel(t.source)}](${t.source}) by ` +
-          `[${t.author.name}](${t.author.url}), at commit ` +
-          `\`${t.sourceSha.slice(0, 7)}\``,
-        `- License: ${t.license}, the upstream's, in [LICENSE](${t.slug}/LICENSE)`,
+        creditLine(t),
+        licenseLine(t),
         '',
       ])
     : [
@@ -217,10 +181,11 @@ export function renderReadme(templates, stackblitzUrl) {
     '',
     '## License',
     '',
-    "Each template is under its upstream's license, named with it above, " +
-      "and its LICENSE keeps the upstream author's notice followed by the " +
-      "notice for the bestax port. This repository's own LICENSE covers the " +
-      'rest, and NOTICE credits the projects these build on.',
+    'Each template is under the license named with it above. A ported ' +
+      "template's is its upstream's, and its LICENSE keeps the upstream " +
+      "author's notice followed by the notice for the bestax port. This " +
+      "repository's own LICENSE covers the rest, and NOTICE credits the " +
+      'projects these build on.',
     '',
     '## Where this comes from',
     '',
@@ -304,7 +269,7 @@ async function fileEntry(path, full, problems) {
 /**
  * Every input, read from `repo`, which must be a git checkout: the listing
  * of what git tracks under templates/ is what the tree holds. Throws a
- * TreeError naming every unreadable input.
+ * TreeError naming every problem, from the inputs and from the reader.
  */
 export async function readSources(repo = REPO) {
   const tracked = trackedRepoPaths(repo, [TEMPLATES_DIR, ...INPUT_FILES], {
@@ -321,29 +286,35 @@ export async function readSources(repo = REPO) {
     const entry = await fileEntry(file, join(repo, file), problems);
     if (entry) copied.push(entry);
   }
-  const { slugs, files } = templatePaths(tracked);
+  const listing = tracked.filter(file => file.startsWith(`${TEMPLATES_DIR}/`));
+  const read = readTemplates(repo, { tracked: listing });
+  // The reader's messages quote what the files hold, so each goes through
+  // forLog, as every file-derived value here does.
+  problems.push(...read.problems.map(forLog));
   const templateFiles = [];
-  for (const { path, source } of files) {
-    const entry = await fileEntry(path, join(repo, source), problems);
-    if (entry) templateFiles.push(entry);
+  for (const { slug } of read.templates) {
+    try {
+      for (const file of await projectFiles(repo, slug, {
+        tracked: listing,
+        shared: read.shared,
+      })) {
+        templateFiles.push({ ...file, path: `${slug}/${file.path}` });
+      }
+    } catch (err) {
+      if (!(err instanceof TemplateError)) throw err;
+      problems.push(...err.problems.map(forLog));
+    }
   }
-  const info = await lstat(join(repo, DATA_FILE)).catch(() => null);
-  if (info?.isSymbolicLink() || (info && !info.isFile())) {
-    problems.push(`${DATA_FILE}: is not a regular file.`);
+  if (problems.length) {
+    if (read.problems.length) {
+      problems.push(
+        'Run `pnpm test:scripts`, whose templates test names the fix.'
+      );
+    }
+    throw new TreeError(problems);
   }
-  if (problems.length) throw new TreeError(problems);
-
-  let data;
-  try {
-    data = await loadTemplatesData(repo);
-  } catch (err) {
-    throw skillRefusal(`${DATA_FILE} could not be read: ${err.message}`, {
-      cause: err,
-    });
-  }
-  const templates = creditedTemplates(data, slugs);
   return {
-    readme: renderReadme(templates, data.stackblitzUrl),
+    readme: renderReadme(featuredFirst(read.templates)),
     copied,
     templateFiles,
   };

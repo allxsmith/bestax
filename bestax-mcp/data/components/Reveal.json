@@ -30,6 +30,7 @@
   "related": [],
   "storybook": null,
   "summary": "The `Reveal` component animates its content into view as it scrolls into the viewport, backed by `IntersectionObserver`.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Reveal } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/Reveal.tsx",
   "rootClass": "reveal",
@@ -141,7 +142,8 @@
       ],
       "extraProps": [],
       "catchAll": "Remaining props of the element or component selected by as (default <div>) and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": [

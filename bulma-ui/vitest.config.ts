@@ -9,6 +9,7 @@ import { configDefaults, defineConfig } from 'vitest/config';
  * take far longer, so these run in plain `forks`.
  */
 const SELECTOR_SUITES = [
+  'src/components/__tests__/Navbar.styles.test.tsx',
   'src/elements/__tests__/Loader.styles.test.tsx',
   'src/form/__tests__/File.styles.test.tsx',
 ];
@@ -23,12 +24,23 @@ for (const suite of SELECTOR_SUITES) {
 
 export default defineConfig({
   resolve: {
-    alias: {
-      // Only used inside story `play` functions, which tests never invoke.
-      'storybook/test': fileURLToPath(
-        new URL('./src/__mocks__/storybookTest.js', import.meta.url)
-      ),
-    },
+    alias: [
+      {
+        // Only used inside story `play` functions, which tests never invoke.
+        find: 'storybook/test',
+        replacement: fileURLToPath(
+          new URL('./src/__mocks__/storybookTest.js', import.meta.url)
+        ),
+      },
+      {
+        // The story checks load the charts' and the AI kit's stories too,
+        // whose source imports the library by its package name. That would
+        // load bulma-ui's build, which this suite otherwise never needs, so
+        // the exact name points at the source, as it does in Storybook.
+        find: /^@allxsmith\/bestax-bulma$/,
+        replacement: fileURLToPath(new URL('./src/index.ts', import.meta.url)),
+      },
+    ],
   },
   test: {
     globals: true,

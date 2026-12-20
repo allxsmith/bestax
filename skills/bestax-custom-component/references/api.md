@@ -199,6 +199,10 @@ const format = useNumberFormat();
 const total = format(amount, { style: 'currency', currency: 'EUR' });
 ```
 
+For a file size, use `useFileSizeFormat()`, which returns a function writing bytes as `Dropzone`
+does: decimal units to one decimal place ("1.2 MB", "512 bytes"), in the provider's locale, and in
+English outside one.
+
 ## Holding focus: `useFocusTrap`
 
 `useFocusTrap(ref, { active, initialFocusRef, restoreFocus })` (`helpers/useFocusTrap.ts`) moves
@@ -291,6 +295,104 @@ function CommitId({ sha }: { sha: string }) {
 }
 ```
 
+## Announcing: `StatusRegion`
+
+`<StatusRegion items describe />` (`helpers/statusRegion.tsx`) is the visually hidden, polite
+`role="status"` region the library's components announce through. It announces each item once, when
+its `id` joins `items`, with the text `describe(item)` returns (`null` skips it), 100 ms after it
+appears, and clears it a second later. Render it from the moment the component mounts, empty, and
+keep it mounted; inside an open modal dialog, render it inside the dialog. For a line now and then,
+pass the latest as `[{ id, text }]` with a new `id` each time, so a repeat is announced too, and a
+`describe` defined outside the component:
+
+```tsx
+const sayText = (line: { id: string; text: string }) => line.text;
+
+function SaveButton({ onSave }: { onSave: () => Promise<void> }) {
+  const [saves, setSaves] = useState(0);
+  const said = saves ? [{ id: String(saves), text: 'Saved' }] : [];
+  return (
+    <>
+      <Button
+        type="button"
+        onClick={async () => {
+          await onSave();
+          setSaves(n => n + 1);
+        }}
+      >
+        Save
+      </Button>
+      <StatusRegion items={said} describe={sayText} />
+    </>
+  );
+}
+```
+
+## Files from a drop or a paste: `acceptsFile`, `filesFromTransfer`
+
+For files that arrive some other way than `Dropzone`, such as images pasted into a message box,
+check them as `Dropzone` does rather than writing the rules again. `filesFromTransfer(data)`
+(`helpers/fileChecks.ts`) reads a drop's `dataTransfer` or a paste's `clipboardData`, in the handler
+itself, into `{ file, isFolder }[]`: refuse a folder rather than take the empty `File` the browser
+gives it. `acceptsFile(accept, file)` checks a file against an `accept` list (`.pdf`, `image/*`,
+`application/pdf`, case-insensitive, other tokens ignored, an empty list takes everything). Neither
+reads a file's contents, so a server checks the type again. For a file input, use `Dropzone`.
+
+## State, refs and motion: `useControlled`, `useMergedRef`, `usePrefersReducedMotion`
+
+`useControlled(value, defaultValue)` (`helpers/useControlled.ts`) returns `[current, setOwn]`: the
+caller's value whenever it isn't `undefined` (so `null` is controlled), else one it holds, starting
+at the default. `setOwn` changes only the held one and reports nothing, so call your `onChange` (or
+`onOpenChange`) beside it. It's the same function while the value stays controlled, or stays
+uncontrolled, so it can go in a dependency array. That's how a prop pair like `open` /
+`defaultOpen` / `onOpenChange` works both ways.
+
+`useMergedRef(ownRef, forwardedRef)` (`helpers/mergeRefs.ts`) returns one callback ref that hands
+the element to up to three refs, the same one while they stay the same; put it on the element when
+the component keeps a ref of its own and forwards one. `mergeRefs(...refs)` makes a new one on each
+call, so use it outside a render, or inside a `useMemo` of your own to merge more than three.
+
+`usePrefersReducedMotion()` (`helpers/usePrefersReducedMotion.ts`) is `true` while the user asks for
+reduced motion. Read it for motion that runs in script, such as `scrollIntoView({ behavior })` or a
+typing effect; CSS motion takes the media query in the stylesheet. It's `false` on the server and the
+first render, then reads the preference.
+
+## Following a disabled `Fieldset`: `useFieldsetDisabled`
+
+`useFieldsetDisabled(disabled)` (`form/FormContext.tsx`) is the component's own `disabled` prop
+whenever it isn't `undefined` (so `false` wins), else whether a disabled `Fieldset` holds the
+component. The browser disables native controls in a disabled fieldset on its own; use what the hook
+returns for the rest, as the library's form inputs do: the disabled look, a widget that isn't a form
+control (take it out of the tab order and set `aria-disabled`), and parts a disabled control stops
+showing, such as a remove button. Take `disabled` with no default of your own, or `false` wins over
+the Fieldset. Content in a Fieldset's `legend` reads the state from outside it, as the browser leaves
+the legend's controls enabled. A plain `<fieldset disabled>` tells it nothing.
+
+```tsx
+function TopicTags({
+  topics,
+  onRemove,
+  disabled: disabledProp,
+}: TopicTagsProps) {
+  const disabled = useFieldsetDisabled(disabledProp);
+  return (
+    <Tags>
+      {topics.map(topic => (
+        <Tag key={topic} color="primary">
+          {topic}
+          {disabled ? null : (
+            <Delete
+              ariaLabel={`Remove ${topic}`}
+              onClick={() => onRemove(topic)}
+            />
+          )}
+        </Tag>
+      ))}
+    </Tags>
+  );
+}
+```
+
 ## SCSS utilities — from the `bulma` package
 
 ```scss
@@ -306,3 +408,12 @@ bestax-bulma.
 - `cv.getVar("name")` — emits `var(--bulma-name)`; use for both Bulma vars (`"primary"`,
   `"radius"`, `"scheme-main"`, `"text"`) and your own registered vars.
 - `cv.register-vars((...))` — declares `--bulma-*` custom properties on the current selector.
+
+## SCSS mixins — from bestax-bulma
+
+bestax-bulma's own `extras-*` mixins, such as `extras-sr-only` and `extras-focus-outline`, load from
+`@use '@allxsmith/bestax-bulma/scss/mixins-only' as *;`, which writes no CSS of its own, so your
+stylesheet gets only what the mixins you include write. A mixin that runs one of the library's
+keyframes, such as `extras-loading-animation` (`extras-spin`), needs `bestax.css` or `extras.css` on
+the page. An older bestax-bulma has no `mixins-only`: load `scss/mixins` there, which has the same
+mixins and also writes the library's `extras-*` keyframes.

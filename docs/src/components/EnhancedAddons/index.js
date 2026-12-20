@@ -103,6 +103,12 @@ const ADDONS = [
     desc: 'A checkbox or a radio drawn as a card, with a title and a description, picked wherever you click it.',
   },
   {
+    name: 'CodeBlock',
+    icon: 'codeblock',
+    link: '/docs/api/components/codeblock',
+    desc: 'Code under a header with its language and a copy button, with line numbers, diff lines and a highlighter of your choice, streamed in a line at a time.',
+  },
+  {
     name: 'Collapse',
     icon: 'collapse',
     link: '/docs/api/components/collapse',

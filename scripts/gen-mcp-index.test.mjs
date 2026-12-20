@@ -17,11 +17,12 @@ import { test, beforeAll } from 'vitest';
 import assert from 'node:assert/strict';
 import { statSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { join, dirname } from 'node:path';
+import { basename, join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import {
   absoluteLinks,
+  assertImportsExported,
   build,
   bulmaClassTable,
   helperImport,
@@ -29,19 +30,23 @@ import {
   importSection,
   noteSiteImagesInSlices,
   orderDeclarers,
+  ownClassesOf,
   proseComponentInfo,
   readSkills,
+  relatedComponents,
   reportFailure,
   sectionPurpose,
   standaloneTables,
 } from './gen-mcp-index.mjs';
-import { sectionSpans } from './lib/api-page.mjs';
+import { frontmatterTitle, sectionSpans } from './lib/api-page.mjs';
+import { CATALOG_EXCLUDED_PAGES, mdFiles } from './lib/api-catalog.mjs';
 import {
   SITE_IMAGES_NOTE,
   hasSiteImages,
 } from '../docs/src/theme/CodeBlock/sandbox/site-images.mjs';
 import { sections } from '../bestax-mcp/src/fences.ts';
 import { RENDERS_ELEMENT_OF } from './lib/api-sources.mjs';
+import { API_PACKAGES } from './lib/api-packages.mjs';
 import { barrelExports } from './lib/props-extract.mjs';
 import { failureText, skillRefusal, skillSlug } from './lib/skills.mjs';
 
@@ -77,6 +82,192 @@ test('every exported component reaches the index', () => {
   assert.equal(catalog.components.length, components.size);
 });
 
+test('each record imports from its own package, a chart from the charts (#2454)', () => {
+  assert.ok(catalog.categories.some(c => c.id === 'charts'));
+  assert.equal(
+    components.get('BarChart').import,
+    "import { BarChart } from '@allxsmith/bestax-charts';"
+  );
+  const packageOf = {
+    charts: '@allxsmith/bestax-charts',
+    ai: '@allxsmith/bestax-ai',
+  };
+  for (const [name, record] of components) {
+    const pkg = packageOf[record.category] ?? '@allxsmith/bestax-bulma';
+    assert.equal(record.package, pkg, name);
+    assert.ok(
+      record.import.includes(`from '${pkg}'`),
+      `${name} imports from elsewhere: ${record.import}`
+    );
+  }
+  for (const entry of catalog.components) {
+    assert.equal(entry.package, components.get(entry.name).package, entry.name);
+  }
+});
+
+test("the AI kit's pages reach the index, its hooks as the library's are (#2605)", async () => {
+  const ai = catalog.categories.find(c => c.id === 'ai');
+  assert.equal(ai?.label, 'AI kit');
+  // Every page in docs/docs/api/ai the index takes, by its title, so a new
+  // kit component's page is expected here with no edit to this test.
+  const pages = [];
+  for (const file of await mdFiles(join(REPO, 'docs', 'docs', 'api', 'ai'))) {
+    if (CATALOG_EXCLUDED_PAGES.has(`ai/${basename(file)}`)) continue;
+    pages.push(frontmatterTitle(await readFile(file, 'utf8')));
+  }
+  for (const name of ['Markdown', 'useChat', 'useConvos']) {
+    assert.ok(pages.includes(name), name);
+  }
+  assert.deepEqual([...ai.components].sort(), pages.sort());
+  // Markdown is a component with a props table, read from bestax-ai's source.
+  const markdown = components.get('Markdown');
+  assert.equal(markdown.kind, 'component');
+  assert.equal(markdown.sourceFile, 'bestax-ai/src/ai/Markdown.tsx');
+  assert.equal(
+    markdown.import,
+    "import { Markdown } from '@allxsmith/bestax-ai';"
+  );
+  // Its root is a Content, whose variables style it.
+  assert.equal(markdown.cssVarsFrom, 'Content');
+  // The hooks' pages are written by hand, so each is a helper: its import is
+  // the page's own, from the AI kit, and its API block is its answer to a
+  // props table.
+  for (const name of ['useChat', 'useConvos']) {
+    const record = components.get(name);
+    assert.equal(record.kind, 'helper', name);
+    assert.deepEqual(record.parts, [], name);
+    assert.match(record.api ?? '', /### Options/, name);
+    assert.match(record.api ?? '', /### Returns/, name);
+    assert.ok(record.doc?.startsWith(`# ${name}`), name);
+  }
+  assert.match(
+    components.get('useChat').import,
+    /^import \{\n {2}useChat,\n {2}anthropicAdapter,\n[\s\S]*\} from '@allxsmith\/bestax-ai';$/
+  );
+  // What the import gives beside the hook is documented with it, an adapter
+  // in the section that lists the adapters where an example there builds it.
+  for (const name of ['openAIAdapter', 'sseAdapter']) {
+    assert.equal(catalog.documentedWith[name]?.section, 'Adapters', name);
+  }
+  assert.deepEqual(catalog.documentedWith.anthropicAdapter, {
+    component: 'useChat',
+    purpose:
+      'Each adapter is a request builder and a parser for one wire format, ' +
+      'over one shared reader of server-sent events.',
+    section: 'Adapters',
+  });
+  // The overview documents no export, so it is no record (CATALOG_EXCLUDED_PAGES),
+  // and the hooks' links to it name nothing. Their links to each other, and to
+  // the kit's components, do.
+  assert.ok(!components.has('AI kit'));
+  for (const [hook, other] of [
+    ['useChat', 'useConvos'],
+    ['useConvos', 'useChat'],
+  ]) {
+    const related = components.get(hook).related;
+    assert.ok(!related.includes('AI kit'), hook);
+    assert.ok(related.includes(other), hook);
+    for (const name of related) assert.ok(components.has(name), name);
+  }
+});
+
+test('a related link to a page the index leaves out names nothing', () => {
+  const { lines, sections } = sectionSpans(
+    [
+      '## Related Components',
+      '',
+      '- [`useConvos`](./useconvos.md): The list.',
+      '- [AI kit](./overview.md): What the kit holds.',
+      '- [Card](../components/card.md): A card.',
+    ].join('\n')
+  );
+  const pageByPath = new Map([
+    ['ai/useconvos.md', 'useConvos'],
+    ['ai/overview.md', 'AI kit'],
+    ['components/card.md', 'Card'],
+  ]);
+  assert.deepEqual(
+    relatedComponents(lines, sections[0], pageByPath, 'ai/usechat.md'),
+    ['Card', 'useConvos']
+  );
+});
+
+test('the catalog says what an app adds for each package, and stamps only the library', async () => {
+  const manifest = JSON.parse(
+    await readFile(join(REPO, 'bestax-charts', 'package.json'), 'utf8')
+  );
+  assert.deepEqual(
+    catalog.packages.map(p => p.name),
+    [
+      '@allxsmith/bestax-bulma',
+      '@allxsmith/bestax-charts',
+      '@allxsmith/bestax-ai',
+    ]
+  );
+  const [library, charts, ai] = catalog.packages;
+  assert.deepEqual(library.install, [{ name: '@allxsmith/bestax-bulma' }]);
+  assert.deepEqual(charts.install, [
+    { name: '@allxsmith/bestax-charts' },
+    { name: 'recharts', range: manifest.peerDependencies.recharts },
+    {
+      name: 'react-is',
+      peerOf: 'recharts',
+      follows: 'react',
+      // The majors the charts take React at, so a command can pin react-is.
+      majors: manifest.peerDependencies.react
+        .split('||')
+        .map(arm => Number(arm.trim().match(/^\^(\d+)/)[1])),
+    },
+  ]);
+  assert.deepEqual(
+    charts.needs.find(n => n.name === '@allxsmith/bestax-bulma'),
+    {
+      name: '@allxsmith/bestax-bulma',
+      range: manifest.peerDependencies['@allxsmith/bestax-bulma'],
+    }
+  );
+  assert.equal(charts.homepage, manifest.homepage);
+  // The AI kit's peers are all ones an app using the library has, so it adds
+  // the package alone, and needs the library at the release it names.
+  const aiManifest = JSON.parse(
+    await readFile(join(REPO, 'bestax-ai', 'package.json'), 'utf8')
+  );
+  assert.deepEqual(ai.install, [{ name: '@allxsmith/bestax-ai' }]);
+  assert.deepEqual(
+    ai.needs.map(need => need.name),
+    Object.keys(aiManifest.peerDependencies)
+  );
+  assert.equal(ai.homepage, aiManifest.homepage);
+  // Only the library's version is stamped: a chart record carries its
+  // package's name and peers, which a charts release does not change.
+  assert.equal(catalog.generatedFrom.package, '@allxsmith/bestax-bulma');
+  for (const pkg of catalog.packages) assert.ok(!('version' in pkg), pkg.name);
+});
+
+test("ownClasses counts the library's root classes alone", () => {
+  // Every chart draws a `.chart` figure, Treemap's the one the extractor names,
+  // and no stylesheet has a rule for it.
+  assert.equal(components.get('Treemap').rootClass, 'chart');
+  assert.equal(Object.hasOwn(bulmaClasses.ownClasses, 'chart'), false);
+  const records = new Map([
+    [
+      'Own',
+      { name: 'Own', package: '@allxsmith/bestax-bulma', rootClass: 'own' },
+    ],
+    ['Beside', { name: 'Beside', package: 'elsewhere', rootClass: 'beside' }],
+  ]);
+  assert.deepEqual(ownClassesOf(records, new Set()), { own: 'Own' });
+});
+
+test("a chart carries its page's Theming section, since no SCSS registers its variables", () => {
+  for (const [name, record] of components) {
+    if (record.category !== 'charts') continue;
+    assert.deepEqual(record.cssVars, [], name);
+    // Some name the variables, others send the reader to BarChart's list.
+    assert.match(record.theming ?? '', /--bulma-chart-/, name);
+  }
+});
+
 test('no markdown escaping leaks into props', () => {
   // The whole reason props-extract grew a structured mode.
   for (const [name, record] of components) {
@@ -92,6 +283,113 @@ test('no markdown escaping leaks into props', () => {
           !part.catchAll.includes('`'),
           `${name} catch-all is escaped: ${part.catchAll}`
         );
+      }
+    }
+  }
+});
+
+test('a record lists the fields of a package type its props name alone (#2573)', () => {
+  // The API pages footnote these under **Types:**, and the index used to keep
+  // only their names, so an agent reading `bands: ChartBand[]` met a type it
+  // could not look up.
+  const typeDef = (component, name) =>
+    components.get(component).parts[0].typeDefs.find(d => d.name === name);
+  const band = typeDef('LineChart', 'ChartBand');
+  assert.equal(band?.kind, 'interface');
+  assert.deepEqual(
+    band.fields.map(f => f.name),
+    ['series', 'lower', 'upper', 'label', 'lowerLabel', 'upperLabel']
+  );
+  assert.equal(band.fields[0].required, true);
+  assert.equal(band.fields[3].required, false);
+  assert.match(band.fields[0].description, /series it surrounds/);
+  assert.match(band.summary, /^A shaded range around a series/);
+  assert.ok(typeDef('AreaChart', 'ChartBand'), 'AreaChart takes bands too');
+  // An alias keeps its definition, with no markdown in it.
+  assert.equal(
+    typeDef('LineChart', 'ChartSize')?.definition,
+    'number | `${number}%`'
+  );
+  // Beyond the charts: the table library's columns and a Sankey's nodes.
+  assert.ok(typeDef('DataTable', 'DataTableColumn')?.fields.length > 5);
+  assert.ok(
+    typeDef('Sankey', 'SankeyChartNode')?.fields.some(f => f.name === 'name')
+  );
+  // What a page writes into a field's description comes as keys of its own,
+  // as a props row's does: a deprecation, and the page that lists a label's
+  // values.
+  const increaseHours = typeDef('Calendar', 'PickerLabels').fields.find(
+    f => f.name === 'increaseHours'
+  );
+  assert.equal(increaseHours.deprecated, true);
+  assert.match(increaseHours.deprecationNote, /^Rendered nowhere/);
+  assert.equal(
+    typeDef('LineChart', 'ChartColor').valuesRef,
+    'helpers/valid-values'
+  );
+  // A member read off another interface (`SliceChartProps['data']`), and the
+  // branch of a union props type a row's first branch doesn't name
+  // (Calendar's range mode), name their types too.
+  assert.ok(
+    typeDef('FunnelChart', 'ChartSlice')?.fields.some(f => f.name === 'value')
+  );
+  assert.equal(typeDef('Calendar', 'DateRangeValue')?.kind, 'alias');
+  // A data interface's optional boolean has no implied default: a column is
+  // filterable when `filterable` is left out.
+  const filterable = typeDef('DataTable', 'DataTableColumn').fields.find(
+    f => f.name === 'filterable'
+  );
+  assert.equal(filterable.default, null);
+  // A definition written across lines keeps no space inside its brackets.
+  assert.doesNotMatch(typeDef('Theme', 'BulmaVars').definition, /[<(] | [>)]/);
+});
+
+test('wherever a prop names a package type alone, its part lists the type (#2573)', () => {
+  // So a type a later change names alone, such as `ChartReferenceLine` once
+  // `referenceLines` is too long to write out in its cell, comes with its
+  // fields wherever a prop names it.
+  const named = new Set(
+    [...components.values()].flatMap(r =>
+      r.parts.flatMap(p => p.typeDefs.map(d => d.name))
+    )
+  );
+  let checked = 0;
+  const unlisted = [];
+  for (const [name, record] of components) {
+    for (const part of record.parts) {
+      const listed = new Set([
+        ...part.typeDefs.map(d => d.name),
+        ...part.types.map(t => t.name),
+      ]);
+      for (const prop of part.props) {
+        for (const id of prop.type.match(/\b[A-Z]\w*\b/g) ?? []) {
+          if (!named.has(id)) continue;
+          checked++;
+          if (!listed.has(id))
+            unlisted.push(`${name} ${part.path} ${prop.name}: ${id}`);
+        }
+      }
+    }
+  }
+  assert.ok(checked > 100, `only ${checked} named types checked`);
+  assert.deepEqual(unlisted, []);
+});
+
+test('no markdown escaping leaks into the named types (#2573)', () => {
+  for (const [name, record] of components) {
+    for (const part of record.parts) {
+      for (const def of part.typeDefs) {
+        const texts = [
+          def.definition ?? '',
+          ...(def.fields ?? []).map(f => f.type),
+          ...(def.extends ?? []),
+        ];
+        for (const text of texts) {
+          assert.ok(
+            !text.includes('](') && !text.includes('\\'),
+            `${name} ${part.path} ${def.name} is escaped: ${text}`
+          );
+        }
       }
     }
   }
@@ -468,10 +766,10 @@ test('relative links resolve to the URL the docs site serves', () => {
 test('every import the index shows is an import statement', () => {
   // The constants page used to ship `import { Valid value constants } from …`,
   // built from its title (#935).
-  const statement =
-    /^import \{\s*([\s\S]+?)\s*\} from '@allxsmith\/bestax-bulma';$/;
+  const statement = /^import \{\s*([\s\S]+?)\s*\} from '([^']+)';$/;
   for (const [name, record] of components) {
     const m = record.import.match(statement);
+    assert.equal(m?.[2], record.package, `${name} imports from elsewhere`);
     assert.ok(m, `${name} imports with ${JSON.stringify(record.import)}`);
     for (const binding of m[1]
       .split(',')
@@ -514,6 +812,69 @@ test("a prose page's import comes from its Import section", () => {
     helperImport('useThing', [], undefined, 'helpers/x.md'),
     "import { useThing } from '@allxsmith/bestax-bulma';"
   );
+  // A page of another package imports from that one: the AI kit's hooks.
+  const { lines, sections } = sectionSpans(
+    "---\ntitle: useThing\n---\n\n## Import\n\n```tsx\nimport { useThing, helper } from '@allxsmith/bestax-ai';\n```\n"
+  );
+  const section = sections.find(s => s.heading === 'Import');
+  assert.equal(
+    helperImport('useThing', lines, section, 'ai/x.md', '@allxsmith/bestax-ai'),
+    "import { useThing, helper } from '@allxsmith/bestax-ai';"
+  );
+  // Read for the library, the same block names another documented package,
+  // so the page and its category disagree, and the build stops rather than
+  // make up an import from the library.
+  assert.throws(
+    () => helperImport('useThing', lines, section, 'ai/x.md'),
+    /ai\/x\.md: its ## Import block imports from @allxsmith\/bestax-ai, and the index takes the page's category as @allxsmith\/bestax-bulma's/
+  );
+  assert.equal(
+    helperImport('useThing', [], undefined, 'ai/x.md', '@allxsmith/bestax-ai'),
+    "import { useThing } from '@allxsmith/bestax-ai';"
+  );
+  assert.throws(
+    () =>
+      helperImport(
+        'Some page',
+        [],
+        undefined,
+        'ai/x.md',
+        '@allxsmith/bestax-ai'
+      ),
+    /importing from @allxsmith\/bestax-ai to show instead/
+  );
+});
+
+test('a name an import line gives that its package does not export stops the build', () => {
+  const record = {
+    package: '@allxsmith/bestax-ai',
+    import:
+      "import {\n  useChat,\n  sseAdaptor,\n} from '@allxsmith/bestax-ai';",
+  };
+  assert.throws(
+    () =>
+      assertImportsExported(
+        record,
+        new Set(['useChat', 'sseAdapter']),
+        'ai/usechat.md'
+      ),
+    /ai\/usechat\.md: its import line gives sseAdaptor, which @allxsmith\/bestax-ai does not export/
+  );
+  assert.doesNotThrow(() =>
+    assertImportsExported(
+      { ...record, import: "import { useChat } from '@allxsmith/bestax-ai';" },
+      new Set(['useChat']),
+      'ai/usechat.md'
+    )
+  );
+  // Every record's import line in the real index holds only exports.
+  for (const [name, record] of components) {
+    const pkg = API_PACKAGES.find(p => p.name === record.package);
+    assert.doesNotThrow(
+      () => assertImportsExported(record, barrelExports(pkg), name),
+      name
+    );
+  }
 });
 
 test('usage examples are harvested with their headings', () => {
@@ -743,7 +1104,8 @@ test('related components resolve to real component names', () => {
 /**
  * Every id the built Storybook answers to, derived the way its indexer derives
  * them: Storybook's own CSF parser, from bulma-ui's `storybook`, run over the
- * files bulma-ui's `.storybook/main.ts` globs. Borrowing the parser rather than
+ * story files in each API package's source, the charts' (`Charts/BarChart`)
+ * beside the library's. Borrowing the parser rather than
  * re-implementing its id rules is the point, since a hand-written link that
  * squashed `MutuallyExclusive` to `mutuallyexclusive` is the bug this guards,
  * and resolving it from bulma-ui adds no dependency to the root.
@@ -765,10 +1127,15 @@ async function storybookIds() {
     pathToFileURL(uiRequire.resolve('storybook/internal/csf')).href
   );
   const ids = new Set();
-  const entries = await readdir(join(ui, 'src'), {
-    recursive: true,
-    withFileTypes: true,
-  });
+  const entries = [];
+  for (const { dir } of API_PACKAGES) {
+    entries.push(
+      ...(await readdir(join(REPO, dir, 'src'), {
+        recursive: true,
+        withFileTypes: true,
+      }))
+    );
+  }
   for (const entry of entries) {
     if (!entry.isFile() || !/\.stories\.[cm]?[jt]sx?$/.test(entry.name)) {
       continue;
@@ -1317,6 +1684,19 @@ test('every component the barrel exports is a catalog entry or documented with o
     name => /^[A-Z]/.test(name) && !known.has(name.toLowerCase())
   );
   assert.deepEqual(unanswered, []);
+  // Every export of a package beside the library, its functions and
+  // constants too, since each is one an agent builds with: the AI kit's
+  // adapters and ChatError are documented with useChat (#2605).
+  for (const pkg of API_PACKAGES.filter(p => p !== API_PACKAGES[0])) {
+    const exports = [...barrelExports(pkg)];
+    assert.ok(exports.length, `${pkg.dir} exports nothing`);
+    assert.deepEqual(
+      exports.filter(name => !known.has(name.toLowerCase())),
+      [],
+      pkg.dir
+    );
+  }
+  assert.equal(catalog.documentedWith.ChatError?.component, 'useChat');
 });
 
 test('a base its component does not render stops the build', () => {

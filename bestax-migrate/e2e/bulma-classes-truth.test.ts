@@ -2794,7 +2794,9 @@ describe('an element carrying a second root', () => {
 });
 
 describe('a seeded fuzz through the planner', () => {
-  // mulberry32: small, seedable, and good enough to spread cases around.
+  // Mulberry32, by Tommy Ettinger (2017), dedicated to the public domain under CC0 1.0:
+  // https://gist.github.com/tommyettinger/46a874533244883189143505d203312c
+  // Small, seedable, and good enough to spread cases around.
   function rng(seed: number): () => number {
     return () => {
       seed = (seed + 0x6d2b79f5) | 0;

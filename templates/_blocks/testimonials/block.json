@@ -1,0 +1,8 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Testimonials",
+  "description": "Customers' quotes, three across: five stars, the quote, and who said it beside an Avatar of their initials.",
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}

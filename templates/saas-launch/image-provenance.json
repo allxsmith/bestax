@@ -1,0 +1,40 @@
+{
+  "template": "saas-launch",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "6efa4bd55b16ba07121f1071aa3ae803d944e421f126e41a488265a733f8374e",
+      "origin": "original",
+      "made": "2026-12-16",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square and one path, a five-pointed star, typed as coordinates. No photograph, icon set, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A white star on a rounded blue square, the site's icon in a browser tab.",
+      "license": "MIT, under this template's LICENSE"
+    },
+    {
+      "path": "design/apple-touch-icon.svg",
+      "sha256": "dc3bd09be906d1da5a0edfb57a12b3a28bf63a96b48c87afc8aaff5b5523f8ef",
+      "origin": "original",
+      "made": "2026-12-16",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a square and one path, the five-pointed star of public/favicon.svg, typed as coordinates. No photograph, icon set, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A white star on a blue square, the site's icon on a phone's home screen.",
+      "license": "MIT, under this template's LICENSE"
+    },
+    {
+      "path": "public/apple-touch-icon.png",
+      "sha256": "baccb92036c10cb2904acde698f374f0e545060b6046d577e05f0fba485bcb67",
+      "origin": "original",
+      "made": "2026-12-16",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Rendered to PNG from design/apple-touch-icon.svg at 1x in headless Chromium by docs/scripts/template-art/export.mjs. The source's entry says how it was drawn, and nothing else was an input.",
+      "depicts": "A white star on a blue square, the site's icon on a phone's home screen.",
+      "license": "MIT, under this template's LICENSE",
+      "exportOf": {
+        "path": "design/apple-touch-icon.svg",
+        "sha256": "dc3bd09be906d1da5a0edfb57a12b3a28bf63a96b48c87afc8aaff5b5523f8ef",
+        "scale": 1
+      }
+    }
+  ]
+}

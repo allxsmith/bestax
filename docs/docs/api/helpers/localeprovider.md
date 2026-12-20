@@ -117,7 +117,7 @@ Outside a provider a picker keeps Sunday, even with a `locale` of its own, so pa
 
 ### Numbers and Matching
 
-With a `locale`, the numbers the library writes itself are written the way that locale writes them, with its digits and separators: `Pagination`'s page numbers, `Steps` markers, a `Badge` count, the `Avatars` surplus, a `RingProgress` in sections, `Rate`'s score, the `Slider` output, `Taginput`'s counter and the count of files `File` shows. Where an accessible name repeats a number on screen, as a page link's does, it's written the same way, so the name still holds the text. A label function you pass, such as `getPageLabel` or `formatOutput`, takes over as before. `Rate`'s star names keep their numbers as they were: write them in its `labels.star`, with `useNumberFormat`.
+With a `locale`, the numbers the library writes itself are written the way that locale writes them, with its digits and separators: `Pagination`'s page numbers, `Steps` markers, a `Badge` count, the `Avatars` surplus, a `RingProgress` in sections, `Rate`'s score, the `Slider` output, `Taginput`'s counter, the count of files `File` shows and `Dropzone`'s file sizes. Where an accessible name repeats a number on screen, as a page link's does, it's written the same way, so the name still holds the text. A label function you pass, such as `getPageLabel` or `formatOutput`, takes over as before. `Rate`'s star names keep their numbers as they were: write them in its `labels.star`, with `useNumberFormat`.
 
 ```tsx live
 <LocaleProvider locale="ar-EG">
@@ -125,7 +125,7 @@ With a `locale`, the numbers the library writes itself are written the way that 
 </LocaleProvider>
 ```
 
-Numbers of your own follow it through [`NumberFormatter`](../elements/numberformatter.md), and through its `useNumberFormat` hook for text outside JSX, such as an `aria-label`. Outside a provider, those write in the runtime's locale, while the library's own numbers stay as they always were.
+Numbers of your own follow it through [`NumberFormatter`](../elements/numberformatter.md), and through its `useNumberFormat` hook for text outside JSX, such as an `aria-label`. Outside a provider, those write in the runtime's locale, while the library's own numbers stay as they always were. File sizes of your own follow it through [`useFileSizeFormat`](./usefilesizeformat.md), which writes them as `Dropzone` does, in English outside a provider.
 
 Typing in `Combobox`, `Autocomplete`, `Taginput` and `Command` filters the list the way the language compares letters: case and accents are ignored where it treats them as the same letter, so "cafe" finds "Café", while in Swedish "a" doesn't find "å", a letter of its own there. Vowel marks the language leaves out of comparisons, such as Arabic harakat and Hebrew niqqud, don't count on either side, so a name typed without them finds one written with them, and the other way round.
 

@@ -34,6 +34,15 @@ export interface PropAction {
   /** Convert a numeric literal value to its string form ({4} → "4"). */
   numberToString?: boolean;
   /**
+   * Remove the attribute when its literal value is falsy (`0`, `false`,
+   * `''`), for a helper the source wrote no class for with one. After a
+   * spread, whose own value it overrides, it becomes `{undefined}` instead,
+   * where the prop keeps its name in bestax. A dynamic value stays as
+   * written, and a `numberToString` TODO says to leave the prop off where the
+   * value is falsy.
+   */
+  dropFalsy?: boolean;
+  /**
    * Replace a boolean (valueless) attribute with `name="value"`, or with a
    * bare boolean `name` when `value` is omitted.
    */

@@ -42,6 +42,7 @@
   "related": ["Avatar", "Badge", "Tags", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/components-avatars--default",
   "summary": "The `Avatars` component renders an overlapping/stacked group of `Avatar`s, the \"members\" list pattern.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Avatars, Avatar } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/Avatars.tsx",
   "rootClass": "avatars",
@@ -126,7 +127,21 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "AvatarShape",
+          "kind": "alias",
+          "definition": "'circle' | 'rounded' | 'square'",
+          "summary": "Valid shape values for the Avatar component."
+        },
+        {
+          "name": "AvatarSize",
+          "kind": "alias",
+          "definition": "'16x16' | '24x24' | '32x32' | '48x48' | '64x64' | '96x96' | '128x128'",
+          "summary": "Valid preset size values for the Avatar component."
+        }
+      ]
     },
     {
       "path": "Avatars.Avatar",
@@ -287,7 +302,8 @@
           "expansion": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger' | 'black' | 'dark' | 'light' | 'white'",
           "summary": "Valid color values for the Avatar component."
         }
-      ]
+      ],
+      "typeDefs": []
     }
   ],
   "cssVars": [

@@ -1,0 +1,9 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Menu",
+  "description": "A restaurant's menus in Tabs: when each is served, its dishes in sections with prices and dietary marks, and filters that keep the dishes a diet allows.",
+  "blocks": ["marketing-kit"],
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}

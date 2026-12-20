@@ -6,8 +6,11 @@
  * as it is. CodeSandbox gets the Create React App layout instead, the shape
  * its define API is known to open without an account.
  *
- * Pure: the template files and package versions come in as arguments, so
- * the docs bundle and the unit tests feed it the same template.
+ * Pure: the template files, package versions and the packages beside the
+ * library (`EXTRA_PACKAGES` in packages.mjs) come in as arguments, so the
+ * docs bundle and the unit tests feed it the same template, and the
+ * templates mirror's generator, which imports `isLintPackage` from here,
+ * reads no more of the docs than this file.
  */
 
 const LIBRARY = '@allxsmith/bestax-bulma';
@@ -125,24 +128,73 @@ export function iconLibrariesIn(code) {
 }
 
 /**
- * The versions a sandbox installs: a caret range from the library release the
- * docs build read, so a reader gets that release or a later compatible one,
- * and each icon package at the range the docs site itself renders with.
+ * The range a sandbox installs a bestax package at, from the version in the
+ * package.json the docs build read: that release or a later compatible one.
  *
- * @param {string} bestaxVersion
+ * A package that has never been released carries semantic-release's
+ * placeholder, `0.0.0-development`, which no registry serves, so its range
+ * starts at 1.0.0, the version semantic-release publishes a first release
+ * at. A site built before that release then installs it once it is out, and
+ * the release commit writes the published version into package.json for the
+ * builds after. `latest` would find it as well, but a tag moves to every
+ * later major, and a sandbox has no lockfile to hold it back.
+ *
+ * @param {string} name
+ * @param {string | undefined} version
+ * @returns {string}
+ */
+export function releaseRange(name, version) {
+  if (!/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(version ?? '')) {
+    throw new Error(
+      `No release of ${name} was given for sandboxes to install (got ${version}).`
+    );
+  }
+  return version.startsWith('0.0.0-') ? '^1.0.0' : `^${version}`;
+}
+
+/**
+ * A package beside the library, as `EXTRA_PACKAGES` in packages.mjs lists it,
+ * with the version the docs build read from its package.json where one is
+ * needed.
+ *
+ * @typedef {object} ExtraPackage
+ * @property {string} name
+ * @property {string[]} peers What a sandbox installs with it.
+ * @property {string} [version]
+ */
+
+/**
+ * The versions a sandbox installs: a range from each bestax release the docs
+ * build read (`releaseRange`), so a reader gets that release or a later
+ * compatible one, and each icon package and each package's peers at the
+ * range the docs site itself renders with.
+ *
+ * @param {string} bestaxVersion The library's version, from its package.json.
  * @param {Record<string, string>} dependencies From docs/package.json.
+ * @param {ExtraPackage[]} packages Every package in `EXTRA_PACKAGES`, each
+ *   with its version.
  * @returns {Record<string, string>}
  */
-export function sandboxVersions(bestaxVersion, dependencies) {
-  const icons = Object.values(ICON_LIBRARIES).map(({ package: name }) => {
+export function sandboxVersions(bestaxVersion, dependencies, packages) {
+  const declared = name => {
     if (!dependencies[name]) {
       throw new Error(
         `docs/package.json must declare ${name}, which sandboxes install`
       );
     }
     return [name, dependencies[name]];
-  });
-  return { [LIBRARY]: `^${bestaxVersion}`, ...Object.fromEntries(icons) };
+  };
+  const icons = Object.values(ICON_LIBRARIES).map(({ package: name }) =>
+    declared(name)
+  );
+  return {
+    [LIBRARY]: releaseRange(LIBRARY, bestaxVersion),
+    ...Object.fromEntries(
+      packages.map(({ name, version }) => [name, releaseRange(name, version)])
+    ),
+    ...Object.fromEntries(icons),
+    ...Object.fromEntries(packages.flatMap(p => p.peers).map(declared)),
+  };
 }
 
 /** The lowest version a range allows, for a CDN URL that wants one. */
@@ -176,6 +228,15 @@ function requireTemplate(template) {
   if (missing.length > 0) {
     throw new Error(`The sandbox template is missing ${missing.join(', ')}.`);
   }
+}
+
+/** Each package the example imports from, with its peers. */
+function extraPackages(packages, versions) {
+  return Object.fromEntries(
+    packages
+      .flatMap(({ name, peers }) => [name, ...peers])
+      .map(name => [name, versionOf(versions, name)])
+  );
 }
 
 /** The npm packages the example's icon libraries install. */
@@ -212,10 +273,10 @@ function iconLinks(icons, versions) {
 
 /**
  * The template's entry file, importing the example's library stylesheets in
- * place of the template's own, when it imports any, and its icon stylesheets
- * after them.
+ * place of the template's own, when it imports any, then the stylesheets of
+ * the packages beside the library it draws with, then its icon stylesheets.
  */
-function withStylesheets(main, icons, sheets) {
+function withStylesheets(main, icons, sheets, packageSheets) {
   const lines = main.split('\n');
   const at = lines.findIndex(
     line => line.includes(`'${LIBRARY}/`) && line.includes('.css')
@@ -236,7 +297,10 @@ function withStylesheets(main, icons, sheets) {
   const library = sheets.length
     ? sheets.map(sheet => `import '${LIBRARY}/${sheet}';`)
     : [lines[at]];
-  lines.splice(at, 1, ...library, ...imports);
+  const packaged = packageSheets.map(
+    ({ name, sheet }) => `import '${name}/${sheet}';`
+  );
+  lines.splice(at, 1, ...library, ...packaged, ...imports);
   return lines.join('\n');
 }
 
@@ -278,9 +342,16 @@ function darkRoot(html) {
  * @property {string[]} icons Icon library ids, from `iconLibrariesIn`.
  * @property {string[]} [sheets] Library stylesheets the example imports, from
  *   `librarySheetsIn`, which take the place of the template's own.
+ * @property {ExtraPackage[]} [packages] The packages in `EXTRA_PACKAGES` the
+ *   example imports from (`packages` from `toExampleModule` names them), which
+ *   the project installs with their peers.
+ * @property {{ name: string, sheet: string }[]} [packageSheets] The
+ *   stylesheets of those packages the example draws with, from
+ *   `packageSheetsFor` in packages.mjs, which the project imports after the
+ *   library's from the package it installs, so from the same release.
  * @property {Record<string, string>} template The template files, by path.
- * @property {Record<string, string>} versions Version ranges for the library
- *   and the icon packages.
+ * @property {Record<string, string>} versions Version ranges for the library,
+ *   the icon packages, and each package in `EXTRA_PACKAGES` and its peers.
  * @property {string} title
  * @property {string} [sourceUrl] The docs page the example came from.
  */
@@ -315,6 +386,8 @@ export function stackblitzProject({
   app,
   icons,
   sheets = [],
+  packages = [],
+  packageSheets = [],
   template,
   versions,
   title,
@@ -332,6 +405,7 @@ export function stackblitzProject({
   pkg.dependencies = sortKeys({
     ...pkg.dependencies,
     [LIBRARY]: versionOf(versions, LIBRARY),
+    ...extraPackages(packages, versions),
     ...iconPackages(icons, versions),
   });
 
@@ -357,7 +431,12 @@ export function stackblitzProject({
       'index.html': darkRoot(html),
       'src/index.css': `${template['src/index.css']}${STAGE_CSS}`,
       'package.json': `${JSON.stringify(pkg, null, 2)}\n`,
-      'src/main.tsx': withStylesheets(template['src/main.tsx'], icons, sheets),
+      'src/main.tsx': withStylesheets(
+        template['src/main.tsx'],
+        icons,
+        sheets,
+        packageSheets
+      ),
       'src/App.tsx': app,
     },
   };
@@ -403,12 +482,21 @@ function escapeHtml(text) {
  * rewriting its relative `url()`s, so the icon fonts would resolve against the
  * sandbox's own address and fail; from the CDN they resolve beside the CSS.
  *
+ * A package beside the library imports its stylesheets from the installed
+ * package, where the library's sheet was imported, so they come from the
+ * release the sandbox installs: a CDN link at the version the docs build read
+ * would name a release from before the stylesheet until the site is built
+ * again. The AI kit's sheet has neither problem above, which its tests hold it
+ * to: it is ASCII, so Sass writes no byte-order mark, and it has no `url()`.
+ *
  * @param {SandboxInput} input
  */
 export function codesandboxFiles({
   app,
   icons,
   sheets = [],
+  packages = [],
+  packageSheets = [],
   template,
   versions,
   title,
@@ -480,6 +568,7 @@ export function codesandboxFiles({
         dependencies: sortKeys({
           ...fromTemplate(['react', 'react-dom']),
           [LIBRARY]: versionOf(versions, LIBRARY),
+          ...extraPackages(packages, versions),
         }),
         devDependencies: sortKeys({
           ...fromTemplate(['@types/react', '@types/react-dom']),
@@ -499,7 +588,13 @@ export function codesandboxFiles({
     'src/index.tsx': {
       content: main
         .split('\n')
-        .filter(line => !LIBRARY_STYLESHEET.test(line))
+        .flatMap(line =>
+          LIBRARY_STYLESHEET.test(line)
+            ? packageSheets.map(
+                ({ name, sheet }) => `import '${name}/${sheet}';`
+              )
+            : [line]
+        )
         .join('\n')
         .replace("from './App.tsx'", "from './App'"),
     },

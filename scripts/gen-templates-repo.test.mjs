@@ -20,12 +20,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   COPIED,
-  DATA_FILE,
   INPUT_FILES,
   PUBLISH_PATHS,
   buildTree,
-  creditedTemplates,
+  creditLine,
   generate,
+  licenseLine,
   main,
   renderReadme,
   repoLabel,
@@ -39,7 +39,17 @@ import {
   yamlScalar,
 } from './check-conformance.mjs';
 import { tarball } from './lib/tar-fixture.mjs';
-import { loadTemplatesData, templatePaths } from './lib/templates.mjs';
+import {
+  MANIFEST,
+  TEMPLATES_REPO,
+  stackblitzUrl,
+  templatePaths,
+} from './lib/templates.mjs';
+import {
+  PORT_MANIFEST,
+  fixtureRepo as templateRepo,
+  writeManifest,
+} from './lib/template-fixture.mjs';
 
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -66,58 +76,40 @@ const git = (dir, ...args) =>
     stdio: ['ignore', 'pipe', 'pipe'],
   });
 
-const TAGS = {
-  form: { label: 'Form', description: 'A form', color: '#0c8599' },
+/** Login's manifest, as the fixture writes it, and a second port's. */
+const LOGIN = { slug: 'login', manifest: PORT_MANIFEST };
+const HOTEL = {
+  slug: 'hotel',
+  manifest: {
+    ...PORT_MANIFEST,
+    title: 'Hotel',
+    description: 'A hotel site.',
+    kind: 'marketing-site/small-business',
+    industries: ['food/hotel'],
+    license: 'Apache-2.0',
+  },
 };
-
-const ENTRY = {
-  slug: 'login',
-  title: 'Login',
-  description: 'A sign-in page.',
-  author: { name: 'Aldi Duzha', url: 'https://github.com/aldi' },
-  source: 'https://github.com/aldi/bulma-login-template',
-  sourceSha: 'abcdef1'.padEnd(40, '0'),
-  demo: 'https://aldi.github.io/bulma-login-template/',
-  license: 'MIT',
-  copyright: 'Copyright (c) 2018 Aldi Duzha',
-  tags: ['form'],
-};
-
-/** A data module of the shape docs/src/data/templates.js has. */
-function dataModule(templates, { link = true } = {}) {
-  return [
-    `export const Tags = ${JSON.stringify(TAGS)};`,
-    "export const TEMPLATES_REPO = 'allxsmith/bestax-templates';",
-    link
-      ? 'export const stackblitzUrl = slug => `https://stackblitz.com/github/${TEMPLATES_REPO}/tree/main/${slug}?file=src/App.tsx`;'
-      : '',
-    `export const templates = ${JSON.stringify(templates)};`,
-    'export const sortedTemplates = templates;',
-    '',
-  ].join('\n');
-}
 
 /**
- * A git repository laid out like this one: the data file, LICENSE and
- * NOTICE, templates/'s own CLAUDE.md and eslint.config.js, and a tracked
- * folder per entry unless `folders` is false. Everything is staged, which
- * is all `git ls-files` reads.
+ * A git repository laid out like this one: the taxonomy and schemas,
+ * LICENSE and NOTICE, templates/'s own CLAUDE.md and eslint.config.js, a
+ * base with nothing but an empty package.json for each project's to start
+ * from, and a tracked folder with its manifest per template. Everything is
+ * staged, which is all `git ls-files` reads.
  */
-function fixtureRepo({ templates = [ENTRY], folders = true, data } = {}) {
-  const repo = tempDir();
-  git(repo, 'init', '--quiet');
-  write(repo, DATA_FILE, data ?? dataModule(templates));
+function fixtureRepo({ templates = [LOGIN] } = {}) {
+  const repo = templateRepo();
+  temps.push(repo);
   write(repo, 'LICENSE', 'MIT License\n\nCopyright (c) Alex Smith\n');
   write(repo, 'NOTICE', 'This project uses Bulma.\n');
   write(repo, 'templates/CLAUDE.md', '# the porting guide\n');
   write(repo, 'templates/eslint.config.js', 'export default [];\n');
-  if (folders) {
-    for (const { slug } of templates) {
-      write(repo, `templates/${slug}/package.json`, '{}\n');
-      write(repo, `templates/${slug}/src/App.tsx`, 'export {};\n');
-      write(repo, `templates/${slug}/.gitignore`, 'node_modules\n');
-      write(repo, `templates/${slug}/bin/run.sh`, '#!/bin/sh\n', 0o755);
-    }
+  write(repo, 'templates/_base/package.json', '{}\n');
+  for (const { slug, manifest } of templates) {
+    writeManifest(repo, slug, manifest);
+    write(repo, `templates/${slug}/src/App.tsx`, 'export {};\n');
+    write(repo, `templates/${slug}/.gitignore`, 'node_modules\n');
+    write(repo, `templates/${slug}/bin/run.sh`, '#!/bin/sh\n', 0o755);
   }
   git(repo, 'add', '--all');
   return repo;
@@ -158,21 +150,17 @@ test('the real repository generates a tree', async () => {
   }
   assert.ok(!files.includes('CLAUDE.md'));
   assert.ok(!files.includes('eslint.config.js'));
+  assert.ok(!files.includes('taxonomy.json'));
+  assert.ok(!files.some(file => file.endsWith(`/${MANIFEST}`)));
 });
 
-test('the page and the README open a template at the same mirror URL', async () => {
-  const data = await loadTemplatesData(REPO);
-  assert.equal(
-    data.stackblitzUrl('login'),
-    `https://stackblitz.com/github/${data.TEMPLATES_REPO}/tree/main/login?file=src/App.tsx`
+test("the README opens each template at the reader's mirror URL", () => {
+  const readme = renderReadme([{ ...PORT_MANIFEST, slug: 'login' }]);
+  assert.ok(
+    readme.includes(`[Open in StackBlitz](${stackblitzUrl('login')})`),
+    readme
   );
-  assert.match(data.TEMPLATES_REPO, /^allxsmith\/[a-z-]+$/);
-  assert.match(
-    renderReadme([ENTRY], data.stackblitzUrl),
-    new RegExp(
-      `\\(https://stackblitz\\.com/github/${data.TEMPLATES_REPO}/tree/main/login`
-    )
-  );
+  assert.ok(stackblitzUrl('login').includes(`/github/${TEMPLATES_REPO}/`));
 });
 
 /** Whether `glob`, with `*` stopping at a slash, covers repo path `file`. */
@@ -232,6 +220,7 @@ test('the tree holds each template as tracked, and the root files', async () => 
   write(repo, 'templates/login/NOTES.md', 'scratch\n');
   const out = path.join(tempDir(), 'tree');
   const files = await generate(out, repo);
+  // Each template as its standalone project, so its manifest stays out.
   assert.deepEqual(files, [
     'LICENSE',
     'NOTICE',
@@ -246,6 +235,11 @@ test('the tree holds each template as tracked, and the root files', async () => 
   );
   assert.equal(modes['login/bin/run.sh'], 0o755);
   assert.equal(modes['login/package.json'], 0o644);
+  // Written from the base's and the manifest's, not copied.
+  assert.deepEqual(
+    JSON.parse(fs.readFileSync(path.join(out, 'login/package.json'), 'utf8')),
+    { name: 'login' }
+  );
   const readme = fs.readFileSync(path.join(out, 'README.md'), 'utf8');
   assert.match(readme, /awesome-bulma-templates/);
   assert.match(readme, /### Login/);
@@ -255,7 +249,7 @@ test('the tree holds each template as tracked, and the root files', async () => 
   );
   assert.match(
     readme,
-    /Ported from \[aldi\/bulma-login-template\]\(https:\/\/github\.com\/aldi\/bulma-login-template\) by \[Aldi Duzha\]\(https:\/\/github\.com\/aldi\), at commit `abcdef1`/
+    /Ported from \[aldi\/bulma-login-template\]\(https:\/\/github\.com\/aldi\/bulma-login-template\) by \[Aldi Duzha\]\(https:\/\/github\.com\/aldi\), at commit `aaaaaaa`/
   );
   assert.match(readme, /Open issues and pull\s+requests in allxsmith\/bestax/);
   assert.match(
@@ -265,30 +259,64 @@ test('the tree holds each template as tracked, and the root files', async () => 
 });
 
 test("the README names each template's own license and claims none for all", async () => {
-  const apache = {
-    ...ENTRY,
-    slug: 'hotel',
-    title: 'Hotel',
-    license: 'Apache-2.0',
-  };
-  const repo = fixtureRepo({ templates: [ENTRY, apache] });
+  const repo = fixtureRepo({ templates: [LOGIN, HOTEL] });
   const out = path.join(tempDir(), 'tree');
   await generate(out, repo);
   const readme = fs.readFileSync(path.join(out, 'README.md'), 'utf8');
   assert.match(
     readme,
-    /### Hotel[\s\S]*- License: Apache-2\.0, the upstream's/
+    /### Hotel[\s\S]*- License: Apache-2\.0, the upstream's,/
   );
-  assert.match(readme, /### Login[\s\S]*- License: MIT, the upstream's/);
+  assert.match(readme, /### Login[\s\S]*- License: MIT, the upstream's,/);
   const license = readme.slice(readme.indexOf('## License'));
   assert.doesNotMatch(license, /\bMIT\b|Apache/, 'no blanket license claim');
-  assert.match(license, /under its upstream's license/);
+  assert.match(license, /A ported\s+template's is its upstream's/);
 });
 
-test('an entry whose license is not on the allowlist is refused', async () => {
-  const repo = fixtureRepo({ templates: [{ ...ENTRY, license: 'GPL-3.0' }] });
+test('the README lists featured templates first, then by title', async () => {
+  const zebra = {
+    slug: 'zebra',
+    manifest: { ...HOTEL.manifest, title: 'Zebra', featured: true },
+  };
+  const repo = fixtureRepo({ templates: [LOGIN, HOTEL, zebra] });
+  const out = path.join(tempDir(), 'tree');
+  await generate(out, repo);
+  const readme = fs.readFileSync(path.join(out, 'README.md'), 'utf8');
+  const order = [...readme.matchAll(/^### (.+)$/gm)].map(m => m[1]);
+  assert.deepEqual(order, ['Zebra', 'Hotel', 'Login']);
+});
+
+test("an original credits its author, and claims no upstream's license", () => {
+  const original = {
+    ...PORT_MANIFEST,
+    slug: 'fresh',
+    origin: { type: 'original', author: { name: 'bestax' } },
+  };
+  assert.equal(creditLine(original), '- By bestax');
+  assert.equal(
+    creditLine({
+      origin: {
+        type: 'community',
+        author: { name: 'Kim', url: 'https://k.example' },
+      },
+    }),
+    '- By [Kim](https://k.example)'
+  );
+  assert.equal(
+    licenseLine(original),
+    '- License: MIT in [LICENSE](fresh/LICENSE)'
+  );
+});
+
+test('a manifest whose license is not on the allowlist is refused', async () => {
+  const repo = fixtureRepo({
+    templates: [
+      { slug: 'login', manifest: { ...PORT_MANIFEST, license: 'GPL-3.0' } },
+    ],
+  });
   const err = await failureOf(generate(path.join(tempDir(), 't'), repo));
-  assert.match(err.message, /`license` must be the upstream's SPDX identifier/);
+  assert.match(err.message, /`license` is \\"GPL-3\.0\\", not one of MIT/);
+  assert.match(err.message, /pnpm test:scripts/);
 });
 
 test('a repository with no template still makes a valid tree', async () => {
@@ -305,71 +333,111 @@ test('a repository with no template still makes a valid tree', async () => {
   );
 });
 
-test('a folder and its entry come together, or the run refuses', async () => {
-  const noEntry = fixtureRepo({ templates: [] });
-  write(noEntry, 'templates/stray/index.html', '<p>\n');
-  git(noEntry, 'add', '--all');
-  const a = await failureOf(generate(path.join(tempDir(), 't'), noEntry));
-  assert.match(a.message, /"templates\/stray\/" has no entry/);
-  assert.match(a.message, /pnpm test:scripts/);
-
-  const noFolder = fixtureRepo({ folders: false });
-  const b = await failureOf(generate(path.join(tempDir(), 't'), noFolder));
-  assert.match(
-    b.message,
-    /"login" has no tracked files under "templates\/login\/"/
-  );
+test('a folder with no manifest is refused', async () => {
+  const repo = fixtureRepo({ templates: [] });
+  write(repo, 'templates/stray/index.html', '<p>\n');
+  git(repo, 'add', '--all');
+  const err = await failureOf(generate(path.join(tempDir(), 't'), repo));
+  assert.match(err.message, /templates\/stray\/ has no template\.json/);
+  assert.match(err.message, /pnpm test:scripts/);
 });
 
-test('an entry is held to the docs schema', async () => {
-  const repo = fixtureRepo({ templates: [{ ...ENTRY, sourceSha: 'abc' }] });
+test('a manifest is held to its schema and the taxonomy', async () => {
+  const repo = fixtureRepo({
+    templates: [
+      {
+        slug: 'login',
+        manifest: {
+          ...PORT_MANIFEST,
+          kind: 'nope',
+          origin: { ...PORT_MANIFEST.origin, sourceSha: 'abc' },
+        },
+      },
+    ],
+  });
   const err = await failureOf(generate(path.join(tempDir(), 't'), repo));
   assert.match(err.message, /sourceSha/);
-});
-
-test('the data must say where a template opens', async () => {
-  const repo = fixtureRepo({ data: dataModule([ENTRY], { link: false }) });
-  const err = await failureOf(generate(path.join(tempDir(), 't'), repo));
-  assert.match(err.message, /exports no stackblitzUrl/);
-  const broken = fixtureRepo({ data: 'export const = ;\n' });
-  const bad = await failureOf(generate(path.join(tempDir(), 't'), broken));
-  assert.match(bad.message, /could not be read/);
-});
-
-test('creditedTemplates names a data file with no list', () => {
-  assert.throws(
-    () => creditedTemplates({ stackblitzUrl: () => '' }, []),
-    /exports no sortedTemplates array/
-  );
+  const other = fixtureRepo({
+    templates: [
+      { slug: 'login', manifest: { ...PORT_MANIFEST, kind: 'nope' } },
+    ],
+  });
+  const bad = await failureOf(generate(path.join(tempDir(), 't'), other));
+  assert.match(bad.message, /`kind` is \\"nope\\"/);
 });
 
 test('a tracked link, a deleted file and an untracked input are refused', async () => {
   const repo = fixtureRepo();
   fs.symlinkSync('/etc/hosts', path.join(repo, 'templates/login/hosts'));
   git(repo, 'add', '--all');
-  fs.rmSync(path.join(repo, 'templates/login/package.json'));
+  fs.rmSync(path.join(repo, 'templates/login/.gitignore'));
   // A tracked file replaced by a directory on disk.
   fs.rmSync(path.join(repo, 'templates/login/src/App.tsx'));
   fs.mkdirSync(path.join(repo, 'templates/login/src/App.tsx'));
   git(repo, 'rm', '--cached', '--quiet', 'NOTICE');
   const err = await failureOf(generate(path.join(tempDir(), 't'), repo));
-  assert.match(err.message, /"login\/hosts": is a symbolic link/);
-  assert.match(err.message, /"login\/package\.json": is tracked but missing/);
-  assert.match(err.message, /"login\/src\/App\.tsx": is not a regular file/);
+  assert.match(
+    err.message,
+    /"templates\/login\/hosts is a symbolic link; commit a regular file"/
+  );
+  assert.match(
+    err.message,
+    /"templates\/login\/\.gitignore is tracked but missing on disk"/
+  );
+  assert.match(
+    err.message,
+    /"templates\/login\/src\/App\.tsx is tracked but not a regular file"/
+  );
   assert.match(err.message, /NOTICE: is not tracked by git/);
+  assert.doesNotMatch(err.message, /pnpm test:scripts/);
 });
 
-test('a data file that is not a regular file is refused', async () => {
+test('a root file that is a link, a folder or gone is refused', async () => {
   const repo = fixtureRepo();
-  fs.rmSync(path.join(repo, DATA_FILE));
-  fs.mkdirSync(path.join(repo, DATA_FILE));
+  fs.rmSync(path.join(repo, 'LICENSE'));
+  fs.symlinkSync('/etc/hosts', path.join(repo, 'LICENSE'));
+  fs.rmSync(path.join(repo, 'NOTICE'));
   const err = await failureOf(generate(path.join(tempDir(), 't'), repo));
-  assert.match(err.message, /templates\.js: is not a regular file/);
+  assert.match(err.message, /"LICENSE": is a symbolic link/);
+  assert.match(err.message, /"NOTICE": is tracked but missing on disk/);
+  fs.mkdirSync(path.join(repo, 'NOTICE'));
+  const dir = await failureOf(generate(path.join(tempDir(), 't'), repo));
+  assert.match(dir.message, /"NOTICE": is not a regular file/);
+});
+
+test('a file it cannot read stops the run with the reason', async () => {
+  const repo = fixtureRepo();
+  const file = path.join(repo, 'templates/login/src/App.tsx');
+  fs.chmodSync(file, 0);
+  try {
+    const err = await failureOf(generate(path.join(tempDir(), 't'), repo));
+    assert.equal(err.code, 'EACCES');
+  } finally {
+    fs.chmodSync(file, 0o644);
+  }
+});
+
+test('a name Windows refuses stops the run before anything is written', async () => {
+  const repo = fixtureRepo();
+  write(repo, 'templates/login/con.txt', 'x\n');
+  git(repo, 'add', '--all');
+  const out = path.join(tempDir(), 't');
+  const err = await failureOf(generate(out, repo));
+  assert.match(err.message, /"login\/con\.txt": .*Windows device name/);
+  assert.ok(!fs.existsSync(out));
+});
+
+test('a manifest that is not a regular file is refused', async () => {
+  const repo = fixtureRepo();
+  fs.rmSync(path.join(repo, `templates/login/${MANIFEST}`));
+  fs.mkdirSync(path.join(repo, `templates/login/${MANIFEST}`));
+  const err = await failureOf(generate(path.join(tempDir(), 't'), repo));
+  assert.match(err.message, /template\.json is tracked but not a regular file/);
 });
 
 test('a run outside a git checkout is refused', async () => {
   const repo = tempDir();
-  write(repo, DATA_FILE, dataModule([]));
+  write(repo, 'LICENSE', 'MIT License\n');
   const err = await failureOf(generate(path.join(tempDir(), 't'), repo));
   assert.match(err.message, /requires a git checkout/);
 });
@@ -438,9 +506,11 @@ test('main takes one directory, and reports success and failure', async () => {
   assert.match(again.out.stderr, /failed its checks:\n {2}.*is not empty/);
 
   const refused = io();
-  const repo = fixtureRepo({ folders: false });
+  const repo = fixtureRepo();
+  fs.rmSync(path.join(repo, `templates/login/${MANIFEST}`));
+  git(repo, 'add', '--all');
   assert.equal(await main([path.join(tempDir(), 't')], refused, { repo }), 1);
-  assert.match(refused.out.stderr, /has no tracked files/);
+  assert.match(refused.out.stderr, /has no template\.json/);
 });
 
 // --- the workflow ------------------------------------------------------------

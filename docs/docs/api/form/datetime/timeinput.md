@@ -1100,6 +1100,43 @@ Combine `incrementMinutes={5}` (or `15`/`30`) with `min` and `max` to build a ti
 | `ref`               | `React.Ref<HTMLInputElement>`                                                    | —                | Forwarded to the underlying `<input>`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `...`               | All standard `<input>` attributes and Bulma helper props                         | —                | Helper props go on the `.timeinput-container` `<div>`, with `className` and the other attributes, except that the background helpers go on the `<input>`, and the text helpers on both, since Bulma's `.input` sets its own background and font, and the popover inside the `<div>` takes the text ones. Inline they all go on the `<div>`, and on the native mobile input, on the `<input>`. Among the other attributes, `aria-label`, `aria-labelledby` and `aria-describedby` go on the `<div>` too, so they don't name or describe the `<input>`, except the native one `mobileNative` renders. Name it with `TimeInput`'s `label`; with a labeled `Field` that isn't `grouped` or `hasAddons`, if you give it no `id`; or with an `id` and a `<label htmlFor>` of your own. Describe it with `TimeInput`'s `message`: `TimeInputBase` on its own has no way to describe it. Inline there is no `<input>` to name. See [Helper Props](../../helpers/usebulmaclasses.md) |
 
+**Types:**
+
+- `PickerLabels`: Translatable strings used across all four pickers. Pass via the `labels` prop to override defaults; consumers manage their own locale-driven mapping. Its fields:
+  - `prevMonth`: `string`
+  - `nextMonth`: `string`
+  - `prevYear`: `string` — Month grid header: steps back a year.
+  - `nextYear`: `string` — Month grid header: steps forward a year.
+  - `chooseDate`: `string`
+  - `chooseMonth`: `string` — Launcher and popover name when the picker selects a month.
+  - `chooseYear`: `string` — Launcher, popover and year list name when the picker selects a year.
+  - `rangeStart`: `string` — Range picking: names the start of a range, in the calendar and the field.
+  - `rangeEnd`: `string` — Range picking: names the end of a range, in the calendar and the field.
+  - `rangePreviewEnd`: `string` — Range picking: describes the day a pending range would end on, the one the pointer or the keyboard is on, until it is picked.
+  - `rangeSeparator`: `string` — Range picking: shown between the start and end inputs.
+  - `chooseDateRange`: `string` — Range picking: names the launcher and the popover.
+  - `hours`: `string`
+  - `minutes`: `string`
+  - `seconds`: `string`
+  - `ampm`: `string` — Time wheels: names the AM/PM column a 12-hour picker shows. Default `'AM/PM'`.
+  - `increaseHours`: `string` — **Deprecated.** Rendered nowhere: no picker reads it. It goes in the next major.
+  - `decreaseHours`: `string` — **Deprecated.** Rendered nowhere: no picker reads it. It goes in the next major.
+  - `increaseMinutes`: `string` — **Deprecated.** Rendered nowhere: no picker reads it. It goes in the next major.
+  - `decreaseMinutes`: `string` — **Deprecated.** Rendered nowhere: no picker reads it. It goes in the next major.
+  - `increaseSeconds`: `string` — **Deprecated.** Rendered nowhere: no picker reads it. It goes in the next major.
+  - `decreaseSeconds`: `string` — **Deprecated.** Rendered nowhere: no picker reads it. It goes in the next major.
+  - `toggleAmPm`: `string` — **Deprecated.** Rendered nowhere: no picker reads it. It goes in the next major.
+  - `chooseTime`: `string`
+  - `chooseDateTime`: `string`
+  - `now`: `string`
+  - `today`: `string`
+  - `clear`: `string`
+  - `cancel`: `string`
+  - `ok`: `string`
+  - `reset`: `string` — Mobile footer: text link that reverts to the value at open (like iOS).
+  - `done`: `string` — Mobile footer: aria-label for the circular checkmark commit button.
+  - `time`: `string` — DateTimeInput footer: label preceding the selected-time display.
+
 <!-- /bestax:generated props -->
 
 The default `format` depends on `hourFormat` and `enableSeconds`: `'HH:mm'`, `'HH:mm:ss'`, `'hh:mm A'`, or `'hh:mm:ss A'`.

@@ -18,6 +18,8 @@ import { warnIfUnnamed, warnOnce } from '../helpers/devWarnings';
 import { useScopedNumberFormat } from '../helpers/localeFormat';
 import { useClientLayoutEffect } from '../helpers/useClientLayoutEffect';
 import { hoverHandlers } from '../helpers/hoverHandlers';
+import { useMergedRef } from '../helpers/mergeRefs';
+import { isEventInside } from '../helpers/shadowDom';
 import {
   useInsideField,
   useInsideControl,
@@ -105,6 +107,11 @@ interface SliderBaseProps
    * Custom labeled marks along the track. Each mark has `{ value: number; label?: ReactNode }`.
    * A mark's label sits inside its tick, so outside forced colors `--bulma-slider-tick-opacity`
    * dims the label along with the tick's line, whatever `--bulma-slider-tick-label-color` is.
+   * On a horizontal Slider the labels at `min` and `max` align inward from the track's ends, so
+   * they stay inside the Slider. On a vertical one the labels sit to the right of the track, and
+   * the Slider keeps margins for them: half a line above and below, and
+   * `--bulma-slider-vertical-label-room` (2rem) to the right, where they start. A longer label
+   * reaches past that room.
    */
   marks?: SliderMark[];
   /** Orientation of the slider. */
@@ -210,7 +217,7 @@ export interface SliderRangeProps extends SliderBaseProps {
  * range mode.
  * @extraProp {boolean} [disabled=false] - Whether the slider is disabled.
  * @extraProp {string} [className] - Additional CSS classes.
- * @extraProp {React.Ref<HTMLElement>} [ref] - Ref forwarded to the input element.
+ * @extraProp {React.Ref<HTMLInputElement>} [ref] - Ref forwarded to the `<input>`, the low thumb's in range mode.
  */
 export type SliderProps = SliderSingleProps | SliderRangeProps;
 
@@ -738,14 +745,19 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
     // Vertical tooltip offset: position to the right or left of the thumb
     const verticalTooltipOffset = `calc(50% + ${effectiveThumbExpr} / 2 + 0.5rem)`;
 
-    // Get effective thumb size in px for nudge computation
-    const getThumbSizePx = (): number => {
+    // The thumb's effective size in px for nudge computation, and the outset
+    // Firefox draws it by. The outset is set on the slider and inherited, so
+    // one read of the thumb's computed style has both, where reading the
+    // slider's too cost a second read on every render.
+    const measureThumb = (): { size: number; outset: number } => {
       const el = inputRef.current;
-      if (!el) return 0;
+      if (!el) return { size: 0, outset: 0 };
       const style = getComputedStyle(el);
+      const outset =
+        parseFloat(style.getPropertyValue('--slider-thumb-outset')) || 0;
       const raw = style.getPropertyValue(`--bulma-${thumbVarName}`).trim();
       const value = parseFloat(raw);
-      if (isNaN(value)) return 0;
+      if (isNaN(value)) return { size: 0, outset };
       let px: number;
       if (raw.includes('rem')) {
         const rootFs =
@@ -754,17 +766,14 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
       } else {
         px = value;
       }
-      return isCircle ? px * 1.2 : px;
+      return { size: isCircle ? px * 1.2 : px, outset };
     };
 
     // The thumb's box in px, which a horizontal bubble's position is measured
     // by, as `travelThumbExpr` is.
-    const getThumbTravelPx = (wrapper: HTMLElement): number => {
-      const outset =
-        parseFloat(
-          getComputedStyle(wrapper).getPropertyValue('--slider-thumb-outset')
-        ) || 0;
-      const px = getThumbSizePx() + outset;
+    const getThumbTravelPx = (): number => {
+      const { size, outset } = measureThumb();
+      const px = size + outset;
       return boxedThumb ? Math.max(24, px) : px;
     };
 
@@ -812,22 +821,61 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
       }
     }, [range, genericThumbs]);
 
-    // Combined ref for the first (or only) input
-    const combinedRef = (node: HTMLInputElement | null) => {
-      (inputRef as React.MutableRefObject<HTMLInputElement | null>).current =
-        node;
-      if (typeof ref === 'function') {
-        ref(node);
-      } else if (ref) {
-        (ref as React.MutableRefObject<HTMLInputElement | null>).current = node;
-      }
-    };
+    // The first (or only) input's ref, merged with the caller's. It stays the
+    // same function while both refs do, so React doesn't detach and attach it
+    // on every render.
+    const combinedRef = useMergedRef(inputRef, ref);
+
+    // Escape puts away a bubble that hover or focus shows, without moving
+    // either, as WCAG 1.4.13 asks of content that can cover what's around it
+    // (#2458): the bubble draws outside the Slider, over a label above it,
+    // and a range's two bubbles can cover each other. A thumb's bubble stays
+    // away until the pointer comes onto that thumb again or focus arrives on
+    // it, as a Tooltip's does. A bubble `always` shows is the page's choice,
+    // so Escape leaves it.
+    const [dismissedLow, setDismissedLow] = useState(false);
+    const [dismissedHigh, setDismissedHigh] = useState(false);
+    const autoTipLow = tooltipMode === 'auto' && showTooltip && !dismissedLow;
+    const autoTipHigh =
+      tooltipMode === 'auto' && showTooltipHigh && !dismissedHigh;
 
     // Tooltip show/hide for auto mode
-    const showTipLow =
-      tooltipMode === 'always' || (tooltipMode === 'auto' && showTooltip);
-    const showTipHigh =
-      tooltipMode === 'always' || (tooltipMode === 'auto' && showTooltipHigh);
+    const showTipLow = tooltipMode === 'always' || autoTipLow;
+    const showTipHigh = tooltipMode === 'always' || autoTipHigh;
+
+    // Escape is listened for on the document only while a bubble shows, so
+    // with none showing the key goes on untouched, to a Modal around the
+    // Slider too. With focus on a thumb, the Escape that puts a bubble away
+    // is marked used, so a Modal around it waits for the next one, as it
+    // does for a Dropdown's menu. With focus elsewhere it puts away the
+    // bubble the pointer shows and goes on to what has focus. An IME's Escape
+    // cancels its composition and nothing more.
+    useEffect(() => {
+      if (!autoTipLow && !autoTipHigh) return undefined;
+      const wrapper = wrapperRef.current as HTMLDivElement;
+      const doc = wrapper.ownerDocument;
+      const handleEscape = (e: KeyboardEvent) => {
+        if (e.key !== 'Escape' || e.isComposing || e.keyCode === 229) return;
+        if (autoTipLow) setDismissedLow(true);
+        if (autoTipHigh) setDismissedHigh(true);
+        if (isEventInside(e, wrapper)) e.preventDefault();
+      };
+      doc.addEventListener('keydown', handleEscape);
+      return () => doc.removeEventListener('keydown', handleEscape);
+    }, [autoTipLow, autoTipHigh]);
+
+    // A new hover or focus on a thumb brings back the bubble Escape put away.
+    // Read on the wrapper, where both thumbs' events arrive. A thumb has
+    // nothing inside it to move between, so a mouseover on one is the
+    // pointer coming onto it.
+    const rearmTip = (target: EventTarget) => {
+      if (target === inputRef.current) setDismissedLow(false);
+      else if (target === inputHighRef.current) setDismissedHigh(false);
+    };
+    const rearmTips = {
+      onFocus: (e: React.FocusEvent<HTMLDivElement>) => rearmTip(e.target),
+      onMouseOver: (e: React.MouseEvent<HTMLDivElement>) => rearmTip(e.target),
+    };
 
     // The thumb's value text: `getAriaValueText`'s, or else the output's
     // text when `formatOutput` or `scale` is set.
@@ -887,7 +935,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
         const tooltipHeight = el.offsetHeight + 10;
         setFlipped(wrapperTop < tooltipHeight);
         const pct = range ? progressLow : progressSingle;
-        const thumbPx = getThumbTravelPx(wrapper);
+        const thumbPx = getThumbTravelPx();
         setNudgeX(computeNudge(el, wrapper, pct, thumbPx));
       }
     });
@@ -900,7 +948,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
         const wrapperTop = wrapper.getBoundingClientRect().top;
         const tooltipHeight = el.offsetHeight + 10;
         setFlippedHigh(wrapperTop < tooltipHeight);
-        const thumbPx = getThumbTravelPx(wrapper);
+        const thumbPx = getThumbTravelPx();
         setNudgeXHigh(computeNudge(el, wrapper, progressHigh, thumbPx));
       }
     });
@@ -913,7 +961,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
       if (!wrapper || !el) return;
       const wrapperRect = wrapper.getBoundingClientRect();
       const tooltipWidth = el.offsetWidth;
-      const thumbPx = getThumbSizePx();
+      const thumbPx = measureThumb().size;
       const gap = 8; // 0.5rem
       // Tooltip right edge if placed to the right of the thumb
       const tooltipRightEdge =
@@ -950,6 +998,9 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
                 key={i}
                 className={prefixedClassNames(classPrefix, 'slider-tick', {
                   'is-endpoint': isEndpoint,
+                  // The ends' labels align inward (`_slider.scss`, #2444).
+                  'is-min': tick.value === min,
+                  'is-max': tick.value === max,
                 })}
                 style={posStyle}
               >
@@ -980,7 +1031,12 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
 
     // --- Single slider ---
     const sliderElement = !range ? (
-      <div ref={wrapperRef} className={combinedClasses} style={wrapperStyle}>
+      <div
+        ref={wrapperRef}
+        className={combinedClasses}
+        style={wrapperStyle}
+        {...rearmTips}
+      >
         <input
           ref={combinedRef}
           type="range"
@@ -1058,7 +1114,12 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
       </div>
     ) : (
       // --- Range slider ---
-      <div ref={wrapperRef} className={combinedClasses} style={wrapperStyle}>
+      <div
+        ref={wrapperRef}
+        className={combinedClasses}
+        style={wrapperStyle}
+        {...rearmTips}
+      >
         {/* Visible track background */}
         <div
           className={prefixedClassNames(classPrefix, 'slider-track')}

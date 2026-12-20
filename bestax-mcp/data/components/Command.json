@@ -61,6 +61,7 @@
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/components-command--default",
   "summary": "The `Command` component is a search field over a list of things to do, which narrows as you type and runs the top match on Enter: inline by default, and a command palette in a modal as `Command.Dialog`. Given `actions`, it's one element. It renders the field, the list, the groups and the empty message, and filters the actions by label, keywords and description as the user types, with label matches first. `filter` takes over the matching, for fuzzy search. Built from parts, the app owns the items: what's in the list and how it's filtered, from the search `onQueryChange` reports. Nothing filters them, so a server's answer shows as it came. Either way, focus stays in the field, and the highlighted item is its `aria-activedescendant`. The first enabled item is highlighted whenever the items change, so Enter runs the top match. Running an item calls its own `onSelect`, then the Command's. When typing leaves the empty message on screen, its text is announced through a polite status region, once, after any loading ends. Result counts aren't announced: a screen reader reads the list's size from the markup, and a count on every keystroke talks over the typing.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Command } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/Command.tsx",
   "rootClass": "command",
@@ -182,7 +183,79 @@
         }
       ],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "CommandAction",
+          "kind": "interface",
+          "summary": "One action in a Command's `actions`.",
+          "fields": [
+            {
+              "name": "id",
+              "type": "string",
+              "default": null,
+              "description": "Unique within the Command. It's the item's `value`, so `onSelect` hands it back.",
+              "required": true
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "default": null,
+              "description": "What the item shows, and what typing matches first.",
+              "required": true
+            },
+            {
+              "name": "description",
+              "type": "string",
+              "default": null,
+              "description": "A line under the label, such as what the action does or where it goes. Typing matches it too, after the labels. A screen reader hears it after the label, as the item's description.",
+              "required": false
+            },
+            {
+              "name": "keywords",
+              "type": "string[]",
+              "default": null,
+              "description": "More words typing matches, after the labels, such as `['theme']` for \"Dark mode\". They aren't shown.",
+              "required": false
+            },
+            {
+              "name": "group",
+              "type": "string",
+              "default": null,
+              "description": "The heading the action goes under. Groups show in the order the matches first name them, so the best match is always on top, and the actions with no group show together where the first of them is.",
+              "required": false
+            },
+            {
+              "name": "icon",
+              "type": "React.ReactNode",
+              "default": null,
+              "description": "Shown before the label, and hidden from assistive tech.",
+              "required": false
+            },
+            {
+              "name": "hint",
+              "type": "React.ReactNode",
+              "default": null,
+              "description": "Shown at the end of the row, such as the action's own keyboard shortcut in a `Kbd.Group`, or a `Tag`. It only shows: nothing listens for a shortcut written here. A screen reader hears it after the label, with the description.",
+              "required": false
+            },
+            {
+              "name": "disabled",
+              "type": "boolean",
+              "default": null,
+              "description": "Shown, and reached with the arrows so a screen reader user finds it, but never run.",
+              "required": false
+            },
+            {
+              "name": "onSelect",
+              "type": "() => void",
+              "default": null,
+              "description": "Runs the action, when it's picked with Enter or a click, before the Command's `onSelect`.",
+              "required": false
+            }
+          ]
+        }
+      ]
     },
     {
       "path": "Command.Input",
@@ -390,7 +463,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <input> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Command.List",
@@ -418,7 +492,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Command.Group",
@@ -455,7 +530,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Command.Item",
@@ -537,7 +613,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Command.Empty",
@@ -565,7 +642,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Command.Dialog",
@@ -747,7 +825,79 @@
         }
       ],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "CommandAction",
+          "kind": "interface",
+          "summary": "One action in a Command's `actions`.",
+          "fields": [
+            {
+              "name": "id",
+              "type": "string",
+              "default": null,
+              "description": "Unique within the Command. It's the item's `value`, so `onSelect` hands it back.",
+              "required": true
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "default": null,
+              "description": "What the item shows, and what typing matches first.",
+              "required": true
+            },
+            {
+              "name": "description",
+              "type": "string",
+              "default": null,
+              "description": "A line under the label, such as what the action does or where it goes. Typing matches it too, after the labels. A screen reader hears it after the label, as the item's description.",
+              "required": false
+            },
+            {
+              "name": "keywords",
+              "type": "string[]",
+              "default": null,
+              "description": "More words typing matches, after the labels, such as `['theme']` for \"Dark mode\". They aren't shown.",
+              "required": false
+            },
+            {
+              "name": "group",
+              "type": "string",
+              "default": null,
+              "description": "The heading the action goes under. Groups show in the order the matches first name them, so the best match is always on top, and the actions with no group show together where the first of them is.",
+              "required": false
+            },
+            {
+              "name": "icon",
+              "type": "React.ReactNode",
+              "default": null,
+              "description": "Shown before the label, and hidden from assistive tech.",
+              "required": false
+            },
+            {
+              "name": "hint",
+              "type": "React.ReactNode",
+              "default": null,
+              "description": "Shown at the end of the row, such as the action's own keyboard shortcut in a `Kbd.Group`, or a `Tag`. It only shows: nothing listens for a shortcut written here. A screen reader hears it after the label, with the description.",
+              "required": false
+            },
+            {
+              "name": "disabled",
+              "type": "boolean",
+              "default": null,
+              "description": "Shown, and reached with the arrows so a screen reader user finds it, but never run.",
+              "required": false
+            },
+            {
+              "name": "onSelect",
+              "type": "() => void",
+              "default": null,
+              "description": "Runs the action, when it's picked with Enter or a click, before the Command's `onSelect`.",
+              "required": false
+            }
+          ]
+        }
+      ]
     }
   ],
   "cssVars": [

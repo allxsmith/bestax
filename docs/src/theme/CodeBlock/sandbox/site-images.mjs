@@ -36,6 +36,15 @@
 const SITE_IMAGE = /(?<=['"`]|\burl\(\s*)\/img\//;
 
 /**
+ * A path into the site's `static/geo`, the map files a live example fetches,
+ * such as `ChoroplethChart`'s, where it opens a string. A sandbox loads them
+ * from the site as it does the pictures. The copies agents read leave them
+ * be: each such example says in a comment of its own that the app serves
+ * its own shapes.
+ */
+const SITE_MAP = /(?<=['"`])\/geo\//;
+
+/**
  * What the copies agents read say about such a path: one sentence, which
  * reads the same as a note above an example and as a comment in one, where the
  * MCP server prints it.
@@ -55,8 +64,8 @@ export function hasSiteImages(code) {
 }
 
 /**
- * The example's `/img/...` paths resolved against `pageUrl`, as the page
- * resolved them.
+ * The example's `/img/...` paths, and its `/geo/...` map files, resolved
+ * against `pageUrl`, as the page resolved them.
  *
  * @param {string} code
  * @param {string} pageUrl An address on the docs site, such as the page the
@@ -65,7 +74,10 @@ export function hasSiteImages(code) {
  */
 export function withSiteImages(code, pageUrl) {
   const images = new URL('/img/', pageUrl).href;
-  return code.replace(new RegExp(SITE_IMAGE.source, 'g'), images);
+  const maps = new URL('/geo/', pageUrl).href;
+  return code
+    .replace(new RegExp(SITE_IMAGE.source, 'g'), images)
+    .replace(new RegExp(SITE_MAP.source, 'g'), maps);
 }
 
 /**

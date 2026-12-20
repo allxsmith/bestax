@@ -74,6 +74,7 @@
   "related": [],
   "storybook": null,
   "summary": "The `Columns` component provides Bulma's flexible, responsive grid container for aligning and distributing [`Column`](https://bestax.io/docs/api/columns/column) components.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Columns, Column } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/columns/Columns.tsx",
   "rootClass": "columns",
@@ -302,7 +303,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Columns.Column",
@@ -537,7 +539,8 @@
           "expansion": "number | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '10' | '11' | '12' | 'full' | 'half' | 'one-third' | 'two-thirds' | 'one-quarter' | 'three-quarters' | 'one-fifth' | 'two-fifths' | 'three-fifths' | 'four-fifths'",
           "summary": "Possible values for Bulma column size: a number 1–12 (as a number or a numeric string, `7` and `\"7\"` are equivalent) or a named fraction."
         }
-      ]
+      ],
+      "typeDefs": []
     }
   ],
   "cssVars": []

@@ -18,6 +18,8 @@
  * ordered but not generated — see `GENERATED_EXEMPT`.
  */
 export const ORDERED_CATEGORIES = new Set([
+  'ai',
+  'charts',
   'columns',
   'components',
   'elements',
@@ -31,6 +33,8 @@ export const ORDERED_CATEGORIES = new Set([
  * Categories whose pages carry generated regions and are checked for staleness.
  */
 export const MANAGED_CATEGORIES = new Set([
+  'ai',
+  'charts',
   'columns',
   'components',
   'elements',
@@ -52,8 +56,20 @@ export const MANAGED_CATEGORIES = new Set([
  * whose title is capitalised like a component (Theme, Portal), so such a title
  * must name a barrel export. `proseComponentInfo` in gen-mcp-index.mjs has the
  * rule.
+ *
+ * An entry is a category or one page's path from `docs/docs/api/`.
+ * `ai/overview.md` introduces the AI kit rather than documenting an export,
+ * and holds the AI category's place in the sidebar, which Docusaurus draws
+ * only around a page. The AI kit's hooks, `useChat` and `useConvos`, have
+ * no props to generate, so their pages are written the way the helper hooks'
+ * are.
  */
-export const GENERATED_EXEMPT = new Set(['helpers']);
+export const GENERATED_EXEMPT = new Set([
+  'helpers',
+  'ai/overview.md',
+  'ai/usechat.md',
+  'ai/useconvos.md',
+]);
 
 /**
  * Which SCSS partial(s) register a component's CSS variables.
@@ -89,6 +105,7 @@ export const GENERATED_EXEMPT = new Set(['helpers']);
 export const SCSS_SOURCES = {
   Affix: [{ pkg: 'repo', path: 'bulma-ui/src/scss/components/_affix.scss' }],
   AppFrame: [{ pkg: 'repo', path: 'bulma-ui/src/scss/layout/_appframe.scss' }],
+  AreaChart: [],
   Autocomplete: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/form/_autocomplete.scss' },
   ],
@@ -97,12 +114,14 @@ export const SCSS_SOURCES = {
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_avatars.scss' },
   ],
   Badge: [{ pkg: 'repo', path: 'bulma-ui/src/scss/components/_badge.scss' }],
+  BarChart: [],
   Block: [],
   Box: [{ pkg: 'bulma', path: 'sass/elements/box.scss' }],
   Breadcrumb: [{ pkg: 'bulma', path: 'sass/components/breadcrumb.scss' }],
   Button: [{ pkg: 'bulma', path: 'sass/elements/button.scss' }],
   Buttons: [],
   Calendar: [{ pkg: 'repo', path: 'bulma-ui/src/scss/form/_dateinput.scss' }],
+  CandlestickChart: [],
   Card: [{ pkg: 'bulma', path: 'sass/components/card.scss' }],
   Carousel: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_carousel.scss' },
@@ -113,13 +132,19 @@ export const SCSS_SOURCES = {
   ],
   Cell: [],
   Center: [],
+  ChatEntry: [{ pkg: 'repo', path: 'bestax-ai/src/scss/ai/_chatentry.scss' }],
+  ChatThread: [{ pkg: 'repo', path: 'bestax-ai/src/scss/ai/_chatthread.scss' }],
   Checkbox: [{ pkg: 'repo', path: 'bulma-ui/src/scss/form/_checkbox.scss' }],
   CheckboxCard: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/form/_checkboxcard.scss' },
   ],
   Checkboxes: [],
+  ChoroplethChart: [],
   ClientOnly: [],
   Code: [{ pkg: 'bulma', path: 'sass/base/generic.scss' }],
+  CodeBlock: [
+    { pkg: 'repo', path: 'bulma-ui/src/scss/components/_codeblock.scss' },
+  ],
   Collapse: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_collapse.scss' },
   ],
@@ -144,6 +169,8 @@ export const SCSS_SOURCES = {
   Command: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_command.scss' },
   ],
+  ComposedChart: [],
+  Composer: [{ pkg: 'repo', path: 'bestax-ai/src/scss/ai/_composer.scss' }],
   Config: [],
   Container: [],
   Content: [{ pkg: 'bulma', path: 'sass/elements/content.scss' }],
@@ -210,6 +237,7 @@ export const SCSS_SOURCES = {
   Fieldset: [{ pkg: 'repo', path: 'bulma-ui/src/scss/form/_fieldset.scss' }],
   Figure: [],
   File: [{ pkg: 'bulma', path: 'sass/form/file.scss' }],
+  FileCard: [{ pkg: 'repo', path: 'bestax-ai/src/scss/ai/_filecard.scss' }],
   Flex: [],
   FloatButton: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_floatbutton.scss' },
@@ -218,8 +246,10 @@ export const SCSS_SOURCES = {
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_floatbutton.scss' },
   ],
   Footer: [{ pkg: 'bulma', path: 'sass/layout/footer.scss' }],
+  FunnelChart: [],
   Grid: [{ pkg: 'bulma', path: 'sass/grid/grid.scss' }],
   Group: [{ pkg: 'repo', path: 'bulma-ui/src/scss/layout/_stack.scss' }],
+  Heatmap: [],
   Hero: [{ pkg: 'bulma', path: 'sass/layout/hero.scss' }],
   HoverCard: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_hovercard.scss' },
@@ -235,6 +265,7 @@ export const SCSS_SOURCES = {
   Lightbox: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_lightbox.scss' },
   ],
+  LineChart: [],
   Link: [],
   LinkButton: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/elements/_linkbutton.scss' },
@@ -245,6 +276,7 @@ export const SCSS_SOURCES = {
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_loading.scss' },
   ],
   LocaleProvider: [],
+  Markdown: [],
   Media: [{ pkg: 'bulma', path: 'sass/layout/media.scss' }],
   Menu: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_menu.scss' },
@@ -276,6 +308,7 @@ export const SCSS_SOURCES = {
     { pkg: 'repo', path: 'bulma-ui/src/scss/form/_passwordinput.scss' },
     { pkg: 'bulma', path: 'sass/form/shared.scss' },
   ],
+  PieChart: [],
   PinInput: [{ pkg: 'repo', path: 'bulma-ui/src/scss/form/_pininput.scss' }],
   Popover: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_popover.scss' },
@@ -283,6 +316,8 @@ export const SCSS_SOURCES = {
   Portal: [],
   Pre: [{ pkg: 'bulma', path: 'sass/base/generic.scss' }],
   Progress: [{ pkg: 'bulma', path: 'sass/elements/progress.scss' }],
+  RadarChart: [],
+  RadialBarChart: [],
   Radio: [{ pkg: 'repo', path: 'bulma-ui/src/scss/form/_radio.scss' }],
   RadioCard: [{ pkg: 'repo', path: 'bulma-ui/src/scss/form/_radiocard.scss' }],
   Radios: [],
@@ -291,6 +326,8 @@ export const SCSS_SOURCES = {
   RingProgress: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/elements/_ringprogress.scss' },
   ],
+  Sankey: [],
+  ScatterChart: [],
   ScrollArea: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_scrollarea.scss' },
   ],
@@ -314,9 +351,11 @@ export const SCSS_SOURCES = {
   Stack: [{ pkg: 'repo', path: 'bulma-ui/src/scss/layout/_stack.scss' }],
   Stat: [{ pkg: 'repo', path: 'bulma-ui/src/scss/elements/_stat.scss' }],
   Stats: [],
+  StatusRegion: [],
   Steps: [{ pkg: 'repo', path: 'bulma-ui/src/scss/components/_steps.scss' }],
   Strong: [{ pkg: 'bulma', path: 'sass/base/generic.scss' }],
   SubTitle: [{ pkg: 'bulma', path: 'sass/elements/title.scss' }],
+  SunburstChart: [],
   Switch: [{ pkg: 'repo', path: 'bulma-ui/src/scss/form/_switch.scss' }],
   Table: [{ pkg: 'bulma', path: 'sass/elements/table.scss' }],
   TableOfContents: [
@@ -371,6 +410,7 @@ export const SCSS_SOURCES = {
   TreeView: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_treeview.scss' },
   ],
+  Treemap: [],
   UnorderedList: [],
 };
 // </generated:scss-sources>
@@ -405,6 +445,7 @@ export const RENDERS_ELEMENT_OF = {
   IconButton: 'Button', // renders `.button.icon-button` through Button
   Lightbox: 'Modal', // its viewer is a `.modal.lightbox`
   LinkButton: 'Button', // renders `.button.link-button` through Button
+  Markdown: 'Content', // the AI kit's; its root is a `.content`, through Content
   PinInput: 'Input', // each of its boxes is an `.input.pin-input-box`
   RadioCard: 'Card', // its label is a `.card.radio-card`
   TableOfContents: 'Menu', // its nav is a `.menu.table-of-contents`

@@ -303,6 +303,92 @@ describe.each([
     expect(outlineOf(el, css, false)['outline-style']).toBe('none');
   });
 
+  // A has-auto-size textarea grows with its content through
+  // `field-sizing: content`, between Bulma's textarea heights, which its
+  // minRows and maxRows set, and has no resize handle (#2464).
+  describe.each([
+    ['Bulma first', () => bulma + partial],
+    ['the partial first', () => partial + bulma],
+  ])('with %s', (_order, sheet) => {
+    const PROPERTIES = [
+      'field-sizing',
+      'height',
+      'min-height',
+      'max-height',
+      'resize',
+    ];
+    /** What wins on `el` for each of `PROPERTIES`. */
+    const sizingOf = (el: Element) =>
+      Object.fromEntries(
+        PROPERTIES.map(property => [
+          property,
+          cascade(
+            el,
+            sheet(),
+            [property],
+            (style, p) => style.getPropertyValue(p).trim() || undefined,
+            { forcedColors: false }
+          ),
+        ])
+      );
+
+    it.each([
+      ['with no rows', <TextAreaBase key="a" hasAutoSize aria-label="Notes" />],
+      [
+        'with rows',
+        <TextAreaBase key="b" hasAutoSize rows={3} aria-label="Notes" />,
+      ],
+      [
+        'with minRows and maxRows',
+        <TextAreaBase
+          key="c"
+          hasAutoSize
+          minRows={1}
+          maxRows={4}
+          aria-label="Notes"
+        />,
+      ],
+      [
+        'with has-fixed-size',
+        <TextAreaBase key="d" hasAutoSize hasFixedSize aria-label="Notes" />,
+      ],
+    ])(
+      "sizes a has-auto-size textarea %s to its content, between Bulma's heights",
+      (_case, element) => {
+        expect(sizingOf(fieldOf(element))).toEqual({
+          'field-sizing': 'content',
+          height: 'auto',
+          // Held to the max, so a maxRows below Bulma's 8em holds alone.
+          'min-height':
+            'min(var(--bulma-textarea-min-height), var(--bulma-textarea-max-height))',
+          'max-height': 'var(--bulma-textarea-max-height)',
+          resize: 'none',
+        });
+      }
+    );
+
+    it('leaves a textarea without it as Bulma draws it', () => {
+      expect(sizingOf(fieldOf(<TextAreaBase aria-label="Notes" />))).toEqual({
+        'field-sizing': undefined,
+        height: 'var(--bulma-control-height)',
+        'min-height': 'var(--bulma-textarea-min-height)',
+        'max-height': 'var(--bulma-textarea-max-height)',
+        resize: 'vertical',
+      });
+      expect(
+        sizingOf(
+          fieldOf(<TextAreaBase rows={3} hasFixedSize aria-label="Notes" />)
+        )
+      ).toEqual({
+        'field-sizing': undefined,
+        height: 'initial',
+        'min-height': undefined,
+        'max-height': undefined,
+        resize: 'none',
+      });
+    });
+  });
+
   it('selects :focus-visible and the is-focused state', () => {
     for (const field of ['input', 'textarea']) {
       expect(partial).toContain(`.${prefix}${field}[readonly]:focus-visible`);

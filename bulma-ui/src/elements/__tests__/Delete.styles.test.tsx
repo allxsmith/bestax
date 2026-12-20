@@ -23,6 +23,7 @@ import { Modal } from '../../components/Modal';
 import { Taginput } from '../../form/Taginput';
 import { Combobox } from '../../form/Combobox';
 import { ConfigProvider } from '../../helpers/Config';
+import { memoize } from '../../__tests__/css-cascade';
 
 const SCSS = path.resolve(__dirname, '../../scss');
 
@@ -31,19 +32,26 @@ const SCSS = path.resolve(__dirname, '../../scss');
 // moves the two together.
 const BULMA = path.dirname(require.resolve('bulma/package.json'));
 
-const compile = (prefix = '') =>
-  sass.compileString(
-    `@use 'bulma/sass/utilities/initial-variables' with ($class-prefix: '${prefix}');
+// The partial for each prefix, Bulma's sheets and their rules, each worked
+// out once: the tests ask for the same few many times over.
+const compiled = memoize(
+  prefix =>
+    sass.compileString(
+      `@use 'bulma/sass/utilities/initial-variables' with ($class-prefix: '${prefix}');
      @use 'elements/delete';`,
-    {
-      loadPaths: [SCSS, path.dirname(BULMA)],
-      quietDeps: true,
-      logger: sass.Logger.silent,
-    }
-  ).css;
+      {
+        loadPaths: [SCSS, path.dirname(BULMA)],
+        quietDeps: true,
+        logger: sass.Logger.silent,
+      }
+    ).css
+);
+const compile = (prefix = '') => compiled(prefix);
 
-const bulmaCss = (file = 'bulma.css') =>
-  fs.readFileSync(path.join(BULMA, 'css', file), 'utf8');
+const read = memoize(file =>
+  fs.readFileSync(path.join(BULMA, 'css', file), 'utf8')
+);
+const bulmaCss = (file = 'bulma.css') => read(file);
 
 const FORCED = '@media (forced-colors: active)';
 
@@ -58,7 +66,7 @@ interface Rule {
  * Every style rule in a sheet of Sass's expanded output, which Bulma's CSS
  * is too. Neither puts a brace or a semicolon inside a string.
  */
-function rulesOf(css: string): Rule[] {
+function parseRules(css: string): Rule[] {
   const rules: Rule[] = [];
   // What each open brace opened: an at-rule's head, or a style rule.
   const open: (string | Rule)[] = [];
@@ -99,6 +107,9 @@ function rulesOf(css: string): Rule[] {
   }
   return rules;
 }
+
+/** `parseRules`, once for each of the last eight sheets it was asked for. */
+const rulesOf = memoize(parseRules, 8);
 
 /**
  * Specificity as [ids, classes, types]. A pseudo-element counts as a type,

@@ -1,0 +1,75 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Admin dashboard",
+  "description": "The admin of an invented SaaS: live KPI tiles and charts, a customers table with filters, a customer's page, settings and its team, behind a sign-in.",
+  "kind": "dashboard/admin",
+  "industries": ["technology/saas"],
+  "style": ["corporate"],
+  "scheme": "both",
+  "layout": ["sidebar"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Sign in"
+    },
+    {
+      "path": "/sign-up",
+      "title": "Sign up"
+    },
+    {
+      "path": "/app",
+      "title": "Dashboard"
+    },
+    {
+      "path": "/app/customers",
+      "title": "Customers"
+    },
+    {
+      "path": "/app/customers/cedar-analytics",
+      "title": "A customer"
+    },
+    {
+      "path": "/app/settings",
+      "title": "Settings"
+    },
+    {
+      "path": "/app/settings/team",
+      "title": "Team"
+    },
+    {
+      "path": "/app/account/security",
+      "title": "Security"
+    },
+    {
+      "path": "/app/account/two-factor",
+      "title": "Two-factor sign-in"
+    }
+  ],
+  "card": "/app",
+  "blocks": [
+    "app-shell",
+    "auth-kit",
+    "chart-panel",
+    "color-scheme",
+    "data-table-panel",
+    "file-save",
+    "kpi-tile",
+    "live-data",
+    "section-box"
+  ],
+  "dependencies": {
+    "@fontsource/inter": "^5.3.1"
+  },
+  "tags": ["admin", "dashboard", "kpi", "customers", "sidebar", "live-data"],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "bestax"
+    }
+  },
+  "license": "MIT",
+  "featured": false,
+  "added": "2026-12-15",
+  "scenes": ["ops-sky"]
+}

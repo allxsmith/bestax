@@ -1,0 +1,10 @@
+// The AI kit's stylesheet with the "bestax-" class prefix, for an app that
+// sets `classPrefix="bestax-"` on its ConfigProvider and loads bestax-bulma's
+// prefixed build. Every class is prefixed, as in that build.
+//
+// Usage (pre-built CSS):
+//   import '@allxsmith/bestax-bulma/versions/bestax-prefixed.css';
+//   import '@allxsmith/bestax-ai/versions/bestax-ai-prefixed.css';
+
+@use 'bulma/sass/utilities/initial-variables' with ($class-prefix: 'bestax-');
+@use '../bestax-ai';

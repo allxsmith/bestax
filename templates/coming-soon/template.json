@@ -1,0 +1,34 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Coming Soon",
+  "description": "A full-screen launch page over a building going up at dawn, with round social buttons and an email signup.",
+  "kind": "single-pages/coming-soon",
+  "style": ["bold"],
+  "scheme": "light",
+  "layout": ["full-bleed-hero"],
+  "level": "starter",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Coming soon"
+    }
+  ],
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "bulma-social": "^3.2.0"
+  },
+  "tags": ["launch", "email-signup", "social-links"],
+  "origin": {
+    "type": "ported",
+    "author": {
+      "name": "aldi",
+      "url": "https://github.com/aldi"
+    },
+    "source": "https://github.com/aldi/bulma-coming-soon-template",
+    "sourceSha": "7a9d786fe0bc610ec174b2a0a11e994051339345",
+    "demo": "https://aldi.github.io/bulma-coming-soon-template/",
+    "copyright": "Copyright (c) 2026 - github.com/aldi"
+  },
+  "license": "MIT",
+  "added": "2026-10-23"
+}

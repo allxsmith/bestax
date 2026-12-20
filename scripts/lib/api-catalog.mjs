@@ -16,6 +16,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { basename, join, relative } from 'node:path';
 
 import { frontmatter } from './api-page.mjs';
+import { API_PACKAGES, readBarrel } from './api-packages.mjs';
 import { byCodePoint } from './skills.mjs';
 
 /**
@@ -27,6 +28,8 @@ import { byCodePoint } from './skills.mjs';
 export const CATEGORY_ORDER = [
   ['elements', 'Elements'],
   ['components', 'Components'],
+  ['charts', 'Charts'],
+  ['ai', 'AI kit'],
   ['form', 'Form'],
   ['columns', 'Columns'],
   ['grid', 'Grid'],
@@ -48,6 +51,30 @@ export const UNDOCUMENTED_EXPORTS = new Set([
   'Thead',
   'Tr', // documented on the Table page
 ]);
+
+/**
+ * Pages both catalogs leave out, by their path under docs/docs/api: a
+ * category's landing page, which documents no export of its own. The AI
+ * kit's overview holds the AI category's place in the API sidebar, and its
+ * import line names exports that useChat's page documents, so a record of it
+ * would claim them (#2605). The completeness guard still reads every page.
+ */
+export const CATALOG_EXCLUDED_PAGES = new Set(['ai/overview.md']);
+
+/**
+ * The categories from readApiPages as the catalogs list them, each less the
+ * pages in CATALOG_EXCLUDED_PAGES. A category left with no page is dropped.
+ */
+export function catalogCategories(categories) {
+  return categories
+    .map(category => ({
+      ...category,
+      pages: category.pages.filter(
+        ({ relPath }) => !CATALOG_EXCLUDED_PAGES.has(relPath)
+      ),
+    }))
+    .filter(({ pages }) => pages.length);
+}
 
 /**
  * Catalog one-liners are for scanning, not reading. The full summary is one
@@ -239,6 +266,55 @@ export function missingApiPages(indexSrc, categories) {
     )
     .map(e => `${e.cat}/${e.name}`)
     .sort(byCodePoint);
+}
+
+/**
+ * missingApiPages over every package in API_PACKAGES, each barrel against
+ * the same `categories`, so a chart missing its page under
+ * docs/docs/api/charts/ is flagged as a library component missing its own
+ * is. Pass every category readApiPages found, the ones the catalogs leave
+ * out included, or each of their exports reads as missing.
+ *
+ * @param {Array} categories From readApiPages.
+ * @param {(pkg) => Promise<string>} [read] A package's barrel source, a seam
+ *   for the tests.
+ */
+export async function missingPackagePages(categories, read = readBarrel) {
+  const missing = [];
+  for (const pkg of API_PACKAGES) {
+    missing.push(...missingApiPages(await read(pkg), categories));
+  }
+  return missing.sort(byCodePoint);
+}
+
+/**
+ * Each category's package, read from the barrels: the package whose barrel
+ * exports from `./<category>/`, so `charts` is bestax-charts' and `form` the
+ * library's. A category no barrel exports from is in no entry, and a caller
+ * takes it as the library's, as every category was before there was a second
+ * package. One that two barrels export from stops the build, since a page of
+ * it could then import from either.
+ *
+ * @param {(pkg) => Promise<string>} [read] A package's barrel source, a seam
+ *   for the tests.
+ * @returns {Promise<Map<string, object>>} Category to API_PACKAGES entry.
+ */
+export async function categoryPackages(read = readBarrel) {
+  const out = new Map();
+  for (const pkg of API_PACKAGES) {
+    for (const { cat } of parseExportedComponents(await read(pkg))) {
+      const other = out.get(cat);
+      if (other && other !== pkg) {
+        throw new Error(
+          `${other.dir}/src/index.ts and ${pkg.dir}/src/index.ts both export ` +
+            `from ./${cat}/, so the pages under docs/docs/api/${cat}/ could ` +
+            `import from either package. Give one of them a folder of its own.`
+        );
+      }
+      out.set(cat, pkg);
+    }
+  }
+  return out;
 }
 
 /** What a generator prints when `missing` is not empty. `from` names its output. */

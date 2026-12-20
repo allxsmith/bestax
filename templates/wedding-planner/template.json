@@ -1,0 +1,34 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Wedding Planner",
+  "description": "A wedding planner's one-page site with illustrated steps, client quotes, a gallery carousel of wedding pictures and a contact form.",
+  "kind": "event/wedding",
+  "industries": ["events/weddings"],
+  "style": ["playful"],
+  "scheme": "light",
+  "layout": ["top-navbar"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Home"
+    }
+  ],
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  },
+  "tags": ["testimonials", "gallery", "contact-form"],
+  "origin": {
+    "type": "ported",
+    "author": {
+      "name": "restylianos",
+      "url": "https://github.com/restylianos"
+    },
+    "source": "https://github.com/restylianos/bulma-wedding-planner-template",
+    "sourceSha": "1b6a8b961b651ad75e0b0b23abfce362bc28549a",
+    "demo": "https://restylianos.github.io/bulma-wedding-planner-template/",
+    "copyright": "Copyright (c) 2020 lizzli"
+  },
+  "license": "MIT",
+  "added": "2026-10-23"
+}

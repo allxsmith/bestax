@@ -46,6 +46,7 @@
   "related": ["Menu", "Modal"],
   "storybook": "https://bestax.io/storybook/?path=/story/components-sidebar",
   "summary": "The `Sidebar` component provides a slide-out navigation panel that appears from the left or right side of the screen.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Sidebar, SidebarHeader, SidebarTitle, SidebarClose, SidebarBody, SidebarFooter } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/Sidebar.tsx",
   "rootClass": "sidebar",
@@ -195,7 +196,8 @@
         }
       ],
       "catchAll": "All standard HTML attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Sidebar.Header",
@@ -223,7 +225,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Sidebar.Title",
@@ -251,7 +254,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <p> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Sidebar.Close",
@@ -298,7 +302,8 @@
         }
       ],
       "catchAll": "All standard <button> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Sidebar.Body",
@@ -326,7 +331,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Sidebar.Footer",
@@ -354,7 +360,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": [

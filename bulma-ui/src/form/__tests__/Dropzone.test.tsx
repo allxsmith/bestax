@@ -494,6 +494,24 @@ describe('Dropzone', () => {
       expect(namesIn(input)).toEqual(['anything.bin']);
     });
 
+    it('takes every file with accept */*', () => {
+      const { container } = render(<Dropzone multiple accept="*/*" />);
+      const input = inputOf(container);
+      drop(input, [pdf('a.pdf'), file('anything.bin', ''), png()]);
+      expect(namesIn(input)).toEqual(['a.pdf', 'anything.bin', 'photo.png']);
+      expect(refusals(container)).toEqual([]);
+    });
+
+    it('ignores a token that is no extension, MIME type or wildcard', () => {
+      const { container } = render(
+        <Dropzone multiple accept="not/a/type, image/, /pdf, .pdf" />
+      );
+      const input = inputOf(container);
+      drop(input, [pdf('a.pdf'), png()]);
+      expect(namesIn(input)).toEqual(['a.pdf']);
+      expect(refusals(container)).toEqual(['photo.png: only PDF files']);
+    });
+
     it.each([
       ['application/pdf', 'PDF'],
       ['image/svg+xml', 'SVG'],
@@ -678,6 +696,12 @@ describe('Dropzone', () => {
       expect(rootOf(container)).toHaveClass('is-dragover');
     });
 
+    it('takes a drag of any type with accept */*', () => {
+      const { container } = render(<Dropzone multiple accept="*/*" />);
+      over(inputOf(container), ['application/pdf', 'text/plain']);
+      expect(rootOf(container)).toHaveClass('is-dragover');
+    });
+
     it('waits for the drop when a type is unknown, or accept names an extension', () => {
       const { container: unknown } = render(<Dropzone accept="image/*" />);
       over(inputOf(unknown), ['']);
@@ -858,6 +882,8 @@ describe('Dropzone', () => {
       [250_000, '250 kB'],
       [1_200_000, '1.2 MB'],
       [3_400_000_000, '3.4 GB'],
+      [999_949, '999.9 kB'],
+      [999_950, '1 MB'],
     ])('writes %d bytes as %s', (size, text) => {
       const { container } = render(<Dropzone />);
       drop(inputOf(container), [pdf('a.pdf', size)]);

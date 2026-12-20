@@ -9,6 +9,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { parse } from '@typescript-eslint/parser';
+import { HELPER_PROPS } from '../generated/metadata.js';
+import { FLEX_CONTAINER_PROPS, HELPER_VALUES } from '../lib/values.js';
 import {
   classJoinerAt,
   classNameTokens,
@@ -23,6 +25,7 @@ import {
   numericValue,
   patternBinds,
   resolveElement,
+  takesHelperProp,
 } from '../lib/elements.js';
 
 const jsxId = (name: string) => ({ type: 'JSXIdentifier', name });
@@ -61,6 +64,30 @@ describe('collectRequire', () => {
     expect(imports.named.get('Surface')).toBe('Card');
     expect(imports.namespaces.has('B')).toBe(true);
   });
+
+  it.each(['@allxsmith/bestax-charts', '@allxsmith/bestax-ai'])(
+    'reads the same three forms from %s',
+    pkg => {
+      const imports = emptyImports();
+      collectRequire(
+        req(
+          {
+            type: 'ObjectPattern',
+            properties: [
+              { type: 'Property', key: id('BarChart'), value: id('BarChart') },
+              { type: 'Property', key: id('Markdown'), value: id('Reply') },
+            ],
+          },
+          pkg
+        ),
+        imports
+      );
+      collectRequire(req(id('K'), pkg), imports);
+      expect(imports.named.get('BarChart')).toBe('BarChart');
+      expect(imports.named.get('Reply')).toBe('Markdown');
+      expect(imports.namespaces.has('K')).toBe(true);
+    }
+  );
 
   it('ignores a require of anything else, and a rest element', () => {
     const imports = emptyImports();
@@ -297,6 +324,30 @@ describe('collectImport', () => {
     expect(imports.named.size).toBe(0);
   });
 
+  it('ignores a subpath, and a package that is only named like ours', () => {
+    const imports = emptyImports();
+    for (const source of [
+      '@allxsmith/bestax-charts/dist/index.js',
+      '@allxsmith/bestax-ai/styles.css',
+      'recharts',
+    ]) {
+      collectImport(
+        {
+          source: { value: source },
+          specifiers: [
+            {
+              type: 'ImportSpecifier',
+              local: jsxId('BarChart'),
+              imported: jsxId('BarChart'),
+            },
+          ],
+        },
+        imports
+      );
+    }
+    expect(imports.named.size).toBe(0);
+  });
+
   it('ignores a default specifier, which this package does not have', () => {
     const imports = emptyImports();
     collectImport(
@@ -367,6 +418,92 @@ describe('resolveElement', () => {
         imports
       )
     ).toBeNull();
+  });
+});
+
+describe.each(['@allxsmith/bestax-charts', '@allxsmith/bestax-ai'])(
+  'resolveElement, imported from %s',
+  pkg => {
+    // The charts and the AI kit take the library's helper props, so an
+    // element imported from either resolves the way the library's do, in
+    // every import shape.
+    const imports = emptyImports();
+    collectImport(
+      {
+        source: { value: pkg },
+        specifiers: [
+          {
+            type: 'ImportSpecifier',
+            local: jsxId('BarChart'),
+            imported: jsxId('BarChart'),
+          },
+          {
+            type: 'ImportSpecifier',
+            local: jsxId('Reply'),
+            imported: jsxId('Markdown'),
+          },
+          { type: 'ImportNamespaceSpecifier', local: jsxId('K') },
+        ],
+      },
+      imports
+    );
+
+    it('resolves a plain, an aliased and a namespaced element', () => {
+      expect(resolveElement(jsxId('BarChart'), imports)).toBe('BarChart');
+      expect(resolveElement(jsxId('Reply'), imports)).toBe('Markdown');
+      expect(resolveElement(member(jsxId('K'), 'Markdown'), imports)).toBe(
+        'Markdown'
+      );
+    });
+
+    it('keeps the compound path, through a namespace too', () => {
+      expect(resolveElement(member(jsxId('BarChart'), 'Part'), imports)).toBe(
+        'BarChart.Part'
+      );
+      expect(
+        resolveElement(
+          member(member(jsxId('K'), 'ChatThread'), 'Part'),
+          imports
+        )
+      ).toBe('ChatThread.Part');
+    });
+  }
+);
+
+describe('takesHelperProp', () => {
+  it('says yes to a helper prop the element takes', () => {
+    expect(takesHelperProp('BarChart', 'm')).toBe(true);
+    expect(takesHelperProp('Markdown', 'bgColor')).toBe(true);
+    expect(takesHelperProp('Markdown', 'justifyContent')).toBe(true);
+  });
+
+  it("says no to one a chart's or an AI kit element's type leaves out", () => {
+    // Markdown omits `color` and `backgroundColor` from its type.
+    expect(takesHelperProp('Markdown', 'backgroundColor')).toBe(false);
+    // A chart declares no color helper of its own.
+    expect(takesHelperProp('BarChart', 'bgColor')).toBe(false);
+  });
+
+  it('says yes where the table says nothing', () => {
+    // A library element, whatever its type leaves out: Box forwards its
+    // omitted `backgroundColor` to the helper hook all the same.
+    expect(takesHelperProp('Box', 'backgroundColor')).toBe(true);
+    expect(takesHelperProp('Modal.Card.Head', 'm')).toBe(true);
+    // An element it doesn't name, and a name that is no helper prop.
+    expect(takesHelperProp('NotAComponent', 'backgroundColor')).toBe(true);
+    expect(takesHelperProp('Markdown', 'className')).toBe(true);
+    // Read with own-property checks: a name from Object.prototype is not an
+    // element the table names.
+    expect(takesHelperProp('constructor', 'm')).toBe(true);
+  });
+
+  it('knows every prop the rules judge as a helper prop', () => {
+    // A judged prop the table doesn't know is one it says nothing about, so
+    // the rules would judge it on an element whose type leaves it out.
+    const helpers = new Set(HELPER_PROPS);
+    for (const prop of [...HELPER_VALUES.keys(), ...FLEX_CONTAINER_PROPS]) {
+      expect(helpers.has(prop), prop).toBe(true);
+    }
   });
 });
 

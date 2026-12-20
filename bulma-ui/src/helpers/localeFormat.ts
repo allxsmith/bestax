@@ -1,7 +1,8 @@
 // Number formatting and text matching in a locale.
 //
-// `useNumberFormat` and its `NumberFormatFunction` type are public, exported
-// from src/index.ts. The rest is INTERNAL, deliberately not exported.
+// `useNumberFormat` and its `NumberFormatFunction` type, and
+// `useFileSizeFormat`, are public, exported from src/index.ts. The rest is
+// INTERNAL, deliberately not exported.
 //
 // Which a component calls depends on its job. A component whose job is to
 // write a number, such as `NumberFormatter`, uses `useNumberFormat`, which
@@ -235,6 +236,87 @@ export function useScopedNumberFormat(): NumberFormatFunction | null {
   const scoped = useResolvedLocale(undefined);
   const format = useFormatIn(scoped);
   return scoped ? format : null;
+}
+
+/**
+ * The units a file size of a kilobyte or more is written in, smallest first:
+ * the unit as `Intl` names it, its size in bytes, and its symbol in English.
+ */
+const SIZE_UNITS = [
+  ['kilobyte', 1e3, 'kB'],
+  ['megabyte', 1e6, 'MB'],
+  ['gigabyte', 1e9, 'GB'],
+] as const;
+
+/**
+ * A file size for display, in decimal units, with `format` when there is
+ * one, else as English writes it. `NaN`, `Infinity` and a size below zero
+ * write an empty string.
+ */
+function formatFileSize(
+  bytes: number,
+  format: NumberFormatFunction | null
+): string {
+  if (!(bytes >= 0 && bytes < Infinity)) return '';
+  if (bytes < 1000) {
+    // `+ 0` writes -0 as 0.
+    const count = bytes + 0;
+    return format
+      ? format(count, { style: 'unit', unit: 'byte', unitDisplay: 'long' })
+      : `${count} ${count === 1 ? 'byte' : 'bytes'}`;
+  }
+  // Rounded to one decimal place before the unit is settled: a size moves up
+  // a unit while it rounds to 1000 or more of the one it's in, up to the
+  // gigabyte, so 999,950 bytes is "1 MB" rather than "1000 kB".
+  let unit = -1;
+  let value: number;
+  do {
+    unit++;
+    value = Math.round((bytes / SIZE_UNITS[unit][1]) * 10) / 10;
+  } while (value >= 1000 && unit < SIZE_UNITS.length - 1);
+  const [name, , symbol] = SIZE_UNITS[unit];
+  return format
+    ? format(value, {
+        style: 'unit',
+        unit: name,
+        unitDisplay: 'short',
+        maximumFractionDigits: 1,
+      })
+    : `${value} ${symbol}`;
+}
+
+/**
+ * A function that writes a file size for display, the way `Dropzone` writes one: in decimal units, to one decimal place ("1.2 MB", "250 kB"), and in bytes under a kilobyte ("512 bytes").
+ *
+ * Inside a `LocaleProvider` that gives a locale, it's written the way that
+ * locale writes units, with its digits and separators ("1,2 MB" in German).
+ * Outside one, and inside one that gives only a `dir`, it's written in
+ * English, the same on the server as in the browser, rather than in the
+ * runtime's locale as `useNumberFormat` writes. A kilobyte is 1000 bytes, not
+ * 1024, and the largest unit is the gigabyte. It takes a count of bytes, such
+ * as a `File`'s `size`.
+ *
+ * A size is rounded before its unit is settled, so one that rounds to 1000
+ * of a unit is written as 1 of the next, up to the gigabyte: 999,950 bytes
+ * is "1 MB", not "1000 kB". `NaN`, `Infinity` and a size below zero write an
+ * empty string, since no file has one.
+ *
+ * The function is the same from one render to the next for the same locale,
+ * so it's safe in a dependency array.
+ *
+ * @function
+ * @returns {(bytes: number) => string} Writes a size given in bytes.
+ *
+ * @example
+ * const formatSize = useFileSizeFormat();
+ * const label = `${file.name}, ${formatSize(file.size)}`;
+ */
+export function useFileSizeFormat(): (bytes: number) => string {
+  const format = useScopedNumberFormat();
+  return useMemo(
+    () => (bytes: number) => formatFileSize(bytes, format),
+    [format]
+  );
 }
 
 /**

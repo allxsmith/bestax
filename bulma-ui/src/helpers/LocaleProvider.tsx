@@ -1,7 +1,6 @@
 import React, {
   createContext,
   forwardRef,
-  useCallback,
   useContext,
   useMemo,
   useRef,
@@ -11,6 +10,7 @@ import { classNames } from './classNames';
 import { useBulmaClasses, BulmaClassesProps } from './useBulmaClasses';
 import { warnOnce } from './devWarnings';
 import { canonicalLocale, localeDirection } from './localeInfo';
+import { useMergedRef } from './mergeRefs';
 
 /** A writing direction. */
 export type TextDirection = 'ltr' | 'rtl';
@@ -135,30 +135,9 @@ export const LocaleProvider = forwardRef<HTMLDivElement, LocaleProviderProps>(
     const { bulmaHelperClasses, rest } = useBulmaClasses(props);
 
     // The wrapper, for portaled content to tell whether its target is inside
-    // it, and the caller's ref. A callback ref's cleanup is held and run on
-    // detach, as Toast and Modal do, since React 18 discards the return value.
+    // it, and the caller's ref.
     const elementRef = useRef<HTMLDivElement | null>(null);
-    const consumerCleanupRef = useRef<(() => void) | null>(null);
-    const setElement = useCallback(
-      (node: HTMLDivElement | null) => {
-        elementRef.current = node;
-        if (typeof ref === 'function') {
-          if (node === null) {
-            const consumerCleanup = consumerCleanupRef.current;
-            consumerCleanupRef.current = null;
-            if (consumerCleanup) consumerCleanup();
-            else ref(null);
-            return;
-          }
-          const cleanup: unknown = ref(node);
-          consumerCleanupRef.current =
-            typeof cleanup === 'function' ? (cleanup as () => void) : null;
-        } else if (ref) {
-          ref.current = node;
-        }
-      },
-      [ref]
-    );
+    const setElement = useMergedRef(elementRef, ref);
 
     return (
       <LocaleContext.Provider value={value}>

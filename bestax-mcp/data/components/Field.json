@@ -108,6 +108,7 @@
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/form-input--default",
   "summary": "The `Field` component is a Bulma-styled form field container.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Field } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/form/Field.tsx",
   "rootClass": "field",
@@ -231,7 +232,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Field.Label",
@@ -298,7 +300,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Field.Body",
@@ -356,7 +359,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Field.Control",
@@ -530,7 +534,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> / <p> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": [

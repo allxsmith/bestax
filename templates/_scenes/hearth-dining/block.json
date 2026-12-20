@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Hearth dining",
+  "description": "A dining room around an open hearth, with a table for two by a tall window, a copper pan over the flames, pendant lamps and a wall of wine.",
+  "scenes": ["scene-kit"],
+  "mascot": {
+    "label": "Stoke the fire",
+    "says": "The fire flares up in a shower of sparks"
+  }
+}

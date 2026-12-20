@@ -31,6 +31,7 @@
   "related": ["Button", "Field", "Input", "Title", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/layout-level--default",
   "summary": "The `Level` component provides a flexible horizontal layout for your Bulma React UI, perfect for aligning items on the left and right, distributing items evenly, or centering statistics and controls.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Level } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/layout/Level.tsx",
   "rootClass": "level",
@@ -109,7 +110,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard HTML attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Level.Left",
@@ -167,7 +169,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Level.Right",
@@ -225,7 +228,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Level.Item",
@@ -301,7 +305,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <a> / <div> / <p> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": [

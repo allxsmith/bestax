@@ -18,6 +18,7 @@ import { flattenChildren } from '../helpers/flattenChildren';
 import { withSubComponents } from '../helpers/withSubComponents';
 import { isElementOf } from '../helpers/elementType';
 import { useClientLayoutEffect } from '../helpers/useClientLayoutEffect';
+import { useMergedRef } from '../helpers/mergeRefs';
 import { warnOnce } from '../helpers/devWarnings';
 import { remPxOf } from '../helpers/cssLength';
 import { ResizeHandle } from '../helpers/resizeHandle';
@@ -496,14 +497,7 @@ const SplitterRoot = forwardRef<HTMLDivElement, SplitterProps>(
     // Measuring: the room the panes share, so `px` and `rem` limits can turn
     // into percentages, then the layout fitted to them.
     const rootRef = useRef<HTMLDivElement | null>(null);
-    const setRefs = useCallback(
-      (node: HTMLDivElement | null) => {
-        rootRef.current = node;
-        if (typeof ref === 'function') return ref(node);
-        if (ref) ref.current = node;
-      },
-      [ref]
-    );
+    const setRefs = useMergedRef(rootRef, ref);
     // The room the panes share: the root's length less its handles'.
     const roomOf = useCallback(() => {
       const root = rootRef.current;

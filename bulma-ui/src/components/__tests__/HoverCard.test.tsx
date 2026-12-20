@@ -787,6 +787,27 @@ describe('HoverCard', () => {
       expect(card()).toBeInTheDocument();
     });
 
+    it('follows `open` while it is given, and its own state, as it last held it, once it goes', () => {
+      const onOpenChange = vi.fn();
+      const { rerender } = render(<Profile onOpenChange={onOpenChange} />);
+      hover(triggerLink());
+      advance(600);
+      expect(card()).toBeInTheDocument();
+
+      rerender(<Profile open={false} onOpenChange={onOpenChange} />);
+      expect(card()).toBeNull();
+      // Held by the caller, so hover only reports.
+      onOpenChange.mockClear();
+      unhover(triggerLink());
+      hover(triggerLink());
+      advance(600);
+      expect(onOpenChange).toHaveBeenLastCalledWith(true);
+      expect(card()).toBeNull();
+
+      rerender(<Profile onOpenChange={onOpenChange} />);
+      expect(card()).toBeInTheDocument();
+    });
+
     it('does not report the state the card is already in when a delay runs out', () => {
       const onOpenChange = vi.fn();
       const { rerender } = render(

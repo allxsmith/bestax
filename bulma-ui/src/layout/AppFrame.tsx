@@ -19,6 +19,7 @@ import { withSubComponents } from '../helpers/withSubComponents';
 import { isElementOf } from '../helpers/elementType';
 import { flattenChildren } from '../helpers/flattenChildren';
 import { useLatestRef } from '../helpers/useLatestRef';
+import { useMergedRef } from '../helpers/mergeRefs';
 import { useOverlayEscape, useOverlayStack } from '../helpers/overlayStack';
 import { useScrollLock } from '../helpers/scrollLock';
 import { useInertSiblings } from '../helpers/useInertSiblings';
@@ -448,35 +449,6 @@ const cssLength = (value: number | string) =>
   typeof value === 'number' ? `${value}px` : value;
 
 /**
- * Hands `node` to a part's own ref and to the one forwarded to it. A
- * forwarded callback that returns a cleanup, as React 19 allows, has it held
- * in `cleanup` and run on detach in place of a call with `null`, on React 18
- * as well.
- */
-function setRefs<T>(
-  node: T | null,
-  own: React.MutableRefObject<T | null>,
-  forwarded: React.ForwardedRef<T>,
-  cleanup: React.MutableRefObject<(() => void) | null>
-) {
-  own.current = node;
-  if (typeof forwarded === 'function') {
-    if (node === null) {
-      const detach = cleanup.current;
-      cleanup.current = null;
-      if (detach) detach();
-      else forwarded(null);
-      return;
-    }
-    const returned: unknown = forwarded(node);
-    cleanup.current =
-      typeof returned === 'function' ? (returned as () => void) : null;
-  } else if (forwarded) {
-    forwarded.current = node;
-  }
-}
-
-/**
  * Warns when a part has an `id` the frame couldn't read, because it isn't a
  * direct child, so the skip link or the burger points at the wrong one.
  */
@@ -565,16 +537,9 @@ export const AppFrameNav = forwardRef<HTMLElement, AppFrameNavProps>(
     const activeClass = usePrefixedClassNames('is-active');
     const navRef = useRef<HTMLElement | null>(null);
     const backdropRef = useRef<HTMLDivElement | null>(null);
-    const navCleanupRef = useRef<(() => void) | null>(null);
     // The nav, as state, for the popups inside the drawer to portal into.
     const [navNode, setNavNode] = useState<HTMLElement | null>(null);
-    const navRefs = useCallback(
-      (node: HTMLElement | null) => {
-        setNavNode(node);
-        setRefs(node, navRef, ref, navCleanupRef);
-      },
-      [ref]
-    );
+    const navRefs = useMergedRef<HTMLElement>(setNavNode, navRef, ref);
 
     const navId = rest.id || frame?.state.navId;
     if (frame) warnOnUnreadId('Nav', rest.id, frame.state.navId);
@@ -1271,12 +1236,7 @@ const AppFrameRoot = forwardRef<HTMLDivElement, AppFrameProps>(
       ...props,
     });
     const rootRef = useRef<HTMLDivElement | null>(null);
-    const rootCleanupRef = useRef<(() => void) | null>(null);
-    const rootRefs = useCallback(
-      (node: HTMLDivElement | null) =>
-        setRefs(node, rootRef, ref, rootCleanupRef),
-      [ref]
-    );
+    const rootRefs = useMergedRef(rootRef, ref);
 
     const [openState, setOpenState] = useState(defaultNavOpen);
     const [collapsedState, setCollapsedState] = useState(defaultNavCollapsed);

@@ -19,6 +19,7 @@ import {
   cascade,
   customProperty,
   declaredFor,
+  memoize,
   rulesOf as styleRulesOf,
 } from '../../__tests__/css-cascade';
 import {
@@ -36,19 +37,26 @@ const SCSS = path.resolve(__dirname, '../../scss');
 // moves the two together.
 const BULMA = path.dirname(require.resolve('bulma/package.json'));
 
-const compile = (prefix = '') =>
-  sass.compileString(
-    `@use 'bulma/sass/utilities/initial-variables' with ($class-prefix: '${prefix}');
+// The partial for each prefix, Bulma's sheets and their rules, each worked
+// out once: the tests ask for the same few many times over.
+const compiled = memoize(
+  prefix =>
+    sass.compileString(
+      `@use 'bulma/sass/utilities/initial-variables' with ($class-prefix: '${prefix}');
      @use 'components/navbar';`,
-    {
-      loadPaths: [SCSS, path.dirname(BULMA)],
-      quietDeps: true,
-      logger: sass.Logger.silent,
-    }
-  ).css;
+      {
+        loadPaths: [SCSS, path.dirname(BULMA)],
+        quietDeps: true,
+        logger: sass.Logger.silent,
+      }
+    ).css
+);
+const compile = (prefix = '') => compiled(prefix);
 
-const bulmaCss = (file = 'bulma.css') =>
-  fs.readFileSync(path.join(BULMA, 'css', file), 'utf8');
+const read = memoize(file =>
+  fs.readFileSync(path.join(BULMA, 'css', file), 'utf8')
+);
+const bulmaCss = (file = 'bulma.css') => read(file);
 
 type VarIndex = {
   /** The rules that declare a custom property, all a variable lookup reads. */
@@ -97,7 +105,7 @@ interface Rule {
  * Every style rule in a sheet of Sass's expanded output, which Bulma's CSS
  * is too. Neither puts a brace or a semicolon inside a string.
  */
-function rulesOf(css: string): Rule[] {
+function parseRules(css: string): Rule[] {
   const rules: Rule[] = [];
   const open: (string | Rule)[] = [];
   let buffer = '';
@@ -137,6 +145,9 @@ function rulesOf(css: string): Rule[] {
   }
   return rules;
 }
+
+/** `parseRules`, once for each of the last eight sheets it was asked for. */
+const rulesOf = memoize(parseRules, 8);
 
 /**
  * Specificity as [ids, classes, types]. `:not()` counts as its argument,

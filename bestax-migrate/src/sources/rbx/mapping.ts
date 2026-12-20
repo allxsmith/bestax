@@ -14,6 +14,7 @@
  */
 
 import type { ComponentMapping, PropAction } from '../../types.js';
+import type { HelperClasses } from '../_shared/helper-classes.js';
 import { SIZE_UNIONS } from '../_shared/size-unions.js';
 
 const DOCS = 'https://bestax.io/docs';
@@ -59,17 +60,19 @@ export const UNIVERSAL_PROPS: Record<string, PropAction> = {
   // Every rbx colour and shade name now exists in bestax verbatim, so both
   // pass through unchanged. `white-bis`/`white-ter` were the exception and
   // carried a TODO saying they were not bestax colours; they are.
-  backgroundColor: { rename: 'bgColor' },
-  textColor: {},
-  textAlign: {}, // centered | justified | left | right — same union
-  textTransform: {}, // capitalized | lowercase | uppercase — bestax adds italic
-  textWeight: {}, // light | medium | normal | semibold | bold — same union
-  textSize: numeric, // rbx 1–7 as numbers, bestax as strings
+  // rbx wrote each value helper's class only for a truthy value, so a falsy
+  // one goes (`dropFalsy`, #2442).
+  backgroundColor: { rename: 'bgColor', dropFalsy: true },
+  textColor: { dropFalsy: true },
+  textAlign: { dropFalsy: true }, // centered | justified | left | right — same union
+  textTransform: { dropFalsy: true }, // capitalized | lowercase | uppercase — bestax adds italic
+  textWeight: { dropFalsy: true }, // light | medium | normal | semibold | bold — same union
+  textSize: { ...numeric, dropFalsy: true }, // rbx 1–7 as numbers, bestax as strings
   italic: { booleanToProp: { name: 'textTransform', value: 'italic' } },
 
   // --- float / overflow / overlay -----------------------------------------
   clearfix: {},
-  pull: { rename: 'float' }, // left | right — same union
+  pull: { rename: 'float', dropFalsy: true }, // left | right — same union
   clipped: { booleanToProp: { name: 'overflow', value: 'clipped' } },
   overlay: {}, // boolean on both sides
 
@@ -101,67 +104,33 @@ export const UNIVERSAL_PROPS: Record<string, PropAction> = {
 };
 
 /**
- * The Bulma class one of the universal helpers above stood for, written on
+ * The Bulma class each of the universal helpers above stood for, written on
  * a target that takes no helper props (`HELPERLESS_TARGETS` in
- * `_shared/props.ts`) or named in its TODO. `value` is the helper's literal
- * value, undefined when it is dynamic, and a falsy one wrote no class in rbx,
- * so it gets null.
+ * `_shared/props.ts`) or named in its TODO.
  */
-export function helperClassHint(
-  name: string,
-  value: string | number | boolean | undefined
-): string | null {
-  if (value !== undefined && !value) return null;
-  const v =
-    typeof value === 'string' || typeof value === 'number'
-      ? String(value)
-      : undefined;
-  switch (name) {
-    case 'textColor':
-      return `has-text-${v ?? '<color>'}`;
-    case 'backgroundColor':
-      return `has-background-${v ?? '<color>'}`;
-    case 'textAlign':
-      return `has-text-${v ?? '<alignment>'}`;
-    case 'textTransform':
-      return `is-${v ?? '<transform>'}`;
-    case 'textWeight':
-      return `has-text-weight-${v ?? '<weight>'}`;
-    case 'textSize':
-      return `is-size-${v ?? '<size>'}`;
-    case 'pull':
-      return `is-pulled-${v ?? '<side>'}`;
-    case 'italic':
-      return 'is-italic';
-    case 'clearfix':
-      return 'is-clearfix';
-    case 'clipped':
-      return 'is-clipped';
-    case 'overlay':
-      return 'is-overlay';
-    case 'hidden':
-      return 'is-hidden';
-    case 'invisible':
-      return 'is-invisible';
-    case 'srOnly':
-      return 'is-sr-only';
-    // Bulma v1 removed `is-marginless` and `is-paddingless`; these do their job.
-    case 'marginless':
-      return 'm-0';
-    case 'paddingless':
-      return 'p-0';
-    case 'radiusless':
-      return 'is-radiusless';
-    case 'shadowless':
-      return 'is-shadowless';
-    case 'unselectable':
-      return 'is-unselectable';
-    case 'relative':
-      return 'is-relative';
-    default:
-      return null;
-  }
-}
+export const HELPER_CLASSES: HelperClasses = {
+  textColor: { prefix: 'has-text-', placeholder: '<color>' },
+  backgroundColor: { prefix: 'has-background-', placeholder: '<color>' },
+  textAlign: { prefix: 'has-text-', placeholder: '<alignment>' },
+  textTransform: { prefix: 'is-', placeholder: '<transform>' },
+  textWeight: { prefix: 'has-text-weight-', placeholder: '<weight>' },
+  textSize: { prefix: 'is-size-', placeholder: '<size>' },
+  pull: { prefix: 'is-pulled-', placeholder: '<side>' },
+  italic: 'is-italic',
+  clearfix: 'is-clearfix',
+  clipped: 'is-clipped',
+  overlay: 'is-overlay',
+  hidden: 'is-hidden',
+  invisible: 'is-invisible',
+  srOnly: 'is-sr-only',
+  // Bulma v1 removed `is-marginless` and `is-paddingless`; these do their job.
+  marginless: 'm-0',
+  paddingless: 'p-0',
+  radiusless: 'is-radiusless',
+  shadowless: 'is-shadowless',
+  unselectable: 'is-unselectable',
+  relative: 'is-relative',
+};
 
 /** rbx badge helper props → bestax `<Badge>` props. */
 export const BADGE_PROPS: Record<string, string | null> = {
@@ -208,7 +177,7 @@ export const MAPPING: Record<string, ComponentMapping> = {
   },
   forwardRefAs: {
     status: 'todo',
-    todo: '`forwardRefAs` is rbx-internal and has no counterpart. bestax forwards a ref from the form controls, plus `Affix`, `AppFrame`, `AppFrame.Aside`, `AppFrame.Burger`, `AppFrame.Footer`, `AppFrame.Header`, `AppFrame.Main`, `AppFrame.Nav`, `Avatar`, `Button`, `Carousel`, `CarouselItem`, `Center`, `ColorSwatch`, `Command`, `Command.Dialog`, `Command.Input`, `CopyButton`, `DataTable`, `DescriptionList`, `DescriptionList.Item`, `DescriptionList.Label`, `DescriptionList.Value`, `Dialog`, `Dropdown`, `EmptyState`, `Flex`, `FloatButton`, `FloatButton.BackToTop`, `FloatButton.SpeedDial`, `FloatButtons`, `Group`, `IconButton`, `Kbd`, `Kbd.Group`, `Lightbox`, `Lightbox.Trigger`, `Link`, `LinkButton`, `Loader`, `LocaleProvider`, `Menu.Item`, `Modal`, `Navbar`, `Navbar.Burger`, `Navbar.Dropdown`, `Navbar.Item`, `Navbar.Link`, `NumberFormatter`, `RingProgress`, `ScrollArea`, `SegmentedControl`, `SegmentedControl.Segment`, `Sidebar`, `Splitter`, `Splitter.Pane`, `Stack`, `Stat`, `Stat.Change`, `Stat.Description`, `Stat.Label`, `Stat.Value`, `Stats`, `TableOfContents`, `Timeline`, `Timeline.Item`, `Toast`, `ToggleButton`, `Tour`, `Tour.Back`, `Tour.Next`, `Tour.Skip`, `Tour.Step`, `TreeView` and `TreeView.Item` — pass `ref` directly on those, though not on the `Field`, `Field.Label`, `Field.Body`, `Checkboxes` and `Radios` wrappers, which forward none. Mind the `Navbar.Dropdown` collision: your rbx `Navbar.Dropdown` is the menu and becomes `Navbar.DropdownMenu`, which forwards no ref, while bestax `Navbar.Dropdown` — the container your `<Navbar.Item dropdown>` becomes — does. The rest, `Box` included, forward no ref: React 18 drops it with a warning, React 19 leaves it wherever the rest props go, so put the ref on a wrapping element you control',
+    todo: '`forwardRefAs` is rbx-internal and has no counterpart. bestax forwards a ref from the form controls, plus `Affix`, `AppFrame`, `AppFrame.Aside`, `AppFrame.Burger`, `AppFrame.Footer`, `AppFrame.Header`, `AppFrame.Main`, `AppFrame.Nav`, `Avatar`, `Button`, `Carousel`, `CarouselItem`, `Center`, `CodeBlock`, `ColorSwatch`, `Command`, `Command.Dialog`, `Command.Input`, `CopyButton`, `DataTable`, `DescriptionList`, `DescriptionList.Item`, `DescriptionList.Label`, `DescriptionList.Value`, `Dialog`, `Dropdown`, `EmptyState`, `Flex`, `FloatButton`, `FloatButton.BackToTop`, `FloatButton.SpeedDial`, `FloatButtons`, `Group`, `IconButton`, `Kbd`, `Kbd.Group`, `Lightbox`, `Lightbox.Trigger`, `Link`, `LinkButton`, `Loader`, `LocaleProvider`, `Menu.Item`, `Modal`, `Navbar`, `Navbar.Burger`, `Navbar.Dropdown`, `Navbar.Item`, `Navbar.Link`, `NumberFormatter`, `RingProgress`, `ScrollArea`, `SegmentedControl`, `SegmentedControl.Segment`, `Sidebar`, `Splitter`, `Splitter.Pane`, `Stack`, `Stat`, `Stat.Change`, `Stat.Description`, `Stat.Label`, `Stat.Value`, `Stats`, `TableOfContents`, `Timeline`, `Timeline.Item`, `Toast`, `ToggleButton`, `Tour`, `Tour.Back`, `Tour.Next`, `Tour.Skip`, `Tour.Step`, `TreeView` and `TreeView.Item` — pass `ref` directly on those, though not on the `Field`, `Field.Label`, `Field.Body`, `Checkboxes` and `Radios` wrappers, which forward none. Mind the `Navbar.Dropdown` collision: your rbx `Navbar.Dropdown` is the menu and becomes `Navbar.DropdownMenu`, which forwards no ref, while bestax `Navbar.Dropdown` — the container your `<Navbar.Item dropdown>` becomes — does. The rest, `Box` included, forward no ref: React 18 drops it with a warning, React 19 leaves it wherever the rest props go, so put the ref on a wrapping element you control',
   },
 
   // ---- elements -----------------------------------------------------------
@@ -316,7 +285,7 @@ export const MAPPING: Record<string, ComponentMapping> = {
   Heading: { status: 'partial', special: 'heading' },
   Highlight: {
     status: 'todo',
-    todo: `\`Highlight\` (syntax-highlighted <pre>) has no bestax equivalent; use \`<Pre>\` plus your own highlighter (${DOCS}/api/elements/pre)`,
+    todo: `\`Highlight\` (syntax-highlighted <pre>) has no drop-in bestax equivalent; use \`<CodeBlock code={…} language="…" />\`, which colors code through a highlighter you pass it (${DOCS}/api/components/codeblock)`,
   },
   Icon: { status: 'partial', target: 'Icon', special: 'icon' },
   Image: {

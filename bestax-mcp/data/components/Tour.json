@@ -62,6 +62,7 @@
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/components-tour--default",
   "summary": "The `Tour` component walks a user through an interface one step at a time, each step a panel pointing at an element with the rest of the page dimmed around it. Each step is a dialog. With the overlay, the default, it's modal: the page under it is inert and still, Tab stays in the step and Escape ends the tour. Without it, the step is a non-modal dialog and the page stays usable.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Tour, useTour } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/Tour.tsx",
   "rootClass": "tour",
@@ -236,7 +237,72 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "TourLabels",
+          "kind": "interface",
+          "summary": "The words a Tour writes. Each is English unless you give your own, and the numbers in the default progress line are written in the `LocaleProvider`'s locale.",
+          "fields": [
+            {
+              "name": "skip",
+              "type": "string",
+              "default": "'Skip'",
+              "description": "The button that ends the tour early.",
+              "required": false
+            },
+            {
+              "name": "back",
+              "type": "string",
+              "default": "'Back'",
+              "description": "The button to the step before.",
+              "required": false
+            },
+            {
+              "name": "next",
+              "type": "string",
+              "default": "'Next'",
+              "description": "The button to the next step.",
+              "required": false
+            },
+            {
+              "name": "done",
+              "type": "string",
+              "default": "'Done'",
+              "description": "Next on the last step, which finishes the tour, and on a beacon's step, which closes the step.",
+              "required": false
+            },
+            {
+              "name": "close",
+              "type": "string",
+              "default": "'Close'",
+              "description": "The close button's name.",
+              "required": false
+            },
+            {
+              "name": "progress",
+              "type": "(step: number, total: number) => string",
+              "default": "(step, total) => `Step ${step} of ${total}`, the numbers in the LocaleProvider's locale",
+              "description": "The progress line, which also starts the announcement after the step changes (\"Step 2 of 5: Filters\"). `step` counts from 1. It isn't called with `mode=\"beacon\"`, whose steps show no progress.",
+              "required": false
+            },
+            {
+              "name": "beacon",
+              "type": "string",
+              "default": "'Show tip'",
+              "description": "A beacon's name, read before its step's title, or its `aria-label`. A step named only by `aria-labelledby` gives its beacon this alone, since what that points at isn't on the page while the beacons show.",
+              "required": false
+            },
+            {
+              "name": "beacons",
+              "type": "string",
+              "default": "'Tips'",
+              "description": "The name of the group the beacons sit in.",
+              "required": false
+            }
+          ]
+        }
+      ]
     },
     {
       "path": "Tour.Step",
@@ -327,7 +393,15 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "TourTarget",
+          "kind": "alias",
+          "definition": "string | HTMLElement | React.RefObject<HTMLElement | null>",
+          "summary": "What a step points at: a CSS selector, looked up again until it matches, in the shadow root the tour renders into and then the document, an element, or a ref to one."
+        }
+      ]
     },
     {
       "path": "Tour.Skip",
@@ -530,7 +604,8 @@
         }
       ],
       "catchAll": "All standard <button> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Tour.Back",
@@ -733,7 +808,8 @@
         }
       ],
       "catchAll": "All standard <button> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Tour.Next",
@@ -936,7 +1012,8 @@
         }
       ],
       "catchAll": "All standard <button> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Tour.Progress",
@@ -964,7 +1041,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <span> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": [

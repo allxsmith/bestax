@@ -1,6 +1,7 @@
-import React, { forwardRef, useState } from 'react';
+import React, { forwardRef } from 'react';
 import { Button, type ButtonOwnProps } from './Button';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
+import { useControlled } from '../helpers/useControlled';
 
 // Spelled out rather than as an `Exclude` of Button's colors so the API page
 // can list the values. The tests hold it to that `Exclude`, so a color Button
@@ -142,9 +143,10 @@ export const ToggleButton = forwardRef<HTMLButtonElement, ToggleButtonProps>(
     },
     ref
   ) {
-    const isControlled = controlledPressed !== undefined;
-    const [internalPressed, setInternalPressed] = useState(defaultPressed);
-    const pressed = controlledPressed ?? internalPressed;
+    const [pressed, setOwnPressed] = useControlled(
+      controlledPressed,
+      defaultPressed
+    );
 
     // Prefixed like Button's own classes, which a hand-written
     // `className="is-selected"` could not be under ConfigProvider classPrefix.
@@ -161,7 +163,7 @@ export const ToggleButton = forwardRef<HTMLButtonElement, ToggleButtonProps>(
       if (event.defaultPrevented) return;
       const next = !pressed;
       onPressedChange?.(next);
-      if (!isControlled) setInternalPressed(next);
+      setOwnPressed(next);
     };
 
     // The props are spread first, so what a toggle depends on wins over

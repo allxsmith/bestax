@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "The template gallery's taxonomy",
+  "description": "templates/taxonomy.json: every Kind, Industry and facet value a template can carry, with the label, description and intro the gallery shows. A template's manifest names values from here, and the gallery's pages, filters and labels come from here.",
+  "type": "object",
+  "required": ["$schema", "kinds", "industries", "facets"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "description": "Points an editor at this schema.",
+      "const": "./taxonomy.schema.json"
+    },
+    "kinds": {
+      "description": "What sort of site a template is. Each template has exactly one.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/group" }
+    },
+    "industries": {
+      "description": "Who a site is for. A template has any number, none included.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/group" }
+    },
+    "facets": {
+      "description": "The filters that cut across kinds and industries, in the order the gallery shows them.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/facet" }
+    }
+  },
+  "$defs": {
+    "id": {
+      "description": "Lowercase words joined by hyphens, as manifests and URLs write it.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "label": {
+      "description": "The value's name, as a filter or a page heading shows it.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "pattern": "^\\S(?:.*\\S)?$"
+    },
+    "summary": {
+      "description": "One line on what the value means, as a filter's tooltip gives it.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "pattern": "^\\S[^\\n]*\\.$"
+    },
+    "intro": {
+      "description": "The paragraph the value's landing page opens with: what this kind of site, or a site for this industry, has to do well, and the bestax components it leans on. A value a template carries needs one, and one no template carries has no page yet and needs none.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^\\S[^\\n]*\\.$"
+    },
+    "child": {
+      "description": "A subkind or subindustry.",
+      "type": "object",
+      "required": ["id", "label", "description"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "label": { "$ref": "#/$defs/label" },
+        "description": { "$ref": "#/$defs/summary" },
+        "intro": { "$ref": "#/$defs/intro" }
+      }
+    },
+    "group": {
+      "description": "A kind or an industry, with its children.",
+      "type": "object",
+      "required": ["id", "label", "description", "children"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "label": { "$ref": "#/$defs/label" },
+        "description": { "$ref": "#/$defs/summary" },
+        "intro": { "$ref": "#/$defs/intro" },
+        "children": {
+          "description": "Its subkinds or subindustries, which a manifest names as `parent/child`.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/child" }
+        }
+      }
+    },
+    "facet": {
+      "description": "A filter, typed in each manifest (`field`) or worked out from the template (`generated`).",
+      "type": "object",
+      "required": ["id", "label", "description", "values"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "label": { "$ref": "#/$defs/label" },
+        "description": { "$ref": "#/$defs/summary" },
+        "field": {
+          "description": "The manifest field a typed facet reads, a property of templates/template.schema.json, with a dot for one inside another (`origin.type`).",
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z]*(?:\\.[a-z][A-Za-z]*)*$"
+        },
+        "generated": {
+          "description": "Set on a facet no manifest types, which a tool works out from the template's files. scripts/lib/templates.mjs names the tool for each one (GENERATED_FACETS).",
+          "const": true
+        },
+        "values": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/facetValue" }
+        }
+      }
+    },
+    "facetValue": {
+      "description": "One value of a facet.",
+      "type": "object",
+      "required": ["id", "label", "description"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "label": { "$ref": "#/$defs/label" },
+        "description": { "$ref": "#/$defs/summary" },
+        "from": {
+          "description": "For a generated facet, the rule its tool reads to decide when a template has this value. The tool defines and checks its keys.",
+          "type": "object"
+        }
+      }
+    }
+  }
+}

@@ -8,6 +8,8 @@ import React, {
   useState,
 } from 'react';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
+import { useMergedRef } from '../helpers/mergeRefs';
+import { useControlled } from '../helpers/useControlled';
 import { BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useFieldHelperClasses } from '../helpers/useFieldHelperClasses';
 import {
@@ -427,10 +429,10 @@ export const DateTimeInputBase = forwardRef<
   const effectiveAudioTick = audioTick || (haptics && !hasVibrate);
 
   const isControlled = controlledValue !== undefined;
-  const [internalValue, setInternalValue] = useState<Date | null>(
+  const [value, setOwnValue] = useControlled<Date | null>(
+    controlledValue,
     defaultValue ?? null
   );
-  const value = isControlled ? (controlledValue ?? null) : internalValue;
 
   // Nothing before year 1 is in range, as in HTML's date inputs.
   const lowerBound = useMemo(() => floorMin(min), [min]);
@@ -620,12 +622,12 @@ export const DateTimeInputBase = forwardRef<
   const commitValue = useCallback(
     (next: Date | null) => {
       committedTimeRef.current = next ? next.getTime() : null;
-      if (!isControlled) setInternalValue(next);
+      setOwnValue(next);
       // Keep the calendar's focused cell tracking typed / parsed values.
       if (next) setFocusedDate(next);
       onChange?.(next);
     },
-    [isControlled, onChange]
+    [setOwnValue, onChange]
   );
 
   // A picked day takes the value's whole time of day, seconds and all, or
@@ -731,16 +733,7 @@ export const DateTimeInputBase = forwardRef<
     onBlur,
   });
 
-  const combinedRef = useCallback(
-    (node: HTMLInputElement | null) => {
-      (inputRef as React.MutableRefObject<HTMLInputElement | null>).current =
-        node;
-      if (typeof ref === 'function') ref(node);
-      else if (ref)
-        (ref as React.MutableRefObject<HTMLInputElement | null>).current = node;
-    },
-    [ref]
-  );
+  const combinedRef = useMergedRef(inputRef, ref);
 
   // The wrapper's message describes the input (#1963). The native input
   // lists it after the caller's ids; the text input takes it alone, since

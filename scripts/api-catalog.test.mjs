@@ -14,18 +14,23 @@ import { fileURLToPath } from 'node:url';
 
 import { firstSentence } from './lib/api-page.mjs';
 import {
+  CATALOG_EXCLUDED_PAGES,
   CATEGORY_ORDER,
   MAX_PURPOSE,
+  catalogCategories,
+  categoryPackages,
   clipAtClause,
   clipAtWord,
   firstProseLine,
   mdFiles,
   missingApiPages,
   missingApiPagesMessage,
+  missingPackagePages,
   orderCategories,
   parseExportedComponents,
   readApiPages,
 } from './lib/api-catalog.mjs';
+import { API_PACKAGES, LIBRARY } from './lib/api-packages.mjs';
 
 const repo = rel => fileURLToPath(new URL(`../${rel}`, import.meta.url));
 
@@ -150,19 +155,131 @@ test('mdFiles walks every depth, sorts by code point, and takes a pattern', asyn
   ]);
 });
 
-test('every exported component of the real library has a page', async () => {
+test('every exported component of every real package has a page', async () => {
   const categories = await readApiPages(repo('docs/docs/api'));
   assert.deepEqual(
     categories.slice(0, CATEGORY_ORDER.length).map(c => c.dir),
     CATEGORY_ORDER.map(([dir]) => dir)
   );
+  assert.deepEqual(await missingPackagePages(categories), []);
+  // Each package's barrel is read, the charts' included. A package with no
+  // component yet, as the AI kit started, says so with a bare `export {}`.
+  for (const { dir } of API_PACKAGES) {
+    const barrel = await readFile(repo(`${dir}/src/index.ts`), 'utf8');
+    const components = parseExportedComponents(barrel);
+    if (/^export \{\};$/m.test(barrel)) assert.deepEqual(components, [], dir);
+    else assert.ok(components.length, `${dir} exports nothing`);
+  }
+});
+
+test('the guard reads every package barrel against the same pages', async t => {
+  const dir = fixture(t, {
+    'components/card.md': page('Card'),
+    'charts/barchart.md': page('BarChart'),
+    'ai/markdown.md': page('Markdown'),
+    'ai/overview.md': page('AI kit'),
+  });
+  const barrels = {
+    'bulma-ui': "export * from './components/Card';",
+    'bestax-charts': [
+      "export * from './charts/BarChart';",
+      "export * from './charts/LineChart';",
+    ].join('\n'),
+    'bestax-ai': "export * from './ai/Markdown';",
+  };
+  const read = async pkg => barrels[pkg.dir];
+  const categories = await readApiPages(dir);
+  assert.deepEqual(await missingPackagePages(categories, read), [
+    'charts/LineChart',
+  ]);
+  // The catalogs list the AI kit's pages too (#2605), its overview aside, so
+  // its export has its page either way.
   assert.deepEqual(
-    missingApiPages(
-      await readFile(repo('bulma-ui/src/index.ts'), 'utf8'),
-      categories
-    ),
-    []
+    await missingPackagePages(catalogCategories(categories), read),
+    ['charts/LineChart']
   );
+});
+
+test("the catalogs list every category, less the AI kit's overview", async t => {
+  assert.deepEqual([...CATALOG_EXCLUDED_PAGES], ['ai/overview.md']);
+  const dir = fixture(t, {
+    'components/card.md': page('Card'),
+    'charts/barchart.md': page('BarChart'),
+    'ai/overview.md': page('AI kit'),
+    'ai/markdown.md': page('Markdown'),
+    'ai/usechat.md': page('useChat'),
+  });
+  const categories = await readApiPages(dir);
+  // The charts sit right after the components, and the AI kit after them, as
+  // in the API sidebar.
+  assert.deepEqual(
+    categories.map(c => [c.dir, c.label]),
+    [
+      ['components', 'Components'],
+      ['charts', 'Charts'],
+      ['ai', 'AI kit'],
+    ]
+  );
+  const listed = catalogCategories(categories);
+  assert.deepEqual(
+    listed.map(c => [c.dir, c.pages.map(p => p.relPath)]),
+    [
+      ['components', ['components/card.md']],
+      ['charts', ['charts/barchart.md']],
+      ['ai', ['ai/markdown.md', 'ai/usechat.md']],
+    ]
+  );
+  // The walk itself keeps the overview, for the guard, and the catalogs'
+  // copy leaves the walk's own lists as they were.
+  assert.equal(categories.at(-1).pages.length, 3);
+});
+
+test('a category left with no page but its overview is not listed', async t => {
+  const dir = fixture(t, {
+    'components/card.md': page('Card'),
+    'ai/overview.md': page('AI kit'),
+  });
+  const categories = await readApiPages(dir);
+  assert.deepEqual(
+    categories.map(c => c.dir),
+    ['components', 'ai']
+  );
+  assert.deepEqual(
+    catalogCategories(categories).map(c => c.dir),
+    ['components']
+  );
+});
+
+test("a category's package is the one whose barrel exports from it", async () => {
+  const packages = await categoryPackages();
+  const dirOf = cat => packages.get(cat)?.dir;
+  assert.equal(dirOf('charts'), 'bestax-charts');
+  assert.equal(dirOf('ai'), 'bestax-ai');
+  for (const cat of ['elements', 'components', 'form', 'helpers']) {
+    assert.equal(packages.get(cat), LIBRARY, cat);
+  }
+  // A category no barrel exports from has no entry; a caller takes it as the
+  // library's.
+  assert.equal(packages.has('nowhere'), false);
+});
+
+test('a category two barrels export from stops the build', async () => {
+  const barrels = {
+    'bulma-ui': [
+      "export * from './components/Card';",
+      "export * from './components/Box';",
+    ].join('\n'),
+    'bestax-charts': "export * from './components/BarChart';",
+    'bestax-ai': 'export {};',
+  };
+  await assert.rejects(
+    categoryPackages(async pkg => barrels[pkg.dir]),
+    /bulma-ui\/src\/index\.ts and bestax-charts\/src\/index\.ts both export from \.\/components\//
+  );
+  // One barrel exporting twice from a category is no clash.
+  barrels['bestax-charts'] = "export * from './charts/BarChart';";
+  const packages = await categoryPackages(async pkg => barrels[pkg.dir]);
+  assert.equal(packages.get('components'), LIBRARY);
 });
 
 test('the purpose line skips everything that is not a description', () => {

@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "The template gallery's collections",
+  "description": "templates/collections.json: hand-picked sets of templates, each with a page of its own in the gallery at /templates/collections/<id>. A collection lists templates by slug, and the reader (scripts/lib/templates.mjs) checks that each one exists.",
+  "type": "object",
+  "required": ["$schema", "collections"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "description": "Points an editor at this schema.",
+      "const": "./collections.schema.json"
+    },
+    "collections": {
+      "description": "The collections, in the order the gallery's home lists them.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/collection"
+      }
+    }
+  },
+  "$defs": {
+    "collection": {
+      "type": "object",
+      "required": ["id", "title", "description", "intro", "templates"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Lowercase words joined by hyphens, as the page's URL writes it.",
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "title": {
+          "description": "The collection's name, as its page heads it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "description": {
+          "description": "One line on what the collection holds, as a link to it says.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^\\S[^\\n]*\\.$"
+        },
+        "intro": {
+          "description": "The paragraph the collection's page opens with: what ties these templates together and why they were picked.",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^\\S[^\\n]*\\.$"
+        },
+        "templates": {
+          "description": "The templates in it, by slug. Its page sorts them as any grid does, featured first, so the order here is the reader's convenience.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          }
+        }
+      }
+    }
+  }
+}

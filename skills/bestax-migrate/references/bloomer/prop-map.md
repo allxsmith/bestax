@@ -29,6 +29,9 @@ bloomer's `withHelpersModifiers` mixed these into every component.
 | `tag`                       | `as`                                                           | where bestax declares one — see below                                                                                                                                                                                                                                                            |
 | `render`                    | —                                                              | always a TODO                                                                                                                                                                                                                                                                                    |
 
+bloomer wrote `hasTextAlign`, `hasTextColor` and `isPulled` as classes only for a truthy value, so
+an empty one (`hasTextColor=""`) set no class and goes.
+
 ## `isDisplay` and `isHidden`
 
 Both take three shapes in bloomer; all three flatten onto bestax's per-viewport props. bestax
@@ -188,8 +191,12 @@ carrying a spread is left as bloomer's. The project gets 5.78.4 when the package
 declares `@allxsmith/bestax-bulma` at a range that can't resolve below it in `dependencies` or
 `devDependencies`, or declares none and the run adds it. The run doesn't read an override that
 pins bestax-bulma lower, so check one by hand. Otherwise it is the Bulma class in `className` (`is-pulled-right`,
-`m-0`, `is-hidden-mobile`, …), since Bulma v1 still ships every one of them; only a dynamic
-value is flagged. The same conversion covers the modifiers bestax has no prop for anywhere —
+`m-0`, `is-hidden-mobile`, …), since Bulma v1 still ships every one of them, and a falsy value
+(`false`, `0`, `''`) set no class, so it goes. A dynamic value, a helper that takes a value given
+none (a bare `isPulled`), a dynamic `className` or a spread the class cannot be merged into is
+flagged with the class to add, and an `isDisplay` or `isHidden` array or object, which stands for
+several classes, is flagged too, each quoted, since it leaves the code. The same conversion
+covers the modifiers bestax has no prop for anywhere —
 `Hero isBold`, `Media isSize`, `Subtitle isSpaced`, `Input isActive`, `PanelBlock isWrapped`,
 `LevelItem isFlexible`, `NavbarDivider isBoxed`, the pagination parts' `isActive`/`isFocused`.
 
@@ -203,7 +210,7 @@ helper's class beside it is named in a `prop:className` TODO, to merge by hand.
 ## Refs
 
 bloomer forwarded no refs. bestax forwards a ref from the form controls, plus `Affix`, `AppFrame`, `AppFrame.Aside`, `AppFrame.Burger`, `AppFrame.Footer`, `AppFrame.Header`, `AppFrame.Main`, `AppFrame.Nav`, `Avatar`, `Button`,
-`Carousel`, `CarouselItem`, `Center`, `ColorSwatch`, `Command`, `Command.Dialog`, `Command.Input`, `CopyButton`, `DataTable`, `DescriptionList`, `DescriptionList.Item`, `DescriptionList.Label`, `DescriptionList.Value`, `Dialog`, `Dropdown`, `EmptyState`, `Flex`, `FloatButton`, `FloatButton.BackToTop`, `FloatButton.SpeedDial`, `FloatButtons`, `Group`, `IconButton`, `Kbd`, `Kbd.Group`, `Lightbox`, `Lightbox.Trigger`, `Link`,
+`Carousel`, `CarouselItem`, `Center`, `CodeBlock`, `ColorSwatch`, `Command`, `Command.Dialog`, `Command.Input`, `CopyButton`, `DataTable`, `DescriptionList`, `DescriptionList.Item`, `DescriptionList.Label`, `DescriptionList.Value`, `Dialog`, `Dropdown`, `EmptyState`, `Flex`, `FloatButton`, `FloatButton.BackToTop`, `FloatButton.SpeedDial`, `FloatButtons`, `Group`, `IconButton`, `Kbd`, `Kbd.Group`, `Lightbox`, `Lightbox.Trigger`, `Link`,
 `LinkButton`, `Loader`, `LocaleProvider`, `Menu.Item`, `Modal`, `Navbar`, `Navbar.Burger`, `Navbar.Dropdown`,
 `Navbar.Item`, `Navbar.Link`, `NumberFormatter`, `RingProgress`, `ScrollArea`, `SegmentedControl`, `SegmentedControl.Segment`, `Sidebar`, `Splitter`, `Splitter.Pane`, `Stack`, `Stat`, `Stat.Change`, `Stat.Description`, `Stat.Label`, `Stat.Value`, `Stats`, `TableOfContents`, `Timeline`,
 `Timeline.Item`, `Toast`, `ToggleButton`, `Tour`, `Tour.Back`, `Tour.Next`, `Tour.Skip`, `Tour.Step`, `TreeView` and `TreeView.Item` — pass `ref` directly on

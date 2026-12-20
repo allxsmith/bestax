@@ -93,6 +93,7 @@
   "related": ["Button", "Icon", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/components-navbar--default",
   "summary": "The `Navbar` component implements Bulma's powerful, responsive navigation bar for your Bulma React UI.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Navbar } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/components/Navbar.tsx",
   "rootClass": "navbar",
@@ -207,7 +208,8 @@
         }
       ],
       "catchAll": "All standard HTML attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Navbar.Brand",
@@ -254,7 +256,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Navbar.Item",
@@ -330,7 +333,8 @@
         }
       ],
       "catchAll": "Remaining props of the element or component selected by as (default <a>) and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Navbar.Link",
@@ -406,7 +410,8 @@
         }
       ],
       "catchAll": "Remaining props of the element or component selected by as (default <a>) and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Navbar.Burger",
@@ -508,7 +513,8 @@
         }
       ],
       "catchAll": "All standard <button> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Navbar.Menu",
@@ -564,7 +570,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Navbar.Start",
@@ -611,7 +618,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Navbar.End",
@@ -658,7 +666,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Navbar.Dropdown",
@@ -741,7 +750,8 @@
         }
       ],
       "catchAll": "All standard <div> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Navbar.DropdownMenu",
@@ -787,7 +797,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Navbar.Divider",
@@ -796,7 +807,8 @@
       "props": [],
       "extraProps": [],
       "catchAll": null,
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": [

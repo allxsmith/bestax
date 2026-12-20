@@ -76,10 +76,11 @@ const renderLoaded = (ui: React.ReactElement) => {
 const open = (alt = 'Harbour at dusk') => fireEvent.click(trigger(alt));
 
 /**
- * Lays the viewer out as a browser would: 1000 by 800, with the image
- * 600 by 450 in the middle. jsdom lays out nothing.
+ * Lays the viewer out as a browser would: 1000 by 800 unless told
+ * otherwise, with the image 600 by 450 in the middle. jsdom lays out
+ * nothing.
  */
-function layOut() {
+function layOut(viewWidth = 1000, viewHeight = 800) {
   const box = (el: HTMLElement, image: number, root: number, otherwise = 0) => {
     if (el.classList.contains('lightbox-image')) return image;
     if (el.classList.contains('lightbox')) return root;
@@ -87,22 +88,22 @@ function layOut() {
   };
   vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(
     function (this: HTMLElement) {
-      return box(this, 600, 1000);
+      return box(this, 600, viewWidth);
     }
   );
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(
     function (this: HTMLElement) {
-      return box(this, 450, 800);
+      return box(this, 450, viewHeight);
     }
   );
   vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(
     function (this: HTMLElement) {
-      return box(this, 200, 0);
+      return box(this, (viewWidth - 600) / 2, 0);
     }
   );
   vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(
     function (this: HTMLElement) {
-      return box(this, 175, 0);
+      return box(this, (viewHeight - 450) / 2, 0);
     }
   );
   vi.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockImplementation(
@@ -114,12 +115,12 @@ function layOut() {
   );
   vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(
     function (this: Element) {
-      return box(this as HTMLElement, 0, 1000);
+      return box(this as HTMLElement, 0, viewWidth);
     }
   );
   vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(
     function (this: Element) {
-      return box(this as HTMLElement, 0, 800);
+      return box(this as HTMLElement, 0, viewHeight);
     }
   );
 }
@@ -434,6 +435,53 @@ describe('Lightbox', () => {
       expect(shownImage()).toHaveAttribute('src', '/quay.jpg');
       rerender(<Lightbox items={PHOTOS} open value={-1} />);
       expect(shownImage()).toHaveAttribute('src', '/lighthouse.jpg');
+    });
+
+    it('stays closed when a controlled open turns a trigger down, and reports the press', () => {
+      const onOpenChange = vi.fn();
+      const onChange = vi.fn();
+      render(
+        <Gallery open={false} onOpenChange={onOpenChange} onChange={onChange} />
+      );
+      open('Boats along the quay');
+      expect(onChange).toHaveBeenCalledWith(1);
+      expect(onOpenChange).toHaveBeenCalledWith(true);
+      expect(queryDialog()).toBeNull();
+    });
+
+    it('stays open when a controlled open turns a close down', () => {
+      const onOpenChange = vi.fn();
+      render(<Gallery open onOpenChange={onOpenChange} />);
+      fireEvent.click(button('Close'));
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+      expect(dialog()).toBeInTheDocument();
+    });
+
+    it('moves through a value it holds while open is controlled', () => {
+      const onChange = vi.fn();
+      render(<Gallery open defaultValue={1} onChange={onChange} />);
+      expect(shownImage()).toHaveAttribute('src', '/quay.jpg');
+      fireEvent.click(button('Next image'));
+      expect(onChange).toHaveBeenCalledWith(2);
+      expect(shownImage()).toHaveAttribute('src', '/lighthouse.jpg');
+    });
+
+    it('follows open and value while they are given, and its own state, as it last held it, once they go', () => {
+      const { rerender } = render(<Gallery />);
+      open('Boats along the quay');
+      expect(shownImage()).toHaveAttribute('src', '/quay.jpg');
+
+      rerender(<Gallery open={false} value={2} />);
+      expect(queryDialog()).toBeNull();
+      // Held by the caller, so a press changes nothing here.
+      open('Harbour at dusk');
+      expect(queryDialog()).toBeNull();
+      rerender(<Gallery open value={2} />);
+      expect(shownImage()).toHaveAttribute('src', '/lighthouse.jpg');
+
+      rerender(<Gallery />);
+      expect(dialog()).toBeInTheDocument();
+      expect(shownImage()).toHaveAttribute('src', '/quay.jpg');
     });
 
     it('calls onChange from a trigger at the image already shown, for a parent that opens it from value', () => {
@@ -1565,6 +1613,427 @@ describe('Lightbox', () => {
       key('0');
       expect(transformOf(image)).toBe('');
       expect(fireEvent.keyDown(dialog(), { key: '+' })).toBe(true);
+    });
+  });
+
+  describe('pan buttons', () => {
+    const zoomIn = () => fireEvent.click(button('Zoom in'));
+    const panBar = () => document.querySelector('.lightbox-pan');
+    const PAN = ['Pan left', 'Pan up', 'Pan down', 'Pan right'];
+
+    it('has none without panButtons, and none until the image is zoomed', () => {
+      layOut();
+      const { unmount } = renderLoaded(<Gallery defaultOpen />);
+      zoomIn();
+      expect(panBar()).toBeNull();
+      unmount();
+      renderLoaded(<Gallery defaultOpen panButtons />);
+      expect(panBar()).toBeNull();
+      zoomIn();
+      expect(panBar()).not.toBeNull();
+      fireEvent.click(button('Reset zoom'));
+      expect(panBar()).toBeNull();
+    });
+
+    it('goes with the zoom buttons when zoomable turns off', () => {
+      layOut();
+      const { rerender } = renderLoaded(<Gallery defaultOpen panButtons />);
+      zoomIn();
+      expect(panBar()).not.toBeNull();
+      rerender(<Gallery defaultOpen panButtons zoomable={false} />);
+      expect(screen.queryByRole('button', { name: 'Zoom out' })).toBeNull();
+      expect(panBar()).toBeNull();
+      // With nothing to pan, up and down are left alone, and right steps.
+      expect(fireEvent.keyDown(dialog(), { key: 'ArrowUp' })).toBe(true);
+      fireEvent.keyDown(dialog(), { key: 'ArrowRight' });
+      expect(shownImage()).toHaveAttribute('alt', 'Boats along the quay');
+    });
+
+    it('puts left, up, down and right in a bar after the arrows, as buttons', () => {
+      layOut();
+      renderLoaded(<Gallery defaultOpen panButtons />);
+      zoomIn();
+      const bar = panBar() as HTMLElement;
+      const names = Array.from(bar.querySelectorAll('button')).map(b =>
+        b.getAttribute('aria-label')
+      );
+      expect(names).toEqual(PAN);
+      for (const name of PAN) {
+        expect(button(name)).toHaveAttribute('type', 'button');
+      }
+      expect(
+        bar.compareDocumentPosition(button('Next image')) &
+          Node.DOCUMENT_POSITION_PRECEDING
+      ).toBeTruthy();
+    });
+
+    it('pans as the arrow keys do, and stops at the image’s edges', () => {
+      layOut();
+      renderLoaded(<Gallery defaultOpen panButtons />);
+      zoomIn();
+      zoomIn();
+      zoomIn();
+      fireEvent.click(button('Pan left'));
+      expect(transformOf(shownImage())).toBe('translate(50px, 0px) scale(3)');
+      fireEvent.click(button('Pan up'));
+      expect(transformOf(shownImage())).toBe('translate(50px, 50px) scale(3)');
+      fireEvent.click(button('Pan right'));
+      fireEvent.click(button('Pan down'));
+      expect(transformOf(shownImage())).toBe('translate(0px, 0px) scale(3)');
+      // 1800 by 1350 in a 1000 by 800 viewer: 400px of room either side
+      // across, 275px up and down.
+      for (let i = 0; i < 10; i++) {
+        fireEvent.click(button('Pan right'));
+        fireEvent.click(button('Pan down'));
+      }
+      expect(transformOf(shownImage())).toBe(
+        'translate(-400px, -275px) scale(3)'
+      );
+    });
+
+    it('marks each one aria-disabled at the image’s edge its way, and only there', () => {
+      layOut();
+      renderLoaded(<Gallery defaultOpen panButtons />);
+      zoomIn();
+      zoomIn();
+      zoomIn();
+      const disabled = () =>
+        PAN.filter(
+          name => button(name).getAttribute('aria-disabled') === 'true'
+        );
+      // Centred at 3x, with room every way.
+      expect(disabled()).toEqual([]);
+      // 400px of room either side across, 275px up and down, 50px a press.
+      for (let i = 0; i < 8; i++) fireEvent.click(button('Pan right'));
+      expect(transformOf(shownImage())).toBe('translate(-400px, 0px) scale(3)');
+      expect(disabled()).toEqual(['Pan right']);
+      fireEvent.click(button('Pan left'));
+      expect(disabled()).toEqual([]);
+      for (let i = 0; i < 15; i++) fireEvent.click(button('Pan left'));
+      expect(disabled()).toEqual(['Pan left']);
+      for (let i = 0; i < 6; i++) fireEvent.click(button('Pan down'));
+      expect(disabled()).toEqual(['Pan left', 'Pan down']);
+      fireEvent.click(button('Pan up'));
+      expect(disabled()).toEqual(['Pan left']);
+      for (let i = 0; i < 11; i++) fireEvent.click(button('Pan up'));
+      expect(disabled()).toEqual(['Pan left', 'Pan up']);
+      // The arrow keys move it too, and the buttons follow.
+      key('ArrowRight');
+      expect(disabled()).toEqual(['Pan up']);
+      // A press on a disabled one stays in place, and keeps focus there.
+      const up = button('Pan up');
+      up.focus();
+      fireEvent.click(up);
+      expect(transformOf(shownImage())).toBe(
+        'translate(350px, 275px) scale(3)'
+      );
+      expect(up).toHaveFocus();
+    });
+
+    it('marks all four aria-disabled while the zoomed image still fits the viewer', () => {
+      layOut();
+      renderLoaded(<Gallery defaultOpen panButtons />);
+      // 900 by 675 at 1.5x, inside the 1000 by 800 viewer.
+      zoomIn();
+      for (const name of PAN) {
+        expect(button(name)).toHaveAttribute('aria-disabled', 'true');
+      }
+      zoomIn();
+      expect(button('Pan left')).not.toHaveAttribute('aria-disabled');
+    });
+
+    it('goes, and the zoom with it, when a zoomed image fails to load', () => {
+      layOut();
+      const { rerender } = renderLoaded(
+        <Gallery defaultOpen defaultValue={1} panButtons />
+      );
+      zoomIn();
+      zoomIn();
+      expect(panBar()).not.toBeNull();
+      // A new `sizes` alone keeps the zoom, and the image it picks fails.
+      const resized = PHOTOS.map((photo, i) =>
+        i === 1 ? { ...photo, sizes: '50vw' } : photo
+      );
+      rerender(
+        <Gallery defaultOpen defaultValue={1} panButtons items={resized} />
+      );
+      expect(transformOf(shownImage())).toContain('scale(2.25)');
+      fireEvent.error(shownImage());
+      expect(panBar()).toBeNull();
+      // A failed image has no zoom, so the arrows step again.
+      expect(button('Zoom out')).toHaveAttribute('aria-disabled', 'true');
+      fireEvent.keyDown(dialog(), { key: 'ArrowRight' });
+      expect(shownImage()).toHaveAttribute(
+        'alt',
+        'Lighthouse on the breakwater'
+      );
+    });
+
+    it('pans from a disabled one when a resize has given it room', () => {
+      layOut();
+      renderLoaded(<Gallery defaultOpen panButtons />);
+      // 900 by 675 at 1.5x, inside the 1000 by 800 viewer.
+      zoomIn();
+      expect(button('Pan right')).toHaveAttribute('aria-disabled', 'true');
+      // The viewer narrows to 800, so the image overflows it, though nothing
+      // has measured since.
+      vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(
+        function (this: Element) {
+          return this.classList.contains('lightbox') ? 800 : 0;
+        }
+      );
+      fireEvent.click(button('Pan right'));
+      expect(transformOf(shownImage())).toBe(
+        'translate(-50px, 0px) scale(1.5)'
+      );
+      expect(button('Pan right')).not.toHaveAttribute('aria-disabled');
+    });
+
+    it('shows them when panButtons turns on while the image is zoomed', () => {
+      layOut();
+      const { rerender } = renderLoaded(<Gallery defaultOpen />);
+      zoomIn();
+      zoomIn();
+      expect(screen.queryByRole('button', { name: 'Pan left' })).toBeNull();
+      rerender(<Gallery defaultOpen panButtons />);
+      // 1350 by 1012 at 2.25x, centred, so every way has room.
+      for (const name of PAN) {
+        expect(button(name)).not.toHaveAttribute('aria-disabled');
+      }
+    });
+
+    it('marks only the axis the zoomed image still fits', () => {
+      layOut();
+      renderLoaded(<Gallery defaultOpen panButtons />);
+      // About 1.7x at the centre: 1023 by 767, wider than the 1000 by 800
+      // viewer but not taller.
+      const at = { clientX: 500, clientY: 400 };
+      fireEvent.wheel(shownImage(), { deltaY: -100, ...at });
+      fireEvent.wheel(shownImage(), { deltaY: -60, ...at });
+      const disabled = PAN.filter(
+        name => button(name).getAttribute('aria-disabled') === 'true'
+      );
+      expect(disabled).toEqual(['Pan up', 'Pan down']);
+    });
+
+    it('takes their names from labels', () => {
+      layOut();
+      renderLoaded(
+        <Gallery
+          defaultOpen
+          panButtons
+          labels={{
+            panLeft: 'Links',
+            panUp: 'Hoch',
+            panDown: 'Runter',
+            panRight: 'Rechts',
+          }}
+        />
+      );
+      zoomIn();
+      for (const name of ['Links', 'Hoch', 'Runter', 'Rechts']) {
+        expect(button(name)).toBeInTheDocument();
+      }
+    });
+
+    it('leaves focus on the dialog when they go while one has it', () => {
+      layOut();
+      renderLoaded(<Gallery defaultOpen panButtons />);
+      zoomIn();
+      button('Pan up').focus();
+      key('0');
+      expect(panBar()).toBeNull();
+      expect(dialog()).toHaveFocus();
+    });
+
+    it('prefixes the bar’s class', () => {
+      layOut();
+      render(
+        <ConfigProvider classPrefix="bestax-">
+          <Gallery defaultOpen panButtons />
+        </ConfigProvider>
+      );
+      fireEvent.load(
+        document.querySelector('.bestax-lightbox-image') as HTMLImageElement
+      );
+      fireEvent.click(button('Zoom in'));
+      expect(document.querySelector('.bestax-lightbox-pan')).toContainElement(
+        button('Pan left')
+      );
+    });
+  });
+
+  // A zoomed image keeps to the edges it measured as a gesture started, so
+  // it measures again when the viewer changes size on its own (#2410).
+  describe('a viewer resized while zoomed', () => {
+    /** A ResizeObserver the tests fire by hand. */
+    class MockResizeObserver {
+      static instances: MockResizeObserver[] = [];
+      observed: Element[] = [];
+      disconnected = false;
+      constructor(public callback: ResizeObserverCallback) {
+        MockResizeObserver.instances.push(this);
+      }
+      observe(el: Element) {
+        this.observed.push(el);
+      }
+      disconnect() {
+        this.disconnected = true;
+      }
+    }
+    const watching = () =>
+      MockResizeObserver.instances.filter(o => !o.disconnected);
+    /** Lays the viewer out at a new size, and reports it. */
+    const resize = (viewWidth: number, viewHeight = 800) => {
+      layOut(viewWidth, viewHeight);
+      act(() => {
+        for (const o of watching()) {
+          o.callback([], o as unknown as ResizeObserver);
+        }
+      });
+    };
+    const zoomIn = () => fireEvent.click(button('Zoom in'));
+    const PAN = ['Pan left', 'Pan up', 'Pan down', 'Pan right'];
+    const disabled = () =>
+      PAN.filter(name => button(name).getAttribute('aria-disabled') === 'true');
+
+    beforeEach(() => {
+      MockResizeObserver.instances = [];
+      (globalThis as { ResizeObserver?: unknown }).ResizeObserver =
+        MockResizeObserver;
+    });
+    afterEach(() => {
+      delete (globalThis as { ResizeObserver?: unknown }).ResizeObserver;
+    });
+
+    it('watches the viewer and the image only while zoomed', () => {
+      layOut();
+      renderLoaded(<Gallery defaultOpen />);
+      expect(watching()).toEqual([]);
+      zoomIn();
+      expect(watching()).toHaveLength(1);
+      expect(watching()[0].observed).toEqual([
+        document.querySelector('.lightbox'),
+        shownImage(),
+      ]);
+      fireEvent.click(button('Reset zoom'));
+      expect(watching()).toEqual([]);
+    });
+
+    it('keeps the image within the new edges, and the pan buttons with it', () => {
+      layOut();
+      renderLoaded(<Gallery defaultOpen panButtons />);
+      zoomIn();
+      zoomIn();
+      zoomIn();
+      // 1800 by 1350 in a 1000 by 800 viewer: 400px of room either side
+      // across, 50px a press.
+      for (let i = 0; i < 8; i++) fireEvent.click(button('Pan right'));
+      expect(transformOf(shownImage())).toBe('translate(-400px, 0px) scale(3)');
+      expect(disabled()).toEqual(['Pan right']);
+
+      // 1200 wide leaves 300px either side, so the image comes back to the
+      // edge at once, with no easing.
+      resize(1200);
+      expect(transformOf(shownImage())).toBe('translate(-300px, 0px) scale(3)');
+      expect(shownImage().style.transition).toBe('none');
+      expect(disabled()).toEqual(['Pan right']);
+
+      // 800 wide leaves 500px either side, so right has room again.
+      resize(800);
+      expect(transformOf(shownImage())).toBe('translate(-300px, 0px) scale(3)');
+      expect(disabled()).toEqual([]);
+      fireEvent.click(button('Pan right'));
+      expect(transformOf(shownImage())).toBe('translate(-350px, 0px) scale(3)');
+    });
+
+    it('brings an image the viewer now holds whole back to the middle', () => {
+      layOut();
+      renderLoaded(<Gallery defaultOpen panButtons />);
+      // 900 by 675 at 1.5x, inside the 1000 by 800 viewer.
+      zoomIn();
+      expect(disabled()).toEqual(PAN);
+      // Narrower than the image, it pans across.
+      resize(800);
+      expect(disabled()).toEqual(['Pan up', 'Pan down']);
+      fireEvent.click(button('Pan right'));
+      expect(transformOf(shownImage())).toBe(
+        'translate(-50px, 0px) scale(1.5)'
+      );
+      // Wide again, it fits, and rests in the middle.
+      resize(1000);
+      expect(transformOf(shownImage())).toBe('translate(0px, 0px) scale(1.5)');
+      expect(disabled()).toEqual(PAN);
+    });
+
+    it('leaves the view as it is for a report that changes nothing', () => {
+      layOut();
+      renderLoaded(<Gallery defaultOpen />);
+      zoomIn();
+      expect(shownImage().style.transition).toBe('');
+      resize(1000);
+      expect(transformOf(shownImage())).toBe('translate(0px, 0px) scale(1.5)');
+      // The zoom's easing isn't cut short.
+      expect(shownImage().style.transition).toBe('');
+    });
+
+    it('carries a drag under way on, within the new edges', () => {
+      layOut();
+      renderLoaded(<Gallery defaultOpen />);
+      zoomIn();
+      zoomIn();
+      zoomIn();
+      const image = shownImage();
+      pointer(image, 'pointerDown', { clientX: 500, clientY: 400 });
+      pointer(image, 'pointerMove', { clientX: 100, clientY: 400 });
+      expect(transformOf(image)).toBe('translate(-400px, 0px) scale(3)');
+      // A report of the same size doesn't start the drag again.
+      resize(1000);
+      pointer(image, 'pointerMove', { clientX: 150, clientY: 400 });
+      expect(transformOf(image)).toBe('translate(-350px, 0px) scale(3)');
+      pointer(image, 'pointerMove', { clientX: 100, clientY: 400 });
+
+      resize(1200);
+      expect(transformOf(image)).toBe('translate(-300px, 0px) scale(3)');
+      // The drag goes on from where the image is now, and stops at the new
+      // edge.
+      pointer(image, 'pointerMove', { clientX: 150, clientY: 400 });
+      expect(transformOf(image)).toBe('translate(-250px, 0px) scale(3)');
+      pointer(image, 'pointerMove', { clientX: 0, clientY: 400 });
+      expect(transformOf(image)).toBe('translate(-300px, 0px) scale(3)');
+      pointer(image, 'pointerUp', { clientX: 0, clientY: 400 });
+    });
+
+    it('carries a pinch under way on, within the new edges', () => {
+      layOut();
+      renderLoaded(<Gallery defaultOpen />);
+      const image = shownImage();
+      const finger = (
+        type: 'pointerDown' | 'pointerMove' | 'pointerUp',
+        pointerId: number,
+        clientX: number
+      ) =>
+        pointer(image, type, {
+          pointerId,
+          pointerType: 'touch',
+          clientX,
+          clientY: 400,
+        });
+      finger('pointerDown', 1, 450);
+      finger('pointerDown', 2, 550);
+      // Three times as far apart about the same middle: 3x, centred.
+      finger('pointerMove', 1, 350);
+      finger('pointerMove', 2, 650);
+      expect(transformOf(image)).toBe('translate(0px, 0px) scale(3)');
+
+      resize(1200);
+      // Both fingers far to the left: the image stops at the new edge,
+      // 300px of room in a 1200 wide viewer, not the old one's 400px.
+      finger('pointerMove', 1, -650);
+      finger('pointerMove', 2, -350);
+      expect(transformOf(image)).toBe('translate(-300px, 0px) scale(3)');
+      finger('pointerUp', 2, -350);
+      finger('pointerUp', 1, -650);
     });
   });
 

@@ -210,6 +210,9 @@ export function normalizeSkipReason(raw) {
 const isPlainObject = v =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
+/** U+2060, which sanitizeField puts inside what GitHub would link. */
+export const WORD_JOINER = '\u2060';
+
 // ---------------------------------------------------------------------------
 // Field sanitizing. The ORDER of these steps is the security property — see
 // each numbered comment before rearranging anything.
@@ -266,42 +269,48 @@ export function sanitizeField(raw, maxChars) {
   //    Backslashes are escaped FIRST, before the delimiters below. Escaping
   //    `[` to `\[` without it is self-defeating: model text of `\[` becomes
   //    `\\[`, which renders as a literal backslash followed by a LIVE `[`.
+  //
+  //    Ampersands come next, and before `<` and `>`, whose `&lt;` and `&gt;`
+  //    must keep theirs. GitHub decodes character references in a comment
+  //    before it looks for mentions and references, so model text spelling
+  //    one (`&commat;`, `&num;`, `&#64;`) would render as the character it
+  //    names. Escaped, it renders as the text that was written.
   s = s.replace(/\\/g, '\\\\');
+  s = s.replace(/&/g, '&amp;');
   s = s.replace(/</g, '&lt;').replace(/>/g, '&gt;');
   s = s.replace(/([[\]])/g, '\\$1');
-  // 5. Defang EVERY `#`, not just one before a digit. `&#35;` renders as `#`
-  //    for a reader but is not an autolink and cannot be matched by any
-  //    `#(\d+)` consumer, which is what lets assertRenderedInvariants insist
+  // Steps 5 to 8 break what GitHub links in a comment: mentions, `#N`, `GH-N`
+  // and a URL's path to an issue or pull request. Each puts a WORD JOINER
+  // after the character that starts one. It is invisible, it survives the
+  // decoding described above, and GitHub links none of them across it.
+  // Step 1 strips any joiner the model wrote, so every one in a field is put
+  // there by these steps. A character reference would not do: GitHub decodes
+  // it first and then links the result.
+  //
+  // 5. EVERY `#`, not just one before a digit. No `#(\d+)` consumer can match
+  //    across the joiner, which is what lets assertRenderedInvariants insist
   //    that every raw `#N` left in the body is one the renderer emitted.
   //
-  //    The `(?=\d)` lookahead that used to guard this was a denial of service
-  //    an outside author could plant in three characters. A title of
-  //    `blurry at #@2x scale` kept its `#` (the next char is not a digit),
-  //    step 6 then turned the `@` into `&#64;`, and invariant 6 — which strips
-  //    entities before scanning — spliced the survivors into `#2`, a reference
-  //    to an issue nobody named. The whole run then died. `##1` and `&##5` did
-  //    the same. Defanging unconditionally removes the class rather than the
-  //    three known spellings.
-  //
-  //    Must run BEFORE the entity-producing steps below, whose own `#NN` would
-  //    otherwise be re-encoded into nonsense.
-  s = s.replace(/#/g, '&#35;');
-  // 6. Defang EVERY mention, not just the three re-trigger targets. sanitizeText
+  //    A `(?=\d)` lookahead once guarded this, and an outside author could
+  //    then plant a denial of service in three characters: `#@2x` kept its
+  //    `#`, and a later step's entity spliced the rest into a reference to an
+  //    issue nobody named, which invariant 6 refused. Defanging every `#`
+  //    removes that class rather than its known spellings.
+  s = s.replace(/#/g, `#${WORD_JOINER}`);
+  // 6. EVERY mention, not just the three re-trigger targets. sanitizeText
   //    handles @claude/@coderabbitai/@bestaxbot; a triage comment quoting
   //    `cc @allxsmith` still pinged a human, and `@copilot` is actionable in
   //    this repo while `@org/team` pings a whole team — all under bestaxbot,
   //    from text an outside author wrote.
-  s = s.replace(/@(?=[A-Za-z0-9])/g, '&#64;');
-  // 7. Break URL autolinking. A quoted `https://github.com/o/r/issues/999`
-  //    autolinks and records a 'referenced' event on #999 from bestaxbot, so
-  //    step 5 alone did not deliver the cross-reference silence it claims.
-  //    This entity is NOT sufficient by itself and must not be described as
-  //    if it were: CommonMark decodes character references inside an explicit
-  //    link destination, so `[click](https&#58;//evil.example)` would still
-  //    render a live link. Step 4 escaping the `[` `]` delimiters is what
-  //    closes that; this step covers the BARE-URL autolink, which is a raw
-  //    text scan and does not decode entities. GFM's `www.` form needs the
-  //    same treatment for the same reason.
+  s = s.replace(/@/g, `@${WORD_JOINER}`);
+  // 7. URLs. Two separate things link one, and each needs its own break.
+  //
+  //    GFM's autolink scans the raw text for a bare `https://…` or `www.…`,
+  //    and does not decode character references first, so an entity in each
+  //    stops it. That entity is NOT sufficient by itself: CommonMark decodes
+  //    character references inside an explicit link destination, so
+  //    `[click](https&#58;//evil.example)` would still render a live link.
+  //    Step 4 escaping the `[` `]` delimiters is what closes that.
   s = s.replace(/:\/\//g, '&#58;//');
   //    `\b` is the wrong boundary here and was a real hole: it does not fire
   //    after `_`, because `_` is a JS word character — but GFM's www-autolink
@@ -309,15 +318,19 @@ export function sanitizeField(raw, maxChars) {
   //    published as a live link to attacker-controlled infrastructure. The
   //    lookbehind matches on what GFM actually treats as a boundary.
   s = s.replace(/(?<![A-Za-z0-9])www\./gi, m => `${m.slice(0, 3)}&#46;`);
-  // 8. Same for GitHub's other issue shorthand, `GH-123`. Entity-encoding the
-  //    first digit renders identically and links nothing.
-  //    Same boundary bug as step 7, and worse here: invariant 6 scans only for
-  //    `#N` and never `GH-N`, so this is the one reference class nothing
-  //    downstream re-verifies.
-  s = s.replace(
-    /(?<![A-Za-z0-9])(GH-)(\d)/gi,
-    (_, prefix, digit) => `${prefix}&#${digit.charCodeAt(0)};`
-  );
+  //    GitHub's reference linking, though, reads the decoded text, and it
+  //    links a path such as `github.com/o/r/issues/999` or `…/pull/999` with
+  //    or without a scheme, which records a 'referenced' event on #999 from
+  //    bestaxbot. A joiner between every `/` and a digit after it breaks the
+  //    number away from its path.
+  s = s.replace(/\/(?=\d)/g, `/${WORD_JOINER}`);
+  // 8. GitHub's other issue shorthand, `GH-123`, in any case. Every one, with
+  //    no word-boundary test: the joiner is invisible, so breaking a mid-word
+  //    `xGH-1` costs nothing, and a boundary test reads the string before this
+  //    replacement, so it cannot see a boundary the replacement itself makes.
+  //    Invariant 6 scans only for `#N` and never `GH-N`, so this is the one
+  //    reference class nothing downstream re-verifies.
+  s = s.replace(/GH-(?=\d)/gi, m => `${m}${WORD_JOINER}`);
   // 9. Credentials are deliberately NOT touched here. An earlier version
   //    entity-encoded the underscore in a credential-shaped match, which was
   //    worse than doing nothing on both counts: GitHub renders `&#95;` back
@@ -335,12 +348,12 @@ export function sanitizeField(raw, maxChars) {
   // 11. Collapse runs of spaces/tabs left by the steps above.
   s = s.replace(/[ \t]+/g, ' ').trim();
   // 12. Truncate LAST, so the bound holds after entity expansion — then drop
-  //    a numeric character reference the cut landed inside. `&#64;` sliced
-  //    to `&#6` is NOT inert: with no closing `;` invariant 6 strips
-  //    nothing, reads the leftover as a reference to issue #6, and refuses
+  //    a numeric character reference the cut landed inside. `&#58;` sliced
+  //    to `&#5` is NOT inert: with no closing `;` invariant 6 strips
+  //    nothing, reads the leftover as a reference to issue #5, and refuses
   //    to publish a comment whose only sin was a long title. Named
-  //    fragments (`&lt`) are left alone — they render as literal text,
-  //    which is ugly but fabricates no reference.
+  //    fragments (`&lt`, `&amp`) are left alone — they render as literal
+  //    text, which is ugly but fabricates no reference.
   if (s.length <= maxChars) return s;
   return `${s.slice(0, maxChars - 1).replace(/&#\d*$/, '')}…`;
 }
@@ -356,7 +369,11 @@ export function sanitizeField(raw, maxChars) {
  * instead of a public comment. Returns a reason string, or null when clean.
  */
 export function findCredentialLeak(body, secrets = []) {
-  const haystack = body.toLowerCase();
+  // Read through the joiners sanitizeField puts in a field. A base64 form can
+  // hold a `/` before a digit, which gets one, and a defang must not be what
+  // hides an encoded secret from this check.
+  const plain = body.replaceAll(WORD_JOINER, '');
+  const haystack = plain.toLowerCase();
   for (const secret of secrets) {
     if (!secret) continue;
     const forms = [
@@ -372,7 +389,7 @@ export function findCredentialLeak(body, secrets = []) {
       }
     }
   }
-  return CREDENTIAL_SHAPE_RE.test(body) ? 'a credential-shaped string' : null;
+  return CREDENTIAL_SHAPE_RE.test(plain) ? 'a credential-shaped string' : null;
 }
 
 // ---------------------------------------------------------------------------

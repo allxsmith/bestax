@@ -17,14 +17,20 @@
  * `docs/src/theme/CodeBlock/sandbox/moduleLines.mjs`), and react-live wraps
  * what is left in `return (…)`, so
  * the fence is one expression: an element or a function. The module here
- * drops the same lines and exports that expression. An `import type` line
+ * drops the same lines, with the same `isModuleLine`, and exports that
+ * expression. An `import type` line
  * stays, since the site drops it only because types do not run, and it is how
  * an example names a library type. Every other name comes from what the site
  * puts in scope (`docs/src/theme/CodeBlock/scope.js`): `React`, every export
- * of the library, and the names listed in
+ * of the library and of each package in `EXTRA_PACKAGES`
+ * (`docs/src/theme/CodeBlock/sandbox/packages.mjs`, the charts and the AI
+ * kit), the names a package's `peerNames` take from a peer (Recharts'
+ * `ReferenceLine`, say, typed from `recharts`), and the names listed in
  * `docs/src/theme/CodeBlock/sandbox/scope-names.mjs`, which the header here
  * binds too. A fence that uses something else, such as a bare `useRef`, fails
- * here as it would on the page.
+ * here as it would on the page. Each of those packages is read from its build
+ * as the library is, and resolved the way an app that installed it resolves
+ * it.
  *
  * Because the fence's own value imports are dropped, a missing or extra name
  * in one is not caught. Unused locals are, as the template's
@@ -55,6 +61,12 @@ import { fenceSpans, splitLines } from './lib/api-page.mjs';
 import { appCompilerOptions } from './lib/template-tsconfig.mjs';
 import { withoutCoverage } from './lib/without-coverage.mjs';
 import { toExampleModule } from '../docs/src/theme/CodeBlock/sandbox/example.mjs';
+import { isModuleLine } from '../docs/src/theme/CodeBlock/sandbox/moduleLines.mjs';
+import {
+  EXTRA_PACKAGES,
+  exportClashes,
+  peerScopeNames,
+} from '../docs/src/theme/CodeBlock/sandbox/packages.mjs';
 import {
   DOCS_ONLY_NAMES,
   REACT_SCOPE_NAMES,
@@ -63,6 +75,45 @@ import {
 const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
 const LIBRARY = '@allxsmith/bestax-bulma';
 const LIBRARY_DIR = join(REPO, 'bulma-ui');
+const CHARTS = '@allxsmith/bestax-charts';
+/** The declarations a package's `exports` give an app's import. */
+const typesOf = dir => join(REPO, dir, 'dist', 'types', 'index.d.ts');
+/**
+ * The declarations of a peer that a package's `peerNames` take names from,
+ * read from the copy the first package naming it installs. The peer's entry
+ * is resolved and its manifest found above it, since a package with an
+ * `exports` map need not export its `package.json`.
+ */
+function peerTypesOf(peer) {
+  const { dir } = EXTRA_PACKAGES.find(({ peerNames = {} }) =>
+    Object.hasOwn(peerNames, peer)
+  );
+  let at = dirname(
+    createRequire(join(REPO, dir, 'package.json')).resolve(peer)
+  );
+  for (;;) {
+    const manifest = join(at, 'package.json');
+    if (existsSync(manifest)) {
+      const { name, types, typings } = JSON.parse(
+        readFileSync(manifest, 'utf8')
+      );
+      if (name === peer) {
+        assert.ok(
+          types ?? typings,
+          `${peer}'s package.json names no types, so the fences using its ` +
+            'names cannot be type-checked'
+        );
+        return join(at, types ?? typings);
+      }
+    }
+    assert.notEqual(
+      dirname(at),
+      at,
+      `no package.json for ${peer} above its entry`
+    );
+    at = dirname(at);
+  }
+}
 const ROOT = 'docs/docs';
 const OPT_OUT = 'notypecheck';
 /**
@@ -93,6 +144,16 @@ function fenceCompilerOptions() {
     types: [],
     // The docs-only `ProfileCard` the live scope binds is a `.jsx` file.
     allowJs: true,
+    // The modules sit in the library's directory, which depends on none of
+    // EXTRA_PACKAGES, so each one's name is pointed at the declarations its
+    // `exports` give an app. Their own imports then resolve from that
+    // package, to the same library and React declarations as the module's.
+    // A peer the scope takes names from is pointed at the copy its package
+    // installs, which the package's own declarations read too.
+    paths: Object.fromEntries([
+      ...EXTRA_PACKAGES.map(({ name, dir }) => [name, [typesOf(dir)]]),
+      ...Object.keys(peerScopeNames()).map(peer => [peer, [peerTypesOf(peer)]]),
+    ]),
   };
 }
 
@@ -120,18 +181,20 @@ export function liveFences(src) {
  * every line where it was, so a diagnostic's line maps straight back to the
  * page. Returns the source and how many header lines precede the body.
  */
-function asModule(body, { libraryNames, docsOnlyModule }) {
+function asModule(body, { libraryNames, packageNames, docsOnlyModule }) {
   const header = [
     `import React, { ${REACT_SCOPE_NAMES.join(', ')} } from 'react';`,
     `import { ${libraryNames.join(', ')} } from '${LIBRARY}';`,
+    // A package with nothing exported yet, as the AI kit started, binds
+    // nothing and needs no line.
+    ...Object.entries(packageNames)
+      .filter(([, names]) => names.length > 0)
+      .map(([name, names]) => `import { ${names.join(', ')} } from '${name}';`),
     `import { ${DOCS_ONLY_NAMES.join(', ')} } from ${JSON.stringify(docsOnlyModule)};`,
   ];
   const lines = body.map(line => {
-    const trimmed = line.trim();
-    if (trimmed.startsWith('import type ')) return line;
-    return trimmed.startsWith('import') || trimmed.startsWith('export default')
-      ? ''
-      : line;
+    if (line.trim().startsWith('import type ')) return line;
+    return isModuleLine(line) ? '' : line;
   });
   const code = lines.map((line, i) =>
     line.trim() && !line.trim().startsWith('import type ') ? i : -1
@@ -151,6 +214,14 @@ function asModule(body, { libraryNames, docsOnlyModule }) {
   };
 }
 
+/** The runtime exports of a package's CommonJS build that a module can name. */
+function exportNames(dir) {
+  const built = createRequire(join(dir, 'package.json'))(
+    join(dir, 'dist', 'index.cjs')
+  );
+  return Object.keys(built).filter(name => /^[A-Za-z_$][\w$]*$/.test(name));
+}
+
 /** Everything a check needs, built once. */
 function loadTools() {
   const types = join(LIBRARY_DIR, 'dist', 'types', 'index.d.ts');
@@ -159,15 +230,27 @@ function loadTools() {
     'bulma-ui/dist is absent, so the docs examples cannot be type-checked ' +
       'against the library. Build first, or run `pnpm all`.'
   );
-  const library = createRequire(join(LIBRARY_DIR, 'package.json'))(
-    join(LIBRARY_DIR, 'dist', 'index.cjs')
-  );
-  const libraryNames = Object.keys(library).filter(name =>
-    /^[A-Za-z_$][\w$]*$/.test(name)
-  );
+  for (const { name, dir } of EXTRA_PACKAGES) {
+    assert.ok(
+      existsSync(typesOf(dir)),
+      `${dir}/dist is absent, so the docs examples cannot be type-checked ` +
+        `against ${name}. Build first, or run \`pnpm all\`.`
+    );
+  }
   return {
     options: fenceCompilerOptions(),
-    libraryNames,
+    libraryNames: exportNames(LIBRARY_DIR),
+    // Each package's exports, then each peer's names, as scope.js orders
+    // its `packageExports`.
+    packageNames: {
+      ...Object.fromEntries(
+        EXTRA_PACKAGES.map(({ name, dir }) => [
+          name,
+          exportNames(join(REPO, dir)),
+        ])
+      ),
+      ...peerScopeNames(),
+    },
     docsOnlyModule: DOCS_ONLY_MODULE,
   };
 }
@@ -279,6 +362,7 @@ export function checkSandboxes(pages, tools) {
       if (fence.optOut) continue;
       const example = toExampleModule(fence.body.join('\n'), {
         libraryExports: tools.libraryNames,
+        packageExports: tools.packageNames,
         reactNames: REACT_SCOPE_NAMES,
         docsOnlyNames: DOCS_ONLY_NAMES,
         // A page address, as the buttons pass one, so the module checked is
@@ -300,6 +384,62 @@ export function checkSandboxes(pages, tools) {
       problems.push(
         `${file}:${fence.open + 1}: App.tsx line ${line + 1}: TS${code} ${text}`
       );
+    }
+  }
+  return problems;
+}
+
+/**
+ * The names a fence's single-line imports from `source` bind, a comment
+ * after one allowed, as the live editor reads them. An aliased name binds
+ * its alias, so `ReferenceLine as Trend` does not import `ReferenceLine`.
+ */
+function importedFrom(body, source) {
+  const names = new Set();
+  for (const line of body) {
+    const match = line.match(
+      /^\s*import\s*\{([^}]*)\}\s*from\s*(['"])([^'"]+)\2\s*;?\s*(?:\/\/.*)?$/
+    );
+    if (match && match[3] === source) {
+      for (const name of match[1].split(',')) {
+        const [imported, local] = name.trim().split(/\s+as\s+/);
+        if (imported) names.add(local ?? imported);
+      }
+    }
+  }
+  return names;
+}
+
+/**
+ * The names a live fence takes from a peer's `peerNames` without importing
+ * them from that peer, one line per name. The site binds them bare, so the
+ * fence renders and type-checks either way, but a reader who copies it, or
+ * an agent reading the LLM docs or the MCP index, needs the import.
+ */
+export function unimportedPeerNames(pages, tools) {
+  const peers = Object.keys(peerScopeNames());
+  const problems = [];
+  for (const { file, src } of pages) {
+    for (const fence of liveFences(src)) {
+      if (fence.optOut) continue;
+      const example = toExampleModule(fence.body.join('\n'), {
+        libraryExports: tools.libraryNames,
+        packageExports: tools.packageNames,
+        reactNames: REACT_SCOPE_NAMES,
+        docsOnlyNames: DOCS_ONLY_NAMES,
+      });
+      if (!example) continue;
+      for (const peer of peers) {
+        const imported = importedFrom(fence.body, peer);
+        for (const name of example.packageImports[peer] ?? []) {
+          if (!imported.has(name)) {
+            problems.push(
+              `${file}:${fence.open + 1}: uses ${name} without ` +
+                `\`import { ${name} } from '${peer}';\` at its top`
+            );
+          }
+        }
+      }
     }
   }
   return problems;
@@ -372,10 +512,90 @@ const FIXTURES = [
     ].join('\n')
   ),
   page(
+    'fixture/imports-key.md',
+    [
+      'function example() {',
+      "  const rows = [{ partner: 'B', imp: 141 }].map(row => ({",
+      '    partner: row.partner,',
+      '    imports: -row.missing,',
+      '  }));',
+      '  return <Box>{rows.length}</Box>;',
+      '}',
+    ].join('\n')
+  ),
+  page(
     'fixture/trailing-comment.md',
     ['<Button color="primary">', '  Go', '</Button>', '// a note'].join('\n')
   ),
   page('fixture/scope-only.md', '<ProfileCard name="Ada" />;'),
+  page(
+    'fixture/chart.md',
+    [
+      `import { BarChart } from '${CHARTS}';`,
+      `import type { ChartRow } from '${CHARTS}';`,
+      '',
+      'function example() {',
+      "  const data: ChartRow[] = [{ month: 'Jan', sales: 4 }];",
+      '  return (',
+      '    <Box>',
+      '      <BarChart',
+      '        label="Sales"',
+      '        data={data}',
+      '        dataKey="month"',
+      "        series={[{ name: 'sales', color: 'primary' }]}",
+      '      />',
+      '    </Box>',
+      '  );',
+      '}',
+    ].join('\n')
+  ),
+  page(
+    'fixture/chart-wrong-prop.md',
+    '<BarChart data={[]} dataKey="month" series={[]} />'
+  ),
+  page(
+    'fixture/chart-children.md',
+    [
+      "import { ReferenceLine } from 'recharts';",
+      '',
+      '<LineChart',
+      '  label="Sales"',
+      "  data={[{ month: 'Jan', sales: 4 }]}",
+      '  dataKey="month"',
+      "  series={[{ name: 'sales' }]}",
+      '>',
+      '  <ReferenceLine y={3} label="Target" />',
+      '</LineChart>',
+    ].join('\n')
+  ),
+  page(
+    'fixture/chart-children-commented.md',
+    [
+      "import { ReferenceLine } from 'recharts'; // the target",
+      '',
+      '<LineChart label="Sales" data={[]} dataKey="month" series={[]}>',
+      '  <ReferenceLine y={3} />',
+      '</LineChart>',
+    ].join('\n')
+  ),
+  page(
+    'fixture/chart-children-aliased.md',
+    [
+      "import { ReferenceLine as Target } from 'recharts';",
+      '',
+      '<LineChart label="Sales" data={[]} dataKey="month" series={[]}>',
+      '  <ReferenceLine y={3} />',
+      '</LineChart>',
+    ].join('\n')
+  ),
+  page(
+    'fixture/chart-children-wrong-prop.md',
+    [
+      '<LineChart label="Sales" data={[]} dataKey="month" series={[]}>',
+      '  <ReferenceLine wobble />',
+      '</LineChart>',
+    ].join('\n')
+  ),
   page(
     'fixture/marked-and-wrong.md',
     '<Button outlined>Go</Button>',
@@ -399,6 +619,44 @@ describe('the docs live examples type-check', () => {
       tools.libraryNames.includes('Box') &&
         tools.libraryNames.includes('useBulmaClasses'),
       'the library exports read from the build look wrong'
+    );
+  });
+
+  it("binds each other package's exports beside them, under names of their own", () => {
+    assert.deepEqual(Object.keys(tools.packageNames), [
+      ...EXTRA_PACKAGES.map(({ name }) => name),
+      ...Object.keys(peerScopeNames()),
+    ]);
+    assert.ok(
+      tools.packageNames[CHARTS].includes('BarChart'),
+      'the chart exports read from the build look wrong'
+    );
+    // scope.js spreads every package into one scope and stops the site's
+    // build on a clash; this says so before the build does.
+    assert.deepEqual(
+      exportClashes({ [LIBRARY]: tools.libraryNames, ...tools.packageNames }),
+      [],
+      'two packages export one name, so a live example could use only one ' +
+        'of them'
+    );
+  });
+
+  it('type-checks a chart fence against the charts build, its imports or none', () => {
+    assert.deepEqual(about('fixture/chart.md'), []);
+    // `label` is required, which only the charts' own types know.
+    assert.match(
+      about('fixture/chart-wrong-prop.md').join('\n'),
+      /^fixture\/chart-wrong-prop\.md:4: TS2741 .*'label'/
+    );
+  });
+
+  it("types a Recharts element in a chart's children from recharts", () => {
+    assert.deepEqual(about('fixture/chart-children.md'), []);
+    // A prop ReferenceLine does not take fails, so its type is Recharts' own
+    // rather than `any`.
+    assert.match(
+      about('fixture/chart-children-wrong-prop.md').join('\n'),
+      /^fixture\/chart-children-wrong-prop\.md:5: TS\d+ .*'wobble'/
     );
   });
 
@@ -441,6 +699,16 @@ describe('the docs live examples type-check', () => {
 
   it('drops value imports as the site does and keeps import type', () => {
     assert.deepEqual(about('fixture/imports.md'), []);
+  });
+
+  it('reads a line that starts with a name like imports, as the site does', () => {
+    // The page draws a row's `imports:` key (#2652), so its error is reported.
+    const found = about('fixture/imports-key.md');
+    assert.equal(found.length, 1, found.join('\n'));
+    assert.match(
+      found[0],
+      /^fixture\/imports-key\.md:7: TS2339 Property 'missing' /
+    );
   });
 
   it('binds the docs-only components, as the live scope does', () => {
@@ -495,6 +763,13 @@ describe('every live example converts into a sandbox App.tsx that type-checks', 
     assert.deepEqual(about('fixture/jsx-live.md').length, 1);
   });
 
+  it('imports a chart from the charts package, which then resolves', () => {
+    assert.deepEqual(about('fixture/chart.md'), []);
+  });
+
+  it("imports a chart's Recharts children from recharts, which then resolve", () => {
+    assert.deepEqual(about('fixture/chart-children.md'), []);
+  });
   it('skips a docs-only example and a notypecheck one', () => {
     assert.deepEqual(about('fixture/scope-only.md'), []);
     assert.deepEqual(about('fixture/marked-and-wrong.md'), []);
@@ -521,6 +796,39 @@ describe('every live example converts into a sandbox App.tsx that type-checks', 
       'The sandbox converter (docs/src/theme/CodeBlock/sandbox/example.mjs) ' +
         'wrote a module that does not compile, for a fence that does. Fix ' +
         'the converter, not the fence.'
+    );
+  });
+});
+
+describe('a live example shows the import of each Recharts element it uses', () => {
+  const tools = loadTools();
+  const pages = docsPages();
+  const problems = unimportedPeerNames([...pages, ...FIXTURES], tools);
+  const about = file => problems.filter(p => p.startsWith(`${file}:`));
+
+  it('passes a fence that imports its Recharts children, and names one that does not', () => {
+    assert.deepEqual(about('fixture/chart-children.md'), []);
+    assert.deepEqual(about('fixture/chart-children-wrong-prop.md'), [
+      'fixture/chart-children-wrong-prop.md:3: uses ReferenceLine without ' +
+        "`import { ReferenceLine } from 'recharts';` at its top",
+    ]);
+  });
+
+  it('reads an import with a comment after it, and an alias as its own name', () => {
+    assert.deepEqual(about('fixture/chart-children-commented.md'), []);
+    // The alias binds `Target`, so a reader's copy has no `ReferenceLine`.
+    assert.deepEqual(about('fixture/chart-children-aliased.md'), [
+      'fixture/chart-children-aliased.md:3: uses ReferenceLine without ' +
+        "`import { ReferenceLine } from 'recharts';` at its top",
+    ]);
+  });
+
+  it('every live example under docs/docs imports the Recharts elements it uses', () => {
+    assert.deepEqual(
+      problems.filter(p => !p.startsWith('fixture/')),
+      [],
+      'A live example passes a Recharts element without showing its import ' +
+        '(docs/CLAUDE.md, "The charts gallery"). Add the import line to the fence.'
     );
   });
 });

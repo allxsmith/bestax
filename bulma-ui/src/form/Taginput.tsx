@@ -7,10 +7,12 @@ import React, {
   useId,
 } from 'react';
 import { classNames, prefixedClassNames } from '../helpers/classNames';
+import { useMergedRef } from '../helpers/mergeRefs';
 import { useConfig, useIconLibrary } from '../helpers/Config';
 import { DeleteTarget } from '../helpers/deleteTarget';
 import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { getActiveElementInTree, isEventInside } from '../helpers/shadowDom';
+import { hoverHandlers } from '../helpers/hoverHandlers';
 import {
   useLocaleMatcher,
   useScopedNumberFormat,
@@ -707,19 +709,7 @@ export const Taginput = forwardRef<HTMLInputElement, TaginputProps>(
     }, [highlightedIndex]);
 
     // Combined ref
-    const combinedRef = useCallback(
-      (node: HTMLInputElement | null) => {
-        (inputRef as React.MutableRefObject<HTMLInputElement | null>).current =
-          node;
-        if (typeof ref === 'function') {
-          ref(node);
-        } else if (ref) {
-          (ref as React.MutableRefObject<HTMLInputElement | null>).current =
-            node;
-        }
-      },
-      [ref]
-    );
+    const combinedRef = useMergedRef(inputRef, ref);
 
     // Focus input when container is clicked
     const handleContainerClick = useCallback(() => {
@@ -944,11 +934,11 @@ export const Taginput = forwardRef<HTMLInputElement, TaginputProps>(
                     'is-active': index === highlightedIndex,
                   })}
                   onClick={() => addTags([item])}
-                  // On a mouseover rather than the enter. React makes the
-                  // enter out of the mouseout on the element the pointer
-                  // left, and coming from a React page around a shadow root,
-                  // that mouseout names only the shadow host.
-                  onMouseOver={() => setHighlightedIndex(index)}
+                  // A pointer coming onto the option highlights it, from a
+                  // page around a shadow root too.
+                  {...hoverHandlers<HTMLAnchorElement>(hovered => {
+                    if (hovered) setHighlightedIndex(index);
+                  })}
                   role="option"
                   aria-selected={optionId(index) === activeOptionId}
                 >

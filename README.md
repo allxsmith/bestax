@@ -102,6 +102,8 @@ function Root() {
 | [`bestax-migrate/`](bestax-migrate/) | [`bestax-migrate`](https://www.npmjs.com/package/bestax-migrate)                                   | Codemods for migrating existing apps from other React Bulma libraries                                     |
 | [`bestax-mcp/`](bestax-mcp/)         | [`bestax-mcp`](https://www.npmjs.com/package/bestax-mcp)                                           | MCP server — component props, examples and skills for AI coding agents                                    |
 | [`eslint-plugin/`](eslint-plugin/)   | [`@allxsmith/eslint-plugin-bestax`](https://www.npmjs.com/package/@allxsmith/eslint-plugin-bestax) | ESLint rules — catches helper-prop values the library silently drops                                      |
+| [`bestax-charts/`](bestax-charts/)   | [`@allxsmith/bestax-charts`](https://www.npmjs.com/package/@allxsmith/bestax-charts)               | Charts — Recharts with Bulma's colors, a legend that hides series and a data table for screen readers     |
+| [`bestax-ai/`](bestax-ai/)           | [`@allxsmith/bestax-ai`](https://www.npmjs.com/package/@allxsmith/bestax-ai)                       | AI interface kit: chat, streaming markdown and agent views, with no runtime dependencies                  |
 | [`docs/`](docs/)                     | —                                                                                                  | Docusaurus source of [bestax.io](https://bestax.io)                                                       |
 | [`skills/`](skills/)                 | —                                                                                                  | [Agent Skills](https://bestax.io/docs/skills/intro) for coding agents (also bundled into `create-bestax`) |
 
@@ -203,7 +205,7 @@ Supply-chain security here is a standing constraint on how the project is built,
 
 - **Signed provenance on every release** — each tarball carries a sigstore attestation linking it to the exact commit and CI run that produced it. Check it yourself with `npm audit signatures`, or on the package page's Provenance section.
 - **npm OIDC trusted publishing** — releases authenticate with short-lived, per-run tokens. There is no long-lived `NPM_TOKEN` in this repo to steal.
-- **Signed release commits** — release commits and tags are GPG-signed, and `main` rejects unsigned commits outright.
+- **Signed release commits** — release commits are GPG-signed, and `main` rejects unsigned commits outright.
 - **Socket.dev scans every PR** — dependency changes are checked for malware, install scripts, obfuscated code, and privilege escalation before they can reach `main`.
 - **Every GitHub Action pinned to a full commit SHA** — no movable tags, so a compromised action release can't roll silently into the pipeline.
 - **Install scripts blocked by default** — dependency `install`/`postinstall` scripts don't run unless explicitly allow-listed one at a time, each with a written rationale ([`pnpm-workspace.yaml`](pnpm-workspace.yaml)).
@@ -211,7 +213,7 @@ Supply-chain security here is a standing constraint on how the project is built,
 - **Frozen lockfile + audit gate** — CI installs exactly what the reviewed lockfile resolves and fails on high-severity advisories.
 - **CodeQL, Dependency Review, and Dependabot** — static analysis over both the source and the workflow files, PR-level advisory blocking, and weekly grouped dependency updates.
 - **Layered AI review before merge** — every PR gets a [CodeRabbit](https://coderabbit.ai) review plus an independent adversarial Claude review that deliberately runs a different model from the one writing AI-authored changes. On top of that, `main` requires green CI, one approving review, and a human merge. AI agents are structurally barred from editing the workflows, release config, or supply-chain settings that gate them.
-- **Inbound issues and PRs are security-triaged** — a read-only AI pass flags code crafted to harm whoever runs it, prompt injection aimed at our own automation, and social engineering. Flagged items are labeled and refused by every AI entry point until a human clears them. It fails closed, so an inconclusive scan flags rather than passes, and the model session itself has no write tools — a separate deterministic step applies the label, so the AI never posts or acts on anything.
+- **Inbound issues and PRs are security-triaged** — a read-only AI pass flags code crafted to harm whoever runs it, prompt injection aimed at our own automation, and social engineering. Flagged items are labeled, and `claude-fix`, `claude-repro`, `@claude` and `@bestaxbot` refuse them until a human clears them. It fails closed, so an inconclusive scan flags rather than passes, and the model session itself has no write tools — a separate deterministic step applies the label, so the AI never posts or acts on anything.
 
 Full detail: [`SECURITY.md`](SECURITY.md) · [Security guide](https://bestax.io/docs/guides/security)
 
@@ -246,7 +248,7 @@ bestax-bulma is built on top of the incredible [Bulma](https://bulma.io) CSS fra
 [MIT License](https://github.com/jgthms/bulma/blob/main/LICENSE), whose notice ships with the
 package in [THIRD-PARTY-NOTICES.md](bulma-ui/THIRD-PARTY-NOTICES.md). Some example content
 and documentation is adapted from the Bulma website
-([CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)), © Jeremy Thomas.
+([CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)), © Jeremy Thomas. <!-- bestax:provenance-ok: credited in NOTICE -->
 
 If you find Bulma useful, please consider
 [sponsoring Jeremy Thomas](https://github.com/sponsors/jgthms) to support its continued

@@ -64,7 +64,7 @@ export interface TextAreaProps extends TextAreaBaseProps {
 }
 
 /**
- * The `TextArea` component provides a Bulma-styled multi-line text input, supporting color, size, hover/focus/loading states, fixed size, and Bulma helper props.
+ * The `TextArea` component provides a Bulma-styled multi-line text input, supporting color, size, hover/focus/loading states, a fixed size or one that grows with its content, and Bulma helper props.
  *
  * @function
  * @param {TextAreaProps} props - Props for TextArea.
@@ -79,6 +79,9 @@ export interface TextAreaProps extends TextAreaBaseProps {
  *   message="Max 500 characters"
  *   messageColor="info"
  * />
+ *
+ * @example
+ * <TextArea label="Message" hasAutoSize minRows={1} maxRows={6} />
  */
 export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
   (

@@ -1,6 +1,7 @@
 // Input and TextArea styles
 // Bulma already styles the input and the textarea; this gives a focused
-// read-only one Bulma's focus ring, and an outline in forced colors
+// read-only one Bulma's focus ring, and an outline in forced colors, and grows
+// a `has-auto-size` textarea with its content
 
 @use "bulma/sass/utilities/initial-variables" as iv;
 @use "bulma/sass/utilities/css-variables" as cv;
@@ -29,6 +30,30 @@
         cv.getVar("input-focus-l"),
         cv.getVar("input-focus-shadow-alpha")
       );
+  }
+}
+
+// A `has-auto-size` textarea grows with its content, between Bulma's textarea
+// min and max heights, which `minRows` and `maxRows` set on the element, and
+// then scrolls. `field-sizing: content` sizes it while its height is `auto`,
+// where Bulma gives a textarea without `rows` the control's fixed height.
+// Bulma bounds only that one, so this bounds one with `rows` too, and holds
+// the min height to the max, so a `maxRows` below Bulma's 8em holds without a
+// `minRows`. The resize handle goes, since a dragged height would stop it
+// growing. Each selector is one of Bulma's two with the class added, so it
+// wins whichever stylesheet loads first. In a browser without
+// `field-sizing`, TextArea measures the text and sets the height itself.
+.#{iv.$class-prefix}textarea.#{iv.$class-prefix}has-auto-size {
+  &:not([rows]),
+  &[rows] {
+    field-sizing: content;
+    height: auto;
+    max-height: cv.getVar("textarea-max-height");
+    min-height: min(
+      #{cv.getVar("textarea-min-height")},
+      #{cv.getVar("textarea-max-height")}
+    );
+    resize: none;
   }
 }
 

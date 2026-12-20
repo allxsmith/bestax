@@ -1,0 +1,15 @@
+{
+  "template": "restaurant",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "29cc5eb94483fd0bb5cdba16fd01b1dc152294a9cb22e4ff23edd9c1d58230a7",
+      "origin": "original",
+      "made": "2026-12-16",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a circle and two paths, a flame and its glowing core, typed as coordinates. No photograph, icon set, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A white flame with a gold core on a round ember badge, the site's icon in a browser tab.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

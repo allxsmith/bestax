@@ -1,0 +1,15 @@
+{
+  "scene": "paper-desk",
+  "images": [
+    {
+      "path": "test/paper-desk.svg",
+      "sha256": "9a2a47c499682df0f12bfc33946fea767a6394aa029601c57eaf8c9f8fd651a5",
+      "origin": "original",
+      "made": "2026-12-16",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/paper-desk/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A laptop on a writing desk by a window, with a folded paper bird perched on its lid, a desk lamp, a mug and a small plant.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}

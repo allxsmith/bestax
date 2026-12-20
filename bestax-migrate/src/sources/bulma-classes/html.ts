@@ -519,19 +519,18 @@ export const BULMA_IMPORT = 'import "bulma/css/bulma.min.css";';
 
 /**
  * Where a relative URL points, read beside the page: a file there, nothing
- * there, or somewhere the page's folder can't say: any other URL, one a
- * `../` takes out of the page's folder (which isn't beside it, and isn't
- * the codemod's to open), and one whose path can't be read.
+ * there, or somewhere the page's folder can't say: any other URL, one whose
+ * path leaves the page's folder (`insideFolder`: it isn't beside it, and
+ * isn't the codemod's to open), and one whose path can't be read.
  */
 function placeOf(url: string, dir: string): { place: Place; target: string } {
   const elsewhere = { place: 'elsewhere' as const, target: url };
   if (!isRelative(url)) return elsewhere;
   const target = urlPath(url);
-  const file = path.resolve(dir, target);
-  if (path.relative(dir, file).split(/[/\\]/)[0] === '..') return elsewhere;
+  if (!insideFolder(dir, target)) return elsewhere;
   let stat: fs.Stats | undefined;
   try {
-    stat = fs.statSync(file, { throwIfNoEntry: false });
+    stat = fs.statSync(path.resolve(dir, target), { throwIfNoEntry: false });
   } catch {
     // A folder on the way that can't be searched (`EACCES`), say.
     return elsewhere;
@@ -1295,10 +1294,40 @@ function urlPath(url: string): string {
 }
 
 /**
+ * Whether a relative URL's decoded path names a root of its own on either
+ * platform: from `/` or `\` (`/srv/a.css`, or a share, `\\host\share\a.css`)
+ * or at a drive (`D:/a.css`, `D:a.css`). Only a percent-encoded URL gets
+ * here with one (`isRelative` refuses it written out), and a browser decodes
+ * no `%2F` or `%5C` into a separator, so the page never meant one. It isn't
+ * looked for: on Windows, a share's name opens a connection to its host.
+ */
+function namesRoot(target: string): boolean {
+  return /^(?:[/\\]|[a-z]:)/i.test(target);
+}
+
+/**
+ * Whether a relative URL's decoded path, read from the page's folder `dir`,
+ * stays in it: it names no root (`namesRoot`), no `../` takes it out, and
+ * it isn't on another root, which `path.relative` gives back whole on
+ * Windows rather than as a `../`. `paths` is the platform's own, or in a
+ * test the other platform's.
+ */
+export function insideFolder(
+  dir: string,
+  target: string,
+  paths: typeof path = path
+): boolean {
+  if (namesRoot(target)) return false;
+  const relative = paths.relative(dir, paths.resolve(dir, target));
+  return !paths.isAbsolute(relative) && relative.split(/[/\\]/)[0] !== '..';
+}
+
+/**
  * A relative URL as a note: what to do about it depends on what it points
  * at, read beside the page the way the browser resolved it. A file there
  * moves to the app's public folder, another page becomes a route, and a
- * target that isn't there is a dead link already.
+ * target that isn't there is a dead link already, as is one whose path names
+ * a root (`namesRoot`), which isn't looked for.
  */
 function relativeUrlNote(
   name: string,
@@ -1312,7 +1341,7 @@ function relativeUrlNote(
   const written = candidate
     ? `\`${quote(url)}\` in \`${name}\``
     : `\`${name}="${quote(url)}"\``;
-  if (!fs.existsSync(path.resolve(dir, target))) {
+  if (namesRoot(target) || !fs.existsSync(path.resolve(dir, target))) {
     return {
       rule: htmlRuleId('html-url', 'missing'),
       message: `${written} points at nothing beside the page (no \`${quote(target)}\` in its folder): point it somewhere real, or drop it`,

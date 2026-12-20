@@ -90,7 +90,7 @@ export default function AiReady() {
       <div className="container">
         <p className={styles.eyebrow}>AI-Ready</p>
         <Heading as="h2" className={styles.heading}>
-          Bring Bestax to your AI tools
+          Bring Bestax to your coding agent
         </Heading>
         <p className={styles.subtitle}>
           Point your coding assistant at machine-readable docs, drop-in agent

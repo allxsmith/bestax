@@ -1,0 +1,45 @@
+import { createBrowserRouter } from 'react-router';
+import {
+  accountRoutes,
+  authRoot,
+  authRoutes,
+  errorRoutes,
+  requireRole,
+  requireSignedIn,
+} from './blocks/auth-kit';
+import { page } from './blocks/page-viewer';
+import { AppLayout } from './AppLayout.tsx';
+import { Dashboard } from './Dashboard.tsx';
+import { Home } from './Home.tsx';
+import { Team, teamAction, teamLoader } from './Team.tsx';
+
+// The app is its routes. main.tsx hands this to the kit's startApp, which
+// calls it once the mock API answers.
+export function createAppRouter() {
+  return createBrowserRouter([
+    authRoot([
+      { index: true, Component: Home, ...page('Home', 'Public') },
+      ...authRoutes,
+      {
+        path: 'app',
+        middleware: [requireSignedIn],
+        Component: AppLayout,
+        // Who may open the pages under it, for the page viewer's locks.
+        handle: { access: 'signed-in' },
+        children: [
+          { index: true, Component: Dashboard, ...page('Dashboard', 'App') },
+          {
+            path: 'team',
+            middleware: [requireRole('owner', 'admin')],
+            Component: Team,
+            loader: teamLoader,
+            action: teamAction,
+            ...page('Team', 'App', { role: ['owner', 'admin'] }),
+          },
+          ...accountRoutes,
+        ],
+      },
+      ...errorRoutes,
+    ]),
+  ]);
+}

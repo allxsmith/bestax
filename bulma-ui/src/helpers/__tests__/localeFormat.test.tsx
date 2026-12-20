@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { LocaleProvider } from '../LocaleProvider';
 import { resetDevWarnings } from '../devWarnings';
 import {
+  useFileSizeFormat,
   useLocaleMatcher,
   useNumberFormat,
   useScopedNumberFormat,
@@ -331,6 +332,133 @@ describe('useScopedNumberFormat', () => {
     expect(seen!(0.5, { style: 'percent' })).toBe(
       write('de', 0.5, { style: 'percent' })
     );
+  });
+});
+
+describe('useFileSizeFormat', () => {
+  let seen: (bytes: number) => string;
+  function Probe() {
+    seen = useFileSizeFormat();
+    return null;
+  }
+
+  // Intl puts a no-break space between a number and its unit.
+  const plain = (text: string) => text.replace(/\u00a0/g, ' ');
+
+  it.each([
+    [0, '0 bytes'],
+    [1, '1 byte'],
+    [999, '999 bytes'],
+    [1000, '1 kB'],
+    [1250, '1.3 kB'],
+    [250_000, '250 kB'],
+    [1_200_000, '1.2 MB'],
+    [3_400_000_000, '3.4 GB'],
+  ])('writes %d bytes as %s in English outside a provider', (bytes, text) => {
+    render(<Probe />);
+    expect(seen(bytes)).toBe(text);
+  });
+
+  it.each([
+    [999_949, '999.9 kB'],
+    [999_950, '1 MB'],
+    [999_949_999, '999.9 MB'],
+    [999_999_999, '1 GB'],
+    [999_999_999_999, '1000 GB'],
+    [1_234_500_000_000, '1234.5 GB'],
+  ])('rounds %d bytes before it picks the unit, writing %s', (bytes, text) => {
+    render(<Probe />);
+    expect(seen(bytes)).toBe(text);
+  });
+
+  it.each([NaN, -5, -0.4, Infinity, -Infinity])(
+    'writes %d as an empty string',
+    bytes => {
+      render(<Probe />);
+      expect(seen(bytes)).toBe('');
+    }
+  );
+
+  it('writes -0 as 0', () => {
+    render(<Probe />);
+    expect(seen(-0)).toBe('0 bytes');
+    render(
+      <LocaleProvider locale="de">
+        <Probe />
+      </LocaleProvider>
+    );
+    expect(plain(seen(-0))).toBe('0 Byte');
+  });
+
+  it("moves up a unit in the provider's locale too", () => {
+    render(
+      <LocaleProvider locale="de">
+        <Probe />
+      </LocaleProvider>
+    );
+    expect(plain(seen(999_950))).toBe('1 MB');
+    expect(plain(seen(999_999_999))).toBe('1 GB');
+    expect(seen(NaN)).toBe('');
+    expect(seen(-5)).toBe('');
+  });
+
+  it('writes English inside a provider that gives no locale', () => {
+    render(
+      <LocaleProvider dir="rtl">
+        <Probe />
+      </LocaleProvider>
+    );
+    expect(seen(1_250_000)).toBe('1.3 MB');
+    expect(seen(2)).toBe('2 bytes');
+  });
+
+  it("writes units the way the provider's locale writes them", () => {
+    render(
+      <LocaleProvider locale="de">
+        <Probe />
+      </LocaleProvider>
+    );
+    expect(plain(seen(1_250_000))).toBe('1,3 MB');
+    expect(plain(seen(1))).toBe('1 Byte');
+    expect(seen(3_400_000_000)).toBe(
+      write('de', 3.4, {
+        style: 'unit',
+        unit: 'gigabyte',
+        unitDisplay: 'short',
+        maximumFractionDigits: 1,
+      })
+    );
+    expect(seen(512)).toBe(
+      write('de', 512, { style: 'unit', unit: 'byte', unitDisplay: 'long' })
+    );
+  });
+
+  it('keeps the same function while the locale stays the same', () => {
+    const { rerender } = render(
+      <LocaleProvider locale="de">
+        <Probe />
+      </LocaleProvider>
+    );
+    const first = seen;
+    rerender(
+      <LocaleProvider locale="de">
+        <Probe />
+      </LocaleProvider>
+    );
+    expect(seen).toBe(first);
+    rerender(
+      <LocaleProvider locale="fr">
+        <Probe />
+      </LocaleProvider>
+    );
+    expect(seen).not.toBe(first);
+  });
+
+  it('keeps the same function outside a provider', () => {
+    const { rerender } = render(<Probe />);
+    const first = seen;
+    rerender(<Probe />);
+    expect(seen).toBe(first);
   });
 });
 

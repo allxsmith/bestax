@@ -223,14 +223,16 @@ it. Otherwise, under `--no-deps` too, it stays rbx's, and so does the rbx import
 the rest of the file moves to bestax. A run without `--no-deps` still removes rbx from
 `package.json`, so declare `@allxsmith/bestax-bulma` at `^5.78.4` or later and re-run before you
 install. One reached through a name destructured from `Pagination`, as in
-`const { Ellipsis } = Pagination`, converts with the TODO all the same, so declare that range
-before you install. The run doesn't read an override (`overrides`, `resolutions`,
+`const { Ellipsis } = Pagination`, stays rbx's the same way, and that declaration stays with it,
+with an `imports` TODO naming the release. The run doesn't read an override (`overrides`, `resolutions`,
 `pnpm.overrides`), so check one that pins bestax-bulma lower by hand.
 
 ## `component:Numeric`, `component:Highlight`
 
-No bestax equivalents, and none needed: use `Intl.NumberFormat` directly, and use `<Pre>` with your
-own highlighter.
+No drop-in bestax equivalents. For `Numeric`, use `Intl.NumberFormat` directly. For `Highlight`,
+use bestax's `CodeBlock`: pass the code as `code` and its language as `language`, and give it a
+highlighter, on the block or app-wide on `ConfigProvider` as `codeHighlighter`. bestax ships none,
+so without one the code renders plain; the CodeBlock docs build one on Prism and one on Shiki.
 
 ## `responsive` — `touch` and `{ only: true }`
 
@@ -352,7 +354,8 @@ a `className`, which an older release writes in place of `.pagination-ellipsis`,
 can't see that. Elsewhere it stays rbx's with this flag naming the release, and so does the rbx
 import it needs. A run without `--no-deps` still removes rbx from `package.json`, so declare
 `@allxsmith/bestax-bulma` at `^5.78.4` or later and re-run before you install. One reached
-through a name destructured from `Pagination` converts with the flag all the same.
+through a name destructured from `Pagination` stays rbx's the same way, and so does the
+declaration it reads, with an `imports` TODO naming the release.
 
 ## Dynamic values
 

@@ -114,9 +114,10 @@ A converted `Modal` with no `aria-label` or `aria-labelledby`, and no spread tha
 gets `name:Modal`: bestax's `Modal` is a dialog while it's open, so give it an `aria-label`, or
 point `aria-labelledby` at its title.
 
-`Generic`, `Tile`, `List`, `Numeric` and `Highlight` have no bestax counterpart, so
+`Generic`, `Tile`, `List`, `Numeric` and `Highlight` have no drop-in bestax counterpart, so
 their imports are kept (trimmed and TODO-annotated) — your app still runs while you migrate
-them by hand.
+them by hand. `Highlight`'s TODO points at [`CodeBlock`](../../../api/components/codeblock.md),
+which takes the code as `code` and colors it through a highlighter you pass it.
 
 ## Finish the migration
 

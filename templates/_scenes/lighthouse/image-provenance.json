@@ -1,0 +1,15 @@
+{
+  "scene": "lighthouse",
+  "images": [
+    {
+      "path": "test/lighthouse.svg",
+      "sha256": "0b26b285a1b291ca94161910aeaffa62820723b5404220db1f824b971f292dd4",
+      "origin": "original",
+      "made": "2026-12-16",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/lighthouse/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A lighthouse on a headland above the sea, its beam reaching across pages and chat bubbles that float under the stars.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}

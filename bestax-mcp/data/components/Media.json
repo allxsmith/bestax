@@ -45,6 +45,7 @@
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/layout-media--default",
   "summary": "The `Media` component implements Bulma’s powerful media object layout for React.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Media } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/layout/Media.tsx",
   "rootClass": "media",
@@ -114,7 +115,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard HTML attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Media.Left",
@@ -181,7 +183,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard HTML attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Media.Content",
@@ -239,7 +242,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     },
     {
       "path": "Media.Right",
@@ -297,7 +301,8 @@
       ],
       "extraProps": [],
       "catchAll": "All standard <div> attributes and Bulma helper props",
-      "types": []
+      "types": [],
+      "typeDefs": []
     }
   ],
   "cssVars": [

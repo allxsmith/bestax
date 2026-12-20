@@ -1,0 +1,8 @@
+{
+  "label": "Charts",
+  "position": 8,
+  "link": {
+    "type": "doc",
+    "id": "guides/library/charts/index"
+  }
+}

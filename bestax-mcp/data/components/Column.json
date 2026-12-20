@@ -34,6 +34,7 @@
   "related": [],
   "storybook": null,
   "summary": "The `Column` component provides a single responsive layout column using Bulma's flexbox-based column system.",
+  "package": "@allxsmith/bestax-bulma",
   "import": "import { Column } from '@allxsmith/bestax-bulma';",
   "sourceFile": "bulma-ui/src/columns/Column.tsx",
   "rootClass": "column",
@@ -271,7 +272,8 @@
           "expansion": "number | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '10' | '11' | '12' | 'full' | 'half' | 'one-third' | 'two-thirds' | 'one-quarter' | 'three-quarters' | 'one-fifth' | 'two-fifths' | 'three-fifths' | 'four-fifths'",
           "summary": "Possible values for Bulma column size: a number 1–12 (as a number or a numeric string, `7` and `\"7\"` are equivalent) or a named fraction."
         }
-      ]
+      ],
+      "typeDefs": []
     }
   ],
   "cssVars": [

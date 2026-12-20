@@ -191,7 +191,7 @@ Foundational building blocks: typography, buttons, media, lists, data display, a
 
 Higher-level composed UI patterns: navigation, overlays, feedback, and interactive controls.
 
-[Affix](/docs/api/components/affix), [Breadcrumb](/docs/api/components/breadcrumb), [Card](/docs/api/components/card), [Carousel](/docs/api/components/carousel), [Collapse](/docs/api/components/collapse), [Command](/docs/api/components/command), [DataTable](/docs/api/components/datatable), [Dialog](/docs/api/components/dialog), [Dropdown](/docs/api/components/dropdown), [EmptyState](/docs/api/components/emptystate), [Lightbox](/docs/api/components/lightbox), [Loading](/docs/api/components/loading), [Menu](/docs/api/components/menu), [Message](/docs/api/components/message), [Modal](/docs/api/components/modal), [Navbar](/docs/api/components/navbar), [Pagination](/docs/api/components/pagination), [Panel](/docs/api/components/panel), [ScrollArea](/docs/api/components/scrollarea), [SegmentedControl](/docs/api/components/segmentedcontrol), [Sidebar](/docs/api/components/sidebar), [Steps](/docs/api/components/steps), [TableOfContents](/docs/api/components/tableofcontents), [Tabs](/docs/api/components/tabs), [Timeline](/docs/api/components/timeline), [Toast](/docs/api/components/toast), [Tooltip](/docs/api/components/tooltip), [Tour](/docs/api/components/tour), [TreeView](/docs/api/components/treeview)
+[Affix](/docs/api/components/affix), [Breadcrumb](/docs/api/components/breadcrumb), [Card](/docs/api/components/card), [Carousel](/docs/api/components/carousel), [CodeBlock](/docs/api/components/codeblock), [Collapse](/docs/api/components/collapse), [Command](/docs/api/components/command), [DataTable](/docs/api/components/datatable), [Dialog](/docs/api/components/dialog), [Dropdown](/docs/api/components/dropdown), [EmptyState](/docs/api/components/emptystate), [Lightbox](/docs/api/components/lightbox), [Loading](/docs/api/components/loading), [Menu](/docs/api/components/menu), [Message](/docs/api/components/message), [Modal](/docs/api/components/modal), [Navbar](/docs/api/components/navbar), [Pagination](/docs/api/components/pagination), [Panel](/docs/api/components/panel), [ScrollArea](/docs/api/components/scrollarea), [SegmentedControl](/docs/api/components/segmentedcontrol), [Sidebar](/docs/api/components/sidebar), [Steps](/docs/api/components/steps), [TableOfContents](/docs/api/components/tableofcontents), [Tabs](/docs/api/components/tabs), [Timeline](/docs/api/components/timeline), [Toast](/docs/api/components/toast), [Tooltip](/docs/api/components/tooltip), [Tour](/docs/api/components/tour), [TreeView](/docs/api/components/treeview)
 
 ```tsx live
 <Columns>
@@ -368,6 +368,31 @@ Utilities for working with Bulma classes and configuration:
 
 ---
 
+## Charts
+
+Recharts' charts drawn with Bulma's colors, from a package of its own,
+`@allxsmith/bestax-charts`, with a legend that hides and shows series and a data table that
+screen readers read.
+
+[AreaChart](/docs/api/charts/areachart), [BarChart](/docs/api/charts/barchart), [CandlestickChart](/docs/api/charts/candlestickchart), [ChoroplethChart](/docs/api/charts/choroplethchart), [ComposedChart](/docs/api/charts/composedchart), [FunnelChart](/docs/api/charts/funnelchart), [Heatmap](/docs/api/charts/heatmap), [LineChart](/docs/api/charts/linechart), [PieChart](/docs/api/charts/piechart), [RadarChart](/docs/api/charts/radarchart), [RadialBarChart](/docs/api/charts/radialbarchart), [Sankey](/docs/api/charts/sankey), [ScatterChart](/docs/api/charts/scatterchart), [SunburstChart](/docs/api/charts/sunburstchart), [Treemap](/docs/api/charts/treemap)
+
+[Read the Charts guide &rarr;](./charts/index.md)
+
+---
+
+## AI kit
+
+Components and hooks for the interface of an AI app, from a package of its own,
+`@allxsmith/bestax-ai`: a markdown renderer that streams a model's reply in and never renders it as
+HTML, and hooks that hold a chat through your own server route and the list of conversations beside
+it.
+
+[Markdown](/docs/api/ai/markdown), [useChat](/docs/api/ai/usechat), [useConvos](/docs/api/ai/useconvos)
+
+[Read the AI kit guide &rarr;](./ai.md) &nbsp;|&nbsp; [View the AI kit API &rarr;](/docs/api/ai/overview)
+
+---
+
 ## Extras — free forever
 
 :::tip 🍺 Free as in beer
@@ -376,11 +401,11 @@ Every component in this library — including all extras — is free and always 
 
 Beyond the core Bulma wrappers, bestax-bulma ships additional components that fill gaps where Bulma doesn't provide a built-in solution:
 
-| Category       | Extras                                                                                                                                                                                                                                                                             |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Components** | Affix, Avatar, Avatars, Badge, Carousel, Collapse, Collapses, Command, ContextMenu, DataTable, Dialog, EmptyState, FloatButton, FloatButtons, HoverCard, Lightbox, Loading, Popover, Reveal, ScrollArea, Sidebar, Steps, TableOfContents, Timeline, Toast, Tooltip, Tour, TreeView |
-| **Form**       | Autocomplete, Calendar, Cascader, CheckboxCard, ColorInput, ColorPicker, Combobox, DateInput, DateRangeInput, DateTimeInput, Dropzone, Fieldset, Numberinput, PasswordInput, PinInput, RadioCard, Rate, Slider, Switch, Taginput, TimeInput, TreeSelect                            |
-| **Elements**   | ColorSwatch, DescriptionList, IconButton, Kbd, LinkButton, NumberFormatter, RingProgress, Stat, Stats                                                                                                                                                                              |
-| **Layout**     | AppFrame, Center, Flex, Group, Splitter, Stack                                                                                                                                                                                                                                     |
+| Category       | Extras                                                                                                                                                                                                                                                                                        |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Components** | Affix, Avatar, Avatars, Badge, Carousel, CodeBlock, Collapse, Collapses, Command, ContextMenu, DataTable, Dialog, EmptyState, FloatButton, FloatButtons, HoverCard, Lightbox, Loading, Popover, Reveal, ScrollArea, Sidebar, Steps, TableOfContents, Timeline, Toast, Tooltip, Tour, TreeView |
+| **Form**       | Autocomplete, Calendar, Cascader, CheckboxCard, ColorInput, ColorPicker, Combobox, DateInput, DateRangeInput, DateTimeInput, Dropzone, Fieldset, Numberinput, PasswordInput, PinInput, RadioCard, Rate, Slider, Switch, Taginput, TimeInput, TreeSelect                                       |
+| **Elements**   | ColorSwatch, DescriptionList, IconButton, Kbd, LinkButton, NumberFormatter, RingProgress, Stat, Stats                                                                                                                                                                                         |
+| **Layout**     | AppFrame, Center, Flex, Group, Splitter, Stack                                                                                                                                                                                                                                                |
 
 The extras that need styles include purpose-built SCSS that follows Bulma v1's CSS-variable conventions, so they theme and customise exactly like native Bulma components. They're bundled into `bestax.css` — no separate import needed.

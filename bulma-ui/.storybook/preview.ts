@@ -1,7 +1,6 @@
 import type { Preview } from '@storybook/react-vite';
 import { create } from 'storybook/theming';
 import { ACCENT } from './accent';
-import { componentDescription } from './componentDescription';
 // bestax's own stylesheets, compiled from the Sass entry points the package
 // builds `versions/bestax-prefixed.css` and `bestax.css` from: Bulma with
 // bestax's configuration, and the extras. A story shows the CSS a user
@@ -15,6 +14,10 @@ import { componentDescription } from './componentDescription';
 // and prefixed stories alike, and `data-bestax-theme` is the one that loses.
 import '../src/scss/versions/bestax-prefixed.scss';
 import '../src/scss/bestax.scss';
+// The AI kit's stylesheets, compiled from the Sass entry points its package
+// builds them from, after the library's, as an app loads them.
+import '../../bestax-ai/src/scss/versions/bestax-ai-prefixed.scss';
+import '../../bestax-ai/src/scss/bestax-ai.scss';
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import '@mdi/font/css/materialdesignicons.min.css';
 // Ionicons v8 are web components registered via the ESM loader in
@@ -48,29 +51,13 @@ const preview: Preview = {
         date: /Date$/i,
       },
     },
-    options: {
-      storySort: {
-        order: [
-          'Quick Start',
-          'Elements',
-          'Components',
-          'Form',
-          'Columns',
-          'Grid',
-          'Layout',
-          'Helpers',
-          'Skills',
-          // The Skills section opens on its Overview, then lists the
-          // skills in the default order.
-          ['Overview', '*'],
-        ],
-      },
-    },
     sidebar: {
       collapsedRoots: [
         'Quick Start',
         'Elements',
         'Components',
+        'Charts',
+        'AI',
         'Form',
         'Columns',
         'Grid',
@@ -81,7 +68,6 @@ const preview: Preview = {
     },
     docs: {
       theme: docsTheme,
-      extractComponentDescription: componentDescription,
     },
     // axe checks every story once it has rendered and played, and in the
     // browser pass (`test-storybook`) a violation fails the story (#2182).

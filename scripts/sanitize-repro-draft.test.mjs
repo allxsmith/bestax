@@ -16,7 +16,9 @@ import { spawnSync } from 'node:child_process';
 import { test } from 'vitest';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
+import fc from 'fast-check';
 import { MARKER, DUPLICATE_RE } from './auto-close-duplicates.mjs';
+import { hostileText } from './lib/hostile-text.mjs';
 import {
   MAX_BYTES,
   sanitizeDraft,
@@ -199,4 +201,99 @@ test('CLI: stdin to stdout matches sanitizeDraft byte-for-byte', () => {
   assert.equal(status, 0);
   assert.deepEqual(stdout, sanitizeDraft(input));
   assert.equal(stdout.length, MAX_BYTES);
+});
+
+// --- properties over generated text -----------------------------------------
+//
+// The cases above pin the spellings someone thought of. These state each
+// guarantee over generated text instead: random code points mixed with pieces
+// of every vector (lib/hostile-text.mjs), so a token can arrive split by a line
+// break, in mixed case, or built from parts that only meet once an earlier
+// rule has run. A failure prints the shrunk input and the seed to replay it.
+
+/** Cheap enough per run to try more inputs than fast-check's default. */
+const RUNS = { numRuns: 1000 };
+
+/**
+ * The first thing in `text` that a reader of the posted comment could still
+ * act on, or null when nothing is left.
+ */
+function liveVector(text) {
+  if (/@(claude|coderabbitai|bestaxbot)/i.test(text)) return 'a bot mention';
+  if (text.includes('<!--')) return 'an HTML comment opener';
+  if (/--!?>/.test(text)) return 'an HTML comment closer';
+  if (text.includes(MARKER)) return 'the dedupe marker';
+  if (DUPLICATE_RE.test(text)) return 'a line auto-close-duplicates.mjs reads';
+  // Rule 4 is case-insensitive on purpose, wider than that consumer.
+  if (/Duplicate of #/i.test(text)) return 'a duplicate claim, in any case';
+  if (/^(TRIAGE-RESULT|SECURITY-SCAN|REPRO-RESULT|REPRO-DRAFT):/m.test(text)) {
+    return 'a watchdog sentinel';
+  }
+  if (/^[ \t]*(`{3,}|~{3,})/m.test(text)) return 'a fence';
+  return null;
+}
+
+/** Text as sanitizeDraft sees it: UTF-8 bytes read back as latin1. */
+const asDecoded = text => Buffer.from(text, 'utf8').toString('latin1');
+
+test('property: sanitized text keeps nothing a reader could act on', () => {
+  fc.assert(
+    fc.property(hostileText(), text => {
+      assert.equal(liveVector(sanitizeText(text)), null);
+      assert.equal(liveVector(sanitizeText(asDecoded(text))), null);
+    }),
+    RUNS
+  );
+});
+
+test('property: sanitizing twice changes nothing, so no rule has work left', () => {
+  fc.assert(
+    fc.property(hostileText(), text => {
+      for (const input of [text, asDecoded(text)]) {
+        const once = sanitizeText(input);
+        assert.equal(sanitizeText(once), once);
+      }
+    }),
+    RUNS
+  );
+});
+
+test('property: bytes no rule can match pass through untouched, invalid UTF-8 included', () => {
+  // Every rule needs one of these characters to match, so a draft without
+  // them must come out as it went in, cut at MAX_BYTES and nothing else.
+  const inert = fc
+    .integer({ min: 0, max: 255 })
+    .filter(byte => !'@<>#:`~'.includes(String.fromCharCode(byte)));
+  const padding = fc.oneof(
+    fc.constant(0),
+    fc.integer({ min: MAX_BYTES - 64, max: MAX_BYTES })
+  );
+  fc.assert(
+    fc.property(padding, fc.array(inert, { maxLength: 128 }), (pad, bytes) => {
+      const input = Buffer.concat([Buffer.alloc(pad, 'x'), Buffer.from(bytes)]);
+      assert.deepEqual(sanitizeDraft(input), input.subarray(0, MAX_BYTES));
+    }),
+    RUNS
+  );
+});
+
+test('property: a draft cut at MAX_BYTES stays within it and keeps nothing live', () => {
+  // Entities make the text longer before the cut, so hostile text near the
+  // limit is where a reordered pipeline would overrun it.
+  fc.assert(
+    fc.property(
+      fc.integer({ min: 0, max: 64 }),
+      hostileText(),
+      (room, tail) => {
+        const input = Buffer.concat([
+          Buffer.alloc(MAX_BYTES - room, 'x'),
+          Buffer.from(tail, 'utf8'),
+        ]);
+        const out = sanitizeDraft(input);
+        assert.ok(out.length <= MAX_BYTES);
+        assert.equal(liveVector(out.toString('latin1')), null);
+      }
+    ),
+    RUNS
+  );
 });

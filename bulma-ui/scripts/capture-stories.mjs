@@ -2,9 +2,9 @@
 // Screenshot the Storybook stories affected by a set of changed files, once
 // light and once dark (#284). Used by story-screenshots.yml at ai-loop
 // handoff so the human reviewer gets pictures, not just text. Maps changed
-// files to story IDs via storybook-static/index.json (importPath for a
-// changed *.stories.tsx, componentPath for a changed component, basename
-// heuristic for scss), serves the built storybook with node's http module,
+// files under the library's, the charts' or the AI kit's src to story IDs via
+// storybook-static/index.json (importPath for a changed *.stories.tsx,
+// componentPath for a changed component, basename heuristic for scss), serves the built storybook with node's http module,
 // and drives Playwright Chromium directly.
 //
 // Usage:
@@ -65,11 +65,19 @@ const changedRaw = (await readFile(changedFilesPath, 'utf8'))
   .split('\n')
   .map(l => l.trim())
   .filter(Boolean);
-// Repo-relative "bulma-ui/src/x" -> index.json's "./src/x"
+// The source trees whose stories this Storybook holds: the library's, and the
+// charts' and AI kit's beside it (.storybook/main.ts). index.json's paths are
+// relative to bulma-ui, so "bulma-ui/src/x" is "./src/x" and
+// "bestax-charts/src/x" is "../bestax-charts/src/x". story-screenshots.yml's
+// "Changed files" step greps for the same trees, and
+// scripts/story-screenshots.test.mjs holds them together.
+const STORY_ROOTS = ['bulma-ui/src/', 'bestax-charts/src/', 'bestax-ai/src/'];
 const changed = new Set(
   changedRaw
-    .filter(f => f.startsWith('bulma-ui/src/'))
-    .map(f => './' + f.slice('bulma-ui/'.length))
+    .filter(f => STORY_ROOTS.some(rootDir => f.startsWith(rootDir)))
+    .map(f =>
+      f.startsWith('bulma-ui/') ? './' + f.slice('bulma-ui/'.length) : '../' + f
+    )
 );
 // "src/scss/components/_carousel.scss" -> "carousel" (matches
 // Carousel.stories.tsx by basename, case-insensitive)

@@ -10,19 +10,24 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { loadComponent } from '../data.js';
+import { loadCatalog, loadComponent, type PackageInfo } from '../data.js';
 import {
   attributed,
   attributedLinks,
   importOf,
+  installCommand,
+  installLine,
   partLists,
   referenceOf,
   referencePointer,
   renderComponent,
+  renderCatalog,
   renderCssVarsAnswer,
   renderExamples,
   renderHelperApi,
   renderPart,
+  codeSpan,
+  typeDefNote,
   standaloneLine,
 } from '../format.js';
 
@@ -571,5 +576,216 @@ describe('a component with no class of its own', () => {
       expect(out).not.toContain('for theming');
       expect(out).not.toContain('## CSS Variables');
     }
+  });
+});
+
+// A chart imports from `@allxsmith/bestax-charts`, and the package does not draw
+// without its peers, so an answer about one says what to install (#2454).
+describe('a component from a package beside the library', () => {
+  const charts = async () => {
+    const pkg = (await loadCatalog()).packages.find(
+      p => p.name === '@allxsmith/bestax-charts'
+    );
+    if (!pkg) throw new Error('the index documents no charts package');
+    return pkg;
+  };
+
+  it('names the command, the peers it takes and the ones the app has', async () => {
+    const pkg = await charts();
+    // An unpinned react-is is the newest, which misreads an older React's
+    // elements, so the command pins the highest major the charts take React at.
+    expect(installCommand(pkg)).toBe(
+      'npm install @allxsmith/bestax-charts recharts react-is@19'
+    );
+    const line = installLine(pkg);
+    expect(line).toContain(
+      '`npm install @allxsmith/bestax-charts recharts react-is@19`'
+    );
+    expect(line).toMatch(/It takes `recharts` \^3\.\d+\.\d+ as a peer\./);
+    expect(line).toContain(
+      "`react-is` is a peer of `recharts`: install the one at your `react`'s " +
+        'major, `react-is@18` with `react` 18.'
+    );
+    expect(line).toMatch(/It needs `@allxsmith\/bestax-bulma` \^5\./);
+    expect(line).toContain(
+      'Setup: https://bestax.io/docs/guides/library/charts?utm_source=bestax-mcp'
+    );
+  });
+
+  it('says only what the package has', () => {
+    const pkg: PackageInfo = {
+      name: 'x',
+      install: [
+        { name: 'x' },
+        { name: 'a', range: '^1.0.0' },
+        { name: 'b', range: '^2.0.0' },
+        { name: 'c', peerOf: 'a' },
+        { name: 'd', peerOf: 'a', follows: 'e' },
+      ],
+      needs: [],
+    };
+    expect(installLine(pkg)).toBe(
+      '**Install:** `x` is a package of its own: `npm install x a b c d`. ' +
+        'It takes `a` ^1.0.0 and `b` ^2.0.0 as peers. `c` is a peer of `a`. ' +
+        "`d` is a peer of `a`: install the one at your `e`'s major."
+    );
+    expect(
+      installLine({ name: 'y', install: [{ name: 'y' }], needs: [] })
+    ).toBe('**Install:** `y` is a package of its own: `npm install y`.');
+  });
+
+  it('puts the line under the import, where get_component prints it', async () => {
+    const record = await loadComponent('BarChart');
+    expect(record.package).toBe('@allxsmith/bestax-charts');
+    const install = installLine(await charts());
+    const out = renderComponent(record, ['props'], undefined, { install });
+    expect(out).toContain(
+      "```tsx\nimport { BarChart } from '@allxsmith/bestax-charts';\n```\n\n" +
+        install
+    );
+    expect(renderComponent(record, ['props'])).not.toContain('**Install:**');
+  });
+
+  it("heads the catalog's charts and AI kit with their package, and no library category", async () => {
+    const catalog = await loadCatalog();
+    const options = {
+      library: catalog.generatedFrom.package,
+      packages: catalog.packages,
+    };
+    const out = renderCatalog(catalog.components, options);
+    expect(out).toContain(
+      '## charts\nFrom `@allxsmith/bestax-charts`, a package of its own ' +
+        '(`npm install @allxsmith/bestax-charts recharts react-is@19`)'
+    );
+    // The AI kit's hooks and its component share one heading (#2605).
+    expect(out).toContain(
+      '## ai\nFrom `@allxsmith/bestax-ai`, a package of its own ' +
+        '(`npm install @allxsmith/bestax-ai`)'
+    );
+    expect(out).toContain('## elements\n- **');
+    expect(out.match(/^From `/gm)).toHaveLength(2);
+    // Without the packages, as before there was a second one.
+    expect(renderCatalog(catalog.components)).not.toContain('From `');
+    // A category mixing packages names neither.
+    const [chart] = catalog.components.filter(e => e.category === 'charts');
+    const mixed = [
+      { ...chart, name: 'Other', package: options.library },
+      chart,
+    ];
+    expect(renderCatalog(mixed, options)).not.toContain('From `');
+  });
+
+  it("answers for its CSS variables with its page's Theming section", async () => {
+    const record = await loadComponent('BarChart');
+    expect(record.cssVars).toHaveLength(0);
+    expect(record.theming).toContain('--bulma-chart-grid-color');
+    const answer = renderCssVarsAnswer(record, []);
+    expect(answer).toMatch(
+      /^BarChart registers no CSS variables in a stylesheet\. It reads the ones its page lists:\n\n/
+    );
+    expect(answer).toContain('--bulma-chart-grid-color');
+    // A query the section mentions is never called a miss above it.
+    expect(renderCssVarsAnswer(record, [], 'grid')).toMatch(
+      /^BarChart registers no CSS variables in a stylesheet\. It reads the ones its page lists, which mention "grid":\n\n/
+    );
+    expect(renderCssVarsAnswer(record, [], 'radius')).toMatch(
+      /^BarChart registers no CSS variables in a stylesheet\. It reads the ones its page lists, which do not mention "radius":\n\n/
+    );
+    const pointer = renderComponent(record, ['props']);
+    expect(pointer).toContain(
+      "`BarChart`'s page says how to theme it, with the CSS variables it reads"
+    );
+    expect(pointer).not.toContain('## Theming');
+    const included = renderComponent(record, ['props', 'cssVars']);
+    expect(included).toContain('## Theming');
+    expect(included).toContain('--bulma-chart-axis-color');
+  });
+});
+
+describe('the package types a props table names alone (#2573)', () => {
+  it('fences a code span past any backtick in it', () => {
+    expect(codeSpan('string')).toBe('`string`');
+    expect(codeSpan('number | `${number}%`')).toBe(
+      '`` number | `${number}%` ``'
+    );
+    expect(codeSpan('a ``b`` c')).toBe('```a ``b`` c```');
+  });
+
+  it("writes an interface's fields, and what it's built on beside them", () => {
+    const note = typeDefNote({
+      name: 'Labels',
+      kind: 'interface',
+      summary: '',
+      fields: [
+        {
+          name: 'total',
+          type: 'string',
+          default: "'Total'",
+          description: 'Heads the total.',
+          required: false,
+        },
+        {
+          name: 'empty',
+          type: 'string',
+          default: null,
+          description: '',
+          required: true,
+        },
+      ],
+      extends: ["Required<Omit<Base, 'x'>>"],
+    });
+    expect(note).toBe(
+      [
+        "- `Labels`: An object with these fields, beside those of `Required<Omit<Base, 'x'>>`:",
+        "  - `total`: `string` — Heads the total. Default `'Total'`.",
+        '  - `empty`: `string` — **Required.**',
+      ].join('\n')
+    );
+  });
+
+  it('marks a required field first, once, whatever its TSDoc says', () => {
+    const note = typeDefNote({
+      name: 'Old',
+      kind: 'interface',
+      summary: '',
+      fields: [
+        {
+          name: 'x',
+          type: 'string',
+          default: null,
+          description: '**Required.** The x.',
+          required: true,
+          deprecated: true,
+          deprecationNote: 'Use y.',
+          valuesRef: 'helpers/valid-values',
+        },
+      ],
+    });
+    expect(note).toContain(
+      '  - `x`: `string` — **Required.** **Deprecated.** Use y. The x. (values: helpers/valid-values)'
+    );
+  });
+
+  it('lists the unions and the named types in one list by name', () => {
+    const out = renderPart({
+      path: 'Chart',
+      summary: '',
+      component: null,
+      props: [],
+      extraProps: [],
+      catchAll: null,
+      types: [{ name: 'Size', expansion: "'small' | 'large'", summary: '' }],
+      typeDefs: [
+        {
+          name: 'Band',
+          kind: 'alias',
+          definition: 'string',
+          summary: 'A key.',
+        },
+      ],
+    });
+    expect(out).toContain(
+      "**Types:**\n\n- `Band`: `string` — A key.\n- `Size`: `'small' | 'large'`"
+    );
   });
 });

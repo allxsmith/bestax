@@ -36,6 +36,42 @@ export interface TypeDef {
   summary: string;
 }
 
+/** A field of an interface a props table names, as a props table row gives it. */
+export interface TypeField {
+  name: string;
+  type: string;
+  default: string | null;
+  description: string;
+  required: boolean;
+  deprecated?: boolean;
+  deprecationNote?: string;
+  /** Docs slug defining a value union too large to inline, e.g. Bulma colors. */
+  valuesRef?: string;
+}
+
+/**
+ * A package type a props table names by name alone, such as `ChartBand` in
+ * `bands: ChartBand[]`, as the API page footnotes it under **Types:**: an
+ * alias with its definition, or an interface with its fields and the types
+ * outside the packages it is built on (#2573).
+ */
+export type NamedTypeDef =
+  | {
+      name: string;
+      kind: 'alias';
+      definition: string;
+      summary: string;
+      /** Docs slug listing the values a label in the definition stands for. */
+      valuesRef?: string;
+    }
+  | {
+      name: string;
+      kind: 'interface';
+      summary: string;
+      fields: TypeField[];
+      extends?: string[];
+    };
+
 /**
  * What an export documented with another component is to it: the bare control
  * it renders (`InputBase`, for `Input`), or one its page imports beside it
@@ -56,6 +92,8 @@ export interface Part {
   extraProps: PropRow[];
   catchAll: string | null;
   types: TypeDef[];
+  /** The package types its props name by name alone, with their fields. */
+  typeDefs?: NamedTypeDef[];
   /** It takes no props at all, not even its element's attributes. */
   noProps?: boolean;
   /** Set on an export of its own that the record documents; see `Standalone`. */
@@ -128,6 +166,11 @@ export interface ComponentRecord {
   slug: string;
   docsUrl: string;
   summary: string;
+  /**
+   * The package its import names: `@allxsmith/bestax-bulma`, or one beside it
+   * such as `@allxsmith/bestax-charts`, which `Catalog.packages` describes.
+   */
+  package: string;
   import: string;
   examples: Example[];
   accessibility: string | null;
@@ -141,6 +184,12 @@ export interface ComponentRecord {
    * accepts. Absent when it renders its own.
    */
   cssVarsFrom?: string;
+  /**
+   * Its page's `## Theming` section, for a component whose variables no
+   * stylesheet registers, so `cssVars` has none of them: a chart reads
+   * `--bulma-chart-*` ones, which its page lists.
+   */
+  theming?: string;
   sourceFile?: string;
   rootClass?: string | null;
   /**
@@ -163,15 +212,51 @@ export interface CatalogEntry {
   category: string;
   purpose: string;
   slug: string;
+  /** As on its record. */
+  package: string;
   import: string;
   compound: boolean;
   propCount: number;
   exampleCount: number;
 }
 
+/** One package an app adds, or a peer of one. */
+export interface InstallEntry {
+  name: string;
+  /** The range the package takes this peer over, from its manifest. */
+  range?: string;
+  /** The peer that takes this one, for a peer's peer (`react-is`, of `recharts`). */
+  peerOf?: string;
+  /**
+   * A package the app has that `peerOf` takes over the same range, so the
+   * version of this one at that package's major is one it takes (`react`).
+   */
+  follows?: string;
+  /**
+   * The majors of `follows` an app can have, lowest first, for a command to
+   * pin this one to: an unpinned `react-is` is the newest, which misreads an
+   * older React's elements.
+   */
+  majors?: number[];
+}
+
+/** A package the index documents, and what an app using the library adds to use it. */
+export interface PackageInfo {
+  name: string;
+  /** Where its docs start, from its manifest's `homepage`. */
+  homepage?: string;
+  /** The package, then the peers an app using the library lacks. */
+  install: InstallEntry[];
+  /** Its peers an app using the library has, with the range it takes each over. */
+  needs: { name: string; range: string }[];
+}
+
 export interface Catalog {
   schemaVersion: number;
+  /** The library, the one package whose version the index is stamped with. */
   generatedFrom: { package: string; version: string };
+  /** Every package the index documents, the library first. */
+  packages: PackageInfo[];
   docsBase: string;
   categories: { id: string; label: string; components: string[] }[];
   components: CatalogEntry[];

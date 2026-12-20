@@ -1613,7 +1613,7 @@ export async function assertPublished(pin, fetchOptions = {}) {
   const name = pin.slice(0, at);
   const version = pin.slice(at + 1);
   const url =
-    `${NPM_REGISTRY}/${name.replace('/', '%2f')}/` +
+    `${NPM_REGISTRY}/${name.replaceAll('/', '%2f')}/` +
     encodeURIComponent(version);
   const res = await fetchWithRetry(url, {
     attempts: PUBLISHED_BACKOFF_MS.length + 1,

@@ -193,6 +193,41 @@ describe('reflowTables', () => {
     expect(out[4]).toBe('| -------- | ------- |');
   });
 
+  // A hook's API block goes through here too (#2605), and a fence there can show another:
+  // only a run of the opening fence's character, as long or longer, closes it.
+  it('keeps a fence shut around a shorter fence inside it', () => {
+    const nested = [
+      '````md',
+      '```',
+      '| Sample   | Table   |',
+      '```',
+      '| Still    | Inside  |',
+      '````',
+      '| Out   | Side   |',
+      '~~~',
+      '| Tilde   | Fenced   |',
+      '```',
+      '| Tilde   | Still    |',
+      '~~~',
+    ].join('\n');
+    const out = reflowTables(nested).split('\n');
+    expect(out[2]).toBe('| Sample   | Table   |');
+    expect(out[4]).toBe('| Still    | Inside  |');
+    expect(out[6]).toBe('| Out | Side |');
+    expect(out[8]).toBe('| Tilde   | Fenced   |');
+    expect(out[10]).toBe('| Tilde   | Still    |');
+  });
+
+  it('keeps the indent of a table under a list item', () => {
+    const listed = ['- A list item:', '', '  | A   | B   |', '  | --- | --- |'];
+    expect(reflowTables(listed.join('\n')).split('\n')).toEqual([
+      '- A list item:',
+      '',
+      '  | A | B |',
+      '  |---|---|',
+    ]);
+  });
+
   // An escaped pipe is how a cell writes a literal `|` — the natural spelling for a value
   // union. Splitting on it invents a column, which is information loss in a function whose
   // whole claim is that it causes none. Not reachable from today's index (no escaped pipes

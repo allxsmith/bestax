@@ -33,6 +33,7 @@ export * from './components/Lightbox';
 export * from './components/Reveal';
 export * from './components/TreeView';
 export * from './components/ScrollArea';
+export * from './components/CodeBlock';
 export * from './components/Command';
 export * from './components/DataTable';
 export * from './components/Affix';
@@ -170,7 +171,11 @@ export { ColorInput } from './form/ColorInput';
 export type { ColorInputProps } from './form/ColorInput';
 
 // Form contexts and shared types
-export { useInsideField, useInsideControl } from './form/FormContext';
+export {
+  useInsideField,
+  useInsideControl,
+  useFieldsetDisabled,
+} from './form/FormContext';
 export type { FormFieldProps } from './form/fieldProps';
 
 export * from './grid/Cell';
@@ -210,8 +215,8 @@ export type {
   TextDirection,
 } from './helpers/LocaleProvider';
 
-// Writing numbers in a locale, as a function for text outside JSX
-export { useNumberFormat } from './helpers/localeFormat';
+// Writing numbers and file sizes in a locale, as functions for text outside JSX
+export { useFileSizeFormat, useNumberFormat } from './helpers/localeFormat';
 export type { NumberFormatFunction } from './helpers/localeFormat';
 
 // Keeping keyboard focus inside an overlay
@@ -224,6 +229,20 @@ export type {
   UseClipboardOptions,
   UseClipboardResult,
 } from './helpers/useClipboard';
+
+// Announcing status messages to screen readers
+export { StatusRegion } from './helpers/statusRegion';
+export type { StatusRegionProps } from './helpers/statusRegion';
+
+// Building components of your own: controlled state and forwarded refs
+export { useControlled } from './helpers/useControlled';
+export { mergeRefs, useMergedRef } from './helpers/mergeRefs';
+
+// Following the reduced-motion preference in script
+export { usePrefersReducedMotion } from './helpers/usePrefersReducedMotion';
+
+// Checking the files a drop or a paste brings, as Dropzone does
+export { acceptsFile, filesFromTransfer } from './helpers/fileChecks';
 
 export * from './layout/AppFrame';
 export * from './layout/Center';
