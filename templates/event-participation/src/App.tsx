@@ -34,7 +34,7 @@ function App() {
         <ThemeToggle mode={mode} onChange={changeMode} />
         <Hero.Body>
           <Container as="main" textAlign="centered">
-            <EventIntro />
+            <EventIntro mode={mode} />
             <ParticipationForm />
           </Container>
         </Hero.Body>
