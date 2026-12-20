@@ -1821,7 +1821,7 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
   await setSessionAge(20);
   await go('/app/account/two-factor');
   await frame
-    .getByRole('button', { name: 'Set up an authenticator app' })
+    .getByRole('button', { name: 'Add an authenticator' })
     .click();
   await frame.getByTestId('error').waitFor();
   record(
@@ -1836,7 +1836,7 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
   // again for the setup after.
   await go('/app/account/two-factor');
   await frame
-    .getByRole('button', { name: 'Set up an authenticator app' })
+    .getByRole('button', { name: 'Add an authenticator' })
     .click();
   await frame.getByTestId('totp-secret').waitFor();
   // The QR code holds the otpauth link the page offers, with the key it
@@ -1934,7 +1934,7 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
   });
   await go('/app/account/two-factor');
   await frame
-    .getByRole('button', { name: 'Set up an authenticator app' })
+    .getByRole('button', { name: 'Add an authenticator' })
     .click();
   await frame.getByTestId('totp-secret').waitFor();
   const setupCode = (await frame.getByTestId('demo-totp').textContent()).trim();

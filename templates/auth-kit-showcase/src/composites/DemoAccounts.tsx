@@ -27,6 +27,7 @@ import {
 import { type DemoAccount } from '../blocks/auth-kit';
 import { SoftTag } from '../blocks/marketing-kit';
 import { roleOf } from '../content';
+import { Address } from './Address';
 import { useDemoAction } from './useDemoAction';
 
 /** A detail to copy into a form, with its label over it. */
@@ -46,7 +47,10 @@ function CopyRow({
         <Paragraph textSize="7" textColor="grey">
           {label}
         </Paragraph>
-        <Paragraph fontFamily={code ? 'code' : undefined}>{value}</Paragraph>
+        {/* An address may wrap; a password or a code stays one piece. */}
+        <Paragraph fontFamily={code ? 'code' : undefined}>
+          {code ? value : <Address>{value}</Address>}
+        </Paragraph>
       </Block>
       {/* The bubble only says it worked; the button tells a screen reader. */}
       <Tooltip label="Copied" active={copied} disabled describesTrigger={false}>
