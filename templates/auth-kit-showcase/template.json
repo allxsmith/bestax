@@ -14,6 +14,7 @@
     { "path": "/sign-in/link", "title": "Email me a sign-in link" },
     { "path": "/sign-in/sso", "title": "Single sign-on" },
     { "path": "/forgot-password", "title": "Reset your password" },
+    { "path": "/account-recovery", "title": "Recover your account" },
     { "path": "/app", "title": "Dashboard" },
     { "path": "/app/account/security", "title": "Security" },
     { "path": "/app/account/two-factor", "title": "Two-factor sign-in" },

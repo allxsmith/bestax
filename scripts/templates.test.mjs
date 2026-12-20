@@ -35,6 +35,7 @@ import {
   TemplateError,
   bestaxRangeProblem,
   checkTemplates,
+  devCommand,
   featuredFirst,
   importSpecifiers,
   importedPackage,
@@ -152,7 +153,8 @@ function writeTemplate(root, slug = 'login', manifest = MANIFEST_DEPS) {
   write(
     root,
     `${dir}/README.md`,
-    `Ported from ${origin.source} at ${origin.sourceSha}.\n`
+    `Ported from ${origin.source} at ${origin.sourceSha}.\n\n` +
+      `In this repository, run \`${devCommand(slug)}\`.\n`
   );
   writeManifest(root, slug, manifest);
   write(root, `docs/static/img/templates/${slug}.jpg`, '');
@@ -1092,10 +1094,56 @@ describe('a template folder', () => {
     write(root, 'templates/login/LICENSE', 'MIT License\n');
     write(root, 'templates/login/README.md', 'A port.\n');
     const problems = checkTemplates(root);
-    assert.equal(problems.length, 3, problems.join('\n'));
+    assert.equal(problems.length, 4, problems.join('\n'));
     assert.match(problems[0], /LICENSE does not carry .*Aldi Duzha/);
     assert.match(problems[1], /does not name the upstream repository/);
     assert.match(problems[2], /does not name the upstream commit/);
+    assert.match(problems[3], /does not name `pnpm --filter/);
+  });
+
+  it("names the command docs' package runs a template with", () => {
+    const docs = JSON.parse(
+      readFileSync(join(REPO, 'docs/package.json'), 'utf8')
+    );
+    assert.equal(
+      devCommand('login'),
+      `pnpm --filter ${docs.name} template dev login`
+    );
+    assert.match(docs.scripts.template, /\btemplate-run\.mjs$/);
+  });
+
+  it('names the command that runs it inside this repository', () => {
+    const root = tree();
+    const readme = 'templates/login/README.md';
+    const credit = `Ported from ${PORT_MANIFEST.origin.source} at ${PORT_MANIFEST.origin.sourceSha}.\n`;
+    write(root, readme, credit);
+    assertOne(
+      checkTemplates(root),
+      /README\.md does not name `pnpm --filter @allxsmith\/bestax-docs template dev login`/
+    );
+    // Another template's command is not this one's, though it starts with it.
+    for (const other of ['cv', 'login-form']) {
+      write(root, readme, `${credit}Run \`${devCommand(other)}\`.\n`);
+      assertOne(checkTemplates(root), /does not name .*template dev login`/);
+    }
+    // A line may break inside it.
+    write(
+      root,
+      readme,
+      `${credit}Run\n\`pnpm --filter @allxsmith/bestax-docs\ntemplate dev login\`.\n`
+    );
+    assert.deepEqual(checkTemplates(root), []);
+    // The install it replaced has nothing to install in the folder.
+    write(
+      root,
+      readme,
+      `${credit}Run \`${devCommand('login')}\`, or ` +
+        '`pnpm install --ignore-workspace`.\n'
+    );
+    assertOne(
+      checkTemplates(root),
+      /names --ignore-workspace, but the folder has no package\.json/
+    );
   });
 });
 
