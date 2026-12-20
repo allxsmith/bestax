@@ -209,12 +209,21 @@ export function AppShell({
     <AppFrame navCollapsed={collapsed} onNavCollapsedChange={setCollapsed}>
       <AppFrame.Header>
         <Navbar aria-label="App">
-          <Navbar.Brand flexGrow="1">
+          {/* The brand row shrinks, and the middle with it, so a long title in
+              `search` ends where the header does on a phone rather than
+              pushing the page wider. Bulma keeps a brand from shrinking, and
+              no helper sets a flex item's least width. */}
+          <Navbar.Brand flexGrow="1" flexShrink="1" style={{ minWidth: 0 }}>
             <Navbar.Item as={Link} to={home}>
               {brand}
             </Navbar.Item>
             <AppFrame.Burger ml="0" />
-            <Flex alignItems="center" flexGrow="1" px="2">
+            <Flex
+              alignItems="center"
+              flexGrow="1"
+              px="2"
+              style={{ minWidth: 0 }}
+            >
               {search}
             </Flex>
             <Flex alignItems="center" gap="1" pr="2">

@@ -195,6 +195,23 @@ function FillShell() {
       navContent={<OwnColumn />}
       navLabel="Chats"
       fill
+      search={
+        // A chat's title, as a chat app gives the header: it ends in an
+        // ellipsis where the header does. No helper clips a line.
+        <Title
+          as="p"
+          size="6"
+          mb="0"
+          style={{
+            minWidth: 0,
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          A conversation whose title runs well past a phone's header
+        </Title>
+      }
       collapsed={collapsed}
       onCollapsedChange={setCollapsed}
       aside={
