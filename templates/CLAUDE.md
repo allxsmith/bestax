@@ -37,9 +37,10 @@ parity decisions, show the recipes below worked out.
   port, which says the images were made for the port. The manifest's `license` names that
   upstream license.
 - **`README.md`:** who made the original and where it lives, the upstream commit it was ported
-  from, a mention of awesome-bulma-templates, how to run it (`npm install && npm run dev`), any
-  upstream bug the port fixed, and an **Images** section saying how its images were made and
-  pointing at `image-provenance.json`.
+  from, a mention of awesome-bulma-templates, how to run it (`npm install && npm run dev`, and
+  inside this repository the `template dev` command above with its slug, which the check holds
+  it to), any upstream bug the port fixed, and an **Images** section saying how its images were
+  made and pointing at `image-provenance.json`.
 - **Every image is made for the port, and drawn by code.** Companies that hold image libraries
   scan the web for their images and send a claim for each copy they find, or for a picture close
   enough to one, and a template is published twice, here and in the mirror. So a template ships
@@ -153,8 +154,11 @@ so whatever builds, screenshots or publishes one starts from that.
   `package.json`, and the Uses facet from the template's imports.
 - **`pages`** lists every page a visitor can open, the home page first at `/`, each with a title.
   A template on a router names its paths (`/services`), and a hash-routed port names the hash its
-  router reads after the home path (`/#/fruits`). Every path stays inside the template's own
-  folder of a host, so none starts `//` or climbs out with `..`.
+  router reads after the home path (`/#/fruits`). A route whose path takes a parameter
+  (`customers/:id`) gets a page at a real address of it (`/app/customers/cedar-analytics`), which
+  the page viewer lists it at. The template's captures fail while a route like that, with a
+  title, has no page here, so the two can't drift apart unseen. Every path stays inside the
+  template's own folder of a host, so none starts `//` or climbs out with `..`.
 - **`card`** names the page the template's card shows, and its preview at the top of its own
   page, one of `pages`' paths; left out, it's the home page. A dashboard behind a sign-in names
   the page a signed-in visitor lands on (`/app`).
