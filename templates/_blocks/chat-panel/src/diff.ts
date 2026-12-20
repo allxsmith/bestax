@@ -106,21 +106,53 @@ const CACHED = 8;
 const cache = new Map<string, DiffLine[]>();
 
 /**
+ * How many pairs' counts `diffCountsCached` keeps: Files counts every
+ * changed file on each render, and two numbers weigh far less than a listing.
+ */
+const COUNTED = 256;
+const counted = new Map<string, { added: number; removed: number }>();
+
+/** The answer `known` holds for `key`, or `make`'s, kept as the newest. */
+function remember<T>(
+  known: Map<string, T>,
+  limit: number,
+  key: string,
+  make: () => T
+): T {
+  const hit = known.get(key);
+  if (hit !== undefined) {
+    known.delete(key);
+    known.set(key, hit);
+    return hit;
+  }
+  const made = make();
+  known.set(key, made);
+  if (known.size > limit) known.delete(known.keys().next().value!);
+  return made;
+}
+
+const keyOf = (before: string, after: string) =>
+  `${before.length}:${before}\u0000${after}`;
+
+/**
  * `diffLines`, remembering its last few answers, so a panel that renders
  * again, as it does beside a reply that streams, diffs each pair once.
  */
 export function diffLinesCached(before: string, after: string): DiffLine[] {
-  const key = `${before.length}:${before}\u0000${after}`;
-  const known = cache.get(key);
-  if (known) {
-    cache.delete(key);
-    cache.set(key, known);
-    return known;
-  }
-  const lines = diffLines(before, after);
-  cache.set(key, lines);
-  if (cache.size > CACHED) cache.delete(cache.keys().next().value!);
-  return lines;
+  return remember(cache, CACHED, keyOf(before, after), () =>
+    diffLines(before, after)
+  );
+}
+
+/**
+ * `diffCounts` of `diffLines`, remembering many more pairs than
+ * `diffLinesCached` keeps listings, so Files, which counts every changed
+ * file, diffs each pair once however many files a chat changed.
+ */
+export function diffCountsCached(before: string, after: string) {
+  return remember(counted, COUNTED, keyOf(before, after), () =>
+    diffCounts(diffLinesCached(before, after))
+  );
 }
 
 /** How many lines a listing added and removed. */

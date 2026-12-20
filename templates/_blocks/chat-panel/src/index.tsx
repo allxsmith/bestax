@@ -39,7 +39,12 @@ import {
   useAppFrame,
   useControlled,
 } from '@allxsmith/bestax-bulma';
-import { diffCounts, diffLinesCached, unifiedPatch } from './diff.ts';
+import {
+  diffCounts,
+  diffCountsCached,
+  diffLinesCached,
+  unifiedPatch,
+} from './diff.ts';
 
 export { diffCounts, diffLines, unifiedPatch, type DiffLine } from './diff.ts';
 
@@ -439,7 +444,7 @@ function PanelBody({
       // every file.
       const counts =
         tab === 'files' && pairOf.before !== undefined
-          ? diffCounts(diffLinesCached(pairOf.before, pairOf.after))
+          ? diffCountsCached(pairOf.before, pairOf.after)
           : undefined;
       return (
         <TreeView.Item
