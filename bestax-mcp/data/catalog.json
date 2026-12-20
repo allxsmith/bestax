@@ -823,8 +823,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { DataTable, useDataTable } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 38,
-      "exampleCount": 15
+      "propCount": 39,
+      "exampleCount": 16
     },
     {
       "name": "DateInput",
