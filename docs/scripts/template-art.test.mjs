@@ -6,8 +6,9 @@
  * change when the code that draws it does, and `draw.mjs` is how it changes.
  * A PNG exported from an SVG in the template's design/ is the exception: its
  * scene draws the SVG, and scripts/lib/template-images.mjs holds the PNG to
- * it. A template made for the gallery draws from the scene library instead
- * (`portedSlugs` in draw.mjs says why), so it has no scene here.
+ * it. A template made for the gallery draws from the scene library instead,
+ * as does a port whose art has moved there (`portedSlugs` in draw.mjs says
+ * why), so neither has a scene here.
  */
 import { strict as assert } from 'node:assert';
 import { readFileSync, rmSync } from 'node:fs';
@@ -20,8 +21,10 @@ import {
   PORT_MANIFEST,
   stage,
   writeManifest,
+  writePart,
 } from '../../scripts/lib/template-fixture.mjs';
 import {
+  readTemplates,
   templatePaths,
   trackedTemplates,
 } from '../../scripts/lib/templates.mjs';
@@ -42,9 +45,13 @@ import {
 
 const { files } = templatePaths(trackedTemplates(REPO));
 const slugs = portedSlugs(REPO);
+// The ports whose art has moved to the scene library, so they have no module.
+const moved = readTemplates(REPO)
+  .templates.filter(t => t.origin.type === 'ported' && !slugs.includes(t.slug))
+  .map(t => t.slug);
 
 describe('which templates have a scene here', () => {
-  it('holds a ported template to one, and an unreadable one, but not a template made for the gallery', () => {
+  it('holds a ported template to one, and an unreadable one, but not a template made for the gallery or a port that draws from the library', () => {
     const root = fixtureRepo();
     try {
       writeManifest(root, 'login');
@@ -55,8 +62,22 @@ describe('which templates have a scene here', () => {
       });
       // A manifest the reader can't read keeps its template on the list.
       writeManifest(root, 'rent', { ...PORT_MANIFEST, kind: 'no-such-kind' });
+      // A port whose manifest names a scene from the library draws from it.
+      writePart(root, 'scene:lighthouse');
+      writeManifest(root, 'hotel', {
+        ...PORT_MANIFEST,
+        title: 'Hotel',
+        scenes: ['lighthouse'],
+      });
+      // Naming only a kit, which draws nothing, leaves a port on the list.
+      writePart(root, 'scene:scene-kit', { fields: { internal: true } });
+      writeManifest(root, 'cv', {
+        ...PORT_MANIFEST,
+        title: 'CV',
+        scenes: ['scene-kit'],
+      });
       stage(root);
-      assert.deepEqual(portedSlugs(root), ['login', 'rent']);
+      assert.deepEqual(portedSlugs(root), ['cv', 'login', 'rent']);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -66,6 +87,23 @@ describe('which templates have a scene here', () => {
 describe('template images', () => {
   it('has a scene for every ported template, and none for a template that is gone', () => {
     assert.deepEqual(sceneSlugs(), slugs);
+  });
+
+  it('leaves no image drawn by a retired module in a port that draws from the library', () => {
+    for (const slug of moved) {
+      const record = JSON.parse(
+        readFileSync(join(REPO, 'templates', slug, RECORD), 'utf8')
+      );
+      const left = record.images
+        .filter(e => e.method === method(slug))
+        .map(e => e.path);
+      assert.deepEqual(
+        left,
+        [],
+        `templates/${slug} names scenes from the library but still ships images ` +
+          `scenes/${slug}.mjs drew; redraw them from the library, or take the scenes out`
+      );
+    }
   });
 
   for (const slug of slugs) {
@@ -119,11 +157,16 @@ describe('template images', () => {
 });
 
 describe('the renderer', () => {
-  it('draws the same bytes twice', async () => {
-    const [first] = await drawTemplate('login');
-    const [again] = await drawTemplate('login');
-    assert.equal(first.svg, again.svg);
-  });
+  // Once every port draws from the library, no module is left to draw.
+  it.skipIf(sceneSlugs().length === 0)(
+    'draws the same bytes twice',
+    async () => {
+      const [slug] = sceneSlugs();
+      const [first] = await drawTemplate(slug);
+      const [again] = await drawTemplate(slug);
+      assert.equal(first.svg, again.svg);
+    }
+  );
 
   it('keeps sin and cos within a hair of the engine', () => {
     for (let x = -20; x <= 20; x += 0.37) {

@@ -46,7 +46,9 @@ parity decisions, show the recipes below worked out.
   renderer beside it, which writes SVG, and `docs/scripts/template-art.test.mjs` holds every image
   a ported template ships to what its scene draws, byte for byte. So the scene is each image's
   source, and anyone can run it again. A template made for the gallery, whose `origin.type` isn't
-  `ported`, draws its pictures from the scene library instead and has no module there. Whatever the original ships or hot-links is drawn anew, licensed stock
+  `ported`, draws its pictures from the scene library instead and has no module there, and so
+  does a port whose manifest names the scenes it draws (#2727). Such a template's own files in
+  `public/`, such as a favicon, are SVG written for it by hand, each recorded as such. Whatever the original ships or hot-links is drawn anew, licensed stock
   (Unsplash, unDraw, Icons8) included, since a license is one more thing to defend. A trademark such as
   Bulma's logo or its "made with Bulma" badge is not redrawn: a text wordmark, or a text link,
   takes its place. An SVG a component draws inline is held to the same rule. A scene from the
@@ -425,7 +427,7 @@ mascot or hero object per template, seeded scatters of small lights, still under
        own component.
    - Assets:
      - Draw each image the original ships or hot-links anew, in a scene module
-       `docs/scripts/template-art/scenes/<slug>.mjs` (`login.mjs` there shows the shape), at the
+       `docs/scripts/template-art/scenes/<slug>.mjs` (any module there shows the shape), at the
        path in `public/`, size and aspect ratio its layout gives it, in colors that suit the
        page. Then `pnpm --filter @allxsmith/bestax-docs draw:template-art <slug>` writes the
        images and their records (**Every image is made for the port**, above). Work from what
