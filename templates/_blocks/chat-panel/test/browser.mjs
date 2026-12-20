@@ -99,19 +99,28 @@ export async function run({
       const many = n =>
         Array.from({ length: n }, (_, i) => `line ${i}`).join('\n') + '\n';
       const size = Math.ceil(Math.sqrt(MAX_CELLS)) + 1;
+      // Both middles keep one line in common, which a full diff would keep.
+      // Past the limit it is removed and added with the rest, so the listing
+      // tells the fallback from the full diff.
+      const half = Math.floor(size / 2);
+      const middle = many(size).replace(
+        `line ${half}\n`,
+        `line ${half}\nshared\n`
+      );
       const big = diffLines(
-        `head\n${many(size)}tail\n`,
-        `head\n${many(size).replaceAll('line', 'row')}tail\n`
+        `head\n${middle}tail\n`,
+        `head\n${middle.replaceAll('line', 'row')}tail\n`
       );
       record(
         'diff',
         'past the size limit the differing middle is removed then added, whole, between the kept ends',
         big[0].kind === 'same' &&
           big.at(-1).kind === 'same' &&
-          diffCounts(big).added === size &&
-          diffCounts(big).removed === size &&
-          big[size].kind === 'removed' &&
-          big[size + 1].kind === 'added',
+          big.filter(line => line.kind === 'same').length === 2 &&
+          diffCounts(big).added === size + 1 &&
+          diffCounts(big).removed === size + 1 &&
+          big[size + 1].kind === 'removed' &&
+          big[size + 2].kind === 'added',
         `${big.length} lines`
       );
       record(
@@ -162,6 +171,26 @@ export async function run({
         'diff',
         'the cached diff gives the same listing again for the same two versions',
         diffLinesCached('a\n', 'b\n') === diffLinesCached('a\n', 'b\n')
+      );
+      const { diffCountsCached } = await import('../src/diff.ts');
+      // Files counts every changed file each time it renders, more files
+      // than the listings the cache keeps: each pair is still counted once.
+      const pairs = Array.from({ length: 20 }, (_, i) => [
+        `a${i}\n`,
+        `b${i}\n`,
+      ]);
+      const counted = pairs.map(([before, after]) =>
+        diffCountsCached(before, after)
+      );
+      record(
+        'diff',
+        'the counts of more files than the cached listings are each counted once',
+        pairs.every(
+          ([before, after], i) =>
+            diffCountsCached(before, after) === counted[i] &&
+            counted[i].added === 1 &&
+            counted[i].removed === 1
+        )
       );
     });
 
