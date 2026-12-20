@@ -39,16 +39,16 @@ parity decisions, show the recipes below worked out.
 - **Every image is made for the port, and drawn by code.** Companies that hold image libraries
   scan the web for their images and send a claim for each copy they find, or for a picture close
   enough to one, and a template is published twice, here and in the mirror. So a template ships
-  only images drawn for it, in one style no photo resembles: blocky voxel scenes, inspired by
-  Minecraft but never taken from it, so no texture, mob, character, logo, font or UI from the
-  game, and no template uses its name. The people in them are invented and resemble no one.
+  only images drawn for it, in a style no photo resembles: the scene library's smooth vector
+  scenes (**The scene library**, below), or, for a port whose art isn't redrawn yet (#2727),
+  blocky voxel scenes, inspired by Minecraft but never taken from it, so no texture, mob,
+  character, logo, font or UI from the game, and no template uses its name. The people in them are invented and resemble no one.
   `docs/scripts/template-art/scenes/<slug>.mjs` draws a ported template's images with the
   renderer beside it, which writes SVG, and `docs/scripts/template-art.test.mjs` holds every image
   a ported template ships to what its scene draws, byte for byte. So the scene is each image's
   source, and anyone can run it again. A template made for the gallery, whose `origin.type` isn't
   `ported`, draws its pictures from the scene library instead and has no module there, and so
-  does a port whose manifest names the scenes it draws (#2727). Such a template's own files in
-  `public/`, such as a favicon, are SVG written for it by hand, each recorded as such. Whatever the original ships or hot-links is drawn anew, licensed stock
+  does a port whose manifest names the scenes it draws (#2727). Whatever the original ships or hot-links is drawn anew, licensed stock
   (Unsplash, unDraw, Icons8) included, since a license is one more thing to defend. A trademark such as
   Bulma's logo or its "made with Bulma" badge is not redrawn: a text wordmark, or a text link,
   takes its place. An SVG a component draws inline is held to the same rule. A scene from the
