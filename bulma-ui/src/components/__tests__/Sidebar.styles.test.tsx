@@ -4,7 +4,9 @@
 // `is-right`, so the border faces the content on a right-to-left page too. A
 // mini sidebar hides each link's label visually but keeps it in the link, so
 // the link keeps its name. In forced colors the partial keeps the panel's edge
-// and the close button's cross (#1889). jsdom never loads the partial on its own, so these
+// and the close button's cross (#1889). A closed sidebar draws no shadow, which
+// would otherwise show as a band along the window's edge it slid out past
+// (#2754). jsdom never loads the partial on its own, so these
 // compile it, with no prefix and under one, read its rules off the sheet, and
 // check their selectors land on the elements a Sidebar renders. jsdom leaves
 // `var()` unresolved, so a value that reads a variable is compared as written.
@@ -15,6 +17,7 @@ import { render } from '@testing-library/react';
 import { Sidebar } from '../Sidebar';
 import { Menu } from '../Menu';
 import { ConfigProvider } from '../../helpers/Config';
+import { atMedia, cascade } from '../../__tests__/css-cascade';
 
 const SCSS = path.resolve(__dirname, '../../scss');
 
@@ -210,6 +213,98 @@ describe.each([
       }
       for (const icon of Array.from(container.querySelectorAll(p('icon')))) {
         expect(icon.matches(label)).toBe(false);
+      }
+    });
+  });
+
+  // A closed sidebar stays in the page, slid out with its edge on the
+  // window's, so a shadow on it lands inside the window as a band (#2754).
+  // The reduced-motion block turns transitions off, which `cascade` doesn't
+  // model, so it's taken out of the sheet the transition is read from.
+  describe('its shadow', () => {
+    const value = (style: CSSStyleDeclaration, property: string) =>
+      style.getPropertyValue(property).trim() || undefined;
+    const SHADOW = 'var(--bulma-sidebar-shadow)';
+
+    /** The panel a Sidebar renders with these props. */
+    const panelOf = (props: Partial<ComponentProps<typeof Sidebar>>) =>
+      render(
+        <ConfigProvider classPrefix={prefix}>
+          <Sidebar isOpen={false} inline aria-label="Sections" {...props}>
+            <p>Links</p>
+          </Sidebar>
+        </ConfigProvider>
+      ).container.querySelector(p('sidebar'))!;
+
+    const shadowOf = (el: Element, sheet = css) =>
+      cascade(el, sheet, ['box-shadow'], value);
+
+    describe.each([
+      ['left', true],
+      ['left', false],
+      ['right', true],
+      ['right', false],
+    ] as const)('at the %s, with overlay %s', (position, overlay) => {
+      it('draws none while closed', () => {
+        expect(shadowOf(panelOf({ position, overlay }))).toBe('none');
+      });
+
+      it('draws the sidebar shadow while open, as before', () => {
+        expect(shadowOf(panelOf({ position, overlay, isOpen: true }))).toBe(
+          SHADOW
+        );
+      });
+    });
+
+    it('draws none on a static sidebar, open or closed, as before', () => {
+      for (const isOpen of [true, false]) {
+        const panel = panelOf({
+          isOpen,
+          overlay: false,
+          className: `${prefix}is-static`,
+        });
+        expect(shadowOf(panel)).toBe('none');
+      }
+    });
+
+    it('leaves a page’s own shadow on the sidebar winning, open or closed', () => {
+      const page = `${css}\n${p('sidebar')} { box-shadow: 0 0 1px red; }`;
+      expect(shadowOf(panelOf({ isOpen: true }), page)).toBe('0 0 1px red');
+      expect(shadowOf(panelOf({}), page)).toBe('0 0 1px red');
+    });
+
+    it('takes the shadow away once the slide out is over, and brings it back as it opens', () => {
+      const moving = atMedia(
+        css,
+        '@media (prefers-reduced-motion: reduce)',
+        false
+      );
+      const transitionOf = (el: Element) => (property: string) =>
+        cascade(el, moving, [property, 'transition'], value);
+      const DURATION = 'var(--bulma-sidebar-transition-duration)';
+      const closed = transitionOf(panelOf({}));
+      expect(closed('transition-property')).toBe('transform, box-shadow');
+      expect(closed('transition-duration')).toBe(`${DURATION}, 0s`);
+      expect(closed('transition-delay')).toBe(`0s, ${DURATION}`);
+      const open = transitionOf(panelOf({ isOpen: true }));
+      expect(open('transition-delay')).toBe('0s');
+    });
+
+    it('leaves a page’s own transition delay on the sidebar winning, open or closed', () => {
+      const page = atMedia(
+        `${css}\n${p('sidebar')} { transition-delay: 0.1s; }`,
+        '@media (prefers-reduced-motion: reduce)',
+        false
+      );
+      for (const isOpen of [true, false]) {
+        expect(
+          cascade(
+            panelOf({ isOpen }),
+            page,
+            ['transition-delay', 'transition'],
+            value
+          )
+        ).toBe('0.1s');
       }
     });
   });
