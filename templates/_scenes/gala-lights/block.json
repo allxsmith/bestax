@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Gala lights",
+  "description": "Soft round lights drifting at different depths, with small sparkles among them.",
+  "scenes": ["scene-kit"]
+}
