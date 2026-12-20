@@ -13,5 +13,11 @@ column is a drawer.
 - The header takes the `brand`, a `search` and the `actions`. The block gives the usual ones:
   `SearchButton`, which opens a command palette (Ctrl or ⌘ K), `Notifications`, the bell with its
   list, and `AccountMenu`. The color-scheme block's `SchemeToggle` is the light and dark switch.
+- The header's row gives way to fit the window. From a tablet up the search takes the room the
+  brand and the actions leave, and its hint ends in an ellipsis, so the row fits while the brand
+  and the actions do. On a phone the search is an icon beside the actions and the account is its
+  avatar alone, which leaves the brand room for its mark and a short name: hide anything more
+  there with `displayMobile="none"`, as a tag beside the name. A brand too long for what's left is
+  cut at its end. `app-shell.css` holds the rules for this that no helper prop gives.
 - A page renders its content straight into the frame, which pads it and centers it in a
   `Container`.

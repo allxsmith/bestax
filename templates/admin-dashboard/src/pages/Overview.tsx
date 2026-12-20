@@ -28,9 +28,9 @@ import {
   useLiveValue,
 } from '../blocks/live-data';
 import { SectionBox } from '../blocks/section-box';
+import { saveFile } from '../blocks/file-save';
 import { useSession } from '../blocks/auth-kit';
 import { adminApi, ago, money } from '../api';
-import { downloadCsv } from '../download';
 import { PageHeader } from '../composites/PageHeader';
 import { PlanTag, StatusTag } from '../composites/Tags';
 import { useNarrow } from '../composites/useNarrow';
@@ -489,7 +489,7 @@ function download(data: Data) {
     ...data.revenue.map(r => [r.month, r.starter, r.team, r.business]),
   ];
   const csv = rows.map(row => row.join(',')).join('\n');
-  downloadCsv('mossgate-revenue.csv', csv);
+  saveFile('mossgate-revenue.csv', csv, 'text/csv');
 }
 
 export function Overview() {

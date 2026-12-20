@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Save the date",
+  "description": "An invitation card rising from an envelope sealed with a heart, flowers tucked behind, a calendar page and two rings beside it, on a soft glow among sparkles.",
+  "scenes": ["scene-kit"],
+  "mascot": {
+    "label": "Open the invitation",
+    "says": "The card slides out and hearts float up"
+  }
+}

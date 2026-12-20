@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Home street",
+  "description": "Homes along a street that curves away between low hills, the nearest one with its door aglow and a key sign hanging by it, among trees and street lamps.",
+  "scenes": ["scene-kit"],
+  "mascot": {
+    "label": "Turn on the lights",
+    "says": "The lights come on along the street"
+  }
+}
