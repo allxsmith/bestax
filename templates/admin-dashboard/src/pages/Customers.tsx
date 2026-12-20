@@ -27,9 +27,9 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { errorMessage } from '../blocks/auth-kit';
 import { DataTablePanel } from '../blocks/data-table-panel';
+import { saveFile } from '../blocks/file-save';
 import { adminApi, ago, money, type Customer, type Status } from '../api';
 import { COUNTRIES, PLANS } from '../data/seed';
-import { downloadCsv } from '../download';
 import { AddCustomer, PlanPicker } from '../composites/CustomerForms';
 import { PageHeader } from '../composites/PageHeader';
 import { PlanTag, StatusTag } from '../composites/Tags';
@@ -202,7 +202,7 @@ export function Customers() {
           <>
             <Button
               onClick={() =>
-                downloadCsv('mossgate-customers.csv', table.toCSV())
+                saveFile('mossgate-customers.csv', table.toCSV(), 'text/csv')
               }
             >
               <Icon name="file-csv" />
@@ -295,9 +295,10 @@ export function Customers() {
             <Button
               size="small"
               onClick={() =>
-                downloadCsv(
+                saveFile(
                   'mossgate-selected.csv',
-                  table.toCSV({ rows: 'selected', columns: ['name', 'mrr'] })
+                  table.toCSV({ rows: 'selected', columns: ['name', 'mrr'] }),
+                  'text/csv'
                 )
               }
             >

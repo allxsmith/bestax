@@ -1,3 +1,22 @@
+## [1.20.7](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.20.6...bestax-mcp@1.20.7) (2026-12-20)
+
+
+### Bug Fixes
+
+* **bulma-ui:** keep a Slider tooltip while focus or hover still holds ([4419558](https://github.com/allxsmith/bestax/commit/4419558d38f726201e6c21603d4b0c5aaa198b17))
+
+## [1.20.6](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.20.5...bestax-mcp@1.20.6) (2026-12-20)
+
+
+### Bug Fixes
+
+* **bulma-ui:** take the shadow off a closed Sidebar ([24b6336](https://github.com/allxsmith/bestax/commit/24b63364bd2edfee3d60108681a7de6d6c1b6610)), closes [#2754](https://github.com/allxsmith/bestax/issues/2754)
+
+
+### Features
+
+* **bulma-ui:** let Dropdown draw an icon-only trigger, for row action menus ([412d94d](https://github.com/allxsmith/bestax/commit/412d94dd2afdc0f824ca84cd2019b9409daef4fc)), closes [#2767](https://github.com/allxsmith/bestax/issues/2767)
+
 ## [1.20.5](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.20.4...bestax-mcp@1.20.5) (2026-12-13)
 
 

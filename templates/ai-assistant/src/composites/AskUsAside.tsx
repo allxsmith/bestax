@@ -9,7 +9,7 @@ export function AskUsAside() {
       <Paragraph>
         Ask the demo, or write to us. A person answers within a day.
       </Paragraph>
-      <Flex alignItems="center" gap="2" mt="2">
+      <Flex alignItems="center" flexWrap="wrap" gap="2" mt="2">
         <Strong textColor="primary" colorShade="on-scheme">
           {PRODUCT.email}
         </Strong>

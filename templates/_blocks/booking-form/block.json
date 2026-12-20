@@ -2,6 +2,7 @@
   "$schema": "../../block.schema.json",
   "title": "Booking form",
   "description": "An appointment booking form, and the parts it is built from for a form of another shape: numbered sections, a day and its open times, and a summary.",
+  "blocks": ["file-save"],
   "dependencies": {
     "@fortawesome/fontawesome-free": "^7.2.0"
   }
