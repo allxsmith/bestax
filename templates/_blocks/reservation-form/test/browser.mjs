@@ -191,6 +191,52 @@ const SCENARIOS = {
     expect('reserve waits', await reserve(page).isDisabled());
   },
 
+  // A table picked on a page left open past its time is dropped when the
+  // form is sent, and the form says so, through the day picker it shares
+  // with the booking form.
+  async 'a-table-the-clock-passed-is-dropped'({ page, url, expect }) {
+    const [year, month, date] = next(2).split('-').map(Number);
+    await page.clock.install({ time: new Date(year, month - 1, date, 15, 0) });
+    await pickTable(page, url);
+    await page.getByLabel('First name').fill('Robin');
+    await page.getByLabel('Last name').fill('Hale');
+    await page.getByLabel('Email').fill('robin@example.com');
+    await page.getByLabel('Mobile phone').fill('(555) 013-2200');
+    await page.getByText('I agree to the booking policy').click();
+    // Past the last table of the night.
+    await page.clock.setSystemTime(new Date(year, month - 1, date, 21, 30));
+    await reserve(page).click();
+    // The page's own timers are the clock's, so wait on this side.
+    await page.waitForTimeout(300);
+    const focused = await page.evaluate(
+      () => document.activeElement?.textContent ?? ''
+    );
+    expect('a table gone by is named', focused.includes('no longer open'), {
+      focused,
+    });
+    expect('the time is dropped', await reserve(page).isDisabled());
+    const statuses = await page.getByRole('status').allTextContents();
+    expect(
+      'not reserved',
+      !statuses.some(text => text.includes('Reserved')),
+      statuses
+    );
+    // The Calendar coming back after a big party's word leaves focus where
+    // the guest put it, though the word is still there.
+    await page.getByRole('radio', { name: '7+' }).click();
+    await page.getByRole('radio', { name: '2', exact: true }).click();
+    await page.waitForTimeout(300);
+    const after = await page.evaluate(() => ({
+      focused: document.activeElement?.textContent ?? '',
+      shown: document.body.textContent?.includes('no longer open'),
+    }));
+    expect(
+      'focus stays on the party',
+      !after.focused.includes('no longer open') && after.shown,
+      after
+    );
+  },
+
   // With every detail in, the reservation goes to the template.
   async 'reserves-with-details'({ page, url, expect }) {
     await pickTable(page, url);
