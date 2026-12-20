@@ -33,9 +33,10 @@ parity decisions, show the recipes below worked out.
   port, which says the images were made for the port. The manifest's `license` names that
   upstream license.
 - **`README.md`:** who made the original and where it lives, the upstream commit it was ported
-  from, a mention of awesome-bulma-templates, how to run it (`npm install && npm run dev`), any
-  upstream bug the port fixed, and an **Images** section saying how its images were made and
-  pointing at `image-provenance.json`.
+  from, a mention of awesome-bulma-templates, how to run it (`npm install && npm run dev`, and
+  inside this repository the `template dev` command above with its slug, which the check holds
+  it to), any upstream bug the port fixed, and an **Images** section saying how its images were
+  made and pointing at `image-provenance.json`.
 - **Every image is made for the port, and drawn by code.** Companies that hold image libraries
   scan the web for their images and send a claim for each copy they find, or for a picture close
   enough to one, and a template is published twice, here and in the mirror. So a template ships
