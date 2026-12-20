@@ -905,7 +905,17 @@ export function ChatSidebar({
                           {label}
                         </Menu.Item>
                       ) : (
-                        <Menu.Item key={project.id} as="div" icon={icon}>
+                        // Bulma pads a menu list's links and buttons, not
+                        // another element, so a row with no link takes the
+                        // same padding to line up with the rest.
+                        <Menu.Item
+                          key={project.id}
+                          as="div"
+                          icon={icon}
+                          style={{
+                            padding: 'var(--bulma-menu-list-link-padding)',
+                          }}
+                        >
                           {label}
                         </Menu.Item>
                       );

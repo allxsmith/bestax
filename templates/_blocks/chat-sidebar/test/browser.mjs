@@ -10,7 +10,7 @@
  * The runner hands in Playwright and the build, so this file imports
  * nothing.
  */
-/* global document */
+/* global document, getComputedStyle */
 
 export const SCENARIOS = [
   'groups',
@@ -58,6 +58,29 @@ export async function run({
         'the chats group by day, newest first, after the projects',
         labels.join('|') === 'Projects|Today|Yesterday|Earlier this week|Older',
         labels.join('|')
+      );
+      // A project with no link of its own starts where the chats under it do.
+      const projectAt = await nav
+        .locator('.menu-list li', { hasText: 'orders-service' })
+        .first()
+        .evaluate(el =>
+          Math.round(
+            el.querySelector('.menu-item-icon').getBoundingClientRect().left
+          )
+        );
+      const chatAt = await nav
+        .getByRole('link', { name: /^Refactor groupOrdersByDay/ })
+        .evaluate(el =>
+          Math.round(
+            el.getBoundingClientRect().left +
+              parseFloat(getComputedStyle(el).paddingLeft)
+          )
+        );
+      record(
+        'groups',
+        "a project's name lines up with a chat's",
+        Math.abs(projectAt - chatAt) <= 1,
+        `project ${projectAt}, chat ${chatAt}`
       );
       const current = nav.locator('[aria-current="page"]');
       record(
