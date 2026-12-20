@@ -97,6 +97,11 @@ It takes every `Button` prop, is `type="button"` unless you pass `submit` or `re
 `isRounded` makes it a circle. Several go in `Buttons`, where it's also `Buttons.IconButton`. For a
 description on hover, wrap it in `Tooltip`, which describes it and doesn't name it.
 
+An icon that opens a menu of actions (the ⋯ at the end of a table row) is a `Dropdown` with `icon`:
+`<Dropdown icon="ellipsis" label="Actions for report.pdf" right>`. The trigger is then the glyph
+alone, with no caret, and `label` doesn't show but names the trigger and the menu, so say which
+row it acts on. The menu keeps Dropdown's keys and focus handling.
+
 A button that copies text (a share link, an API key, an install command) is `CopyButton`:
 `<CopyButton value={url} />`, rather than a `Button` calling `navigator.clipboard` yourself. It
 falls back to the copy command where the Clipboard API is missing, reports a failure rather than

@@ -1161,6 +1161,9 @@ whatever these say.
 
 ### Sidebar
 
+A sidebar draws `--bulma-sidebar-shadow` while it's open. A closed one draws none once its slide
+out is over, so no band shows along the window's edge.
+
 In forced colors a sidebar other than a static one gets a `CanvasText` edge in place of
 `--bulma-sidebar-shadow`, and the close button's cross takes `CanvasText`, or `GrayText` when the
 button is `disabled` or `aria-disabled`, whatever `--bulma-sidebar-close-color` says.
