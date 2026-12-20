@@ -11,7 +11,7 @@ export default function App() {
         { icon: 'leaf', name: 'Moss & Main' },
         { icon: 'lightbulb', name: 'Paper Lantern' },
         { icon: 'water', name: 'Driftwood Co.' },
-        { icon: 'compass', name: 'Northcurve' },
+        { icon: 'compass', name: 'Brackenborough Readers' },
       ]}
     />
   );

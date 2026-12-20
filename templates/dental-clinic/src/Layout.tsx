@@ -44,7 +44,7 @@ export function Layout() {
     <Theme isRoot colorMode={mode}>
       <TopBar />
       <SiteNavbar
-        brand={<Brand />}
+        brand={<Brand compact />}
         links={NAV}
         touchActions={
           <IconButton
