@@ -1,0 +1,15 @@
+{
+  "scene": "garden-party",
+  "images": [
+    {
+      "path": "test/garden-party.svg",
+      "sha256": "f33b05bb1c5c92e870dbd3aa12c15218bbecb1a9334db150823f384d1c287ccc",
+      "origin": "original",
+      "made": "2026-12-20",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garden-party/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A long table laid with candles, glasses and flowers under strings of lights on a terrace by the water, with chairs drawn up along its far side.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}

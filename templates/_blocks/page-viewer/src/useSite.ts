@@ -19,9 +19,11 @@ const onHashChange = (listener: () => void) => {
 };
 
 // The pages to list, the one open now, and ways to open another: from the
-// router when the template has one, or else from its manifest's pages and
-// the address's hash. `settled` changes each time a navigation finishes, so
-// what follows the page (who is signed in, the inbox) can read it again.
+// router when the template has one, with its manifest's pages as the
+// addresses of the routes whose paths take a parameter, or else from its
+// manifest's pages and the address's hash. `settled` changes each time a
+// navigation finishes, so what follows the page (who is signed in, the
+// inbox) can read it again.
 export function useSite(
   router: RouterLike | undefined,
   given: readonly { path: string; title: string }[] | undefined
@@ -29,7 +31,7 @@ export function useSite(
   const pages = useMemo(
     () =>
       router
-        ? pagesFromRoutes(router.routes)
+        ? pagesFromRoutes(router.routes, given ?? template.pages)
         : pagesFromManifest(given ?? template.pages),
     [router, given]
   );

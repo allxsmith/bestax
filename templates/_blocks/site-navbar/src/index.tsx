@@ -46,7 +46,14 @@ export function SiteNavbar({
   contained,
   className,
 }: {
-  /** What the brand item shows, linked to the home page. */
+  /**
+   * What the brand item shows, linked to the home page. On a narrow phone it
+   * gives way to the touch actions and the burger: it shrinks to the room
+   * they leave, its words wrap, and a word still too wide is clipped, as is
+   * anything placed to stick out of the item, at every width. So a brand with
+   * a line under its name, or a long name, hides the line or steps the name
+   * down on mobile to stay whole on one line.
+   */
   brand: ReactNode;
   links: SiteLink[];
   /** The buttons at the right, from the desktop up, and in the burger's menu. */
@@ -68,11 +75,17 @@ export function SiteNavbar({
   const bar = (
     <>
       <Navbar.Brand>
-        <Navbar.Item as={Link} to="/">
+        {/* The brand gives way on a narrow phone: Bulma's items never
+            shrink, so the brand alone may, to the room the touch actions and
+            the burger leave it. Its words wrap, and what still doesn't fit is
+            clipped rather than pushing the burger off the screen. */}
+        <Navbar.Item as={Link} to="/" flexShrink="1" overflow="hidden">
           {brand}
         </Navbar.Item>
         {touchActions && (
-          <Navbar.Item as="div" ml="auto" visibilityDesktop="hidden">
+          // The brand's own padding spaces it from these, so they keep
+          // only a little of their own, to leave the brand more room.
+          <Navbar.Item as="div" ml="auto" px="1" visibilityDesktop="hidden">
             {touchActions}
           </Navbar.Item>
         )}

@@ -5,13 +5,14 @@
  * side column, such as a tasting menu, sits beside the dishes.
  */
 import '@fortawesome/fontawesome-free/css/all.min.css';
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   Box,
   Button,
   Card,
   Column,
   Columns,
+  DescriptionList,
   Divider,
   EmptyState,
   Flex,
@@ -19,6 +20,7 @@ import {
   IconText,
   ListItem,
   Paragraph,
+  ScrollArea,
   Span,
   Strong,
   Tabs,
@@ -89,6 +91,44 @@ export interface EmptyMenu {
   show: (value: string) => void;
 }
 
+/**
+ * One mark as a small rounded Tag with an icon, which names the mark on
+ * hover, and short, shows its few letters and names it to a screen reader
+ * too, unless `named` is false, as in the key, where the name sits beside it.
+ */
+function MarkTag({
+  mark,
+  short,
+  named = true,
+}: {
+  mark: DietMark;
+  short?: boolean;
+  named?: boolean;
+}) {
+  return (
+    <Tag
+      isRounded
+      title={named ? mark.label : undefined}
+      backgroundColor={mark.color}
+      backgroundColorShade={mark.color ? 'soft' : undefined}
+    >
+      <Icon
+        name={mark.icon}
+        size="small"
+        textColor={mark.color}
+        colorShade={mark.color ? 'on-scheme' : undefined}
+      />
+      <Span
+        textColor={mark.color}
+        colorShade={mark.color ? 'on-scheme' : undefined}
+      >
+        {short ? mark.short : mark.label}
+        {short && named && <Span className="is-sr-only">, {mark.label}</Span>}
+      </Span>
+    </Tag>
+  );
+}
+
 /** A dish's dietary marks, as small rounded Tags with an icon. */
 export function DietTags({
   marks,
@@ -107,33 +147,17 @@ export function DietTags({
   return (
     <Flex gap="1" flexWrap="wrap">
       {found.map(mark => (
-        <Tag
-          key={mark.key}
-          isRounded
-          title={mark.label}
-          backgroundColor={mark.color}
-          backgroundColorShade={mark.color ? 'soft' : undefined}
-        >
-          <Icon
-            name={mark.icon}
-            size="small"
-            textColor={mark.color}
-            colorShade={mark.color ? 'on-scheme' : undefined}
-          />
-          <Span
-            textColor={mark.color}
-            colorShade={mark.color ? 'on-scheme' : undefined}
-          >
-            {short ? mark.short : mark.label}
-            {short && <Span className="is-sr-only">, {mark.label}</Span>}
-          </Span>
-        </Tag>
+        <MarkTag key={mark.key} mark={mark} short={short} />
       ))}
     </Flex>
   );
 }
 
-/** What the marks mean, in a soft Box, with a line of its own under them. */
+/**
+ * What the marks mean, in a soft Box, with a line of its own under them. The
+ * marks' tags share a column as wide as the widest, so their names start on
+ * one line.
+ */
 export function DietKey({
   marks,
   children,
@@ -147,19 +171,15 @@ export function DietKey({
         <Icon name="circle-info" textColor="primary" colorShade="on-scheme" />
         <span>What the marks mean</span>
       </IconText>
-      <UnorderedList>
+      <DescriptionList orientation="horizontal">
         {marks.map(mark => (
-          <ListItem key={mark.key} mb="2">
-            <Flex gap="2" alignItems="center">
-              {/* The tag's own hidden name would read the mark twice here. */}
-              <Span aria-hidden="true">
-                <DietTags marks={[mark]} keys={[mark.key]} short />
-              </Span>
-              <span>{mark.label}</span>
-            </Flex>
-          </ListItem>
+          <DescriptionList.Item
+            key={mark.key}
+            label={<MarkTag mark={mark} short named={false} />}
+            value={mark.label}
+          />
         ))}
-      </UnorderedList>
+      </DescriptionList>
       {children && (
         <>
           <Divider my="3" />
@@ -200,10 +220,17 @@ export function MenuSectionCard({
               <Flex
                 justifyContent="space-between"
                 alignItems="baseline"
-                gap="4"
+                gap="2"
               >
                 <Strong>{dish.name}</Strong>
-                <Title as="p" textSize="5" textWeight="semibold" mb="0">
+                {/* The price keeps its width, so the name wraps beside it. */}
+                <Title
+                  as="p"
+                  textSize="5"
+                  textWeight="semibold"
+                  mb="0"
+                  flexShrink="0"
+                >
                   {dish.price}
                 </Title>
               </Flex>
@@ -299,14 +326,47 @@ export function Menu({
 
   return (
     <div id={`${id}-menu`}>
-      <Tabs value={index} onChange={setIndex} align="centered" size="medium">
-        <Tabs.List>
-          {tabs.map((tab, i) => (
-            <Tabs.Tab key={tab.value} index={i} icon={tab.icon}>
-              {tab.label}
-            </Tabs.Tab>
-          ))}
-        </Tabs.List>
+      <Tabs
+        value={index}
+        onChange={setIndex}
+        align="centered"
+        size="medium"
+        // The band under the tabs runs to the window's edges, as the page's
+        // other bands do, so a phone's dishes keep the width.
+        style={{ '--bulma-tabs-content-padding': '0' } as CSSProperties}
+      >
+        {/* A strip too wide for a phone scrolls, and fades at the edge that
+            has more past it, far enough in to reach a tab's words wherever
+            the edge falls. Its margin is room for its focus ring, which the
+            tabs' own overflow would clip, while it takes a tab stop. The Flex
+            makes the list a flex item again, so it centers its tabs when they
+            fit and runs on to scroll when they don't, and a tab that takes
+            focus moves to the middle, clear of the fades. */}
+        <ScrollArea
+          orientation="horizontal"
+          hasFade
+          flexGrow="1"
+          m="1"
+          aria-label="Menus"
+          style={{ '--bulma-scroll-area-fade-size': '4rem' } as CSSProperties}
+        >
+          <Flex
+            onFocus={event =>
+              event.target.scrollIntoView({
+                block: 'nearest',
+                inline: 'center',
+              })
+            }
+          >
+            <Tabs.List>
+              {tabs.map((tab, i) => (
+                <Tabs.Tab key={tab.value} index={i} icon={tab.icon}>
+                  {tab.label}
+                </Tabs.Tab>
+              ))}
+            </Tabs.List>
+          </Flex>
+        </ScrollArea>
         <Tabs.Content>
           {tabs.map((tab, i) => {
             const offers = tab.filters !== false && filters.length > 0;

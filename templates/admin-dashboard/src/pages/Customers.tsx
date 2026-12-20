@@ -27,6 +27,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { errorMessage } from '../blocks/auth-kit';
 import { DataTablePanel } from '../blocks/data-table-panel';
+import { saveFile } from '../blocks/file-save';
 import { adminApi, ago, money, type Customer, type Status } from '../api';
 import { COUNTRIES, PLANS } from '../data/seed';
 import { AddCustomer, PlanPicker } from '../composites/CustomerForms';
@@ -134,14 +135,6 @@ function makeColumns(narrow: boolean): DataTableColumn<Customer>[] {
   return all.filter(column => !(narrow && column.wide));
 }
 
-function downloadCsv(name: string, csv: string) {
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-  link.download = name;
-  link.click();
-  URL.revokeObjectURL(link.href);
-}
-
 export function Customers() {
   const { customers } = useLoaderData<typeof customersLoader>();
   const [params, setParams] = useSearchParams();
@@ -209,7 +202,7 @@ export function Customers() {
           <>
             <Button
               onClick={() =>
-                downloadCsv('mossgate-customers.csv', table.toCSV())
+                saveFile('mossgate-customers.csv', table.toCSV(), 'text/csv')
               }
             >
               <Icon name="file-csv" />
@@ -302,9 +295,10 @@ export function Customers() {
             <Button
               size="small"
               onClick={() =>
-                downloadCsv(
+                saveFile(
                   'mossgate-selected.csv',
-                  table.toCSV({ rows: 'selected', columns: ['name', 'mrr'] })
+                  table.toCSV({ rows: 'selected', columns: ['name', 'mrr'] }),
+                  'text/csv'
                 )
               }
             >

@@ -4,8 +4,10 @@ import {
   Box,
   Dropdown,
   Icon,
+  IconButton,
   Menu,
   Paragraph,
+  Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
 import {
@@ -56,6 +58,9 @@ function Brand() {
         mr="2"
       />
       <strong>Fernway</strong>
+      <Tag isRounded displayMobile="none" ml="3">
+        Admin
+      </Tag>
     </>
   );
 }
@@ -107,8 +112,14 @@ function Shell() {
           onSelect={id => navigate(id)}
         />
       }
+      // The header holds as much as an admin's: a Live tag from the desktop
+      // breakpoint up, the bell, a help link from a tablet up, and the
+      // account, so the preview shows the row fitting at every width.
       actions={
         <>
+          <Tag color="success" isLight isRounded displayTouch="none" mr="2">
+            Live
+          </Tag>
           <Notifications
             notices={[
               {
@@ -129,7 +140,15 @@ function Shell() {
             ]}
             onMarkAllRead={() => {}}
           />
-          <AccountMenu name="Avery Okonjo" detail="Owner">
+          <IconButton
+            as="a"
+            href="#help"
+            icon="circle-question"
+            aria-label="Help and docs"
+            color="text"
+            displayMobile="none"
+          />
+          <AccountMenu name="Avery Okonjo" detail="Workspace owner">
             <Dropdown.Item as="button">Account</Dropdown.Item>
             <Dropdown.Divider />
             <Dropdown.Item as="button">Sign out</Dropdown.Item>

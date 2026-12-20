@@ -1,7 +1,18 @@
-import { Container, Paragraph, Section, Title } from '@allxsmith/bestax-bulma';
+import {
+  Container,
+  CopyButton,
+  Flex,
+  Paragraph,
+  Section,
+  Strong,
+  Title,
+} from '@allxsmith/bestax-bulma';
 import { AskUs, Faq } from './blocks/faq';
 
-// The block on its own, with an invented bookshop's questions.
+const EMAIL = 'hello@fernhillbooks.example';
+
+// The block on its own, with an invented bookshop's questions, and an
+// address with a button that copies it in the box beside them.
 export default function App() {
   return (
     <Section>
@@ -15,9 +26,19 @@ export default function App() {
           aside={
             <AskUs icon="envelope" title="Still curious?">
               <Paragraph>
-                Write to hello@fernhillbooks.example and a person answers within
-                a day.
+                Write to us and a person answers within a day.
               </Paragraph>
+              <Flex alignItems="center" flexWrap="wrap" gap="2" mt="2">
+                <Strong textColor="primary" colorShade="on-scheme">
+                  {EMAIL}
+                </Strong>
+                <CopyButton
+                  value={EMAIL}
+                  showLabel={false}
+                  size="small"
+                  labels={{ copy: 'Copy the address' }}
+                />
+              </Flex>
             </AskUs>
           }
           questions={[
