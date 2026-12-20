@@ -13,7 +13,7 @@ import { Skeleton } from '../elements/Skeleton';
 import { Checkbox } from '../form/Checkbox';
 import { Input } from '../form/Input';
 import { EmptyState } from './EmptyState';
-import { Pagination } from './Pagination';
+import { Pagination, type PaginationProps } from './Pagination';
 import { ScrollArea } from './ScrollArea';
 import {
   isFiltering,
@@ -137,12 +137,31 @@ export interface DataTableProps<TRow>
    * the table from `useDataTable`'s props instead.
    */
   rowProps?: (row: TRow) => DataTableRowProps;
+  /**
+   * Props of your own for the table's `Pagination`, such as `siblingCount`
+   * for fewer page numbers around the current one on a narrow screen, or
+   * `size`. The table's own win: the page count, the page shown, what
+   * choosing one does, and the name it takes from `labels.pagination` or the
+   * table's own.
+   */
+  paginationProps?: DataTablePaginationExtraProps;
   /** Additional CSS classes, on the wrapper `<div>`. */
   className?: string | undefined;
 }
 
 /** What `rowProps` gives a row's `Tr`: any of its props but the ones the table sets. */
 export type DataTableRowProps = Omit<TrProps, 'isSelected' | 'children'>;
+
+/** What `paginationProps` adds to the table's `Pagination`: any of its props but the ones the table sets. */
+export type DataTablePaginationExtraProps = Omit<
+  PaginationProps,
+  | 'total'
+  | 'current'
+  | 'onPageChange'
+  | 'children'
+  | 'aria-label'
+  | 'aria-labelledby'
+>;
 
 /** The type of `DataTable`, generic in the row. */
 export type DataTableComponent = (<TRow>(
@@ -230,6 +249,7 @@ export const DataTable = forwardRef(function DataTableRender<TRow>(
     empty,
     noResults,
     rowProps,
+    paginationProps,
     className,
     'aria-label': ariaLabel,
     'aria-labelledby': ariaLabelledby,
@@ -500,6 +520,17 @@ export const DataTable = forwardRef(function DataTableRender<TRow>(
         'aria-labelledby': ariaLabelledby || (hasCaption ? nameId : undefined),
       };
 
+  // The pager's props of your own, less the ones the table sets, which the
+  // type leaves out but an object typed as all of Pagination's could carry.
+  const {
+    total: _total,
+    current: _current,
+    onPageChange: _onPageChange,
+    children: _children,
+    'aria-label': _label,
+    'aria-labelledby': _labelledby,
+    ...pagerProps
+  } = (paginationProps ?? {}) as PaginationProps;
   // Pagination names itself "pagination" unless given another name.
   const pagerLabel =
     words.pagination || (textName ? `${textName} pages` : undefined);
@@ -532,7 +563,11 @@ export const DataTable = forwardRef(function DataTableRender<TRow>(
         {said}
       </div>
       {pageCount > 1 && (
-        <Pagination {...table.getPaginationProps()} {...pagerName} />
+        <Pagination
+          {...pagerProps}
+          {...table.getPaginationProps()}
+          {...pagerName}
+        />
       )}
     </div>
   );
