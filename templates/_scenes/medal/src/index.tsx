@@ -147,8 +147,11 @@ export function Medal(props: SceneProps) {
   // A light palette edges the medal in its ink, so the rim reads on a light page.
   const edge = p.dark ? p.glow : mix(p.ink, gold, 0.35);
   // The specks round the medal sit on the page, not on a field of the scene's
-  // own, so they take the gold, which reads on a light page and a dark one,
-  // never the palette's pale.
+  // own, so the stars and the gold sparkles take the gold, which reads on a
+  // light page and a dark one, never the palette's pale. The rim and the glow
+  // sparkles take the palette's glow, which a dark palette keeps bright, so a
+  // light page passes a light palette, whose glow is deep enough to read
+  // there and which edges the rim in its ink.
   const speck = p.dark ? gold : shade(gold, -0.15);
   const next = random(subSeed(seed, 1));
   const sparkles = [
@@ -245,9 +248,13 @@ export function Medal(props: SceneProps) {
       {/* The halo ends inside the frame, so its edge is never cut flat. */}
       <ellipse cx={CX} cy={CY - 16} rx={176} ry={144} fill={ids.url('halo')} />
       <g filter={ids.url('glow')}>
+        {/* A still medal draws no twinkle class at all, since another
+            scene on the page that moves writes the kit's motion rules for
+            the whole page. */}
         <Stars
           seed={subSeed(seed, 2)}
           count={7}
+          twinkle={!props.still}
           box={{ x: 20, y: 20, width: 320, height: 320 }}
           palette={{ ...p, pale: speck }}
           options={{
@@ -270,8 +277,8 @@ export function Medal(props: SceneProps) {
             y={s.y}
             size={s.size}
             color={s.color}
-            className="bxs-twinkle"
-            delay={n(i * 0.9)}
+            className={props.still ? undefined : 'bxs-twinkle'}
+            delay={props.still ? undefined : n(i * 0.9)}
           />
         ))}
       </g>
