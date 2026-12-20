@@ -58,12 +58,16 @@ export function diffLines(before: string, after: string): DiffLine[] {
     tail++;
   const midA = a.slice(head, a.length - tail);
   const midB = b.slice(head, b.length - tail);
-  const out: DiffLine[] = a
-    .slice(0, head)
-    .map(line => ({ kind: 'same', ...line }));
+  // Lines go on one at a time: a spread of a long file's lines can pass more
+  // arguments than a call takes.
+  const out: DiffLine[] = [];
+  const push = (kind: DiffLine['kind'], line: (typeof a)[number]) => {
+    out.push({ kind, ...line });
+  };
+  for (let i = 0; i < head; i++) push('same', a[i]);
   if ((midA.length + 1) * (midB.length + 1) > MAX_CELLS) {
-    out.push(...midA.map(line => ({ kind: 'removed' as const, ...line })));
-    out.push(...midB.map(line => ({ kind: 'added' as const, ...line })));
+    for (const line of midA) push('removed', line);
+    for (const line of midB) push('added', line);
   } else {
     // lengths[i][j]: the longest common run of midA[i..] and midB[j..].
     const lengths = Array.from({ length: midA.length + 1 }, () =>
@@ -78,27 +82,45 @@ export function diffLines(before: string, after: string): DiffLine[] {
     let j = 0;
     while (i < midA.length || j < midB.length) {
       if (i < midA.length && j < midB.length && sameLine(midA[i], midB[j])) {
-        out.push({ kind: 'same', ...midA[i] });
+        push('same', midA[i]);
         i++;
         j++;
       } else if (
         i < midA.length &&
         (j === midB.length || lengths[i + 1][j] >= lengths[i][j + 1])
       ) {
-        out.push({ kind: 'removed', ...midA[i] });
+        push('removed', midA[i]);
         i++;
       } else {
-        out.push({ kind: 'added', ...midB[j] });
+        push('added', midB[j]);
         j++;
       }
     }
   }
-  out.push(
-    ...a
-      .slice(a.length - tail)
-      .map(line => ({ kind: 'same' as const, ...line }))
-  );
+  for (let i = a.length - tail; i < a.length; i++) push('same', a[i]);
   return out;
+}
+
+/** How many listings `diffLinesCached` keeps. */
+const CACHED = 8;
+const cache = new Map<string, DiffLine[]>();
+
+/**
+ * `diffLines`, remembering its last few answers, so a panel that renders
+ * again, as it does beside a reply that streams, diffs each pair once.
+ */
+export function diffLinesCached(before: string, after: string): DiffLine[] {
+  const key = `${before.length}:${before}\u0000${after}`;
+  const known = cache.get(key);
+  if (known) {
+    cache.delete(key);
+    cache.set(key, known);
+    return known;
+  }
+  const lines = diffLines(before, after);
+  cache.set(key, lines);
+  if (cache.size > CACHED) cache.delete(cache.keys().next().value!);
+  return lines;
 }
 
 /** How many lines a listing added and removed. */
@@ -109,31 +131,79 @@ export function diffCounts(lines: DiffLine[]) {
   };
 }
 
+/** The C escapes git writes in a quoted path. */
+const ESCAPES: Record<string, string> = {
+  '\x07': '\\a',
+  '\b': '\\b',
+  '\t': '\\t',
+  '\n': '\\n',
+  '\v': '\\v',
+  '\f': '\\f',
+  '\r': '\\r',
+  '"': '\\"',
+  '\\': '\\\\',
+};
+
+/** Whether git quotes a path for a character: a control one, a quote or a backslash. */
+const needsQuote = (char: string) =>
+  char < ' ' || char === '\x7f' || char === '"' || char === '\\';
+
 /**
- * The listing as a unified patch of one hunk with every line as context,
- * which `git apply` and `patch` take: `--- a/path`, `+++ b/path`, the hunk's
- * header, each line behind its marker, and git's `\ No newline at end of
- * file` after a last line with no line break. A file the chat made is
- * diffed from `/dev/null`.
+ * A path as git writes it in a patch's headers: as it is, or, when it holds
+ * a quote, a backslash or a control character, in double quotes with those
+ * escaped, so a tab or a line break in a name can't split a header.
+ */
+export function quotePath(path: string) {
+  const chars = [...path];
+  if (!chars.some(needsQuote)) return path;
+  const quoted = chars.map(char =>
+    needsQuote(char)
+      ? (ESCAPES[char] ??
+        `\\${char.charCodeAt(0).toString(8).padStart(3, '0')}`)
+      : char
+  );
+  return `"${quoted.join('')}"`;
+}
+
+/**
+ * The listing as a git patch of one hunk with every line as context, which
+ * `git apply` takes: `diff --git` with the paths (quoted as git quotes
+ * them), a new file's mode, `---` and `+++`, the hunk's header, each line
+ * behind its marker, and git's `\ No newline at end of file` after a last
+ * line with no line break. An empty file the chat made is its header alone,
+ * and a version that changes nothing is no patch: an empty string. Pass the
+ * listing when you have it, to save diffing again.
  */
 export function unifiedPatch(
   path: string,
   before: string,
   after: string,
-  isNew = false
+  isNew = false,
+  listing?: DiffLine[]
 ) {
-  const lines = diffLines(before, after);
+  const lines = listing ?? diffLinesCached(before, after);
+  const changed = lines.some(line => line.kind !== 'same');
+  if (!isNew && !changed) return '';
+  const a = quotePath(`a/${path}`);
+  const b = quotePath(`b/${path}`);
+  const head = [
+    `diff --git ${a} ${b}`,
+    ...(isNew ? ['new file mode 100644'] : []),
+  ];
+  if (isNew && lines.length === 0) return `${head.join('\n')}\n`;
   const old = lines.filter(line => line.kind !== 'added').length;
   const now = lines.filter(line => line.kind !== 'removed').length;
   const marker = { same: ' ', added: '+', removed: '-' } as const;
-  return [
-    `--- ${isNew ? '/dev/null' : `a/${path}`}`,
-    `+++ b/${path}`,
+  const out = [
+    ...head,
+    `--- ${isNew ? '/dev/null' : a}`,
+    `+++ ${b}`,
     `@@ -${old ? 1 : 0},${old} +${now ? 1 : 0},${now} @@`,
-    ...lines.flatMap(line => [
-      `${marker[line.kind]}${line.text}`,
-      ...(line.noNewline ? ['\\ No newline at end of file'] : []),
-    ]),
-    '',
-  ].join('\n');
+  ];
+  for (const line of lines) {
+    out.push(`${marker[line.kind]}${line.text}`);
+    if (line.noNewline) out.push('\\ No newline at end of file');
+  }
+  out.push('');
+  return out.join('\n');
 }

@@ -10,6 +10,7 @@ import '@fortawesome/fontawesome-free/css/all.min.css';
 import './chat-panel.css';
 import {
   Component,
+  useRef,
   useState,
   type ComponentType,
   type ErrorInfo,
@@ -38,7 +39,7 @@ import {
   useAppFrame,
   useControlled,
 } from '@allxsmith/bestax-bulma';
-import { diffCounts, diffLines, unifiedPatch } from './diff.ts';
+import { diffCounts, diffLinesCached, unifiedPatch } from './diff.ts';
 
 export { diffCounts, diffLines, unifiedPatch, type DiffLine } from './diff.ts';
 
@@ -185,6 +186,16 @@ function save(name: string, text: string, type = 'text/plain') {
 
 const fileName = (path: string) => path.split('/').pop() ?? path;
 
+/** Whether an event came from the tree's selected leaf: the open file. */
+function isOpenFile(target: EventTarget) {
+  const item =
+    target instanceof Element ? target.closest('[role="treeitem"]') : null;
+  return (
+    item?.getAttribute('aria-selected') === 'true' &&
+    !item.hasAttribute('aria-expanded')
+  );
+}
+
 /** The tree of the files' folders, for the Files tab. */
 interface Folder {
   folders: Map<string, Folder>;
@@ -292,7 +303,11 @@ function PanelBody({
   const file = files.find(f => f.path === path) ?? files[0];
   const last = Math.max(0, (file?.versions.length ?? 1) - 1);
   const [versionOf, setVersionOf] = useState<Record<string, number>>({});
-  const version = Math.min(versionOf[file?.path ?? ''] ?? last, last);
+  // Own keys only: a file at a path such as `constructor` would otherwise
+  // read an object's built-in.
+  const stored =
+    file && Object.hasOwn(versionOf, file.path) ? versionOf[file.path] : last;
+  const version = Math.min(stored, last);
   const [view, setView] = useState<'changes' | 'file'>('changes');
   const [narrow, setNarrow] = useState(false);
   const [reloads, setReloads] = useState(0);
@@ -300,14 +315,18 @@ function PanelBody({
   const pair = file ? versionPair(file, version) : undefined;
   const before = pair?.before;
   const after = pair?.after ?? '';
-  const listing = before !== undefined ? diffLines(before, after) : undefined;
+  // The listing is cached by its two versions, and the patch is built from
+  // it, so a render beside a streaming reply diffs nothing again.
+  const listing =
+    before !== undefined ? diffLinesCached(before, after) : undefined;
   const patch =
-    file && pair && pair.before !== undefined
+    file && before !== undefined && listing
       ? unifiedPatch(
           file.path,
-          pair.before,
-          pair.after,
-          file.isNew && version === 0
+          before,
+          after,
+          file.isNew && version === 0,
+          listing
         )
       : '';
   const Preview =
@@ -389,6 +408,19 @@ function PanelBody({
     </Flex>
   );
 
+  // Opening a file from Files hides the tree, and the focus with it, so
+  // focus goes to the Code tab, where Tab carries on in the panel.
+  const treeRef = useRef<HTMLUListElement>(null);
+  const showCode = () => {
+    const root = treeRef.current?.closest('.chat-panel');
+    setTab('code');
+    requestAnimationFrame(() =>
+      root
+        ?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+        ?.focus()
+    );
+  };
+
   const folder = treeOf(files);
   const branch = (at: Folder, prefix: string): ReactNode => [
     ...[...at.folders].map(([name, sub]) => (
@@ -407,7 +439,7 @@ function PanelBody({
       // every file.
       const counts =
         tab === 'files' && pairOf.before !== undefined
-          ? diffCounts(diffLines(pairOf.before, pairOf.after))
+          ? diffCounts(diffLinesCached(pairOf.before, pairOf.after))
           : undefined;
       return (
         <TreeView.Item
@@ -696,7 +728,9 @@ function PanelBody({
           >
             {Preview ? (
               <Flex
-                key={reloads}
+                // A new file, or Reload, starts its preview afresh, so one
+                // that failed doesn't hide the next.
+                key={`${file?.path}:${reloads}`}
                 flexDirection="column"
                 alignItems="center"
                 justifyContent="center"
@@ -753,6 +787,7 @@ function PanelBody({
             style={{ minHeight: 0 }}
           >
             <TreeView
+              ref={treeRef}
               aria-label={labels.files}
               selectionMode="single"
               selected={file?.path ?? null}
@@ -760,7 +795,17 @@ function PanelBody({
               onSelectedChange={value => {
                 if (value.endsWith('/')) return;
                 setPath(value);
-                setTab('code');
+                showCode();
+              }}
+              // The tree tells no one when its selected item is picked
+              // again, so a click or Enter on the open file, a leaf, goes
+              // back to Code from here.
+              onClick={event => {
+                if (isOpenFile(event.target)) showCode();
+              }}
+              onKeyDown={event => {
+                if (event.key === 'Enter' && isOpenFile(event.target))
+                  showCode();
               }}
             >
               {branch(folder, '')}

@@ -14,3 +14,7 @@ in the app. Set it once, at the app's root:
   your own code; the highlighter reads Prism's languages as it tokenizes.
 - A language Prism doesn't know renders plain, with its label still showing.
 - Code always renders as text, highlighted or not, never as HTML.
+- Prism also highlights by itself once the page loads: any `code` with a `language-` or `lang-`
+  class, or inside an element with one. CodeBlock and bestax-ai's Markdown render no such class,
+  so it touches nothing of theirs. Give no element React renders such a class, or Prism rewrites
+  it under React.

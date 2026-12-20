@@ -1,0 +1,90 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Sales analytics",
+  "description": "The sales analytics of an invented payments company: bookings against target, the forecast call, the pipeline, deals, reps and territories, behind a sign-in.",
+  "kind": "dashboard/analytics",
+  "industries": ["finance/fintech"],
+  "style": ["corporate"],
+  "scheme": "both",
+  "layout": ["sidebar"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Sign in"
+    },
+    {
+      "path": "/sign-up",
+      "title": "Sign up"
+    },
+    {
+      "path": "/app",
+      "title": "Overview"
+    },
+    {
+      "path": "/app/pipeline",
+      "title": "Pipeline"
+    },
+    {
+      "path": "/app/deals",
+      "title": "Deals"
+    },
+    {
+      "path": "/app/forecast",
+      "title": "Forecast"
+    },
+    {
+      "path": "/app/reps",
+      "title": "Reps"
+    },
+    {
+      "path": "/app/reps/maya-lindqvist",
+      "title": "A rep"
+    },
+    {
+      "path": "/app/territories",
+      "title": "Territories"
+    },
+    {
+      "path": "/app/account/security",
+      "title": "Security"
+    }
+  ],
+  "card": "/app",
+  "blocks": [
+    "activity-feed",
+    "app-shell",
+    "auth-kit",
+    "chart-panel",
+    "color-scheme",
+    "data-table-panel",
+    "kpi-tile",
+    "leaderboard",
+    "live-data",
+    "period-bar",
+    "section-box"
+  ],
+  "scenes": ["city-skyline"],
+  "dependencies": {
+    "@fontsource/inter": "^5.3.1"
+  },
+  "tags": [
+    "sales",
+    "analytics",
+    "forecast",
+    "pipeline",
+    "kpi",
+    "leaderboard",
+    "map",
+    "live-data"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "bestax"
+    }
+  },
+  "license": "MIT",
+  "featured": false,
+  "added": "2026-12-16"
+}

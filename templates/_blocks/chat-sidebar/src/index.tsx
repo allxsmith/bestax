@@ -374,6 +374,7 @@ function ConversationItem({
     <Menu.Item
       as={Link}
       to={conversation.to}
+      data-chat-item=""
       active={active}
       aria-current={active ? 'page' : undefined}
     >
@@ -425,13 +426,19 @@ function ConversationItem({
   );
 }
 
-/** Moves focus up or down the links of the list it's in, from the arrow keys. */
+/**
+ * Moves focus up or down the list's chats, from the arrow keys, when the key
+ * came from one of them. Keys from anything else in the list, such as the
+ * project filter and its options, are left to it. The chats carry
+ * `data-chat-item`, which no class prefix changes.
+ */
 function moveFocus(event: KeyboardEvent<HTMLElement>) {
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
   const list = event.currentTarget.closest('[data-chat-list]');
   if (!list) return;
-  const links = [...list.querySelectorAll<HTMLElement>('.menu-list a')];
-  const index = links.indexOf(document.activeElement as HTMLElement);
+  const links = [...list.querySelectorAll<HTMLElement>('[data-chat-item]')];
+  const index = links.indexOf(event.target as HTMLElement);
+  if (index < 0) return;
   const next =
     event.key === 'ArrowDown'
       ? links[Math.min(index + 1, links.length - 1)]
@@ -469,8 +476,18 @@ function Rail({
       style={{ minHeight: '100%' }}
     >
       {workspace && (
+        // The tile is a button that opens the column, so a keyboard reaches
+        // the workspace's name too, and its tooltip on focus.
         <Tooltip label={workspace.name} position="right">
-          <WorkspaceTile workspace={workspace} />
+          <Button
+            color="ghost"
+            p="0"
+            aria-label={workspace.name}
+            onClick={expand}
+            style={{ height: 'auto' }}
+          >
+            <WorkspaceTile workspace={workspace} />
+          </Button>
         </Tooltip>
       )}
       <Divider my="1" style={{ width: '2rem' }} />
@@ -750,7 +767,7 @@ export function ChatSidebar({
                 if (event.key === 'ArrowDown') {
                   const first = document
                     .getElementById(`${searchId}-list`)
-                    ?.querySelector<HTMLElement>('.menu-list a');
+                    ?.querySelector<HTMLElement>('[data-chat-item]');
                   if (first) {
                     event.preventDefault();
                     first.focus();

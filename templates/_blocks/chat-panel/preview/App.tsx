@@ -71,6 +71,15 @@ const FILES: PanelFile[] = [
     times: ['9:30 AM'],
     preview: 'SeatsCard',
   },
+  {
+    path: 'src/billing/Broken.tsx',
+    language: 'tsx',
+    versions: [
+      'export function Broken() {\n  throw new Error("on purpose");\n}\n',
+    ],
+    isNew: true,
+    preview: 'Broken',
+  },
 ];
 
 /** A component the app built, which the preview shows by name. */
@@ -91,6 +100,11 @@ function SeatsCard() {
       </Button>
     </Box>
   );
+}
+
+/** A preview that fails on purpose, to show the panel keeps it to its view. */
+function Broken(): never {
+  throw new Error('This preview fails on purpose.');
 }
 
 export default function App() {
@@ -124,7 +138,7 @@ export default function App() {
         open={open}
         onClose={() => setOpen(false)}
         files={FILES}
-        previews={{ SeatsCard }}
+        previews={{ SeatsCard, Broken }}
       />
     </AppFrame>
   );

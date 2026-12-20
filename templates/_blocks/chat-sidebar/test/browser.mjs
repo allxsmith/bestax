@@ -17,6 +17,7 @@ export const SCENARIOS = [
   'clock-change',
   'search',
   'keys',
+  'prefix',
   'rail',
   'phone',
 ];
@@ -203,6 +204,46 @@ export async function run({
       await page.keyboard.press('Enter');
       await page.waitForURL(u => u.pathname === '/c/flaky');
       record('keys', 'Enter opens the result', true);
+
+      // The project filter's own options keep their arrow keys.
+      const nav = page.getByRole('navigation', { name: 'Chats' });
+      await nav
+        .getByRole('searchbox', { name: 'Search chats' })
+        .fill('useEffect');
+      await nav.getByRole('button', { name: /All projects/ }).click();
+      const option = page.getByRole('button', { name: 'web-dashboard' });
+      await option.focus();
+      await page.keyboard.press('ArrowDown');
+      const inPanel = await page.evaluate(
+        () => !document.activeElement?.hasAttribute('data-chat-item')
+      );
+      record(
+        'keys',
+        'an arrow key in the project filter stays in the filter, off the chats',
+        inPanel
+      );
+      await page.close();
+    });
+
+    await guarded('prefix', async () => {
+      const page = await desktop();
+      await page.goto(`${app}/c/refactor?prefix`);
+      const nav = page.getByRole('navigation', { name: 'Chats' });
+      await nav
+        .getByRole('searchbox', { name: 'Search chats' })
+        .fill('useEffect');
+      await nav
+        .getByRole('searchbox', { name: 'Search chats' })
+        .press('ArrowDown');
+      const first = await page.evaluate(
+        () => document.activeElement?.textContent ?? ''
+      );
+      record(
+        'prefix',
+        'under a class prefix, the arrow keys still reach the results',
+        first.includes('Why OrdersTable crashes on load'),
+        first.slice(0, 40)
+      );
       await page.close();
     });
 
@@ -212,6 +253,13 @@ export async function run({
       await page.locator('.navbar-burger').first().click();
       await page.locator('nav.is-rail').waitFor();
       const nav = page.getByRole('navigation', { name: 'Chats' });
+      record(
+        'rail',
+        "the workspace's tile is a button a keyboard reaches, named for it",
+        (await nav
+          .getByRole('button', { name: 'Quillwren Studio' })
+          .count()) === 1
+      );
       record(
         'rail',
         'folded, the column is a rail of named icons, with no list',
