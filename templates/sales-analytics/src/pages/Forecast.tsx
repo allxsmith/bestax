@@ -194,17 +194,23 @@ export function Forecast() {
               data={steps}
               dataKey="step"
               series={[{ name: 'amount', label: 'Amount', color: 'primary' }]}
+              // On a phone the steps run down the side, each with the room
+              // for its name, and the axis gives the values the labels would
+              // crowd, so the target's label sits where no bar reaches: past
+              // the line by the first step, which ends short of the target.
+              orientation={narrow ? 'vertical' : 'horizontal'}
+              yAxisProps={narrow ? { width: 84 } : undefined}
               referenceLines={[
                 {
                   y: totals.target,
                   label: 'Target',
                   color: 'success',
-                  labelPosition: 'insideBottomRight',
+                  labelPosition: narrow ? 'insideTopLeft' : 'insideBottomRight',
                   ifOverflow: 'extendDomain',
                 },
               ]}
               valueFormatter={value => money(value)}
-              showLabels
+              showLabels={!narrow}
               height={270}
             />
           </ChartPanel>
@@ -291,7 +297,13 @@ export function Forecast() {
         }
         flush
       >
-        <Table isFullwidth isHoverable aria-label="Calls by rep" mb="0">
+        <Table
+          isFullwidth
+          isHoverable
+          isResponsive
+          aria-label="Calls by rep"
+          mb="0"
+        >
           <Table.Thead>
             <Table.Tr>
               <Table.Th pl="5">Rep</Table.Th>
@@ -307,7 +319,10 @@ export function Forecast() {
               </Table.Th>
               <Table.Th>Of quota</Table.Th>
               <Table.Th displayMobile="none">Call</Table.Th>
-              <Table.Th pr="5">
+              {/* A visually hidden name is placed against the nearest
+                  positioned box, so the cell is one, and the name stays in
+                  the table's scroll box rather than widen the page. */}
+              <Table.Th pr="5" relative>
                 <Span visibility="sr-only">Change</Span>
               </Table.Th>
             </Table.Tr>

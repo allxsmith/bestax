@@ -173,7 +173,13 @@ export function Territories() {
         note="Accounts, reps and growth on last year"
         flush
       >
-        <Table isFullwidth isHoverable aria-label="Every territory" mb="0">
+        <Table
+          isFullwidth
+          isHoverable
+          isResponsive
+          aria-label="Every territory"
+          mb="0"
+        >
           <Table.Thead>
             <Table.Tr>
               <Table.Th pl="5">Territory</Table.Th>
@@ -185,7 +191,13 @@ export function Territories() {
               <Table.Th textAlign="right" displayMobile="none">
                 Target
               </Table.Th>
-              <Table.Th textAlign="right" pr="5">
+              {/* The heading keeps to its line, so the table scrolls rather
+                  than stack its words. No helper keeps text to its line. */}
+              <Table.Th
+                textAlign="right"
+                pr="5"
+                style={{ whiteSpace: 'nowrap' }}
+              >
                 On last year
               </Table.Th>
             </Table.Tr>
@@ -200,16 +212,28 @@ export function Territories() {
                   </Paragraph>
                 </Table.Td>
                 <Table.Td isVcentered displayMobile="none">
+                  {/* Each avatar is the link, so the group stacks them: a
+                      link round an avatar hides it from the group's
+                      overlap. Its name starts with the initials it shows. */}
                   <Avatars>
-                    {t.reps.map(rep => (
-                      <Link
-                        key={rep.id}
-                        to={repHref(rep.id)}
-                        aria-label={rep.name}
-                      >
-                        <Avatar name={rep.name} size="24x24" aria-hidden />
-                      </Link>
-                    ))}
+                    {t.reps.map(rep => {
+                      const initials = rep.name
+                        .split(' ')
+                        .map(part => part[0])
+                        .join('')
+                        .slice(0, 2);
+                      return (
+                        <Avatar
+                          key={rep.id}
+                          as={Link}
+                          to={repHref(rep.id)}
+                          name={rep.name}
+                          initials={initials}
+                          alt={`${initials}, ${rep.name}`}
+                          size="24x24"
+                        />
+                      );
+                    })}
                   </Avatars>
                 </Table.Td>
                 <Table.Td isVcentered textAlign="right" displayMobile="none">
