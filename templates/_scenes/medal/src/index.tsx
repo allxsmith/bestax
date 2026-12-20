@@ -248,9 +248,13 @@ export function Medal(props: SceneProps) {
       {/* The halo ends inside the frame, so its edge is never cut flat. */}
       <ellipse cx={CX} cy={CY - 16} rx={176} ry={144} fill={ids.url('halo')} />
       <g filter={ids.url('glow')}>
+        {/* A still medal draws no twinkle class at all, since another
+            scene on the page that moves writes the kit's motion rules for
+            the whole page. */}
         <Stars
           seed={subSeed(seed, 2)}
           count={7}
+          twinkle={!props.still}
           box={{ x: 20, y: 20, width: 320, height: 320 }}
           palette={{ ...p, pale: speck }}
           options={{
@@ -273,8 +277,8 @@ export function Medal(props: SceneProps) {
             y={s.y}
             size={s.size}
             color={s.color}
-            className="bxs-twinkle"
-            delay={n(i * 0.9)}
+            className={props.still ? undefined : 'bxs-twinkle'}
+            delay={props.still ? undefined : n(i * 0.9)}
           />
         ))}
       </g>
