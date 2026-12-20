@@ -1,7 +1,7 @@
 import { StatsBand } from './blocks/stats-band';
 
 const FIGURES = [
-  { icon: 'calendar', value: '25 years', label: 'on the same corner' },
+  { icon: 'calendar', value: 'Since 1999', label: 'on the same corner' },
   { icon: 'book', value: '18,000', label: 'books on the shelves' },
   { icon: 'users', value: '4 clubs', label: 'that meet every month' },
   { icon: 'star', value: '4.9 of 5', label: 'from 860 reviews' },
