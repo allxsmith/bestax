@@ -47,8 +47,7 @@ parity decisions, show the recipes below worked out.
   a ported template ships to what its scene draws, byte for byte. So the scene is each image's
   source, and anyone can run it again. A template made for the gallery, whose `origin.type` isn't
   `ported`, draws its pictures from the scene library instead and has no module there, and so
-  does a port whose manifest names the scenes it draws (#2727). Such a template's own files in
-  `public/`, such as a favicon, are SVG written for it by hand, each recorded as such. Whatever the original ships or hot-links is drawn anew, licensed stock
+  does a port whose manifest names the scenes it draws (#2727). Whatever the original ships or hot-links is drawn anew, licensed stock
   (Unsplash, unDraw, Icons8) included, since a license is one more thing to defend. A trademark such as
   Bulma's logo or its "made with Bulma" badge is not redrawn: a text wordmark, or a text link,
   takes its place. An SVG a component draws inline is held to the same rule. A scene from the
