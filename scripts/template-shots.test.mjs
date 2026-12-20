@@ -1,9 +1,10 @@
 /**
  * The templates' screenshots, as lib/template-shots.mjs works them out (#2704):
  * which captures a template gets, how an image is named and found, the
- * index's shape and how a run merges into it, and which templates a change
- * reaches. The captures themselves need a browser and the network, so
- * docs/scripts/screenshot-template.mjs is run by hand and in CI, not here.
+ * index's shape and how a run merges into it, which templates a change
+ * reaches, and which ones an index is behind on. The captures themselves
+ * need a browser and the network, so docs/scripts/screenshot-template.mjs is
+ * run by hand and in CI, not here.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
@@ -11,6 +12,7 @@ import {
   CAPTURE_CODE,
   CaptureError,
   INDEX_VERSION,
+  PAGE_VIEWER_UNLISTED,
   SIGN_IN_PART,
   SOURCE_CODE,
   VIEWPORTS,
@@ -18,6 +20,7 @@ import {
   cardPage,
   cardSize,
   checkShotIndex,
+  consoleProblem,
   emptyIndex,
   SIGN_IN_PAGE,
   mergeShotIndex,
@@ -30,6 +33,7 @@ import {
   shotUrl,
   signsIn,
   sourceHash,
+  staleTemplates,
   templateEntry,
   touchedParts,
   touchedTemplates,
@@ -178,6 +182,25 @@ describe('signing in for a capture', () => {
     assert.ok(sentToSignIn(`${BASE}/demo/sign-in`));
     assert.ok(!sentToSignIn(`${BASE}/app/overview`));
     assert.ok(!sentToSignIn(`${BASE}/#/sign-in`));
+  });
+});
+
+// The warning itself, and a template that gives it, are in
+// page-viewer.test.mjs, beside the viewer that writes it.
+describe('consoleProblem', () => {
+  const warning = `${PAGE_VIEWER_UNLISTED} the route /app/orders/:id`;
+
+  it("fails a capture on the page viewer's warning about a route", () => {
+    assert.equal(
+      consoleProblem('warning', warning),
+      `the page viewer warned: ${warning}`
+    );
+  });
+
+  it('passes any other message, and the same words logged another way', () => {
+    assert.equal(consoleProblem('warning', 'React Router: future flag'), null);
+    assert.equal(consoleProblem('log', warning), null);
+    assert.equal(consoleProblem('error', warning), null);
   });
 });
 
@@ -708,5 +731,99 @@ describe('touchedTemplates', () => {
         { slugs: all, recapture: true }
       );
     }
+  });
+});
+
+describe('staleTemplates', () => {
+  const OTHER = 'fedcba9876543210';
+  const sources = new Map([
+    ['tropico', SOURCE],
+    ['block-hero', SOURCE],
+    ['cv', SOURCE],
+  ]);
+  const recorded = (source = SOURCE) => ({
+    ...entry('x'),
+    source,
+  });
+
+  it('finds a template, block or scene the index lacks', () => {
+    assert.deepEqual(
+      staleTemplates(sources, { tropico: recorded(), cv: recorded() }),
+      ['block-hero']
+    );
+  });
+
+  it('finds one whose entry records another source, and leaves one that records the same', () => {
+    assert.deepEqual(
+      staleTemplates(sources, {
+        tropico: recorded(OTHER),
+        'block-hero': recorded(),
+        cv: recorded(),
+      }),
+      ['tropico']
+    );
+  });
+
+  it('finds every one, sorted, when there is no index', () => {
+    assert.deepEqual(staleTemplates(sources), ['block-hero', 'cv', 'tropico']);
+    assert.deepEqual(staleTemplates(new Map(), undefined, new Set()), []);
+  });
+
+  it('leaves an entry from a commit the checkout does not reach, which the merge keeps', () => {
+    const entries = { tropico: recorded(OTHER), cv: recorded(OTHER) };
+    assert.deepEqual(
+      staleTemplates(sources, entries, new Set(['tropico', 'block-hero'])),
+      // block-hero has no entry to keep, so it is still missing.
+      ['block-hero', 'cv']
+    );
+  });
+
+  it('names only the templates the checkout has', () => {
+    assert.deepEqual(
+      staleTemplates(new Map([['cv', SOURCE]]), {
+        cv: recorded(),
+        gone: recorded(OTHER),
+      }),
+      []
+    );
+  });
+
+  it("reads an entry's source alone, so it compares the demo index the same way", () => {
+    const demo = source => ({
+      source,
+      build: OTHER,
+      commit: 'a'.repeat(40),
+      bestax: '5.88.0',
+    });
+    assert.deepEqual(
+      staleTemplates(
+        new Map([
+          ['tropico', SOURCE],
+          ['cv', SOURCE],
+        ]),
+        {
+          tropico: demo(SOURCE),
+          cv: demo(OTHER),
+        }
+      ),
+      ['cv']
+    );
+  });
+
+  it('catches up on a template only a cancelled run would have captured', () => {
+    // The index as it stood, a push that added the restaurant whose run was
+    // cancelled while it waited, then a push to hotel whose run captures.
+    const before = { cv: recorded(), hotel: recorded() };
+    const now = new Map([
+      ['cv', SOURCE],
+      ['hotel', OTHER],
+      ['restaurant', SOURCE],
+    ]);
+    const reached = touchedTemplates(
+      ['templates/hotel/src/App.tsx'],
+      [...now.keys()]
+    ).slugs;
+    assert.deepEqual(reached, ['hotel']);
+    assert.deepEqual(staleTemplates(now, before), ['hotel', 'restaurant']);
   });
 });

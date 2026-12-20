@@ -29,6 +29,7 @@ import { errorMessage } from '../blocks/auth-kit';
 import { DataTablePanel } from '../blocks/data-table-panel';
 import { adminApi, ago, money, type Customer, type Status } from '../api';
 import { COUNTRIES, PLANS } from '../data/seed';
+import { downloadCsv } from '../download';
 import { AddCustomer, PlanPicker } from '../composites/CustomerForms';
 import { PageHeader } from '../composites/PageHeader';
 import { PlanTag, StatusTag } from '../composites/Tags';
@@ -132,14 +133,6 @@ function makeColumns(narrow: boolean): DataTableColumn<Customer>[] {
     },
   ];
   return all.filter(column => !(narrow && column.wide));
-}
-
-function downloadCsv(name: string, csv: string) {
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-  link.download = name;
-  link.click();
-  URL.revokeObjectURL(link.href);
 }
 
 export function Customers() {
