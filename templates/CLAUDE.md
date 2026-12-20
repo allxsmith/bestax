@@ -205,12 +205,13 @@ in every template that uses the piece, in one change.
   folder:
   - `block.json`, its manifest, checked by `templates/block.schema.json`: a title and a
     description, the blocks and scenes it uses, the packages it needs, and what its own project
-    adds. A scene that is a template's mascot gives the words its button says, and a part that
-    is no piece of a template's own design says `internal`: plumbing other parts are built with,
-    such as the scene kit, or the page viewer every template holds. A template's list of its
-    custom pieces leaves such a part out, and so do its components used and its coverage. A part
-    whose mock API answers the page viewer's demo paths (`/api/demo/*`), as the auth kit's does,
-    says `demoApi`, and the viewer asks for them only in a project that holds one.
+    adds. A scene that is a template's mascot gives the words its button says, a scene that
+    draws a family of pictures names its `kinds`, and a part that is no piece of a template's
+    own design says `internal`: plumbing other parts are built with, such as the scene kit, or
+    the page viewer every template holds. A template's list of its custom pieces leaves such a
+    part out, and so do its components used and its coverage. A part whose mock API answers the
+    page viewer's demo paths (`/api/demo/*`), as the auth kit's does, says `demoApi`, and the
+    viewer asks for them only in a project that holds one.
   - `src/`, what ships, with `src/index.ts` or `src/index.tsx` as its entry. A block's lands in a
     project at `src/blocks/<name>/` and a scene's at `src/scenes/<name>/`.
   - `root/`, rarely, files a project takes at its root. One may replace a base file, as a block
@@ -218,12 +219,13 @@ in every template that uses the piece, in one change.
   - `preview/`, the part shown on its own, as the `src/` of a project of its own: an `App.tsx`,
     and a `main.tsx` when the part has to start something before it renders. A scene needs none:
     without one it gets `_base/scene-preview/`'s `ScenePreview`, three of its seeds on a light
-    page and a dark one, with an `App.tsx` written to hand it the scene, which exports a
-    component named after its folder (`key-shield` exports `KeyShield`). A mascot sits in the
-    scene kit's `SceneButton`, with the words its manifest gives. At `#card` the same page shows
-    the scene alone, at its first seed with no words, across the window, which is the picture
-    the gallery's Blocks page shows for it: a mascot whole on the page, any other scene covering
-    the window. The kit itself, which draws nothing, has no project.
+    page and a dark one, for each of its kinds when it has them, with an `App.tsx` written to
+    hand it the scene, which exports a component named after its folder (`key-shield` exports
+    `KeyShield`), and the names of its kinds. A mascot sits in the scene kit's `SceneButton`,
+    with the words its manifest gives. At `#card` the same page shows the scene alone, at its
+    first seed and its default kind with no words, across the window, which is the picture the
+    gallery's Blocks page shows for it: a mascot whole on the page, any other scene covering the
+    window. The kit itself, which draws nothing, has no project.
   - `test/` for its tests, `CLAUDE.project.md` for its notes to the agent working in a project
     that holds it, and `image-provenance.json` for the images its tests or its preview keep, with
     `block` or `scene` naming it in place of `template`. A part ships no image file. Tests that
@@ -280,7 +282,9 @@ in every template that uses the piece, in one change.
   `image-provenance.json` a template ships gets an entry for each scene it holds that has a
   record, naming the file that draws it, the scene's entry (`src/scenes/<name>/index.tsx`), with
   that file's hash, and every other field of the scene's entry for its reference drawing,
-  `test/<name>.svg`. The scene kit, which draws nothing, has none.
+  `test/<name>.svg`. That one file draws every kind of a scene with kinds, so its entry says what
+  each kind shows, and takes the date the newest of their pictures was made. The project's
+  `CLAUDE.md` names the kinds too. The scene kit, which draws nothing, has none.
 - **A change to a part reaches every template that uses it**: their screenshots and demos are
   taken again (`touchedTemplates` in `scripts/lib/template-shots.mjs`), and the mirror publishes
   them with it. A change to the base reaches every template. Each part's own project is captured
@@ -299,18 +303,32 @@ mascot or hero object per template, seeded scatters of small lights, still under
   exports one component named after the folder (`city-skyline` exports `CitySkyline`), which takes
   the kit's `SceneProps` and imports the kit as `../scene-kit`. Its `test/<name>.svg` is its
   reference picture, the component's markup at its default props, and its `image-provenance.json`
-  records that picture.
+  records that picture, and the picture of each other kind of a scene with kinds (below).
 - **Its description** in `block.json` is one plain sentence of what the picture shows, and the
   scene's default label says the same sentence, so a screen reader, the gallery, a template's
   `CLAUDE.md` and the provenance record all describe it alike. It names objects, never colors or
-  the time of day, since every scene takes a palette. A mascot's `mascot` gives the words its
-  button says.
+  the time of day, since every scene takes a palette. A scene with kinds has a sentence for each
+  kind, and where it ships, the template's `CLAUDE.md` and record name every kind. A mascot's
+  `mascot` gives the words its button says.
+- **A family of pictures is one scene with kinds.** Where a template needs a set of pictures
+  that share a look, such as homes, rooms or fruit, one scene draws them all, and its `kind`
+  prop picks one. Its `block.json` gives `kinds`: each kind's name, as the prop takes it, with a
+  sentence of what that picture shows, in the words a description keeps to. The first kind is
+  the default, drawn when no kind is asked for, so its sentence is the scene's `description`,
+  which the reader checks. The scene keeps the same sentences in its code, picks its kind with
+  the kit's `kindOf`, takes that kind's sentence as its default label, and narrows `kind` in its
+  own props to its names, so a template that asks for a kind it lacks fails to compile. Each kind
+  has its own reference picture and record entry, `test/<name>.svg` for the default and
+  `test/<name>-<kind>.svg` for each other, and the scene test holds every one to all a scene's
+  picture is held to. The seed varies a kind's details, as it does a scene's. A scene without
+  kinds ignores the prop.
 - **`scene-kit`** is what every scene draws with, and draws nothing itself; a folder whose name
   ends in `-kit` is a kit. It gives:
   - `SceneFrame`, the root every scene renders: the `<svg>` with `role="img"` and its label, sized
     to its box by its viewBox, with `fit="cover"` to fill a box of another shape, whose height the
     template sets. It carries the motion rules, scoped to `.bxs`, since a `<style>` inside an
     inline SVG reaches the whole page.
+  - `kindOf(kinds, kind)`, the kind a scene with kinds draws: the one asked for, or its first.
   - `useSceneIds(name, idPrefix)`, which gives `id('sky')` to define a gradient and `url('sky')`
     to paint with it. Each copy of a scene on a page gets ids of its own.
   - Palettes: `night`, `aurora`, `dusk`, `ember`, `slate`, `day`, `sunlit` and `blush`, each a
@@ -347,8 +365,11 @@ mascot or hero object per template, seeded scatters of small lights, still under
 - **Adding or changing a scene.** Copy a scene like yours and rename its folder, its component and
   its class and keyframe names. Look at it on its own with
   `pnpm --filter @allxsmith/bestax-docs template dev scene:<name>`. Then `pnpm draw:scenes <name>`
-  writes its reference picture and its record, which keeps the day a picture was made while the
-  picture stays the same. A scene's commits are `feat(docs)`, as a template's are.
+  writes its reference pictures and its record, which keeps the day a picture was made while the
+  picture stays the same, and takes out the picture of a kind the scene no longer has, so a
+  `test/<name>-<kind>.svg` is only ever a kind's. Then `git add` the folder: the reader reads
+  what git tracks, and refuses a scene whose tracked file is gone. A scene's commits are
+  `feat(docs)`, as a template's are.
 
 ## Porting a template
 
@@ -592,11 +613,11 @@ its own stylesheet:
   against its schema and the folder it holds, the merge of their packages, each project composed
   from them and each part's own, and the gate the gallery's second phase set: a change to one
   block changes every template that uses it, and nothing else.
-- **`scripts/template-scenes.test.mjs`**, in `pnpm test:scripts`: each scene's reference picture
-  is what its code draws, byte for byte, and its record says so; each scene is an image labelled
-  with its description in words true in every palette, draws from its seed alone, holds still,
-  paints only with the ids it defines, and keeps to arithmetic that prints the same bytes on
-  every engine.
+- **`scripts/template-scenes.test.mjs`**, in `pnpm test:scripts`: each scene's reference
+  pictures, one for each kind of a scene with kinds, are what its code draws, byte for byte, and
+  its record says so; each picture is an image labelled with its description in words true in
+  every palette, draws from its seed alone, holds still, and paints only with the ids it defines,
+  and each scene keeps to arithmetic that prints the same bytes on every engine.
 - **`scripts/template-images.test.mjs`**, in `pnpm test:scripts`, over each template and each
   part's folder: every image file has an entry in `image-provenance.json` whose hash matches it,
   every entry names an image the folder has, and every original is an `.svg` or `.svgz`, or a PNG
