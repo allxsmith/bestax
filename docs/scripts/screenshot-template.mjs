@@ -11,6 +11,7 @@
  *   node docs/scripts/screenshot-template.mjs <slug>...
  *   node docs/scripts/screenshot-template.mjs --all
  *   node docs/scripts/screenshot-template.mjs --since origin/main
+ *   node docs/scripts/screenshot-template.mjs --since origin/main --stale
  *
  *   --all            every template
  *   --since <ref>    the templates the changes since <ref> reach, committed
@@ -18,6 +19,15 @@
  *                    template that holds it, less those whose source the
  *                    index already records (touchedTemplates and sourceHash
  *                    in scripts/lib/template-shots.mjs)
+ *   --stale          also every template, block and scene whose entry the
+ *                    index in <out> lacks or records another source for,
+ *                    and with --demos, every template whose entry the demo
+ *                    index lacks or records another source for
+ *                    (staleTemplates), so what an earlier run missed is
+ *                    captured by the next. With no index, that is all of
+ *                    them. It joins any of the choices above, or stands
+ *                    alone. One that fails the reader's checks is left to
+ *                    a run that names it or reaches it
  *   --out <dir>      where the images and index.json go; default
  *                    docs/static/template-shots, which git ignores and the
  *                    docs build serves
@@ -110,6 +120,7 @@ import {
   shotFile,
   shotFiles,
   sourceHash,
+  staleTemplates,
   templateEntry,
   touchedTemplates,
 } from '../../scripts/lib/template-shots.mjs';
@@ -206,8 +217,9 @@ function changedSince(ref) {
 }
 
 const USAGE =
-  'usage: screenshot-template.mjs <slug>... | --all | --since <ref> ' +
-  '[--out <dir>] [--base <url>] [--demos <dir>] [--no-card-jpg]';
+  'usage: screenshot-template.mjs [<slug>... | --all | --since <ref>] ' +
+  '[--stale] [--out <dir>] [--base <url>] [--demos <dir>] [--no-card-jpg], ' +
+  'with at least one of the choices or --stale';
 
 function options() {
   let parsed;
@@ -217,6 +229,7 @@ function options() {
       options: {
         all: { type: 'boolean' },
         since: { type: 'string' },
+        stale: { type: 'boolean' },
         out: { type: 'string' },
         base: { type: 'string' },
         demos: { type: 'string' },
@@ -236,7 +249,7 @@ function options() {
   const modes = [positionals.length > 0, values.all, values.since].filter(
     Boolean
   );
-  if (modes.length !== 1) {
+  if (modes.length > 1 || (modes.length === 0 && !values.stale)) {
     throw new Failure(USAGE);
   }
   const base = values.base ?? BASE;
@@ -246,6 +259,7 @@ function options() {
     slugs: positionals,
     all: Boolean(values.all),
     since: values.since,
+    stale: Boolean(values.stale),
     out: resolve(values.out ?? OUT),
     base,
     demos: values.demos ? resolve(values.demos) : null,
@@ -794,6 +808,65 @@ async function main() {
     );
   }
   wanted = wanted.filter(slug => bySlug.has(slug));
+
+  // Moving the images to a new base keeps nothing from the old one, so a
+  // template that failed on the move has no screenshots until it passes.
+  const keep = previous?.base === opts.base ? previous : null;
+  // An entry from a commit this checkout doesn't reach, such as on a re-run
+  // of an old run, stays as it is, so the run can't roll the index back.
+  const newer = newerThanHead(keep?.templates);
+  if (newer.size) {
+    console.log(
+      `screenshot-template: ${[...newer].join(', ')} keep their entries, ` +
+        'from commits this checkout does not reach'
+    );
+  }
+  // A demo from a commit this checkout doesn't reach stays as it is, so the
+  // run neither deploys an older build over it nor records an older entry.
+  const demosNewer = newerThanHead(lastDemos?.templates);
+  if (demosNewer.size) {
+    console.log(
+      `screenshot-template: ${[...demosNewer].join(', ')} keep their demos, ` +
+        'from commits this checkout does not reach'
+    );
+  }
+
+  /** Each template's sourceHash at the checkout, by slug, once read. */
+  const sources = new Map();
+  const readSource = async slug => {
+    const record = bySlug.get(slug);
+    const files = await projectFiles(REPO, record.target ?? slug, {
+      tracked,
+      shared,
+    });
+    sources.set(slug, sourceHash(files, capturePlan(record)));
+  };
+  if (opts.stale) {
+    // One whose source can't be read is left out here. When the run chose
+    // it some other way, reading it again below says why it failed.
+    for (const slug of bySlug.keys()) {
+      await readSource(slug).catch(() => {});
+    }
+    // A part has no demo, so only the screenshot index decides for it.
+    const ofTemplates = new Map(
+      [...sources].filter(([slug]) => !bySlug.get(slug).target)
+    );
+    const behind = new Set([
+      ...staleTemplates(sources, keep?.templates, newer),
+      ...(opts.demos
+        ? staleTemplates(ofTemplates, lastDemos?.templates, demosNewer)
+        : []),
+    ]);
+    const added = [...behind].filter(slug => !wanted.includes(slug)).sort();
+    if (added.length) {
+      console.log(
+        `screenshot-template: ${added.join(', ')}: missing from the index ` +
+          'or taken from another source'
+      );
+    }
+    wanted = [...wanted, ...added];
+  }
+
   if (opts.demos) {
     // A part's own project gets captures and no demo.
     const demoProblem = slug =>
@@ -805,15 +878,9 @@ async function main() {
     wanted = wanted.filter(slug => !demoProblem(slug));
   }
 
-  const sources = new Map();
-  for (const slug of wanted) {
+  for (const slug of wanted.filter(slug => !sources.has(slug))) {
     try {
-      const record = bySlug.get(slug);
-      const files = await projectFiles(REPO, record.target ?? slug, {
-        tracked,
-        shared,
-      });
-      sources.set(slug, sourceHash(files, capturePlan(bySlug.get(slug))));
+      await readSource(slug);
     } catch (err) {
       failure(slug, err);
     }
@@ -835,16 +902,6 @@ async function main() {
   });
   if (wanted.length === 0) {
     console.log('screenshot-template: no template to capture');
-  }
-
-  // A demo from a commit this checkout doesn't reach stays as it is, so the
-  // run neither deploys an older build over it nor records an older entry.
-  const demosNewer = newerThanHead(lastDemos?.templates);
-  if (demosNewer.size) {
-    console.log(
-      `screenshot-template: ${[...demosNewer].join(', ')} keep their demos, ` +
-        'from commits this checkout does not reach'
-    );
   }
 
   const captured = {};
@@ -895,18 +952,6 @@ async function main() {
     }
   }
 
-  // Moving the images to a new base keeps nothing from the old one, so a
-  // template that failed on the move has no screenshots until it passes.
-  const keep = previous?.base === opts.base ? previous : null;
-  // An entry from a commit this checkout doesn't reach, such as on a re-run
-  // of an old run, stays as it is, so the run can't roll the index back.
-  const newer = newerThanHead(keep?.templates);
-  if (newer.size) {
-    console.log(
-      `screenshot-template: ${[...newer].join(', ')} keep their entries, ` +
-        'from commits this checkout does not reach'
-    );
-  }
   if (previous && !keep) {
     const lost = folders.filter(
       slug => !captured[slug] && previous.templates[slug]
