@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Dropdown } from './Dropdown';
+import { Table } from '../elements/Table';
 
 export default {
   title: 'Components/Dropdown',
@@ -117,6 +118,66 @@ KeyboardAccessible.parameters = {
     description: {
       story:
         'Implements the WAI-ARIA Menu Button pattern: ArrowDown/Enter/Space open the menu and focus the first item, ArrowUp opens and focuses the last item, ArrowDown/ArrowUp wrap between items, Home/End jump to the first/last item, typing a letter moves to the next item that starts with it, Enter/Space activate the focused item as a click would, focus returns to the trigger when running an item (by click or by key) closes the menu, and Escape closes the menu and returns focus to the trigger.',
+    },
+  },
+};
+
+// A row's "more actions" menu. `icon` draws the trigger as the glyph alone,
+// with no caret, and `label` names the trigger and the menu without showing,
+// so each row's menu says which file it acts on.
+export const IconTrigger = () => {
+  const [lastAction, setLastAction] = useState<string | null>(null);
+  const files = ['report.pdf', 'budget.xlsx', 'notes.md'];
+
+  return (
+    <>
+      <Table isFullwidth>
+        <Table.Thead>
+          <Table.Tr>
+            <Table.Th>File</Table.Th>
+            <Table.Th textAlign="right">Actions</Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
+          {files.map(file => (
+            <Table.Tr key={file}>
+              <Table.Td isVcentered>{file}</Table.Td>
+              <Table.Td textAlign="right" isVcentered isNarrow>
+                <Dropdown icon="ellipsis" label={`Actions for ${file}`} right>
+                  <Dropdown.Item
+                    as="button"
+                    onClick={() => setLastAction(`renamed ${file}`)}
+                  >
+                    Rename
+                  </Dropdown.Item>
+                  <Dropdown.Item
+                    as="button"
+                    onClick={() => setLastAction(`moved ${file}`)}
+                  >
+                    Move
+                  </Dropdown.Item>
+                  <Dropdown.Divider />
+                  <Dropdown.Item
+                    as="button"
+                    onClick={() => setLastAction(`deleted ${file}`)}
+                  >
+                    Delete
+                  </Dropdown.Item>
+                </Dropdown>
+              </Table.Td>
+            </Table.Tr>
+          ))}
+        </Table.Tbody>
+      </Table>
+      <p>Last action: {lastAction ?? 'none yet'}</p>
+    </>
+  );
+};
+IconTrigger.parameters = {
+  docs: {
+    description: {
+      story:
+        'With `icon`, the trigger is the glyph alone, drawn the way `IconButton` draws one, with no caret. `label` names the trigger and the menu without showing, through a hidden element they both point at, and the menu keeps every key and focus behavior of the default trigger.',
     },
   },
 };
