@@ -146,6 +146,9 @@ export function BookingForm({
     event.preventDefault();
     const found = check(details);
     setProblems(found);
+    // A day or time gone since it was picked is dropped now too, and its
+    // word takes focus, since it comes first on the page.
+    if (day && picked && !slots.recheck()) return;
     const firstProblem = Object.keys(found)[0];
     if (firstProblem) {
       document.getElementById(`${id}-${firstProblem}`)?.focus();
