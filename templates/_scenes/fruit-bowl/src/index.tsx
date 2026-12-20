@@ -594,6 +594,8 @@ export function FruitBowl(props: SceneProps) {
         <circle cx={2} cy={-32} r={2.6} fill={tint(shade(FRUIT.crown, -0.3))} />
       </g>
 
+      {/* Two sparkles on the glow, either side of the crown, clear of the
+          leaves as the scattered ones are. */}
       <g filter={ids.url('glow')}>
         <Sparkle
           x={398}
@@ -604,8 +606,8 @@ export function FruitBowl(props: SceneProps) {
           delay={0.5}
         />
         <Sparkle
-          x={190}
-          y={190}
+          x={248}
+          y={146}
           size={9}
           color={warmSpeck}
           className="bxs-twinkle"
