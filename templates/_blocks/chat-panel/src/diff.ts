@@ -107,7 +107,8 @@ const cache = new Map<string, DiffLine[]>();
 
 /**
  * How many pairs' counts `diffCountsCached` keeps: Files counts every
- * changed file on each render, and two numbers weigh far less than a listing.
+ * changed file on each render. An entry is two numbers under a short key
+ * (`hashKeyOf`), so many cost little.
  */
 const COUNTED = 256;
 const counted = new Map<string, { added: number; removed: number }>();
@@ -134,6 +135,25 @@ function remember<T>(
 const keyOf = (before: string, after: string) =>
   `${before.length}:${before}\u0000${after}`;
 
+/** A 32-bit FNV-1a hash of a string's UTF-16 code units. */
+function hash(text: string) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+
+/**
+ * A pair's key as each text's length and hash, so the counts cache holds
+ * no copy of the texts. Two pairs share one only if both texts match the
+ * other pair's in length and hash, which leaves the counts no real chance
+ * of being another pair's.
+ */
+const hashKeyOf = (before: string, after: string) =>
+  `${before.length}:${hash(before)}:${after.length}:${hash(after)}`;
+
 /**
  * `diffLines`, remembering its last few answers, so a panel that renders
  * again, as it does beside a reply that streams, diffs each pair once.
@@ -147,11 +167,13 @@ export function diffLinesCached(before: string, after: string): DiffLine[] {
 /**
  * `diffCounts` of `diffLines`, remembering many more pairs than
  * `diffLinesCached` keeps listings, so Files, which counts every changed
- * file, diffs each pair once however many files a chat changed.
+ * file, diffs each pair once however many files a chat changed. It diffs
+ * past the listing cache, so counting every file never pushes out the
+ * listing of the one on show.
  */
 export function diffCountsCached(before: string, after: string) {
-  return remember(counted, COUNTED, keyOf(before, after), () =>
-    diffCounts(diffLinesCached(before, after))
+  return remember(counted, COUNTED, hashKeyOf(before, after), () =>
+    diffCounts(diffLines(before, after))
   );
 }
 
