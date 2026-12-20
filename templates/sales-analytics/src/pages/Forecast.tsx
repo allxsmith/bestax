@@ -49,6 +49,19 @@ function CallTag({ call }: { call: CallRow }) {
   );
 }
 
+/**
+ * The top of the waterfall's value axis on a phone: past the higher of the
+ * steps and the target by a third, so the target's label has room beside
+ * its line, rounded up to four even steps of a round size.
+ */
+function roomyTop(top: number, target: number) {
+  const step = (Math.max(top, target) * 1.3) / 4;
+  if (!(step > 0)) return top;
+  const scale = 10 ** Math.floor(Math.log10(step));
+  const nice = [1, 2, 2.5, 5, 10].find(n => n * scale >= step) ?? 10;
+  return nice * scale * 4;
+}
+
 export function Forecast() {
   const data = useLoaderData<typeof forecastLoader>();
   const { revalidate } = useRevalidator();
@@ -195,17 +208,34 @@ export function Forecast() {
               dataKey="step"
               series={[{ name: 'amount', label: 'Amount', color: 'primary' }]}
               // On a phone the steps run down the side, each with the room
-              // for its name, and the axis gives the values the labels would
-              // crowd, so the target's label sits where no bar reaches: past
-              // the line by the first step, which ends short of the target.
+              // for its name, and the axis, with room past the target, gives
+              // the values the labels would crowd. The target's label sits
+              // beside its line where no bar reaches: past it by the first
+              // step while closed won is short of the target, and before it
+              // by the middle steps, which start past it, once closed won
+              // has reached it.
               orientation={narrow ? 'vertical' : 'horizontal'}
+              xAxisProps={
+                narrow
+                  ? {
+                      domain: [
+                        0,
+                        (top: number) => roomyTop(top, totals.target),
+                      ],
+                    }
+                  : undefined
+              }
               yAxisProps={narrow ? { width: 84 } : undefined}
               referenceLines={[
                 {
                   y: totals.target,
                   label: 'Target',
                   color: 'success',
-                  labelPosition: narrow ? 'insideTopLeft' : 'insideBottomRight',
+                  labelPosition: !narrow
+                    ? 'insideBottomRight'
+                    : totals.closed < totals.target
+                      ? 'insideTopLeft'
+                      : 'insideRight',
                   ifOverflow: 'extendDomain',
                 },
               ]}

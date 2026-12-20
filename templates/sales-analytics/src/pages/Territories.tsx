@@ -17,6 +17,7 @@ import { ChartPanel } from '../blocks/chart-panel';
 import { Leaderboard } from '../blocks/leaderboard';
 import { SectionBox } from '../blocks/section-box';
 import { money, salesApi, scopeOf } from '../api';
+import { personInitials } from '../data/seed';
 import { ScopeBar, useRepHref } from '../composites/Scope';
 import { TerritoryMap } from '../composites/TerritoryMap';
 import { useNarrow } from '../composites/useNarrow';
@@ -217,11 +218,7 @@ export function Territories() {
                       overlap. Its name starts with the initials it shows. */}
                   <Avatars>
                     {t.reps.map(rep => {
-                      const initials = rep.name
-                        .split(' ')
-                        .map(part => part[0])
-                        .join('')
-                        .slice(0, 2);
+                      const initials = personInitials(rep.name);
                       return (
                         <Avatar
                           key={rep.id}
@@ -251,9 +248,12 @@ export function Territories() {
                     colorShade="bold"
                     textWeight="semibold"
                   >
+                    {/* The arrow says which way, for a screen reader too. */}
                     <Icon
                       name={t.growth >= 0 ? 'arrow-up' : 'arrow-down'}
                       size="small"
+                      aria-label={t.growth >= 0 ? 'Up' : 'Down'}
+                      role="img"
                     />
                     {Math.abs(t.growth * 100).toFixed(1)}%
                   </Span>

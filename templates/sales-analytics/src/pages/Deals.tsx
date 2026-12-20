@@ -119,6 +119,8 @@ function makeColumns(narrow: boolean): DataTableColumn<Deal>[] {
                     name="triangle-exclamation"
                     textColor="warning"
                     colorShade="bold"
+                    aria-label={`${d.daysInStage} days at this stage`}
+                    role="img"
                   />
                 )}
               </Flex>
