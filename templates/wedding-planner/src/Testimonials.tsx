@@ -1,4 +1,5 @@
 import {
+  Avatar,
   Box,
   Column,
   Columns,
@@ -8,16 +9,22 @@ import {
   Section,
 } from '@allxsmith/bestax-bulma';
 
+/**
+ * The original's two quotes. Each client shows as the initials of their name
+ * in an `Avatar`, in place of a drawn face; the colors tell the two apart.
+ */
 const testimonials = [
   {
-    avatar: '/img/avatar-1.svg',
+    id: 'first',
+    color: 'link',
     text: 'Pellentesque nec nam aliquam sem et tortor.Tristique et egestas quis ipsum suspendisse.',
   },
   {
-    avatar: '/img/avatar-2.svg',
+    id: 'second',
+    color: 'info',
     text: 'Libero id faucibus nisl tincidunt eget. Adipiscing elit pellentesque habitant morbi tristique senectus et netus et.',
   },
-];
+] as const;
 
 /** Two client quotes, side by side. */
 function Testimonials() {
@@ -26,15 +33,18 @@ function Testimonials() {
       <Container>
         <Columns>
           {testimonials.map(testimonial => (
-            <Column key={testimonial.avatar}>
+            <Column key={testimonial.id}>
               <Box>
                 <Media>
-                  {/* The avatars show at their own size, as in the original,
-                      whose 64x64 class sized nothing without `.image`. */}
+                  {/* At the original's avatars' own size, 64 pixels, and
+                      decorative, as they were: the name beside it says who. */}
                   <Media.Left as="div">
-                    <figure>
-                      <img src={testimonial.avatar} alt="" />
-                    </figure>
+                    <Avatar
+                      name="Some Name"
+                      alt=""
+                      size="64x64"
+                      color={testimonial.color}
+                    />
                   </Media.Left>
                   <Media.Content>
                     <Content>
