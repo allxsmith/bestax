@@ -26,8 +26,11 @@
  *                    (staleTemplates), so what an earlier run missed is
  *                    captured by the next. With no index, that is all of
  *                    them. It joins any of the choices above, or stands
- *                    alone. One that fails the reader's checks is left to
- *                    a run that names it or reaches it
+ *                    alone. One that fails the reader's checks, whose
+ *                    source can't be read or whose slug can't name a demo
+ *                    is left to a run that names it or reaches it. One
+ *                    that fails to capture stays behind, so each --stale
+ *                    run takes it again, and fails, until it passes
  *   --out <dir>      where the images and index.json go; default
  *                    docs/static/template-shots, which git ignores and the
  *                    docs build serves
@@ -841,11 +844,23 @@ async function main() {
     });
     sources.set(slug, sourceHash(files, capturePlan(record)));
   };
+  // A part's own project gets captures and no demo.
+  const demoProblem = slug =>
+    opts.demos && !bySlug.get(slug).target ? demoSlugProblem(slug) : null;
   if (opts.stale) {
-    // One whose source can't be read is left out here. When the run chose
-    // it some other way, reading it again below says why it failed.
+    // One that can't be read, or can't have the demo --demos asks for, is
+    // left to a run that names it or reaches it, which says why it fails.
+    const unread = new Map();
     for (const slug of bySlug.keys()) {
-      await readSource(slug).catch(() => {});
+      if (demoProblem(slug)) continue;
+      await readSource(slug).catch(err => unread.set(slug, err));
+    }
+    for (const [slug, err] of unread) {
+      if (wanted.includes(slug)) continue;
+      console.error(
+        `screenshot-template: ${slug}: --stale leaves it out, since its ` +
+          `source can't be read: ${err.message}`
+      );
     }
     // A part has no demo, so only the screenshot index decides for it.
     const ofTemplates = new Map(
@@ -868,9 +883,6 @@ async function main() {
   }
 
   if (opts.demos) {
-    // A part's own project gets captures and no demo.
-    const demoProblem = slug =>
-      bySlug.get(slug).target ? null : demoSlugProblem(slug);
     for (const slug of wanted) {
       const problem = demoProblem(slug);
       if (problem) failure(slug, new Failure(`has no demo: ${problem}`));
