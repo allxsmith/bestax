@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Fresh fruit",
+  "description": "Two whole oranges, one with a leaf on its stalk, and a third cut in half to show its segments, on a broad leaf among sparkles.",
+  "scenes": ["scene-kit"],
+  "kinds": {
+    "orange": "Two whole oranges, one with a leaf on its stalk, and a third cut in half to show its segments, on a broad leaf among sparkles.",
+    "guava": "Two whole guavas, one with a leaf on its stalk, and a third cut in half to show its flesh and a ring of seeds, on a broad leaf among sparkles."
+  }
+}
