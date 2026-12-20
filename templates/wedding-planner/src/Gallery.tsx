@@ -16,8 +16,9 @@ import { WeddingSpots } from './scenes/wedding-spots';
 
 /**
  * Pictures from the scene library, in place of the original's hot-linked
- * stock photos, each covering its card's 16:9 frame. Put your own weddings'
- * photos here, as `Image`s with `src` and alt text.
+ * stock photos, each covering its card's 16:9 frame. For your own weddings'
+ * photos, give each card's `Image` a `src` and alt text in place of its
+ * picture, and take off its `aria-hidden`.
  */
 const photos: { name: string; picture: ReactNode }[] = [
   {
@@ -30,13 +31,11 @@ const photos: { name: string; picture: ReactNode }[] = [
   },
   {
     name: 'bouquet',
-    picture: (
-      <WeddingSpots kind="bouquet" fit="cover" className="has-ratio" />
-    ),
+    picture: <WeddingSpots kind="bouquet" fit="cover" className="has-ratio" />,
   },
   {
     name: 'ceremony',
-    picture: <WeddingArch fit="cover" className="has-ratio" />,
+    picture: <WeddingArch palette="blush" fit="cover" className="has-ratio" />,
   },
   {
     name: 'reception',
