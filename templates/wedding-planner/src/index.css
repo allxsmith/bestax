@@ -154,6 +154,15 @@ hr.rounded {
   margin-bottom: 3rem;
 }
 
+/*
+ * bulma-carousel's `is-covered`: a photo put in a card fills its 16:9 frame,
+ * cropped rather than stretched. The scenes the cards draw cover it already.
+ */
+#gallery .image img {
+  object-fit: cover;
+  object-position: center center;
+}
+
 /* bulma-carousel's arrows: round, white and at the edges. */
 .carousel.gallery-carousel {
   --bulma-carousel-arrow-size: 42px;

@@ -10,17 +10,22 @@ import {
 } from '@allxsmith/bestax-bulma';
 
 /**
- * The original's two quotes. Each client shows as the initials of their name
- * in an `Avatar`, in place of a drawn face; the colors tell the two apart.
+ * The original's two quotes, with its placeholder names. Each client shows as
+ * the initials of their name in an `Avatar`, in place of a drawn face, so a
+ * name changed here changes both; the colors tell the two apart.
  */
 const testimonials = [
   {
     id: 'first',
+    name: 'Some Name',
+    handle: '@somename',
     color: 'link',
     text: 'Pellentesque nec nam aliquam sem et tortor.Tristique et egestas quis ipsum suspendisse.',
   },
   {
     id: 'second',
+    name: 'Some Name',
+    handle: '@somename',
     color: 'info',
     text: 'Libero id faucibus nisl tincidunt eget. Adipiscing elit pellentesque habitant morbi tristique senectus et netus et.',
   },
@@ -36,20 +41,21 @@ function Testimonials() {
             <Column key={testimonial.id}>
               <Box>
                 <Media>
-                  {/* At the original's avatars' own size, 64 pixels, and
+                  {/* At the size the port's avatars drew at, 64 points, and
                       decorative, as they were: the name beside it says who. */}
                   <Media.Left as="div">
                     <Avatar
-                      name="Some Name"
+                      name={testimonial.name}
                       alt=""
-                      size="64x64"
+                      size={85}
                       color={testimonial.color}
                     />
                   </Media.Left>
                   <Media.Content>
                     <Content>
                       <p>
-                        <strong>Some Name</strong> <small>@somename</small>
+                        <strong>{testimonial.name}</strong>{' '}
+                        <small>{testimonial.handle}</small>
                         <br />
                         {testimonial.text}
                       </p>
