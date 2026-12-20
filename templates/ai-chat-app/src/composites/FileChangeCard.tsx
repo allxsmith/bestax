@@ -1,4 +1,12 @@
-import { Box, Button, Flex, Icon, Span, Strong, Tag } from '@allxsmith/bestax-bulma';
+import {
+  Box,
+  Button,
+  Flex,
+  Icon,
+  Span,
+  Strong,
+  Tag,
+} from '@allxsmith/bestax-bulma';
 import { diffCounts, diffLines } from '../blocks/chat-panel';
 import type { FileChangeData } from '../chat/parts.ts';
 
@@ -22,7 +30,10 @@ export function FileChangeCard({
   const counts =
     !change.isNew && last > 0
       ? diffCounts(diffLines(change.versions[last - 1], change.versions[last]))
-      : { added: change.versions[last]?.trimEnd().split('\n').length ?? 0, removed: 0 };
+      : {
+          added: change.versions[last]?.trimEnd().split('\n').length ?? 0,
+          removed: 0,
+        };
   return (
     <Box
       hasShadow={false}
@@ -58,13 +69,21 @@ export function FileChangeCard({
         </Flex>
         <Span textSize="7" textColor="grey">
           {folder} ·{' '}
-          <Span textColor="success" colorShade="on-scheme" textWeight="semibold">
+          <Span
+            textColor="success"
+            colorShade="on-scheme"
+            textWeight="semibold"
+          >
             +{counts.added}
           </Span>
           {counts.removed > 0 && (
             <>
               {' '}
-              <Span textColor="danger" colorShade="on-scheme" textWeight="semibold">
+              <Span
+                textColor="danger"
+                colorShade="on-scheme"
+                textWeight="semibold"
+              >
                 −{counts.removed}
               </Span>
             </>

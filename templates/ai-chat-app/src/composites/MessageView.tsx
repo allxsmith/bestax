@@ -15,7 +15,12 @@ import { StepList } from './StepList.tsx';
 
 /** The assistant's avatar: the mark's feather on a primary circle. */
 export const BOT = (
-  <Avatar icon={<Icon name="feather-pointed" />} color="primary" size={32} alt="" />
+  <Avatar
+    icon={<Icon name="feather-pointed" />}
+    color="primary"
+    size={32}
+    alt=""
+  />
 );
 
 export interface MessageViewProps {
@@ -29,7 +34,10 @@ export interface MessageViewProps {
   onOpenFile: (path: string) => void;
   onRegenerate?: () => void;
   onRetryFaster?: () => void;
-  onRespond: (call: ChatToolCallPart, decision: { approved: boolean; input?: unknown }) => void;
+  onRespond: (
+    call: ChatToolCallPart,
+    decision: { approved: boolean; input?: unknown }
+  ) => void;
 }
 
 /**
@@ -54,7 +62,6 @@ export function MessageView({
   const codeBlocks = {
     showLanguage: true,
     showCopyButton: true,
-    size: 'small',
     defaultWrap: wrapCode,
   } as const;
   if (message.role === 'user') {
@@ -64,7 +71,11 @@ export function MessageView({
           part.type === 'file' ? (
             <FileCard
               key={part.id}
-              file={{ name: part.name, size: part.size, mediaType: part.mediaType }}
+              file={{
+                name: part.name,
+                size: part.size,
+                mediaType: part.mediaType,
+              }}
               icon={<Icon name={fileIcon(part.name ?? '')} />}
               mb="2"
             />
@@ -105,7 +116,9 @@ export function MessageView({
         ) : undefined
       }
       actions={
-        settled && text ? <ReplyActions text={text} onRegenerate={onRegenerate} /> : undefined
+        settled && text ? (
+          <ReplyActions text={text} onRegenerate={onRegenerate} />
+        ) : undefined
       }
     >
       {message.parts.map(part => {

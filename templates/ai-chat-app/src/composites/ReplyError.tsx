@@ -41,8 +41,8 @@ export function ReplyError({
         <Flex flexDirection="column" flexGrow="1" style={{ minWidth: 0 }}>
           <Strong>The reply stopped partway</Strong>
           <Paragraph textSize="7" mt="1" mb="0">
-            {error?.message ?? 'Something went wrong.'} What arrived is kept above,
-            and a retry starts again from your message.
+            {error?.message ?? 'Something went wrong.'} What arrived is kept
+            above, and a retry starts again from your message.
           </Paragraph>
           {error?.code && (
             <Span textSize="7" textColor="grey" fontFamily="code" mt="2">
@@ -62,7 +62,11 @@ export function ReplyError({
                 <span>Retry with Kestrel</span>
               </Button>
             )}
-            <CopyButton value={details} size="small" labels={{ copy: 'Copy details' }} />
+            <CopyButton
+              value={details}
+              size="small"
+              labels={{ copy: 'Copy details' }}
+            />
           </Buttons>
         </Flex>
       </Flex>

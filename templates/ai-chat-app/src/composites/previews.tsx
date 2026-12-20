@@ -32,7 +32,12 @@ function Seats({
     <Box mb="0" style={{ width: '100%', maxWidth: '22rem' }}>
       <Flex justifyContent="space-between" alignItems="flex-start" gap="3">
         <Span>
-          <Span display="block" textSize="7" textWeight="semibold" textColor="grey">
+          <Span
+            display="block"
+            textSize="7"
+            textWeight="semibold"
+            textColor="grey"
+          >
             SEATS
           </Span>
           <Strong textSize="5">{plan}</Strong>
@@ -80,13 +85,21 @@ function Seats({
 function UsageMeterPreview() {
   return (
     <>
-      <Flex flexDirection="column" gap="2" style={{ width: '100%', maxWidth: '22rem' }}>
+      <Flex
+        flexDirection="column"
+        gap="2"
+        style={{ width: '100%', maxWidth: '22rem' }}
+      >
         <Span textSize="7" textWeight="semibold" textColor="grey">
           Over 90%
         </Span>
         <Seats plan="Team plan" billing="Billed yearly" used={18} seats={20} />
       </Flex>
-      <Flex flexDirection="column" gap="2" style={{ width: '100%', maxWidth: '22rem' }}>
+      <Flex
+        flexDirection="column"
+        gap="2"
+        style={{ width: '100%', maxWidth: '22rem' }}
+      >
         <Span textSize="7" textWeight="semibold" textColor="grey">
           Under 90%
         </Span>

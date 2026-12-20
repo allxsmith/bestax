@@ -35,3 +35,11 @@
   --bulma-tree-view-item-selected-background-l: var(--bulma-soft-l);
   --bulma-tree-view-item-selected-color-l: var(--bulma-bold-l);
 }
+
+/* The composer's project and model buttons read as the text around them,
+   in the text's strongest color, where a ghost button takes the link's.
+   Bulma registers those colors on the button, so the rule is there. */
+.composer .button {
+  --bulma-button-ghost-color: var(--bulma-text-strong);
+  --bulma-button-ghost-hover-color: var(--bulma-text-strong);
+}

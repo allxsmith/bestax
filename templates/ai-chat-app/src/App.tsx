@@ -62,7 +62,11 @@ export function createAppRouter() {
               ...page(chat.title, 'App'),
             })),
             { path: 'chats/:id', Component: ChatPage },
-            { path: 'settings', Component: Settings, ...page('Settings', 'App') },
+            {
+              path: 'settings',
+              Component: Settings,
+              ...page('Settings', 'App'),
+            },
             // The account's own pages: security, passkeys and two-step
             // sign-in, from the auth kit, inside the app's frame.
             ...accountRoutes,

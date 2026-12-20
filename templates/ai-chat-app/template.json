@@ -1,7 +1,7 @@
 {
   "$schema": "../template.schema.json",
   "title": "AI chat app",
-  "description": "An AI coding assistant as a web app: chats by project and day, replies that stream with their steps and code, a side panel of changes and previews, behind a sign-in.",
+  "description": "An AI coding assistant as a web app: chats by project and day, replies that stream their steps and code, and a panel of changes and previews, behind a sign-in.",
   "kind": "app-screens/ai-chat",
   "industries": ["technology/ai"],
   "style": ["minimal"],

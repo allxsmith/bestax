@@ -12,7 +12,13 @@ import {
   Tag,
 } from '@allxsmith/bestax-bulma';
 import { ProjectIcon } from '../blocks/chat-sidebar';
-import { ENDPOINT, MODELS, PROJECTS, type Model, type ProjectId } from '../chat/seed.ts';
+import {
+  ENDPOINT,
+  MODELS,
+  PROJECTS,
+  type Model,
+  type ProjectId,
+} from '../chat/seed.ts';
 
 /** A model's line in the picker: its icon on a tile, its name, a tag and what it's for. */
 function ModelItem({
@@ -25,7 +31,12 @@ function ModelItem({
   onPick: () => void;
 }) {
   return (
-    <Menu.Item as="button" active={picked} onClick={onPick} aria-current={picked ? 'true' : undefined}>
+    <Menu.Item
+      as="button"
+      active={picked}
+      onClick={onPick}
+      aria-current={picked ? 'true' : undefined}
+    >
       <Flex alignItems="center" gap="3">
         <Icon
           name={model.icon}
@@ -34,7 +45,12 @@ function ModelItem({
           textColor={picked ? 'white' : 'grey-dark'}
           radius="normal"
         />
-        <Flex flexDirection="column" alignItems="flex-start" flexGrow="1" style={{ minWidth: 0 }}>
+        <Flex
+          flexDirection="column"
+          alignItems="flex-start"
+          flexGrow="1"
+          style={{ minWidth: 0 }}
+        >
           <Flex alignItems="center" gap="2">
             <Strong textColor="inherit">{model.name}</Strong>
             {model.tag && (
@@ -141,7 +157,13 @@ export function ProjectPicker({
   const project = PROJECTS.find(p => p.id === projectId) ?? PROJECTS[0];
   if (!onPick)
     return (
-      <Span display="inline-flex" alignItems="center" gap={2} textSize="7" px="2">
+      <Span
+        display="inline-flex"
+        alignItems="center"
+        gap={2}
+        textSize="7"
+        px="2"
+      >
         <Icon name={project.icon} textColor="grey" size="small" />
         <Span textWeight="medium">{project.name}</Span>
       </Span>
@@ -153,7 +175,11 @@ export function ProjectPicker({
       position="top-left"
       ariaLabel="Project"
       trigger={
-        <Button size="small" color="ghost" aria-label={`Project: ${project.name}`}>
+        <Button
+          size="small"
+          color="ghost"
+          aria-label={`Project: ${project.name}`}
+        >
           <Icon name={project.icon} />
           <Span>{project.name}</Span>
           <Icon name="chevron-down" size="small" />

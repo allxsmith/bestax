@@ -47,7 +47,12 @@ function Section({
   const section = SECTIONS.find(s => s.id === id)!;
   return (
     <Box id={id} p="0" mb="5" role="region" aria-labelledby={`${id}-title`}>
-      <Flex alignItems="flex-start" gap="3" p="4" style={{ borderBottom: '1px solid var(--bulma-border-weak)' }}>
+      <Flex
+        alignItems="flex-start"
+        gap="3"
+        p="4"
+        style={{ borderBottom: '1px solid var(--bulma-border-weak)' }}
+      >
         <Icon
           name={section.icon}
           size="medium"
@@ -82,7 +87,15 @@ function Row({
   children: ReactNode;
 }) {
   return (
-    <Columns isVCentered isMobile={false} mx="0" my="0" px="2" py="2" style={{ borderTop: '1px solid var(--bulma-border-weak)' }}>
+    <Columns
+      isVCentered
+      isMobile={false}
+      mx="0"
+      my="0"
+      px="2"
+      py="2"
+      style={{ borderTop: '1px solid var(--bulma-border-weak)' }}
+    >
       <Column>
         {/* A label for the control in the other column: Field's label sits
             over its control, and this one sits beside it. */}
@@ -125,11 +138,17 @@ export function Settings() {
   const store = useChats();
   const session = useSession();
   const [sure, setSure] = useState(false);
-  const toggle = (key: keyof SettingsShape) => (event: { target: { checked: boolean } }) =>
-    set({ [key]: event.target.checked });
+  const toggle =
+    (key: keyof SettingsShape) => (event: { target: { checked: boolean } }) =>
+      set({ [key]: event.target.checked });
 
   return (
-    <ScrollArea orientation="vertical" flexGrow="1" aria-label="Settings" style={{ minHeight: 0 }}>
+    <ScrollArea
+      orientation="vertical"
+      flexGrow="1"
+      aria-label="Settings"
+      style={{ minHeight: 0 }}
+    >
       <Flex px="5" py="5" justifyContent="center">
         <Flex flexDirection="column" flexGrow="1" style={{ maxWidth: '60rem' }}>
           <Title as="h2" size="3" mb="1">
@@ -148,7 +167,10 @@ export function Settings() {
               />
             </Column>
             <Column>
-              <Section id="appearance" text="Light, dark, or whatever your system uses.">
+              <Section
+                id="appearance"
+                text="Light, dark, or whatever your system uses."
+              >
                 <Row label="Theme">
                   <SegmentedControl
                     aria-label="Theme"
@@ -171,12 +193,28 @@ export function Settings() {
                     </SegmentedControl.Segment>
                   </SegmentedControl>
                 </Row>
-                <Row label="Wrap long lines in code" help="In replies. The side panel keeps a file's lines whole." htmlFor="wrap-code">
-                  <Switch id="wrap-code" color="primary" checked={settings.wrapCode} onChange={toggle('wrapCode')} />
+                <Row
+                  label="Wrap long lines in code"
+                  help="In replies. The side panel keeps a file's lines whole."
+                  htmlFor="wrap-code"
+                >
+                  <Switch
+                    id="wrap-code"
+                    color="primary"
+                    checked={settings.wrapCode}
+                    onChange={toggle('wrapCode')}
+                  />
                 </Row>
               </Section>
-              <Section id="chatting" text="What a new chat starts with, and how replies show.">
-                <Row label="Default model" help="Each chat can still switch." htmlFor="default-model">
+              <Section
+                id="chatting"
+                text="What a new chat starts with, and how replies show."
+              >
+                <Row
+                  label="Default model"
+                  help="Each chat can still switch."
+                  htmlFor="default-model"
+                >
                   <Select
                     id="default-model"
                     size="small"
@@ -193,14 +231,35 @@ export function Settings() {
                     ))}
                   </Select>
                 </Row>
-                <Row label="Send with Enter" help="Off, Ctrl+Enter sends and Enter adds a line." htmlFor="send-enter">
-                  <Switch id="send-enter" color="primary" checked={settings.sendWithEnter} onChange={toggle('sendWithEnter')} />
+                <Row
+                  label="Send with Enter"
+                  help="Off, Ctrl+Enter sends and Enter adds a line."
+                  htmlFor="send-enter"
+                >
+                  <Switch
+                    id="send-enter"
+                    color="primary"
+                    checked={settings.sendWithEnter}
+                    onChange={toggle('sendWithEnter')}
+                  />
                 </Row>
-                <Row label="Show the steps Slatewing takes" help="Files it read and commands it ran, folded over each reply." htmlFor="show-steps">
-                  <Switch id="show-steps" color="primary" checked={settings.showSteps} onChange={toggle('showSteps')} />
+                <Row
+                  label="Show the steps Slatewing takes"
+                  help="Files it read and commands it ran, folded over each reply."
+                  htmlFor="show-steps"
+                >
+                  <Switch
+                    id="show-steps"
+                    color="primary"
+                    checked={settings.showSteps}
+                    onChange={toggle('showSteps')}
+                  />
                 </Row>
               </Section>
-              <Section id="commands" text="Slatewing runs commands in a sandbox copy of a project, and asks first.">
+              <Section
+                id="commands"
+                text="Slatewing runs commands in a sandbox copy of a project, and asks first."
+              >
                 <Columns px="4" py="4" mb="0">
                   <Column>
                     <RadioCard
@@ -226,20 +285,34 @@ export function Settings() {
                   </Column>
                 </Columns>
               </Section>
-              <Section id="data" text="Your chats belong to you. Take them with you, or clear them out.">
-                <Row label="Keep chats for" help="In this demo, chats last for the visit." htmlFor="keep-for">
+              <Section
+                id="data"
+                text="Your chats belong to you. Take them with you, or clear them out."
+              >
+                <Row
+                  label="Keep chats for"
+                  help="In this demo, chats last for the visit."
+                  htmlFor="keep-for"
+                >
                   <Select
                     id="keep-for"
                     size="small"
                     value={settings.keepFor}
-                    onChange={event => set({ keepFor: event.target.value as SettingsShape['keepFor'] })}
+                    onChange={event =>
+                      set({
+                        keepFor: event.target.value as SettingsShape['keepFor'],
+                      })
+                    }
                   >
                     <option value="forever">Forever</option>
                     <option value="90">90 days</option>
                     <option value="30">30 days</option>
                   </Select>
                 </Row>
-                <Row label="Export or delete" help="An export is one JSON file of every chat.">
+                <Row
+                  label="Export or delete"
+                  help="An export is one JSON file of every chat."
+                >
                   <Buttons mb="0">
                     <Button
                       size="small"
@@ -267,14 +340,23 @@ export function Settings() {
                       }}
                     >
                       <Icon name="trash" />
-                      <span>{sure ? 'Yes, delete them all' : 'Delete all chats'}</span>
+                      <span>
+                        {sure ? 'Yes, delete them all' : 'Delete all chats'}
+                      </span>
                     </Button>
                   </Buttons>
                 </Row>
               </Section>
-              <Section id="account" text="Sign-in, passkeys, two-step sign-in and sessions.">
+              <Section
+                id="account"
+                text="Sign-in, passkeys, two-step sign-in and sessions."
+              >
                 <Flex alignItems="center" gap="3" p="4" flexWrap="wrap">
-                  <Avatar name={session?.user.name ?? 'You'} color="primary" size={36} />
+                  <Avatar
+                    name={session?.user.name ?? 'You'}
+                    color="primary"
+                    size={36}
+                  />
                   <Span flexGrow="1">
                     <Strong display="block">{session?.user.name}</Strong>
                     <Span textSize="7" textColor="grey">

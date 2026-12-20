@@ -48,19 +48,36 @@ export function NewChat() {
       >
         <Flex flexDirection="column" alignItems="center" textAlign="centered">
           <Mark size="large" />
-          <Paragraph textColor="grey" mt="4" mb="1" display="flex" alignItems="center" gap={1}>
+          <Paragraph
+            textColor="grey"
+            mt="4"
+            mb="1"
+            display="flex"
+            alignItems="center"
+            gap={1}
+          >
             New chat in
-            <ProjectPicker projectId={store.projectId} onPick={store.setProjectId} />
+            <ProjectPicker
+              projectId={store.projectId}
+              onPick={store.setProjectId}
+            />
           </Paragraph>
           <Title as="h2" size="3" mb="2">
             What should we fix or build?
           </Title>
           <Paragraph style={{ maxWidth: '31rem' }}>
-            Slatewing reads {project.name}'s {project.files} files and asks before it
-            runs anything. Pick a starting point, or just describe the job.
+            Slatewing reads {project.name}'s {project.files} files and asks
+            before it runs anything. Pick a starting point, or just describe the
+            job.
           </Paragraph>
         </Flex>
-        <Columns isMultiline gap={2} mt="5" role="group" aria-label="Starting points">
+        <Columns
+          isMultiline
+          gap={2}
+          mt="5"
+          role="group"
+          aria-label="Starting points"
+        >
           {STARTERS.map(starter => (
             <Column key={starter.title} sizeTablet="half">
               <Button
@@ -82,7 +99,11 @@ export function NewChat() {
                   radius="normal"
                   mr="3"
                 />
-                <Span display="flex" flexDirection="column" alignItems="flex-start">
+                <Span
+                  display="flex"
+                  flexDirection="column"
+                  alignItems="flex-start"
+                >
                   <Strong>{starter.title}</Strong>
                   <Span textSize="7" textColor="grey">
                     {starter.line}

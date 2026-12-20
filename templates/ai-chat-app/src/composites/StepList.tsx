@@ -1,11 +1,24 @@
-import { Block, Collapse, Flex, Icon, Span, Strong } from '@allxsmith/bestax-bulma';
+import {
+  Block,
+  Collapse,
+  Flex,
+  Icon,
+  Span,
+  Strong,
+} from '@allxsmith/bestax-bulma';
 import type { StepsData } from '../chat/parts.ts';
 
 /**
  * The steps a reply took: a bordered Collapse whose trigger sums them up,
  * open while they run, with each step's icon, verb and target under it.
  */
-export function StepList({ steps, running }: { steps: StepsData; running: boolean }) {
+export function StepList({
+  steps,
+  running,
+}: {
+  steps: StepsData;
+  running: boolean;
+}) {
   return (
     <Collapse
       bordered
@@ -55,7 +68,11 @@ export function StepList({ steps, running }: { steps: StepsData; running: boolea
             />
             <Span>{step.verb}</Span>
             {step.target && (
-              <Span textWeight="semibold" fontFamily="code" style={{ minWidth: 0 }}>
+              <Span
+                textWeight="semibold"
+                fontFamily="code"
+                style={{ minWidth: 0 }}
+              >
                 {step.target}
               </Span>
             )}

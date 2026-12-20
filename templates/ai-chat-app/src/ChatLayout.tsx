@@ -64,7 +64,13 @@ function filesOf(messages: ChatMessage[]): PanelFile[] {
 /** The note at the foot of the column: everything here is made up. */
 function DemoNote() {
   return (
-    <Box hasShadow={false} bgColor="primary" backgroundColorShade="soft" p="3" mb="0">
+    <Box
+      hasShadow={false}
+      bgColor="primary"
+      backgroundColorShade="soft"
+      p="3"
+      mb="0"
+    >
       <Flex alignItems="center" gap="1" mb="1">
         <Icon name="flask" textColor="primary" colorShade="on-scheme" />
         <Strong textColor="primary" colorShade="on-scheme" textSize="7">
@@ -174,7 +180,8 @@ function Frame() {
           activeId={chat?.id ?? null}
           projects={PROJECTS.map(p => ({
             ...p,
-            count: store.chats.filter(c => c.metadata?.projectId === p.id).length,
+            count: store.chats.filter(c => c.metadata?.projectId === p.id)
+              .length,
           }))}
           workspace={WORKSPACE}
           workspaceMenu={<WorkspaceMenu />}
@@ -205,7 +212,9 @@ function Frame() {
           {files.length > 0 && (
             <IconButton
               icon={<Icon name="table-columns" />}
-              aria-label={panelOpen ? 'Close the side panel' : 'Open the side panel'}
+              aria-label={
+                panelOpen ? 'Close the side panel' : 'Open the side panel'
+              }
               aria-pressed={panelOpen}
               color={panelOpen ? 'primary' : 'ghost'}
               isLight={panelOpen}
@@ -214,19 +223,30 @@ function Frame() {
             />
           )}
           <SchemeToggle />
-          <AccountMenu name={session?.user.name ?? 'Signed in'} detail={WORKSPACE.name}>
-            <Dropdown.Item as="button" onClick={() => navigate('/app/settings')}>
+          <AccountMenu
+            name={session?.user.name ?? 'Signed in'}
+            detail={WORKSPACE.name}
+          >
+            <Dropdown.Item
+              as="button"
+              onClick={() => navigate('/app/settings')}
+            >
               <Icon name="sliders" mr="2" />
               Settings
             </Dropdown.Item>
-            <Dropdown.Item as="button" onClick={() => navigate('/app/account/security')}>
+            <Dropdown.Item
+              as="button"
+              onClick={() => navigate('/app/account/security')}
+            >
               <Icon name="shield-halved" mr="2" />
               Security
             </Dropdown.Item>
             <Dropdown.Divider />
             <Dropdown.Item
               as="button"
-              onClick={() => submit(null, { method: 'post', action: '/sign-out' })}
+              onClick={() =>
+                submit(null, { method: 'post', action: '/sign-out' })
+              }
             >
               <Icon name="right-from-bracket" mr="2" />
               Sign out
@@ -243,7 +263,11 @@ function Frame() {
           open={panelOpen}
           onClose={closePanel}
           files={files}
-          file={panel.path && files.some(f => f.path === panel.path) ? panel.path : files[0]?.path}
+          file={
+            panel.path && files.some(f => f.path === panel.path)
+              ? panel.path
+              : files[0]?.path
+          }
           onFileChange={path => setPanel(current => ({ ...current, path }))}
           tab={panel.tab}
           onTabChange={tab => setPanel(current => ({ ...current, tab }))}
@@ -255,7 +279,10 @@ function Frame() {
         context={
           {
             openFile: path =>
-              openPanel(path, files.find(f => f.path === path)?.preview ? 'preview' : 'code'),
+              openPanel(
+                path,
+                files.find(f => f.path === path)?.preview ? 'preview' : 'code'
+              ),
             showing: panelOpen ? (panel.path ?? files[0]?.path) : undefined,
           } satisfies PanelControls
         }

@@ -42,8 +42,20 @@ export interface Project {
 }
 
 export const PROJECTS: Project[] = [
-  { id: 'orders', name: 'orders-service', icon: 'box', color: 'success', files: 214 },
-  { id: 'web', name: 'web-dashboard', icon: 'chart-line', color: 'primary', files: 386 },
+  {
+    id: 'orders',
+    name: 'orders-service',
+    icon: 'box',
+    color: 'success',
+    files: 214,
+  },
+  {
+    id: 'web',
+    name: 'web-dashboard',
+    icon: 'chart-line',
+    color: 'primary',
+    files: 386,
+  },
   { id: 'ui', name: 'ui-kit', icon: 'shapes', color: 'warning', files: 142 },
 ];
 
@@ -57,9 +69,26 @@ export interface Model {
 }
 
 export const MODELS: Model[] = [
-  { id: 'kestrel', name: 'Kestrel', icon: 'bolt', line: 'Quick answers and small edits', tag: 'Fastest' },
-  { id: 'heron', name: 'Heron', icon: 'feather', line: 'Balanced for everyday coding' },
-  { id: 'condor', name: 'Condor', icon: 'mountain', line: 'Big refactors and hard bugs, slower', tag: 'Deepest' },
+  {
+    id: 'kestrel',
+    name: 'Kestrel',
+    icon: 'bolt',
+    line: 'Quick answers and small edits',
+    tag: 'Fastest',
+  },
+  {
+    id: 'heron',
+    name: 'Heron',
+    icon: 'feather',
+    line: 'Balanced for everyday coding',
+  },
+  {
+    id: 'condor',
+    name: 'Condor',
+    icon: 'mountain',
+    line: 'Big refactors and hard bugs, slower',
+    tag: 'Deepest',
+  },
 ];
 
 /**
@@ -86,26 +115,36 @@ export const RUN_WEBHOOK_TESTS: DemoAction = {
   tool: 'run_webhook_tests',
   title: 'Run a command',
   icon: 'terminal',
-  fields: sandbox('orders-service', 'Nothing. It reads files and runs the 9 webhook tests.'),
+  fields: sandbox(
+    'orders-service',
+    'Nothing. It reads files and runs the 9 webhook tests.'
+  ),
   body: 'pnpm test src/webhooks',
   confirm: 'Run it',
-  doneNote: 'Ran pnpm test src/webhooks in the sandbox. In this demo, nothing really ran.',
-  refusedNote: "Not run. You said no, so nothing ran.",
+  doneNote:
+    'Ran pnpm test src/webhooks in the sandbox. In this demo, nothing really ran.',
+  refusedNote: 'Not run. You said no, so nothing ran.',
   done: 'All **9 webhook tests pass**, including the two new ones: a 503 retries and then succeeds, and a 404 gives up at once.',
-  refused: "Okay, I haven't run anything. The change is in the panel for you to try yourself.",
+  refused:
+    "Okay, I haven't run anything. The change is in the panel for you to try yourself.",
 };
 
 export const RUN_CSV_TESTS: DemoAction = {
   tool: 'run_csv_tests',
   title: 'Run a command',
   icon: 'terminal',
-  fields: sandbox('orders-service', 'Nothing. It reads files and runs the 3 new tests.'),
+  fields: sandbox(
+    'orders-service',
+    'Nothing. It reads files and runs the 3 new tests.'
+  ),
   body: 'pnpm test src/csv',
   confirm: 'Run it',
-  doneNote: 'Ran pnpm test src/csv in the sandbox. In this demo, nothing really ran.',
+  doneNote:
+    'Ran pnpm test src/csv in the sandbox. In this demo, nothing really ran.',
   refusedNote: 'Not run. You said no, so nothing ran.',
   done: 'All **3 tests pass**. The quoted comma was the case `parseCsv` already got right; the doubled quote is the one worth keeping an eye on.',
-  refused: "Okay, I haven't run anything. The tests are in the panel when you want them.",
+  refused:
+    "Okay, I haven't run anything. The tests are in the panel when you want them.",
 };
 
 // ---- A new chat's starting points ----------------------------------------
@@ -142,7 +181,9 @@ export const STARTERS: Starter[] = [
             language: 'ts',
             versions: [TOTALS_BEFORE, TOTALS_AFTER],
           }),
-          { text: 'It gives the same totals for every order, and the 6 tests in `totals` still pass.' },
+          {
+            text: 'It gives the same totals for every order, and the 6 tests in `totals` still pass.',
+          },
         ],
       },
     },
@@ -154,7 +195,8 @@ export const STARTERS: Starter[] = [
     line: 'Paste the message and the stack trace',
     prompt: {
       icon: 'bug',
-      prompt: "Explain this error: TypeError: Cannot read properties of undefined (reading 'map')",
+      prompt:
+        "Explain this error: TypeError: Cannot read properties of undefined (reading 'map')",
       reply: {
         parts: [
           steps('Searched 2 files', 4, [
@@ -235,9 +277,7 @@ export const FALLBACK: DemoReply = {
 
 export const FILES_REPLY = (names: string[]): DemoReply => ({
   parts: [
-    steps('Looked at the files', 3, [
-      ['Opened', 'Opening', names.join(', ')],
-    ]),
+    steps('Looked at the files', 3, [['Opened', 'Opening', names.join(', ')]]),
     {
       text: `I can see **${names.join(', ')}**. This demo answers from a script, so it can't read them, but in your app each file goes to your server with the question.`,
     },
@@ -267,7 +307,8 @@ export interface SeedChat {
 /** The chats, built when the app starts, so "today" is the visitor's today. */
 export function seedChats(now = Date.now()): SeedChat[] {
   const ago = (minutes: number) => now - minutes * MINUTE;
-  const WEBHOOK_ASK = 'Failed webhook deliveries are just dropped. Add retries with backoff.';
+  const WEBHOOK_ASK =
+    'Failed webhook deliveries are just dropped. Add retries with backoff.';
   const webhookReply: DemoReply = {
     parts: [
       steps('Read 3 files', 9, [
@@ -276,7 +317,7 @@ export function seedChats(now = Date.now()): SeedChat[] {
         ['Read', 'Reading', 'src/webhooks/sendWebhook.test.ts'],
       ]),
       {
-        text: '`sendWebhook` now tries up to 5 times, waiting 1, 2, 4, 8 and 16 seconds between tries, plus up to 250 ms of random jitter so a burst of failures doesn\'t retry all at once. A 4xx other than 429 isn\'t retried, since sending it again won\'t help.',
+        text: "`sendWebhook` now tries up to 5 times, waiting 1, 2, 4, 8 and 16 seconds between tries, plus up to 250 ms of random jitter so a burst of failures doesn't retry all at once. A 4xx other than 429 isn't retried, since sending it again won't help.",
       },
       fileChange({
         path: 'src/webhooks/sendWebhook.ts',
@@ -316,7 +357,10 @@ export function seedChats(now = Date.now()): SeedChat[] {
                 ['Ran', 'Running', 'pnpm test orders (14 passed)'],
               ]),
               {
-                text: 'The slow part is `days.find` inside the loop: every order scans every day seen so far. Keying a `Map` by the day makes each order one lookup.\n\n```ts\n' + GROUP_AFTER.split('\n').slice(3).join('\n').trimEnd() + '\n```',
+                text:
+                  'The slow part is `days.find` inside the loop: every order scans every day seen so far. Keying a `Map` by the day makes each order one lookup.\n\n```ts\n' +
+                  GROUP_AFTER.split('\n').slice(3).join('\n').trimEnd() +
+                  '\n```',
               },
               fileChange({
                 path: 'src/orders/groupByDay.ts',
@@ -331,7 +375,11 @@ export function seedChats(now = Date.now()): SeedChat[] {
           },
           at: ago(8),
         },
-        { role: 'user', text: 'Nice. Should formatDay be memoized too?', at: ago(6) },
+        {
+          role: 'user',
+          text: 'Nice. Should formatDay be memoized too?',
+          at: ago(6),
+        },
         {
           role: 'assistant',
           reply: {
@@ -362,7 +410,10 @@ export function seedChats(now = Date.now()): SeedChat[] {
                 ['Read', 'Reading', 'src/hooks/useOrders.ts'],
               ]),
               {
-                text: '`OrdersTable` reads `data.orders` on its first render, but `useOrders` returns `data` as `undefined` until the request comes back, so the read throws and the error boundary takes over.\n\nRender a placeholder until the orders arrive, and handle a failed request while you\'re there:\n\n```tsx\n' + TABLE_FIX.trimEnd() + '\n```',
+                text:
+                  "`OrdersTable` reads `data.orders` on its first render, but `useOrders` returns `data` as `undefined` until the request comes back, so the read throws and the error boundary takes over.\n\nRender a placeholder until the orders arrive, and handle a failed request while you're there:\n\n```tsx\n" +
+                  TABLE_FIX.trimEnd() +
+                  '\n```',
               },
             ],
             metadata: { model: 'Heron' },
@@ -407,7 +458,9 @@ export function seedChats(now = Date.now()): SeedChat[] {
                 versions: [METER_TEST],
                 isNew: true,
               }),
-              { text: 'Both states are in the preview. Want a compact version for the sidebar too?' },
+              {
+                text: 'Both states are in the preview. Want a compact version for the sidebar too?',
+              },
             ],
             metadata: { model: 'Heron' },
           },
@@ -430,7 +483,11 @@ export function seedChats(now = Date.now()): SeedChat[] {
       title: 'Date test fails only on CI',
       projectId: 'web',
       turns: [
-        { role: 'user', text: 'formatDueDate passes on my laptop but fails on CI. Any idea why?', at: daysAgo(1, 14, 10) },
+        {
+          role: 'user',
+          text: 'formatDueDate passes on my laptop but fails on CI. Any idea why?',
+          at: daysAgo(1, 14, 10),
+        },
         {
           role: 'assistant',
           reply: {
@@ -454,11 +511,12 @@ export function seedChats(now = Date.now()): SeedChat[] {
         {
           role: 'assistant',
           reply: {
-            text: 'An index on `(customer_id, placed_at desc)` matches that query exactly: Postgres can jump to the customer and read their 20 newest orders in order, with no sort. Build it concurrently so writes keep going while it builds:\n\n```sql\ncreate index concurrently orders_customer_placed_idx\n  on orders (customer_id, placed_at desc);\n```\n\nOnce it\'s built, run the query under explain analyze and look for',
+            text: "An index on `(customer_id, placed_at desc)` matches that query exactly: Postgres can jump to the customer and read their 20 newest orders in order, with no sort. Build it concurrently so writes keep going while it builds:\n\n```sql\ncreate index concurrently orders_customer_placed_idx\n  on orders (customer_id, placed_at desc);\n```\n\nOnce it's built, run the query under explain analyze and look for",
             metadata: { model: 'Heron' },
           },
           error: {
-            message: 'The connection to the model dropped before the reply finished.',
+            message:
+              'The connection to the model dropped before the reply finished.',
             code: '503 upstream unavailable',
           },
           at: daysAgo(1, 11, 21),
@@ -470,7 +528,11 @@ export function seedChats(now = Date.now()): SeedChat[] {
       title: 'Debounce the search box',
       projectId: 'web',
       turns: [
-        { role: 'user', text: 'The search box fires a request on every key. Can you debounce it?', at: daysAgo(2, 15, 40) },
+        {
+          role: 'user',
+          text: 'The search box fires a request on every key. Can you debounce it?',
+          at: daysAgo(2, 15, 40),
+        },
         {
           role: 'assistant',
           reply: {
@@ -486,11 +548,15 @@ export function seedChats(now = Date.now()): SeedChat[] {
       title: 'Move to ESLint flat config',
       projectId: 'ui',
       turns: [
-        { role: 'user', text: 'How do I move our .eslintrc to the flat config?', at: daysAgo(2, 9, 15) },
+        {
+          role: 'user',
+          text: 'How do I move our .eslintrc to the flat config?',
+          at: daysAgo(2, 9, 15),
+        },
         {
           role: 'assistant',
           reply: {
-            text: 'The flat config is one `eslint.config.js` that exports an array. Each old `extends` becomes an entry in it, and `overrides` become entries with `files`:\n\n```js\nimport js from \'@eslint/js\';\nimport react from \'eslint-plugin-react\';\n\nexport default [\n  js.configs.recommended,\n  { files: [\'**/*.tsx\'], plugins: { react }, rules: { \'react/jsx-key\': \'error\' } },\n];\n```\n\nDelete `.eslintrc` and `.eslintignore` once it runs clean; `ignores` takes the ignore file\'s place.',
+            text: "The flat config is one `eslint.config.js` that exports an array. Each old `extends` becomes an entry in it, and `overrides` become entries with `files`:\n\n```js\nimport js from '@eslint/js';\nimport react from 'eslint-plugin-react';\n\nexport default [\n  js.configs.recommended,\n  { files: ['**/*.tsx'], plugins: { react }, rules: { 'react/jsx-key': 'error' } },\n];\n```\n\nDelete `.eslintrc` and `.eslintignore` once it runs clean; `ignores` takes the ignore file's place.",
             metadata: { model: 'Heron' },
           },
           at: daysAgo(2, 9, 16),
@@ -502,7 +568,11 @@ export function seedChats(now = Date.now()): SeedChat[] {
       title: 'Regex for SKU codes',
       projectId: 'orders',
       turns: [
-        { role: 'user', text: 'Our SKUs are three letters, a dash, then five digits. Regex?', at: daysAgo(9, 10, 5) },
+        {
+          role: 'user',
+          text: 'Our SKUs are three letters, a dash, then five digits. Regex?',
+          at: daysAgo(9, 10, 5),
+        },
         {
           role: 'assistant',
           reply: {

@@ -34,7 +34,9 @@ const KEY = 'slatewing-settings';
 
 function load(): Settings {
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Settings>;
+    const saved = JSON.parse(
+      localStorage.getItem(KEY) ?? '{}'
+    ) as Partial<Settings>;
     return { ...DEFAULTS, ...saved };
   } catch {
     // Storage is blocked or holds something else: start from the defaults.

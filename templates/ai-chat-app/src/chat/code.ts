@@ -85,17 +85,22 @@ export function UsageMeter({ plan, billing, used, seats, onAddSeats }: UsageMete
 }
 `;
 
-export const METER_TEST = `import { render, screen } from '@testing-library/react';
+export const METER_TEST = `import { renderToStaticMarkup } from 'react-dom/server';
 import { UsageMeter } from './UsageMeter';
 
 it('turns amber and offers seats past 90%', () => {
-  render(<UsageMeter plan="Team" billing="Yearly" used={18} seats={20} />);
-  expect(screen.getByRole('button', { name: 'Add seats' })).toBeVisible();
+  const html = renderToStaticMarkup(
+    <UsageMeter plan="Team" billing="Yearly" used={18} seats={20} />
+  );
+  expect(html).toContain('is-warning');
+  expect(html).toContain('Add seats');
 });
 
 it('counts the seats left under 90%', () => {
-  render(<UsageMeter plan="Starter" billing="Monthly" used={4} seats={10} />);
-  expect(screen.getByText('6 seats left')).toBeVisible();
+  const html = renderToStaticMarkup(
+    <UsageMeter plan="Starter" billing="Monthly" used={4} seats={10} />
+  );
+  expect(html).toContain('6 seats left');
 });
 `;
 

@@ -59,7 +59,10 @@ const StoreContext = createContext<ChatStore | null>(null);
 
 /** A chat's title from its first message: its first line, cut at a word. */
 function titleOf(text: string) {
-  const line = text.trim().split('\n')[0].replace(/[`*_#>]/g, '');
+  const line = text
+    .trim()
+    .split('\n')[0]
+    .replace(/[`*_#>]/g, '');
   if (line.length <= 48) return line || 'New chat';
   return `${line.slice(0, 48).replace(/\s+\S*$/, '')}…`;
 }
@@ -86,7 +89,7 @@ export function ChatStoreProvider({ children }: { children: ReactNode }) {
   );
   // A ref, emptied as it's read, so a page that asks twice (React's strict
   // mode runs an effect twice in development) sends the message once.
-  const firsts = useRef(new Map<string, FirstMessage>());
+  const firstsRef = useRef(new Map<string, FirstMessage>());
   const [modelId, setModelId] = useState(settings.defaultModel);
   const [projectId, setProjectId] = useState<ProjectId>('orders');
 
@@ -105,12 +108,12 @@ export function ChatStoreProvider({ children }: { children: ReactNode }) {
         title: titleOf(first.text || first.files.map(f => f.name).join(', ')),
         metadata: { projectId: project },
       });
-      firsts.current.set(chat.id, first);
+      firstsRef.current.set(chat.id, first);
       return chat.id;
     },
     takeFirst: id => {
-      const first = firsts.current.get(id);
-      firsts.current.delete(id);
+      const first = firstsRef.current.get(id);
+      firstsRef.current.delete(id);
       return first;
     },
     remove: id => {
@@ -130,7 +133,9 @@ export function ChatStoreProvider({ children }: { children: ReactNode }) {
     projectId,
     setProjectId,
   };
-  return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;
+  return (
+    <StoreContext.Provider value={store}>{children}</StoreContext.Provider>
+  );
 }
 
 export function useChats() {
@@ -148,14 +153,16 @@ export function modelById(id: string) {
  * Where a chat stands for the list: a reply on its way, or one waiting on
  * the user.
  */
-export function statusOf(list: ChatMessage[]): 'writing' | 'waiting' | undefined {
+export function statusOf(
+  list: ChatMessage[]
+): 'writing' | 'waiting' | undefined {
   const last = list[list.length - 1];
   if (!last || last.role !== 'assistant') return undefined;
-  if (last.status === 'streaming' || last.status === 'pending') return 'writing';
+  if (last.status === 'streaming' || last.status === 'pending')
+    return 'writing';
   if (last.status === 'awaiting-action') return 'waiting';
   return undefined;
 }
 
 /** A chat's words, for the list's search. */
-export const wordsOf = (list: ChatMessage[]) =>
-  list.map(textOf).join(' ');
+export const wordsOf = (list: ChatMessage[]) => list.map(textOf).join(' ');

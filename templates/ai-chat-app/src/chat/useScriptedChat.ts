@@ -5,7 +5,7 @@
 //
 // To make it real, replace `scriptedAdapter(...)` with one of bestax-ai's
 // adapters pointed at your own server route (README, "A real model").
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import {
   scriptedAdapter,
   useChat,
@@ -25,7 +25,8 @@ const BASE: Omit<DemoScript, 'prompts'> = {
   docs: [],
   greeting: '',
   emptyTitle: 'What should we fix or build?',
-  emptyText: "Slatewing reads this project's files and asks before it runs anything.",
+  emptyText:
+    "Slatewing reads this project's files and asks before it runs anything.",
   fallback: FALLBACK,
   files: FILES_REPLY,
   placeholder: 'Ask Slatewing to change, explain or write code',
@@ -50,17 +51,18 @@ export function useScriptedChat(chat: Chat) {
     }),
     [ownPrompts]
   );
+  // The model rides in each request's body, which useChat reads as the
+  // request is made, so a pick mid-chat reaches the next reply without
+  // starting the chat over.
   const model = modelById(store.modelId).name;
-  // The adapter reads the model as each reply starts, so a pick mid-chat
-  // reaches the next reply without starting the chat over.
-  const modelRef = useRef(model);
-  useEffect(() => {
-    modelRef.current = model;
-  }, [model]);
   const adapter = useMemo(
     () =>
       scriptedAdapter({
-        reply: context => withModel(replyTo(script, context), modelRef.current),
+        reply: context =>
+          withModel(
+            replyTo(script, context),
+            typeof context.body?.model === 'string' ? context.body.model : ''
+          ),
         delay: reduced ? 0 : 22,
       }),
     [script, reduced]
@@ -85,6 +87,7 @@ export function useScriptedChat(chat: Chat) {
   const result = useChat({
     adapter,
     tools,
+    body: { model },
     defaultMessages: store.messagesOf(chat.id),
     onMessagesChange: list => store.save(chat.id, list),
   });
