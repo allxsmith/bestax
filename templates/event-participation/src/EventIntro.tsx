@@ -1,4 +1,5 @@
 import { Image, Paragraph, SubTitle, Title } from '@allxsmith/bestax-bulma';
+import { Medal } from './scenes/medal';
 
 /**
  * The logo, the headings and the invitation. A fragment, so each part is a
@@ -8,12 +9,7 @@ function EventIntro() {
   return (
     <>
       <Image as="figure" size="96x96" textAlign="centered" mx="auto">
-        <img
-          src="/media/event_logo_gold.svg"
-          alt="Bulma Event Participation Template Logo"
-          width={96}
-          height={96}
-        />
+        <Medal label="Bulma Event Participation Template Logo" />
       </Image>
       {/* `size` would also make it an <h3>, so the size is a helper. */}
       <Title textSize="3">Our Company Celebrates 50 Years!</Title>
