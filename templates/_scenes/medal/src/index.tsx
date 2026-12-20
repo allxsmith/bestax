@@ -147,8 +147,11 @@ export function Medal(props: SceneProps) {
   // A light palette edges the medal in its ink, so the rim reads on a light page.
   const edge = p.dark ? p.glow : mix(p.ink, gold, 0.35);
   // The specks round the medal sit on the page, not on a field of the scene's
-  // own, so they take the gold, which reads on a light page and a dark one,
-  // never the palette's pale.
+  // own, so the stars and the gold sparkles take the gold, which reads on a
+  // light page and a dark one, never the palette's pale. The rim and the glow
+  // sparkles take the palette's glow, which a dark palette keeps bright, so a
+  // light page passes a light palette, whose glow is deep enough to read
+  // there and which edges the rim in its ink.
   const speck = p.dark ? gold : shade(gold, -0.15);
   const next = random(subSeed(seed, 1));
   const sparkles = [
