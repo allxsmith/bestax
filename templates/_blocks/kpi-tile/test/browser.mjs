@@ -3,7 +3,8 @@
  * docs/scripts/part-browser-test.mjs (`browser-test block:kpi-tile`): the
  * tiles in a row are one height, with what goes under the figure at the
  * foot, so a row's sparklines or progress bars end on one line, and their
- * figures start level. On a phone, two tiles to a row, the Live tag takes a
+ * figures start level. A figure keeps to one line inside its tile at every
+ * width, taking a smaller size where the tile is narrower than it. On a phone, two tiles to a row, the Live tag takes a
  * line of its own under the figure so the label keeps its line; from a
  * tablet up it sits on the label's line, beside the label alone, and
  * assistive tech hears "Live" once, from the note, at every width.
@@ -16,7 +17,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document, getComputedStyle, NodeFilter */
+/* global document, getComputedStyle, NodeFilter, requestAnimationFrame */
 
 const SIZES = {
   phone: { width: 390, height: 844 },
@@ -246,6 +247,100 @@ const SCENARIOS = {
         level(tile.valueWidth, tile.contentWidth),
         { value: tile.valueWidth, tile: tile.contentWidth }
       );
+    await page.close();
+  },
+
+  // A figure keeps to one line inside its tile, never breaking mid-number,
+  // at every width from the narrowest phone, where two tiles share a row, to
+  // a laptop. It does so by taking a smaller size, never by widening its
+  // tile: each tile stays inside its cell and the page inside the window.
+  // The preview's compact figure needs a smaller size on a phone.
+  async 'the-figure-keeps-its-line'({ browser, url, expect }) {
+    for (const width of [320, 360, 390, 768, 1024]) {
+      const page = await browser.newPage({ viewport: { width, height: 900 } });
+      await page.goto(url);
+      await page.locator('.cell > .box').first().waitFor();
+      const { figures, tiles, scroll } = await page.evaluate(() => ({
+        figures: [...document.querySelectorAll('.stat-value')]
+          .filter(value => value.textContent.trim() !== '')
+          .map(value => {
+            const text = document.createRange();
+            text.selectNodeContents(value);
+            // The lines the figure's words take, from its text alone, since
+            // a box round them has a top of its own.
+            const tops = [];
+            const words = document.createTreeWalker(
+              value,
+              NodeFilter.SHOW_TEXT
+            );
+            for (let node = words.nextNode(); node; node = words.nextNode()) {
+              const part = document.createRange();
+              part.selectNodeContents(node);
+              for (const rect of part.getClientRects())
+                tops.push(Math.round(rect.top));
+            }
+            return {
+              text: value.textContent.trim(),
+              lines: new Set(tops).size,
+              needs: text.getBoundingClientRect().width,
+              room: value.clientWidth,
+              size: parseFloat(getComputedStyle(value).fontSize),
+            };
+          }),
+        tiles: [...document.querySelectorAll('.cell > .box')].map(tile => ({
+          end: tile.getBoundingClientRect().right,
+          cell: tile.parentElement.getBoundingClientRect().right,
+        })),
+        scroll: [
+          document.documentElement.scrollWidth,
+          document.documentElement.clientWidth,
+        ],
+      }));
+      for (const figure of figures)
+        expect(
+          `${figure.text} is one line inside its tile, ${width}`,
+          figure.lines === 1 && figure.needs <= figure.room + 0.5,
+          figure
+        );
+      expect(
+        `each tile stays inside its cell, and the page inside the window, ${width}`,
+        tiles.every(tile => tile.end <= tile.cell + 0.5) &&
+          scroll[0] <= scroll[1],
+        { tiles, scroll }
+      );
+      if (width === 320) {
+        const compact = figures.find(figure => figure.text === '$10.62M');
+        const fits = figures.find(figure => figure.text === '1,284');
+        expect(
+          'at 320, $10.62M takes a smaller size than a figure that fits',
+          compact && fits && compact.size < fits.size,
+          { compact, fits }
+        );
+      }
+      await page.close();
+    }
+    // In cells whose content sets their floor, as an unsized Bulma column's
+    // does, a long figure still takes no more than its cell's share: the
+    // preview's grid, given tracks that grow to their content, keeps them
+    // one width.
+    const page = await browser.newPage({
+      viewport: { width: 320, height: 900 },
+    });
+    await page.goto(url);
+    await page.locator('.cell > .box').first().waitFor();
+    const cells = await page.evaluate(async () => {
+      const grid = document.querySelector('.grid');
+      grid.style.gridTemplateColumns = 'repeat(2, 1fr)';
+      await new Promise(done => requestAnimationFrame(done));
+      return [...grid.querySelectorAll(':scope > .cell')].map(cell =>
+        Math.round(cell.getBoundingClientRect().width)
+      );
+    });
+    expect(
+      'in cells that grow to their content, every cell keeps its share',
+      cells.length > 1 && new Set(cells).size === 1,
+      cells
+    );
     await page.close();
   },
 
