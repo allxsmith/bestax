@@ -130,6 +130,13 @@ export const TEMPLATES_DIR = 'templates';
 /** A template's manifest, at the top of its folder. */
 export const MANIFEST = 'template.json';
 
+/**
+ * A template's own tests, at the top of its folder, as a part keeps its
+ * own: they test the template here, and stay out of the project a visitor
+ * gets, as its manifest does.
+ */
+export const TEMPLATE_TESTS = 'test/';
+
 /** The manifest's JSON Schema, which each manifest's `$schema` names. */
 export const MANIFEST_SCHEMA = 'templates/template.schema.json';
 
@@ -391,7 +398,8 @@ export class TemplateError extends Error {
   }
 }
 
-const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** A template's or a part's folder name: lowercase words joined by hyphens. */
+export const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const nonEmpty = value => typeof value === 'string' && value.trim() !== '';
 const isObject = value =>
@@ -2202,7 +2210,8 @@ export function pageViewerInfo(
  *
  * A project stacks layers: the base's files, then a part's project's shell
  * (BASE_SHELL), then each part it uses, then the template's own files less
- * its manifest, or the part's preview/ as src/. A part's root/ may replace
+ * its manifest and its tests (TEMPLATE_TESTS), or the part's preview/ as
+ * src/. A part's root/ may replace
  * a base file, its preview a shell file, and a template's own guide
  * (PROJECT_GUIDE) the base's; any other path two layers both write is
  * refused, naming both, so no template keeps a copy of a part or of the
@@ -2306,6 +2315,7 @@ export function composeProject(root, target, shared, manifest) {
         problems.push(guide);
         continue;
       }
+      if (path.startsWith(TEMPLATE_TESTS)) continue;
       if (path === PACKAGE_FILE) {
         problems.push(
           `${label}/${PACKAGE_FILE}: a template's package.json is written ` +

@@ -37,6 +37,7 @@ import {
   parsePartId,
   PART_SLUG_PREFIXES,
   SCENE_KIT,
+  TEMPLATE_TESTS,
   hasPreview,
   partClosure,
   partDir,
@@ -751,6 +752,31 @@ describe('a template built from parts', () => {
     assert.deepEqual(record.blocks, ['hero']);
     assert.deepEqual(record.scenes, []);
     assert.deepEqual(record.parts, ['block:hero', 'scene:sky']);
+  });
+
+  it('keeps its own tests out of the project, as its manifest', async () => {
+    const root = tree({
+      ...kit,
+      before: root => {
+        kit.before(root);
+        write(root, 'templates/login/test/browser.mjs', 'export {};\n');
+      },
+    });
+    assert.deepEqual(problemsOf(root), []);
+    const paths = (await projectFiles(root, 'login')).map(file => file.path);
+    assert.ok(paths.includes('src/App.tsx'));
+    assert.ok(!paths.includes('template.json'));
+    assert.deepEqual(
+      paths.filter(path => path.startsWith(TEMPLATE_TESTS)),
+      []
+    );
+    // Kept out, but still no place for an agent's guide.
+    write(root, 'templates/login/test/CLAUDE.md', '# Notes\n');
+    stage(root);
+    assertOne(
+      problemsOf(root),
+      /templates\/login\/test\/CLAUDE\.md: an agent working in this repository/
+    );
   });
 
   it('names a part it lacks, and holds no record', () => {
