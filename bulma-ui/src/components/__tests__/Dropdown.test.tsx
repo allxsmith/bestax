@@ -20,6 +20,9 @@ import {
 import { ConfigProvider } from '../../helpers/Config';
 import { TYPEAHEAD_TIMEOUT } from '../../helpers/useMenuKeys';
 import { Modal } from '../Modal';
+import { Icon } from '../../elements/Icon';
+import { IconButton } from '../../elements/IconButton';
+import { resetDevWarnings } from '../../helpers/devWarnings';
 
 describe('Dropdown', () => {
   test('renders label', () => {
@@ -2593,5 +2596,276 @@ describe('Escape on a menu the pointer shows', () => {
     point(true);
     point(false);
     expect(onPointerLeave).toHaveBeenCalledTimes(1);
+  });
+});
+
+// An icon-only trigger, for a row's "more actions" menu (#2767): the glyph
+// alone, as IconButton draws it, with no caret, named by `label` through a
+// hidden element. Everything else the trigger does stays as it was.
+describe('Dropdown with an icon-only trigger', () => {
+  beforeEach(() => resetDevWarnings());
+
+  const renderMenu = (props: Partial<DropdownProps> = {}) =>
+    render(
+      <>
+        <Dropdown icon="ellipsis" label="More actions" {...props}>
+          <DropdownItem as="button">Rename</DropdownItem>
+          <DropdownItem as="button">Move</DropdownItem>
+          <DropdownItem as="button">Delete</DropdownItem>
+        </Dropdown>
+        <button>After</button>
+      </>
+    );
+  const triggerOf = () => screen.getByRole('button', { name: 'More actions' });
+
+  test('names the trigger and the menu after label, which does not show', () => {
+    renderMenu();
+    const trigger = triggerOf();
+    const menu = screen.getByRole('menu', { hidden: true });
+    expect(menu).toHaveAccessibleName('More actions');
+    expect(screen.getByText('More actions')).not.toBeVisible();
+    expect(trigger).not.toHaveTextContent('More actions');
+  });
+
+  test('takes its name from a label of any node with text', () => {
+    renderMenu({
+      label: (
+        <>
+          Actions for <strong>report.pdf</strong>
+        </>
+      ),
+    });
+    const trigger = screen.getByRole('button', {
+      name: 'Actions for report.pdf',
+    });
+    expect(trigger).toHaveClass('icon-button');
+    expect(screen.getByText('report.pdf')).not.toBeVisible();
+    expect(screen.getByRole('menu', { hidden: true })).toHaveAccessibleName(
+      'Actions for report.pdf'
+    );
+  });
+
+  test('draws the glyph alone, as IconButton does, with no caret', () => {
+    renderMenu();
+    const trigger = triggerOf();
+    expect(trigger).toHaveClass('button', 'icon-button');
+    expect(trigger.children).toHaveLength(1);
+    expect(trigger.firstElementChild).toHaveClass('icon');
+    expect(trigger.querySelector('.fa-ellipsis')).not.toBeNull();
+    expect(
+      screen.getByTestId('dropdown-root').querySelector('.fa-angle-down')
+    ).toBeNull();
+  });
+
+  test.each([
+    [
+      'an <Icon>',
+      <Icon key="icon" name="ellipsis-vertical" />,
+      '.fa-ellipsis-vertical',
+    ],
+    [
+      'another node',
+      <svg key="svg" data-testid="dots" />,
+      '[data-testid=dots]',
+    ],
+  ])('draws %s as its glyph', (_label, icon, drawn) => {
+    renderMenu({ icon });
+    const trigger = triggerOf();
+    expect(trigger.children).toHaveLength(1);
+    expect(trigger.firstElementChild).toHaveClass('icon');
+    expect(trigger.firstElementChild!.querySelector(drawn)).not.toBeNull();
+    expect(trigger.querySelector('.fa-angle-down')).toBeNull();
+  });
+
+  test('draws the same button IconButton draws for the icon', () => {
+    renderMenu();
+    const { container } = render(
+      <IconButton icon="ellipsis" aria-label="Elsewhere" />
+    );
+    const iconButton = container.querySelector('button')!;
+    expect(triggerOf().className).toBe(iconButton.className);
+    expect(triggerOf().innerHTML).toBe(iconButton.innerHTML);
+  });
+
+  test('keeps the same trigger, and focus on it, when icon changes', () => {
+    const page = (icon?: string) => (
+      <Dropdown icon={icon} label="Actions">
+        <DropdownItem as="button">Rename</DropdownItem>
+      </Dropdown>
+    );
+    const { rerender } = render(page());
+    const trigger = screen.getByRole('button', { name: 'Actions' });
+    trigger.focus();
+    rerender(page('ellipsis'));
+    expect(screen.getByRole('button', { name: 'Actions' })).toBe(trigger);
+    expect(trigger).toHaveClass('icon-button');
+    expect(trigger).toHaveFocus();
+    rerender(page());
+    expect(trigger).not.toHaveClass('icon-button');
+    expect(trigger).toHaveFocus();
+  });
+
+  test('keeps the trigger a menu button, with its ids', () => {
+    renderMenu({ id: 'row-7' });
+    const trigger = triggerOf();
+    const menu = screen.getByRole('menu', { hidden: true });
+    expect(trigger).toHaveAttribute('id', 'row-7-trigger');
+    expect(trigger).toHaveAttribute('type', 'button');
+    expect(trigger).toHaveAttribute('aria-haspopup', 'true');
+    expect(trigger).toHaveAttribute('aria-controls', 'row-7-menu');
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(trigger).toHaveAttribute('aria-labelledby', 'row-7-label');
+    expect(menu).toHaveAttribute('id', 'row-7-menu');
+    expect(menu).toHaveAttribute('aria-labelledby', 'row-7-label');
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  test('is disabled with disabled', () => {
+    renderMenu({ disabled: true });
+    expect(triggerOf()).toHaveClass('icon-button');
+    expect(triggerOf()).toBeDisabled();
+  });
+
+  test.each([
+    ['an empty string', ''],
+    ['a blank string', '   '],
+    ['null', null],
+    ['undefined', undefined],
+    ['false', false],
+  ])('warns in development, once, about %s as its label', (_label, label) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    renderMenu({ label });
+    renderMenu({ label });
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toMatch(/no accessible name/);
+    warn.mockRestore();
+  });
+
+  test('warns about nothing with a label that has text', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    renderMenu();
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  test('takes its name from a label node that names itself another way, and warns about nothing', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    renderMenu({ label: <img src="/img/dots.svg" alt="Row actions" /> });
+    expect(screen.getByRole('button', { name: 'Row actions' })).toHaveClass(
+      'icon-button'
+    );
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  test.each([
+    ['unset', undefined],
+    ['an empty string', ''],
+  ])(
+    'shows the label and the caret, as before, with icon %s',
+    (_label, icon) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      render(
+        <Dropdown id="files" icon={icon} label="Menu">
+          <DropdownItem>Item</DropdownItem>
+        </Dropdown>
+      );
+      const trigger = screen.getByRole('button', { name: 'Menu' });
+      expect(trigger).toHaveAttribute('class', 'button');
+      expect(trigger).not.toHaveAttribute('aria-labelledby');
+      expect(trigger.children).toHaveLength(2);
+      expect(trigger.firstElementChild).toHaveTextContent('Menu');
+      expect(trigger.querySelector('.icon.is-small .fa-angle-down')).not.toBe(
+        null
+      );
+      expect(screen.getByRole('menu', { hidden: true })).toHaveAttribute(
+        'aria-labelledby',
+        'files-trigger'
+      );
+      expect(document.getElementById('files-label')).toBeNull();
+      expect(warn).not.toHaveBeenCalled();
+      warn.mockRestore();
+    }
+  );
+
+  test('takes the class prefix', () => {
+    render(
+      <ConfigProvider classPrefix="bestax-">
+        <Dropdown icon="ellipsis" label="More actions">
+          <DropdownItem>Item</DropdownItem>
+        </Dropdown>
+      </ConfigProvider>
+    );
+    expect(triggerOf()).toHaveClass('bestax-button', 'bestax-icon-button');
+    expect(triggerOf().parentElement).toHaveClass('bestax-dropdown-trigger');
+  });
+
+  // The keys and focus are the trigger's whatever it draws, so each runs on
+  // the label and caret trigger too.
+  describe.each([
+    ['a label and caret', { icon: undefined }],
+    ['an icon', { icon: 'ellipsis' }],
+  ])('with %s, the keys and focus', (_label, kind) => {
+    const open = () => {
+      const result = renderMenu(kind);
+      expect(triggerOf().classList.contains('icon-button')).toBe(
+        kind.icon !== undefined
+      );
+      return result;
+    };
+
+    test('Down and Enter open the menu on its first item, Up on its last', () => {
+      const { unmount } = open();
+      fireEvent.keyDown(triggerOf(), { key: 'ArrowDown' });
+      expect(screen.getByText('Rename')).toHaveFocus();
+      unmount();
+      const second = open();
+      fireEvent.keyDown(triggerOf(), { key: 'Enter' });
+      expect(screen.getByText('Rename')).toHaveFocus();
+      second.unmount();
+      open();
+      fireEvent.keyDown(triggerOf(), { key: 'ArrowUp' });
+      expect(screen.getByText('Delete')).toHaveFocus();
+    });
+
+    test('Escape in the menu closes it and focuses the trigger', () => {
+      open();
+      fireEvent.keyDown(triggerOf(), { key: 'ArrowDown' });
+      fireEvent.keyDown(screen.getByText('Rename'), { key: 'Escape' });
+      expect(triggerOf()).toHaveFocus();
+      expect(triggerOf()).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    test('Tab closes it and moves past the Dropdown, Shift+Tab back to the trigger', () => {
+      open();
+      fireEvent.keyDown(triggerOf(), { key: 'ArrowDown' });
+      fireEvent.keyDown(screen.getByText('Rename'), { key: 'Tab' });
+      expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+      expect(triggerOf()).toHaveAttribute('aria-expanded', 'false');
+      fireEvent.keyDown(triggerOf(), { key: 'ArrowDown' });
+      fireEvent.keyDown(screen.getByText('Rename'), {
+        key: 'Tab',
+        shiftKey: true,
+      });
+      expect(triggerOf()).toHaveFocus();
+      expect(triggerOf()).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    test('running an item closes the menu and hands focus back to the trigger', () => {
+      open();
+      fireEvent.keyDown(triggerOf(), { key: 'ArrowDown' });
+      fireEvent.click(screen.getByText('Move'));
+      expect(triggerOf()).toHaveFocus();
+      expect(triggerOf()).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    test('a press outside closes it', () => {
+      open();
+      fireEvent.click(triggerOf());
+      expect(triggerOf()).toHaveAttribute('aria-expanded', 'true');
+      fireEvent.mouseDown(document.body);
+      expect(triggerOf()).toHaveAttribute('aria-expanded', 'false');
+    });
   });
 });
