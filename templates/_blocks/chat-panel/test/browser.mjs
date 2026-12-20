@@ -11,7 +11,7 @@
  * The runner hands in Playwright and the build. The one module this file
  * imports is the block's own diff, which imports nothing.
  */
-/* global document */
+/* global document, getComputedStyle */
 
 export const SCENARIOS = [
   'diff',
@@ -194,6 +194,23 @@ export async function run({
             .getByRole('tabpanel')
             .getByText('7 lines removed')
             .count()) === 1
+      );
+      // The code is the panel's reading matter, so it takes Bulma's code
+      // size, not a small block's: the same size as a pre of the page's own.
+      const sizes = await panel
+        .locator('.chat-panel-code pre')
+        .evaluate(pre => {
+          const own = document.createElement('pre');
+          document.body.append(own);
+          const page = getComputedStyle(own).fontSize;
+          own.remove();
+          return { panel: getComputedStyle(pre).fontSize, page };
+        });
+      record(
+        'code',
+        "the code reads at Bulma's code size",
+        sizes.panel === sizes.page,
+        `panel ${sizes.panel}, page ${sizes.page}`
       );
       await panel.getByRole('radio', { name: 'Whole file' }).click();
       record(

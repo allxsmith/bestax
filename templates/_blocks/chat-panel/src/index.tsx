@@ -602,7 +602,6 @@ function PanelBody({
                       version + 1,
                       true
                     )}
-                    size="small"
                     className="chat-panel-code"
                   />
                 ) : (
@@ -626,7 +625,6 @@ function PanelBody({
                       version + 1,
                       false
                     )}
-                    size="small"
                     className="chat-panel-code"
                   />
                 )}
