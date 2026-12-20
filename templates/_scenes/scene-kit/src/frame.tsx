@@ -15,6 +15,13 @@ import { paletteOf, type Palette, type PaletteName } from './palette';
 export interface SceneProps {
   /** Varies the scene's details: where the stars fall, which windows are lit. */
   seed?: number;
+  /**
+   * Which picture a scene that draws a family of them shows, such as a house
+   * or a cottage, by the names its block.json's `kinds` gives. Left out, it
+   * draws its first. A scene with kinds narrows this to its own names, and a
+   * scene without them ignores it.
+   */
+  kind?: string;
   /** The colors to paint with, by name or given in full. */
   palette?: PaletteName | Palette;
   /** One still frame, with no motion rules at all. */
@@ -55,6 +62,18 @@ export function useSceneIds(name: string, idPrefix?: string): SceneIds {
     id: part => `${prefix}-${part}`,
     url: part => `url(#${prefix}-${part})`,
   };
+}
+
+/**
+ * The kind a scene with kinds draws: `kind` when `kinds`, its sentence for
+ * each kind in its block.json's order, has it, else the first, its default.
+ */
+export function kindOf<K extends string>(
+  kinds: Readonly<Record<K, string>>,
+  kind?: string
+): K {
+  const names = Object.keys(kinds) as K[];
+  return names.find(name => name === kind) ?? names[0];
 }
 
 /** The palette a scene paints with: the one asked for, else its own. */

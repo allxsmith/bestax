@@ -37,6 +37,7 @@ import {
   parsePartId,
   PART_SLUG_PREFIXES,
   SCENE_KIT,
+  devCommand,
   hasPreview,
   partClosure,
   partDir,
@@ -55,6 +56,8 @@ import {
   partNotes,
   projectGuide,
   readTemplates,
+  kindsDepicted,
+  scenePictures,
   sceneRecord,
   styleProblems,
   sharedPaths,
@@ -111,7 +114,11 @@ function writeTemplate(root, slug, fields = {}) {
   write(root, `${dir}/index.html`, '');
   write(root, `${dir}/public/bestax.svg`, '');
   write(root, `${dir}/LICENSE`, 'MIT License\n');
-  write(root, `${dir}/README.md`, 'An original.\n');
+  write(
+    root,
+    `${dir}/README.md`,
+    `An original. Run \`${devCommand(slug)}\`.\n`
+  );
   write(
     root,
     `${dir}/src/main.tsx`,
@@ -394,6 +401,75 @@ describe('a part', () => {
       /hero\/block\.json: `mascot` is a scene's, and hero is a block/
     );
     assert.match(problems[1], /half\/block\.json: `mascot` needs `says`/);
+  });
+
+  it("takes a scene's kinds, two or more with the default's sentence first", () => {
+    const kinds = { house: 'A house.', cottage: 'A cottage.' };
+    const root = tree({
+      before: r => {
+        writePart(r, 'scene:homes', {
+          fields: { description: 'A house.', kinds },
+        });
+        writePart(r, 'block:hero', { fields: { kinds } });
+        writePart(r, 'scene:one', {
+          fields: { description: 'A house.', kinds: { house: 'A house.' } },
+        });
+        writePart(r, 'scene:other', {
+          fields: { description: 'A home.', kinds },
+        });
+        writePart(r, 'scene:loud', {
+          fields: { kinds: { House: 'A house.', 2: 'Two.' } },
+        });
+      },
+    });
+    const { parts, problems } = readParts(root);
+    assert.deepEqual(parts.get('scene:homes').kinds, kinds);
+    assert.equal(problems.length, 5, problems.join('\n'));
+    assert.match(
+      problems[0],
+      /hero\/block\.json: `kinds` is a scene's, and hero is a block/
+    );
+    // A name that starts with a digit would sort ahead of the default.
+    assert.match(
+      problems[1],
+      /loud\/block\.json: `kinds`'s key is "2", .*starting with a letter/
+    );
+    assert.match(problems[2], /loud\/block\.json: `kinds`'s key is "House"/);
+    assert.match(
+      problems[3],
+      /one\/block\.json: `kinds` needs two or more; a scene that draws one picture/
+    );
+    assert.match(
+      problems[4],
+      /other\/block\.json: "house", the first of `kinds`, is the scene's default, so its sentence is `description`'s/
+    );
+  });
+
+  it("gives a scene's pictures, one for each kind, the default's at the scene's own path", () => {
+    assert.deepEqual(scenePictures({ name: 'sky', description: 'A sky.' }), [
+      { kind: undefined, path: 'test/sky.svg', depicts: 'A sky.', props: {} },
+    ]);
+    assert.deepEqual(
+      scenePictures({
+        name: 'homes',
+        description: 'A house.',
+        kinds: { house: 'A house.', cottage: 'A cottage.' },
+      }),
+      [
+        {
+          kind: 'house',
+          path: 'test/homes.svg',
+          depicts: 'A house.',
+          props: {},
+        },
+        {
+          kind: 'cottage',
+          path: 'test/homes-cottage.svg',
+          depicts: 'A cottage.',
+          props: { kind: 'cottage' },
+        },
+      ]
+    );
   });
 
   it('needs the parts it names, with no loop among them', () => {
@@ -1144,6 +1220,29 @@ describe("a scene's own project, written when it has no preview", () => {
     assert.ok(shell.includes(`const CARD = '${hash}';`), shell);
   });
 
+  it('hands a scene with kinds the names of its kinds, the default first', async () => {
+    const root = tree({
+      before: r =>
+        writePart(r, 'scene:homes', {
+          files: { 'src/index.tsx': 'export const Homes = () => null;\n' },
+          fields: {
+            description: 'A house.',
+            kinds: { house: 'A house.', 'town-house': 'A town house.' },
+          },
+        }),
+    });
+    assert.deepEqual(problemsOf(root), []);
+    const app = (await projectFiles(root, 'scene:homes'))
+      .find(f => f.path === 'src/App.tsx')
+      .content.toString();
+    assert.match(app, /\n {6}kinds=\{\["house","town-house"\]\}\n/);
+    // A scene without kinds is handed none.
+    assert.doesNotMatch(
+      scenePreviewApp({ name: 'sky', title: 'Sky' }),
+      /kinds/
+    );
+  });
+
   it('names a component after its folder', () => {
     assert.equal(pascalName('key-shield'), 'KeyShield');
     assert.equal(pascalName('ops-sky'), 'OpsSky');
@@ -1238,6 +1337,29 @@ describe("a project's CLAUDE.md", () => {
       .find(file => file.path === 'CLAUDE.md')
       ?.content.toString();
 
+  it('names the kinds of a scene with kinds, the default first', async () => {
+    const root = tree({
+      before: r =>
+        writePart(r, 'scene:homes', {
+          fields: {
+            description: 'A house.',
+            kinds: {
+              house: 'A house.',
+              cottage: 'A cottage.',
+              loft: 'A loft.',
+            },
+          },
+        }),
+      slugs: ['login'],
+      fields: { login: { scenes: ['homes'] } },
+    });
+    assert.deepEqual(problemsOf(root), []);
+    assert.match(
+      await guideOf(root),
+      /\n- `src\/scenes\/homes\/`: A house\. Its `kind` prop picks the picture: `house` \(the default\), `cottage`, `loft`\.\n/
+    );
+  });
+
   it('says where the sources of its exports are, when it has one', async () => {
     const root = tree({ slugs: ['login'] });
     write(root, 'templates/login/design/icon.svg', '<svg/>');
@@ -1269,7 +1391,7 @@ describe("a project's CLAUDE.md", () => {
     assert.match(guide, /```bash\nnpm install\nnpm run dev\n```/);
     assert.match(guide, /- `\/`: Sign in\n- `\/help`: Help/);
     assert.match(guide, /- `src\/blocks\/hero\/`: The hero block\./);
-    assert.match(guide, /- `src\/scenes\/sky\/`: A night sky over a city\./);
+    assert.match(guide, /- `src\/scenes\/sky\/`: A night sky over a city\.\n/);
     assert.match(guide, /- `public\/`: its images/);
     assert.doesNotMatch(guide, /`design\/`/);
     assert.match(
@@ -1573,6 +1695,62 @@ describe("a template's record of images, with its scenes'", () => {
       },
     ]);
     assert.deepEqual(bad, { text: undefined, problems: [] });
+  });
+
+  describe('of a scene with kinds', () => {
+    const kinds = {
+      city: 'A night sky over a city.',
+      sea: 'A night sky over the sea.',
+    };
+    const sea = {
+      ...drawing,
+      path: 'test/sky-sea.svg',
+      made: '2026-12-18',
+      depicts: kinds.sea,
+    };
+    const withKinds = images =>
+      tree({
+        before: r =>
+          writePart(r, 'scene:sky', {
+            fields: { description: kinds.city, kinds },
+            files: {
+              'src/index.tsx': 'export const Sky = () => null;\n',
+              'test/sky.svg': '<svg/>',
+              'test/sky-sea.svg': '<svg/>',
+              'image-provenance.json': JSON.stringify({ scene: 'sky', images }),
+            },
+          }),
+        slugs: ['login'],
+        fields: { login: { scenes: ['sky'] } },
+      });
+
+    it('gets one entry for the file that draws them all, naming each kind, dated by the newest', async () => {
+      const root = withKinds([drawing, sea]);
+      assert.deepEqual((await recordOf(root)).images, [
+        {
+          ...shipped,
+          made: '2026-12-18',
+          depicts:
+            "Its kind prop picks one of these pictures, the first when it's " +
+            'given none. city: A night sky over a city. sea: A night sky over the sea.',
+        },
+      ]);
+      assert.equal(
+        kindsDepicted([{ kind: 'a', depicts: 'An a.' }]),
+        "Its kind prop picks one of these pictures, the first when it's given none. a: An a."
+      );
+    });
+
+    it('names a kind whose drawing has no entry', () => {
+      const root = withKinds([drawing]);
+      assert.ok(
+        readTemplates(root).problems.some(p =>
+          /_scenes\/sky\/image-provenance\.json has no entry for test\/sky-sea\.svg/.test(
+            p
+          )
+        )
+      );
+    });
   });
 
   it('names a scene record with no entry for its drawing', () => {
@@ -1969,7 +2147,11 @@ describe('the page viewer every template holds', () => {
     );
     // A call in a file outside src/, or in a stylesheet, starts nothing.
     const root = viewerTree({ idle: ['one'] });
-    write(root, 'templates/one/README.md', START);
+    write(
+      root,
+      'templates/one/README.md',
+      `${START}\n\n${devCommand('one')}\n`
+    );
     write(root, 'templates/one/src/index.css', `/* ${START} */`);
     stage(root);
     assertOne(problemsOf(root), /one\/src\/ never starts the page viewer/);
