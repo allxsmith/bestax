@@ -3,7 +3,7 @@
   "images": [
     {
       "path": "test/town-map.svg",
-      "sha256": "f9cd5b28afbc6a8bfe39a9c8325aa69f73b0ee7457e5e3a12fafc73c812f158c",
+      "sha256": "f74013b44ec05d8ddd824f37f5150239d61e87e3c9d88a4528bf210cedf9c909",
       "origin": "original",
       "made": "2026-12-20",
       "madeBy": "Alex Smith, for the bestax scene library",

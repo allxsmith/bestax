@@ -114,6 +114,22 @@ const onWater = (x: number, y: number) =>
       x >= SHORE[i - 1][0]
   );
 
+/** Whether (x, y) lies east of the river: which side of its nearest stretch it is on. */
+function eastOfRiver(x: number, y: number): boolean {
+  let nearest = 1;
+  for (let i = 2; i < RIVER.length; i++) {
+    if (
+      segmentDistance(RIVER[i - 1], RIVER[i], x, y) <
+      segmentDistance(RIVER[nearest - 1], RIVER[nearest], x, y)
+    ) {
+      nearest = i;
+    }
+  }
+  const [ax, ay] = RIVER[nearest - 1];
+  const [bx, by] = RIVER[nearest];
+  return (bx - ax) * (y - ay) - (by - ay) * (x - ax) < 0;
+}
+
 /** Whether (x, y) is in the park or the green. */
 function inPark(x: number, y: number): boolean {
   return within(PARK, x, y, 6) < 1 || within(GREEN, x, y, 6) < 1;
@@ -141,7 +157,8 @@ function within(
  * about (cx, cy), across the box from (x0, y0) to (x1, y1) before the turn,
  * so the streets between them show the land. The seed tints each block and
  * paves two of them over as town squares, each with a fountain, on blocks
- * whose middle is on land, clear of the parks and inside the frame.
+ * whose middle is on land on the district's own side of the river, where its
+ * grid shows, clear of the parks and inside the frame.
  */
 function Blocks({
   cx,
@@ -153,6 +170,7 @@ function Blocks({
   square,
   fountain,
   seed,
+  east,
 }: {
   cx: number;
   cy: number;
@@ -163,6 +181,8 @@ function Blocks({
   square: string;
   fountain: string;
   seed: number;
+  /** Whether the district lies east of the river, or west of it. */
+  east: boolean;
 }) {
   const next = random(seed);
   const c = cos(rad(angle));
@@ -181,6 +201,7 @@ function Blocks({
         ty > gap &&
         ty < H - gap &&
         !onWater(tx, ty) &&
+        eastOfRiver(tx, ty) === east &&
         !inPark(tx, ty) &&
         !ROADS.some(road =>
           road.some(
@@ -197,7 +218,11 @@ function Blocks({
     }
   }
   const open = tiles.filter(tile => tile.open);
-  const squares = [0, 1].map(() => open[Math.floor(next() * open.length)]);
+  // The second square is picked from the blocks the first one left, so the two never share one.
+  const first = Math.floor(next() * open.length);
+  const second =
+    (first + 1 + Math.floor(next() * (open.length - 1))) % open.length;
+  const squares = [open[first], open[second]];
   return (
     <g transform={`rotate(${angle} ${cx} ${cy})`}>
       {tiles.map(tile => (
@@ -357,6 +382,7 @@ export function TownMap(props: SceneProps) {
           square={square}
           fountain={fountain}
           seed={subSeed(seed, 6)}
+          east={false}
         />
       </g>
       <g clipPath={ids.url('east')}>
@@ -370,6 +396,7 @@ export function TownMap(props: SceneProps) {
           square={square}
           fountain={fountain}
           seed={subSeed(seed, 7)}
+          east
         />
       </g>
       {/* The park, with its loop of path, and the green across the river. */}
