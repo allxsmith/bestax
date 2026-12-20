@@ -22,6 +22,10 @@ npm install
 npm run dev
 ```
 
+Inside the bestax repository, the folder doesn't run on its own: run
+`pnpm --filter @allxsmith/bestax-docs template dev auth-kit-showcase`, which writes the project out
+with its blocks and scenes, installs it and starts it.
+
 The landing page lists the demo accounts, with their passwords, and signs in as each in a click.
 The page viewer, the round button in the corner, lists them too, with the messages the mock would
 have sent.

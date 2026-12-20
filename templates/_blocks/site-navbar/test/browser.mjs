@@ -4,11 +4,34 @@
  * (`browser-test block:site-navbar`): the current page is marked, and on a
  * phone the burger opens the menu and a link followed from it closes it.
  * Over a dark hero, the current page's link reads hovered and focused, and
- * a contained navbar lines its brand up with the hero's Container.
+ * a contained navbar lines its brand up with the hero's Container. On a
+ * narrow phone a brand too wide for the row gives way to the call button and
+ * the burger, which stay whole and on the screen.
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global getComputedStyle */
+/* global document, getComputedStyle */
+
+/**
+ * Widths the burger shows at: phones, up to Bulma's tablet breakpoint at 769,
+ * and a tablet's, up to its desktop breakpoint at 1024.
+ */
+const TOUCH_WIDTHS = [320, 360, 390, 768, 800];
+
+/** Where the brand, the call button and the burger sit, and the page's width. */
+const measureRow = page =>
+  page.evaluate(() => {
+    const box = selector => {
+      const rect = document.querySelector(selector).getBoundingClientRect();
+      return { left: rect.left, right: rect.right };
+    };
+    return {
+      page: document.documentElement.scrollWidth,
+      brand: box('nav .navbar-brand > a.navbar-item'),
+      call: box('nav [aria-label="Call the shop"]'),
+      burger: box('nav .navbar-burger'),
+    };
+  });
 
 const SCENARIOS = {
   // The page the address names is marked for screen readers; a link to a
@@ -106,6 +129,55 @@ const SCENARIOS = {
     await page.close();
   },
 
+  // On a phone a brand too wide for the row gives way: the call button and
+  // the burger stay whole and on the screen, the brand stops short of them
+  // with the rest of the row, and the page is no wider than the window.
+  async 'a-wide-brand-gives-way'({ browser, url, expect }) {
+    const wide = await browser.newPage({
+      viewport: { width: 1280, height: 800 },
+    });
+    await wide.goto(`${url}?brand=long`);
+    const brandWidth = await wide
+      .locator('nav .navbar-brand > a.navbar-item')
+      .evaluate(el => el.getBoundingClientRect().width);
+    await wide.close();
+    for (const width of TOUCH_WIDTHS) {
+      const page = await browser.newPage({ viewport: { width, height: 800 } });
+      await page.goto(`${url}?brand=long`);
+      const row = await measureRow(page);
+      if (width === 390)
+        expect(
+          'the preview has a brand too wide for a phone',
+          brandWidth > row.call.left,
+          { brand: brandWidth, room: row.call.left }
+        );
+      expect(`the page is as wide as the window, ${width}`, row.page <= width, {
+        page: row.page,
+      });
+      expect(
+        `the burger is on the screen, ${width}`,
+        row.burger.left >= 0 && row.burger.right <= width,
+        row.burger
+      );
+      expect(
+        `the call button is whole, before the burger, ${width}`,
+        row.call.left >= 0 && row.call.right <= row.burger.left + 0.5,
+        row
+      );
+      expect(
+        `the brand stops short of it, ${width}`,
+        row.brand.right <= row.call.left + 0.5,
+        row
+      );
+      expect(
+        `the brand keeps its width, or half the row's, ${width}`,
+        row.brand.right - row.brand.left >= Math.min(brandWidth, width / 2) - 1,
+        { brand: row.brand, natural: brandWidth }
+      );
+      await page.close();
+    }
+  },
+
   // Contained, the brand and the menu sit in a Container as wide as the
   // hero's, so they line up with it; without, the brand starts at the
   // window's edge.
@@ -141,13 +213,18 @@ export async function run({ playwright, url, scenarios = [], log }) {
     for (const name of Object.keys(SCENARIOS)) {
       if (scenarios.length && !scenarios.includes(name)) continue;
       log?.(`site-navbar: ${name}`);
-      const expect = (step, ok, detail) =>
+      const expect = (step, ok, detail) => {
+        if (!ok)
+          log?.(
+            `  failed: ${step}${detail ? ` (${JSON.stringify(detail)})` : ''}`
+          );
         results.push({
           scenario: name,
           step,
           ok: Boolean(ok),
           detail: ok ? undefined : JSON.stringify(detail),
         });
+      };
       try {
         await SCENARIOS[name]({ browser, url, expect });
       } catch (error) {
