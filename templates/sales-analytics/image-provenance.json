@@ -1,0 +1,15 @@
+{
+  "template": "sales-analytics",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "5447ae180366074a134ce3656872600c0924b4864fbb495df259e0a0f87167d1",
+      "origin": "original",
+      "made": "2026-12-16",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square and three wave paths, written as code. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Tidewell's mark: three waves on a rounded square.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

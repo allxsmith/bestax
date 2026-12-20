@@ -216,7 +216,8 @@
         {
           "id": "analytics",
           "label": "Analytics",
-          "description": "KPI tiles and charts for reading how something is doing."
+          "description": "KPI tiles and charts for reading how something is doing.",
+          "intro": "Numbers first, over a span someone picks: how much, how fast and where, against a target. An analytics dashboard keeps the period and its filters at the top of each page, sets its key figures in Stats inside Boxes, and draws the rest with bestax-charts, each chart with a data table a screen reader can read, so a SegmentedControl and Selects set what every panel shows."
         },
         {
           "id": "crm",
@@ -457,7 +458,8 @@
         {
           "id": "fintech",
           "label": "Fintech",
-          "description": "Payments, cards and money apps."
+          "description": "Payments, cards and money apps.",
+          "intro": "Software that moves money for people and businesses: payments, invoices, cards and the dashboards behind them. A fintech site shows what its product costs and does, and its app screens lean on Stats, charts from bestax-charts and a DataTable for the transactions and the deals."
         },
         {
           "id": "investing",
@@ -469,7 +471,8 @@
           "label": "Personal finance",
           "description": "Budgeting, saving and planning for one person or a household."
         }
-      ]
+      ],
+      "intro": "Money: paying, lending, saving and investing, for people who need to trust a figure before they act on it. A finance site states its numbers plainly and keeps its forms short, so it leans on Stats, NumberFormatter and charts for the figures, and on the form components' messages for each step that moves money."
     },
     {
       "id": "health",
