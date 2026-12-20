@@ -97,6 +97,50 @@ const SCENARIOS = {
     expect('not booked', (await page.getByRole('status').count()) === 0);
   },
 
+  // With only the privacy notice box left unticked, focus goes to the box,
+  // which says it's the problem.
+  async 'an-unticked-box-is-invalid'({ page, expect }) {
+    await pickVisit(page);
+    await page.getByLabel('First name').fill('Jordan');
+    await page.getByLabel('Last name').fill('Avery');
+    await page.getByLabel('Email').fill('jordan@example.com');
+    await page.getByLabel('Mobile phone').fill('(555) 013-7714');
+    await page.getByRole('button', { name: 'Request this visit' }).click();
+    const focused = await page.evaluate(() => {
+      const box = document.activeElement;
+      const described = box?.getAttribute('aria-describedby');
+      return {
+        type: box?.getAttribute('type'),
+        invalid: box?.getAttribute('aria-invalid'),
+        message: described
+          ? document.getElementById(described)?.textContent
+          : null,
+      };
+    });
+    expect(
+      'focus on the box, marked invalid',
+      focused.type === 'checkbox' && focused.invalid === 'true',
+      focused
+    );
+    expect(
+      'the box names its message',
+      focused.message?.includes('Read the privacy notice'),
+      focused
+    );
+    await page.getByText('I have read the privacy notice').click();
+    const cleared = await page
+      .waitForFunction(
+        () => !document.querySelector('input[type="checkbox"][aria-invalid]'),
+        null,
+        { timeout: 2000 }
+      )
+      .then(
+        () => true,
+        () => false
+      );
+    expect('ticked, it is no longer invalid', cleared);
+  },
+
   // A visit handed in from another page counts only while it can still be
   // booked: a day that has passed or a time that's taken is dropped, and a
   // free time on an open day is kept.
