@@ -1,7 +1,7 @@
 {
   "$schema": "../template.schema.json",
   "title": "Coming Soon",
-  "description": "A full-screen launch page over a building going up at dawn, with round social buttons and an email signup.",
+  "description": "A full-screen launch page over a building going up, with round social buttons and an email signup.",
   "kind": "single-pages/coming-soon",
   "style": ["bold"],
   "scheme": "light",

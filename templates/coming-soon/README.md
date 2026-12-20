@@ -1,6 +1,6 @@
 # Bulma Coming Soon Template, rebuilt with bestax
 
-A full-screen "coming soon" page over a building going up at dawn, with round social buttons and an
+A full-screen "coming soon" page over a building going up, with round social buttons and an
 email signup, rebuilt as a React app with [bestax-bulma](https://bestax.io).
 
 The original is [aldi](https://github.com/aldi)'s
