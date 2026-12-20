@@ -38,7 +38,6 @@ import {
   templatePaths,
   trackedTemplates,
 } from '../../../scripts/lib/templates.mjs';
-import { isKit } from '../../../scripts/lib/template-scenes.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const REPO = dirname(dirname(dirname(HERE)));
@@ -77,7 +76,10 @@ export function portedSlugs(root = REPO) {
     .slugs.filter(slug => {
       const template = read.get(slug);
       if (!template) return true;
-      const drawsFromLibrary = template.scenes.some(name => !isKit(name));
+      // A kit (its name ends in -kit) draws nothing.
+      const drawsFromLibrary = template.scenes.some(
+        name => !name.endsWith('-kit')
+      );
       return template.origin.type === 'ported' && !drawsFromLibrary;
     })
     .sort();

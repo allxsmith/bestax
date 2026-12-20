@@ -39,9 +39,10 @@ parity decisions, show the recipes below worked out.
 - **Every image is made for the port, and drawn by code.** Companies that hold image libraries
   scan the web for their images and send a claim for each copy they find, or for a picture close
   enough to one, and a template is published twice, here and in the mirror. So a template ships
-  only images drawn for it, in one style no photo resembles: blocky voxel scenes, inspired by
-  Minecraft but never taken from it, so no texture, mob, character, logo, font or UI from the
-  game, and no template uses its name. The people in them are invented and resemble no one.
+  only images drawn for it, in a style no photo resembles: the scene library's smooth vector
+  scenes (**The scene library**, below), or, for a port whose art isn't redrawn yet (#2727),
+  blocky voxel scenes, inspired by Minecraft but never taken from it, so no texture, mob,
+  character, logo, font or UI from the game, and no template uses its name. The people in them are invented and resemble no one.
   `docs/scripts/template-art/scenes/<slug>.mjs` draws a ported template's images with the
   renderer beside it, which writes SVG, and `docs/scripts/template-art.test.mjs` holds every image
   a ported template ships to what its scene draws, byte for byte. So the scene is each image's
