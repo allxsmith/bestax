@@ -1,0 +1,15 @@
+{
+  "scene": "fruit-slices",
+  "images": [
+    {
+      "path": "test/fruit-slices.svg",
+      "sha256": "755a500697bcd4ac8aabd58d41b4f871060b9a3ac3de89b0f7f49421db0484ce",
+      "origin": "original",
+      "made": "2026-12-20",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/fruit-slices/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Sliced oranges, lemons, limes and kiwis, pineapple rings, strawberries, blueberries and mint leaves scattered round a calm band across the middle.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}

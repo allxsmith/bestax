@@ -9,8 +9,9 @@ export interface TemplateInfo {
   // The color schemes the template shows. The viewer offers a switch only
   // for `both`.
   scheme: 'light' | 'dark' | 'both';
-  // Its pages, for a template without a router; one with a router lists
-  // its routes instead.
+  // Its pages, for a template without a router. One with a router lists
+  // its routes instead, and these are the addresses it lists a route whose
+  // path takes a parameter at.
   pages: { path: string; title: string }[];
   // Whether its mock API answers the demo paths (/api/demo/*), with the
   // demo accounts and the messages it would have sent. Without one the

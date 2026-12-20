@@ -1,0 +1,15 @@
+{
+  "scene": "home-street",
+  "images": [
+    {
+      "path": "test/home-street.svg",
+      "sha256": "63921d7c81ed86ea7981d171149d6678706dd057066642343e60c5956d9826b5",
+      "origin": "original",
+      "made": "2026-12-20",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/home-street/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Homes along a street that curves away between low hills, the nearest one with its door aglow and a key sign hanging by it, among trees and street lamps.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}
