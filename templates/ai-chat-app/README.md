@@ -47,6 +47,9 @@ answering from `src/chat/seed.ts`. To answer with a real model:
    server again before you run it.
 4. Map the model picker's choices, in `src/chat/seed.ts`, to the models your route allows, and
    have the route refuse any other.
+5. Give `useChat` an `upload` that stores each attached file and says where it is. Without one a
+   file travels inside the message as a `data:` URL, which is why the demo takes 5 MB a file. With
+   one, raise `MAX_SIZE` in `src/composites/ChatComposer.tsx` to what your storage takes.
 
 The side panel's preview shows only components the app builds and registers by name, in
 `src/composites/previews.tsx`. It never renders what a model writes. To preview a model's own
