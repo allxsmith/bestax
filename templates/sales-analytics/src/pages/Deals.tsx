@@ -23,6 +23,7 @@ import {
   type DataTableColumn,
 } from '@allxsmith/bestax-bulma';
 import { DataTablePanel } from '../blocks/data-table-panel';
+import { saveFile } from '../blocks/file-save';
 import {
   OPEN_STAGES,
   REPS,
@@ -182,18 +183,6 @@ function makeColumns(narrow: boolean): DataTableColumn<Deal>[] {
   return all.filter(column => !(narrow && column.wide));
 }
 
-function downloadCsv(name: string, csv: string) {
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-  link.download = name;
-  // Some browsers download only from a link in the page, and read the file
-  // after the click returns, so it's let go on the next task.
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(link.href));
-}
-
 export function Deals() {
   const { deals } = useLoaderData<typeof dealsLoader>();
   const [params, setParams] = useSearchParams();
@@ -271,7 +260,9 @@ export function Deals() {
           <>
             <Button
               displayMobile="none"
-              onClick={() => downloadCsv('tidewell-deals.csv', table.toCSV())}
+              onClick={() =>
+                saveFile('tidewell-deals.csv', table.toCSV(), 'text/csv')
+              }
             >
               <Icon name="file-csv" />
               <Span>Export CSV</Span>
@@ -372,9 +363,10 @@ export function Deals() {
             <Button
               size="small"
               onClick={() =>
-                downloadCsv(
+                saveFile(
                   'tidewell-selected-deals.csv',
-                  table.toCSV({ rows: 'selected' })
+                  table.toCSV({ rows: 'selected' }),
+                  'text/csv'
                 )
               }
             >

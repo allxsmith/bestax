@@ -610,6 +610,10 @@ its own stylesheet:
   README, LICENSE) may link anywhere but shows no outside image, no SVG draws anything from
   outside its own file (each `href`, `src` and `url()` points at a `#fragment` of it), and a
   `data:image/` URI fails in any of them.
+- **`scripts/template-file-save.test.mjs`**, in `pnpm test:scripts`: the file-save block's
+  `saveFile` clicks its link in the page and keeps the file's address a minute, and no other
+  template or part sets a link's `download` in its code. So every file a template saves goes
+  through the block, and a fix to how files are saved lands in all of them.
 - **`scripts/template-coverage.test.mjs`**, in `pnpm test:scripts`: which bestax components each
   template uses, read from its imports by `scripts/lib/template-imports.mjs`, whose header says
   what counts. `scripts/template-coverage.json` lists the components the gallery uses, and the
