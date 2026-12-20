@@ -2,10 +2,11 @@
  * Building site: a tower crane at the left with its jib reaching in, a
  * half-built tower in scaffolding at the right, a far skyline low across the
  * width, and on the ground a site cabin, a stack of beams, a work light and a
- * few cones. A band across the middle, x 330 to 1110 and y 250 to 680 of the
- * 1440 by 900 drawing, stays calm sky for a page's headline and form: the
- * sun sits right of it, behind the tower's open top floors, and on a dark
- * palette the moon sits high at the right, its glow clear of the band too.
+ * few cones. A band across the middle, x 400 to 1040 and y 250 to 600 of the
+ * 1440 by 900 drawing, stays calm sky for a page's headline and form, with the
+ * hanging beam left of it, the scaffolding right of it and the skyline below
+ * it: the sun sits right of it, behind the tower's open top floors, and on a
+ * dark palette the moon sits high at the right, its glow clear of the band.
  * On a phone's tall crop the ground's middle still shows. A tall crop at
  * fit="cover" keeps only the middle and leaves the crane out, so a template
  * that shows the trick on a phone uses contain. At rest the clouds drift, the
@@ -52,7 +53,7 @@ const HOOK = 320;
 const LIFT = 80;
 
 /** The band kept calm for a page's words, which no glow reaches. */
-const CALM = { left: 330, right: 1110, top: 250, bottom: 680 };
+const CALM = { left: 400, right: 1040, top: 250, bottom: 600 };
 
 /** The tower going up at the right. */
 const TOWER = { left: 1096, right: 1372, floor: 62, built: 5, frame: 3 };
@@ -171,7 +172,8 @@ export function BuildingSite(props: SceneProps) {
   const p: Palette = paletteFor(props, 'day');
   const dark = p.dark;
 
-  // Colors, all from the palette.
+  // Colors, all from the palette but the cones', which keep their safety
+  // orange in every palette, mixed halfway toward its warm.
   const steel = mix(p.warm, p.pale, dark ? 0.05 : 0.08);
   const steelDeep = mix(p.warm, p.ink, dark ? 0.45 : 0.32);
   const concrete = dark
