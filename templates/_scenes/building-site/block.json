@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Building site",
+  "description": "A building site: a tower crane lifting a beam beside a half-built tower in scaffolding, a far skyline, clouds, and stacked beams and a work light on the ground.",
+  "scenes": ["scene-kit"],
+  "mascot": {
+    "label": "Lift the beam",
+    "says": "The crane lifts the beam high on its hook"
+  }
+}
