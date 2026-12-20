@@ -1,0 +1,15 @@
+{
+  "scene": "spa-stones",
+  "images": [
+    {
+      "path": "test/spa-stones.svg",
+      "sha256": "4d71d28abfaf14a2399cac7b5b8d223038a959220ec65c4e3816b4645c2cdcae",
+      "origin": "original",
+      "made": "2026-12-20",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/spa-stones/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A spa room with a plunge pool in a deck, candles and rising steam, a round window onto bamboo, and stacked stones, an orchid and rolled towels on a bench.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}

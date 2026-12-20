@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Spa stones",
+  "description": "A spa room with a plunge pool in a deck, candles and rising steam, a round window onto bamboo, and stacked stones, an orchid and rolled towels on a bench.",
+  "scenes": ["scene-kit"]
+}
