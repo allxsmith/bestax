@@ -364,6 +364,7 @@ export function BookingForm({
                     id={`${id}-consent`}
                     checked={details.consent}
                     onChange={e => set('consent', e.target.checked)}
+                    aria-invalid={problems.consent ? true : undefined}
                     aria-describedby={
                       problems.consent ? `${id}-consent-problem` : undefined
                     }
