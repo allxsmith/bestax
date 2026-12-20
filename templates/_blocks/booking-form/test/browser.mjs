@@ -148,6 +148,87 @@ const SCENARIOS = {
     );
   },
 
+  // A page left open keeps what was picked while the clock moves on, so the
+  // form checks the day and time again when it's sent, drops what has gone,
+  // and says so where the visitor's focus lands.
+  async 'a-pick-the-clock-passed-is-dropped'({ page, url, expect }) {
+    // The next Tuesday, which the salon is open on, as its first bookable day.
+    const day = new Date();
+    day.setDate(day.getDate() + 1);
+    while (day.getDay() !== 2) day.setDate(day.getDate() + 1);
+    const at = (hours, minutes, days = 0) => {
+      const moment = new Date(day);
+      moment.setDate(day.getDate() + days);
+      moment.setHours(hours, minutes, 0, 0);
+      return moment;
+    };
+    await page.clock.install({ time: at(8, 30) });
+    await page.goto(url);
+    await page.getByRole('heading', { name: 'Your visit' }).waitFor();
+    await page.getByText('A haircut').first().click();
+    await page
+      .locator(
+        '[role="grid"] button:not([disabled]):not([aria-disabled="true"])'
+      )
+      .first()
+      .click();
+    const times = page.locator(
+      '[aria-label="Open times"] button:not([disabled])'
+    );
+    const picked = (await times.first().textContent())?.trim();
+    await times.first().click();
+    await page.getByLabel('First name').fill('Jordan');
+    await page.getByLabel('Last name').fill('Avery');
+    await page.getByLabel('Email').fill('jordan@example.com');
+    await page.getByLabel('Mobile phone').fill('(555) 013-7714');
+    await page.getByText('I have read the privacy notice').click();
+    const request = page.getByRole('button', { name: 'Request this visit' });
+    // The page's own timers are the clock's, so wait on this side.
+    const sent = async () => {
+      await request.click();
+      await page.waitForTimeout(300);
+      return page.evaluate(() => document.activeElement?.textContent ?? '');
+    };
+
+    // Past noon, the morning time has gone by.
+    await page.clock.setSystemTime(at(12, 30));
+    let focused = await sent();
+    expect('a time gone by is named', focused.includes('no longer open'), {
+      focused,
+    });
+    expect('the time is dropped', await request.isDisabled());
+    expect('not booked', (await page.getByRole('status').count()) === 0);
+    expect(
+      'and no longer offered',
+      (await times.filter({ hasText: picked }).count()) === 0,
+      picked
+    );
+
+    // Another time clears the word; past midnight, the day has gone by.
+    await times.last().click();
+    expect(
+      'a new pick clears it',
+      (await page.getByText('no longer open').count()) === 0
+    );
+    await page.clock.setSystemTime(at(0, 30, 1));
+    focused = await sent();
+    expect('a day gone by is named', focused.includes('has passed'), {
+      focused,
+    });
+    expect(
+      'the day is dropped',
+      await page.getByText('Pick a day first').isVisible()
+    );
+    const sameDay = await page
+      .locator(
+        '[role="grid"] button:not([disabled]):not([aria-disabled="true"])'
+      )
+      .filter({ hasText: new RegExp(`^${day.getDate()}$`) })
+      .count();
+    expect('and no longer offered', sameDay === 0, { sameDay });
+    expect('still not booked', (await page.getByRole('status').count()) === 0);
+  },
+
   // With every detail in, the form hands the booking back.
   async 'books-with-details'({ page, expect }) {
     await pickVisit(page);
