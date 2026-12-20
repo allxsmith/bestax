@@ -1,0 +1,15 @@
+{
+  "scene": "cocktail-bar",
+  "images": [
+    {
+      "path": "test/cocktail-bar.svg",
+      "sha256": "b3180fcd147f9c379382860c20443168ea4718c16c0816662ab2f12e84c0e143",
+      "origin": "original",
+      "made": "2026-12-20",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/cocktail-bar/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A bar counter with stools before it and two cocktails and a shaker on its top, in front of lit shelves of bottles.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}
