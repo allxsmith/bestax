@@ -82,6 +82,28 @@ export async function run({
         Math.abs(projectAt - chatAt) <= 1,
         `project ${projectAt}, chat ${chatAt}`
       );
+      // A chat opened below the list's fold is scrolled into the list's view.
+      const deep = await desktop();
+      await deep.goto(`${app}/c/sku`);
+      const inView = await deep
+        .getByRole('navigation', { name: 'Chats' })
+        .locator('[data-chat-item][aria-current="page"]')
+        .evaluate(link => {
+          const list = link.closest('.scroll-area-viewport');
+          const box = list.getBoundingClientRect();
+          const item = link.getBoundingClientRect();
+          return {
+            shown: item.top >= box.top && item.bottom <= box.bottom,
+            page: document.scrollingElement.scrollTop,
+          };
+        });
+      record(
+        'groups',
+        'a chat opened below the fold is scrolled into the list, and the page stays put',
+        inView.shown && inView.page === 0,
+        JSON.stringify(inView)
+      );
+      await deep.close();
       const current = nav.locator('[aria-current="page"]');
       record(
         'groups',
