@@ -28,6 +28,7 @@ import {
   useLiveValue,
 } from '../blocks/live-data';
 import { SectionBox } from '../blocks/section-box';
+import { saveFile } from '../blocks/file-save';
 import { useSession } from '../blocks/auth-kit';
 import { adminApi, ago, money } from '../api';
 import { PageHeader } from '../composites/PageHeader';
@@ -488,11 +489,7 @@ function download(data: Data) {
     ...data.revenue.map(r => [r.month, r.starter, r.team, r.business]),
   ];
   const csv = rows.map(row => row.join(',')).join('\n');
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-  link.download = 'mossgate-revenue.csv';
-  link.click();
-  URL.revokeObjectURL(link.href);
+  saveFile('mossgate-revenue.csv', csv, 'text/csv');
 }
 
 export function Overview() {

@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "File save",
+  "description": "Hands the visitor a file the app made, such as an export, a calendar file or a set of recovery codes, through a link in the page.",
+  "internal": true
+}
