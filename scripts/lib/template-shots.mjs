@@ -1,7 +1,8 @@
 /**
  * The templates' screenshots, worked out from their manifests (#2704, from
  * the plan in #2700): which captures a template gets, what each image is
- * called, which templates a change reaches, and the index of the images.
+ * called, which templates a change reaches, which ones an index is behind
+ * on, and the index of the images.
  * docs/scripts/screenshot-template.mjs takes the captures;
  * everything it decides without a browser is here, where the root scripts
  * suite tests it.
@@ -140,6 +141,27 @@ export const signsIn = record =>
 
 /** A capture that could not be taken as its page should be seen. */
 export class CaptureError extends Error {}
+
+/**
+ * How the page viewer's warning about a route it can't list starts
+ * (UNLISTED_WARNING in its src/pages.ts): a route with a title whose path
+ * takes a parameter that none of the template's pages fits. The warning
+ * names the route and the fix, and the viewer gives it while it's hidden
+ * too, as it is in a capture.
+ */
+export const PAGE_VIEWER_UNLISTED = 'Page viewer: no page of the template fits';
+
+/**
+ * What a console message on a captured page fails the capture with: the
+ * page viewer's warning about a route it can't list, which says how to fix
+ * that, or null for any other message. So a template's routes and the pages
+ * its manifest lists can't drift apart unseen.
+ */
+export function consoleProblem(type, text) {
+  return type === 'warning' && text.startsWith(PAGE_VIEWER_UNLISTED)
+    ? `the page viewer warned: ${text}`
+    : null;
+}
 
 /**
  * The kit's sign-in page, where its guards send a visitor who isn't signed
@@ -417,6 +439,28 @@ export function mergeEntries(previous = {}, fresh, slugs, newer = new Set()) {
     else if (Object.hasOwn(previous, slug)) merged[slug] = previous[slug];
   }
   return merged;
+}
+
+/**
+ * The templates an index is behind on, sorted: each slug of `sources`, a Map
+ * of slug to the sourceHash of its project in the checkout, whose entry in
+ * `entries` (an index's templates, or undefined for no index) is missing or
+ * records another source. Each of `newer`, the templates whose entries come
+ * from commits the checkout doesn't reach, is ahead rather than behind, and
+ * the merge keeps its entry. Only an entry's `source` is read, so the demo
+ * index (scripts/lib/template-demos.mjs) is compared the same way. A run
+ * that captures these as well as what a change reached catches up on what
+ * an earlier run missed, such as one cancelled before it captured.
+ */
+export function staleTemplates(sources, entries = {}, newer = new Set()) {
+  return [...sources]
+    .filter(([slug, source]) =>
+      Object.hasOwn(entries, slug)
+        ? !newer.has(slug) && entries[slug].source !== source
+        : true
+    )
+    .map(([slug]) => slug)
+    .sort();
 }
 
 /** Every image file an index names, sorted. */

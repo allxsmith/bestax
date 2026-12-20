@@ -634,9 +634,35 @@ export function folderProblems(root, slug, manifest, files = []) {
         problems.push(`${at}/README.md does not name the ${what} (${value})`);
       }
     }
+    // The folder doesn't run on its own (#2789), so the README names the
+    // command that writes it out and runs it, with its own slug whole and
+    // wherever its lines break, and not the install a folder without a
+    // package.json can't take.
+    const command = devCommand(slug);
+    const escaped = command.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (!new RegExp(`${escaped}(?![\\w-])`).test(readme.replace(/\s+/g, ' '))) {
+      problems.push(
+        `${at}/README.md does not name \`${command}\`, which runs the ` +
+          'template inside this repository'
+      );
+    }
+    if (readme.includes('--ignore-workspace')) {
+      problems.push(
+        `${at}/README.md names --ignore-workspace, but the folder has no ` +
+          `package.json to install; name \`${command}\` instead`
+      );
+    }
   }
   return problems;
 }
+
+/**
+ * The command that runs a template inside this repository: it writes the
+ * project out, installs it and starts its dev server
+ * (docs/scripts/template-run.mjs).
+ */
+export const devCommand = slug =>
+  `pnpm --filter @allxsmith/bestax-docs template dev ${slug}`;
 
 /** A planned file's text, or undefined for one that is not a regular file. */
 function planText(root, file) {
