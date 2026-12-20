@@ -30,6 +30,7 @@ import {
 import { SectionBox } from '../blocks/section-box';
 import { useSession } from '../blocks/auth-kit';
 import { adminApi, ago, money } from '../api';
+import { downloadCsv } from '../download';
 import { PageHeader } from '../composites/PageHeader';
 import { PlanTag, StatusTag } from '../composites/Tags';
 import { useNarrow } from '../composites/useNarrow';
@@ -488,11 +489,7 @@ function download(data: Data) {
     ...data.revenue.map(r => [r.month, r.starter, r.team, r.business]),
   ];
   const csv = rows.map(row => row.join(',')).join('\n');
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-  link.download = 'mossgate-revenue.csv';
-  link.click();
-  URL.revokeObjectURL(link.href);
+  downloadCsv('mossgate-revenue.csv', csv);
 }
 
 export function Overview() {
