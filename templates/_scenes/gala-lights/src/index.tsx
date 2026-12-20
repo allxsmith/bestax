@@ -12,8 +12,10 @@
  * The default, `night`, is for a dark page, and barely shows on a white one.
  *
  * The middle half
- * of the frame, where a hero's words and a table run, holds only a few far
- * soft disks, so no light sits on a line of text. They drift slowly, and
+ * of the frame, where a hero's words and a table run, holds only far soft
+ * disks, out of focus, so no sharp light sits on a line of text, and a
+ * phone's tall crop, which shows only that band, still has its lights. They
+ * drift slowly, and
  * hold still under reduced motion. The seed places every light.
  */
 import {
@@ -38,9 +40,10 @@ const W = 1280;
 const H = 800;
 
 /**
- * The middle band a hero's words and its table run down. It holds only a few
- * far soft disks, at reduced strength: no rimmed disk, speck or sparkle
- * reaches into it, so none ever sits on a line of text.
+ * The middle band a hero's words and its table run down. It holds only far
+ * soft disks, at reduced strength: no rimmed disk, speck or sparkle reaches
+ * into it, so none ever sits on a line of text. They are what a phone's tall
+ * crop shows, so the band keeps enough of them to read as lights.
  */
 const MIDDLE: readonly [number, number] = [W * 0.25, W * 0.75];
 const inMiddle = (x: number) => x > MIDDLE[0] && x < MIDDLE[1];
@@ -104,11 +107,11 @@ export function GalaLights(props: SceneProps) {
     ).filter(s => clear(s.x, s.r * 0.55 + FLOAT)),
     ...scatter(
       subSeed(seed, 2),
-      2,
+      6,
       { x: MIDDLE[0], y: -40, width: MIDDLE[1] - MIDDLE[0], height: H + 80 },
       {
-        r: [110, 160],
-        spacing: 380,
+        r: [90, 150],
+        spacing: 200,
       }
     ).map(s => ({ ...s, faint: true })),
   ];
@@ -145,11 +148,11 @@ export function GalaLights(props: SceneProps) {
 
   const next = random(subSeed(seed, 8));
   const tone = (s: Light) => tones[Math.floor(s.tint * 10) % tones.length];
-  // A far disk in the middle band is drawn at under half the strength of its depth.
+  // A far disk in the middle band is drawn at most of the strength of its depth.
   const opacity = (s: Light, depth: Depth) =>
     n(
       between(() => s.tint, strength[depth][0], strength[depth][1]) *
-        (s.faint ? 0.45 : 1)
+        (s.faint ? 0.7 : 1)
     );
 
   return (
