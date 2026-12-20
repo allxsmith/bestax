@@ -1,16 +1,36 @@
-import { Container, Hero, SubTitle, Title } from '@allxsmith/bestax-bulma';
+import {
+  Block,
+  Container,
+  Hero,
+  SubTitle,
+  Title,
+} from '@allxsmith/bestax-bulma';
 import SiteNavbar from './SiteNavbar.tsx';
+import { SeasideResort } from './scenes/seaside-resort';
 
 /** The full-height welcome over the hotel and its pool, with the navbar on top. */
 function WelcomeHero() {
   return (
-    <Hero as="header" size="fullheight" className="main_hero">
-      <Hero.Head>
+    <Hero
+      as="header"
+      size="fullheight"
+      className="main_hero"
+      relative
+      overflow="clipped"
+    >
+      {/* The resort at dusk behind the welcome, where the original's photo
+          hung. Its middle stays open sky and sea, dark enough for the white
+          title. It is decoration, so screen readers pass over it, as they
+          did the CSS background before it. */}
+      <Block overlay mb="0" aria-hidden>
+        <SeasideResort fit="cover" />
+      </Block>
+      <Hero.Head relative>
         <Container>
           <SiteNavbar />
         </Container>
       </Hero.Head>
-      <Hero.Body>
+      <Hero.Body relative>
         <Container textAlign="centered">
           <div className="pb-6">
             <div>

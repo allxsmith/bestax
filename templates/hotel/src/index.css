@@ -128,16 +128,6 @@ body {
   background-color: #f0f0f0;
 }
 
-/*
- * The drawing is composed around its middle, so it is centered where the
- * original's photo hung from its top left corner.
- */
-.main_hero {
-  background-image: url('/media/background.svg');
-  background-size: cover;
-  background-position: center;
-}
-
 a {
   color: #fff;
   text-decoration: none;
@@ -208,7 +198,9 @@ svg #wheel {
     0 1px 2px rgba(0, 0, 0, 0.24);
 }
 
-.reception-image img {
+/* The reception's picture, framed as the original framed its photo, at that photo's width. */
+.reception-picture {
+  max-width: 600px;
   background-color: #fff;
   padding: 10px;
   box-shadow:
@@ -272,15 +264,6 @@ iframe {
   box-shadow:
     0 1px 3px rgba(0, 0, 0, 0.12),
     0 1px 2px rgba(0, 0, 0, 0.24);
-}
-
-/*
- * bulma-carousel's rule for its `is-covered` images: the photo fills its
- * frame, cropped rather than stretched.
- */
-.image.is-covered img {
-  object-fit: cover;
-  object-position: center center;
 }
 
 /* bulma-carousel's arrows: white circles at the gallery's edges. */
@@ -360,6 +343,30 @@ footer {
 
 .navbar-item {
   color: #484848;
+}
+
+/*
+ * The navbar's text over the welcome's dusk scene, light where it sits on the
+ * scene: the brand, its icons and the burger always, and the menu's links from
+ * the desktop up. Below that the menu opens on a white panel, and keeps its
+ * dark links. A hovered or focused item keeps its light fill and dark text.
+ */
+.main_hero .navbar {
+  --bulma-navbar-burger-color: #fff;
+}
+
+.main_hero .navbar-brand a.navbar-item:not(:hover):not(:focus) {
+  color: #fff;
+}
+
+.main_hero .wordmark {
+  color: inherit;
+}
+
+@media screen and (min-width: 1024px) {
+  .main_hero .navbar-start a.navbar-item:not(:hover):not(:focus) {
+    color: #fff;
+  }
 }
 
 /*

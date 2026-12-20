@@ -31,8 +31,8 @@ treats the folder as a project of its own.
   and bulma-carousel.
 - `src/index.css` is the original's stylesheet, ported, with what Bulma 1 changed from the Bulma
   0.9 the original was made for set back: the turquoise primary, the font, the radius, the neutral
-  greys, the heading and button weights, and the navbar's colors. `public/` holds the pictures
-  drawn for this port (see [Images](#images)).
+  greys, the heading and button weights, and the navbar's colors. `src/scenes/` holds the pictures,
+  scenes from the bestax scene library, and `public/` the favicon (see [Images](#images)).
 - The social buttons take their brand colors from aldi's
   [bulma-social](https://github.com/aldi/bulma-social), as the original does: its classes go on
   bestax's `Button` through `className`.
@@ -65,30 +65,41 @@ treats the folder as a project of its own.
 - "Welcome to Bulma Hotel" is an `h1`, with the same look; the original made it a `<p>`, so it
   was missing from the page's headings.
 - The gallery's pictures have alt text that says what each shows; give your own photos the same.
-- The welcome's background is centered, where the original's hangs from its top left corner, so
-  the hotel stays in view on a phone.
+- The welcome's picture is a resort at dusk, so the white title reads over its sky and sea, and the
+  navbar's text over it is light: the brand and its icons always, and the menu's links from the
+  desktop up. Below that the menu opens on a white panel, as in the original, and keeps its dark
+  links.
 - `index.html` pins Bulma's light scheme, as the original's design is light only.
 
 ## Images
 
-Every image in `public/media` is voxel art drawn by code for this port:
-[`scenes/hotel.mjs`](https://github.com/allxsmith/bestax/blob/main/docs/scripts/template-art/scenes/hotel.mjs)
-in the bestax repository places every block, and the renderer beside it writes the SVG, so running
-it again writes the same files. No photo, illustration, stock image or image-generation model went
-into any of them, and none copies existing artwork. [`image-provenance.json`](image-provenance.json)
-records each one, with what it shows, its SHA-256 and what it replaces.
+The page's pictures are scenes from the bestax scene library, React components in `src/scenes/`
+that draw SVG in the page. [`templates/_scenes`](https://github.com/allxsmith/bestax/tree/main/templates/_scenes)
+in the bestax repository holds each one's source and its reference picture.
 
-- `background.svg`, the hotel round its courtyard pool by day, behind the welcome.
-- `room-gold-single.svg`, `room-gold-double.svg`, `room-diamond-single.svg` and
-  `room-diamond-double.svg`, the four rooms.
-- `reception.svg`, the reception desk beside the hotel's phone numbers.
-- `gallery-pool.svg`, `gallery-restaurant.svg`, `gallery-spa.svg`, `gallery-terrace.svg` and
-  `gallery-bar.svg`, the gallery.
+- [`seaside-resort`](https://github.com/allxsmith/bestax/tree/main/templates/_scenes/seaside-resort),
+  a resort hotel's two wings round a glowing pool, behind the welcome, in the library's dusk
+  palette. The gallery's pool is the same scene by day, at another seed.
+- [`home-room`](https://github.com/allxsmith/bestax/tree/main/templates/_scenes/home-room), a
+  bedroom, for the four rooms: sunlit for the gold rooms and dusk for the diamond ones.
+- [`front-desk`](https://github.com/allxsmith/bestax/tree/main/templates/_scenes/front-desk), the
+  hotel's reception, beside its phone numbers.
+- [`hearth-dining`](https://github.com/allxsmith/bestax/tree/main/templates/_scenes/hearth-dining),
+  [`spa-stones`](https://github.com/allxsmith/bestax/tree/main/templates/_scenes/spa-stones),
+  [`garden-party`](https://github.com/allxsmith/bestax/tree/main/templates/_scenes/garden-party)
+  and [`cocktail-bar`](https://github.com/allxsmith/bestax/tree/main/templates/_scenes/cocktail-bar),
+  the gallery's restaurant, spa, terrace and bar.
 
-They replace the original's welcome photo, whose source the original does not record, and the
-Unsplash photos it loads for the rooms, the reception and the gallery, so this port ships and loads
-only images made for it. The blocky mouse under the welcome, an icon `src/WelcomeHero.tsx` draws
-inline, was drawn for this port in the same style, as a few squares, in place of the original's.
+They take the place of the original's welcome photo, whose source the original does not record,
+and the Unsplash photos it loads for the rooms, the reception and the gallery. `public/favicon.svg`,
+a brass service bell, is an SVG written by hand for this port, in the scenes' style; the original
+has no favicon. The blocky mouse under the welcome, an icon `src/WelcomeHero.tsx` draws inline,
+was drawn for this port as a few squares, in place of the original's. No photo, illustration,
+stock image or image-generation model went into any of them, and none copies existing artwork, so
+this port ships no image of unknown origin.
+
+`image-provenance.json` records each image with its SHA-256 hash, the scenes among them, so anyone
+can check that the file shipped is the one described here.
 
 ## License
 
