@@ -69,7 +69,9 @@ export function ChatTitle({
             setSure(false);
           }}
           ariaLabel="Chat options"
-          displayMobile="none"
+          // Opens leftward from the button, so on a phone, where the button
+          // sits near the right edge, it stays on the screen.
+          position="bottom-right"
           trigger={
             <IconButton
               icon={<Icon name="ellipsis" />}

@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { DEFAULT_MODEL } from './chat/seed.ts';
+import { DEFAULT_MODEL, ENDPOINT, MODELS } from './chat/seed.ts';
 
 export interface Settings {
   defaultModel: string;
@@ -34,6 +34,7 @@ const KEY = 'slatewing-settings';
 
 /** The values a choice takes. A saved value outside them takes the default. */
 const CHOICES: Partial<Record<keyof Settings, readonly unknown[]>> = {
+  defaultModel: [...MODELS, ENDPOINT].map(model => model.id),
   askFor: ['every', 'changes'],
   keepFor: ['forever', '90', '30'],
 };
