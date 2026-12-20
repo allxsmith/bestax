@@ -770,6 +770,13 @@ describe('a template built from parts', () => {
       paths.filter(path => path.startsWith(TEMPLATE_TESTS)),
       []
     );
+    // Kept out, but still no place for an agent's guide.
+    write(root, 'templates/login/test/CLAUDE.md', '# Notes\n');
+    stage(root);
+    assertOne(
+      problemsOf(root),
+      /templates\/login\/test\/CLAUDE\.md: an agent working in this repository/
+    );
   });
 
   it('names a part it lacks, and holds no record', () => {

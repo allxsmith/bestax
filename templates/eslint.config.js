@@ -31,7 +31,7 @@ if (!existsSync(PLUGIN)) {
 const { default: bestax } = await import(PLUGIN.href);
 
 const SOURCES = [
-  '*/src/**/*.{ts,tsx}',
+  '*/{src,test}/**/*.{ts,tsx}',
   '_blocks/*/{src,preview,test}/**/*.{ts,tsx}',
   '_scenes/*/{src,preview,test}/**/*.{ts,tsx}',
   '_base/preview/**/*.{ts,tsx}',

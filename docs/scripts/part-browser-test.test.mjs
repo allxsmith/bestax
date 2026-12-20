@@ -77,6 +77,10 @@ describe('which parts it runs', () => {
 
   it('lists every template with a browser test, and no other', () => {
     expect(templatesWithBrowserTests(fixture(), SLUGS)).toEqual(['bistro']);
+    // A folder whose name is no slug is no template, and stops nothing.
+    expect(templatesWithBrowserTests(fixture(), ['My-Site', ...SLUGS])).toEqual(
+      ['bistro']
+    );
   });
 
   it("lists this repo's templates from the reader", () => {
@@ -145,6 +149,8 @@ describe('the command line', () => {
       'scene:sky',
       'bistro',
     ]);
+    // The capture code changes screenshots, and no project.
+    expect(since(['docs/scripts/screenshot-template.mjs'])).toEqual([]);
     expect(since([RUNNER_CODE[0]])).toEqual([
       'block:kit',
       'scene:sky',
@@ -163,7 +169,7 @@ describe('the command line', () => {
       /has no test\/browser\.mjs/
     );
     expect(() => parseArgs(['clinic'], { root })).toThrow(
-      /has no test\/browser\.mjs/
+      /has no test\/browser\.mjs.*block:<name> or scene:<name>/
     );
   });
 });

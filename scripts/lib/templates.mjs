@@ -2309,12 +2309,13 @@ export function composeProject(root, target, shared, manifest) {
     }
     const own = [];
     for (const { path, source } of shared.own.get(target) ?? []) {
-      if (path === MANIFEST || path.startsWith(TEMPLATE_TESTS)) continue;
+      if (path === MANIFEST) continue;
       const guide = agentGuideProblem(`${label}/`, path);
       if (guide) {
         problems.push(guide);
         continue;
       }
+      if (path.startsWith(TEMPLATE_TESTS)) continue;
       if (path === PACKAGE_FILE) {
         problems.push(
           `${label}/${PACKAGE_FILE}: a template's package.json is written ` +

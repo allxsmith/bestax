@@ -44,6 +44,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
+  CAPTURE_CODE,
   touchedParts,
   touchedTemplates,
 } from '../../scripts/lib/template-shots.mjs';
@@ -134,10 +135,12 @@ export function partsWithBrowserTests(root) {
 
 /**
  * Every template with a browser test, by slug, among `slugs`: the repo's
- * templates, as the reader lists them.
+ * templates, as the reader lists them. A folder whose name is no slug is no
+ * template, as the reader's checks say, so it has none.
  */
 export function templatesWithBrowserTests(root, slugs = templateSlugs(root)) {
   return [...slugs]
+    .filter(slug => SLUG.test(slug))
     .sort()
     .filter(slug => existsSync(browserTestFile(root, slug)));
 }
@@ -172,9 +175,15 @@ export function parseArgs(
       needs ?? partNeeds(root),
       RUNNER_CODE
     );
+    // The capture code reaches every template's screenshots and none of
+    // their builds, so only this runner's own code reaches them all here.
     const templates = paths.some(path => RUNNER_CODE.includes(path))
       ? tested()
-      : touchedTemplates(paths, tested(), partsOf ?? templateParts(root)).slugs;
+      : touchedTemplates(
+          paths.filter(path => !CAPTURE_CODE.includes(path)),
+          tested(),
+          partsOf ?? templateParts(root)
+        ).slugs;
     return { targets: [...parts, ...templates], scenarios: [] };
   }
   const [id, ...scenarios] = argv;
@@ -182,7 +191,10 @@ export function parseArgs(
   const file = browserTestFile(root, id);
   if (!existsSync(file))
     throw new Failure(
-      `${id} has no ${BROWSER_TEST}, so there is nothing to run`
+      `${id} has no ${BROWSER_TEST}, so there is nothing to run` +
+        (parsePartId(id)
+          ? ''
+          : '; a block or a scene goes by block:<name> or scene:<name>')
     );
   return { targets: [id], scenarios };
 }
