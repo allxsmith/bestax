@@ -1,7 +1,8 @@
 /*
- * The original's stylesheet, ported. The background image is served from
- * public/, and the theme icon's colors select the glyph `Icon` renders, as
- * the original selected its #theme-icon.
+ * The original's stylesheet, ported. The art half's picture is the
+ * drafting-compass scene, drawn in the right column by App.tsx, and the theme
+ * icon's colors select the glyph `Icon` renders, as the original selected its
+ * #theme-icon.
  */
 
 html,
@@ -30,7 +31,7 @@ body {
  * Bulma's columns reach past their parent by half a gap on each side, for a
  * padded container the page doesn't have, so on a phone the original pans
  * sideways by that much. Clipping keeps the layout without the pan, and
- * unlike `hidden` leaves the portrait's sticky position working.
+ * unlike `hidden` leaves the art half's sticky position working.
  */
 main {
   overflow-x: clip;
@@ -72,9 +73,6 @@ span,
 }
 
 .right {
-  background-image: url('/media/background.svg');
-  background-position: center;
-  background-size: cover;
   height: 400px;
   position: relative;
   width: 100%;
