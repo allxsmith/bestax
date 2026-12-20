@@ -11,8 +11,9 @@ each one pays, and how the service is doing. It's built with
   pages and actions for the rows you select. Each opens a page of its own, with its usage,
   invoices, contacts and notes.
 - **Settings:** the workspace's details and alerts, and the team: who can sign in, and as what.
-- **Accounts:** sign up, sign in with a password or a passkey, and the error pages, from the
-  auth kit.
+- **Accounts:** sign up, sign in with a password or a passkey, two-factor and account recovery,
+  and the error pages, from the auth kit. Security, under Settings, is each account's security
+  center, and the way to its two-factor setup.
 
 Every person, business and number is made up. The data is generated from a seed in your browser,
 and a mock API answers the app's requests there too, keeping what you change in IndexedDB.
