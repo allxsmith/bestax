@@ -115,6 +115,20 @@ const sunlit: Palette = {
   dark: false,
 };
 
+/**
+ * A wedding morning: a pale lavender field that warms to blush at the floor,
+ * a rose glow, soft gold and plum ink, for invitations and celebrations.
+ */
+const blush: Palette = {
+  field: ['#f4effc', '#fbf7fd', '#fdeef3'],
+  glow: '#e0779f',
+  warm: '#e9b75a',
+  pale: '#ffffff',
+  body: ['#c3aee8', '#9a7fd0', '#6b54a6'],
+  ink: '#2e1a3d',
+  dark: false,
+};
+
 export const palettes = {
   night,
   aurora,
@@ -123,6 +137,7 @@ export const palettes = {
   slate,
   day,
   sunlit,
+  blush,
 } as const;
 
 export type PaletteName = keyof typeof palettes;
