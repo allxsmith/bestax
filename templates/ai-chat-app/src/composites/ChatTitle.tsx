@@ -33,7 +33,15 @@ export function ChatTitle({
   const [draft, setDraft] = useState(title);
   const [sure, setSure] = useState(false);
   return (
-    <Flex alignItems="center" gap="2" style={{ minWidth: 0 }}>
+    // The row asks for no width of its own and takes what the header has
+    // left, so a long title ends in an ellipsis where the header does, on a
+    // phone too, and the page keeps its width. No helper sets a width of 0.
+    <Flex
+      alignItems="center"
+      gap="2"
+      flexGrow="1"
+      style={{ minWidth: 0, width: 0 }}
+    >
       <Title
         as="h1"
         size="6"

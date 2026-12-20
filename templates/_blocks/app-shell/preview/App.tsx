@@ -215,13 +215,17 @@ function FillShell() {
       navLabel="Chats"
       fill
       search={
-        // A chat's title, as a chat app gives the header: it ends in an
-        // ellipsis where the header does. No helper clips a line.
+        // A chat's title, as a chat app gives the header. It asks for no
+        // width of its own and takes what the header has left, so it ends in
+        // an ellipsis where the header does, on a phone too. No helper clips
+        // a line or sets a width of 0.
         <Title
           as="p"
           size="6"
           mb="0"
+          flexGrow="1"
           style={{
+            width: 0,
             minWidth: 0,
             overflow: 'hidden',
             textOverflow: 'ellipsis',
