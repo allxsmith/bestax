@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Fruit slices",
+  "description": "Sliced oranges, lemons, limes and kiwis, pineapple rings, strawberries, blueberries and mint leaves scattered round a calm band across the middle.",
+  "scenes": ["scene-kit"]
+}
