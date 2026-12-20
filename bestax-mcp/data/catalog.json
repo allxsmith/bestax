@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "generatedFrom": {
     "package": "@allxsmith/bestax-bulma",
-    "version": "5.88.0"
+    "version": "5.89.1"
   },
   "packages": [
     {
@@ -919,8 +919,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Dropdown, Button, Field, Control, Span } from '@allxsmith/bestax-bulma';",
       "compound": true,
-      "propCount": 17,
-      "exampleCount": 9
+      "propCount": 18,
+      "exampleCount": 10
     },
     {
       "name": "Dropzone",

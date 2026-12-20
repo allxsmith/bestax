@@ -38,7 +38,12 @@ export interface NavGroup {
 }
 
 export interface AppShellProps {
-  /** The app's mark and name, linking home, at the start of the header. */
+  /**
+   * The app's mark and name, linking home, at the start of the header. On a
+   * phone it shares the row with the burger and the actions' icons, and a
+   * brand too long for the room left is cut at its end, so show only the
+   * mark and a short name there.
+   */
   brand: ReactNode;
   /** Where the brand links. */
   home?: string;
@@ -157,12 +162,14 @@ export function AppShell({
     <AppFrame navCollapsed={collapsed} onNavCollapsedChange={setCollapsed}>
       <AppFrame.Header>
         <Navbar aria-label="App">
-          <Navbar.Brand flexGrow="1">
-            <Navbar.Item as={Link} to={home}>
+          {/* The row gives way to fit the window, as app-shell.css says:
+              the search first, and on a phone the brand. */}
+          <Navbar.Brand flexGrow="1" flexShrink="1" className="app-shell-row">
+            <Navbar.Item as={Link} to={home} className="app-shell-brand">
               {brand}
             </Navbar.Item>
             <AppFrame.Burger ml="0" />
-            <Flex alignItems="center" flexGrow="1" px="2">
+            <Flex alignItems="center" flexGrow="1" className="app-shell-search">
               {search}
             </Flex>
             <Flex alignItems="center" gap="1" pr="2">

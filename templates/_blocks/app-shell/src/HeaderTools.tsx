@@ -32,7 +32,9 @@ export interface SearchButtonProps {
 
 /**
  * The header's search: a field-shaped button that opens a command palette,
- * which ⌘K or Ctrl+K opens too. On a phone it's an icon.
+ * which ⌘K or Ctrl+K opens too. In the app shell's header it takes the room
+ * the brand and the actions leave, and its hint ends in an ellipsis when
+ * that's narrower than the hint. On a phone it's an icon beside the actions.
  */
 export function SearchButton({
   actions,
@@ -51,11 +53,15 @@ export function SearchButton({
       <Button
         displayMobile="none"
         textColor="grey"
+        overflow="hidden"
+        className="app-shell-search-field"
         aria-keyshortcuts={keys}
         onClick={() => setOpen(true)}
       >
         <Icon name="magnifying-glass" />
-        <Span mr="6">{placeholder}</Span>
+        <Span mr="6" className="app-shell-search-hint">
+          {placeholder}
+        </Span>
         <Kbd.Group>
           {mac ? <Kbd label="Command">⌘</Kbd> : <Kbd>Ctrl</Kbd>}
           <Kbd>{shortcutKey.toUpperCase()}</Kbd>
@@ -67,6 +73,7 @@ export function SearchButton({
         aria-keyshortcuts={keys}
         color="text"
         displayTablet="none"
+        ml="auto"
         onClick={() => setOpen(true)}
       />
       <Command.Dialog
@@ -96,11 +103,16 @@ export interface AccountMenuProps {
   children: ReactNode;
 }
 
-/** The account in the header: the avatar, the name and a menu. */
+/**
+ * The account in the header: the avatar, the name and a menu. Below the
+ * desktop breakpoint the name is hidden, and on a phone the button is the
+ * avatar alone.
+ */
 export function AccountMenu({ name, detail, children }: AccountMenuProps) {
   return (
     <Dropdown
       right
+      className="app-shell-account"
       label={
         <Span display="flex" alignItems="center">
           <Avatar name={name} size="24x24" color="primary" aria-hidden />
