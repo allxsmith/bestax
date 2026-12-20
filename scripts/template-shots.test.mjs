@@ -11,6 +11,7 @@ import {
   CAPTURE_CODE,
   CaptureError,
   INDEX_VERSION,
+  PAGE_VIEWER_UNLISTED,
   SIGN_IN_PART,
   SOURCE_CODE,
   VIEWPORTS,
@@ -18,6 +19,7 @@ import {
   cardPage,
   cardSize,
   checkShotIndex,
+  consoleProblem,
   emptyIndex,
   SIGN_IN_PAGE,
   mergeShotIndex,
@@ -178,6 +180,25 @@ describe('signing in for a capture', () => {
     assert.ok(sentToSignIn(`${BASE}/demo/sign-in`));
     assert.ok(!sentToSignIn(`${BASE}/app/overview`));
     assert.ok(!sentToSignIn(`${BASE}/#/sign-in`));
+  });
+});
+
+// The warning itself, and a template that gives it, are in
+// page-viewer.test.mjs, beside the viewer that writes it.
+describe('consoleProblem', () => {
+  const warning = `${PAGE_VIEWER_UNLISTED} the route /app/orders/:id`;
+
+  it("fails a capture on the page viewer's warning about a route", () => {
+    assert.equal(
+      consoleProblem('warning', warning),
+      `the page viewer warned: ${warning}`
+    );
+  });
+
+  it('passes any other message, and the same words logged another way', () => {
+    assert.equal(consoleProblem('warning', 'React Router: future flag'), null);
+    assert.equal(consoleProblem('log', warning), null);
+    assert.equal(consoleProblem('error', warning), null);
   });
 });
 
