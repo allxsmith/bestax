@@ -65,9 +65,10 @@
  * sign-in page, signed out, and a page that sends them to the kit's sign-in
  * page, signed in as the kit's first demo account, through the demo
  * endpoints its mock API serves (openSignedIn). A capture fails on an
- * uncaught error in the page or on a request to the build that does not
- * succeed. These are our captures of each template, never an upstream's
- * preview images.
+ * uncaught error in the page, on a request to the build that does not
+ * succeed, and on the page viewer warning that it can't list one of the
+ * template's routes (consoleProblem). These are our captures of each
+ * template, never an upstream's preview images.
  *
  * A demo is the same build the captures are taken from, so a template that
  * captures cleanly has loaded every page its manifest lists from that build,
@@ -115,6 +116,7 @@ import {
   emptyIndex,
   CaptureError,
   cardPage,
+  consoleProblem,
   filesHash,
   openSignedIn,
   signsIn,
@@ -393,8 +395,8 @@ async function quiet(network) {
 
 /**
  * Opens `url` in a fresh page of `context` and waits for it to settle,
- * failing on an uncaught error in the page or a request to `origin` that
- * does not succeed.
+ * failing on an uncaught error in the page, a request to `origin` that
+ * does not succeed, or a console message consoleProblem takes for one.
  */
 async function openPage(context, url, origin, { viewer = false } = {}) {
   const page = await context.newPage();
@@ -412,6 +414,10 @@ async function openPage(context, url, origin, { viewer = false } = {}) {
   const problems = [];
   const ours = address => new URL(address).origin === origin;
   page.on('pageerror', err => problems.push(`the page threw: ${err.message}`));
+  page.on('console', message => {
+    const problem = consoleProblem(message.type(), message.text());
+    if (problem) problems.push(problem);
+  });
   page.on('response', response => {
     if (ours(response.url()) && response.status() >= 400) {
       problems.push(`${response.status()} for ${response.url()}`);

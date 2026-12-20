@@ -150,8 +150,11 @@ so whatever builds, screenshots or publishes one starts from that.
   `package.json`, and the Uses facet from the template's imports.
 - **`pages`** lists every page a visitor can open, the home page first at `/`, each with a title.
   A template on a router names its paths (`/services`), and a hash-routed port names the hash its
-  router reads after the home path (`/#/fruits`). Every path stays inside the template's own
-  folder of a host, so none starts `//` or climbs out with `..`.
+  router reads after the home path (`/#/fruits`). A route whose path takes a parameter
+  (`customers/:id`) gets a page at a real address of it (`/app/customers/cedar-analytics`), which
+  the page viewer lists it at. The template's captures fail while a route like that, with a
+  title, has no page here, so the two can't drift apart unseen. Every path stays inside the
+  template's own folder of a host, so none starts `//` or climbs out with `..`.
 - **`card`** names the page the template's card shows, and its preview at the top of its own
   page, one of `pages`' paths; left out, it's the home page. A dashboard behind a sign-in names
   the page a signed-in visitor lands on (`/app`).

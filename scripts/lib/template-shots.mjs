@@ -143,6 +143,27 @@ export const signsIn = record =>
 export class CaptureError extends Error {}
 
 /**
+ * How the page viewer's warning about a route it can't list starts
+ * (UNLISTED_WARNING in its src/pages.ts): a route with a title whose path
+ * takes a parameter that none of the template's pages fits. The warning
+ * names the route and the fix, and the viewer gives it while it's hidden
+ * too, as it is in a capture.
+ */
+export const PAGE_VIEWER_UNLISTED = 'Page viewer: no page of the template fits';
+
+/**
+ * What a console message on a captured page fails the capture with: the
+ * page viewer's warning about a route it can't list, which says how to fix
+ * that, or null for any other message. So a template's routes and the pages
+ * its manifest lists can't drift apart unseen.
+ */
+export function consoleProblem(type, text) {
+  return type === 'warning' && text.startsWith(PAGE_VIEWER_UNLISTED)
+    ? `the page viewer warned: ${text}`
+    : null;
+}
+
+/**
  * The kit's sign-in page, where its guards send a visitor who isn't signed
  * in (`signInUrl` in its `src/session.ts`), with the page they asked for in
  * its query.
