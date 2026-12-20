@@ -255,7 +255,10 @@ verification" ticked. Passkeys made while it's on live only in that panel.
 2. Set `VITE_API_MOCK=off` (in `.env`, say). `startApp` then skips the mock, and the build leaves it
    out.
 3. Make your server answer the paths in `api/auth.ts`, `api/account.ts` and `api/team.ts` with the same JSON, and errors as
-   `{ "error": { "code", "message" } }`. `mocks/handlers/` is a working reference for each one,
+   `{ "error": { "code", "message" } }`. `GET /api/session` answers `{ "user": null }` when
+   signed out, and `GET /api/recovery` answers `{ "recovery": null }` when no account recovery is
+   in progress and `{ "recovery": { "email", "verified", "readyAt" } }` while one is.
+   `mocks/handlers/` is a working reference for each one,
    including the SimpleWebAuthn server calls. For single sign-on, `POST /api/sign-in/sso` answers
    with your identity provider's address, which sends the visitor back to `/sso/callback`. The
    demo's own provider can then go: the `sso/authorize` route and its imports in `routes.tsx`,
