@@ -71,6 +71,18 @@ const SCENARIOS = {
   // Requesting with no details names each missing one and moves focus to the first.
   async 'missing-details-are-named'({ page, expect }) {
     await pickVisit(page);
+    // The fields the check asks for are marked required before anyone sends.
+    const required = await page.evaluate(() =>
+      [...document.querySelectorAll('form :required')].map(el =>
+        el.labels?.[0]?.textContent?.trim()
+      )
+    );
+    expect(
+      'the needed fields are required',
+      required.join() ===
+        'First name,Last name,Email,Mobile phone,I have read the privacy notice',
+      required
+    );
     await page.getByRole('button', { name: 'Request this visit' }).click();
     const body = await page.locator('form').textContent();
     expect('first name asked for', body.includes('Enter your first name'));
