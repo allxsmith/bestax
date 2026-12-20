@@ -28,7 +28,7 @@ export function EmberBand({
       navbar={
         <SiteNavbar
           transparent
-          brand={<Brand inverted />}
+          brand={<Brand inverted compact />}
           links={NAV}
           touchActions={
             <Button as={Link} to="/reserve" color="primary" size="small">
