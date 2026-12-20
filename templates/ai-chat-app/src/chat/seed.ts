@@ -147,6 +147,16 @@ export const RUN_CSV_TESTS: DemoAction = {
     "Okay, I haven't run anything. The tests are in the panel when you want them.",
 };
 
+/**
+ * The commands that change no file. Under "Ask for changes only" these run
+ * without asking, and every other command still asks. A command missing
+ * from here asks, so a new one that writes is safe until it's listed.
+ */
+export const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
+  RUN_WEBHOOK_TESTS.tool,
+  RUN_CSV_TESTS.tool,
+]);
+
 // ---- A new chat's starting points ----------------------------------------
 
 /** A starting point: its card's icon, title and line, and what it asks. */

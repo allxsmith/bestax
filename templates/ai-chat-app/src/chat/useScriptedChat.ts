@@ -14,7 +14,7 @@ import {
 import { usePrefersReducedMotion } from '@allxsmith/bestax-bulma';
 import { actionsOf, replyTo, type DemoScript } from '../blocks/chat-demo';
 import { useSettings } from '../settings.tsx';
-import { FALLBACK, FILES_REPLY, STARTERS } from './seed.ts';
+import { FALLBACK, FILES_REPLY, READ_ONLY_TOOLS, STARTERS } from './seed.ts';
 import { modelById, useChats, type Chat } from './store.tsx';
 
 /** What every chat's script shares: who answers, and what it says to anything else. */
@@ -74,9 +74,10 @@ export function useScriptedChat(chat: Chat) {
         [...actions.keys()].map(tool => [
           tool,
           {
-            // Every command here runs tests, which change no file, so
-            // "Ask for changes only" lets them run without asking.
-            needsApproval: settings.askFor === 'every',
+            // "Ask for changes only" lets a command that changes no file
+            // run without asking. Anything else asks, whatever Settings holds.
+            needsApproval:
+              settings.askFor !== 'changes' || !READ_ONLY_TOOLS.has(tool),
             // Approved, the command "runs": in the demo, nothing does.
             execute: async () => ({ done: true }),
           },

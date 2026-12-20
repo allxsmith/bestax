@@ -32,16 +32,40 @@ const DEFAULTS: Settings = {
 
 const KEY = 'slatewing-settings';
 
+/** The values a choice takes. A saved value outside them takes the default. */
+const CHOICES: Partial<Record<keyof Settings, readonly unknown[]>> = {
+  askFor: ['every', 'changes'],
+  keepFor: ['forever', '90', '30'],
+};
+
+/**
+ * The saved settings, each kept only when it has its default's type and, for
+ * a choice, one of its values, so an old or edited entry can't turn a check
+ * off by being something the page never wrote.
+ */
 function load(): Settings {
+  let saved: unknown;
   try {
-    const saved = JSON.parse(
-      localStorage.getItem(KEY) ?? '{}'
-    ) as Partial<Settings>;
-    return { ...DEFAULTS, ...saved };
+    saved = JSON.parse(localStorage.getItem(KEY) ?? '{}');
   } catch {
     // Storage is blocked or holds something else: start from the defaults.
     return DEFAULTS;
   }
+  const settings: Record<string, unknown> = { ...DEFAULTS };
+  if (saved && typeof saved === 'object') {
+    for (const key of Object.keys(DEFAULTS) as (keyof Settings)[]) {
+      if (!Object.hasOwn(saved, key)) continue;
+      const value = (saved as Record<string, unknown>)[key];
+      const choices = CHOICES[key];
+      if (
+        typeof value === typeof DEFAULTS[key] &&
+        (!choices || choices.includes(value))
+      ) {
+        settings[key] = value;
+      }
+    }
+  }
+  return settings as unknown as Settings;
 }
 
 const SettingsContext = createContext<{
