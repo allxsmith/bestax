@@ -195,6 +195,7 @@ export function ProjectPicker({
               as="button"
               icon={<ProjectIcon project={p} />}
               active={p.id === project.id}
+              aria-current={p.id === project.id ? 'true' : undefined}
               onClick={() => {
                 onPick(p.id);
                 setOpen(false);

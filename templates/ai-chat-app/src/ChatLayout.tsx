@@ -91,7 +91,13 @@ function WorkspaceMenu() {
     <Menu>
       <Menu.Label>Workspaces</Menu.Label>
       <Menu.List>
-        <Menu.Item as={Link} to="/app" icon={<Icon name="check" />} active>
+        <Menu.Item
+          as={Link}
+          to="/app"
+          icon={<Icon name="check" />}
+          active
+          aria-current="true"
+        >
           {WORKSPACE.name}
         </Menu.Item>
         <Menu.Item as={Link} to="/app/settings" icon={<Icon name="sliders" />}>
@@ -142,13 +148,18 @@ function Frame() {
     }
     setPanel({ chat: chat?.id, open: true, path, tab });
   };
-  const closePanel = () => {
+  const closePanel = () => setPanel(current => ({ ...current, open: false }));
+  // However the panel goes, by its button or by leaving its chat, it stays
+  // closed, and the column goes back as it was before the panel folded it.
+  // Set as the page renders, as React suggests for state that follows other
+  // state.
+  if (panel.open && !panelOpen) {
     setPanel(current => ({ ...current, open: false }));
-    if (beforePanel !== null) {
-      setCollapsed(beforePanel);
-      setBeforePanel(null);
-    }
-  };
+  }
+  if (!panelOpen && beforePanel !== null) {
+    setCollapsed(beforePanel);
+    setBeforePanel(null);
+  }
 
   const title = chat
     ? chat.title
@@ -212,9 +223,7 @@ function Frame() {
           {files.length > 0 && (
             <IconButton
               icon={<Icon name="table-columns" />}
-              aria-label={
-                panelOpen ? 'Close the side panel' : 'Open the side panel'
-              }
+              aria-label="Side panel"
               aria-pressed={panelOpen}
               color={panelOpen ? 'primary' : 'ghost'}
               isLight={panelOpen}

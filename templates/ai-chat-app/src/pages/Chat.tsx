@@ -1,7 +1,14 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, matchPath, useLocation, useOutletContext } from 'react-router';
 import { ChatThread } from '@allxsmith/bestax-ai';
-import { Block, Button, EmptyState, Flex, Icon } from '@allxsmith/bestax-bulma';
+import {
+  Block,
+  Button,
+  EmptyState,
+  Flex,
+  Icon,
+  Notification,
+} from '@allxsmith/bestax-bulma';
 import type { PanelControls } from '../ChatLayout.tsx';
 import { useScriptedChat } from '../chat/useScriptedChat.ts';
 import { useChats, type Chat } from '../chat/store.tsx';
@@ -18,17 +25,56 @@ function Conversation({ chat }: { chat: Chat }) {
   const store = useChats();
   const { settings } = useSettings();
   const { openFile, showing } = useOutletContext<PanelControls>();
-  const { messages, status, send, stop, regenerate, respond, actions } =
-    useScriptedChat(chat);
+  const {
+    messages,
+    status,
+    error,
+    clearError,
+    send,
+    stop,
+    regenerate,
+    respond,
+    actions,
+  } = useScriptedChat(chat);
   const busy = status === 'submitted' || status === 'streaming';
   const waiting = messages.some(m => m.status === 'awaiting-action');
+  // A failed reply says so in the thread; anything else that failed, such
+  // as a file that couldn't be read, says so over the composer.
+  const lastFailed = messages[messages.length - 1]?.status === 'error';
 
   // A chat just started on the New chat page sends its first message here,
-  // once.
+  // once. The send waits a tick: in development React's strict mode mounts
+  // the page, unmounts it and mounts it again, and useChat aborts what the
+  // first mount sent, so the first mount's send is cancelled instead.
+  const { takeFirst, settle } = store;
   useEffect(() => {
-    const first = store.takeFirst(chat.id);
-    if (first) void send(first);
-  }, [chat.id, store, send]);
+    const timer = setTimeout(() => {
+      const first = takeFirst(chat.id);
+      if (first) void send(first);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [chat.id, takeFirst, send]);
+  // Leaving a chat stops its reply, and useChat saves nothing once the page
+  // has gone, so the reply is marked stopped where it stood.
+  useEffect(() => () => settle(chat.id), [chat.id, settle]);
+  // A retry with another model waits for the pick to render, since useChat
+  // reads the model from the request's body as it sends.
+  const modelId = store.modelOf(chat.id);
+  const retryRef = useRef<string | null>(null);
+  useEffect(() => {
+    const id = retryRef.current;
+    if (!id) return;
+    retryRef.current = null;
+    void regenerate(id);
+  }, [modelId, regenerate]);
+  const retryWith = (next: string, messageId: string) => {
+    if (next === modelId) {
+      void regenerate(messageId);
+      return;
+    }
+    retryRef.current = messageId;
+    store.setModelOf(chat.id, next);
+  };
 
   return (
     <Flex flexDirection="column" flexGrow="1" style={{ minHeight: 0 }}>
@@ -51,21 +97,32 @@ function Conversation({ chat }: { chat: Chat }) {
             onOpenFile={openFile}
             onRegenerate={busy ? undefined : () => void regenerate(message.id)}
             onRetryFaster={
-              busy
-                ? undefined
-                : () => {
-                    store.setModelId('kestrel');
-                    void regenerate(message.id);
-                  }
+              busy ? undefined : () => retryWith('kestrel', message.id)
             }
             onRespond={(call, decision) => respond(call.toolCallId, decision)}
           />
         ))}
       </ChatThread>
       <Block pt="2" pb="3" mb="0" style={COLUMN}>
+        {error && !lastFailed && (
+          <Notification
+            color="danger"
+            isLight
+            hasDelete
+            onDelete={clearError}
+            role="alert"
+            p="3"
+            mb="2"
+            textSize="7"
+          >
+            {error.message}
+          </Notification>
+        )}
         <ChatComposer
           key={chat.id}
           projectId={chat.metadata?.projectId ?? 'orders'}
+          modelId={modelId}
+          onPickModel={next => store.setModelOf(chat.id, next)}
           onSend={message => void send(message)}
           isStreaming={busy}
           onStop={stop}

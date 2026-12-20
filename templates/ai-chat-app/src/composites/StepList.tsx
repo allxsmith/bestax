@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   Block,
   Collapse,
@@ -10,7 +11,8 @@ import type { StepsData } from '../chat/parts.ts';
 
 /**
  * The steps a reply took: a bordered Collapse whose trigger sums them up,
- * open while they run, with each step's icon, verb and target under it.
+ * open while they run and folded once they finish, unless the reader opened
+ * or closed it, with each step's icon, verb and target under it.
  */
 export function StepList({
   steps,
@@ -19,10 +21,13 @@ export function StepList({
   steps: StepsData;
   running: boolean;
 }) {
+  // Null until the reader toggles it; until then it follows the steps.
+  const [toggled, setToggled] = useState<boolean | null>(null);
   return (
     <Collapse
       bordered
-      defaultOpen={running}
+      open={toggled ?? running}
+      onOpenChange={setToggled}
       mb="3"
       trigger={
         <Flex alignItems="center" gap="2" px="3" py="2">
@@ -54,7 +59,9 @@ export function StepList({
                   ? 'circle-notch'
                   : step.state === 'failed'
                     ? 'circle-xmark'
-                    : 'circle-check'
+                    : step.state === 'stopped'
+                      ? 'circle-stop'
+                      : 'circle-check'
               }
               features={step.state === 'running' ? 'fa-spin' : undefined}
               textColor={
@@ -62,7 +69,9 @@ export function StepList({
                   ? 'primary'
                   : step.state === 'failed'
                     ? 'danger'
-                    : 'success'
+                    : step.state === 'stopped'
+                      ? 'grey'
+                      : 'success'
               }
               size="small"
             />

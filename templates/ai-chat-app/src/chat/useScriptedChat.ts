@@ -54,7 +54,7 @@ export function useScriptedChat(chat: Chat) {
   // The model rides in each request's body, which useChat reads as the
   // request is made, so a pick mid-chat reaches the next reply without
   // starting the chat over.
-  const model = modelById(store.modelId).name;
+  const model = modelById(store.modelOf(chat.id)).name;
   const adapter = useMemo(
     () =>
       scriptedAdapter({

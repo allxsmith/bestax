@@ -1,13 +1,16 @@
 import { useNavigate } from 'react-router';
 import { Composer } from '@allxsmith/bestax-ai';
 import { Flex, Kbd, Paragraph, Span } from '@allxsmith/bestax-bulma';
-import { useChats } from '../chat/store.tsx';
 import type { ProjectId } from '../chat/seed.ts';
 import { useSettings } from '../settings.tsx';
 import { ModelPicker, ProjectPicker } from './Pickers.tsx';
 
-/** The largest file a message takes, in bytes: 20 MB as a file size reads. */
-const MAX_SIZE = 20_000_000;
+/**
+ * The largest file a message takes, in bytes: 5 MB as a file size reads.
+ * With no `upload`, useChat sends a file inline as a `data:` URL, which it
+ * takes up to 5 MiB; a real app passes `upload` and can raise this.
+ */
+const MAX_SIZE = 5_000_000;
 
 /**
  * The composer under a chat: bestax-ai's Composer, with the project it reads
@@ -17,6 +20,8 @@ const MAX_SIZE = 20_000_000;
 export function ChatComposer({
   projectId,
   onPickProject,
+  modelId,
+  onPickModel,
   onSend,
   isStreaming = false,
   onStop,
@@ -25,13 +30,15 @@ export function ChatComposer({
 }: {
   projectId: ProjectId;
   onPickProject?: (id: ProjectId) => void;
+  /** The model the next reply comes from, and what picking another does. */
+  modelId: string;
+  onPickModel: (id: string) => void;
   onSend: (message: { text: string; files: File[] }) => void;
   isStreaming?: boolean;
   onStop?: () => void;
   placeholder?: string;
   defaultValue?: string;
 }) {
-  const store = useChats();
   const { settings } = useSettings();
   const navigate = useNavigate();
   return (
@@ -49,7 +56,7 @@ export function ChatComposer({
           rejected: ({ file, code }) =>
             `${file.name}: ${
               code === 'file-too-large'
-                ? 'too big, 20 MB is the most'
+                ? 'too big, 5 MB is the most'
                 : code === 'too-many-files'
                   ? 'five files is the most'
                   : "a kind of file it doesn't take"
@@ -59,8 +66,8 @@ export function ChatComposer({
           <Flex alignItems="center" gap="1" flexWrap="wrap">
             <ProjectPicker projectId={projectId} onPick={onPickProject} />
             <ModelPicker
-              modelId={store.modelId}
-              onPick={store.setModelId}
+              modelId={modelId}
+              onPick={onPickModel}
               onManage={() => navigate('/app/settings')}
             />
           </Flex>

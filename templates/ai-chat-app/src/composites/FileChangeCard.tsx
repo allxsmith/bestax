@@ -95,7 +95,6 @@ export function FileChangeCard({
         color={showing ? 'primary' : undefined}
         isOutlined={showing}
         onClick={onOpen}
-        aria-pressed={showing}
       >
         <Icon name={showing ? 'eye' : 'up-right-from-square'} />
         <span>{showing ? 'Showing' : 'Open'}</span>

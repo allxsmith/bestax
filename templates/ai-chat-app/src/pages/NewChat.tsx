@@ -48,20 +48,14 @@ export function NewChat() {
       >
         <Flex flexDirection="column" alignItems="center" textAlign="centered">
           <Mark size="large" />
-          <Paragraph
-            textColor="grey"
-            mt="4"
-            mb="1"
-            display="flex"
-            alignItems="center"
-            gap={1}
-          >
+          {/* A Flex, not a Paragraph: the picker's Popover is a div. */}
+          <Flex textColor="grey" mt="4" mb="1" alignItems="center" gap={1}>
             New chat in
             <ProjectPicker
               projectId={store.projectId}
               onPick={store.setProjectId}
             />
-          </Paragraph>
+          </Flex>
           <Title as="h2" size="3" mb="2">
             What should we fix or build?
           </Title>
@@ -144,6 +138,8 @@ export function NewChat() {
         <ChatComposer
           projectId={store.projectId}
           onPickProject={store.setProjectId}
+          modelId={store.modelId}
+          onPickModel={store.setModelId}
           onSend={({ text, files }) => start(text, files)}
           placeholder="Describe the job, or paste code or an error"
         />

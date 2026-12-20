@@ -6,7 +6,8 @@ import type { DemoData } from '../blocks/chat-demo';
 
 /** One thing a reply did on its way: read a file, searched, ran a command. */
 export interface Step {
-  state: 'done' | 'running' | 'failed';
+  /** `stopped` when the reply was cut off while the step ran. */
+  state: 'done' | 'running' | 'failed' | 'stopped';
   /** What it did, `Read`. */
   verb: string;
   /** What it did it to, `src/orders/groupByDay.ts`. */

@@ -86,7 +86,8 @@ export function MessageView({
     );
   }
   const model = (message.metadata as { model?: string } | undefined)?.model;
-  const settled = message.status === 'done';
+  // A finished reply, or one stopped partway, takes Copy and Regenerate.
+  const settled = message.status === 'done' || message.status === 'aborted';
   const text = textOf(message);
   return (
     <ChatEntry
@@ -105,16 +106,10 @@ export function MessageView({
       showName
       avatar={BOT}
       time={message.createdAt}
-      status={message.status}
-      error={
-        message.status === 'error' ? (
-          <ReplyError
-            error={message.error}
-            onRetry={onRegenerate}
-            onRetryFaster={onRetryFaster}
-          />
-        ) : undefined
-      }
+      // ChatEntry says a reply failed in a paragraph of its own. This one
+      // has a card in its content instead, with the code and three buttons,
+      // so the entry isn't told, and doesn't say it twice.
+      status={message.status === 'error' ? undefined : message.status}
       actions={
         settled && text ? (
           <ReplyActions text={text} onRegenerate={onRegenerate} />
@@ -168,6 +163,13 @@ export function MessageView({
         }
         return null;
       })}
+      {message.status === 'error' && (
+        <ReplyError
+          error={message.error}
+          onRetry={onRegenerate}
+          onRetryFaster={onRetryFaster}
+        />
+      )}
     </ChatEntry>
   );
 }
