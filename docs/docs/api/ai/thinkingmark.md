@@ -361,6 +361,8 @@ With no words beside it, give it a `label`: it becomes an image with that name.
   separate pieces in one `d` doesn't morph cleanly. Give each piece a path of its own.
 - **Shapes match path for path,** in order. A shape with fewer paths than another grows the rest
   from the center of its last one, and they shrink back into it.
+- **Each shape can have its own `viewBox`.** A morph is drawn in the first shape's box, and a
+  shape drawn in another is scaled to fit whole and centered there, as an SVG fits its own.
 - **Fills mix when both are six-digit hex colors.** Any other pair, `currentColor` included,
   changes over halfway through.
 - **A browser that can't measure a path** gets `goo` in place of `morph`, and no `flow`.
