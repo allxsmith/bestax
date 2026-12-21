@@ -23,7 +23,7 @@
     },
     {
       "path": "test/sofa-sofa-dimensions.svg",
-      "sha256": "d27c6d16c6e775c5e9d3a3d66da982307c309a12996260b085ba5986ff945426",
+      "sha256": "1908d3af510831cf5e6cc57cd83969a6338de6018603e2c3055e5b7ab35eb0ed",
       "origin": "original",
       "made": "2026-12-21",
       "madeBy": "Alex Smith, for the bestax scene library",
@@ -53,7 +53,7 @@
     },
     {
       "path": "test/sofa-loveseat-dimensions.svg",
-      "sha256": "abe546c9e616af85001bdd69ba527f041fa819338dc6484e61afe6431487fb78",
+      "sha256": "6a563e5001bfccae7d3287d4688d422b6b2d6c5664d6703597bd15f4e3889d34",
       "origin": "original",
       "made": "2026-12-21",
       "madeBy": "Alex Smith, for the bestax scene library",
@@ -83,7 +83,7 @@
     },
     {
       "path": "test/sofa-corner-dimensions.svg",
-      "sha256": "7a42201605f9808a197a9163e769351ed2302110ddacf22193cd1cf188294d2a",
+      "sha256": "40291fe7b8ea4aeef1ce0c6e883a6ea68b0e65e8dc31b08f904748f50f58c6b7",
       "origin": "original",
       "made": "2026-12-21",
       "madeBy": "Alex Smith, for the bestax scene library",
@@ -113,7 +113,7 @@
     },
     {
       "path": "test/sofa-armchair-dimensions.svg",
-      "sha256": "d4ae3e7e274f3639684f01c41086170421c9ecf1d6b8e371623edd252e331268",
+      "sha256": "6ecb5e6ed7c97fd771d2cac971027ff64d5d75d38fe1746e2304c8f5c08aee39",
       "origin": "original",
       "made": "2026-12-21",
       "madeBy": "Alex Smith, for the bestax scene library",

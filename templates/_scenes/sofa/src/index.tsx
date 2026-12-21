@@ -92,7 +92,7 @@ const SIZES: Record<Size, { seats: number; seat: number; chaise: number }> = {
 /** How wide an arm is, how tall the sofa stands, and how high its seat is. */
 const ARM = 56;
 const TALL = 250;
-const SEAT_HIGH = 106;
+const SEAT_HIGH = 120;
 
 /** The side view's sofa, front to back. */
 const DEEP = 420;
@@ -344,7 +344,7 @@ function Front({ paint, size }: { paint: Paint; size: Size }) {
           <Pad
             paint={paint}
             x={x + 3}
-            y={-120}
+            y={-SEAT_HIGH}
             width={seat - 6}
             height={26}
             r={10}
@@ -658,9 +658,19 @@ const GLASS = { x: 86, y: 66, width: 130, height: 124 };
 /**
  * The living room behind and round the sofa: the wall, a window with the
  * night or the day in it, a framed picture, the floor and a rug, a side
- * table with a plant, and a floor lamp with its light.
+ * table with a plant, and a floor lamp with its light. A still picture's
+ * stars hold too, where another scene on the page brings the rules that would
+ * move them.
  */
-function Room({ paint, seed }: { paint: Paint; seed: number }) {
+function Room({
+  paint,
+  seed,
+  still,
+}: {
+  paint: Paint;
+  seed: number;
+  still: boolean;
+}) {
   const { ids, p, wood } = paint;
   const trim = shade(p.field[1], p.dark ? 0.1 : -0.1);
   const boards = mix(p.field[2], BOARDS, p.dark ? 0.16 : 0.5);
@@ -740,6 +750,7 @@ function Room({ paint, seed }: { paint: Paint; seed: number }) {
             count={12}
             box={{ x: 92, y: 72, width: 118, height: 112 }}
             palette={p}
+            twinkle={!still}
             options={{ r: [0.6, 1.5], spacing: 12 }}
           />
           <circle cx={182} cy={96} r={12} fill={p.pale} />
@@ -895,7 +906,7 @@ export function Sofa(props: SofaProps) {
         />
       </defs>
       {view === 'room' ? (
-        <Room paint={paint} seed={seed} />
+        <Room paint={paint} seed={seed} still={props.still ?? false} />
       ) : (
         <Studio ids={ids} p={p} />
       )}
