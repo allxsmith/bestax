@@ -374,7 +374,7 @@ export function TeamGrid({
             {heading}
           </Title>
         )}
-        <Grid {...grid} gap={4}>
+        <Grid {...grid} gap={3}>
           {people.map(person => (
             <Cell key={person.name}>
               <Flex alignItems="center" gap="1.5">
@@ -397,7 +397,7 @@ export function TeamGrid({
           {heading}
         </Title>
       )}
-      <Grid {...grid} gap={5}>
+      <Grid {...grid} gap={3}>
         {people.map(person => (
           <Cell key={person.name}>
             <Tile surface={surface ?? defaults.surface} centered={centered}>
