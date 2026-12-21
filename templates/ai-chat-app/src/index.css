@@ -1,0 +1,45 @@
+/* Slatewing's own touches, each in Bulma's registered variables and scoped
+   to the app's frame, so no Bulma color changes anywhere else. */
+
+/* The nav column on the scheme's second shade, its items on that shade too,
+   and the open chat on a soft tint of the primary in place of Menu's
+   filled link color. */
+.app-frame {
+  --bulma-app-frame-nav-background: var(--bulma-scheme-main-bis);
+}
+
+.app-frame-nav .menu {
+  --bulma-menu-item-background-l: var(--bulma-scheme-main-bis-l);
+  --bulma-menu-item-selected-h: var(--bulma-primary-h);
+  --bulma-menu-item-selected-s: var(--bulma-primary-s);
+  --bulma-menu-item-selected-background-l: var(--bulma-soft-l);
+  --bulma-menu-item-selected-color-l: var(--bulma-bold-l);
+}
+
+/* Inline code in a chat reads in the text's strongest color on its own
+   shade, where Bulma draws it in the danger color: a reply is full of it. */
+.app-frame-main {
+  --bulma-code: var(--bulma-text-strong);
+}
+
+/* The side panel's tabs and its file tree pick in the primary, as the chat
+   around them does, rather than the link color. */
+.chat-panel .tabs {
+  --bulma-tabs-link-active-color: var(--bulma-primary-on-scheme);
+  --bulma-tabs-link-active-border-bottom-color: var(--bulma-primary-on-scheme);
+}
+
+.chat-panel .tree-view {
+  --bulma-tree-view-item-selected-h: var(--bulma-primary-h);
+  --bulma-tree-view-item-selected-s: var(--bulma-primary-s);
+  --bulma-tree-view-item-selected-background-l: var(--bulma-soft-l);
+  --bulma-tree-view-item-selected-color-l: var(--bulma-bold-l);
+}
+
+/* The composer's project and model buttons read as the text around them,
+   in the text's strongest color, where a ghost button takes the link's.
+   Bulma registers those colors on the button, so the rule is there. */
+.composer .button {
+  --bulma-button-ghost-color: var(--bulma-text-strong);
+  --bulma-button-ghost-hover-color: var(--bulma-text-strong);
+}

@@ -4,7 +4,8 @@
  * words from the desktop up; `centered` stacks everything in the middle,
  * for a form such as an email sign-up. `art` sets a picture beside the
  * words in the split layout, with the actions under them, all centered
- * over the picture on a phone.
+ * over the picture on a phone. The split layouts sit on a hero's body, whose
+ * side padding is half as wide on a phone, so the actions have room there.
  */
 import type { ReactNode } from 'react';
 import {
@@ -13,6 +14,7 @@ import {
   Columns,
   Flex,
   Group,
+  Hero,
   SubTitle,
   Title,
 } from '@allxsmith/bestax-bulma';
@@ -75,7 +77,7 @@ export function CallToAction({
           textSize="5"
           textColor="primary"
           colorShade="90"
-          mt="0"
+          mt="3"
         >
           {text}
         </SubTitle>
@@ -100,46 +102,49 @@ export function CallToAction({
       </Box>
     );
   }
+  // Bulma's hero body pads 3rem a side from a tablet up and 1.5rem on a
+  // phone, where 3rem leaves the actions too little of a narrow screen.
+  const band = (content: ReactNode) => (
+    <Hero as="div" radius="large" {...colors}>
+      <Hero.Body>{content}</Hero.Body>
+    </Hero>
+  );
   if (art) {
-    return (
-      <Box shadow="shadowless" px="6" py="6" {...colors}>
-        <Columns isVCentered gap="6">
-          <Column
-            sizeMobile="half"
-            offsetMobile="one-quarter"
-            sizeTablet="3"
-            sizeDesktop="2"
-          >
-            {art}
-          </Column>
-          <Column textAlignMobile="centered">
-            {words}
-            {/* Full width and stacked on a phone, in a row from a tablet up. */}
-            <Group breakpoint="tablet" alignItems="stretch" mt="5">
-              {actions}
-            </Group>
-            {note}
-          </Column>
-        </Columns>
-      </Box>
-    );
-  }
-  return (
-    <Box shadow="shadowless" px="6" py="6" {...colors}>
-      <Columns isVCentered isDesktop>
-        {icon && (
-          <Column isNarrow>
-            <IconTile name={icon} tone="on-primary" />
-          </Column>
-        )}
-        <Column>{words}</Column>
-        <Column isNarrow>
-          <Flex flexDirection="column" gap="3">
+    return band(
+      <Columns isVCentered gap="6">
+        <Column
+          sizeMobile="half"
+          offsetMobile="one-quarter"
+          sizeTablet="3"
+          sizeDesktop="2"
+        >
+          {art}
+        </Column>
+        <Column textAlignMobile="centered">
+          {words}
+          {/* Full width and stacked on a phone, in a row from a tablet up. */}
+          <Group breakpoint="tablet" alignItems="stretch" mt="5">
             {actions}
-          </Flex>
+          </Group>
           {note}
         </Column>
       </Columns>
-    </Box>
+    );
+  }
+  return band(
+    <Columns isVCentered isDesktop>
+      {icon && (
+        <Column isNarrow>
+          <IconTile name={icon} tone="on-primary" />
+        </Column>
+      )}
+      <Column>{words}</Column>
+      <Column isNarrow>
+        <Flex flexDirection="column" gap="3">
+          {actions}
+        </Flex>
+        {note}
+      </Column>
+    </Columns>
   );
 }
