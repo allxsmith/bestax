@@ -74,19 +74,30 @@ $stops: 24;
   position: relative;
   vertical-align: middle;
 
+  // A size sets the mark's own size variable, so whatever is worked out from
+  // the size, such as the blur's radius, follows it.
   &.#{iv.$class-prefix}is-small {
-    block-size: cv.getVar('thinking-mark-size-small');
-    inline-size: cv.getVar('thinking-mark-size-small');
+    @include cv.register-vars(
+      (
+        'thinking-mark-size': #{cv.getVar('thinking-mark-size-small')},
+      )
+    );
   }
 
   &.#{iv.$class-prefix}is-medium {
-    block-size: cv.getVar('thinking-mark-size-medium');
-    inline-size: cv.getVar('thinking-mark-size-medium');
+    @include cv.register-vars(
+      (
+        'thinking-mark-size': #{cv.getVar('thinking-mark-size-medium')},
+      )
+    );
   }
 
   &.#{iv.$class-prefix}is-large {
-    block-size: cv.getVar('thinking-mark-size-large');
-    inline-size: cv.getVar('thinking-mark-size-large');
+    @include cv.register-vars(
+      (
+        'thinking-mark-size': #{cv.getVar('thinking-mark-size-large')},
+      )
+    );
   }
 }
 
