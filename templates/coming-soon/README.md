@@ -36,6 +36,8 @@ installs it and starts it.
 
 ## Changes from the original
 
+- The Notify me button's gradient starts from a deeper blue, so its white label reads at 4.5:1 or
+  better all the way across. The original's read at 3.66:1 where the gradient starts.
 - `index.html` pins Bulma's light scheme, as the original's design is light only.
 - On a phone the title shrinks with the screen. The original keeps it on one line at a size
   wider than a phone, so the page scrolled sideways.
