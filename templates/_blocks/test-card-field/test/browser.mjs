@@ -188,6 +188,122 @@ const SCENARIOS = {
     );
   },
 
+  // A test number pasted from the list takes the field's place, whatever it
+  // held and wherever the caret was.
+  async 'a-pasted-number-replaces-the-field'({ page, context, expect }) {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await fill(page, '0000 0000 0000 0000');
+    await page
+      .getByRole('button', { name: 'Copy 0000 0000 0000 0002' })
+      .click();
+    await number(page).focus();
+    await page.keyboard.press('End');
+    await page.keyboard.press('ControlOrMeta+V');
+    expect(
+      'over a full number',
+      (await number(page).inputValue()) === '0000 0000 0000 0002',
+      await number(page).inputValue()
+    );
+    await number(page).fill('0000');
+    await number(page).focus();
+    await page.keyboard.press('ControlOrMeta+V');
+    expect(
+      'after a few digits',
+      (await number(page).inputValue()) === '0000 0000 0000 0002',
+      await number(page).inputValue()
+    );
+    expect('with no refusal', (await messageOf(page, 'Card number')) === '');
+  },
+
+  // Deleting is never refused: no digit was typed.
+  async 'a-deletion-is-never-refused'({ page, expect }) {
+    await number(page).fill('0000 0000 0000 0002');
+    // Select the first three groups and their spaces, and delete them.
+    await number(page).evaluate(input => input.setSelectionRange(0, 15));
+    await page.keyboard.press('Delete');
+    const left = await number(page).inputValue();
+    expect('the digits left stay in range', left === '000', left);
+    expect(
+      'and the field says nothing',
+      (await messageOf(page, 'Card number')) === ''
+    );
+    expect(
+      'nor is it marked wrong',
+      (await number(page).getAttribute('aria-invalid')) === null
+    );
+  },
+
+  // A refusal is about the slip just made, and goes once the field is left
+  // or the form is checked.
+  async 'a-refusal-does-not-outlive-its-slip'({ page, expect }) {
+    await fill(page, '0000 0000 0000 0002');
+    await number(page).focus();
+    await page.keyboard.press('Home');
+    await page.keyboard.type('4');
+    expect(
+      'the slip is refused',
+      (await messageOf(page, 'Card number')).includes(REFUSED)
+    );
+    expect(
+      'and the number kept',
+      (await number(page).inputValue()) === '0000 0000 0000 0002'
+    );
+    await page.getByLabel('Security code').focus();
+    expect(
+      'leaving the field clears it',
+      (await messageOf(page, 'Card number')) === ''
+    );
+    await number(page).focus();
+    await page.keyboard.press('Home');
+    await page.keyboard.type('4');
+    await page.keyboard.press('Enter');
+    await page.locator('.notification').waitFor();
+    expect(
+      'sending the form clears it too',
+      (await messageOf(page, 'Card number')) === '' &&
+        (await number(page).getAttribute('aria-invalid')) === null
+    );
+  },
+
+  // An expiry can be corrected in place and deleted, a key at a time.
+  async 'an-expiry-can-be-edited'({ page, expect }) {
+    const expires = page.getByLabel('Expires');
+    await expires.pressSequentially('0830');
+    expect('typed', (await expires.inputValue()) === '08 / 30');
+    // Retype the month.
+    await expires.evaluate(input => input.setSelectionRange(0, 2));
+    await page.keyboard.type('12');
+    expect(
+      'the month is retyped where it stands',
+      (await expires.inputValue()) === '12 / 30',
+      await expires.inputValue()
+    );
+    // Delete the month, then everything else from the end.
+    await expires.evaluate(input => input.setSelectionRange(0, 2));
+    await page.keyboard.press('Delete');
+    await page.keyboard.press('End');
+    for (let k = 0; k < 6; k++) await page.keyboard.press('Backspace');
+    expect(
+      'a date with no month deletes away',
+      (await expires.inputValue()) === '',
+      await expires.inputValue()
+    );
+    await expires.pressSequentially('/');
+    expect('a lone slash is nothing', (await expires.inputValue()) === '');
+    await expires.pressSequentially('8/30');
+    expect(
+      'a one-digit month before a slash is padded',
+      (await expires.inputValue()) === '08 / 30',
+      await expires.inputValue()
+    );
+    for (let k = 0; k < 7; k++) await page.keyboard.press('Backspace');
+    expect(
+      'and the whole date backspaces away',
+      (await expires.inputValue()) === '',
+      await expires.inputValue()
+    );
+  },
+
   // No browser offers a saved card: no field asks for one.
   async 'no-saved-card-is-offered'({ page, expect }) {
     const fields = await page.evaluate(() =>
