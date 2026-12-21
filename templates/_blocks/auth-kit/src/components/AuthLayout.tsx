@@ -393,8 +393,17 @@ export function Callout({
   );
 }
 
-// An account as a row: its initials, its name and its email.
-export function AccountRow({ name, email }: { name?: string; email: string }) {
+// An account as a row: its initials, its name and its email, and something
+// at its end, such as its role, if `trailing` gives it.
+export function AccountRow({
+  name,
+  email,
+  trailing,
+}: {
+  name?: string;
+  email: string;
+  trailing?: ReactNode;
+}) {
   return (
     <Box p="3" mb="4">
       <Media>
@@ -410,6 +419,7 @@ export function AccountRow({ name, email }: { name?: string; email: string }) {
           {name && <Paragraph textWeight="semibold">{name}</Paragraph>}
           <Paragraph textColor="grey">{email}</Paragraph>
         </Media.Content>
+        {trailing && <Media.Right>{trailing}</Media.Right>}
       </Media>
     </Box>
   );

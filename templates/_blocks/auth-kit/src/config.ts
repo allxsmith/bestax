@@ -44,6 +44,9 @@ export interface AuthConfig {
   // else an owner before deleting their account. Left out, the security
   // center says why without a link.
   teamPath?: string;
+  // What the team is called, in an invitation's email and on the pages that
+  // accept one: "Harbor Team". Left out, they say "the team".
+  teamName?: string;
 }
 
 export const authConfig: AuthConfig = {
@@ -52,6 +55,10 @@ export const authConfig: AuthConfig = {
   signedInPath: '/app',
   idleTimeoutMinutes: 15,
 };
+
+// The team's name in a sentence, and to start one.
+export const teamName = () => authConfig.teamName ?? 'the team';
+export const TeamName = () => authConfig.teamName ?? 'The team';
 
 export function configureAuth(config: Partial<AuthConfig>) {
   Object.assign(authConfig, config);

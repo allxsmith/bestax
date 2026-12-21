@@ -99,7 +99,28 @@ export interface SignUpRecord {
   codeSentAt: number;
   attempts: number;
   verifiedAt?: number;
+  // A sign-up an invitation started: the invitation, and its link's hash as
+  // it was when accepted. The account is made only while that link is still
+  // the invitation's, and takes the role the invitation has then.
+  invitation?: { id: string; tokenHash: string };
   createdAt: number;
+}
+
+// An invitation to the team, from when it's sent until it's accepted,
+// declined, revoked or past its week. It is for one address, and one
+// address has at most one. Like a token, it keeps only its link's hash,
+// which a resend replaces, so the link sent before stops working.
+export interface InvitationRecord {
+  id: string;
+  tokenHash: string;
+  email: string;
+  role: Role;
+  // Who sent it, and their name as it was, for an inviter since deleted.
+  invitedBy: string;
+  invitedByName: string;
+  createdAt: number;
+  sentAt: number;
+  expiresAt: number;
 }
 
 // A message the API would have sent: what the demo inbox shows.
@@ -185,6 +206,11 @@ interface MockApiSchema extends DBSchema {
   outbox: { key: number; value: OutboxRecord; indexes: { to: string } };
   events: { key: number; value: EventRecord; indexes: { userId: string } };
   tokens: { key: string; value: TokenRecord };
+  invitations: {
+    key: string;
+    value: InvitationRecord;
+    indexes: { email: string; tokenHash: string };
+  };
   meta: { key: string; value: { key: string; value: unknown } };
 }
 
@@ -198,6 +224,7 @@ export type StoreName =
   | 'outbox'
   | 'events'
   | 'tokens'
+  | 'invitations'
   | 'meta';
 
 export const STORES: StoreName[] = [
@@ -209,6 +236,7 @@ export const STORES: StoreName[] = [
   'outbox',
   'events',
   'tokens',
+  'invitations',
   'meta',
 ];
 
@@ -220,7 +248,7 @@ let dbPromise: Promise<MockDb> | undefined;
 // adds what it needs to the one before, so a visitor's data from an older
 // version of the app carries over.
 export function db() {
-  dbPromise ??= openDB<MockApiSchema>(dbName(), 2, {
+  dbPromise ??= openDB<MockApiSchema>(dbName(), 3, {
     // A newer version of the app, opened in another tab, can only upgrade
     // the database once this tab lets go of it, so this tab reloads into
     // the newer version.
@@ -237,6 +265,14 @@ export function db() {
       if (oldVersion < 1) createFirstStores(database);
       if (oldVersion < 2) {
         database.createObjectStore('tokens', { keyPath: 'id' });
+      }
+      if (oldVersion < 3) {
+        const invitations = database.createObjectStore('invitations', {
+          keyPath: 'id',
+        });
+        // One invitation an address, which the index holds the store to.
+        invitations.createIndex('email', 'email', { unique: true });
+        invitations.createIndex('tokenHash', 'tokenHash', { unique: true });
       }
     },
   }).then(async database => {
@@ -323,6 +359,42 @@ export async function addUserOnce(user: UserRecord) {
   return existing || held
     ? { user: existing, created: false }
     : { user, created: true };
+}
+
+// Makes the account an invitation is for, and spends the invitation, in one
+// transaction: the invitation is read, checked and deleted where the
+// account is added, so a link works once however many sign-ups it started,
+// and a revoke, a resend or a decline that landed first leaves no account.
+// The account takes the role the invitation has now. `taken` when the
+// address has an account or is held for one, as addUserOnce says it.
+export async function addInvitedUser(
+  user: Omit<UserRecord, 'role'>,
+  invitation: { id: string; tokenHash: string }
+) {
+  const tx = (await db()).transaction(
+    ['users', 'meta', 'invitations'],
+    'readwrite'
+  );
+  const users = tx.objectStore('users');
+  const invitations = tx.objectStore('invitations');
+  const stored = await invitations.get(invitation.id);
+  const live =
+    stored &&
+    stored.tokenHash === invitation.tokenHash &&
+    stored.email === user.email &&
+    stored.expiresAt >= Date.now();
+  const taken =
+    Boolean(await users.index('email').getKey(user.email)) ||
+    Boolean(await holderOf(tx.objectStore('meta'), user.email));
+  let created: UserRecord | undefined;
+  if (live && !taken) {
+    created = { ...user, role: stored.role };
+    await users.add(created);
+    await invitations.delete(stored.id);
+  }
+  await tx.done;
+  if (created) return { user: created, invitation: stored! };
+  return { refused: live ? ('taken' as const) : ('invitation' as const) };
 }
 
 // Empties every store and puts the demo accounts back.

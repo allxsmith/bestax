@@ -16,6 +16,7 @@ import {
   text,
 } from '../http.ts';
 import { rpID } from '../rp.ts';
+import { pendingInvitations, rolesToGrant } from './invitations.ts';
 import {
   checkedFresh,
   ownerCount,
@@ -41,7 +42,8 @@ const lastOwner = () =>
   );
 
 export const teamHandlers = [
-  // Owners and admins see the team; only owners change roles.
+  // Owners and admins see the team, with its pending invitations, and
+  // invite people; only owners change roles.
   http.get('/api/team', async ({ cookies }) => {
     const current = await currentSession(cookies);
     if (!current) return signedOut();
@@ -52,8 +54,11 @@ export const teamHandlers = [
       (a, b) => a.createdAt - b.createdAt || a.name.localeCompare(b.name)
     );
     return HttpResponse.json({
+      team: { name: authConfig.teamName ?? null },
       members: members.map(publicUser),
       canChangeRoles: user.role === 'owner',
+      inviteRoles: rolesToGrant(user.role),
+      invitations: await pendingInvitations(),
     });
   }),
 
