@@ -8,8 +8,9 @@
  *   node scripts/draw-scenes.mjs [name...]
  *
  * With no name it draws every scene in templates/_scenes. Each run writes a
- * scene's `test/<name>.svg` and its `image-provenance.json`, and the record
- * keeps the day the picture was made while the picture stays the same.
+ * scene's `test/<name>.svg`, a `test/<name>-<kind>.svg` for each other kind
+ * of a scene with kinds, and its `image-provenance.json`, and the record
+ * keeps the day each picture was made while the picture stays the same.
  */
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
