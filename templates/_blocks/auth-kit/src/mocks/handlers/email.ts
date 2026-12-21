@@ -23,7 +23,7 @@ import { hashCode, newCode } from '../password.ts';
 import { rpID } from '../rp.ts';
 import { mintToken, peekToken } from '../tokens.ts';
 import { RESET_TTL_MS } from './links.ts';
-import { checkedFresh, signedOut, stepUpFirst } from './security.ts';
+import { checkedFresh, signedOut, stepUpFirst } from '../freshCheck.ts';
 
 // Changing the account's email. After a fresh check, a code goes to the
 // new address, and the code makes the change. The old address gets a

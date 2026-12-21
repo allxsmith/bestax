@@ -798,6 +798,74 @@ async function securityFlows(
     )
   );
 
+  // An app's own change behind the same fresh check: the preview's export
+  // key. Its handler refuses without the check, its page asks for it with
+  // the kit's dialog, and the check then covers it for the five minutes.
+  const exportKey = () =>
+    frame.evaluate(async () => {
+      const response = await fetch('/api/workspace/export-key', {
+        method: 'POST',
+      });
+      const answer = await response.json().catch(() => ({}));
+      return `${response.status} ${answer.error?.code ?? (answer.key ? 'key' : '')}`;
+    });
+  const unchecked = await exportKey();
+  record(
+    scenario,
+    "an app's own handler refuses without a fresh check",
+    unchecked === '403 step_up',
+    unchecked
+  );
+  await go('/app');
+  await frame.getByRole('button', { name: 'Show the export key' }).click();
+  const appCheck = frame.getByRole('dialog', { name: "Confirm it's you" });
+  await appCheck.waitFor();
+  record(
+    scenario,
+    "an app's own page asks for the check, and says what it's for",
+    (await appCheck.textContent()).includes(
+      'Showing the export key needs a fresh check'
+    ) && (await frame.getByTestId('export-key').count()) === 0
+  );
+  await frame.getByLabel('Your password', { exact: true }).fill('not it');
+  await frame
+    .getByRole('button', { name: 'Confirm with your password' })
+    .click();
+  await appCheck.getByTestId('error').waitFor();
+  record(
+    scenario,
+    "a wrong password keeps the app's check open, and shows no key",
+    /check out/.test(await appCheck.getByTestId('error').textContent()) &&
+      (await frame.getByTestId('export-key').count()) === 0,
+    await appCheck.getByTestId('error').textContent()
+  );
+  await frame
+    .getByLabel('Your password', { exact: true })
+    .fill(account.password);
+  await frame
+    .getByRole('button', { name: 'Confirm with your password' })
+    .click();
+  await frame.getByTestId('export-key').waitFor();
+  const covered = await exportKey();
+  record(
+    scenario,
+    "the check makes the app's change, and covers the next one",
+    /^lark_demo_/.test(await frame.getByTestId('export-key').textContent()) &&
+      (await appCheck.count()) === 0 &&
+      covered === '200 key',
+    covered
+  );
+  await forgetFreshCheck();
+  const lapsed = await exportKey();
+  record(
+    scenario,
+    "the app's change asks again once the check has run out",
+    lapsed === '403 step_up',
+    lapsed
+  );
+  await go('/app/account/security');
+  await frame.getByRole('heading', { name: 'Security' }).waitFor();
+
   // A new password asks for the current one first, then signs the other
   // devices out and keeps this one.
   const stepUpWithPassword = async password => {
