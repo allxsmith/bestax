@@ -1,0 +1,278 @@
+/**
+ * The cart in a real browser, against a build of its preview (an invented
+ * tea shop), by docs/scripts/part-browser-test.mjs (`browser-test
+ * block:cart`): adding opens the drawer on the line added, the stepper
+ * changes a quantity up to the most a line takes, Remove takes a line out,
+ * the cart is still there after a reload, the free-shipping bar and the
+ * summary follow the subtotal, a promo code is taken or refused in words,
+ * and the page never scrolls sideways, the drawer open or shut.
+ *
+ * The runner hands in Playwright and the build, so this file imports nothing.
+ */
+/* global document */
+
+const WIDTHS = [320, 390, 768, 1280];
+
+/** The preview at this width, in a context of its own. */
+async function open(browser, url, width = 1280) {
+  const context = await browser.newContext({
+    viewport: { width, height: 900 },
+  });
+  const page = await context.newPage();
+  await page.goto(url);
+  await page.getByRole('heading', { level: 1 }).waitFor();
+  return page;
+}
+
+async function keepsItsWidth({ browser, url, expect }, prepare) {
+  for (const width of WIDTHS) {
+    const page = await open(browser, url, width);
+    await prepare?.(page);
+    const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(
+      `the page is no wider than the window at ${width}`,
+      scrollWidth <= clientWidth,
+      { scrollWidth, clientWidth }
+    );
+    await page.context().close();
+  }
+}
+
+const KEY = 'cart-preview-cart';
+
+const add = (page, name) =>
+  page.getByRole('button', { name: `Add ${name}` }).click();
+const drawer = page => page.getByRole('dialog');
+const closeDrawer = async page => {
+  await drawer(page).getByRole('button', { name: 'Close' }).click();
+  await page
+    .locator('.cart-drawer[aria-hidden="true"]')
+    .waitFor({ state: 'attached' });
+};
+// The page's own cart, not the drawer's copy of it.
+const onPage = page => page.locator('.section .container');
+const lines = page =>
+  onPage(page).getByRole('list', {
+    name: 'In your basket',
+  });
+const summary = page => page.locator('.box', { hasText: 'Order summary' });
+const row = async (page, label) =>
+  (
+    await summary(page)
+      .locator('dl > div', { hasText: label })
+      .locator('dd')
+      .textContent()
+  ).trim();
+const saved = page =>
+  page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? '{}'), KEY);
+
+const SCENARIOS = {
+  'the-page-keeps-its-width': async given => {
+    await keepsItsWidth(given, async page => {
+      await add(page, 'Harbor Smoke');
+      await drawer(page).waitFor();
+    });
+    await keepsItsWidth(given, async page => {
+      await add(page, 'Meadow Green');
+      await closeDrawer(page);
+    });
+  },
+
+  async 'adding-opens-the-drawer'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    expect(
+      'an empty cart says so',
+      (await page.getByText('Nothing in the basket yet').count()) === 1 &&
+        (await page.getByRole('button', { name: 'Checkout' }).isDisabled())
+    );
+    await add(page, 'Harbor Smoke');
+    await drawer(page).waitFor();
+    expect(
+      'the drawer is named by its title',
+      (await page
+        .getByRole('dialog', { name: 'Added to your basket' })
+        .count()) === 1
+    );
+    expect(
+      'it holds the line and the subtotal',
+      (await drawer(page).getByRole('listitem').count()) === 1 &&
+        (await drawer(page).getByText('$18').count()) === 2 &&
+        (await drawer(page)
+          .getByRole('button', { name: 'View basket (1)' })
+          .count()) === 1
+    );
+    await drawer(page)
+      .getByRole('button', { name: 'Add Brass strainer' })
+      .click();
+    expect(
+      'a pairing adds a line, and is offered no more',
+      (await drawer(page).getByRole('listitem').count()) === 2 &&
+        (await drawer(page).getByText('Goes with it').count()) === 0
+    );
+    await page.keyboard.press('Escape');
+    await page
+      .locator('.cart-drawer[aria-hidden="true"]')
+      .waitFor({ state: 'attached' });
+    expect(
+      'the page shows the same cart',
+      (await lines(page).getByRole('listitem').count()) === 2
+    );
+    await page.context().close();
+  },
+
+  async 'a-line-changes-and-goes'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    await add(page, 'Meadow Green');
+    await closeDrawer(page);
+    await add(page, 'Harbor Smoke');
+    await closeDrawer(page);
+    const green = lines(page).getByRole('listitem').filter({
+      hasText: 'Meadow Green',
+    });
+    const more = green.getByRole('button', { name: 'One more' });
+    await more.click();
+    await more.click();
+    expect(
+      'the stepper adds, and the line shows its sum',
+      (await green.getByLabel('Quantity of Meadow Green').inputValue()) ===
+        '3' && (await green.getByText('$66').count()) === 1
+    );
+    expect('it stops at the most the line takes', await more.isDisabled());
+    expect(
+      'it cannot go below one',
+      await lines(page)
+        .getByRole('listitem')
+        .filter({ hasText: 'Harbor Smoke' })
+        .getByRole('button', { name: 'One fewer' })
+        .isDisabled()
+    );
+    expect(
+      'the summary follows: over the line, shipping is free',
+      (await row(page, 'Subtotal')) === '$84.00' &&
+        (await row(page, 'Shipping')) === 'Free' &&
+        (await onPage(page).getByText('is on this order').count()) === 1,
+      [await row(page, 'Subtotal'), await row(page, 'Shipping')]
+    );
+    await green.getByRole('button', { name: 'Remove Meadow Green' }).click();
+    expect(
+      'Remove takes the line out',
+      (await lines(page).getByRole('listitem').count()) === 1 &&
+        (await row(page, 'Subtotal')) === '$18.00' &&
+        (await row(page, 'Shipping')) === '$6.00' &&
+        (await onPage(page).getByText('from free shipping').count()) === 1,
+      [await row(page, 'Subtotal'), await row(page, 'Shipping')]
+    );
+    expect(
+      'what is saved is what shows',
+      (await saved(page)).lines.length === 1 &&
+        (await saved(page)).lines[0].id === 'smoke',
+      await saved(page)
+    );
+    await page.context().close();
+  },
+
+  async 'the-cart-outlives-a-reload'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    await add(page, 'Dusk Chamomile');
+    await closeDrawer(page);
+    await lines(page).getByRole('button', { name: 'One more' }).click();
+    await page.reload();
+    await page.getByRole('heading', { level: 1 }).waitFor();
+    expect(
+      'the line and its quantity are still there',
+      (await lines(page)
+        .getByLabel('Quantity of Dusk Chamomile')
+        .inputValue()) === '2' && (await row(page, 'Subtotal')) === '$32.00',
+      await row(page, 'Subtotal')
+    );
+    expect(
+      'the drawer stays shut until something is added',
+      (await drawer(page).count()) === 0
+    );
+    await page.context().close();
+  },
+
+  async 'a-promo-code-is-taken-or-refused'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    await add(page, 'Harbor Smoke');
+    await closeDrawer(page);
+    const field = summary(page).getByLabel('Promo code');
+    await field.fill('FREETEA');
+    await summary(page).getByRole('button', { name: 'Apply' }).click();
+    const alert = summary(page).getByRole('alert');
+    await alert.waitFor();
+    expect(
+      'a code that is not one is refused in words',
+      (await alert.textContent()).includes('not one of ours') &&
+        (await field.getAttribute('aria-invalid')) === 'true' &&
+        (await field.inputValue()) === 'FREETEA',
+      await alert.textContent()
+    );
+    await field.fill('teatime');
+    expect(
+      'typing clears the refusal',
+      (await summary(page).getByRole('alert').count()) === 0
+    );
+    await field.press('Enter');
+    expect(
+      'a good code takes its share off',
+      (await row(page, 'Promo TEATIME')) === '-$1.80' &&
+        (await summary(page).getByText('$22.20').count()) === 1 &&
+        (await field.inputValue()) === '',
+      await summary(page).textContent()
+    );
+    await page.reload();
+    await page.getByRole('heading', { level: 1 }).waitFor();
+    expect(
+      'the code is kept with the cart',
+      (await row(page, 'Promo TEATIME')) === '-$1.80'
+    );
+    await summary(page).getByRole('button', { name: 'Remove TEATIME' }).click();
+    expect(
+      'and its tag takes it off',
+      (await summary(page).getByText('$24.00').count()) === 1 &&
+        (await summary(page).getByText('Promo TEATIME').count()) === 0
+    );
+    await page.context().close();
+  },
+};
+
+export async function run({ playwright, url, scenarios = [], log }) {
+  const results = [];
+  const browser = await playwright.chromium.launch();
+  try {
+    for (const name of Object.keys(SCENARIOS)) {
+      if (scenarios.length && !scenarios.includes(name)) continue;
+      log?.(`cart: ${name}`);
+      const expect = (step, ok, detail) => {
+        if (!ok)
+          log?.(
+            `  failed: ${step}${detail ? ` (${JSON.stringify(detail)})` : ''}`
+          );
+        results.push({
+          scenario: name,
+          step,
+          ok: Boolean(ok),
+          detail: ok ? undefined : JSON.stringify(detail),
+        });
+      };
+      try {
+        await SCENARIOS[name]({ browser, url, expect });
+      } catch (error) {
+        log?.(`  failed: runs (${String(error).split('\n')[0]})`);
+        results.push({
+          scenario: name,
+          step: 'runs',
+          ok: false,
+          detail: String(error),
+        });
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+  return results;
+}
