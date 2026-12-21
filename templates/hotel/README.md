@@ -82,7 +82,8 @@ in the bestax repository holds each one's source and its reference picture.
   a resort hotel's two wings round a glowing pool, behind the welcome, in the library's dusk
   palette. The gallery's pool is the same scene by day, at another seed.
 - [`home-room`](https://github.com/allxsmith/bestax/tree/main/templates/_scenes/home-room), a
-  bedroom, for the four rooms: sunlit for the gold rooms and dusk for the diamond ones.
+  bedroom, for the four rooms: sunlit for the gold rooms and at dusk for the diamond ones, with a
+  single bed or a double by its seed.
 - [`front-desk`](https://github.com/allxsmith/bestax/tree/main/templates/_scenes/front-desk), the
   hotel's reception, beside its phone numbers.
 - [`hearth-dining`](https://github.com/allxsmith/bestax/tree/main/templates/_scenes/hearth-dining),

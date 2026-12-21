@@ -10,50 +10,6 @@
       "method": "Hand-written SVG in the scene library's style: a rounded square, a service bell's dome, button and base in gradients, a thin rim, a soft glow and a sparkle, typed as coordinates. No photograph, icon set, stock image or other third-party image was used as an input or as a tracing reference.",
       "depicts": "A brass service bell on a dark rounded square, the site's icon in a browser tab.",
       "license": "MIT, under this template's LICENSE"
-    },
-    {
-      "path": "public/media/room-gold-single.svg",
-      "sha256": "effac89b71c6079258c8e42ec9f937c84066788549bd3121790dc3fa99b5bfc9",
-      "origin": "original",
-      "made": "2026-10-26",
-      "madeBy": "Alex Smith, for this bestax port",
-      "method": "Drawn by code: docs/scripts/template-art/scenes/hotel.mjs places every block and shape, and the voxel renderer in docs/scripts/template-art writes the SVG, with every texture generated from a palette and a seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
-      "depicts": "A blocky single hotel room in warm gold tones: a single bed, a lamp on a nightstand, a gold armchair, a suitcase and a window at sunset.",
-      "license": "MIT, under this template's LICENSE",
-      "replaces": "https://images.unsplash.com/photo-1515510621228-30de609bbd60, the Unsplash photo the original hot-links for the Executive Gold Single room. Replaced so the template ships and loads only images made for it."
-    },
-    {
-      "path": "public/media/room-gold-double.svg",
-      "sha256": "8ce0d817627c4b0bf7abfd9bf95d96bf44c922ef49aa5cb5cde9d872fc04a2a0",
-      "origin": "original",
-      "made": "2026-10-26",
-      "madeBy": "Alex Smith, for this bestax port",
-      "method": "Drawn by code: docs/scripts/template-art/scenes/hotel.mjs places every block and shape, and the voxel renderer in docs/scripts/template-art writes the SVG, with every texture generated from a palette and a seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
-      "depicts": "A blocky double hotel room in warm gold tones: a wide bed with a tufted gold headboard between two lamps, a framed print, a bench and a draped window.",
-      "license": "MIT, under this template's LICENSE",
-      "replaces": "https://images.unsplash.com/photo-1444201983204-c43cbd584d93, the Unsplash photo the original hot-links for the Executive Gold Double room. Replaced so the template ships and loads only images made for it."
-    },
-    {
-      "path": "public/media/room-diamond-single.svg",
-      "sha256": "c26f9b9ef938be424eb7e67e5d56c45412cd1a970e655b6cfd6c7ecfae451eab",
-      "origin": "original",
-      "made": "2026-10-26",
-      "madeBy": "Alex Smith, for this bestax port",
-      "method": "Drawn by code: docs/scripts/template-art/scenes/hotel.mjs places every block and shape, and the voxel renderer in docs/scripts/template-art writes the SVG, with every texture generated from a palette and a seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
-      "depicts": "A blocky single hotel room in cool blues: a single bed with a navy headboard under a round mirror, a writing desk with a lamp, and a window on a city skyline at dusk.",
-      "license": "MIT, under this template's LICENSE",
-      "replaces": "https://images.unsplash.com/photo-1590490360836-2e3b067c082b, the Unsplash photo the original hot-links for the Premier Diamond Single room. Replaced so the template ships and loads only images made for it."
-    },
-    {
-      "path": "public/media/room-diamond-double.svg",
-      "sha256": "70c87d3db97ec669b9fcfddd8b4b5dbfe651d18770c7e838533a8cc37cfbfbae",
-      "origin": "original",
-      "made": "2026-10-26",
-      "madeBy": "Alex Smith, for this bestax port",
-      "method": "Drawn by code: docs/scripts/template-art/scenes/hotel.mjs places every block and shape, and the voxel renderer in docs/scripts/template-art writes the SVG, with every texture generated from a palette and a seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
-      "depicts": "A blocky double hotel room in cool blues: a wide bed with a navy headboard between two lamps, a tall plant and glass doors onto a balcony over the sea.",
-      "license": "MIT, under this template's LICENSE",
-      "replaces": "https://images.unsplash.com/photo-1512918728675-ed5a9ecdebfd, the Unsplash photo the original hot-links for the Premier Diamond Double room. Replaced so the template ships and loads only images made for it."
     }
   ]
 }
