@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Jet dawn",
+  "description": "An airliner climbing over a sea of clouds toward a low sun, trailing a long soft contrail, with a dotted line of runway lights far below.",
+  "scenes": ["scene-kit"]
+}
