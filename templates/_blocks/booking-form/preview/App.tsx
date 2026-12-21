@@ -75,6 +75,9 @@ export default function App() {
           providers={[
             { value: 'jo', name: 'Jo Marsh', focus: 'Cuts and color' },
             { value: 'sam', name: 'Sam Ito', focus: 'Short hair' },
+            // A name about as long as a clinic's longest, which the browser
+            // test holds to fitting its field on a phone.
+            { value: 'annika', name: 'Annika Bergstrom', focus: 'Curly hair' },
           ]}
           openTimes={openTimes}
           isClosed={isClosed}
