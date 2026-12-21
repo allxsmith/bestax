@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link as RouterLink, useParams } from 'react-router';
+import { useEffect, useState } from 'react';
+import { Link as RouterLink, useParams, useSearchParams } from 'react-router';
 import {
   Avatar,
   Block,
@@ -192,6 +192,15 @@ export function EpisodePage() {
   const { number = '' } = useParams();
   const episode = episodeOf(Number(number));
   useTitle(episode?.title);
+  // A shared link names a time (?t=seconds): the episode is loaded there,
+  // paused, since a browser won't start sound nobody asked for.
+  const [params] = useSearchParams();
+  const at = Number(params.get('t'));
+  useEffect(() => {
+    if (!episode || !(at > 0) || at >= episode.minutes * 60) return;
+    load(trackOf(episode));
+    seek(at);
+  }, [episode, at]);
   if (!episode) return <NotFound />;
   const week = firstWeekOf(episode);
   return (

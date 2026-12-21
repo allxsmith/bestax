@@ -19,7 +19,7 @@ import {
   TextArea,
   Title,
 } from '@allxsmith/bestax-bulma';
-import { toggle } from '../blocks/audio-player';
+import { toggle, usePlayer } from '../blocks/audio-player';
 import { trackOf } from '../composites/track';
 import { latest } from '../content';
 
@@ -67,6 +67,9 @@ export function Pitch() {
   const set = (field: Field | 'mine', value: string) =>
     setPitch(before => ({ ...before, [field]: value }));
   const count = Object.keys(problems).length;
+  const player = usePlayer();
+  const track = trackOf(latest());
+  const playing = player.playing && player.track?.id === track.id;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -104,12 +107,13 @@ export function Pitch() {
                   description={`We read every one. If “${pitch.song.trim()}” fits a future episode, we’ll write to ${pitch.email.trim()} within a month.`}
                 >
                   <EmptyState.Actions>
-                    <Button
-                      color="primary"
-                      onClick={() => toggle(trackOf(latest()))}
-                    >
-                      <Icon name="play" />
-                      <span>Listen while you wait</span>
+                    <Button color="primary" onClick={() => toggle(track)}>
+                      <Icon name={playing ? 'pause' : 'play'} />
+                      <span>
+                        {playing
+                          ? 'Pause the latest episode'
+                          : 'Listen while you wait'}
+                      </span>
                     </Button>
                   </EmptyState.Actions>
                 </EmptyState>
