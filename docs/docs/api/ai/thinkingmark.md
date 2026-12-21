@@ -188,7 +188,7 @@ function example() {
   const fills = ['#08519c', '#bdd7e7', '#6baed6', '#3182bd', '#08519c'];
   const radii = [11.4, 9.3, 7.1, 5, 2.85];
   // A hexagon with each corner `reach` times as far out, rounded by `round`.
-  const hexagon = (radius, reach, round) => {
+  const hexagon = (radius: number, reach: number[], round: number) => {
     const corners = reach.map((far, index) => {
       const angle = ((index * 60 - 90) * Math.PI) / 180;
       return [
@@ -196,9 +196,9 @@ function example() {
         12 + radius * far * Math.sin(angle),
       ];
     });
-    const toward = (from, to) =>
+    const toward = (from: number[], to: number[]) =>
       from.map((value, axis) => value + (to[axis] - value) * round);
-    const point = ([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`;
+    const point = ([x, y]: number[]) => `${x.toFixed(2)} ${y.toFixed(2)}`;
     return (
       corners
         .map((corner, index) => {
@@ -209,7 +209,7 @@ function example() {
         .join(' ') + ' Z'
     );
   };
-  const logo = (reach, round) => ({
+  const logo = (reach: number[], round: number) => ({
     viewBox: '0 0 24 24',
     paths: radii.map((radius, index) => ({
       d: hexagon(radius, reach, round),
