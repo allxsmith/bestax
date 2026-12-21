@@ -3,8 +3,9 @@
  * what it is): every scene's reference picture is what its code draws, byte
  * for byte, and its record says so; every scene is an image with a plain
  * label, draws from its seed alone, holds still when asked, and paints only
- * with what it defines. The kit's arithmetic is checked here too, since the
- * bytes rest on it.
+ * with what it defines. A scene with kinds is held to all of that for each
+ * kind, which a fixture scene proves. The kit's arithmetic is checked here
+ * too, since the bytes rest on it.
  */
 import { strict as assert } from 'node:assert';
 import { spawnSync } from 'node:child_process';
@@ -22,7 +23,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, it } from 'vitest';
+import { afterAll, beforeAll, describe, it } from 'vitest';
 
 import { main as drawMain } from './draw-scenes.mjs';
 import { fixtureRepo, stage } from './lib/template-fixture.mjs';
@@ -56,8 +57,11 @@ import {
   sceneRecordProblems,
   shippedSources,
   sourceProblems,
+  stalePictures,
 } from './lib/template-scenes.mjs';
+import { scenePictures } from './lib/templates.mjs';
 import { mix, shade } from '../templates/_scenes/scene-kit/src/color.ts';
+import { kindOf } from '../templates/_scenes/scene-kit/src/frame.tsx';
 import { cos, n, sin } from '../templates/_scenes/scene-kit/src/numbers.ts';
 import {
   blob,
@@ -126,6 +130,257 @@ function fixture(scene = 'key-shield') {
   return root;
 }
 
+/** The two kinds of the fixture scene, each with what it shows. */
+const SHAPE_KINDS = {
+  ring: 'A ring among small lights.',
+  tile: 'A tile among small lights.',
+};
+
+/**
+ * A scene with kinds, written for these tests rather than kept in the
+ * library: a ring or a tile among seeded lights, drawn with the kit.
+ */
+const SHAPES = {
+  'block.json': `${JSON.stringify({
+    $schema: '../../block.schema.json',
+    title: 'Shapes',
+    description: SHAPE_KINDS.ring,
+    scenes: ['scene-kit'],
+    kinds: SHAPE_KINDS,
+  })}\n`,
+  'src/index.tsx': [
+    'import {',
+    '  Field,',
+    '  Linear,',
+    '  SceneFrame,',
+    '  Stars,',
+    '  kindOf,',
+    '  paletteFor,',
+    '  useSceneIds,',
+    '  type SceneProps,',
+    "} from '../scene-kit';",
+    '',
+    `const KINDS = ${JSON.stringify(SHAPE_KINDS)};`,
+    '',
+    'export interface ShapesProps extends SceneProps {',
+    '  kind?: keyof typeof KINDS;',
+    '}',
+    '',
+    'export function Shapes(props: ShapesProps) {',
+    '  const kind = kindOf(KINDS, props.kind);',
+    '  const { seed = 1, label = KINDS[kind] } = props;',
+    "  const ids = useSceneIds('shapes', props.idPrefix);",
+    "  const p = paletteFor(props, 'night');",
+    '  return (',
+    '    <SceneFrame {...props} name="shapes" width={200} height={100} label={label}>',
+    '      <defs>',
+    "        <Linear id={ids.id('shape')} stops={[[0, p.warm], [1, p.glow]]} />",
+    '      </defs>',
+    '      <Field ids={ids} palette={p} width={200} height={100} />',
+    '      <Stars',
+    '        seed={seed}',
+    '        count={14}',
+    '        box={{ x: 8, y: 8, width: 184, height: 84 }}',
+    '        palette={p}',
+    '      />',
+    '      <g className="bxs-bob">',
+    "        {kind === 'ring' ? (",
+    '          <circle cx={100} cy={50} r={24} fill="none" stroke={ids.url(\'shape\')} strokeWidth={8} />',
+    '        ) : (',
+    "          <rect x={76} y={26} width={48} height={48} fill={ids.url('shape')} />",
+    '        )}',
+    '      </g>',
+    '    </SceneFrame>',
+    '  );',
+    '}',
+    '',
+  ].join('\n'),
+};
+
+/**
+ * A fixture repository holding the kit, key-shield and the fixture scene with
+ * kinds, `shapes`, staged and not yet drawn.
+ */
+function kindsFixture() {
+  const root = fixture();
+  for (const [file, text] of Object.entries(SHAPES)) {
+    const path = join(root, SCENES_DIR, 'shapes', file);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, text);
+  }
+  stage(root);
+  return root;
+}
+
+/**
+ * Holds one picture of the scene `name` in the checkout at `root`, whose
+ * scenes are `parts`, to what every scene's picture is held to. `picture` is
+ * one of scenePictures', and `props` draws it.
+ */
+function holdsPicture(root, parts, name, { path, depicts, kind, props }) {
+  const draw = (more = {}) => renderScene(root, name, { ...props, ...more });
+
+  it('ships its reference picture as its code draws it, byte for byte', async () => {
+    const file = readFileSync(join(root, SCENES_DIR, name, path), 'utf8');
+    assert.ok(
+      file === (await drawReference(root, name, props)),
+      `${SCENES_DIR}/${name}/${path} differs from what its code draws; ` +
+        `run pnpm draw:scenes ${name}`
+    );
+  });
+
+  it('is an image labelled with its description, which a template can change', async () => {
+    const tag = /^<svg [^>]*>/.exec(await draw())[0];
+    assert.match(tag, /\srole="img"/);
+    const label = /\saria-label="([^"]*)"/.exec(tag)?.[1] ?? '';
+    assert.equal(
+      decodeXml(label),
+      depicts,
+      kind === undefined
+        ? `${name}'s default label is its block.json description, one sentence for both`
+        : `${name}'s default label for ${kind} is the sentence its block.json's kinds give it`
+    );
+    assert.match(
+      await draw({ label: 'Our clinic' }),
+      /^<svg [^>]*aria-label="Our clinic"/
+    );
+  });
+
+  it('describes what it shows in words true in every palette', () => {
+    assert.deepEqual(paletteWords(depicts), []);
+  });
+
+  it('draws the same bytes from the same seed, and others from another', async () => {
+    const once = await draw({ seed: 7 });
+    assert.equal(await draw({ seed: 7 }), once);
+    assert.notEqual(await draw({ seed: 8 }), once);
+  });
+
+  it('holds still: its motion stops under reduced motion, and `still` leaves it out', async () => {
+    const moving = await draw();
+    assert.match(
+      moving,
+      /@media \(prefers-reduced-motion:reduce\)\{\.bxs,\.bxs \*\{animation:none!important/
+    );
+    const still = await draw({ still: true });
+    assert.doesNotMatch(still, /<style|@keyframes/);
+    assert.match(still, /^<svg [^>]*role="img"/);
+  });
+
+  it('paints only with ids it defines, and draws nothing from outside itself', async () => {
+    const svg = await draw();
+    const { defined, used } = idsOf(svg);
+    assert.deepEqual(
+      defined.filter((id, i) => defined.indexOf(id) !== i),
+      [],
+      'an id defined twice'
+    );
+    assert.deepEqual(
+      used.filter(id => !defined.includes(id)),
+      [],
+      'a url(#id) with no such id'
+    );
+    assert.ok(
+      defined.every(id => id.startsWith(`${name}-`)),
+      'every id starts with its prefix'
+    );
+    assert.deepEqual(svgReferences(svg), []);
+  });
+
+  it('keeps its ids apart from another copy of itself on the page', async () => {
+    const a = idsOf(await draw({ idPrefix: 'one' })).defined;
+    const b = idsOf(await draw({ idPrefix: 'two' })).defined;
+    assert.deepEqual(
+      a.filter(id => b.includes(id)),
+      []
+    );
+  });
+
+  it('draws nothing past its frame, so a box of another shape shows only the picture', async () => {
+    const svg = await draw();
+    const [, w, h] = /viewBox="0 0 (\d+) (\d+)"/.exec(svg);
+    assert.match(
+      svg,
+      new RegExp(
+        `^<svg [^>]*>(<style>[^<]*</style>)?<svg width="${w}" height="${h}" overflow="hidden">`
+      )
+    );
+  });
+
+  it('fills a box of another shape when told to cover it', async () => {
+    const contain = await draw();
+    assert.match(contain, /preserveAspectRatio="xMidYMid meet"/);
+    assert.match(contain, /^<svg [^>]*style="[^"]*height:auto/);
+    const cover = await draw({ fit: 'cover' });
+    assert.match(cover, /preserveAspectRatio="xMidYMid slice"/);
+    assert.match(cover, /^<svg [^>]*style="[^"]*height:100%/);
+  });
+
+  it('moves nothing its own transform places, so motion never undoes the layout', async () => {
+    const svg = await draw();
+    const moved = movedClasses(svg);
+    assert.ok(moved.size > 0, 'the motion rules were read');
+    for (const [tag] of svg.matchAll(/<[a-zA-Z]+\s[^>]*>/g)) {
+      const classes = /\sclass="([^"]*)"/.exec(tag)?.[1].split(' ') ?? [];
+      const animated = classes.filter(c => moved.has(c));
+      assert.ok(
+        animated.length === 0 || !/\stransform="/.test(tag),
+        `${animated.join(' ')} animates a transform on an element its own ` +
+          `transform attribute places, which the animation replaces: ${tag.slice(0, 120)}`
+      );
+    }
+  });
+
+  it('prints every number to two decimals at most, whatever the seed or palette', async () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      for (const palette of [undefined, 'dusk', 'day']) {
+        const svg = (await draw({ seed, palette })).replace(
+          /<style>[^<]*<\/style>/,
+          ''
+        );
+        assert.deepEqual(
+          svg.match(/\d\.\d{3,}/g) ?? [],
+          [],
+          `seed ${seed}, palette ${palette ?? 'its own'}`
+        );
+      }
+    }
+  });
+}
+
+/**
+ * Holds the scene `name` in the checkout at `root`, whose scenes are
+ * `parts`: its record, and each picture it draws, one for each kind of a
+ * scene with kinds, under the kind's name.
+ */
+function holdsScene(root, parts, name) {
+  const scene = readScene(root, name, parts);
+  const pictures = scenePictures(scene);
+  describe(name, () => {
+    it('records its pictures as drawn by its own code', () => {
+      assert.deepEqual(sceneRecordProblems(root, name, parts), []);
+    });
+
+    if (scene.kinds) {
+      it('draws its first kind when asked for none', async () => {
+        assert.equal(
+          await renderScene(root, name, { kind: pictures[0].kind }),
+          await renderScene(root, name)
+        );
+      });
+    }
+
+    for (const picture of pictures) {
+      if (picture.kind === undefined) {
+        holdsPicture(root, parts, name, picture);
+      } else {
+        describe(`kind ${picture.kind}`, () =>
+          holdsPicture(root, parts, name, picture));
+      }
+    }
+  });
+}
+
 describe('the scene library', () => {
   it('has the kit and scenes that draw with it, as the reader reads them', () => {
     assert.ok(PARTS.has('scene-kit'));
@@ -143,151 +398,238 @@ describe('the scene library', () => {
     assert.deepEqual(sourceProblems(REPO), []);
   });
 
-  for (const name of SCENES) {
-    describe(name, () => {
-      it('ships its reference picture as its code draws it, byte for byte', async () => {
-        const file = readFileSync(
-          join(REPO, SCENES_DIR, name, referencePath(name)),
-          'utf8'
-        );
-        assert.ok(
-          file === (await drawReference(REPO, name)),
-          `${SCENES_DIR}/${name}/${referencePath(name)} differs from what its code draws; ` +
-            `run pnpm draw:scenes ${name}`
-        );
-      });
+  for (const name of SCENES) holdsScene(REPO, PARTS, name);
+});
 
-      it('records its picture as drawn by its own code', () => {
-        assert.deepEqual(sceneRecordProblems(REPO, name, PARTS), []);
-      });
+describe("a book cover's lettering", () => {
+  const texts = svg =>
+    [...svg.matchAll(/<text [^>]*>([^<]*)<\/text>/g)].map(([, text]) =>
+      decodeXml(text)
+    );
 
-      it('is an image labelled with its description, which a template can change', async () => {
-        const svg = await renderScene(REPO, name);
-        const root = /^<svg [^>]*>/.exec(svg)[0];
-        assert.match(root, /\srole="img"/);
-        const label = /\saria-label="([^"]*)"/.exec(root)?.[1] ?? '';
-        assert.equal(
-          decodeXml(label),
-          readScene(REPO, name, PARTS).description,
-          `${name}'s default label is its block.json description, one sentence for both`
-        );
-        assert.match(
-          await renderScene(REPO, name, { label: 'Our clinic' }),
-          /^<svg [^>]*aria-label="Our clinic"/
-        );
-      });
+  it('draws the bare cover, with no words, until it is given a title', async () => {
+    assert.deepEqual(texts(await renderScene(REPO, 'book-cover')), []);
+  });
 
-      it('describes what it shows in words true in every palette', () => {
-        assert.deepEqual(
-          paletteWords(readScene(REPO, name, PARTS).description),
-          []
-        );
-      });
-
-      it('draws the same bytes from the same seed, and others from another', async () => {
-        const once = await renderScene(REPO, name, { seed: 7 });
-        assert.equal(await renderScene(REPO, name, { seed: 7 }), once);
-        assert.notEqual(await renderScene(REPO, name, { seed: 8 }), once);
-      });
-
-      it('holds still: its motion stops under reduced motion, and `still` leaves it out', async () => {
-        const moving = await renderScene(REPO, name);
-        assert.match(
-          moving,
-          /@media \(prefers-reduced-motion:reduce\)\{\.bxs,\.bxs \*\{animation:none!important/
-        );
-        const still = await renderScene(REPO, name, { still: true });
-        assert.doesNotMatch(still, /<style|@keyframes/);
-        assert.match(still, /^<svg [^>]*role="img"/);
-      });
-
-      it('paints only with ids it defines, and draws nothing from outside itself', async () => {
-        const svg = await renderScene(REPO, name);
-        const { defined, used } = idsOf(svg);
-        assert.deepEqual(
-          defined.filter((id, i) => defined.indexOf(id) !== i),
-          [],
-          'an id defined twice'
-        );
-        assert.deepEqual(
-          used.filter(id => !defined.includes(id)),
-          [],
-          'a url(#id) with no such id'
-        );
-        assert.ok(
-          defined.every(id => id.startsWith(`${name}-`)),
-          'every id starts with its prefix'
-        );
-        assert.deepEqual(svgReferences(svg), []);
-      });
-
-      it('keeps its ids apart from another copy of itself on the page', async () => {
-        const a = idsOf(
-          await renderScene(REPO, name, { idPrefix: 'one' })
-        ).defined;
-        const b = idsOf(
-          await renderScene(REPO, name, { idPrefix: 'two' })
-        ).defined;
-        assert.deepEqual(
-          a.filter(id => b.includes(id)),
-          []
-        );
-      });
-
-      it('draws nothing past its frame, so a box of another shape shows only the picture', async () => {
-        const svg = await renderScene(REPO, name);
-        const [, w, h] = /viewBox="0 0 (\d+) (\d+)"/.exec(svg);
-        assert.match(
-          svg,
-          new RegExp(
-            `^<svg [^>]*>(<style>[^<]*</style>)?<svg width="${w}" height="${h}" overflow="hidden">`
-          )
-        );
-      });
-
-      it('fills a box of another shape when told to cover it', async () => {
-        const contain = await renderScene(REPO, name);
-        assert.match(contain, /preserveAspectRatio="xMidYMid meet"/);
-        assert.match(contain, /^<svg [^>]*style="[^"]*height:auto/);
-        const cover = await renderScene(REPO, name, { fit: 'cover' });
-        assert.match(cover, /preserveAspectRatio="xMidYMid slice"/);
-        assert.match(cover, /^<svg [^>]*style="[^"]*height:100%/);
-      });
-
-      it('moves nothing its own transform places, so motion never undoes the layout', async () => {
-        const svg = await renderScene(REPO, name);
-        const moved = movedClasses(svg);
-        assert.ok(moved.size > 0, 'the motion rules were read');
-        for (const [tag] of svg.matchAll(/<[a-zA-Z]+\s[^>]*>/g)) {
-          const classes = /\sclass="([^"]*)"/.exec(tag)?.[1].split(' ') ?? [];
-          const animated = classes.filter(c => moved.has(c));
-          assert.ok(
-            animated.length === 0 || !/\stransform="/.test(tag),
-            `${animated.join(' ')} animates a transform on an element its own ` +
-              `transform attribute places, which the animation replaces: ${tag.slice(0, 120)}`
-          );
-        }
-      });
-
-      it('prints every number to two decimals at most, whatever the seed or palette', async () => {
-        for (const seed of [1, 2, 3, 4, 5]) {
-          for (const palette of [undefined, 'dusk', 'day']) {
-            const svg = (
-              await renderScene(REPO, name, { seed, palette })
-            ).replace(/<style>[^<]*<\/style>/, '');
-            assert.deepEqual(
-              svg.match(/\d\.\d{3,}/g) ?? [],
-              [],
-              `seed ${seed}, palette ${palette ?? 'its own'}`
-            );
-          }
-        }
-      });
+  it("sets the title's lines and the author in the drawing, and says both", async () => {
+    const svg = await renderScene(REPO, 'book-cover', {
+      kind: 'kite',
+      title: ['How to', 'Mend a Kite'],
+      author: 'Cyprian Oduya',
+      titleFont: 'Literata, serif',
     });
-  }
+    assert.deepEqual(texts(svg), ['How to', 'Mend a Kite', 'CYPRIAN ODUYA']);
+    assert.match(
+      svg,
+      /^<svg [^>]*aria-label="The cover of How to Mend a Kite, by Cyprian Oduya\."/
+    );
+    assert.match(svg, /<text [^>]*font-family="Literata, serif"[^>]*>How to</);
+    // A template's own label still wins.
+    assert.match(
+      await renderScene(REPO, 'book-cover', {
+        title: ['Comet', 'Season'],
+        label: 'This month’s read',
+      }),
+      /^<svg [^>]*aria-label="This month’s read"/
+    );
+  });
+
+  it('sets a title smaller when a line runs long or its lines run deep', async () => {
+    const size = async title =>
+      /<text [^>]*font-size="(\d+)"/.exec(
+        await renderScene(REPO, 'book-cover', { title })
+      )[1];
+    assert.equal(await size(['Comet', 'Season']), '25');
+    assert.equal(await size(['The', 'Cartographer']), '21');
+    assert.equal(await size(['of Small Rains', 'and more']), '21');
+    assert.equal(await size(['Marguerite Oyelaran']), '16');
+    // Long enough to run off the cover at any of the three sizes.
+    assert.equal(await size(['A Very Long Line of a Title Indeed']), '9');
+    // Five lines end above the motif.
+    assert.equal(await size(['One', 'Two', 'Three', 'Four', 'Five']), '11');
+  });
+
+  it("letters a cover in the color that reads on a book's own paper", async () => {
+    const paper = {
+      field: ['#f6e7cf', '#f1dcbd', '#ecd2ac'],
+      glow: '#c0602a',
+      warm: '#c0602a',
+      pale: '#ffffff',
+      body: ['#c0602a', '#c0602a', '#c0602a'],
+      ink: '#3b2414',
+      dark: false,
+    };
+    const light = await renderScene(REPO, 'book-cover', {
+      title: ['A Year of', 'Slow Bread'],
+      palette: paper,
+    });
+    assert.match(light, /<text [^>]*fill="#3b2414"/);
+    const dark = await renderScene(REPO, 'book-cover', {
+      title: ['A Year of', 'Slow Bread'],
+      palette: {
+        ...paper,
+        field: ['#16324a', '#11273b', '#0c1c2c'],
+        dark: true,
+      },
+    });
+    assert.match(dark, /<text [^>]*fill="#ffffff"/);
+  });
+});
+
+describe('a scene with kinds', () => {
+  // Drawn once for every test below, each of which only reads it.
+  const root = kindsFixture();
+  const parts = readScenes(root);
+  beforeAll(async () => {
+    await drawMain(['shapes'], { root, log: () => {} });
+    stage(root);
+  });
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+  holdsScene(root, parts, 'shapes');
+
+  it('draws a picture of each kind, and records each with what it shows', () => {
+    const folder = join(root, SCENES_DIR, 'shapes');
+    const ring = readFileSync(join(folder, 'test/shapes.svg'), 'utf8');
+    const tile = readFileSync(join(folder, 'test/shapes-tile.svg'), 'utf8');
+    assert.match(ring, /aria-label="A ring among small lights\."/);
+    assert.match(ring, /<circle cx="100" cy="50" r="24"/);
+    assert.match(tile, /aria-label="A tile among small lights\."/);
+    assert.match(tile, /<rect x="76" y="26" width="48" height="48"/);
+    assert.doesNotMatch(tile, /<circle cx="100" cy="50" r="24"/);
+    const record = JSON.parse(
+      readFileSync(join(folder, 'image-provenance.json'), 'utf8')
+    );
+    assert.deepEqual(
+      record.images.map(({ path, sha256: hash, depicts }) => ({
+        path,
+        hash,
+        depicts,
+      })),
+      [
+        {
+          path: 'test/shapes.svg',
+          hash: sha256(ring),
+          depicts: SHAPE_KINDS.ring,
+        },
+        {
+          path: 'test/shapes-tile.svg',
+          hash: sha256(tile),
+          depicts: SHAPE_KINDS.tile,
+        },
+      ]
+    );
+    assert.deepEqual(checkTemplateImages(root), []);
+  });
+
+  it('names a kind whose picture is missing from its record, or misdescribed', () => {
+    const scratch = kindsFixture();
+    try {
+      const folder = join(scratch, SCENES_DIR, 'shapes');
+      const at = `${SCENES_DIR}/shapes/image-provenance.json`;
+      const entry = (path, depicts) => ({
+        path,
+        method: method('shapes'),
+        depicts,
+      });
+      writeFileSync(
+        join(folder, 'image-provenance.json'),
+        JSON.stringify({
+          scene: 'shapes',
+          images: [entry('test/shapes.svg', SHAPE_KINDS.ring)],
+        })
+      );
+      assert.deepEqual(sceneRecordProblems(scratch, 'shapes'), [
+        `${at} has no entry for test/shapes-tile.svg; run pnpm draw:scenes shapes`,
+      ]);
+      writeFileSync(
+        join(folder, 'image-provenance.json'),
+        JSON.stringify({
+          scene: 'shapes',
+          images: [
+            entry('test/shapes.svg', SHAPE_KINDS.ring),
+            entry('test/shapes-tile.svg', SHAPE_KINDS.ring),
+          ],
+        })
+      );
+      assert.deepEqual(sceneRecordProblems(scratch, 'shapes'), [
+        `${at}, "test/shapes-tile.svg": \`depicts\` must be the sentence ` +
+          "block.json's `kinds` gives tile; run pnpm draw:scenes shapes",
+      ]);
+    } finally {
+      rmSync(scratch, { recursive: true, force: true });
+    }
+  });
+
+  it('takes out the picture of a kind it no longer has, and names one left', async () => {
+    const scratch = kindsFixture();
+    try {
+      await drawMain(['shapes'], { root: scratch, log: () => {} });
+      stage(scratch);
+      const folder = join(scratch, SCENES_DIR, 'shapes');
+      const recordPath = join(folder, 'image-provenance.json');
+      // The tile goes from block.json, and its picture stays behind, as does
+      // the entry of a picture already gone from disk.
+      const manifest = JSON.parse(readFileSync(join(folder, 'block.json')));
+      manifest.kinds = {
+        ring: SHAPE_KINDS.ring,
+        dot: 'A dot among small lights.',
+      };
+      writeFileSync(join(folder, 'block.json'), JSON.stringify(manifest));
+      const kept = JSON.parse(readFileSync(recordPath, 'utf8'));
+      kept.images.push({ ...kept.images[1], path: 'test/shapes-old.svg' });
+      writeFileSync(recordPath, JSON.stringify(kept));
+      stage(scratch);
+      // A draft nobody has added yet is left alone.
+      writeFileSync(join(folder, 'test', 'shapes-draft.svg'), '<svg/>');
+      const scene = readScene(scratch, 'shapes');
+      assert.deepEqual(stalePictures(scene, kept.images), [
+        'test/shapes-tile.svg',
+        'test/shapes-old.svg',
+      ]);
+      const problems = sceneRecordProblems(scratch, 'shapes');
+      for (const path of ['test/shapes-tile.svg', 'test/shapes-old.svg']) {
+        assert.ok(
+          problems.includes(
+            `${SCENES_DIR}/shapes/${path} is the picture of no kind shapes ` +
+              'has; run pnpm draw:scenes shapes, which takes it and its ' +
+              'entry out, and stage the folder'
+          ),
+          problems.join('\n')
+        );
+      }
+      const lines = [];
+      await drawMain(['shapes'], { root: scratch, log: l => lines.push(l) });
+      assert.deepEqual(lines, ['shapes: drawn']);
+      assert.deepEqual(readdirSync(join(folder, 'test')).sort(), [
+        'shapes-dot.svg',
+        'shapes-draft.svg',
+        'shapes.svg',
+      ]);
+      rmSync(join(folder, 'test', 'shapes-draft.svg'));
+      stage(scratch);
+      assert.deepEqual(
+        JSON.parse(readFileSync(recordPath, 'utf8')).images.map(e => e.path),
+        ['test/shapes.svg', 'test/shapes-dot.svg']
+      );
+      // Drawn again, nothing is left to take out or to draw.
+      assert.equal(await drawScene(scratch, 'shapes'), false);
+      assert.deepEqual(sceneRecordProblems(scratch, 'shapes'), []);
+      assert.deepEqual(checkTemplateImages(scratch), []);
+    } finally {
+      rmSync(scratch, { recursive: true, force: true });
+    }
+  });
 });
 
 describe('the scene kit', () => {
+  it('draws the kind asked for, and its first for none or one it lacks', () => {
+    assert.equal(kindOf(SHAPE_KINDS, 'tile'), 'tile');
+    assert.equal(kindOf(SHAPE_KINDS, 'ring'), 'ring');
+    assert.equal(kindOf(SHAPE_KINDS), 'ring');
+    assert.equal(kindOf(SHAPE_KINDS, 'cube'), 'ring');
+  });
+
   it('gives the same stream from the same seed, in [0, 1), and another from another', () => {
     const a = random(42);
     const b = random(42);
@@ -692,8 +1034,8 @@ describe('drawing the library', () => {
         })
       );
       assert.deepEqual(sceneRecordProblems(root, 'key-shield'), [
-        `${record}: \`method\` must name the scene's own code; ${draw}`,
-        `${record}: \`depicts\` must be block.json's description; ${draw}`,
+        `${record}, "test/key-shield.svg": \`method\` must name the scene's own code; ${draw}`,
+        `${record}, "test/key-shield.svg": \`depicts\` must be block.json's description; ${draw}`,
       ]);
     } finally {
       rmSync(root, { recursive: true, force: true });
