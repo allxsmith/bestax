@@ -238,6 +238,7 @@ export function SizePicker({
       >
         {onSizeGuide ? (
           <LinkButton
+            type="button"
             variant="ghost"
             size="small"
             aria-haspopup="dialog"

@@ -34,12 +34,10 @@
   box-shadow: var(--bulma-shadow);
 }
 
-/* Quick add spans the picture's foot. `width` beats the full-width Button's
-   own, which would reach past the inset. */
+/* Quick add spans the picture's foot, between the two insets. */
 .product-card-quick {
   inset-block-end: 0.75rem;
   inset-inline: 0.75rem;
-  width: auto;
   box-shadow: var(--bulma-shadow);
 }
 

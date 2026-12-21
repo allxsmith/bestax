@@ -77,8 +77,15 @@
   outline-offset: 0.1875rem;
 }
 
-/* A color that is sold out fades, with a stroke through it. */
+/* A color that is sold out has a stroke through it, drawn on what the
+   swatch holds, so the color under it stays. */
 .variant-swatch > input:disabled ~ .control-label .color-swatch {
+  position: relative;
+}
+
+.variant-swatch > input:disabled ~ .control-label .color-swatch > span {
+  position: absolute;
+  inset: 0;
   background-image: linear-gradient(
     to top right,
     transparent calc(50% - 0.0625rem),
@@ -86,6 +93,7 @@
     var(--bulma-scheme-main) calc(50% + 0.0625rem),
     transparent calc(50% + 0.0625rem)
   );
+  border-radius: inherit;
 }
 
 /* Sizes --------------------------------------------------------------- */

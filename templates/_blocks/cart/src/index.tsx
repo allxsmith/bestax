@@ -142,6 +142,7 @@ export function CartItem({
             }}
           />
           <LinkButton
+            type="button"
             variant="text"
             size="small"
             aria-label={(labels?.removeName ?? (name => `Remove ${name}`))(
@@ -514,7 +515,12 @@ export function CartSuggestion({
           {formatMoney(price, money)}
         </Paragraph>
       </Block>
-      <Button size="small" aria-label={`${addLabel} ${name}`} onClick={onAdd}>
+      <Button
+        type="button"
+        size="small"
+        aria-label={`${addLabel} ${name}`}
+        onClick={onAdd}
+      >
         <Icon name="plus" size="small" />
         <span>{addLabel}</span>
       </Button>
@@ -607,7 +613,9 @@ export function CartDrawer({
           <Block mt="4" mb="0" className="cart-drawer-actions">
             {viewCart ? (
               <Button
-                {...(viewCart.href ? { as: 'a', href: viewCart.href } : {})}
+                {...(viewCart.href
+                  ? { as: 'a', href: viewCart.href }
+                  : { type: 'button' })}
                 isFullwidth
                 onClick={viewCart.onClick}
               >
@@ -616,7 +624,9 @@ export function CartDrawer({
             ) : null}
             {checkout ? (
               <Button
-                {...(checkout.href ? { as: 'a', href: checkout.href } : {})}
+                {...(checkout.href
+                  ? { as: 'a', href: checkout.href }
+                  : { type: 'button' })}
                 color="primary"
                 isFullwidth
                 onClick={checkout.onClick}

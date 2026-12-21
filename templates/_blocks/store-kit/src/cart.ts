@@ -160,8 +160,9 @@ export function cartTotals(
     : undefined;
   const percent = promo ? Math.min(Math.max(promos[promo], 0), 100) : 0;
   const discount = Math.round((subtotal * percent) / 100);
+  // An empty cart ships nothing. A cart of free things still ships.
   const free =
-    subtotal === 0 ||
+    state.lines.length === 0 ||
     (freeShippingOver !== undefined && subtotal >= freeShippingOver);
   const charged = shipping === undefined ? undefined : free ? 0 : shipping;
   return {
@@ -224,6 +225,13 @@ export function createCartStore(key: string): CartStore {
     if (state !== before) for (const listener of listeners) listener();
   };
 
+  // A change starts from what storage holds now, so one made in another tab
+  // a moment ago, whose event this tab has yet to hear, isn't written over.
+  const current = () => {
+    read();
+    return state;
+  };
+
   const getState = () => {
     // While something subscribes, the storage event keeps `state` current.
     if (listeners.size === 0) read();
@@ -246,8 +254,8 @@ export function createCartStore(key: string): CartStore {
       };
     },
     add({ quantity = 1, ...line }) {
-      const current = getState();
-      const held = current.lines.find(each => each.id === line.id);
+      const now = current();
+      const held = now.lines.find(each => each.id === line.id);
       // Through the same check a saved line gets, so the cart never holds a
       // line a reload would drop. A price with a fraction is rounded to the
       // unit, and a line already held keeps its most unless a new one is given.
@@ -260,38 +268,38 @@ export function createCartStore(key: string): CartStore {
       });
       if (!next) return;
       write({
-        ...current,
+        ...now,
         lines: held
-          ? current.lines.map(each => (each === held ? next : each))
-          : [...current.lines, next],
+          ? now.lines.map(each => (each === held ? next : each))
+          : [...now.lines, next],
       });
     },
     setQuantity(id, quantity) {
-      const current = getState();
-      if (!current.lines.some(each => each.id === id)) return;
+      const now = current();
+      if (!now.lines.some(each => each.id === id)) return;
       const lines =
         quantity < 1
-          ? current.lines.filter(each => each.id !== id)
-          : current.lines.map(each =>
+          ? now.lines.filter(each => each.id !== id)
+          : now.lines.map(each =>
               each.id === id
                 ? { ...each, quantity: clamp(quantity, each.max) }
                 : each
             );
-      write({ ...current, lines });
+      write({ ...now, lines });
     },
     remove(id) {
-      const current = getState();
-      if (!current.lines.some(each => each.id === id)) return;
+      const now = current();
+      if (!now.lines.some(each => each.id === id)) return;
       write({
-        ...current,
-        lines: current.lines.filter(each => each.id !== id),
+        ...now,
+        lines: now.lines.filter(each => each.id !== id),
       });
     },
     setPromo(code) {
-      const current = getState();
+      const now = current();
       const promo = code?.trim() || undefined;
-      if (promo === current.promo) return;
-      write(promo ? { lines: current.lines, promo } : { lines: current.lines });
+      if (promo === now.promo) return;
+      write(promo ? { lines: now.lines, promo } : { lines: now.lines });
     },
     clear() {
       write(EMPTY);

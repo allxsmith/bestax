@@ -17,7 +17,12 @@ import {
   Span,
   Title,
 } from '@allxsmith/bestax-bulma';
-import { Price, type MoneyOptions, type Product } from '../store-kit';
+import {
+  Price,
+  type MoneyOptions,
+  type PriceLabels,
+  type Product,
+} from '../store-kit';
 
 /** What a sale takes off, as a whole percent: 25 for $72 down from $96. */
 export const salePercent = (price: number, was: number) =>
@@ -33,6 +38,8 @@ export interface ProductCardLabels {
   quickAddName?: (name: string) => string;
   /** The name of the row of color chips, from how many there are. */
   colors?: (count: number) => string;
+  /** The words that name a sale's two prices for a screen reader. */
+  price?: PriceLabels;
   /** The rating, read out, from the average and the number of reviews. */
   rating?: (rating: number, reviews?: number) => string;
 }
@@ -104,9 +111,9 @@ export function ProductCard({
         ) : null}
         {onQuickAdd ? (
           <Button
+            type="button"
             color="white"
             size="small"
-            isFullwidth
             className="product-card-quick"
             aria-label={(labels?.quickAddName ?? (each => `Quick add ${each}`))(
               name
@@ -139,7 +146,7 @@ export function ProductCard({
             name
           )}
         </Title>
-        <Price amount={price} was={was} money={money} />
+        <Price amount={price} was={was} money={money} labels={labels?.price} />
       </Flex>
       {colors.length > 0 || rating !== undefined ? (
         <Flex justifyContent="space-between" alignItems="center" gap="2" mt="2">

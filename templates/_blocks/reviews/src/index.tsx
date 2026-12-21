@@ -203,6 +203,7 @@ export function ReviewSummary({
           const name = `${star} ${star === 1 ? 'star' : 'stars'}: ${plural(each)}`;
           return onStarsChange ? (
             <Button
+              type="button"
               key={star}
               size="small"
               className="review-spread-row"
@@ -345,6 +346,7 @@ export function ReviewItem({
         </ToggleButton>
         {onReport ? (
           <LinkButton
+            type="button"
             variant="text"
             size="small"
             disabled={reported}
@@ -807,12 +809,14 @@ export function WriteReview({
       modalCardFoot={
         <Buttons isRight mb="0" className="review-dialog-actions">
           {sent ? (
-            <Button ref={backRef} color="primary" onClick={close}>
+            <Button type="button" ref={backRef} color="primary" onClick={close}>
               {backLabel}
             </Button>
           ) : (
             <>
-              <Button onClick={close}>{labels?.cancel ?? 'Cancel'}</Button>
+              <Button type="button" onClick={close}>
+                {labels?.cancel ?? 'Cancel'}
+              </Button>
               <Button type="submit" form={id} color="primary">
                 <Icon name="paper-plane" />
                 <span>{labels?.send ?? 'Send review'}</span>
