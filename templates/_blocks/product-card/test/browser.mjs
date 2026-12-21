@@ -136,6 +136,25 @@ const SCENARIOS = {
       rating === 'Rated 4.6 out of 5 by 64 reviews',
       rating
     );
+    // The cactus comes in one glaze: no chips, and no empty group of them.
+    const cactus = card(page, 'Desk Cactus');
+    expect(
+      'a product with no colors has no group of chips',
+      (await cactus.getByRole('group').count()) === 0 &&
+        (await card(page, 'Shade Fern')
+          .getByRole('group', { name: '3 colors' })
+          .count()) === 1
+    );
+    const ends = await cactus.evaluate(article => [
+      article.querySelector('.product-card-rating').getBoundingClientRect()
+        .right,
+      article.getBoundingClientRect().right,
+    ]);
+    expect(
+      "and its rating still sits at the row's end",
+      Math.abs(ends[0] - ends[1]) < 1,
+      ends
+    );
     await page.context().close();
   },
 };

@@ -143,31 +143,33 @@ export function ProductCard({
       </Flex>
       {colors.length > 0 || rating !== undefined ? (
         <Flex justifyContent="space-between" alignItems="center" gap="2" mt="2">
-          <Flex
-            alignItems="center"
-            gap="2"
-            role="group"
-            aria-label={(
-              labels?.colors ??
-              (count => (count === 1 ? '1 color' : `${count} colors`))
-            )(colors.length)}
-            className="product-card-colors"
-          >
-            {colors.map(each => (
-              <ColorSwatch
-                key={each.name}
-                color={each.color}
-                label={each.name}
-                title={each.name}
-                isRounded
-                className={
-                  each.name === shown
-                    ? 'product-card-color is-shown'
-                    : 'product-card-color'
-                }
-              />
-            ))}
-          </Flex>
+          {colors.length > 0 ? (
+            <Flex
+              alignItems="center"
+              gap="2"
+              role="group"
+              aria-label={(
+                labels?.colors ??
+                (count => (count === 1 ? '1 color' : `${count} colors`))
+              )(colors.length)}
+              className="product-card-colors"
+            >
+              {colors.map(each => (
+                <ColorSwatch
+                  key={each.name}
+                  color={each.color}
+                  label={each.name}
+                  title={each.name}
+                  isRounded
+                  className={
+                    each.name === shown
+                      ? 'product-card-color is-shown'
+                      : 'product-card-color'
+                  }
+                />
+              ))}
+            </Flex>
+          ) : null}
           {rating !== undefined ? (
             <Span
               textSize="7"

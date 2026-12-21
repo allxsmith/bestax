@@ -228,6 +228,19 @@ const SCENARIOS = {
     );
     await send.click();
     await dialog.getByRole('heading', { name: 'Thank you' }).waitFor();
+    const kept = await page
+      .waitForFunction(
+        () =>
+          document.activeElement?.textContent === 'Back to reviews' &&
+          Boolean(document.activeElement.closest('[role="dialog"]')),
+        null,
+        { timeout: 5000 }
+      )
+      .then(
+        () => true,
+        () => false
+      );
+    expect('focus stays in the dialog, on the thank-you button', kept);
     expect(
       'the review reaches the page',
       (await page.getByText(/"Good burrs", is waiting/).count()) === 1

@@ -96,9 +96,11 @@
   gap: 0.5rem;
 }
 
-/* With an error, the sizes are ringed in the danger color. */
+/* With an error, the sizes are ringed in the danger color. The outline
+   can't be seen until forced colors, which drop the shadow, paint it. */
 .variant-sizes.is-danger {
   padding: 0.25rem;
+  outline: 0.125rem solid transparent;
   border-radius: var(--bulma-radius-medium);
   box-shadow: 0 0 0 0.125rem var(--bulma-danger);
 }
@@ -148,6 +150,17 @@
   outline: var(--bulma-focus-width, 0.125rem) solid
     hsl(var(--bulma-focus-h), var(--bulma-focus-s), var(--bulma-focus-l));
   outline-offset: 0.125rem;
+}
+
+/* Forced colors paint every button's ground and edge alike, so the picked
+   size takes the system's own colors for a selection. */
+@media (forced-colors: active) {
+  .variant-size > input:checked ~ .control-label {
+    color: HighlightText;
+    background-color: Highlight;
+    border-color: Highlight;
+    forced-color-adjust: none;
+  }
 }
 
 /* Sold out: struck through, on a dashed edge. The words stay readable, so

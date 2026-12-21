@@ -63,7 +63,6 @@ const PLANTS: (Product & { plant: Plant; badge?: Tone })[] = [
     href: '#desk-cactus',
     plant: 'cactus',
     price: 1850,
-    colors: [GLAZES.oat, GLAZES.clay],
     rating: 4.4,
     reviews: 73,
     badge: 'Low stock',
@@ -94,7 +93,7 @@ export default function App() {
         </Paragraph>
         <Columns isMultiline isMobile gap="5">
           {PLANTS.map(({ plant, badge, ...product }) => {
-            const glaze = product.colors![0];
+            const glaze = product.colors?.[0] ?? GLAZES.oat;
             return (
               <Column
                 key={product.id}

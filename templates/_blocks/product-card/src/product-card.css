@@ -97,9 +97,11 @@
   outline-offset: 0.125rem;
 }
 
+/* The rating keeps the row's end, with or without chips before it. */
 .product-card-rating {
   display: inline-flex;
   flex-shrink: 0;
+  margin-inline-start: auto;
   align-items: center;
   white-space: nowrap;
 }

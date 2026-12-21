@@ -142,9 +142,12 @@
   margin-inline-start: auto;
 }
 
-/* The form's stars, ringed in the danger color while none is picked. */
+/* The form's stars, ringed in the danger color while none is picked. The
+   outline can't be seen until forced colors, which drop the shadow, paint it. */
 .review-form-stars.is-danger .rate {
   border-radius: var(--bulma-radius);
+  outline: 0.125rem solid transparent;
+  outline-offset: 0.25rem;
   box-shadow:
     0 0 0 0.25rem var(--bulma-scheme-main),
     0 0 0 0.375rem var(--bulma-danger);

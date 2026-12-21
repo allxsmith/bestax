@@ -8,7 +8,14 @@
  */
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import './reviews.css';
-import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
 import {
   Avatar,
   Block,
@@ -785,6 +792,12 @@ export function WriteReview({
     if (open) setSent(false);
   }
   const close = onClose;
+  // Sending takes the Send button away with focus on it, so focus moves to
+  // the thank-you's button and stays in the dialog.
+  const backRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (sent) backRef.current?.focus();
+  }, [sent]);
   return (
     <Modal
       type="card"
@@ -794,7 +807,7 @@ export function WriteReview({
       modalCardFoot={
         <Buttons isRight mb="0" className="review-dialog-actions">
           {sent ? (
-            <Button color="primary" onClick={close}>
+            <Button ref={backRef} color="primary" onClick={close}>
               {backLabel}
             </Button>
           ) : (
