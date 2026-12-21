@@ -3,16 +3,19 @@ import type { ChatReasoningPart } from '@allxsmith/bestax-ai';
 import { Block, Button, Content, Icon, Span } from '@allxsmith/bestax-bulma';
 import { ThinkingMark } from './ThinkingMark.tsx';
 
-/** Whole seconds between two times, or since the first while the second isn't set. */
-function useSeconds(startedAt?: number, endedAt?: number) {
+/**
+ * Whole seconds between two times, or since the first while the thinking is
+ * still on its way. Thinking that stopped with no end recorded counts nothing.
+ */
+function useSeconds(streaming: boolean, startedAt?: number, endedAt?: number) {
   const [now, setNow] = useState(() => Date.now());
-  const live = startedAt !== undefined && endedAt === undefined;
+  const live = streaming && startedAt !== undefined && endedAt === undefined;
   useEffect(() => {
     if (!live) return;
     const timer = setInterval(() => setNow(Date.now()), 500);
     return () => clearInterval(timer);
   }, [live]);
-  if (startedAt === undefined) return 0;
+  if (startedAt === undefined || (!live && endedAt === undefined)) return 0;
   return Math.max(0, Math.round(((endedAt ?? now) - startedAt) / 1000));
 }
 
@@ -35,7 +38,7 @@ export function ThinkingSection({
   // or Settings until they press.
   const [chosen, setChosen] = useState<boolean | null>(null);
   const open = live || (chosen ?? keepOpen);
-  const seconds = useSeconds(part.startedAt, part.endedAt);
+  const seconds = useSeconds(live, part.startedAt, part.endedAt);
   const id = useId();
   const paragraphs = part.text.split(/\n{2,}/).filter(Boolean);
   return (

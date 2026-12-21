@@ -43,7 +43,10 @@ export function ChatComposer({
   placeholder = 'Ask Skimstone anything',
   hint = true,
   defaultValue = '',
+  disabled = false,
 }: {
+  /** Nothing can be sent for now, while a message waits its turn, say. */
+  disabled?: boolean;
   /** What the box starts with, such as a prompt carried from another page. */
   defaultValue?: string;
   /** The model the next reply comes from, and what picking another does. */
@@ -89,6 +92,7 @@ export function ChatComposer({
         }}
         isStreaming={isStreaming}
         onStop={onStop}
+        disabled={disabled}
         placeholder={listening ? 'Listening…' : placeholder}
         submitKey={settings.sendWithEnter ? 'enter' : 'mod+enter'}
         maxSize={MAX_SIZE}

@@ -12,6 +12,9 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { PROMPTS } from '../../site/content.ts';
 
+/** Where the question waits until the app's new chat page takes it. */
+export const DRAFT_KEY = 'skimstone-draft';
+
 /**
  * The home page's message box. It takes a question and hands the visitor to
  * the app, which is where the answer happens.
@@ -19,7 +22,12 @@ import { PROMPTS } from '../../site/content.ts';
 export function PromptBox() {
   const [draft, setDraft] = useState('');
   const navigate = useNavigate();
-  const open = (text: string) => navigate('/app', { state: { draft: text } });
+  // Kept for the visit, since a signed-out visitor goes by the sign-in
+  // page first and a link's state doesn't make that trip.
+  const open = (text: string) => {
+    if (text.trim()) sessionStorage.setItem(DRAFT_KEY, text);
+    navigate('/app');
+  };
   const submit = (event: FormEvent) => {
     event.preventDefault();
     open(draft);

@@ -62,8 +62,16 @@ export interface FirstMessage {
 
 interface ChatStore {
   chats: Chat[];
+  /** Every message of a chat, each rewritten reply's earlier takes included. */
   messagesOf: (id: string) => ChatMessage[];
+  /**
+   * The chat as it reads: the one take of each reply its page shows. What
+   * shares, searches and lists a chat reads this, never a take set aside.
+   */
+  threadOf: (id: string) => ChatMessage[];
   save: (id: string, messages: ChatMessage[]) => void;
+  /** Records which messages a chat's page shows, by id. */
+  show: (id: string, ids: string[]) => void;
   /**
    * Marks a reply left on its way as stopped, with its text as it stood,
    * for a chat whose page closed before the reply finished.
@@ -106,16 +114,18 @@ function titleOf(text: string) {
 let made = 0;
 
 /** A reply cut off where it stood: stopped, its text and thinking no longer streaming. */
-function stopped(message: ChatMessage): ChatMessage {
+function stopped(message: ChatMessage, at: number): ChatMessage {
   return {
     ...message,
     status: 'aborted',
-    parts: message.parts.map(part =>
-      (part.type === 'text' || part.type === 'reasoning') &&
-      part.state === 'streaming'
-        ? { ...part, state: 'done' }
-        : part
-    ),
+    parts: message.parts.map(part => {
+      if (part.type === 'text' && part.state === 'streaming')
+        return { ...part, state: 'done' };
+      // Thinking cut short ends now, so its seconds stop counting.
+      if (part.type === 'reasoning' && part.state === 'streaming')
+        return { ...part, state: 'done', endedAt: at };
+      return part;
+    }),
   };
 }
 
@@ -181,8 +191,19 @@ export function ChatStoreProvider({ children }: { children: ReactNode }) {
         const last = list?.[list.length - 1];
         if (!last || (last.status !== 'streaming' && last.status !== 'pending'))
           return current;
-        return { ...current, [id]: [...list.slice(0, -1), stopped(last)] };
+        return {
+          ...current,
+          [id]: [...list.slice(0, -1), stopped(last, Date.now())],
+        };
       }),
+    []
+  );
+  const [shown, setShown] = useState<Record<string, string[]>>({});
+  const show = useCallback(
+    (id: string, ids: string[]) =>
+      setShown(current =>
+        current[id]?.join() === ids.join() ? current : { ...current, [id]: ids }
+      ),
     []
   );
   const takeFirst = useCallback((id: string) => {
@@ -199,6 +220,15 @@ export function ChatStoreProvider({ children }: { children: ReactNode }) {
   const store: ChatStore = {
     chats: convos.conversations,
     messagesOf: id => messages[id] ?? [],
+    threadOf: id => {
+      const list = messages[id] ?? [];
+      // A chat not opened in this visit has one take of everything.
+      const ids = shown[id];
+      if (!ids) return list;
+      const kept = new Set(ids);
+      return list.filter(message => kept.has(message.id));
+    },
+    show,
     save: (id, list) => {
       setMessages(current => ({ ...current, [id]: list }));
       const last = list[list.length - 1];

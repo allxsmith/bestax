@@ -34,8 +34,17 @@ function Conversation({ chat }: { chat: Chat }) {
   const store = useChats();
   const { settings } = useSettings();
   const { openDocument, showing, share } = useOutletContext<FrameControls>();
-  const { messages, status, error, clearError, send, stop, regenerate } =
-    useScriptedChat(chat);
+  const {
+    messages,
+    status,
+    error,
+    clearError,
+    send,
+    stop,
+    regenerate,
+    getBranches,
+    switchBranch,
+  } = useScriptedChat(chat);
   const busy = status === 'submitted' || status === 'streaming';
   // A failed reply says so in the thread; anything else that failed, such
   // as a file that couldn't be read, says so over the composer.
@@ -133,9 +142,20 @@ function Conversation({ chat }: { chat: Chat }) {
             keepThinkingOpen={settings.keepThinkingOpen}
             showing={showing}
             onOpenDocument={openDocument}
-            onRegenerate={busy ? undefined : () => void regenerate(message.id)}
+            // Only the last reply is written again: a new take of an earlier
+            // one would set aside everything said after it.
+            onRegenerate={
+              busy || capped || message.id !== messages.at(-1)?.id
+                ? undefined
+                : () => {
+                    count(modelId);
+                    void regenerate(message.id);
+                  }
+            }
+            takes={getBranches(message.id)}
+            onTake={index => switchBranch(message.id, index)}
             onContinue={
-              busy
+              busy || capped
                 ? undefined
                 : () =>
                     deliver({
@@ -197,6 +217,8 @@ function Conversation({ chat }: { chat: Chat }) {
             onSend={onSend}
             isStreaming={busy}
             onStop={stop}
+            // One message waits at a time, so the box rests until it goes.
+            disabled={queued !== null}
           />
         )}
       </Block>

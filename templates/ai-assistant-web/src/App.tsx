@@ -59,6 +59,9 @@ function Themed() {
       primaryH={accent ? `${accent.h}deg` : undefined}
       primaryS={accent ? `${accent.s}%` : undefined}
       primaryL={accent ? `${accent.l}%` : undefined}
+      bulmaVars={
+        accent ? { '--bulma-primary-invert-l': accent.invertL } : undefined
+      }
     >
       <ConfigProvider codeHighlighter={prismHighlighter}>
         <ChatStoreProvider>
@@ -96,12 +99,31 @@ function hsl(hex: string) {
         : max === g
           ? (b - r) / d + 2
           : (r - g) / d + 4;
+  const hue = Math.round((h * 60 + 360) % 360);
+  const sat = Math.round(s * 100);
+  // Kept out of the palest and the darkest, where no label reads.
+  const light = Math.min(55, Math.max(25, Math.round(l * 100)));
   return {
-    h: Math.round((h * 60 + 360) % 360),
-    s: Math.round(s * 100),
-    // Kept where a label still reads on it.
-    l: Math.min(55, Math.max(25, Math.round(l * 100))),
+    h: hue,
+    s: sat,
+    l: light,
+    // A pale color, a yellow say, takes a dark label and any other a white
+    // one: whichever stands further from it.
+    invertL: luminance(hue, sat / 100, light / 100) > 0.179 ? '10%' : '100%',
   };
+}
+
+/** How bright a color looks, from 0 to 1, as contrast is worked out from. */
+function luminance(h: number, s: number, l: number) {
+  const a = s * Math.min(l, 1 - l);
+  const channel = (n: number) => {
+    const k = (n + h / 30) % 12;
+    const value = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    return value <= 0.03928
+      ? value / 12.92
+      : Math.pow((value + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * channel(0) + 0.7152 * channel(8) + 0.0722 * channel(4);
 }
 
 // The demo's chats each have a route of their own, so the page viewer can

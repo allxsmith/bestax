@@ -23,6 +23,7 @@ import {
 import { ProjectIcon, whenLabel } from '../../blocks/chat-sidebar';
 import { PROJECTS } from '../../chat/seed.ts';
 import { snippetOf, useChats } from '../../chat/store.tsx';
+import { CapNotice } from '../../composites/Notices.tsx';
 import { ChatComposer } from '../../composites/ChatComposer.tsx';
 import { Panel } from '../../composites/app/Page.tsx';
 import { useNarrow } from '../../composites/app/useNarrow.ts';
@@ -121,13 +122,20 @@ function ProjectPage({ project }: { project: (typeof PROJECTS)[number] }) {
         </Button>
       </Flex>
 
-      <ChatComposer
-        modelId={store.modelId}
-        onPickModel={store.setModelId}
-        onSend={start}
-        placeholder={`New chat in ${project.name}`}
-        hint={false}
-      />
+      {store.capped(store.modelId) ? (
+        <CapNotice
+          modelId={store.modelId}
+          onSwitch={() => store.setModelId('current')}
+        />
+      ) : (
+        <ChatComposer
+          modelId={store.modelId}
+          onPickModel={store.setModelId}
+          onSend={start}
+          placeholder={`New chat in ${project.name}`}
+          hint={false}
+        />
+      )}
       <Paragraph textSize="7" textColor="grey" mt="2">
         Chats here follow the project's instructions and can read its files.
       </Paragraph>
@@ -171,7 +179,7 @@ function ProjectPage({ project }: { project: (typeof PROJECTS)[number] }) {
                   overflow="hidden"
                   style={{ textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
                 >
-                  {snippetOf(store.messagesOf(chat.id)) || 'Nothing said yet'}
+                  {snippetOf(store.threadOf(chat.id)) || 'Nothing said yet'}
                 </Paragraph>
               </Block>
               <Span textSize="7" textColor="grey" style={{ flexShrink: 0 }}>

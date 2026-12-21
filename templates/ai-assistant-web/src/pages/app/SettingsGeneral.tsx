@@ -78,7 +78,7 @@ export function SettingsGeneral() {
       settings,
       chats: store.chats.map(chat => ({
         ...chat,
-        messages: store.messagesOf(chat.id),
+        messages: store.threadOf(chat.id),
       })),
     };
     saveFile(

@@ -89,7 +89,7 @@ export function History() {
         if (!words) return true;
         return (
           chat.title.toLowerCase().includes(words) ||
-          wordsOf(store.messagesOf(chat.id)).toLowerCase().includes(words)
+          wordsOf(store.threadOf(chat.id)).toLowerCase().includes(words)
         );
       })
       .sort((a, b) => stamp(b) - stamp(a));
@@ -369,7 +369,7 @@ export function History() {
                           whiteSpace: 'nowrap',
                         }}
                       >
-                        {snippetOf(store.messagesOf(chat.id)) ||
+                        {snippetOf(store.threadOf(chat.id)) ||
                           'Nothing said yet'}
                       </Paragraph>
                       <Flex alignItems="center" flexWrap="wrap" gap="2">

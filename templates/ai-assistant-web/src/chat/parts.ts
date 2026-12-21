@@ -39,13 +39,17 @@ export const document = (data: DocumentData): DemoData => ({
 
 /** A chart's figures as a CSV file's text. */
 export function chartCsv({ series, rows }: ChartData) {
+  // A label that starts as a formula would run in a spreadsheet, so it gets
+  // a quote mark in front, which a spreadsheet reads as "this is text".
+  const safe = (cell: string) =>
+    /^[=+\-@\t\r]/.test(cell) ? `'${cell}` : cell;
   const line = (cells: (string | number)[]) =>
     cells
-      .map(cell =>
-        typeof cell === 'string' && /[",\n]/.test(cell)
-          ? `"${cell.replaceAll('"', '""')}"`
-          : cell
-      )
+      .map(cell => {
+        if (typeof cell !== 'string') return cell;
+        const text = safe(cell);
+        return /[",\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+      })
       .join(',');
   return [
     line(['Category', ...series]),

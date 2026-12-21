@@ -38,7 +38,7 @@ export function Shared() {
   const store = useChats();
   const chat = store.chats.find(other => other.id === id);
   const share = chat?.metadata?.share;
-  const messages = chat && share ? store.messagesOf(chat.id) : [];
+  const messages = chat && share ? store.threadOf(chat.id) : [];
 
   return (
     <Block mb="0" className="shared-chat" style={{ minHeight: '100vh' }}>

@@ -149,7 +149,7 @@ export function ChatLayout() {
   const submit = useSubmit();
   const wide = useWide();
   const chat = store.chats.find(c => c.id === id);
-  const messages = chat ? store.messagesOf(chat.id) : [];
+  const messages = chat ? store.threadOf(chat.id) : [];
   const documents = documentsOf(messages);
   const readers = Object.fromEntries(
     documents.map(file => [file.path, readerFor(file.versions.at(-1) ?? '')])
@@ -206,7 +206,7 @@ export function ChatLayout() {
         navContent={
           <ChatSidebar
             conversations={listed.map(c => {
-              const list = store.messagesOf(c.id);
+              const list = store.threadOf(c.id);
               return {
                 id: c.id,
                 title: c.title,

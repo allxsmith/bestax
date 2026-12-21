@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import {
   Block,
   Button,
@@ -19,6 +19,7 @@ import { useChats } from '../../chat/store.tsx';
 import { Mark } from '../../composites/Brand.tsx';
 import { ChatComposer } from '../../composites/ChatComposer.tsx';
 import { CapNotice } from '../../composites/Notices.tsx';
+import { DRAFT_KEY } from '../../composites/site/PromptBox.tsx';
 import { COLUMN } from './Chat.tsx';
 
 /** The greeting for the hour: morning to noon, afternoon to six, then evening. */
@@ -40,7 +41,13 @@ export function NewChat({ projectId }: { projectId?: ProjectId }) {
   const session = useSession();
   const navigate = useNavigate();
   // What the home page's prompt box hands over, to carry on from.
-  const draft = (useLocation().state as { draft?: string } | null)?.draft;
+  // Read once and cleared, so it fills the box a single time.
+  const [draft] = useState(() => {
+    const kept = sessionStorage.getItem(DRAFT_KEY) ?? undefined;
+    sessionStorage.removeItem(DRAFT_KEY);
+    return kept;
+  });
+  const capped = store.capped(store.modelId);
   const [touring, setTouring] = useState(false);
   const first = (session?.user.name ?? PERSON.name).split(' ')[0];
   const start = (text: string, files: File[] = []) => {
@@ -69,7 +76,7 @@ export function NewChat({ projectId }: { projectId?: ProjectId }) {
           What are we thinking about?
         </Paragraph>
       </Flex>
-      {store.capped(store.modelId) ? (
+      {capped ? (
         <CapNotice
           modelId={store.modelId}
           onSwitch={() => store.setModelId('current')}
@@ -101,6 +108,7 @@ export function NewChat({ projectId }: { projectId?: ProjectId }) {
               justifyContent="flex-start"
               textAlign="left"
               p="3"
+              disabled={capped}
               onClick={() => start(starter.prompt.prompt)}
               style={{ height: 'auto', whiteSpace: 'normal' }}
             >

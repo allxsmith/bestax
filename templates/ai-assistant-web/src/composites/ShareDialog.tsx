@@ -30,7 +30,7 @@ export function ShareDialog({
   const store = useChats();
   const chat = store.chats.find(other => other.id === chatId);
   const share = chat?.metadata?.share;
-  const count = chatId ? store.messagesOf(chatId).length : 0;
+  const count = chatId ? store.threadOf(chatId).length : 0;
   const link = `skimstone.example/s/${chatId}`;
 
   const write = (changes: Partial<ShareOptions>) => {

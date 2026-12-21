@@ -27,10 +27,15 @@ function ReplyBar({
   text,
   onRegenerate,
   onShare,
+  takes,
+  onTake,
 }: {
   text: string;
   onRegenerate?: () => void;
   onShare?: () => void;
+  /** Which take of the reply shows, of how many, once it was written again. */
+  takes?: { index: number; count: number };
+  onTake?: (index: number) => void;
 }) {
   const [rating, setRating] = useState<'good' | 'bad' | null>(null);
   return (
@@ -66,6 +71,27 @@ function ReplyBar({
           />
         </Tooltip>
       )}
+      {takes && onTake && takes.count > 1 && (
+        <Flex alignItems="center" gap="1" role="group" aria-label="Takes">
+          <IconButton
+            icon={<Icon name="chevron-left" />}
+            aria-label="Earlier take"
+            size="small"
+            disabled={takes.index === 0}
+            onClick={() => onTake(takes.index - 1)}
+          />
+          <Span textSize="7" textColor="grey" aria-live="polite">
+            {takes.index + 1} of {takes.count}
+          </Span>
+          <IconButton
+            icon={<Icon name="chevron-right" />}
+            aria-label="Later take"
+            size="small"
+            disabled={takes.index === takes.count - 1}
+            onClick={() => onTake(takes.index + 1)}
+          />
+        </Flex>
+      )}
       {onShare && (
         <Tooltip label="Share this chat">
           <IconButton
@@ -92,6 +118,9 @@ export interface MessageViewProps {
   showing?: string;
   onOpenDocument?: (path: string) => void;
   onRegenerate?: () => void;
+  /** Which take of the reply shows, of how many, and what picks another. */
+  takes?: { index: number; count: number };
+  onTake?: (index: number) => void;
   onContinue?: () => void;
   onShare?: () => void;
 }
@@ -114,6 +143,8 @@ export function MessageView({
   showing,
   onOpenDocument,
   onRegenerate,
+  takes,
+  onTake,
   onContinue,
   onShare,
 }: MessageViewProps) {
@@ -172,7 +203,13 @@ export function MessageView({
       status={message.status === 'error' ? undefined : message.status}
       actions={
         settled && text ? (
-          <ReplyBar text={text} onRegenerate={onRegenerate} onShare={onShare} />
+          <ReplyBar
+            text={text}
+            onRegenerate={onRegenerate}
+            onShare={onShare}
+            takes={takes}
+            onTake={onTake}
+          />
         ) : undefined
       }
     >

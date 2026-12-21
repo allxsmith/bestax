@@ -6,7 +6,7 @@
 // To make it real, replace `scriptedAdapter(...)` with one of bestax-ai's
 // adapters pointed at your own server route (README, "A real model"). The
 // key stays on that server: nothing here holds one.
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import {
   scriptedAdapter,
   useChat,
@@ -75,10 +75,18 @@ export function useScriptedChat(chat: Chat) {
       }),
     [prompts, reduced]
   );
-  return useChat({
+  const chatState = useChat({
     adapter,
     body: { model },
     defaultMessages: store.messagesOf(chat.id),
     onMessagesChange: list => store.save(chat.id, list),
   });
+  // The store keeps every take of a rewritten reply. It is told which ones
+  // the page shows, so a shared link and the search read the chat as it reads.
+  const { show } = store;
+  const ids = chatState.messages.map(message => message.id).join();
+  useEffect(() => {
+    show(chat.id, ids ? ids.split(',') : []);
+  }, [show, chat.id, ids]);
+  return chatState;
 }
