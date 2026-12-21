@@ -105,7 +105,7 @@ function AppCard({
           {app.title}
         </Title>
         <Paragraph mb="4">{app.text}</Paragraph>
-        <Button as={Link} to={SIGN_UP} color="primary" isFullWidth>
+        <Button as={Link} to={SIGN_UP} color="primary" isFullwidth>
           <Icon name="download" />
           <span>{app.action}</span>
         </Button>

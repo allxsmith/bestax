@@ -57,16 +57,19 @@ function Conversation({ chat }: { chat: Chat }) {
     },
     [count, modelId, send]
   );
-  const onSend = (message: { text: string; files: File[] }) => {
-    const now = Date.now();
-    sentRef.current = sentRef.current.filter(at => now - at < WINDOW);
-    if (sentRef.current.length >= BURST && !message.files.length) {
-      setQueued(message.text);
-      return;
-    }
-    sentRef.current.push(now);
-    deliver(message);
-  };
+  const onSend = useCallback(
+    (message: { text: string; files: File[] }) => {
+      const now = Date.now();
+      sentRef.current = sentRef.current.filter(at => now - at < WINDOW);
+      if (sentRef.current.length >= BURST && !message.files.length) {
+        setQueued(message.text);
+        return;
+      }
+      sentRef.current.push(now);
+      deliver(message);
+    },
+    [deliver]
+  );
   const release = useCallback(
     (sendIt: boolean) => {
       const text = queued;

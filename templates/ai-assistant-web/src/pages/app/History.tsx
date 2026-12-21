@@ -73,7 +73,8 @@ export function History() {
   const [toast, setToast] = useState<{ key: number; text: string }>();
   const [deleting, setDeleting] = useState<string[]>();
 
-  const say = (text: string) => setToast({ key: Date.now(), text });
+  const say = (text: string) =>
+    setToast(shown => ({ key: (shown?.key ?? 0) + 1, text }));
 
   const shown = useMemo(() => {
     const words = query.trim().toLowerCase();

@@ -139,7 +139,6 @@ export function Changelog() {
             <Pagination
               aria-label="Changelog pages"
               align="centered"
-              color="primary"
               total={pages}
               current={current}
               onPageChange={setPage}

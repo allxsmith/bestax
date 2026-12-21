@@ -74,7 +74,7 @@ function ColumnFoot({ pathname }: { pathname: string }) {
           as={Link}
           to="/app/chats"
           size="small"
-          isFullWidth
+          isFullwidth
           aria-current={pathname === '/app/chats' ? 'page' : undefined}
           color={pathname === '/app/chats' ? 'primary' : undefined}
           isLight={pathname === '/app/chats'}

@@ -58,7 +58,7 @@ export function ProductShot() {
           p="4"
           style={{ borderRight: '1px solid var(--bulma-border-weak)' }}
         >
-          <Button color="primary" size="small" isFullWidth tabIndex={-1}>
+          <Button color="primary" size="small" isFullwidth tabIndex={-1}>
             <Icon name="pen-to-square" />
             <span>New chat</span>
           </Button>

@@ -75,7 +75,6 @@ export function SettingsShell({ children }: { children: ReactNode }) {
           <Button
             isFullwidth
             mb="4"
-            justifyContent="flex-start"
             aria-haspopup="dialog"
             onClick={() => setOpen(true)}
           >

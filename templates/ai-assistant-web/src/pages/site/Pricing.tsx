@@ -21,7 +21,7 @@ const action = (plan: Plan) => (
   <Button
     as={Link}
     to="/plan"
-    isFullWidth
+    isFullwidth
     color={plan.popular ? 'white' : 'primary'}
     isLight={!plan.popular}
   >
@@ -104,7 +104,7 @@ export function Pricing() {
               title="Enterprise"
               text="More than 150 seats, an invoice, or your own data region? We’ll write a plan with you."
             >
-              <Button as="a" href={SUPPORT} isFullWidth>
+              <Button as="a" href={SUPPORT} isFullwidth>
                 <Icon name="comments" />
                 <span>Talk to us</span>
               </Button>

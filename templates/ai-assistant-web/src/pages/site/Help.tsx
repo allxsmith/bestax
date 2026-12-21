@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type MouseEvent } from 'react';
 import {
   Autocomplete,
   Badge,
@@ -194,7 +194,7 @@ export function Help() {
                     key={article.id}
                     as="a"
                     href="#article"
-                    onClick={(event: React.MouseEvent) => {
+                    onClick={(event: MouseEvent) => {
                       event.preventDefault();
                       read(article);
                     }}
@@ -211,7 +211,7 @@ export function Help() {
                 )}
                 {topic !== null && (
                   <Panel.Block>
-                    <Button isFullWidth onClick={() => browse(null)}>
+                    <Button isFullwidth onClick={() => browse(null)}>
                       Show the most read
                     </Button>
                   </Panel.Block>
