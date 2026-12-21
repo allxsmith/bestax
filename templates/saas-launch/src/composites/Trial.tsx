@@ -123,6 +123,7 @@ function TrialDialog({
           type="email"
           iconLeftName="envelope"
           autoComplete="email"
+          required
           value={email}
           onChange={event => {
             setEmail(event.target.value);

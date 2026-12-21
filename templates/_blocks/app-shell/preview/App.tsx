@@ -1,12 +1,24 @@
-import { createBrowserRouter, useLocation, useNavigate } from 'react-router';
+import { useState } from 'react';
+import {
+  Link,
+  createBrowserRouter,
+  useLocation,
+  useNavigate,
+} from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import {
+  AppFrame,
   Box,
+  Button,
   Dropdown,
+  Flex,
   Icon,
+  IconButton,
   Menu,
   Paragraph,
+  Tag,
   Title,
+  useAppFrame,
 } from '@allxsmith/bestax-bulma';
 import {
   AccountMenu,
@@ -56,6 +68,9 @@ function Brand() {
         mr="2"
       />
       <strong>Fernway</strong>
+      <Tag isRounded displayMobile="none" ml="3">
+        Admin
+      </Tag>
     </>
   );
 }
@@ -107,8 +122,14 @@ function Shell() {
           onSelect={id => navigate(id)}
         />
       }
+      // The header holds as much as an admin's: a Live tag from the desktop
+      // breakpoint up, the bell, a help link from a tablet up, and the
+      // account, so the preview shows the row fitting at every width.
       actions={
         <>
+          <Tag color="success" isLight isRounded displayTouch="none" mr="2">
+            Live
+          </Tag>
           <Notifications
             notices={[
               {
@@ -129,7 +150,15 @@ function Shell() {
             ]}
             onMarkAllRead={() => {}}
           />
-          <AccountMenu name="Avery Okonjo" detail="Owner">
+          <IconButton
+            as="a"
+            href="#help"
+            icon="circle-question"
+            aria-label="Help and docs"
+            color="text"
+            displayMobile="none"
+          />
+          <AccountMenu name="Avery Okonjo" detail="Workspace owner">
             <Dropdown.Item as="button">Account</Dropdown.Item>
             <Dropdown.Divider />
             <Dropdown.Item as="button">Sign out</Dropdown.Item>
@@ -142,7 +171,89 @@ function Shell() {
   );
 }
 
-const router = createBrowserRouter([{ path: '*', Component: Shell }]);
+// The column's own content: a Menu whose items each have an icon, so it is
+// its own rail when the column folds.
+function OwnColumn() {
+  const frame = useAppFrame();
+  const rail = Boolean(frame?.navCollapsed && !frame.isDrawer);
+  return (
+    <Flex flexDirection="column" p={rail ? '0' : '2'}>
+      {!rail && (
+        <Paragraph textSize="7" textColor="grey" px="2" pt="2">
+          A column of the app's own
+        </Paragraph>
+      )}
+      <Menu>
+        <Menu.List>
+          <Menu.Item
+            as={Link}
+            to="/fill"
+            icon={<Icon name="comments" />}
+            active
+            aria-current="page"
+          >
+            Chats
+          </Menu.Item>
+          <Menu.Item as={Link} to="/" icon={<Icon name="gauge-high" />}>
+            Back to the admin
+          </Menu.Item>
+        </Menu.List>
+      </Menu>
+    </Flex>
+  );
+}
+
+// The shell with its column's content, its page filling the frame, an aside
+// beside it, and its fold held by the page: a chat app's shape.
+function FillShell() {
+  const [collapsed, setCollapsed] = useState(false);
+  const [aside, setAside] = useState(true);
+  return (
+    <AppShell
+      brand={<Brand />}
+      navContent={<OwnColumn />}
+      navLabel="Chats"
+      fill
+      collapsed={collapsed}
+      onCollapsedChange={setCollapsed}
+      aside={
+        aside && (
+          <AppFrame.Aside aria-label="Side panel" width="20rem" p="4">
+            <Title as="h2" size="6">
+              Beside the page
+            </Title>
+            <Paragraph>An aside the app gives the shell.</Paragraph>
+          </AppFrame.Aside>
+        )
+      }
+    >
+      <Flex
+        flexDirection="column"
+        justifyContent="space-between"
+        flexGrow="1"
+        p="4"
+        style={{ minHeight: 0 }}
+      >
+        <Title as="h1" size="4">
+          A page that fills the frame
+        </Title>
+        <Flex gap="2" flexWrap="wrap">
+          <Button onClick={() => setCollapsed(on => !on)}>
+            {collapsed ? 'Open the column' : 'Fold the column'}
+          </Button>
+          <Button onClick={() => setAside(on => !on)}>
+            {aside ? 'Close the aside' : 'Open the aside'}
+          </Button>
+        </Flex>
+      </Flex>
+    </AppShell>
+  );
+}
+
+const router = createBrowserRouter([
+  { path: '/fill', Component: FillShell },
+  { path: '*', Component: Shell },
+]);
 
 export default function App() {
   return <RouterProvider router={router} />;

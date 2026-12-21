@@ -129,10 +129,26 @@ $sidebar-static-border-color: cv.getVar("border") !default;
   background-color: cv.getVar("sidebar-background");
   box-shadow: cv.getVar("sidebar-shadow");
   transform: translateX(-100%);
-  @include extras-transition(transform);
-  transition-duration: cv.getVar("sidebar-transition-duration");
+  // The shadow goes once the slide out is over, and comes back as the
+  // sidebar starts to open, so every frame of the slide keeps it.
+  @include extras-transition(transform, box-shadow);
+  transition-duration: cv.getVar("sidebar-transition-duration"), 0s;
+  transition-delay: 0s, cv.getVar("sidebar-transition-duration");
   overflow: hidden;
   outline: none;
+
+  // A closed sidebar stays in the page, slid out with its edge on the
+  // window's, so its shadow would show inside the window as a faint band.
+  // It draws none. `:where()` keeps these two at the rank of the rule above,
+  // so a page's own `box-shadow` or `transition-delay` on the sidebar still
+  // wins, open or closed.
+  &:where(:not(.#{iv.$class-prefix}is-active)) {
+    box-shadow: none;
+  }
+
+  &:where(.#{iv.$class-prefix}is-active) {
+    transition-delay: 0s;
+  }
 
   // Left position (default)
   &.#{iv.$class-prefix}is-left {
