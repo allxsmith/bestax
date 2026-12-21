@@ -93,6 +93,7 @@
       "id": "blog",
       "label": "Blog and editorial",
       "description": "Sites built around writing: posts, articles and episodes.",
+      "intro": "Sites built around writing. A front page leads with the newest or the biggest piece, each piece has a page set for reading, and lists by section, writer or tag lead to the rest, built from Card, Pagination, Tabs, Content and a table of contents beside a long piece.",
       "children": [
         {
           "id": "blog",
@@ -102,7 +103,8 @@
         {
           "id": "magazine",
           "label": "Magazine",
-          "description": "Articles in sections, with a front page that leads with the biggest stories."
+          "description": "Articles in sections, with a front page that leads with the biggest stories.",
+          "intro": "A magazine on the web: a front page with a lead story and the week's others, a page per section with topics to filter by, long reads with a contents rail, pull quotes and charts, writers' pages, a search and a subscribe page, built from Tabs, Pagination, TableOfContents, SegmentedControl and Content."
         },
         {
           "id": "newsletter",
@@ -674,6 +676,7 @@
       "id": "creative",
       "label": "Creative and media",
       "description": "Making and sharing pictures, sound, film and words.",
+      "intro": "Sites for people who make things and want them seen, heard or read. The work comes first: big pictures, a player or a page set for reading, with the maker's name close by and one clear way to follow, book or subscribe, built from Card, Image, Content and Tabs.",
       "children": [
         {
           "id": "photography",
@@ -693,7 +696,8 @@
         {
           "id": "writing",
           "label": "Writing",
-          "description": "Writers, publishers and journals."
+          "description": "Writers, publishers and journals.",
+          "intro": "Sites for writers and the places that publish them: the writing set in a reading face at a comfortable measure, lists of pieces by section and by writer, and a letter or a subscription to sign up for, built from Content, Card, Pagination and a form with one field."
         },
         {
           "id": "art",
