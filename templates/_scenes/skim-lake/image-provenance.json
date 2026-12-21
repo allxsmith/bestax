@@ -1,0 +1,15 @@
+{
+  "scene": "skim-lake",
+  "images": [
+    {
+      "path": "test/skim-lake.svg",
+      "sha256": "664c9fbbc84254633b862430066536972c527571b3d1e4c74f8d1607ce652825",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/skim-lake/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A flat stone skipping across a still lake, rings spreading where it touched, with a moon over far hills.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}
