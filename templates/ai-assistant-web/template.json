@@ -136,14 +136,12 @@
     "color-scheme",
     "faq",
     "feature-grid",
-    "hero",
     "marketing-kit",
     "pricing",
     "section-box",
     "site-footer",
     "site-navbar",
-    "test-card-field",
-    "testimonials"
+    "test-card-field"
   ],
   "scenes": ["skim-lake"],
   "dependencies": {
