@@ -65,11 +65,32 @@ const layered = (
   })),
 });
 
+const LOGO_FILLS = ['#08519c', '#bdd7e7', '#6baed6', '#3182bd', '#08519c'];
+
 /** bestax's logo: the five hexagons of `logo.svg`, as paths. */
-const LOGO = layered(
-  ['#08519c', '#bdd7e7', '#6baed6', '#3182bd', '#08519c'],
-  radius => polygon(regular(radius, 6, -90))
-);
+const LOGO = layered(LOGO_FILLS, radius => polygon(regular(radius, 6, -90)));
+
+/**
+ * The logo gone soft: its hexagons with each corner pulled in or out by
+ * `reach` and rounded off.
+ */
+const softLogo = (reach: number[], corner: number) =>
+  layered(LOGO_FILLS, radius =>
+    rounded(
+      regular(radius * 0.93, 6, -90).map(([x, y], index): Point => [
+        CENTER + (x - CENTER) * reach[index],
+        CENTER + (y - CENTER) * reach[index],
+      ]),
+      radius * corner
+    )
+  );
+
+/** The logo and two soft takes on it, for a mark that squishes and morphs. */
+const SQUISHY_LOGO = [
+  LOGO,
+  softLogo([1.05, 0.9, 1.03, 0.93, 1.06, 0.9], 0.34),
+  softLogo([0.91, 1.05, 0.9, 1.04, 0.92, 1.03], 0.5),
+];
 const ORB = layered(
   ['#00796b', '#b2dfdb', '#4db6ac', '#00a693', '#00695c'],
   radius => circle(radius * 0.92)
@@ -306,6 +327,34 @@ export const ShapeSeries: Story = {
         ['morph + squish', { effects: ['squish'] }],
       ]}
     />
+  ),
+};
+
+/**
+ * bestax's logo as a soft, squishy mark: the hexagons morph into rounder
+ * takes on themselves and back while the outline ripples and the whole
+ * mark squishes. The frames are the logo's own shapes and colors.
+ */
+export const SquishyLogo: Story = {
+  args: {
+    src: undefined,
+    frames: SQUISHY_LOGO,
+    effects: ['squish', 'flow'],
+    duration: 2800,
+  },
+  render: args => (
+    <Stack gap="5" alignItems="flex-start">
+      <Group gap="5" alignItems="center">
+        <ThinkingMark {...args} size="small" />
+        <ThinkingMark {...args} size={undefined} />
+        <ThinkingMark {...args} size="medium" />
+        <ThinkingMark {...args} size="large" />
+      </Group>
+      <Group gap="2" alignItems="center">
+        <ThinkingMark {...args} size={undefined} />
+        <Paragraph>Thinking…</Paragraph>
+      </Group>
+    </Stack>
   ),
 };
 
