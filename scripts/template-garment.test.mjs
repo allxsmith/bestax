@@ -125,6 +125,42 @@ describe('the garment scene', () => {
     }
   });
 
+  it('holds that round the color wheel, where a hue is lighter or deeper than it looks', async () => {
+    // Each sixth of the wheel and the hues between, at full strength, deepened
+    // and tinted: a green is far lighter than a blue as strong.
+    const wheel = [
+      [255, 0, 0],
+      [255, 128, 0],
+      [255, 255, 0],
+      [128, 255, 0],
+      [0, 255, 0],
+      [0, 255, 128],
+      [0, 255, 255],
+      [0, 128, 255],
+      [0, 0, 255],
+      [128, 0, 255],
+      [255, 0, 255],
+      [255, 0, 128],
+    ];
+    const hex = channels =>
+      `#${channels.map(c => Math.round(c).toString(16).padStart(2, '0')).join('')}`;
+    const colors = wheel.flatMap(hue => [
+      hex(hue),
+      hex(hue.map(c => c * 0.8)),
+      hex(hue.map(c => c * 0.5)),
+      hex(hue.map(c => c + (255 - c) * 0.5)),
+    ]);
+    for (const color of colors) {
+      for (const dark of [false, true]) {
+        const ratio = await standsOff(undefined, color, dark);
+        assert.ok(
+          ratio >= 3,
+          `${color} on a ${dark ? 'dark' : 'light'} backdrop: ${ratio.toFixed(2)}:1`
+        );
+      }
+    }
+  });
+
   it('holds that from white through every gray to black', async () => {
     for (let step = 0; step <= 16; step++) {
       const level = Math.min(255, step * 16)

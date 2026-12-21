@@ -142,15 +142,41 @@ export interface GarmentProps extends SceneProps {
   kind?: GarmentKind;
 }
 
-/** How light a color is, from 0 to 1, by the weights the eye gives each channel. */
-function lightness(color: string): number {
+/** A color's red, green and blue, each from 0 to 1. */
+function channels(color: string): [number, number, number] {
   const hex =
     color.length === 4 ? color.replace(/[0-9a-f]/gi, c => c + c) : color;
   const value = parseInt(hex.slice(1), 16);
-  const red = (value >> 16) & 255;
-  const green = (value >> 8) & 255;
-  const blue = value & 255;
-  return (0.299 * red + 0.587 * green + 0.114 * blue) / 255;
+  return [
+    ((value >> 16) & 255) / 255,
+    ((value >> 8) & 255) / 255,
+    (value & 255) / 255,
+  ];
+}
+
+/** How light a color is, from 0 to 1, by the weights the eye gives each channel. */
+function lightness(color: string): number {
+  const [red, green, blue] = channels(color);
+  return 0.299 * red + 0.587 * green + 0.114 * blue;
+}
+
+/**
+ * How far two colors stand apart, from 1 to 21: the contrast ratio, with each
+ * channel's curve worked out in plain arithmetic, which stays within a few
+ * hundredths of the exact curve's luminance.
+ */
+function contrast(a: string, b: string): number {
+  const luminance = (color: string) => {
+    const [red, green, blue] = channels(color).map(
+      v => v * v * (0.8 + 0.2 * v)
+    );
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  };
+  const first = luminance(a);
+  const second = luminance(b);
+  return first > second
+    ? (first + 0.05) / (second + 0.05)
+    : (second + 0.05) / (first + 0.05);
 }
 
 /**
@@ -224,9 +250,11 @@ function paintOf(p: Palette): Paint {
   const backdrop = lightness(p.field[1]);
   const deep = cloth < 0.26;
   const light = cloth > 0.62;
-  const gap = cloth > backdrop ? cloth - backdrop : backdrop - cloth;
-  const close = gap < 0.25;
-  const drawn = gap < 0.4 && backdrop > 0.5;
+  // Cloth that stands under 3:1 off its backdrop leans on its outline, held
+  // here a little above that so the plain arithmetic never falls short: a
+  // darker line on a light backdrop, and a stronger lit one on a dark one.
+  const close = contrast(p.body[1], p.field[1]) < 3.3;
+  const drawn = close && backdrop > 0.5;
   return {
     body: p.body,
     edge: drawn
