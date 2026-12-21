@@ -45,7 +45,12 @@ export interface TableProps
    * table's own `aria-label` or `aria-labelledby`, so name the table with one
    * of them; a development build warns when it overflows with neither. While
    * the table fits, the container is a plain `div` with no tab stop, though
-   * one that has focus keeps its tab stop until focus leaves.
+   * one that has focus keeps its tab stop until focus leaves. With the
+   * `elements/table` partial, which `bestax.css` and `extras.css` carry, the
+   * container is positioned, so an element placed absolutely in the table,
+   * such as a column's visually hidden header, stays in its scroll box rather
+   * than widen the page; a popup in a cell that should reach past the table
+   * portals out of it or takes fixed positioning.
    */
   isResponsive?: boolean;
   /** Table content (should use subcomponents). */

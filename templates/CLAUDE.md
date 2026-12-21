@@ -29,6 +29,10 @@ parity decisions, show the recipes below worked out.
 - **`template.json`: the manifest**, what the template is (**The manifest and the taxonomy**,
   below). It describes the template to the gallery and every other tool, and stays out of the
   project a visitor gets.
+- **`test/`: its own tests,** which stay out of the project a visitor gets, as the manifest does.
+  Tests that drive its pages in a browser, such as measuring a page at a phone's width, go in
+  `test/browser.mjs`, which `pnpm --filter @allxsmith/bestax-docs browser-test <slug>` runs
+  against a build of that project, as it runs a part's (**Blocks, scenes and the base**, below).
 - **`LICENSE`:** the upstream license notice verbatim, followed by the notice for the bestax
   port, which says the images were made for the port. The manifest's `license` names that
   upstream license.
