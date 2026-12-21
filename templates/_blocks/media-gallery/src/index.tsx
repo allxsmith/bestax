@@ -134,23 +134,21 @@ export function MediaGallery({
   const openViewer = async () => {
     if (drawingRef.current) return;
     drawingRef.current = true;
-    try {
-      const made: string[] = [];
-      const drawn = await Promise.all(
-        items.map(async ({ src, picture, alt, caption }) => {
-          const file = src ?? (await pictureUrl(picture));
-          if (src === undefined && file) made.push(file);
-          return { src: file, alt, caption };
-        })
-      );
-      release();
-      filesRef.current = made;
-      if (!mountedRef.current) return release();
-      setViewer(drawn);
-      setOpen(true);
-    } finally {
-      drawingRef.current = false;
-    }
+    const drawn = await Promise.all(
+      items.map(async ({ src, picture, alt, caption }) => {
+        if (src !== undefined) return { src, alt, caption, made: false };
+        // A picture that can't be drawn shows as an image that didn't
+        // load, and the rest of the viewer still opens.
+        const file = await pictureUrl(picture).catch(() => '');
+        return { src: file, alt, caption, made: file !== '' };
+      })
+    );
+    drawingRef.current = false;
+    release();
+    filesRef.current = drawn.filter(({ made }) => made).map(({ src }) => src);
+    if (!mountedRef.current) return release();
+    setViewer(drawn.map(({ src, alt, caption }) => ({ src, alt, caption })));
+    setOpen(true);
   };
 
   const strip = items.length > 1 && (
