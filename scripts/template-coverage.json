@@ -28,6 +28,7 @@
   "Command",
   "ComposedChart",
   "Composer",
+  "ConfigProvider",
   "Container",
   "Content",
   "Control",
@@ -86,6 +87,7 @@
   "Section",
   "SegmentedControl",
   "Select",
+  "Sidebar",
   "Skeleton",
   "Slider",
   "Span",
@@ -96,6 +98,7 @@
   "SubTitle",
   "Switch",
   "Table",
+  "TableOfContents",
   "Tabs",
   "Tag",
   "Tags",
@@ -106,6 +109,7 @@
   "Toast",
   "ToggleButton",
   "Tooltip",
+  "TreeView",
   "Treemap",
   "UnorderedList"
 ]

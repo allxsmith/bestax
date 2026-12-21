@@ -1,3 +1,15 @@
+# [5.90.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.89.1...@allxsmith/bestax-bulma@5.90.0) (2026-12-21)
+
+
+### Bug Fixes
+
+* **bulma-ui:** keep what's placed in a responsive table inside its scroll box ([cf2ec9b](https://github.com/allxsmith/bestax/commit/cf2ec9b955830e4964f3accc8c83b1d9c3d981bd)), closes [#2834](https://github.com/allxsmith/bestax/issues/2834) [#2852](https://github.com/allxsmith/bestax/issues/2852)
+
+
+### Features
+
+* **bulma-ui:** pass props of your own to DataTable's Pagination ([7d5a83a](https://github.com/allxsmith/bestax/commit/7d5a83a97402ba5b8acd3d800dd86d2f76a98739)), closes [#2829](https://github.com/allxsmith/bestax/issues/2829) [#2829](https://github.com/allxsmith/bestax/issues/2829)
+
 ## [5.89.1](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.89.0...@allxsmith/bestax-bulma@5.89.1) (2026-12-20)
 
 
