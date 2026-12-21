@@ -37,10 +37,16 @@ const APP_NAME = 'Larkspur';
 // The preview's appId, which names the mock API's database.
 const APP_ID = 'auth-kit-preview';
 const PASSWORD = 'correct horse battery 9';
+// The demo account the sign-in page offers: short, to be typed.
 const OWNER = {
-  email: 'avery.okonjo@example.com',
-  password: 'lantern-harbor-42',
+  email: 'demo@example.com',
+  password: 'demo1234',
 };
+// The address the owner was first seeded with, which a database from then
+// still has until the mock moves it.
+const FIRST_OWNER_EMAIL = 'avery.okonjo@example.com';
+// The short address single sign-on's hint offers.
+const SSO_DEMO = 'demo@sso.example';
 const MEMBER = {
   email: 'rosa.lindqvist@example.com',
   password: 'quiet-meadow-17',
@@ -395,6 +401,7 @@ async function chromiumScenario(scenario, { browser, app, dist, record }) {
   await frame.getByTestId('welcome').waitFor();
 
   if (scenario !== 'top') {
+    await movedOwner(scenario, { frame, go, record });
     await context.close();
     return;
   }
@@ -448,6 +455,57 @@ async function chromiumScenario(scenario, { browser, app, dist, record }) {
   });
   await context.close();
   if (scenario === 'top') await coverArt(scenario, { browser, app, record });
+}
+
+/**
+ * A database seeded with the owner's first, long address gets the short one
+ * when the mock next opens it. The mock opens its database once, so this
+ * runs where a page load starts it again: without the service worker.
+ */
+async function movedOwner(scenario, { frame, go, record }) {
+  await frame.getByTestId('sign-out').click();
+  await waitForPath(frame, u => u.pathname === '/sign-in');
+  await frame.evaluate(
+    async ({ name, from, to }) => {
+      const ask = request =>
+        new Promise((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      const database = await ask(indexedDB.open(name));
+      const tx = database.transaction(['users', 'meta'], 'readwrite');
+      const users = tx.objectStore('users');
+      const user = await ask(users.index('email').get(from));
+      users.put({ ...user, email: to });
+      tx.objectStore('meta').delete('demo-owner-moved');
+      await new Promise(resolve => (tx.oncomplete = resolve));
+      database.close();
+    },
+    {
+      name: `${APP_ID}-mock-api`,
+      from: OWNER.email,
+      to: FIRST_OWNER_EMAIL,
+    }
+  );
+  // The home page, not sign-in, where the passkey from above would sign
+  // in by autofill before the form is used.
+  await go('/');
+  await frame.getByRole('heading', { name: APP_NAME }).waitFor();
+  const moved = await frame.evaluate(async account => {
+    const response = await fetch('/api/sign-in/password', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(account),
+    });
+    const body = await response.json();
+    return `${response.status} ${body.user?.email ?? body.error?.code}`;
+  }, OWNER);
+  record(
+    scenario,
+    "an owner seeded at the first address moves to the demo account's",
+    moved === `200 ${OWNER.email}`,
+    moved
+  );
 }
 
 /**
@@ -617,6 +675,34 @@ async function passwordFlows(
     /don't match an account/.test(await errorText(frame)),
     await errorText(frame)
   );
+
+  // The page says which account to try, and fills it in at a press.
+  const offer = await frame.getByTestId('demo-account').textContent();
+  await frame.getByTestId('use-demo-account').click();
+  const typed = {
+    email: await frame.getByLabel('Email').inputValue(),
+    password: await frame.getByLabel('Password', { exact: true }).inputValue(),
+  };
+  record(
+    scenario,
+    'the sign-in page names the demo account, and fills it in',
+    offer.includes(OWNER.email) &&
+      offer.includes(OWNER.password) &&
+      typed.email === OWNER.email &&
+      typed.password === OWNER.password,
+    offer
+  );
+  await frame.getByRole('button', { name: 'Sign in', exact: true }).click();
+  const filledIn = await waitForPath(frame, u => u.pathname === '/app');
+  record(
+    scenario,
+    'the demo account as filled in signs in',
+    filledIn.pathname === '/app' &&
+      (await frame.getByTestId('welcome').textContent()).includes('Avery'),
+    filledIn.pathname
+  );
+  await frame.getByTestId('sign-out').click();
+  await waitForPath(frame, u => u.pathname === '/sign-in');
 
   // ?next= only goes somewhere inside the app, however it's disguised.
   for (const next of [
@@ -1213,6 +1299,31 @@ async function linkFlows(scenario, { frame, go, record }) {
     'an organization without SSO is told so',
     /hasn't set up single sign-on/.test(await errorText(frame)),
     await errorText(frame)
+  );
+  // The page offers a short address to try, and the provider knows it.
+  const hint = await frame.getByText(/In the demo, use/).textContent();
+  const easy = await frame.evaluate(async email => {
+    const post = (path, json) =>
+      fetch(path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(json),
+      }).then(response => response.json());
+    const started = await post('/api/sign-in/sso', { email });
+    const state = new URL(started.redirect, location.origin).searchParams.get(
+      'state'
+    );
+    return fetch(
+      `/api/demo/sso/authorize?state=${encodeURIComponent(state)}`
+    ).then(response => response.json());
+  }, SSO_DEMO);
+  record(
+    scenario,
+    "single sign-on's hint is a short address its provider knows",
+    hint.includes(SSO_DEMO) &&
+      easy.name === 'Sam Ortega' &&
+      easy.organization === 'Ashgrove Studio',
+    `${hint} -> ${easy.name}, ${easy.organization}`
   );
   await frame.getByLabel('Work email').fill('sam.ortega@ashgrove.example');
   await frame.getByRole('button', { name: 'Continue' }).click();

@@ -14,12 +14,14 @@ type SeedAccount = DemoAccount & {
 // The demo accounts: invented people, with passwords the page viewer shows
 // so a visitor can sign in as each one. A reset puts them back. The phone
 // number is in the range set aside for fiction.
+// The first is the one the sign-in page offers, so its email and password
+// are short and easy to type.
 export const DEMO_ACCOUNTS: SeedAccount[] = [
   {
-    email: 'avery.okonjo@example.com',
+    email: 'demo@example.com',
     name: 'Avery Okonjo',
     role: 'owner',
-    password: 'lantern-harbor-42',
+    password: 'demo1234',
     about: 'Owns the workspace, so every page is open to them.',
   },
   {
