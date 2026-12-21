@@ -17,12 +17,14 @@ import {
   Title,
 } from '@allxsmith/bestax-bulma';
 import { ChartNote, ChartPanel } from '../../blocks/chart-panel';
+import { useSession } from '../../blocks/auth-kit';
 import { saveFile } from '../../blocks/file-save';
 import {
   DEMO_PAID,
   planById,
   priceOf,
   readPick,
+  whoOf,
   renewsOn,
 } from '../../account/plans.ts';
 import { RECEIPTS, SPEND, type Receipt } from '../../app/data.ts';
@@ -60,7 +62,8 @@ function saveReceipt(receipt: Receipt, card: string) {
  */
 export function SettingsBilling() {
   // The plan paid for in this visit, or the demo's own: Plus by the month.
-  const [paid] = useState(() => readPick().paid);
+  const session = useSession();
+  const [paid] = useState(() => readPick(whoOf(session)).paid);
   const pick = paid ?? DEMO_PAID;
   const plan = planById(pick.plan);
   // A plan paid for in the visit is the newest receipt, the one checkout
@@ -209,7 +212,16 @@ export function SettingsBilling() {
                   icon={<Icon name="download" />}
                   size="small"
                   aria-label={`Save the receipt for ${row.date}`}
-                  onClick={() => saveReceipt(row, pick.card)}
+                  // The visit's payment is the newest row. The older rows
+                  // were paid by the demo's own card.
+                  onClick={() =>
+                    saveReceipt(
+                      row,
+                      paid && row.id === receipts[0].id
+                        ? (paid.paidWith ?? paid.card)
+                        : DEMO_PAID.card
+                    )
+                  }
                 />
               ),
             },

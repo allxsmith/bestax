@@ -38,6 +38,7 @@ import {
   readPick,
   renewsOn,
   savePick,
+  whoOf,
 } from '../../account/plans.ts';
 import { PERSON } from '../../chat/seed.ts';
 import { SetupFrame } from '../../composites/SetupFrame.tsx';
@@ -64,7 +65,7 @@ export function Checkout() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const changing = params.get('card') === 'change';
-  const [kept] = useState(readPick);
+  const [kept] = useState(() => readPick(whoOf(session)));
   // Changing a card is for the plan already paid for, not the one being
   // chosen.
   const pick = changing ? paidOf(kept) : kept;
@@ -87,10 +88,20 @@ export function Checkout() {
   const done = (number: string) => {
     // What was paid is written only here, once a card goes through. A
     // changed card keeps the plan it pays for.
-    savePick({
-      ...kept,
-      paid: { plan: pick.plan, cycle: pick.cycle, card: lastFour(number) },
-    });
+    const paid = paidOf(kept);
+    savePick(
+      {
+        ...kept,
+        paid: {
+          plan: pick.plan,
+          cycle: pick.cycle,
+          card: lastFour(number),
+          // A changed card made no payment: the one before it did.
+          paidWith: changing ? (paid.paidWith ?? paid.card) : undefined,
+        },
+      },
+      whoOf(session)
+    );
     navigate(changing ? '/app/settings/billing' : '/checkout/done');
   };
   const pay = (event: FormEvent) => {

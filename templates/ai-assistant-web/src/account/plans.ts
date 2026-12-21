@@ -71,8 +71,13 @@ export const renewsOn = (cycle: Cycle) =>
 export interface Paid {
   plan: PlanId;
   cycle: Cycle;
-  /** The card's last four digits. */
+  /** The last four digits of the card on file, which pays next. */
   card: string;
+  /**
+   * The card that made the payment, where the card on file was changed
+   * since. Left out, the card on file made it.
+   */
+  paidWith?: string;
 }
 
 /** What the demo's person is on before they pay for anything in the visit. */
@@ -92,7 +97,13 @@ export interface Pick {
 /** What was paid for in the visit, or the demo's own subscription. */
 export const paidOf = (pick: Pick) => pick.paid ?? DEMO_PAID;
 
-const KEY = 'skimstone-plan';
+// Kept under the id of who is signed in, so what one person chose and paid
+// is never the next person's in the same tab.
+const keyOf = (who: string) => `skimstone-plan:${who}`;
+
+/** The id the pick is kept under: the session's user, from `useSession`. */
+export const whoOf = (session: { user: { id: string } } | null | undefined) =>
+  session?.user.id ?? 'signed-out';
 const DEFAULT: Pick = { plan: 'plus', cycle: 'monthly' };
 
 export const isPlanId = (value: unknown): value is PlanId =>
@@ -102,13 +113,16 @@ export const isPlanId = (value: unknown): value is PlanId =>
  * The choice where the browser keeps no storage, as a private window or an
  * embedded preview may not: it lasts until the page is loaded again.
  */
-let unsaved: Pick | null = null;
+const unsaved = new Map<string, Pick>();
 
-/** The choice so far, or Plus by the month. */
-export function readPick(): Pick {
-  if (unsaved) return unsaved;
+/** The choice of the person signed in so far, or Plus by the month. */
+export function readPick(who: string): Pick {
+  const held = unsaved.get(who);
+  if (held) return held;
   try {
-    const kept = JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as Pick;
+    const kept = JSON.parse(
+      sessionStorage.getItem(keyOf(who)) ?? 'null'
+    ) as Pick;
     if (
       kept &&
       isPlanId(kept.plan) &&
@@ -127,6 +141,9 @@ export function readPick(): Pick {
                 plan: kept.paid.plan,
                 cycle: kept.paid.cycle,
                 card: kept.paid.card,
+                paidWith: /^\d{4}$/.test(kept.paid.paidWith ?? '')
+                  ? kept.paid.paidWith
+                  : undefined,
               }
             : undefined,
       };
@@ -136,11 +153,11 @@ export function readPick(): Pick {
   return DEFAULT;
 }
 
-export function savePick(pick: Pick) {
+export function savePick(pick: Pick, who: string) {
   try {
-    sessionStorage.setItem(KEY, JSON.stringify(pick));
-    unsaved = null;
+    sessionStorage.setItem(keyOf(who), JSON.stringify(pick));
+    unsaved.delete(who);
   } catch {
-    unsaved = pick;
+    unsaved.set(who, pick);
   }
 }

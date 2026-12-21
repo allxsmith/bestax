@@ -21,6 +21,7 @@ import {
   priceOf,
   readPick,
   savePick,
+  whoOf,
   type Cycle,
   type PlanId,
 } from '../../account/plans.ts';
@@ -38,7 +39,7 @@ export function Plan() {
   // A button on the pricing page names its plan in the address.
   const [params] = useSearchParams();
   const [pick, setPick] = useState(() => {
-    const kept = readPick();
+    const kept = readPick(whoOf(session));
     const asked = params.get('plan');
     return isPlanId(asked) ? { ...kept, plan: asked } : kept;
   });
@@ -46,7 +47,7 @@ export function Plan() {
   const plan = SETUP_PLANS.find(p => p.id === pick.plan) ?? SETUP_PLANS[1];
   const go = () => {
     // The choice only: what was paid before stays as it was.
-    savePick(pick);
+    savePick(pick, whoOf(session));
     navigate(plan.monthly === 0 ? '/app' : '/checkout');
   };
   return (

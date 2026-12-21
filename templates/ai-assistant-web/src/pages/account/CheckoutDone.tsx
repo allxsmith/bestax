@@ -10,11 +10,13 @@ import {
   Span,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { useSession } from '../../blocks/auth-kit';
 import {
   money,
   planById,
   priceOf,
   readPick,
+  whoOf,
   paidOf,
   renewsOn,
 } from '../../account/plans.ts';
@@ -27,7 +29,8 @@ import { SetupFrame } from '../../composites/SetupFrame.tsx';
  * Plus by the month, on the test card that subscribes.
  */
 export function CheckoutDone() {
-  const pick = paidOf(readPick());
+  const session = useSession();
+  const pick = paidOf(readPick(whoOf(session)));
   const plan = planById(pick.plan);
   return (
     <SetupFrame step={3}>
@@ -74,7 +77,9 @@ export function CheckoutDone() {
               value={
                 <>
                   Test card ending{' '}
-                  <Span fontFamily="monospace">{pick.card}</Span>
+                  <Span fontFamily="monospace">
+                    {pick.paidWith ?? pick.card}
+                  </Span>
                 </>
               }
             />
