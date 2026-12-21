@@ -12,8 +12,10 @@
  * their scenes in docs/scripts/template-art: `test/<name>.svg` in its folder
  * is its reference picture, the component's markup at its default props, and
  * its `image-provenance.json` records that picture, keyed by `scene`, which
- * scripts/lib/template-images.mjs holds to the file's bytes. So a drawing can
- * only change when its code does, and `drawScene` is how the picture and its
+ * scripts/lib/template-images.mjs holds to the file's bytes. A scene with
+ * kinds, a family of pictures, has a reference picture and an entry for each
+ * kind (scenePictures in scripts/lib/templates.mjs). So a drawing can only
+ * change when its code does, and `drawScene` is how the pictures and their
  * record follow. templates/CLAUDE.md ("The scene library") is the guide.
  *
  * A scene is TypeScript and JSX, which Node can't load, so compileScenes
@@ -40,7 +42,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 import { RECORD, sha256 } from './template-images.mjs';
-import { PART_KINDS, readParts } from './templates.mjs';
+import { PART_KINDS, readParts, scenePictures } from './templates.mjs';
 
 const REPO = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 
@@ -63,8 +65,11 @@ export const componentName = name =>
     .map(word => word.charAt(0).toUpperCase() + word.slice(1))
     .join('');
 
-/** A scene's reference picture, from its folder. */
-export const referencePath = name => `test/${name}.svg`;
+/**
+ * A scene's reference picture, from its folder: its default kind's, for a
+ * scene with kinds.
+ */
+export const referencePath = name => scenePictures({ name })[0].path;
 
 /** How every picture in the library was made, naming the code that draws it. */
 export function method(name) {
@@ -273,15 +278,35 @@ export async function renderScene(root, name, props = {}) {
   );
 }
 
-/** A scene's reference picture, as its file holds it. */
-export async function drawReference(root, name) {
-  return `${await renderScene(root, name)}\n`;
+/**
+ * A scene's reference picture, as its file holds it: drawn with `props`,
+ * the ones scenePictures gives for one of its kinds, or its default props.
+ */
+export async function drawReference(root, name, props = {}) {
+  return `${await renderScene(root, name, props)}\n`;
 }
 
 /**
- * Draws a scene's reference picture and writes its record, keeping the
- * date the picture was made while it stays the same. Returns whether the
- * picture changed.
+ * The pictures a scene keeps of a kind it no longer has: the paths named as a
+ * kind's reference picture is, `test/<name>-<kind>.svg`, that git tracks in
+ * its folder or its record has an entry for, and that are no picture it
+ * draws. `images` are the record's entries.
+ */
+export function stalePictures(scene, images = []) {
+  const drawn = scenePictures(scene).map(picture => picture.path);
+  // A scene's name is lowercase words joined by hyphens, plain in a pattern.
+  const kindPicture = new RegExp(`^test/${scene.name}-[^/]+\\.svg$`);
+  const paths = new Set([...scene.files, ...images.map(image => image?.path)]);
+  return [...paths].filter(
+    path => kindPicture.test(path) && !drawn.includes(path)
+  );
+}
+
+/**
+ * Draws a scene's reference pictures, one for each kind of a scene with
+ * kinds, and writes its record, keeping the date each picture was made while
+ * it stays the same. A picture of a kind the scene no longer has goes, with
+ * its entry. Returns whether any picture changed.
  */
 export async function drawScene(
   root,
@@ -289,44 +314,59 @@ export async function drawScene(
   today = new Date().toISOString().slice(0, 10)
 ) {
   const folder = join(root, SCENES_DIR, name);
-  const path = referencePath(name);
-  const file = join(folder, path);
-  const svg = await drawReference(root, name);
-  const old = existsSync(file) ? readFileSync(file, 'utf8') : null;
-  if (old !== svg) {
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, svg);
-  }
+  const scene = readScene(root, name);
   const recordPath = join(folder, RECORD);
   const record = existsSync(recordPath)
     ? JSON.parse(readFileSync(recordPath, 'utf8'))
     : { scene: name, images: [] };
-  const prev = record.images.find(entry => entry.path === path);
-  const hash = sha256(svg);
-  const entry = {
-    path,
-    sha256: hash,
-    origin: 'original',
-    made: prev?.sha256 === hash && prev.made ? prev.made : today,
-    madeBy: MADE_BY,
-    method: method(name),
-    depicts: readScene(root, name).description,
-    license: LICENSE,
-  };
-  // The reference first, and any other image the scene's tests keep after.
-  record.images = [entry, ...record.images.filter(e => e.path !== path)];
+  let changed = false;
+  const entries = [];
+  for (const { path, depicts, props } of scenePictures(scene)) {
+    const file = join(folder, path);
+    const svg = await drawReference(root, name, props);
+    const old = existsSync(file) ? readFileSync(file, 'utf8') : null;
+    if (old !== svg) {
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, svg);
+      changed = true;
+    }
+    const prev = record.images.find(entry => entry.path === path);
+    const hash = sha256(svg);
+    entries.push({
+      path,
+      sha256: hash,
+      origin: 'original',
+      made: prev?.sha256 === hash && prev.made ? prev.made : today,
+      madeBy: MADE_BY,
+      method: method(name),
+      depicts,
+      license: LICENSE,
+    });
+  }
+  // Only once every picture is drawn: the reader refuses a scene whose
+  // tracked file is gone from disk, and drawing reads the scene.
+  const stale = stalePictures(scene, record.images);
+  for (const path of stale) rmSync(join(folder, path), { force: true });
+  // The references first, and any other image the scene's tests keep after.
+  const drawn = [...entries.map(entry => entry.path), ...stale];
+  record.images = [
+    ...entries,
+    ...record.images.filter(entry => !drawn.includes(entry.path)),
+  ];
   writeFileSync(recordPath, `${JSON.stringify(record, null, 2)}\n`);
-  return old !== svg;
+  return changed || stale.length > 0;
 }
 
 /**
- * Problems with what a scene's record says of its reference picture: that it
- * has an entry, drawn by the scene's own code and depicting what its
- * block.json describes. The record's shape, and the hash that ties each entry
- * to its file, are scripts/lib/template-images.mjs's to check, as for every
- * folder's record.
+ * Problems with what a scene's record says of its reference pictures: that
+ * each has an entry, drawn by the scene's own code and depicting what its
+ * block.json says that picture shows, its description or its kind's, and
+ * that no picture is left of a kind it no longer has. The record's shape, and
+ * the hash that ties each entry to its file, are
+ * scripts/lib/template-images.mjs's to check, as for every folder's record.
  */
 export function sceneRecordProblems(root, name, scenes = readScenes(root)) {
+  const scene = readScene(root, name, scenes);
   const at = `${SCENES_DIR}/${name}/${RECORD}`;
   const recordPath = join(root, SCENES_DIR, name, RECORD);
   const draw = `run pnpm draw:scenes ${name}`;
@@ -337,18 +377,33 @@ export function sceneRecordProblems(root, name, scenes = readScenes(root)) {
   } catch {
     return [`${at} is not valid JSON; ${draw}`];
   }
-  const path = referencePath(name);
-  const entry = Array.isArray(record?.images)
-    ? record.images.find(image => image?.path === path)
-    : undefined;
-  if (!entry) return [`${at} has no entry for ${path}; ${draw}`];
+  const images = Array.isArray(record?.images) ? record.images : [];
   const problems = [];
-  if (entry.method !== method(name)) {
-    problems.push(`${at}: \`method\` must name the scene's own code; ${draw}`);
+  for (const { kind, path, depicts } of scenePictures(scene)) {
+    const entry = images.find(image => image?.path === path);
+    if (!entry) {
+      problems.push(`${at} has no entry for ${path}; ${draw}`);
+      continue;
+    }
+    if (entry.method !== method(name)) {
+      problems.push(
+        `${at}, "${path}": \`method\` must name the scene's own code; ${draw}`
+      );
+    }
+    if (entry.depicts !== depicts) {
+      problems.push(
+        `${at}, "${path}": \`depicts\` must be ` +
+          (kind === undefined
+            ? "block.json's description"
+            : `the sentence block.json's \`kinds\` gives ${kind}`) +
+          `; ${draw}`
+      );
+    }
   }
-  if (entry.depicts !== readScene(root, name, scenes).description) {
+  for (const path of stalePictures(scene, images)) {
     problems.push(
-      `${at}: \`depicts\` must be block.json's description; ${draw}`
+      `${SCENES_DIR}/${name}/${path} is the picture of no kind ${name} ` +
+        `has; ${draw}, which takes it and its entry out, and stage the folder`
     );
   }
   return problems;
