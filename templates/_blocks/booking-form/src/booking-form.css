@@ -1,0 +1,13 @@
+/*
+ * One rule the Calendar's props can't set. A month in a Calendar keeps the
+ * date picker's 16rem minimum, more than a phone's step card leaves it, so
+ * the days and the next-month arrow spilled out of the card. This Calendar
+ * is full width, filling its column, so its month may shrink to the room it
+ * has. The variable is registered on the month itself, so neither the
+ * Calendar nor a Theme reaches it. The class is unprefixed, as in the
+ * stylesheet every template loads. bestax-bulma's #2848 is the same change in
+ * the library; once a release has it, this goes.
+ */
+.booking-calendar .dateinput {
+  min-width: min(var(--bulma-dateinput-min-width), 100%);
+}

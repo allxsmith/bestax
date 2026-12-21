@@ -4,6 +4,7 @@
  * a Calendar beside that day's open times, and a summary that fills in as
  * the visitor picks.
  */
+import './booking-form.css';
 import {
   useEffect,
   useId,
@@ -317,6 +318,8 @@ export function DayAndTime({
       <Column>
         <Calendar
           aria-label={label}
+          // booking-form.css lets its month shrink to a phone's step card.
+          className="booking-calendar"
           color="primary"
           isFullwidth
           value={day}
