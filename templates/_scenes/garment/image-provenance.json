@@ -83,7 +83,7 @@
     },
     {
       "path": "test/garment-skirt.svg",
-      "sha256": "a2734241b06e6e7af3bad2c6631777e319398ea6e3b62f4063a69bbb32656593",
+      "sha256": "4d55d2e70f3ecf7693bd52a387353c5cced63d644a85d4527af44fbea45989ef",
       "origin": "original",
       "made": "2026-12-21",
       "madeBy": "Alex Smith, for the bestax scene library",
@@ -113,7 +113,7 @@
     },
     {
       "path": "test/garment-beanie.svg",
-      "sha256": "7f60fd9d9c322a0357fd0748fbb6d8cea025a8690f4147960208643f0963d44a",
+      "sha256": "21a042ec6ad786eecccb10ec799ebdac688f57b3b13cefcb5cb02f3eb60b172a",
       "origin": "original",
       "made": "2026-12-21",
       "madeBy": "Alex Smith, for the bestax scene library",
@@ -203,7 +203,7 @@
     },
     {
       "path": "test/garment-skirt-detail.svg",
-      "sha256": "068b424a4dd806331f38899fe354e5f758632d362764d2ef3fd98cfcfc1b3062",
+      "sha256": "c3f356ffd5e81bc5ac6990a4f9685f02bead85356f59436137b83fe178cb229a",
       "origin": "original",
       "made": "2026-12-21",
       "madeBy": "Alex Smith, for the bestax scene library",
@@ -233,7 +233,7 @@
     },
     {
       "path": "test/garment-beanie-detail.svg",
-      "sha256": "4bf8e670806ad4416ef6c2a437061e50a80d72676d5584a417e1bb1a66697184",
+      "sha256": "7e8be3029436aa50b428dde0419e25ad4f1ef0fd4098605cf4d893da0c48af5b",
       "origin": "original",
       "made": "2026-12-21",
       "madeBy": "Alex Smith, for the bestax scene library",
@@ -323,7 +323,7 @@
     },
     {
       "path": "test/garment-skirt-cloth.svg",
-      "sha256": "63e5c8d0760555a0a9a59384c2610899e3a824d201085e334e41aaa4734793b8",
+      "sha256": "69d6c6c56e837ae8ad10825ed9438244ddf5a7b8d305359433cb98dd39edf644",
       "origin": "original",
       "made": "2026-12-21",
       "madeBy": "Alex Smith, for the bestax scene library",
@@ -353,7 +353,7 @@
     },
     {
       "path": "test/garment-beanie-cloth.svg",
-      "sha256": "86cc9d360a740ca6b31280866e49d40afe2787283b272154d840f2307f26793e",
+      "sha256": "2863024c7499c5b8f3a8640f94799a1fc878956cbc49ce24208d83b3d581ce60",
       "origin": "original",
       "made": "2026-12-21",
       "madeBy": "Alex Smith, for the bestax scene library",

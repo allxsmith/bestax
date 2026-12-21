@@ -250,17 +250,21 @@ function paintOf(p: Palette): Paint {
   const backdrop = lightness(p.field[1]);
   const deep = cloth < 0.26;
   const light = cloth > 0.62;
-  // Cloth that stands under 3:1 off its backdrop leans on its outline, held
-  // here a little above that so the plain arithmetic never falls short: a
+  // Cloth that stands under 3:1 off its backdrop leans on its outline: a
   // darker line on a light backdrop, and a stronger lit one on a dark one.
-  const close = contrast(p.body[1], p.field[1]) < 3.3;
+  // The backdrop runs through three colors under a pool of light, so the
+  // cloth is held to the one it stands off least, and a little above 3:1.
+  const apart = p.field
+    .map(field => contrast(p.body[1], field))
+    .reduce((least, ratio) => (ratio < least ? ratio : least));
+  const close = apart < 3.6;
   const drawn = close && backdrop > 0.5;
   return {
     body: p.body,
     edge: drawn
       ? shade(p.body[2], -0.5)
-      : mix(p.body[0], p.pale, close ? 0.55 : 0.42),
-    edgeOpacity: drawn ? 0.85 : close ? 0.72 : 0.6,
+      : mix(p.body[0], p.pale, close ? 0.6 : 0.42),
+    edgeOpacity: drawn ? 0.85 : close ? 0.8 : 0.6,
     line: deep ? mix(p.body[0], p.pale, 0.5) : mix(p.body[2], p.ink, 0.75),
     lineScale: deep ? 0.7 : 1,
     stitch: light ? mix(p.body[2], p.ink, 0.45) : p.pale,
@@ -1043,10 +1047,13 @@ function Skirt({
       {[-3, -2, -1, 0, 1, 2, 3].map(i => {
         // Each pleat falls from the waistband to its own place on the hem.
         const foot = n(200 + i * 44 + between(next, -5, 5));
+        // The hem curls up toward the skirt's sides, so the outer pleats
+        // stop higher than the rest.
+        const hem = i === 3 || i === -3 ? 426 : 436;
         return (
           <path
             key={i}
-            d={`M${200 + i * 18} 96L${foot} 436`}
+            d={`M${200 + i * 18} 96L${foot} ${hem}`}
             {...seam(paint, i % 2 ? 2.4 : 1.4, i % 2 ? 0.16 : 0.32)}
           />
         );
@@ -1296,17 +1303,18 @@ function Beanie({
         weave={false}
       />
       {Array.from({ length: 33 }, (_, i) => {
-        // The ribs follow the cuff's bow: lowest in the middle.
+        // The ribs follow the cuff's two bows and stop just inside them: its
+        // top edge rises 6 to the middle, and its bottom one falls 7.
         const x = 88 + i * 7;
         const t = (x - 200) / 116;
-        const sag = 12 * (1 - t * t);
+        const sag = 6 * (1 - t * t);
         return (
           <line
             key={i}
             x1={x}
-            y1={n(294 - sag * 0.9)}
+            y1={n(293.5 - sag)}
             x2={x}
-            y2={n(349 + sag)}
+            y2={n(348.5 + sag * 1.16)}
             stroke={paint.line}
             strokeOpacity={n(0.2 * paint.lineScale)}
             strokeWidth={1.5}

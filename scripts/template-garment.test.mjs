@@ -73,14 +73,27 @@ describe('the garment scene', () => {
     ({ garmentPalette } = await import(pathToFileURL(entry).href));
   });
 
-  /** How far the cloth, or failing that its outline, stands off the backdrop. */
+  /**
+   * How far the cloth, or failing that its outline, stands off the backdrop,
+   * at the place it does so least. The backdrop runs through the field's
+   * three colors from top to bottom, under a pool of the palette's pale that
+   * is strongest behind the product, so each of those is measured.
+   */
   async function standsOff(kind, color, dark) {
     const palette = garmentPalette(color, dark);
-    const backdrop = palette.field[1];
     const edge = outline(await renderScene(REPO, 'garment', { kind, palette }));
-    return Math.max(
-      contrast(color, backdrop),
-      contrast(blend(edge.color, backdrop, edge.opacity), backdrop)
+    const lit = dark ? 0.08 : 0.75;
+    const backdrops = [
+      ...palette.field,
+      ...palette.field.map(field => blend(palette.pale, field, lit)),
+    ];
+    return Math.min(
+      ...backdrops.map(backdrop =>
+        Math.max(
+          contrast(color, backdrop),
+          contrast(blend(edge.color, backdrop, edge.opacity), backdrop)
+        )
+      )
     );
   }
 
