@@ -21,6 +21,13 @@ column is a drawer.
   cut at its end. `app-shell.css` holds the rules for this that no helper prop gives.
 - A page renders its content straight into the frame, which pads it and centers it in a
   `Container`.
+- An app that is one long page, such as a dashboard's rows of panels, gives `rows` in place of
+  `nav`: a link per row, each with the `id` of the row's element, an `icon`, and a `count` or an
+  `alert`. They're in-page links, so the browser scrolls the row under the header and the address
+  keeps its `#id`. The current one is the row at the top of the window, marked
+  `aria-current="location"`. An `alert`, such as "1 firing", shows in the danger color in place of
+  the count and puts a dot on the row's icon, which the rail keeps. `rowsLabel` is the heading over
+  them.
 - An app whose column holds something else, such as a chat's conversations, gives it as
   `navContent` in place of `nav`, with `navLabel` naming the column. That content draws its own
   rail: while the column is folded on a wide screen, it renders a `Menu` whose items each have an

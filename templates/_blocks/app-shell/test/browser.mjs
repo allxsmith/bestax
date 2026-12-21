@@ -4,7 +4,10 @@
  * current nav item follows the address, the burger folds the column to its
  * rail, Ctrl+K opens the palette and its pick navigates, and on a phone the
  * burger opens the drawer. At /fill, an app's own column content, a page that
- * fills the frame, an aside beside it, and a fold the page holds.
+ * fills the frame, an aside beside it, and a fold the page holds. At /rows,
+ * the column links to the rows of one long page: the current link follows
+ * the scroll, a link lands its row under the header, a row's alert shows on
+ * the rail, and on a phone a link closes the drawer.
  *
  * Across the widths, the header's row fits the window: on the narrowest
  * phone, either side of the tablet breakpoint, at the desktop one and on a
@@ -16,7 +19,7 @@
  */
 /* global document */
 
-export const SCENARIOS = ['desktop', 'phone', 'fill'];
+export const SCENARIOS = ['desktop', 'phone', 'fill', 'rows'];
 
 export async function run({
   playwright,
@@ -261,6 +264,100 @@ export async function run({
           (await aside.count()) === 0
         );
         await page.close();
+      });
+    if (scenarios.includes('rows'))
+      await guarded('rows', async () => {
+        const page = await browser.newPage({
+          viewport: { width: 1280, height: 800 },
+        });
+        await page.goto(`${app}/rows`);
+        const nav = page.locator('nav.is-rail');
+        await nav.waitFor();
+        const currentRow = () =>
+          page
+            .locator('nav [aria-current="location"]')
+            .evaluateAll(links => links.map(link => link.getAttribute('href')));
+        record(
+          'rows',
+          'the column starts as the rail, with the first row current',
+          String(await currentRow()) === '#overview',
+          String(await currentRow())
+        );
+        record(
+          'rows',
+          "a row's alert puts a dot on its icon in the rail, and no other row has one",
+          (await nav.locator('a[href="#disk"] .badge').isVisible()) &&
+            (await nav.locator('.badge').count()) === 1
+        );
+
+        await nav.locator('a[href="#disk"]').click();
+        await page.waitForFunction(
+          () =>
+            document
+              .querySelector('nav [aria-current="location"]')
+              ?.getAttribute('href') === '#disk'
+        );
+        const header = await page.locator('header').first().boundingBox();
+        const row = await page.locator('#disk').boundingBox();
+        record(
+          'rows',
+          'a link lands its row under the header, makes it current and keeps it in the address',
+          Math.abs(row.y - header.height) <= 2 && page.url().endsWith('#disk'),
+          `row at ${row.y}, header ${header.height}, ${page.url()}`
+        );
+
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.waitForFunction(
+          () =>
+            document
+              .querySelector('nav [aria-current="location"]')
+              ?.getAttribute('href') === '#overview'
+        );
+        record('rows', 'scrolling back makes the first row current', true);
+        await page.evaluate(() =>
+          window.scrollTo(0, document.documentElement.scrollHeight)
+        );
+        await page.waitForFunction(
+          () =>
+            document
+              .querySelector('nav [aria-current="location"]')
+              ?.getAttribute('href') === '#logs'
+        );
+        record('rows', "at the page's foot the last row is current", true);
+
+        await page.locator('.navbar-burger').first().click();
+        await page.locator('nav.is-rail').waitFor({ state: 'detached' });
+        const open = page.getByRole('navigation').filter({
+          hasText: 'On this dashboard',
+        });
+        record(
+          'rows',
+          'opened, the column names its rows under their heading, with counts and the alert',
+          (await open.getByRole('link', { name: 'Overview 8' }).isVisible()) &&
+            (await open
+              .getByRole('link', { name: 'Disk 1 firing' })
+              .isVisible())
+        );
+        await page.close();
+
+        const phone = await browser.newPage({
+          viewport: { width: 390, height: 844 },
+        });
+        await phone.goto(`${app}/rows`);
+        await phone.locator('.navbar-burger').first().click();
+        const link = phone.getByRole('link', { name: /^Network/ });
+        await link.waitFor();
+        await link.click();
+        await link.waitFor({ state: 'hidden' });
+        const phoneHeader = await phone.locator('header').first().boundingBox();
+        const phoneRow = await phone.locator('#network').boundingBox();
+        record(
+          'rows',
+          'on a phone a link closes the drawer and lands its row under the header',
+          Math.abs(phoneRow.y - phoneHeader.height) <= 2,
+          `row at ${phoneRow.y}, header ${phoneHeader.height}`
+        );
+        await phone.close();
       });
   } finally {
     await browser.close();
