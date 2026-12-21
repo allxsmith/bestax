@@ -50,7 +50,7 @@ export * from './parts';
 export interface BookingFormProps {
   /** What a visit can be for, each with how long it takes. */
   reasons: Reason[];
-  /** Who the visitor can ask for, after "Anyone, the soonest time". */
+  /** Who the visitor can ask for, after "First available". */
   providers: Provider[];
   /** The open times on a day, in groups such as morning and afternoon. */
   openTimes: (day: Date) => TimeGroup[];
@@ -146,6 +146,9 @@ export function BookingForm({
     event.preventDefault();
     const found = check(details);
     setProblems(found);
+    // A day or time gone since it was picked is dropped now too, and its
+    // word takes focus, since it comes first on the page.
+    if (day && picked && !slots.recheck()) return;
     const firstProblem = Object.keys(found)[0];
     if (firstProblem) {
       document.getElementById(`${id}-${firstProblem}`)?.focus();
@@ -171,7 +174,7 @@ export function BookingForm({
     rows.push({
       key: 'provider',
       icon: providerIcon,
-      line: provider?.name ?? 'Anyone, the soonest time',
+      line: provider?.name ?? 'First available',
       detail: provider?.focus ?? 'Whoever is free first',
     });
   if (day)
@@ -230,7 +233,7 @@ export function BookingForm({
                   value={providerValue}
                   onChange={event => setProvider(event.target.value)}
                 >
-                  <option value="">Anyone, the soonest time</option>
+                  <option value="">First available</option>
                   {providers.map(p => (
                     <option key={p.value} value={p.value}>
                       {p.name}
@@ -260,6 +263,7 @@ export function BookingForm({
                   label="First name"
                   iconLeftName="user"
                   autoComplete="given-name"
+                  required
                   value={details.firstName}
                   onChange={e => set('firstName', e.target.value)}
                   {...field('firstName')}
@@ -270,6 +274,7 @@ export function BookingForm({
                   label="Last name"
                   iconLeftName="user"
                   autoComplete="family-name"
+                  required
                   value={details.lastName}
                   onChange={e => set('lastName', e.target.value)}
                   {...field('lastName')}
@@ -281,6 +286,7 @@ export function BookingForm({
                   type="email"
                   iconLeftName="envelope"
                   autoComplete="email"
+                  required
                   value={details.email}
                   onChange={e => set('email', e.target.value)}
                   {...field('email')}
@@ -292,6 +298,7 @@ export function BookingForm({
                   type="tel"
                   iconLeftName="mobile-screen"
                   autoComplete="tel"
+                  required
                   value={details.phone}
                   onChange={e => set('phone', e.target.value)}
                   {...field('phone')}
@@ -362,8 +369,10 @@ export function BookingForm({
                 <Block mt="2">
                   <Checkbox
                     id={`${id}-consent`}
+                    required
                     checked={details.consent}
                     onChange={e => set('consent', e.target.checked)}
+                    aria-invalid={problems.consent ? true : undefined}
                     aria-describedby={
                       problems.consent ? `${id}-consent-problem` : undefined
                     }

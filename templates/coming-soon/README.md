@@ -17,8 +17,9 @@ page it started from.
 npm install && npm run dev
 ```
 
-Inside the bestax repository, install with `pnpm install --ignore-workspace` instead, so pnpm
-treats the folder as a project of its own.
+Inside the bestax repository, the folder doesn't run on its own: run
+`pnpm --filter @allxsmith/bestax-docs template dev coming-soon`, which writes the project out,
+installs it and starts it.
 
 ## What's inside
 
@@ -35,6 +36,8 @@ treats the folder as a project of its own.
 
 ## Changes from the original
 
+- The Notify me button's gradient starts from a deeper blue, so its white label reads at 4.5:1 or
+  better all the way across. The original's read at 3.66:1 where the gradient starts.
 - `index.html` pins Bulma's light scheme, as the original's design is light only.
 - On a phone the title shrinks with the screen. The original keeps it on one line at a size
   wider than a phone, so the page scrolled sideways.
