@@ -2001,7 +2001,7 @@
       "import": "import { ThinkingMark } from '@allxsmith/bestax-ai';",
       "compound": false,
       "propCount": 14,
-      "exampleCount": 11
+      "exampleCount": 12
     },
     {
       "name": "TimeInput",
