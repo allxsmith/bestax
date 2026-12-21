@@ -401,6 +401,81 @@ describe('the scene library', () => {
   for (const name of SCENES) holdsScene(REPO, PARTS, name);
 });
 
+describe("a book cover's lettering", () => {
+  const texts = svg =>
+    [...svg.matchAll(/<text [^>]*>([^<]*)<\/text>/g)].map(([, text]) =>
+      decodeXml(text)
+    );
+
+  it('draws the bare cover, with no words, until it is given a title', async () => {
+    assert.deepEqual(texts(await renderScene(REPO, 'book-cover')), []);
+  });
+
+  it("sets the title's lines and the author in the drawing, and says both", async () => {
+    const svg = await renderScene(REPO, 'book-cover', {
+      kind: 'kite',
+      title: ['How to', 'Mend a Kite'],
+      author: 'Cyprian Oduya',
+      titleFont: 'Literata, serif',
+    });
+    assert.deepEqual(texts(svg), ['How to', 'Mend a Kite', 'CYPRIAN ODUYA']);
+    assert.match(
+      svg,
+      /^<svg [^>]*aria-label="The cover of How to Mend a Kite, by Cyprian Oduya\."/
+    );
+    assert.match(svg, /<text [^>]*font-family="Literata, serif"[^>]*>How to</);
+    // A template's own label still wins.
+    assert.match(
+      await renderScene(REPO, 'book-cover', {
+        title: ['Comet', 'Season'],
+        label: 'This month’s read',
+      }),
+      /^<svg [^>]*aria-label="This month’s read"/
+    );
+  });
+
+  it('sets a title smaller when a line runs long or its lines run deep', async () => {
+    const size = async title =>
+      /<text [^>]*font-size="(\d+)"/.exec(
+        await renderScene(REPO, 'book-cover', { title })
+      )[1];
+    assert.equal(await size(['Comet', 'Season']), '25');
+    assert.equal(await size(['The', 'Cartographer']), '21');
+    assert.equal(await size(['of Small Rains', 'and more']), '21');
+    assert.equal(await size(['Marguerite Oyelaran']), '16');
+    // Long enough to run off the cover at any of the three sizes.
+    assert.equal(await size(['A Very Long Line of a Title Indeed']), '9');
+    // Five lines end above the motif.
+    assert.equal(await size(['One', 'Two', 'Three', 'Four', 'Five']), '11');
+  });
+
+  it("letters a cover in the color that reads on a book's own paper", async () => {
+    const paper = {
+      field: ['#f6e7cf', '#f1dcbd', '#ecd2ac'],
+      glow: '#c0602a',
+      warm: '#c0602a',
+      pale: '#ffffff',
+      body: ['#c0602a', '#c0602a', '#c0602a'],
+      ink: '#3b2414',
+      dark: false,
+    };
+    const light = await renderScene(REPO, 'book-cover', {
+      title: ['A Year of', 'Slow Bread'],
+      palette: paper,
+    });
+    assert.match(light, /<text [^>]*fill="#3b2414"/);
+    const dark = await renderScene(REPO, 'book-cover', {
+      title: ['A Year of', 'Slow Bread'],
+      palette: {
+        ...paper,
+        field: ['#16324a', '#11273b', '#0c1c2c'],
+        dark: true,
+      },
+    });
+    assert.match(dark, /<text [^>]*fill="#ffffff"/);
+  });
+});
+
 describe('a scene with kinds', () => {
   // Drawn once for every test below, each of which only reads it.
   const root = kindsFixture();

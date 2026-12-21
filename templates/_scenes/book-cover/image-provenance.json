@@ -1,0 +1,215 @@
+{
+  "scene": "book-cover",
+  "images": [
+    {
+      "path": "test/book-cover.svg",
+      "sha256": "62c5a90cd20cfb39e496d442b95eddc39a06ce70c28a9c4d4d0d3e2b6989ad08",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/book-cover/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A book's front cover with the ringed contour lines of a hill under slanting rain, a small star at its summit.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/book-cover-house.svg",
+      "sha256": "0b68ec84cf3b7fb7495e2eb52840601b43cb6d22099bc76aaef17fc5f2671d34",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/book-cover/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A book's front cover with a tall house of six windows, one of them lit, and a key hanging beside its roof.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/book-cover-gears.svg",
+      "sha256": "6ec0c0e81ad2595b0f3c5afc13f795524c09a0d853709e081ac66698cc91d259",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/book-cover/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A book's front cover with three meshed gears and wisps of steam rising beside them.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/book-cover-loaf.svg",
+      "sha256": "4c2f81a38522696ddc732f02791d1899dd67b20ad1f4945f438a7e8c4b60b3ff",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/book-cover/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A book's front cover with a scored round loaf of bread on a table, steam rising from it.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/book-cover-river.svg",
+      "sha256": "728488b05767d51b3fcc3805998f8edf8f116f81f5b5ad324cb2fc882b4b182b",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/book-cover/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A book's front cover with a river winding out of layered hills under a low sun.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/book-cover-hexes.svg",
+      "sha256": "cd63b3ff65150c7797ba496ad2210ce8490b74045ad6394661d33429ff412018",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/book-cover/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A book's front cover with a honeycomb of cells, some of them filled, and the dotted path of a bee flying off.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/book-cover-boat.svg",
+      "sha256": "876f7da71e6fa80a0a62749d92d05aabe593e738a6c8dc0e168db77d2707858e",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/book-cover/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A book's front cover with a ferry on calm water under stars, its cabin windows lit.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/book-cover-snow.svg",
+      "sha256": "fe5b9267ffdd810f1e695700dbd18ca1863ab2a0d30ee7e162c66eae2449ca70",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/book-cover/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A book's front cover with a small house on a snowy slope, snow falling, and a ruled list beside it.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/book-cover-stars.svg",
+      "sha256": "6b3a6de38f051e86a0e6f30bc74e0cc0f2fcc0779e0d422bf5562fc20bd430a5",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/book-cover/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A book's front cover with a star chart: five stars joined into a constellation on a ruled sheet.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/book-cover-kite.svg",
+      "sha256": "7baf0cab7935bedec6274ea0503e91cb4d658ac9a74b148158299deebaafdd5f",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/book-cover/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A book's front cover with a kite on a looping string, bows on its tail, over two gusts of wind.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/book-cover-moon.svg",
+      "sha256": "cfb902d513b732fc25866353136767d0d87328e2d007361cc1f1ab0ba89bde8b",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/book-cover/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A book's front cover with a full moon ruled like a ledger page, over a ridge of rooftops.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/book-cover-leaves.svg",
+      "sha256": "e3c745fda2252f0e18d51e67bfa47d41e4b11f2790fe29cc0e0c5ae6f6d6d53e",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/book-cover/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A book's front cover with a stem of six leaves and two berries.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/book-cover-envelope.svg",
+      "sha256": "8607dd6aab86a15c4acc754897655a7bd2342b61951a622550a12b48895363ad",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/book-cover/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A book's front cover with a tilted envelope, stamped and postmarked, over a dashed road.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/book-cover-clock.svg",
+      "sha256": "ca53fd373754c0dc0c1c879fa4df449184fba40763b45e25e3ed3f405b80f008",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/book-cover/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A book's front cover with a clock face, its hands at four o'clock.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/book-cover-bird.svg",
+      "sha256": "534e916c9d6091dde233a7faf802d91f4d93dba35f376a3409fc4ab412423366",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/book-cover/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A book's front cover with a long-legged heron standing among reeds, a gear set in its body.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/book-cover-bell.svg",
+      "sha256": "dad1f6b9c64240bbde80d51e79dd434fa3617df122624f4f02688d93a7bfde25",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/book-cover/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A book's front cover with a hanging bell ringing over tall grass.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/book-cover-comet.svg",
+      "sha256": "6ddc823a7c7af04e4435424b02646e5a149421ceca32037fcfd948b2c50d8352",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/book-cover/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A book's front cover with a comet crossing a field of stars above a low horizon.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/book-cover-rooms.svg",
+      "sha256": "e09c3387b53e7d39172bfe8caea784294542884b85eb65d6b9bc3857df8e0509",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/book-cover/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A book's front cover with the floor plan of a house, one of its rooms lit.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/book-cover-notes.svg",
+      "sha256": "772c6eaf151851486f09607f0afa3f8eadd0313ccc9c76bf0185a771bbb7f5c1",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/book-cover/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A book's front cover with four notes on a tilted stave under a round spotlight.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/book-cover-fields.svg",
+      "sha256": "f1772e2847f02e91ebb0665bcf251f4d56a1c122207f5045c6843fb24438c29a",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/book-cover/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A book's front cover with layered fields, a fence across them and a low sun.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/book-cover-cliff.svg",
+      "sha256": "4490f768916e997250d9b8c7fa08b55309bfc6ab2fdd476a993a2972acb5ff32",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/book-cover/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A book's front cover with a headland above the sea, gulls wheeling beside it.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}
