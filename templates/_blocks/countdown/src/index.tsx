@@ -135,7 +135,9 @@ export function Countdown({
   onReached,
   now = Date.now,
 }: CountdownProps) {
-  const target = new Date(to).getTime();
+  // A `to` that is no date counts as one long past: no time left.
+  const moment = new Date(to).getTime();
+  const target = Number.isNaN(moment) ? 0 : moment;
   const reduceMotion = usePrefersReducedMotion();
   const asked = units.length > 0 ? units : DEFAULT_UNITS;
   // Without seconds there is nothing that moves every second. A countdown
@@ -155,8 +157,7 @@ export function Countdown({
     setCounted(target);
     setTime(now());
   }
-  // A `to` that is no date has no time left, as one already past.
-  const left = Number.isNaN(target) ? 0 : Math.max(0, target - time);
+  const left = Math.max(0, target - time);
   const done = left <= 0;
 
   // The newest clock and callback, so a caller may pass either inline
@@ -170,12 +171,19 @@ export function Countdown({
 
   // One timeout per change of the smallest tile, set for the moment it
   // turns over, so a tab that slept catches up on its first tick.
+  // Each tick sets the next, whether or not the clock moved: a timer that
+  // fires a moment early reads the time it already had, and a countdown
+  // waiting on a change of time alone would stop there.
+  const [tick, setTick] = useState(0);
   useEffect(() => {
     if (done) return undefined;
     const wait = left % step || step;
-    const timer = setTimeout(() => setTime(nowRef.current()), wait);
+    const timer = setTimeout(() => {
+      setTime(nowRef.current());
+      setTick(count => count + 1);
+    }, wait);
     return () => clearTimeout(timer);
-  }, [done, left, step]);
+  }, [done, left, step, tick]);
 
   const calledForRef = useRef<number | null>(null);
   useEffect(() => {

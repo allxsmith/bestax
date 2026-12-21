@@ -14,7 +14,8 @@
  *   reached  a late tick, as after a tab slept, catches the tiles up; when
  *            the time runs out they give way to `reached`, and `onReached`
  *            has run once
- *   held     a countdown on a fixed clock never moves
+ *   held     a countdown on a fixed clock never moves, and one to no date
+ *            reads zero
  *   still    a visitor who asked for reduced motion gets no seconds tile,
  *            and a countdown of seconds alone falls back to minutes
  *   phone    four large tiles fit a 300px card on a 390px phone, equal in
@@ -209,6 +210,12 @@ export async function run({
         'hours on, a countdown on a fixed clock reads the same',
         held.join() === '02 days,05 hours,01 minutes',
         held.join(', ')
+      );
+      const never = await tiles(page, 'never');
+      record(
+        'a `to` that is no date reads zero, as one long past',
+        never.join() === '00 days,00 hours,00 minutes',
+        never.join(', ')
       );
       await page.close();
     }

@@ -100,6 +100,11 @@ export default function App() {
               </Paragraph>
             </Block>
           </Sample>
+          <Sample title="To no date at all">
+            <Block data-sample="never">
+              <Countdown to="not a date" />
+            </Block>
+          </Sample>
           <Sample title="Large, on a clock that stands still">
             <Block data-sample="held">
               <Countdown to={HELD_TO} now={() => HELD} size="large" />
