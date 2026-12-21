@@ -1,0 +1,15 @@
+{
+  "scene": "weathervane",
+  "images": [
+    {
+      "path": "test/weathervane.svg",
+      "sha256": "6aeff8371799d031757a853b4d84b9d843c7192d0ca743c6038791080d48d007",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/weathervane/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A weathervane on the crest of a hill, its arrow swung into the wind, with a few small houses on the ridge behind it and wind lines and sparks blowing past.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}
