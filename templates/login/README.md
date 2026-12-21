@@ -35,6 +35,9 @@ treats the folder as a project of its own.
 
 ## Changes from the original
 
+- The Login button's amber is deeper than the original's, at rest, hovered and pressed, so its
+  white label reads at 4.5:1 or better across the gradient. The original's read at 2.15:1 at the
+  gradient's light end.
 - The "Remember me" box is bestax's `Checkbox`, which draws its own, larger box in place of the
   browser's.
 - `index.html` pins Bulma's light scheme, which the original is designed for. The original held
@@ -43,13 +46,6 @@ treats the folder as a project of its own.
   with an error page; send the sign-in from the form's `onSubmit` in `src/LoginForm.tsx`.
 - The original's canonical link named its own demo site, so it's left out. Add your own where you
   deploy.
-
-## Color contrast
-
-The Login button keeps the original's white label on its amber gradient, which reads at 2.15:1 at
-the gradient's light end and 3.19:1 at its dark end, under the 4.5:1 WCAG asks of text. It is kept
-as the original draws it. To raise it, give the label a dark color, or deepen the gradient's light
-end.
 
 ## Images
 
