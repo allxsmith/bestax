@@ -50,7 +50,7 @@ export * from './parts';
 export interface BookingFormProps {
   /** What a visit can be for, each with how long it takes. */
   reasons: Reason[];
-  /** Who the visitor can ask for, after "Anyone, the soonest time". */
+  /** Who the visitor can ask for, after "First available". */
   providers: Provider[];
   /** The open times on a day, in groups such as morning and afternoon. */
   openTimes: (day: Date) => TimeGroup[];
@@ -174,7 +174,7 @@ export function BookingForm({
     rows.push({
       key: 'provider',
       icon: providerIcon,
-      line: provider?.name ?? 'Anyone, the soonest time',
+      line: provider?.name ?? 'First available',
       detail: provider?.focus ?? 'Whoever is free first',
     });
   if (day)
@@ -233,7 +233,7 @@ export function BookingForm({
                   value={providerValue}
                   onChange={event => setProvider(event.target.value)}
                 >
-                  <option value="">Anyone, the soonest time</option>
+                  <option value="">First available</option>
                   {providers.map(p => (
                     <option key={p.value} value={p.value}>
                       {p.name}

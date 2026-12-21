@@ -140,12 +140,15 @@ export default function App() {
               icon="heart-pulse"
               title="API traffic"
               note="The last minute"
-              figure="842"
+              figure="12,840"
               figureLabel="requests a second"
             >
               <Sparkline
                 label="Requests a second"
-                values={[812, 830, 801, 845, 860, 838, 851, 842, 870, 855, 842]}
+                values={[
+                  12180, 12450, 12015, 12675, 12900, 12570, 12765, 12630, 13050,
+                  12825, 12840,
+                ]}
                 area={false}
                 height={64}
               />
