@@ -227,8 +227,12 @@ export function createCartStore(key: string): CartStore {
 
   // A change starts from what storage holds now, so one made in another tab
   // a moment ago, whose event this tab has yet to hear, isn't written over.
+  // Whoever subscribes hears of what the reread found, since the storage
+  // event that follows it will find nothing new to tell them.
   const current = () => {
+    const before = state;
     read();
+    if (state !== before) for (const listener of listeners) listener();
     return state;
   };
 

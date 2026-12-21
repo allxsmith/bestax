@@ -68,6 +68,26 @@ const SCENARIOS = {
     expect('the other tab shows the line', true);
   },
 
+  // A change rereads storage first. When that finds the cart already changed,
+  // and the change asked for is then nothing to do, the page still follows.
+  async 'a-change-that-finds-a-newer-cart-shows-it'({ context, url, expect }) {
+    const page = await context.newPage();
+    await page.goto(url);
+    await add(page).click();
+    await add(page).click();
+    // What another tab would have saved, before this tab hears of it.
+    await page.evaluate(
+      key => localStorage.setItem(key, JSON.stringify({ lines: [] })),
+      KEY
+    );
+    await page.getByRole('button', { name: 'Take them out' }).click();
+    expect(
+      'removing a line that is already gone shows the cart as it is',
+      (await count(page)).startsWith('0 notebooks'),
+      await count(page)
+    );
+  },
+
   // A private window or an embedded preview can refuse storage. The cart
   // then lives in memory, and nothing throws.
   async 'blocked-storage-still-gets-a-cart'({ context, url, expect }) {
