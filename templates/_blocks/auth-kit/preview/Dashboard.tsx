@@ -114,7 +114,9 @@ export function Dashboard() {
         </Paragraph>
         <FormError
           error={
-            result && !stepUp && 'error' in result ? result.error : undefined
+            result && !('stepUp' in result) && 'error' in result
+              ? result.error
+              : undefined
           }
         />
         {result && 'done' in result ? (
