@@ -27,7 +27,8 @@ column is a drawer.
   keeps its `#id`. The current one is the row at the top of the window, marked
   `aria-current="location"`. An `alert`, such as "1 firing", shows in the danger color in place of
   the count and puts a dot on the row's icon, which the rail keeps. `rowsLabel` is the heading over
-  them.
+  them. The current row follows the document's scroll, through the library's `useScrollSpy`, so
+  `rows` is for a page that scrolls as a whole and not for a `fill` page.
 - An app whose column holds something else, such as a chat's conversations, gives it as
   `navContent` in place of `nav`, with `navLabel` naming the column. That content draws its own
   rail: while the column is folded on a wide screen, it renders a `Menu` whose items each have an

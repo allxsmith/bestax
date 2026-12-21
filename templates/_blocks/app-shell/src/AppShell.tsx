@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { Link, matchPath, useLocation } from 'react-router';
 import {
   AppFrame,
@@ -12,6 +12,7 @@ import {
   Tag,
   useAppFrame,
   useControlled,
+  useScrollSpy,
 } from '@allxsmith/bestax-bulma';
 
 /** A link in the nav column. */
@@ -75,6 +76,8 @@ export interface AppShellProps {
    * The nav column links to the rows of the page in place of `nav`'s pages,
    * for an app that is one long page: each link goes to the element whose
    * `id` it names, and the current one is the row at the top of the window.
+   * It follows the document's scroll, so not a `fill` page, whose parts
+   * scroll inside it.
    */
   rows?: RowLink[];
   /**
@@ -198,59 +201,6 @@ function NavColumn({
 }
 
 /**
- * The row at the top of the window: the last one whose element has reached
- * the line under the header, or the last one of all once the page is
- * scrolled to its foot, where a short last row never reaches that line.
- */
-function useCurrentRow(rows: RowLink[] | undefined) {
-  const ids = (rows ?? []).map(row => row.id).join(' ');
-  const [current, setCurrent] = useState<string | undefined>(rows?.[0]?.id);
-  useEffect(() => {
-    if (!ids) return;
-    const list = ids.split(' ');
-    const root = document.documentElement;
-    let frame = 0;
-    const read = () => {
-      frame = 0;
-      // AppFrame pads the scroll by its header's height, which is where an
-      // in-page link lands a row. A few pixels more let a row that landed
-      // there count.
-      const line =
-        (parseFloat(getComputedStyle(root).scrollPaddingTop) || 0) + 8;
-      const atFoot =
-        root.scrollHeight > window.innerHeight &&
-        window.scrollY + window.innerHeight >= root.scrollHeight - 2;
-      let found: string | undefined;
-      let last: string | undefined;
-      for (const id of list) {
-        const element = document.getElementById(id);
-        if (!element) continue;
-        found ??= id;
-        last = id;
-        if (element.getBoundingClientRect().top <= line) found = id;
-      }
-      setCurrent(atFoot ? last : found);
-    };
-    const queue = () => {
-      frame ||= requestAnimationFrame(read);
-    };
-    read();
-    window.addEventListener('scroll', queue, { passive: true });
-    window.addEventListener('resize', queue);
-    // A row that folds or loads moves the ones under it with no scroll.
-    const resized = new ResizeObserver(queue);
-    resized.observe(document.body);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', queue);
-      window.removeEventListener('resize', queue);
-      resized.disconnect();
-    };
-  }, [ids]);
-  return current;
-}
-
-/**
  * The column's links to the rows of the page, under their heading, and its
  * footer while the column is open, as `NavColumn` keeps it. Each is a plain
  * in-page link, so the browser scrolls the row under the header, where
@@ -267,7 +217,11 @@ function RowColumn({
 }) {
   const frame = useAppFrame();
   const rail = Boolean(frame?.navCollapsed && !frame.isDrawer);
-  const current = useCurrentRow(rows);
+  // The library's scroll spy names the row being read: the last one at or
+  // above the line under the header, the last of all at the page's foot, and
+  // the one a link jumped to until the reader scrolls on. Above the first
+  // row, the first one is current.
+  const current = useScrollSpy({ ids: rows.map(row => row.id) }) ?? rows[0]?.id;
   // Beside the label: at the column's far edge while it's open. The rail
   // shows the label in a tooltip, where a float would sit over its words.
   const beside = rail ? ({ ml: '2' } as const) : ({ float: 'right' } as const);
@@ -278,7 +232,13 @@ function RowColumn({
         <Menu.List>
           {rows.map(row => {
             const active = row.id === current;
-            const flagged = row.alert !== undefined;
+            // `alert` is often `firing > 0 && '1 firing'`, so nothing given
+            // is anything React draws nothing for.
+            const flagged =
+              row.alert !== undefined &&
+              row.alert !== null &&
+              row.alert !== false &&
+              row.alert !== '';
             return (
               <Menu.Item
                 key={row.id}
