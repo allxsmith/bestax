@@ -291,6 +291,47 @@ function example() {
 }
 ```
 
+### Fewer Page Numbers
+
+`paginationProps` gives the table's `Pagination` props of your own. `siblingCount: 0` shows fewer
+page numbers around the current one, for a narrow screen's row, and `size` sets the pager's size.
+The table's own win: the pages, what choosing one does, and the pager's name.
+
+```tsx live
+function example() {
+  const countries = [
+    'Argentina',
+    'Brazil',
+    'Canada',
+    'Denmark',
+    'Egypt',
+    'France',
+    'Ghana',
+    'Hungary',
+    'India',
+    'Japan',
+    'Kenya',
+    'Lebanon',
+    'Mexico',
+    'Norway',
+  ].map((name, i) => ({ id: name, name, code: String(100 + i * 7) }));
+
+  return (
+    <DataTable
+      caption="Countries"
+      columns={[
+        { id: 'name', header: 'Country', sortable: true, isRowHeader: true },
+        { id: 'code', header: 'Code', align: 'right' },
+      ]}
+      data={countries}
+      pageSize={2}
+      paginationProps={{ siblingCount: 0, size: 'small' }}
+      isFullwidth
+    />
+  );
+}
+```
+
 ### Searching and Filtering
 
 `hasSearch` adds a search field to the toolbar. The search matches every filterable column's text,
@@ -973,6 +1014,7 @@ commands move through the cells, since no cell takes focus and the reader stays 
 | `empty`            | `React.ReactNode`                                      | —        | What the table shows when it has no rows at all, in one cell across every column. A small `EmptyState` saying `labels.empty` by default. A title of your own sits under the heading the table does, so give it the next level down with `titleAs`.                                                                                                                                                                                                             |
 | `noResults`        | `React.ReactNode`                                      | —        | What the table shows when the search and filters let no row through, in one cell across every column. A small `EmptyState` saying `labels.noResults` by default. A button that clears the search goes away with it, so send focus back to the search field when it's pressed.                                                                                                                                                                                  |
 | `rowProps`         | `(row: TRow) => DataTableRowProps`                     | —        | Props of your own for a row's `Tr`, such as a handler or a class. The table's own (`isSelected`) win. To wrap a row in a `ContextMenu`, build the table from `useDataTable`'s props instead.                                                                                                                                                                                                                                                                   |
+| `paginationProps`  | `DataTablePaginationExtraProps`                        | —        | Props of your own for the table's `Pagination`, such as `siblingCount` for fewer page numbers around the current one on a narrow screen, or `size`. The table's own win: the page count, the page shown, what choosing one does, and the name it takes from `labels.pagination` or the table's own.                                                                                                                                                            |
 | `className`        | `string`                                               | —        | Additional CSS classes, on the wrapper `<div>`.                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `getRowId`         | `(row: TRow, index: number) => string`                 | —        | A row's id, unique and stable, which the selection is a list of. Left out, it's the row's `id` property as a string. A development build warns about a missing or repeated id, and a row with none falls back to its index, which doesn't survive the data changing.                                                                                                                                                                                           |
 | `sort`             | `{ id: string; direction: DataTableSortDirection }[]`  | —        | The sort when you hold it: an array of `{ id, direction }`, the first deciding and each next one breaking ties. The headers set one at a time.                                                                                                                                                                                                                                                                                                                 |
