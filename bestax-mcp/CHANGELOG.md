@@ -1,3 +1,22 @@
+## [1.20.8](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.20.7...bestax-mcp@1.20.8) (2026-12-21)
+
+
+### Bug Fixes
+
+* **bulma-ui:** keep what's placed in a responsive table inside its scroll box ([cf2ec9b](https://github.com/allxsmith/bestax/commit/cf2ec9b955830e4964f3accc8c83b1d9c3d981bd)), closes [#2834](https://github.com/allxsmith/bestax/issues/2834) [#2852](https://github.com/allxsmith/bestax/issues/2852)
+
+
+### Features
+
+* **bulma-ui:** pass props of your own to DataTable's Pagination ([7d5a83a](https://github.com/allxsmith/bestax/commit/7d5a83a97402ba5b8acd3d800dd86d2f76a98739)), closes [#2829](https://github.com/allxsmith/bestax/issues/2829) [#2829](https://github.com/allxsmith/bestax/issues/2829)
+
+## [1.20.7](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.20.6...bestax-mcp@1.20.7) (2026-12-20)
+
+
+### Bug Fixes
+
+* **bulma-ui:** keep a Slider tooltip while focus or hover still holds ([4419558](https://github.com/allxsmith/bestax/commit/4419558d38f726201e6c21603d4b0c5aaa198b17))
+
 ## [1.20.6](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.20.5...bestax-mcp@1.20.6) (2026-12-20)
 
 

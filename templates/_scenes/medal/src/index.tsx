@@ -141,6 +141,9 @@ export function Medal(props: SceneProps) {
     label = 'A medal hanging from a short ribbon, a laurel wreath round its face and a star at its center, among sparkles on a soft glow.',
   } = props;
   const ids = useSceneIds('medal', props.idPrefix);
+  // A class that only moves the medal, left off a still one: a moving medal
+  // elsewhere on the page writes these rules for every medal on it.
+  const moves = (name: string) => (props.still ? undefined : name);
   const p = paletteFor(props, 'night');
   const gold = p.warm;
   const deep = shade(gold, -0.42);
@@ -248,9 +251,9 @@ export function Medal(props: SceneProps) {
       {/* The halo ends inside the frame, so its edge is never cut flat. */}
       <ellipse cx={CX} cy={CY - 16} rx={176} ry={144} fill={ids.url('halo')} />
       <g filter={ids.url('glow')}>
-        {/* A still medal draws no twinkle class at all, since another
-            scene on the page that moves writes the kit's motion rules for
-            the whole page. */}
+        {/* A still medal draws no motion class at all, the kit's twinkle
+            or its own (see `moves`), since another scene on the page that
+            moves writes its motion rules for the whole page. */}
         <Stars
           seed={subSeed(seed, 2)}
           count={7}
@@ -277,13 +280,13 @@ export function Medal(props: SceneProps) {
             y={s.y}
             size={s.size}
             color={s.color}
-            className={props.still ? undefined : 'bxs-twinkle'}
+            className={moves('bxs-twinkle')}
             delay={props.still ? undefined : n(i * 0.9)}
           />
         ))}
       </g>
 
-      <g className="medal-sway">
+      <g className={moves('medal-sway')}>
         {/* The clasp, and the ribbon folded down the middle, with its stripe. */}
         <path d={RIBBON} fill={ids.url('ribbon-right')} />
         <path
@@ -325,7 +328,7 @@ export function Medal(props: SceneProps) {
           strokeWidth={1.5}
         />
 
-        <g className="medal-disc">
+        <g className={moves('medal-disc')}>
           {/* The disc: a bevelled rim round a raised face. */}
           <circle cx={CX} cy={CY} r={R} fill={ids.url('rim')} />
           <circle cx={CX} cy={CY} r={FACE + 6} fill={deep} opacity={0.45} />
@@ -392,7 +395,7 @@ export function Medal(props: SceneProps) {
           />
 
           <g clipPath={ids.url('disc')}>
-            <g className="medal-glint" opacity={0}>
+            <g className={moves('medal-glint')} opacity={0}>
               <rect
                 x={CX - 34}
                 y={CY - 160}
@@ -406,7 +409,7 @@ export function Medal(props: SceneProps) {
         </g>
       </g>
 
-      <g className="medal-burst" filter={ids.url('glow')} opacity={0}>
+      <g className={moves('medal-burst')} filter={ids.url('glow')} opacity={0}>
         {BURST.map(([degrees, distance, size], i) => {
           const [x, y] = polar(CX, CY, distance, degrees);
           return (
