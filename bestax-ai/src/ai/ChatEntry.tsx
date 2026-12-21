@@ -43,8 +43,8 @@ export interface ChatEntryLabels {
    */
   sending?: string;
   /**
-   * Said, visually hidden, beside the dots drawn under any other message
-   * while it's `pending` or `streaming`.
+   * Said, visually hidden, beside the dots, or the `indicator`, drawn under
+   * any other message while it's `pending` or `streaming`.
    * @defaultValue 'Replying'
    */
   replying?: string;
@@ -135,11 +135,19 @@ export interface ChatEntryProps
   /**
    * Where the message is in its life, as `useChat` gives it in a message's
    * `status`. While it's `pending` or `streaming`, a user's message says
-   * it's sending, any other draws three dots, and the message is
-   * `aria-busy`. `error` says what went wrong and offers `onRetry`, and
+   * it's sending, any other draws three dots, or its `indicator`, and the
+   * message is `aria-busy`. `error` says what went wrong and offers `onRetry`, and
    * `aborted` says it stopped. `done` and `awaiting-action` add nothing.
    */
   status?: ChatMessageStatus;
+  /**
+   * What a reply on its way draws in place of the three dots, such as a
+   * `ThinkingMark` of your logo. It shows while the status is `pending` or
+   * `streaming`, under any message but a user's. It's decoration, inside a
+   * paragraph: give it an inline element with no name of its own, since
+   * `labels.replying` is still said beside it.
+   */
+  indicator?: React.ReactNode;
   /**
    * What went wrong, shown under a message whose status is `error` in place
    * of `labels.failed`, such as a message's `error.message`, or your own
@@ -262,6 +270,7 @@ export const ChatEntry = forwardRef<HTMLElement, ChatEntryProps>(
       time,
       timeFormat,
       status = 'done',
+      indicator,
       error,
       onRetry,
       hasBubble,
@@ -334,9 +343,15 @@ export const ChatEntry = forwardRef<HTMLElement, ChatEntryProps>(
     } else if (working) {
       statusLine = (
         <p className={indicatorClass}>
-          <span className={dotClass} aria-hidden="true" />
-          <span className={dotClass} aria-hidden="true" />
-          <span className={dotClass} aria-hidden="true" />
+          {has(indicator) ? (
+            indicator
+          ) : (
+            <>
+              <span className={dotClass} aria-hidden="true" />
+              <span className={dotClass} aria-hidden="true" />
+              <span className={dotClass} aria-hidden="true" />
+            </>
+          )}
           <span className={srOnlyClass}>{words.replying}</span>
         </p>
       );
