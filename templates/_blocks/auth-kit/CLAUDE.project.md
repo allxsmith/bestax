@@ -15,6 +15,9 @@ says how to move to a real backend.
 - A signed-in account page goes in `accountRoutes`, under a `PageHeading`, with its sections as
   bestax `Card`s titled by `CardTitle`. A change that adds or takes away a way in asks for a fresh
   check first, as the security center's does.
+- For a fresh check before one of the app's own changes, guard its mock handler with
+  `requireFreshCheck` from `mocks/freshCheck.ts`, wrap the route's action in `withStepUp`, and
+  show `StepUpDialog` with the `stepUp` it answers. Never write a second "confirm it's you".
 - Roles live on the account (`owner`, `admin`, `member`), and the team is every account. Change
   one through `teamApi.setRole`, which keeps the team an owner. If the app has a team page, give
   its path to `configureAuth` as `teamPath`, so the security center sends the team's only owner

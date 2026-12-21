@@ -44,7 +44,9 @@ function idleSecondsForTab() {
 const idleSeconds = idleSecondsForTab();
 if (idleSeconds > 0) configureAuth({ idleTimeoutMinutes: idleSeconds / 60 });
 
-const router = await startApp(createAppRouter);
+const router = await startApp(createAppRouter, {
+  mockHandlers: async () => (await import('./mocks.ts')).previewHandlers,
+});
 void import('./blocks/page-viewer').then(viewer =>
   viewer.showPageViewer({ router })
 );

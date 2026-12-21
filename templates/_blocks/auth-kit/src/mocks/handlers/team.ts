@@ -16,12 +16,8 @@ import {
   text,
 } from '../http.ts';
 import { rpID } from '../rp.ts';
-import {
-  checkedFresh,
-  ownerCount,
-  signedOut,
-  stepUpFirst,
-} from './security.ts';
+import { checkedFresh, signedOut, stepUpFirst } from '../freshCheck.ts';
+import { ownerCount } from './security.ts';
 
 // The team, and leaving it. The mock keeps no team record: every account is
 // on the one team, and its role says what it may do there. The team always
