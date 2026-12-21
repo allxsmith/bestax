@@ -3,13 +3,20 @@
  * docs/scripts/part-browser-test.mjs (`browser-test block:app-shell`): the
  * current nav item follows the address, the burger folds the column to its
  * rail, Ctrl+K opens the palette and its pick navigates, and on a phone the
- * burger opens the drawer.
+ * burger opens the drawer. At /fill, an app's own column content, a page that
+ * fills the frame, an aside beside it, and a fold the page holds.
+ *
+ * Across the widths, the header's row fits the window: on the narrowest
+ * phone, either side of the tablet breakpoint, at the desktop one and on a
+ * wide screen, with the brand's name whole and on one line, and a name too
+ * long for a phone's row cut at its end.
  *
  * The runner hands in Playwright and the build, so this file imports
  * nothing.
  */
+/* global document */
 
-export const SCENARIOS = ['desktop', 'phone'];
+export const SCENARIOS = ['desktop', 'phone', 'fill'];
 
 export async function run({
   playwright,
@@ -34,6 +41,61 @@ export async function run({
     } catch (error) {
       record(scenario, 'a step threw', false, String(error?.message ?? error));
     }
+  };
+  // The header's row at a width: where its last control ends, the page's
+  // width and the window's, and the brand's name, where it ends and how many
+  // lines it takes. With `name`, that's written into the brand first, as a
+  // template's longer name.
+  const measureRow = async (width, name) => {
+    const page = await browser.newPage({ viewport: { width, height: 800 } });
+    try {
+      await page.goto(`${app}/`);
+      const row = page.locator('header .navbar-brand');
+      await row.waitFor();
+      return await row.evaluate((bar, text) => {
+        const brand = bar.querySelector('.navbar-item');
+        const strong = brand.querySelector('strong');
+        if (text) strong.textContent = text;
+        let end = 0;
+        for (const el of bar.querySelectorAll('*')) {
+          const rect = el.getBoundingClientRect();
+          if (rect.width > 0) end = Math.max(end, rect.right);
+        }
+        const range = bar.ownerDocument.createRange();
+        range.selectNodeContents(strong);
+        const tops = [...range.getClientRects()].map(rect =>
+          Math.round(rect.top)
+        );
+        const root = bar.ownerDocument.documentElement;
+        return {
+          window: root.clientWidth,
+          page: root.scrollWidth,
+          end: Math.round(end),
+          brandEnd: brand.getBoundingClientRect().right,
+          nameEnd: strong.getBoundingClientRect().right,
+          lines: new Set(tops).size,
+        };
+      }, name);
+    } finally {
+      await page.close();
+    }
+  };
+  const fit = sizes => sizes.end <= sizes.window && sizes.page <= sizes.window;
+  // The row fits the window at each width, with the brand's name whole on
+  // one line. The preview's header holds as much as an admin's, so a width
+  // just below a breakpoint is the tightest it gets: on a phone the account
+  // is its avatar alone, and from a tablet up the search gives way.
+  const fitsAt = async (scenario, widths) => {
+    for (const width of widths)
+      await guarded(scenario, async () => {
+        const sizes = await measureRow(width);
+        record(
+          scenario,
+          `at ${width}, the header fits the window and the brand's name shows whole`,
+          fit(sizes) && sizes.nameEnd <= sizes.brandEnd && sizes.lines === 1,
+          JSON.stringify(sizes)
+        );
+      });
   };
   try {
     if (scenarios.includes('desktop'))
@@ -102,6 +164,22 @@ export async function run({
 
         await page.close();
       });
+    if (scenarios.includes('desktop'))
+      await fitsAt('desktop', [769, 1024, 1280]);
+    if (scenarios.includes('phone')) {
+      await fitsAt('phone', [320, 360, 390, 768]);
+      // A name too long for a phone's row is cut at its end, on its one
+      // line, rather than wrapping or pushing the row past the window.
+      await guarded('phone', async () => {
+        const sizes = await measureRow(320, 'Fernway Analytics Workshop');
+        record(
+          'phone',
+          'at 320, a brand too long for the row is cut at its end, on one line',
+          fit(sizes) && sizes.lines === 1,
+          JSON.stringify(sizes)
+        );
+      });
+    }
     if (scenarios.includes('phone'))
       await guarded('phone', async () => {
         const page = await browser.newPage({
@@ -116,6 +194,91 @@ export async function run({
         await page.keyboard.press('Escape');
         await link.waitFor({ state: 'hidden' });
         record('phone', 'Escape closes the drawer', true);
+        await page.close();
+
+        // A long title in the header ends where the header does, and the
+        // page doesn't pan sideways.
+        const fill = await browser.newPage({
+          viewport: { width: 390, height: 844 },
+        });
+        await fill.goto(`${app}/fill`);
+        await fill.locator('header').first().waitFor();
+        const widths = await fill.evaluate(() => [
+          document.documentElement.scrollWidth,
+          document.documentElement.clientWidth,
+        ]);
+        record(
+          'phone',
+          "a long title in the header doesn't widen the page",
+          widths[0] <= widths[1],
+          `scroll ${widths[0]}, client ${widths[1]}`
+        );
+        await fill.close();
+      });
+    if (scenarios.includes('fill'))
+      await guarded('fill', async () => {
+        const page = await browser.newPage({
+          viewport: { width: 1280, height: 800 },
+        });
+        await page.goto(`${app}/fill`);
+        const nav = page.getByRole('navigation', { name: 'Chats' });
+        await nav.waitFor();
+        record(
+          'fill',
+          "the column holds the app's own content, under its own name",
+          (await nav.getByText("A column of the app's own").isVisible()) &&
+            (await page.getByRole('link', { name: /^Dashboard/ }).count()) === 0
+        );
+
+        const main = page.locator('main');
+        const sections = await main.locator('.section').count();
+        const header = await page.locator('header').first().boundingBox();
+        const box = await main.boundingBox();
+        const scroll = await page.evaluate(
+          () => document.documentElement.scrollHeight
+        );
+        record(
+          'fill',
+          'the page fills the frame under the header, and the document does not scroll',
+          sections === 0 &&
+            Math.abs(box.height - (800 - header.height)) <= 1 &&
+            scroll <= 800,
+          `sections ${sections}, main ${box.height}, header ${header.height}, scroll ${scroll}`
+        );
+
+        const aside = page.getByRole('complementary', { name: 'Side panel' });
+        const asideBox = await aside.boundingBox();
+        record(
+          'fill',
+          'the aside sits beside the page',
+          asideBox !== null && asideBox.x >= box.x + box.width - 1,
+          asideBox
+            ? `aside at ${asideBox.x}, page ends ${box.x + box.width}`
+            : 'no aside'
+        );
+
+        await page.getByRole('button', { name: 'Fold the column' }).click();
+        await page.locator('nav.is-rail').waitFor();
+        record(
+          'fill',
+          "the page's own state folds the column to its rail",
+          await nav.getByText("A column of the app's own").isHidden()
+        );
+
+        await page.locator('.navbar-burger').first().click();
+        await page.getByRole('button', { name: 'Fold the column' }).waitFor();
+        record(
+          'fill',
+          'the burger asks the page, which holds the fold, to open it again',
+          (await page.locator('nav.is-rail').count()) === 0
+        );
+
+        await page.getByRole('button', { name: 'Close the aside' }).click();
+        record(
+          'fill',
+          'the page takes the aside away',
+          (await aside.count()) === 0
+        );
         await page.close();
       });
   } finally {

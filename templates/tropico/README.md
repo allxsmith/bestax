@@ -17,8 +17,9 @@ pages it started from.
 npm install && npm run dev
 ```
 
-Inside the bestax repository, install with `pnpm install --ignore-workspace` instead, so pnpm
-treats the folder as a project of its own.
+Inside the bestax repository, the folder doesn't run on its own: run
+`pnpm --filter @allxsmith/bestax-docs template dev tropico`, which writes the project out, installs
+it and starts it.
 
 ## What's inside
 
@@ -39,6 +40,8 @@ treats the folder as a project of its own.
 
 ## Changes from the original
 
+- The orange buttons (SHOP NOW, Get a quote, Subscribe) take a deeper orange, so their white
+  labels read at 4.5:1 or better. The original's read at 3.11:1.
 - The burger opens the menu on narrow screens. The original has no script for it, so its menu
   can't be reached there.
 - The fruits page's "Very tasty fruits" banner has its background picture, as on the home page.

@@ -10,24 +10,14 @@ import {
   Icon,
   Paragraph,
 } from '@allxsmith/bestax-bulma';
+import { saveFile } from '../../file-save';
 import { authConfig } from '../config.ts';
 
 // A fresh set of recovery codes, shown once, with ways to keep them.
 export function RecoveryCodes({ codes }: { codes: string[] }) {
   const text = `${authConfig.appName} recovery codes\n\n${codes.join('\n')}\n\nEach code works once.\n`;
-  const download = () => {
-    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${authConfig.appId}-recovery-codes.txt`;
-    // In the document while it's clicked, and the address kept a moment
-    // after, since some browsers start the download only once the click
-    // has returned.
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
+  const download = () =>
+    saveFile(`${authConfig.appId}-recovery-codes.txt`, text, 'text/plain');
   return (
     <>
       <Paragraph textColor="grey" mb="4">

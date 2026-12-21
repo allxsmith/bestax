@@ -2174,6 +2174,37 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
 /** Account recovery: cancelled once, then finished. */
 async function recoveryFlows(scenario, { frame, go, record }) {
   await signOutFrom(frame, go);
+  // With none under way, the page's question gets an answer rather than an
+  // error, so a capture, which fails a page on any 4xx from its own origin,
+  // takes the page (#2785).
+  const refused = [];
+  const watch = response => {
+    const { origin, pathname } = new URL(response.url());
+    if (origin === new URL(frame.url()).origin && response.status() >= 400)
+      refused.push(`${response.status()} ${pathname}`);
+  };
+  frame.page().on('response', watch);
+  await go('/account-recovery');
+  await frame.getByRole('heading', { name: 'Recover your account' }).waitFor();
+  frame.page().off('response', watch);
+  record(
+    scenario,
+    'the recovery page loads with no 4xx from its own origin',
+    refused.length === 0,
+    refused.join(', ')
+  );
+  const none = await frame.evaluate(() =>
+    fetch('/api/recovery').then(async response => ({
+      status: response.status,
+      body: await response.json(),
+    }))
+  );
+  record(
+    scenario,
+    'with no recovery under way, the API answers 200 with recovery null',
+    none.status === 200 && none.body.recovery === null,
+    JSON.stringify(none)
+  );
   const start = async email => {
     await go('/account-recovery');
     await frame.getByLabel('Email').fill(email);
@@ -2337,7 +2368,10 @@ async function recoveryFlows(scenario, { frame, go, record }) {
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
       });
-    const page = (await fetch('/api/recovery')).status;
+    const page = await fetch('/api/recovery').then(async response => ({
+      status: response.status,
+      recovery: (await response.json()).recovery,
+    }));
     const database = await ask(indexedDB.open(name));
     const tokens = await ask(
       database.transaction('tokens').objectStore('tokens').getAll()
@@ -2353,7 +2387,9 @@ async function recoveryFlows(scenario, { frame, go, record }) {
   record(
     scenario,
     'a recovery out of tries offers a fresh start and keeps its token',
-    afterwards.page === 404 && afterwards.kept,
+    afterwards.page.status === 200 &&
+      afterwards.page.recovery === null &&
+      afterwards.kept,
     JSON.stringify(afterwards)
   );
 
