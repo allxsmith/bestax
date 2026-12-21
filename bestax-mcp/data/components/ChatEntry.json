@@ -22,6 +22,11 @@
       "code": "<>\n  <ChatEntry sender=\"user\" status=\"pending\">\n    Which trail has the best view?\n  </ChatEntry>\n  <ChatEntry sender=\"assistant\" status=\"pending\" />\n  <ChatEntry sender=\"assistant\" status=\"streaming\">\n    <Markdown content=\"The ridge trail, if the weather\" isStreaming />\n  </ChatEntry>\n  <ChatEntry sender=\"assistant\" status=\"aborted\">\n    <Markdown content=\"The ridge trail, if\" />\n  </ChatEntry>\n  <ChatEntry\n    sender=\"assistant\"\n    status=\"error\"\n    error=\"The connection dropped before the reply finished.\"\n  />\n</>"
     },
     {
+      "title": "Your Own Indicator",
+      "code": "<>\n  <ChatEntry\n    sender=\"assistant\"\n    status=\"pending\"\n    indicator={<ThinkingMark src=\"/img/logo.svg\" />}\n  />\n  <ChatEntry\n    sender=\"assistant\"\n    status=\"streaming\"\n    indicator={<ThinkingMark src=\"/img/logo.svg\" />}\n  >\n    <Markdown content=\"The ridge trail, if the weather\" isStreaming />\n  </ChatEntry>\n</>",
+      "note": "A path under /img/ here stands for a picture your own app serves, such as a file in its public/img/ folder."
+    },
+    {
       "title": "Retrying a Failed Message",
       "code": "function example() {\n  const [status, setStatus] = useState<'error' | 'done'>('error');\n\n  return (\n    <ChatEntry\n      sender=\"assistant\"\n      status={status}\n      error=\"The model is busy. Try again in a minute.\"\n      onRetry={() => setStatus('done')}\n    >\n      {status === 'done' && (\n        <Markdown content=\"Here's that trail again: the **ridge loop**, 9 km.\" />\n      )}\n    </ChatEntry>\n  );\n}"
     },
@@ -42,7 +47,7 @@
       "code": "<>\n  <ChatEntry\n    sender=\"user\"\n    status=\"pending\"\n    labels={{ user: 'Du', sending: 'Wird gesendet' }}\n  >\n    Wie lang ist die Runde?\n  </ChatEntry>\n  <ChatEntry\n    sender=\"assistant\"\n    status=\"error\"\n    onRetry={() => {}}\n    labels={{\n      assistant: 'Assistent',\n      failed: 'Etwas ist schiefgelaufen.',\n      retry: 'Erneut versuchen',\n    }}\n  />\n</>"
     }
   ],
-  "accessibility": "- **Each message says who sent it:** it's an `<article>` named by its heading, \"You\", \"Assistant\"\n  or the `name` you give, so a screen reader can move from message to message by heading and hears\n  who sent each. The heading is visually hidden unless `showName` is set. Set `nameAs` to fit the\n  page's outline.\n- **A status is words, not only a color:** \"Sending\", \"Stopped\", and what went wrong on a failed\n  message, which is also in Bulma's danger text color. The dots under a reply on its way are\n  `aria-hidden`, beside visually hidden text, \"Replying\".\n- **Busy while it arrives:** a `pending` or `streaming` message is `aria-busy`, so a screen reader\n  doesn't read each change. Announcing when a reply starts and when it's done is the thread's job,\n  once, not the message's.\n- **Retry names how to try again:** it's a real button, which the keyboard reaches, described by\n  what went wrong through `aria-describedby`.\n- **Motion:** the dots fade in turn, and hold still for a reader who asks for reduced motion.\n- **Forced colors:** a bubble keeps its edge, and the dots take the text color, where Windows'\n  contrast themes drop backgrounds.\n- **Time:** the time is a `<time>` element whose `datetime` holds the full date and time.\n- **Avatars:** the heading already names the sender, so give an avatar that's only a picture an\n  empty `alt`, and a screen reader doesn't hear the name twice.\n- **Line breaks:** a user's message keeps the line breaks it was typed with.",
+  "accessibility": "- **Each message says who sent it:** it's an `<article>` named by its heading, \"You\", \"Assistant\"\n  or the `name` you give, so a screen reader can move from message to message by heading and hears\n  who sent each. The heading is visually hidden unless `showName` is set. Set `nameAs` to fit the\n  page's outline.\n- **A status is words, not only a color:** \"Sending\", \"Stopped\", and what went wrong on a failed\n  message, which is also in Bulma's danger text color. The dots under a reply on its way are\n  `aria-hidden`, beside visually hidden text, \"Replying\". An `indicator` of your own takes the\n  dots' place and not the words', so give it no name.\n- **Busy while it arrives:** a `pending` or `streaming` message is `aria-busy`, so a screen reader\n  doesn't read each change. Announcing when a reply starts and when it's done is the thread's job,\n  once, not the message's.\n- **Retry names how to try again:** it's a real button, which the keyboard reaches, described by\n  what went wrong through `aria-describedby`.\n- **Motion:** the dots fade in turn, and hold still for a reader who asks for reduced motion. An\n  `indicator` of your own answers for its own motion, as `ThinkingMark` does.\n- **Forced colors:** a bubble keeps its edge, and the dots take the text color, where Windows'\n  contrast themes drop backgrounds.\n- **Time:** the time is a `<time>` element whose `datetime` holds the full date and time.\n- **Avatars:** the heading already names the sender, so give an avatar that's only a picture an\n  empty `alt`, and a screen reader doesn't hear the name twice.\n- **Line breaks:** a user's message keeps the line breaks it was typed with.",
   "related": [
     "Avatar",
     "ChatThread",
@@ -50,6 +55,7 @@
     "LocaleProvider",
     "Markdown",
     "Message",
+    "ThinkingMark",
     "useBulmaClasses",
     "useChat"
   ],
@@ -141,7 +147,16 @@
           "name": "status",
           "type": "'pending' | 'streaming' | 'awaiting-action' | 'done' | 'error' | 'aborted'",
           "default": "'done'",
-          "description": "Where the message is in its life, as `useChat` gives it in a message's `status`. While it's `pending` or `streaming`, a user's message says it's sending, any other draws three dots, and the message is `aria-busy`. `error` says what went wrong and offers `onRetry`, and `aborted` says it stopped. `done` and `awaiting-action` add nothing.",
+          "description": "Where the message is in its life, as `useChat` gives it in a message's `status`. While it's `pending` or `streaming`, a user's message says it's sending, any other draws three dots, or its `indicator`, and the message is `aria-busy`. `error` says what went wrong and offers `onRetry`, and `aborted` says it stopped. `done` and `awaiting-action` add nothing.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "indicator",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "What a reply on its way draws in place of the three dots, such as a `ThinkingMark` of your logo. It shows while the status is `pending` or `streaming`, under any message but a user's. It's decoration, inside a paragraph: give it an inline element with no name of its own, since `labels.replying` is still said beside it.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -271,7 +286,7 @@
               "name": "replying",
               "type": "string",
               "default": "'Replying'",
-              "description": "Said, visually hidden, beside the dots drawn under any other message while it's `pending` or `streaming`.",
+              "description": "Said, visually hidden, beside the dots, or the `indicator`, drawn under any other message while it's `pending` or `streaming`.",
               "required": false
             },
             {

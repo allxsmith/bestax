@@ -512,8 +512,8 @@
       "package": "@allxsmith/bestax-ai",
       "import": "import { ChatEntry } from '@allxsmith/bestax-ai';",
       "compound": false,
-      "propCount": 18,
-      "exampleCount": 9
+      "propCount": 19,
+      "exampleCount": 10
     },
     {
       "name": "ChatThread",
