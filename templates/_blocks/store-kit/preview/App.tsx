@@ -58,7 +58,7 @@ export default function App() {
           </Paragraph>
           <Paragraph data-testid="total">
             {formatMoney(totals.subtotal, { cents: 'always' })} and{' '}
-            {formatMoney(totals.shipping, { cents: 'always' })} shipping
+            {formatMoney(totals.shipping ?? 0, { cents: 'always' })} shipping
           </Paragraph>
           <Buttons mt="4">
             <Button color="primary" onClick={() => cart.add(NOTEBOOK)}>

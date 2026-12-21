@@ -296,7 +296,8 @@ export interface SummaryRowLabels {
 
 /**
  * A cart's totals (`cartTotals`) as the rows of an order summary: the
- * subtotal, a promo's saving, shipping, and a line for tax.
+ * subtotal, a promo's saving, shipping when the totals have one, and a
+ * line for tax.
  */
 export function cartSummaryRows(
   totals: CartTotals,
@@ -316,18 +317,19 @@ export function cartSummaryRows(
       value: `-${formatMoney(totals.discount, always)}`,
       tone: 'success',
     });
-  rows.push(
-    totals.shipping === 0
-      ? {
-          label: labels?.shipping ?? 'Shipping',
-          value: labels?.free ?? 'Free',
-          tone: 'success',
-        }
-      : {
-          label: labels?.shipping ?? 'Shipping',
-          value: formatMoney(totals.shipping, always),
-        }
-  );
+  if (totals.shipping !== undefined)
+    rows.push(
+      totals.shipping === 0
+        ? {
+            label: labels?.shipping ?? 'Shipping',
+            value: labels?.free ?? 'Free',
+            tone: 'success',
+          }
+        : {
+            label: labels?.shipping ?? 'Shipping',
+            value: formatMoney(totals.shipping, always),
+          }
+    );
   const taxValue =
     labels?.taxValue === undefined ? 'At checkout' : labels.taxValue;
   if (taxValue !== null)

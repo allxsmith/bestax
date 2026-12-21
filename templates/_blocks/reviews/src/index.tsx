@@ -240,6 +240,13 @@ export interface ReviewItemProps {
   brand: string;
   /** The heading a review's title is, for the page's outline. */
   headingAs?: 'h3' | 'h4' | 'h5';
+  /**
+   * Whether this reader has marked the review helpful. Left out, the review
+   * keeps the vote itself and adds it to `review.helpful`, which then counts
+   * everyone else's. Given, the page holds the vote, and `review.helpful` is
+   * the whole count.
+   */
+  voted?: boolean;
   /** Called when a reader marks the review helpful, or takes that back. */
   onHelpful?: (review: Review, helpful: boolean) => void;
   /** Called when a reader reports the review. Left out, the review has no Report. */
@@ -254,14 +261,17 @@ export function ReviewItem({
   review,
   brand,
   headingAs = 'h4',
+  voted,
   onHelpful,
   onReport,
   locale,
   labels,
 }: ReviewItemProps) {
-  const [helpful, setHelpful] = useState(false);
+  const [ownVote, setOwnVote] = useState(false);
   const [reported, setReported] = useState(false);
-  const count = (review.helpful ?? 0) + (helpful ? 1 : 0);
+  const helpful = voted ?? ownVote;
+  const count =
+    (review.helpful ?? 0) + (voted === undefined && ownVote ? 1 : 0);
   return (
     <article className="review">
       <Flex alignItems="center" gap="3">
@@ -319,7 +329,7 @@ export function ReviewItem({
           color="primary"
           pressed={helpful}
           onPressedChange={next => {
-            setHelpful(next);
+            setOwnVote(next);
             onHelpful?.(review, next);
           }}
         >
@@ -530,9 +540,7 @@ export function ReviewForm({
   const [title, setTitle] = useState('');
   const [text, setText] = useState('');
   const [honest, setHonest] = useState(false);
-  const [answers, setAnswers] = useState<Record<string, string>>(() =>
-    Object.fromEntries(questions.map(each => [each.name, each.options[0]]))
-  );
+  const [answers, setAnswers] = useState<Record<string, string>>({});
   const [sent, setSent] = useState(false);
 
   const length = text.trim().length;
@@ -558,7 +566,18 @@ export function ReviewForm({
       );
       return;
     }
-    onSubmit({ stars, title: title.trim(), text: text.trim(), answers });
+    onSubmit({
+      stars,
+      title: title.trim(),
+      text: text.trim(),
+      // Read from the questions as they are now, so each one shown is answered.
+      answers: Object.fromEntries(
+        questions.map(each => [
+          each.name,
+          answers[each.name] ?? each.options[0],
+        ])
+      ),
+    });
   };
 
   const tooShort = (
@@ -709,7 +728,9 @@ export function ReviewForm({
       {hideActions ? null : (
         <Buttons mt="5" mb="0" isRight>
           {onCancel ? (
-            <Button onClick={onCancel}>{labels?.cancel ?? 'Cancel'}</Button>
+            <Button type="button" onClick={onCancel}>
+              {labels?.cancel ?? 'Cancel'}
+            </Button>
           ) : null}
           <Button type="submit" color="primary">
             <Icon name="paper-plane" />
@@ -757,10 +778,13 @@ export function WriteReview({
 }: WriteReviewProps) {
   const id = useId();
   const [sent, setSent] = useState(false);
-  const close = () => {
-    onClose();
-    setSent(false);
-  };
+  // Each opening starts with an empty form, however the last one was closed.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setSent(false);
+  }
+  const close = onClose;
   return (
     <Modal
       type="card"

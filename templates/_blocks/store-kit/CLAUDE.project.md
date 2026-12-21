@@ -13,14 +13,15 @@ the cart) and by the pages: how money is written, what a product and a variant a
   `color`, `price`, `extra`, `stock`). A product's picture is never in the data: the page draws it.
 - **`createCartStore(key)`** makes the cart, kept in the browser's `localStorage` under `key`.
   Make one in a module of the template's and import it wherever the cart is read or changed.
-  `add(line)` adds a line or, when one with the same `id` is there, adds to its quantity, so give
-  each variant of a product its own `id` (`shirt-clay-m`). `setQuantity`, `remove`, `setPromo` and
+  `add(line)` adds a line or, when one with the same `id` is there, adds to its quantity up to
+  the line's `max`, so give each variant of a product its own `id` (`shirt-clay-m`). `setQuantity`, `remove`, `setPromo` and
   `clear` do the rest. A line carries `name`, `price`, `details` (what was picked, for the eye),
   `max` and `data` (what was picked, for the page to draw its picture from).
 - **`useCart(store)`** reads the cart in a component: `lines`, `promo`, `count` and `subtotal`.
   The server and the first paint see an empty cart, and the saved one follows.
 - **`cartTotals(state, { shipping, freeShippingOver, promos })`** works out what an order comes
-  to: `subtotal`, the `promo` in force with its `discount`, `shipping` and `total`. `promos` maps
+  to: `subtotal`, the `promo` in force with its `discount`, `shipping` (absent when no `shipping`
+  is given) and `total`. `promos` maps
   a code to the percent it takes off. A cart page and a checkout page call it with the same
   options, so they agree.
 - The cart works where storage is refused (a private window, an embedded preview): it lives in

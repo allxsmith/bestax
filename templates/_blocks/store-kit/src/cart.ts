@@ -125,7 +125,7 @@ export const cartSubtotal = (state: CartState) =>
   state.lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
 
 export interface CartTotalsOptions {
-  /** What shipping costs. Left out, the cart shows none. */
+  /** What shipping costs. Left out, the sums have no shipping in them. */
   shipping?: number;
   /** A subtotal from which shipping is free. */
   freeShippingOver?: number;
@@ -143,14 +143,15 @@ export interface CartTotals {
   promo?: string;
   /** What the promo takes off. */
   discount: number;
-  shipping: number;
+  /** What shipping comes to, 0 when it is free. Absent when the template named no shipping. */
+  shipping?: number;
   total: number;
 }
 
 /** A cart's sums, for the summary beside it and for the checkout after it. */
 export function cartTotals(
   state: CartState,
-  { shipping = 0, freeShippingOver, promos = {} }: CartTotalsOptions = {}
+  { shipping, freeShippingOver, promos = {} }: CartTotalsOptions = {}
 ): CartTotals {
   const subtotal = cartSubtotal(state);
   const typed = state.promo?.trim().toLowerCase();
@@ -162,14 +163,14 @@ export function cartTotals(
   const free =
     subtotal === 0 ||
     (freeShippingOver !== undefined && subtotal >= freeShippingOver);
-  const charged = free ? 0 : shipping;
+  const charged = shipping === undefined ? undefined : free ? 0 : shipping;
   return {
     count: cartCount(state),
     subtotal,
     promo,
     discount,
     shipping: charged,
-    total: subtotal - discount + charged,
+    total: subtotal - discount + (charged ?? 0),
   };
 }
 
@@ -247,18 +248,23 @@ export function createCartStore(key: string): CartStore {
     add({ quantity = 1, ...line }) {
       const current = getState();
       const held = current.lines.find(each => each.id === line.id);
-      const lines = held
-        ? current.lines.map(each =>
-            each === held
-              ? {
-                  ...each,
-                  ...line,
-                  quantity: clamp(each.quantity + quantity, line.max),
-                }
-              : each
-          )
-        : [...current.lines, { ...line, quantity: clamp(quantity, line.max) }];
-      write({ ...current, lines });
+      // Through the same check a saved line gets, so the cart never holds a
+      // line a reload would drop. A price with a fraction is rounded to the
+      // unit, and a line already held keeps its most unless a new one is given.
+      const next = readLine({
+        ...held,
+        ...line,
+        price: Math.round(line.price),
+        max: line.max ?? held?.max,
+        quantity: (held?.quantity ?? 0) + quantity,
+      });
+      if (!next) return;
+      write({
+        ...current,
+        lines: held
+          ? current.lines.map(each => (each === held ? next : each))
+          : [...current.lines, next],
+      });
     },
     setQuantity(id, quantity) {
       const current = getState();

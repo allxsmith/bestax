@@ -141,6 +141,15 @@ const SCENARIOS = {
         '3' && (await green.getByText('$66').count()) === 1
     );
     expect('it stops at the most the line takes', await more.isDisabled());
+    // Adding the same tea again from the shelf can't pass the line's most.
+    await add(page, 'Meadow Green');
+    await closeDrawer(page);
+    expect(
+      'adding again stops there too',
+      (await green.getByLabel('Quantity of Meadow Green').inputValue()) ===
+        '3' && (await saved(page)).lines[0].quantity === 3,
+      await saved(page)
+    );
     expect(
       'it cannot go below one',
       await lines(page)
