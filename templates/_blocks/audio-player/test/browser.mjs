@@ -63,7 +63,16 @@ const SCENARIOS = {
     await page
       .getByRole('button', { name: /The bridge that wouldn’t come/ })
       .click();
-    expect('a chapter moves to its start', (await gone(page)) === 1085);
+    // A chapter plays from its start, so the clock is stopped before the
+    // position is read.
+    await page
+      .getByRole('button', { name: 'Pause The bridge that took a year' })
+      .first()
+      .click();
+    const start = await gone(page);
+    expect('a chapter moves to its start', start >= 1085 && start < 1090, {
+      start,
+    });
     expect(
       'the chapter is marked current',
       (await page.locator('[aria-current="true"]').innerText()).includes(
@@ -74,9 +83,9 @@ const SCENARIOS = {
       .getByRole('button', { name: 'Forward 30 seconds' })
       .first()
       .click();
-    expect('forward adds 30', (await gone(page)) === 1115);
+    expect('forward adds 30', (await gone(page)) === start + 30);
     await back.click();
-    expect('back takes 15', (await gone(page)) === 1100);
+    expect('back takes 15', (await gone(page)) === start + 15);
     await page.getByRole('button', { name: 'Speed, 1×' }).click();
     expect(
       'the speed steps',

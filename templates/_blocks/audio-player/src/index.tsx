@@ -21,6 +21,7 @@ import {
   close,
   formatTime,
   getState,
+  load,
   nextRate,
   seek,
   skip,
@@ -165,10 +166,7 @@ export function AudioPlayer({
   // Moving the slider on a track at rest makes it the current one, paused
   // at that time.
   const moveTo = (seconds: number) => {
-    if (!current) {
-      toggle(track);
-      toggle();
-    }
+    if (!current) load(track);
     seek(seconds);
   };
   return (
