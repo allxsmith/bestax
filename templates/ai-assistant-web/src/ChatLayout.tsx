@@ -15,7 +15,6 @@ import {
   Flex,
   Icon,
   IconButton,
-  Menu,
   Paragraph,
   Span,
   Strong,
@@ -32,6 +31,7 @@ import { PERSON, PROJECTS } from './chat/seed.ts';
 import { statusOf, useChats, wordsOf } from './chat/store.tsx';
 import { Brand } from './composites/Brand.tsx';
 import { ChatTitle } from './composites/ChatTitle.tsx';
+import { readerFor } from './composites/DocumentReader.tsx';
 import { ShareDialog } from './composites/ShareDialog.tsx';
 import { useWide } from './composites/useWide.ts';
 
@@ -50,68 +50,75 @@ function documentsOf(messages: ChatMessage[]): PanelFile[] {
     for (const part of message.parts)
       if (part.type === 'data' && part.name === 'document') {
         const document = part.data as DocumentData;
-        byPath.set(document.path, document);
+        // The Read tab shows the document's latest words, under its path.
+        byPath.set(document.path, { ...document, preview: document.path });
       }
   return [...byPath.values()];
 }
 
 /**
- * The foot of the column: every chat on one page, the pinned chats, and the
- * note that everything here is made up.
+ * The foot of the column: every chat on one page, the pinned chats in a menu
+ * that opens upward, and the note that everything here is made up. It stays
+ * short, so the list of chats above it keeps the column's height.
  */
 function ColumnFoot({ pathname }: { pathname: string }) {
   const store = useChats();
+  const navigate = useNavigate();
   const pinned = store.chats.filter(
     chat => chat.metadata?.pinned && !chat.metadata.archived
   );
   return (
     <>
-      <Menu mb="3">
-        <Menu.List>
-          <Menu.Item
-            as={Link}
-            to="/app/chats"
-            icon={<Icon name="comments" />}
-            active={pathname === '/app/chats'}
-            aria-current={pathname === '/app/chats' ? 'page' : undefined}
-          >
-            All chats
-          </Menu.Item>
-        </Menu.List>
+      <Flex gap="2" mb="2" alignItems="center">
+        <Button
+          as={Link}
+          to="/app/chats"
+          size="small"
+          isFullWidth
+          aria-current={pathname === '/app/chats' ? 'page' : undefined}
+          color={pathname === '/app/chats' ? 'primary' : undefined}
+          isLight={pathname === '/app/chats'}
+        >
+          <Icon name="comments" />
+          <Span>All chats</Span>
+        </Button>
         {pinned.length > 0 && (
-          <>
-            <Menu.Label>Pinned</Menu.Label>
-            <Menu.List>
-              {pinned.map(chat => (
-                <Menu.Item
-                  key={chat.id}
-                  as={Link}
-                  to={`/app/chats/${chat.id}`}
-                  icon={<Icon name="thumbtack" />}
-                >
-                  {chat.title}
-                </Menu.Item>
-              ))}
-            </Menu.List>
-          </>
+          <Dropdown
+            up
+            right
+            label={
+              <>
+                <Icon name="thumbtack" size="small" />
+                <Span textSize="7">Pinned</Span>
+              </>
+            }
+          >
+            {pinned.map(chat => (
+              <Dropdown.Item
+                key={chat.id}
+                as="button"
+                onClick={() => navigate(`/app/chats/${chat.id}`)}
+              >
+                {chat.title}
+              </Dropdown.Item>
+            ))}
+          </Dropdown>
         )}
-      </Menu>
+      </Flex>
       <Box
         hasShadow={false}
         bgColor="primary"
         backgroundColorShade="soft"
-        p="3"
+        px="3"
+        py="2"
         mb="0"
       >
-        <Flex alignItems="center" gap="1" mb="1">
-          <Icon name="flask" textColor="primary" colorShade="on-scheme" />
-          <Strong textColor="primary" colorShade="on-scheme" textSize="7">
-            Scripted demo
-          </Strong>
-        </Flex>
         <Paragraph textSize="7">
-          Every chat is made up and runs in your browser. Nothing is sent
-          anywhere.
+          <Icon name="flask" size="small" mr="1" />
+          <Strong textColor="primary" colorShade="on-scheme">
+            Scripted demo.
+          </Strong>{' '}
+          Every chat is made up and nothing is sent anywhere.
         </Paragraph>
       </Box>
     </>
@@ -144,6 +151,9 @@ export function ChatLayout() {
   const chat = store.chats.find(c => c.id === id);
   const messages = chat ? store.messagesOf(chat.id) : [];
   const documents = documentsOf(messages);
+  const readers = Object.fromEntries(
+    documents.map(file => [file.path, readerFor(file.versions.at(-1) ?? '')])
+  );
   const project = PROJECTS.find(
     p => p.id === (chat?.metadata?.projectId ?? projectId)
   );
@@ -190,7 +200,7 @@ export function ChatLayout() {
   return (
     <>
       <AppShell
-        brand={<Brand />}
+        brand={<Brand compact />}
         home="/app"
         navLabel="Chats"
         navContent={
@@ -216,10 +226,6 @@ export function ChatLayout() {
               to: `/app/projects/${p.id}`,
               count: listed.filter(c => c.metadata?.projectId === p.id).length,
             }))}
-            workspace={{
-              name: session?.user.name ?? PERSON.name,
-              detail: `${PERSON.plan} plan`,
-            }}
             newChatTo="/app"
             settingsTo="/app/settings"
             settingsActive={pathname.startsWith('/app/settings')}
@@ -342,7 +348,21 @@ export function ChatLayout() {
                 : documents[0]?.path
             }
             onFileChange={path => setPanel(current => ({ ...current, path }))}
-            labels={{ panel: 'Documents' }}
+            previews={readers}
+            defaultTab="preview"
+            labels={{
+              panel: 'Documents',
+              code: 'Text',
+              preview: 'Read',
+              files: 'Documents',
+              wholeFile: 'Whole document',
+              copyPatch: 'Copy changes',
+              download: 'Download the document',
+              copyFile: 'Copy the document',
+              copyCode: 'Copy text',
+              sandboxed: 'The latest version, as it reads',
+              original: 'The document as it was before this chat changed it.',
+            }}
           />
         }
       >

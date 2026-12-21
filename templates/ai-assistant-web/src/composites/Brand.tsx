@@ -29,13 +29,16 @@ export function Pebble({ size = 20 }: { size?: number }) {
  * Skimstone's mark: the pebble skimming over two ripples, on a rounded tile
  * of the primary color. Drawn for this template.
  */
-export function Mark({ size = 32 }: { size?: number }) {
+export function Mark({ size = 32, label }: { size?: number; label?: string }) {
   return (
     <svg
       viewBox="0 0 32 32"
       width={size}
       height={size}
-      aria-hidden="true"
+      // Named when it stands for the brand by itself, and hidden beside the name.
+      role={label ? 'img' : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
       style={{ flexShrink: 0 }}
     >
       <rect width="32" height="32" rx="7" fill="var(--bulma-primary)" />
@@ -64,12 +67,26 @@ export function Mark({ size = 32 }: { size?: number }) {
   );
 }
 
-/** The mark and the name, side by side. */
-export function Brand({ size = 32 }: { size?: number }) {
+/**
+ * The mark and the name, side by side. `compact` leaves the name off on a
+ * phone, where the app's header needs the room for the chat's title.
+ */
+export function Brand({
+  size = 32,
+  compact,
+}: {
+  size?: number;
+  compact?: boolean;
+}) {
   return (
     <Flex alignItems="center" gap="2">
-      <Mark size={size} />
-      <Strong textSize="5" textWeight="bold">
+      <Mark size={size} label={compact ? 'Skimstone' : undefined} />
+      <Strong
+        textSize="5"
+        textWeight="bold"
+        displayMobile={compact ? 'none' : undefined}
+        aria-hidden={compact ? true : undefined}
+      >
         Skimstone
       </Strong>
     </Flex>

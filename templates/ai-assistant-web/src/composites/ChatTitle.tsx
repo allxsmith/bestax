@@ -8,6 +8,7 @@ import {
   IconButton,
   Input,
   Popover,
+  Span,
   Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
@@ -37,7 +38,15 @@ export function ChatTitle({
   const [draft, setDraft] = useState(title);
   const [sure, setSure] = useState(false);
   return (
-    <Flex alignItems="center" gap="2" style={{ minWidth: 0 }}>
+    // The row asks for no width of its own and takes what the header has
+    // left, so a long title ends in an ellipsis where the header does, on a
+    // phone too, and the page keeps its width. No helper sets a width of 0.
+    <Flex
+      alignItems="center"
+      gap="2"
+      flexGrow="1"
+      style={{ minWidth: 0, width: 0 }}
+    >
       <Title
         as="h1"
         size="6"
@@ -61,7 +70,7 @@ export function ChatTitle({
           displayMobile="none"
         >
           <Icon name={project.icon} size="small" />
-          <span>{project.name}</span>
+          <Span>{project.name}</Span>
         </Tag>
       )}
       {onRename && onDelete && (
@@ -73,7 +82,9 @@ export function ChatTitle({
             setSure(false);
           }}
           ariaLabel="Chat options"
-          displayMobile="none"
+          // Opens leftward from the button, so on a phone, where the button
+          // sits near the right edge, it stays on the screen.
+          position="bottom-right"
           trigger={
             <IconButton
               icon={<Icon name="ellipsis" />}
@@ -99,14 +110,14 @@ export function ChatTitle({
             </Field>
             <Button type="submit" size="small" color="primary">
               <Icon name="pen" />
-              <span>Rename</span>
+              <Span>Rename</Span>
             </Button>
           </form>
           <Divider my="3" />
           {onPin && (
             <Button size="small" mr="2" aria-pressed={pinned} onClick={onPin}>
               <Icon name="thumbtack" />
-              <span>{pinned ? 'Unpin' : 'Pin'}</span>
+              <Span>{pinned ? 'Unpin' : 'Pin'}</Span>
             </Button>
           )}
           <Button
@@ -116,7 +127,7 @@ export function ChatTitle({
             onClick={() => (sure ? onDelete() : setSure(true))}
           >
             <Icon name="trash" />
-            <span>{sure ? 'Yes, delete it' : 'Delete this chat'}</span>
+            <Span>{sure ? 'Yes, delete it' : 'Delete this chat'}</Span>
           </Button>
         </Popover>
       )}

@@ -1,23 +1,32 @@
-# AI chat app
+# AI assistant on the web
 
-Slatewing, an invented AI coding assistant, as the web app a team uses it from. It's built with
-[bestax](https://bestax.io), React components for Bulma v1, and its chat with bestax-ai.
+Skimstone, an invented AI assistant, as its whole site: the public pages that sell it, the way in
+and the way to pay, and the chat app itself. It's built with [bestax](https://bestax.io), React
+components for Bulma v1, its chat with bestax-ai and its charts with bestax-charts.
 
-- **Chats:** a column of conversations grouped by day, each with its project and whether a reply
-  is being written or waits on you, a search over every chat's words, and the projects.
-- **A chat:** replies stream in as markdown, with the steps each took (files read, commands run),
-  the code it wrote, and a command it waits on you to approve. A reply that fails partway keeps
-  what arrived and offers to try again.
-- **The side panel:** each version of a file a reply changed, as its changes or the whole file,
-  with a patch to copy or download, a live preview of a component it drafted, and the files it
-  touched.
-- **The composer:** files to attach, the project a chat reads, and the model to answer with.
-- **Settings:** the theme, the default model, the key that sends, the steps under each reply,
-  when a command asks first, and an export of every chat.
+- **The public site:** a home page with a prompt box that carries what you type into the app,
+  features, plans, the apps, the API, a help center, a changelog, security and the legal pages.
+- **A chat:** every reply thinks first. The thinking streams in under a mark that moves, then
+  folds to "Thought for 11 seconds" when the answer starts, and opens again when you ask. Replies
+  stream in as markdown with a chart, a document or the files they read, and a reply that fails
+  partway keeps what arrived and offers to try again.
+- **Three models:** Ripple, Current and Headwater, each with a count of messages for the window.
+  A chat that has used a model up says when it refills and offers the next one down, and sending
+  too fast queues the message behind a countdown.
+- **The composer:** files to attach, the model to answer with, and dictation.
+- **Finding chats:** a column of chats by day with a search over every word, pinned chats,
+  projects with their own instructions and files, and a page of every chat to search, filter,
+  archive, export or delete.
+- **Sharing:** a link to a snapshot of a chat, with or without your name, the thinking and the
+  files, and the page that link opens for someone signed out.
+- **The side panel:** a document a reply wrote, as a page to read, as its changes from the
+  version before, or whole.
+- **Settings:** the theme, accent and reading size, the default model, memory and standing
+  instructions, usage, billing and the team, each with its charts.
 - **Accounts:** sign up, sign in with a password or a passkey, two-step sign-in and the error
   pages, from the auth kit.
 
-Every person, project, model and line of code is made up. The chats answer from a script in your
+Every person, team, model, price and figure is made up. The chats answer from a script in your
 browser, and nothing you type is sent anywhere.
 
 ## Run it
@@ -27,9 +36,17 @@ npm install
 npm run dev
 ```
 
+Inside the bestax repository, the folder doesn't run on its own: run
+`pnpm --filter @allxsmith/bestax-docs template dev ai-assistant-web`, which writes the project
+out with its blocks and scenes, installs it and starts it.
+
 Sign in as the demo account, `avery.okonjo@example.com` with the password `lantern-harbor-42`, or
 make an account of your own. The page viewer, the button in the corner, lists every page and the
 demo accounts.
+
+Some chats are set up to show a state: "Outline for the Q4 deck" has used Headwater up, "Pub quiz
+questions on rivers" holds a message behind the countdown, "Reply to the landlord about the
+boiler" stopped partway, and "Why my sourdough comes out flat" is shared.
 
 ## A real model
 
@@ -42,27 +59,41 @@ answering from `src/chat/seed.ts`. To answer with a real model:
 2. Swap `scriptedAdapter(...)` for the bestax-ai adapter that speaks your route's format,
    `anthropicAdapter`, `openAIAdapter`, `aiSdkAdapter`, `textAdapter` or `sseAdapter`, with the
    route's path as its `url`. bestax-ai's `useChat` page, "Server Routes", has a route for each.
-3. Send the steps and the files a reply changes as data parts, `data-steps` and
-   `data-file-change`, in the shapes `src/chat/parts.ts` gives, and check any command on the
-   server again before you run it.
-4. Map the model picker's choices, in `src/chat/seed.ts`, to the models your route allows, and
-   have the route refuse any other.
-5. Give `useChat` an `upload` that stores each attached file and says where it is. Without one a
+3. Thinking needs nothing more. It is bestax-ai's reasoning part, which those adapters fill from
+   what the model streams, and `src/composites/ThinkingSection.tsx` draws it.
+4. Send a chart or a document a reply makes as a data part, `data-chart` or `data-document`, in
+   the shapes `src/chat/parts.ts` gives.
+5. Map the model picker's choices, in `src/chat/seed.ts`, to the models your route allows, and
+   have the route refuse any other. Count each account's messages on the server too: the counts
+   here, in `src/chat/store.tsx`, are for show.
+6. Give `useChat` an `upload` that stores each attached file and says where it is. Without one a
    file travels inside the message as a `data:` URL, which is why the demo takes 5 MB a file. With
    one, raise `MAX_SIZE` in `src/composites/ChatComposer.tsx` to what your storage takes.
 
-The side panel's preview shows only components the app builds and registers by name, in
-`src/composites/previews.tsx`. It never renders what a model writes. To preview a model's own
-code, run it on a sandboxed origin of its own, outside the app.
+The side panel's Read tab sets a document's words as markdown and nothing else. Nothing a model
+writes is run in the page.
 
-The chats live in the browser for the visit, in `src/chat/store.tsx`. A real app loads and saves
-them through its own API there.
+## Dictation
+
+The microphone button in `src/composites/ChatComposer.tsx` uses no microphone. It types a fixed
+sentence a word at a time, so the demo asks for no permission. To make it real, start your
+browser's speech recognition, or record and send the sound to a transcription route of your
+own, where that button starts, and write what comes back into the same draft.
+
+## Sharing, memory and the rest
+
+The chats, the shared links, the settings, the memories and the project files live in the browser
+for the visit, in `src/chat/store.tsx`, `src/settings.tsx` and `src/app/data.ts`. A real app loads
+and saves them through its own API there, and serves a shared chat's snapshot from its server,
+where the page at `/s/:id` reads it.
 
 ## Images
 
-The favicon is a hand-written SVG drawn for this template, and `image-provenance.json` records
-it. The sign-in's paper desk is a scene from the bestax scene library, drawn as code, and the
-icons are Font Awesome's free set.
+Every picture is drawn for this template as code. The favicon and the receipt a chat reads are
+hand-written SVG files, and `image-provenance.json` records both. The product shot, the devices
+on the apps page, the pebble and the mark are drawn inline, in `src/composites`. The lake beside
+the sign-in form and behind the closing call to action, and the sign-in's key and shield, are
+scenes from the bestax scene library. The icons are Font Awesome's free set.
 
 ## License
 
