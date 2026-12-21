@@ -60,8 +60,8 @@ export function TestCardField({
   notice = true,
   id: given,
 }: TestCardFieldProps) {
-  const own = useId();
-  const id = given ?? own;
+  const ownId = useId();
+  const id = given ?? ownId;
   // A refused digit never reaches `value`, so the field keeps the fact here:
   // how many in a row, none once a digit is taken.
   const [refusals, setRefusals] = useState(0);

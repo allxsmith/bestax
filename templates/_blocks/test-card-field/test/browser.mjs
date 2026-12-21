@@ -6,7 +6,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document, navigator */
+/* global document */
 
 const number = page => page.getByLabel('Card number');
 const add = page => page.getByRole('button', { name: 'Add card' }).click();
