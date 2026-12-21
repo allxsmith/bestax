@@ -4,6 +4,8 @@ import {
   DISCOUNT,
   TIERS,
   WORKSHOPS,
+  TEAM_WORKSHOP_DISCOUNT,
+  TIER_SEATS,
   WORKSHOP_DISCOUNT,
   WORKSHOP_PRICE,
 } from './content';
@@ -44,33 +46,46 @@ export interface Line {
 export function totals(order: Pick<Order, 'tickets' | 'workshops' | 'code'>) {
   const lines: Line[] = [];
   let seats = 0;
+  // A ticket takes some off a workshop, and a team ticket takes more.
+  let rate = 0;
   for (const tier of TIERS) {
     const count = order.tickets[tier.id] ?? 0;
     if (!count) continue;
-    seats += count;
+    seats += count * (TIER_SEATS[tier.id] ?? 1);
+    rate = Math.max(
+      rate,
+      tier.id === 'team' ? TEAM_WORKSHOP_DISCOUNT : WORKSHOP_DISCOUNT
+    );
     lines.push({
       label: `${count} × ${tier.name}`,
       note: 'Thu 17 and Fri 18 June',
       amount: count * tier.price,
     });
   }
+  const workshopPrice = WORKSHOP_PRICE * (1 - rate);
   for (const id of order.workshops) {
     const workshop = WORKSHOPS.find(w => w.id === id);
     if (!workshop) continue;
-    const off = seats > 0;
     lines.push({
       label: `Workshop: ${workshop.title}`,
-      note: off
-        ? `Wed 16 June · ${WORKSHOP_DISCOUNT * 100}% off with a ticket`
+      note: rate
+        ? `Wed 16 June · ${Math.round(rate * 100)}% off with a ticket`
         : 'Wed 16 June',
-      amount: off ? WORKSHOP_PRICE * (1 - WORKSHOP_DISCOUNT) : WORKSHOP_PRICE,
-      was: off ? WORKSHOP_PRICE : undefined,
+      amount: workshopPrice,
+      was: rate ? WORKSHOP_PRICE : undefined,
     });
   }
   const subtotal = lines.reduce((sum, line) => sum + line.amount, 0);
   const coded = order.code.trim().toUpperCase() === DISCOUNT.code;
   const discount = coded ? Math.round(subtotal * DISCOUNT.rate * 100) / 100 : 0;
-  return { lines, seats, subtotal, discount, total: subtotal - discount };
+  return {
+    lines,
+    seats,
+    workshopPrice,
+    subtotal,
+    discount,
+    total: subtotal - discount,
+  };
 }
 
 const KEY = 'glasspier-order';

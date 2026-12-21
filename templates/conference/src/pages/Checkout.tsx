@@ -39,14 +39,7 @@ import {
 import { Numbered } from '../composites/Numbered';
 import { OrderSummary } from '../composites/OrderSummary';
 import { PageHead } from '../composites/PageHead';
-import {
-  DISCOUNT,
-  TIERS,
-  WORKSHOPS,
-  WORKSHOP_DISCOUNT,
-  WORKSHOP_PRICE,
-  money,
-} from '../content';
+import { DISCOUNT, TIERS, WORKSHOPS, money } from '../content';
 import { saveOrder, totals } from '../order';
 
 export const CHECKOUT_STEPS = ['Tickets', 'Attendees', 'Payment', 'Done'].map(
@@ -114,7 +107,7 @@ export function Checkout() {
   const summaryRef = useRef<HTMLDivElement>(null);
 
   const order = { tickets, workshops, code: applied };
-  const { seats, total } = totals(order);
+  const { seats, workshopPrice, total } = totals(order);
   const found = listed(problems);
   const step = seats === 0 ? 0 : name && EMAIL.test(email) ? 2 : 1;
 
@@ -143,8 +136,11 @@ export function Checkout() {
     void navigate('/tickets/confirmed');
   };
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
+  /**
+   * Checks the whole form and pays. `confirmed` is the buyer's answer to the
+   * bank's check, which is asked again of the form as it now stands.
+   */
+  const pay = (confirmed: boolean) => {
     setOutcome(null);
     const checked = checkTestCard(card);
     const next: Problems = {
@@ -175,8 +171,14 @@ export function Checkout() {
       requestAnimationFrame(() => summaryRef.current?.focus());
       return;
     }
-    if (checked.card?.outcome === 'approved') finish();
-    else setOutcome(checked.card?.outcome ?? 'declined');
+    const result = checked.card?.outcome ?? 'declined';
+    if (result === 'approved' || (result === 'check' && confirmed)) finish();
+    else setOutcome(result);
+  };
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    pay(false);
   };
 
   const invalid = (text?: string) => ({
@@ -288,11 +290,7 @@ export function Checkout() {
                           title={workshop.title}
                           description={
                             workshop.left
-                              ? `${workshop.starts} · ${workshop.left} seats left · ${money(
-                                  seats
-                                    ? WORKSHOP_PRICE * (1 - WORKSHOP_DISCOUNT)
-                                    : WORKSHOP_PRICE
-                                )}`
+                              ? `${workshop.starts} · ${workshop.left} seats left · ${money(workshopPrice)}`
                               : `${workshop.starts} · sold out`
                           }
                         />
@@ -485,7 +483,11 @@ export function Checkout() {
                           a fresh check. A real checkout would hand you to your
                           bank here.
                         </Paragraph>
-                        <Button type="button" color="warning" onClick={finish}>
+                        <Button
+                          type="button"
+                          color="warning"
+                          onClick={() => pay(true)}
+                        >
                           I’ve confirmed it’s me
                         </Button>
                       </>

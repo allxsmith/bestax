@@ -848,6 +848,10 @@ export const WORKSHOP_PRICE = 180;
 export const WORKSHOP_SEATS = 30;
 /** What a ticket takes off a workshop. */
 export const WORKSHOP_DISCOUNT = 0.15;
+/** What a team ticket takes off a workshop, as its features say. */
+export const TEAM_WORKSHOP_DISCOUNT = 0.2;
+/** How many people one of a tier's tickets seats: a team ticket seats five. */
+export const TIER_SEATS: Record<string, number> = { team: 5 };
 
 export const WORKSHOPS: Workshop[] = [
   {
