@@ -1,0 +1,15 @@
+{
+  "template": "ai-assistant-web",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "5742b616aa534a5d98ca1e5d2d1a7aac9631689b3018f8698219b015a45f109f",
+      "origin": "original",
+      "made": "2026-12-16",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square and three paths, written as code. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Slatewing's mark: a feather on a rounded square.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}
