@@ -233,6 +233,49 @@ const SCENARIOS = {
     );
   },
 
+  // Typing or pasting over a selection is no deletion: a digit out of range
+  // is refused as any other is, and the number kept.
+  async 'typing-over-a-selection-is-checked'({ page, context, expect }) {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const whole = '0000 0000 0000 0002';
+    const kept = async how => {
+      const value = await number(page).inputValue();
+      expect(`${how}: the number is kept`, value === whole, value);
+      expect(
+        `${how}: and the field says why`,
+        (await messageOf(page, 'Card number')).includes(REFUSED)
+      );
+    };
+    await number(page).fill(whole);
+    await number(page).focus();
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.type('4');
+    await kept('all selected, 4 typed');
+    await number(page).evaluate(input => input.setSelectionRange(0, 4));
+    await page.keyboard.type('5');
+    await kept('the first group selected, 5 typed');
+    await page.evaluate(() => navigator.clipboard.writeText('4111 1111'));
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.press('ControlOrMeta+V');
+    await kept('all selected, a short real number pasted');
+    // In range, typed over a selection: taken.
+    await number(page).evaluate(input => input.setSelectionRange(15, 19));
+    await page.keyboard.type('0010');
+    expect(
+      'digits in range replace the selection',
+      (await number(page).inputValue()) === '0000 0000 0000 0010',
+      await number(page).inputValue()
+    );
+    // A digit typed into a whole number doesn't push its last digit out.
+    await number(page).evaluate(input => input.setSelectionRange(5, 5));
+    await page.keyboard.type('7');
+    expect(
+      'a whole number takes no more digits',
+      (await number(page).inputValue()) === '0000 0000 0000 0010',
+      await number(page).inputValue()
+    );
+  },
+
   // A refusal is about the slip just made, and goes once the field is left
   // or the form is checked.
   async 'a-refusal-does-not-outlive-its-slip'({ page, expect }) {

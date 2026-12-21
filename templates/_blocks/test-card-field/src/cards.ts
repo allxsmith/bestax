@@ -115,19 +115,36 @@ export function editExpiry(typed: string, before: string): string {
     : formatExpiry(typed);
 }
 
+/** Whether `part`'s characters are all in `whole`, in order. */
+function within(part: string, whole: string): boolean {
+  let at = 0;
+  for (const char of part) {
+    at = whole.indexOf(char, at) + 1;
+    if (!at) return false;
+  }
+  return true;
+}
+
 /**
  * The card number after an edit, from what the field holds now and the
- * digits it held. An edit that leaves fewer digits is a deletion: it's
- * taken, less any digit it moved out of the 0000 range, and never refused,
- * since nothing was typed. Any other edit is `takeDigits`'.
+ * digits it held. A deletion only takes digits away, so what's left is what
+ * was there, in order: it's taken, less any digit it moved out of the 0000
+ * range, and never refused, since nothing was typed. Typing or pasting over
+ * a selection adds digits, so it's checked as `takeDigits` checks any edit.
+ * A digit typed into a number already whole is dropped, so it doesn't push
+ * the last one out.
  */
 export function editNumber(
   typed: string,
   before: string
 ): { digits: string; refused: boolean } {
   const taken = takeDigits(typed);
-  const deleted = typed.replace(/\D/g, '').length < before.length;
-  return deleted ? { digits: taken.digits, refused: false } : taken;
+  const now = typed.replace(/\D/g, '');
+  if (now.length < before.length && within(now, before))
+    return { digits: taken.digits, refused: false };
+  if (!taken.refused && before.length === 16 && now.length > 16)
+    return { digits: before, refused: false };
+  return taken;
 }
 
 /**
