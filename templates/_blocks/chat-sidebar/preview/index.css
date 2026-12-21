@@ -1,0 +1,15 @@
+/* What a template sets round the sidebar, scoped to its frame and in
+   Bulma's own registered variables: the column on the scheme's second
+   shade, its items on that shade too, and the open conversation on a soft
+   tint of the primary in place of Menu's filled link color. */
+.app-frame {
+  --bulma-app-frame-nav-background: var(--bulma-scheme-main-bis);
+}
+
+.app-frame-nav .menu {
+  --bulma-menu-item-background-l: var(--bulma-scheme-main-bis-l);
+  --bulma-menu-item-selected-h: var(--bulma-primary-h);
+  --bulma-menu-item-selected-s: var(--bulma-primary-s);
+  --bulma-menu-item-selected-background-l: var(--bulma-soft-l);
+  --bulma-menu-item-selected-color-l: var(--bulma-bold-l);
+}

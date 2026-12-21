@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Drafting compass",
+  "description": "A drafting compass drawing a glowing arc across a sheet on a studio table, among a browser window, code brackets, swatch cards and a pencil, under sparkles.",
+  "scenes": ["scene-kit"],
+  "mascot": {
+    "label": "Draw a circle",
+    "says": "The compass draws a glowing circle"
+  }
+}
