@@ -45,6 +45,7 @@ const OWNER = {
 // The address the owner was first seeded with, which a database from then
 // still has until the mock moves it.
 const FIRST_OWNER_EMAIL = 'avery.okonjo@example.com';
+const FIRST_OWNER_PASSWORD = 'lantern-harbor-42';
 // The short address single sign-on's hint offers.
 const SSO_DEMO = 'demo@sso.example';
 const MEMBER = {
@@ -458,53 +459,113 @@ async function chromiumScenario(scenario, { browser, app, dist, record }) {
 }
 
 /**
- * A database seeded with the owner's first, long address gets the short one
- * when the mock next opens it. The mock opens its database once, so this
- * runs where a page load starts it again: without the service worker.
+ * A database seeded with the owner's first, long address and password gets
+ * the short ones when the mock next opens it, and a password the visitor
+ * set stays. The mock opens its database once, so this runs where a page
+ * load starts it again: without the service worker.
  */
 async function movedOwner(scenario, { frame, go, record }) {
   await frame.getByTestId('sign-out').click();
   await waitForPath(frame, u => u.pathname === '/sign-in');
-  await frame.evaluate(
-    async ({ name, from, to }) => {
-      const ask = request =>
-        new Promise((resolve, reject) => {
-          request.onsuccess = () => resolve(request.result);
-          request.onerror = () => reject(request.error);
+  // Puts the owner back at the first address with `password`, hashed as
+  // the mock hashes one, and forgets that the move ever ran.
+  const seedAsBefore = password =>
+    frame.evaluate(
+      async ({ name, from, to, password }) => {
+        const encode = bytes =>
+          btoa(String.fromCharCode(...bytes))
+            .replace(/\+/g, '-')
+            .replace(/\//g, '_')
+            .replace(/=+$/, '');
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const key = await crypto.subtle.importKey(
+          'raw',
+          new TextEncoder().encode(password),
+          'PBKDF2',
+          false,
+          ['deriveBits']
+        );
+        const bits = await crypto.subtle.deriveBits(
+          { name: 'PBKDF2', hash: 'SHA-512', salt, iterations: 210_000 },
+          key,
+          256
+        );
+        const ask = request =>
+          new Promise((resolve, reject) => {
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+        const database = await ask(indexedDB.open(name));
+        const tx = database.transaction(['users', 'meta'], 'readwrite');
+        const users = tx.objectStore('users');
+        const user = await ask(users.index('email').get(from));
+        users.put({
+          ...user,
+          email: to,
+          passwordHash: encode(new Uint8Array(bits)),
+          passwordSalt: encode(salt),
         });
-      const database = await ask(indexedDB.open(name));
-      const tx = database.transaction(['users', 'meta'], 'readwrite');
-      const users = tx.objectStore('users');
-      const user = await ask(users.index('email').get(from));
-      users.put({ ...user, email: to });
-      tx.objectStore('meta').delete('demo-owner-moved');
-      await new Promise(resolve => (tx.oncomplete = resolve));
-      database.close();
-    },
-    {
-      name: `${APP_ID}-mock-api`,
-      from: OWNER.email,
-      to: FIRST_OWNER_EMAIL,
-    }
-  );
+        tx.objectStore('meta').delete('demo-owner-moved');
+        await new Promise(resolve => (tx.oncomplete = resolve));
+        database.close();
+      },
+      {
+        name: `${APP_ID}-mock-api`,
+        from: OWNER.email,
+        to: FIRST_OWNER_EMAIL,
+        password,
+      }
+    );
   // The home page, not sign-in, where the passkey from above would sign
-  // in by autofill before the form is used.
-  await go('/');
-  await frame.getByRole('heading', { name: APP_NAME }).waitFor();
-  const moved = await frame.evaluate(async account => {
-    const response = await fetch('/api/sign-in/password', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(account),
-    });
-    const body = await response.json();
-    return `${response.status} ${body.user?.email ?? body.error?.code}`;
-  }, OWNER);
+  // in by autofill before anything else.
+  const reopen = async () => {
+    await go('/');
+    await frame.getByRole('heading', { name: APP_NAME }).waitFor();
+  };
+  const signIn = account =>
+    frame.evaluate(async account => {
+      const response = await fetch('/api/sign-in/password', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(account),
+      });
+      const body = await response.json();
+      if (response.ok) await fetch('/api/sign-out', { method: 'POST' });
+      return `${response.status} ${body.user?.email ?? body.error?.code}`;
+    }, account);
+
+  await seedAsBefore(FIRST_OWNER_PASSWORD);
+  const before = await signIn({
+    email: FIRST_OWNER_EMAIL,
+    password: FIRST_OWNER_PASSWORD,
+  });
+  await reopen();
+  const moved = await signIn(OWNER);
+  const offered = (
+    await frame.evaluate(() =>
+      fetch('/api/demo/accounts').then(response => response.json())
+    )
+  ).accounts[0];
   record(
     scenario,
-    "an owner seeded at the first address moves to the demo account's",
-    moved === `200 ${OWNER.email}`,
-    moved
+    "an owner seeded with the first address and password gets the demo account's",
+    before === `200 ${FIRST_OWNER_EMAIL}` &&
+      moved === `200 ${OWNER.email}` &&
+      offered.email === OWNER.email &&
+      offered.password === OWNER.password,
+    `${before}, ${moved}`
+  );
+
+  const own = 'a password of my own 7';
+  await seedAsBefore(own);
+  await reopen();
+  const kept = await signIn({ email: OWNER.email, password: own });
+  const notSeeded = await signIn(OWNER);
+  record(
+    scenario,
+    'the move keeps a password the visitor set',
+    kept === `200 ${OWNER.email}` && notSeeded === '401 credentials',
+    `${kept}, ${notSeeded}`
   );
 }
 
@@ -676,8 +737,11 @@ async function passwordFlows(
     await errorText(frame)
   );
 
-  // The page says which account to try, and fills it in at a press.
+  // The page says which account to try, and fills it in at a press, over
+  // whatever was typed, each time.
   const offer = await frame.getByTestId('demo-account').textContent();
+  await frame.getByTestId('use-demo-account').click();
+  await frame.getByLabel('Password', { exact: true }).fill('typed over it');
   await frame.getByTestId('use-demo-account').click();
   const typed = {
     email: await frame.getByLabel('Email').inputValue(),
@@ -691,6 +755,21 @@ async function passwordFlows(
       typed.email === OWNER.email &&
       typed.password === OWNER.password,
     offer
+  );
+  // The demo accounts say which has two-factor on, so the page offers one
+  // whose password alone signs in.
+  const listed = (
+    await frame.evaluate(() =>
+      fetch('/api/demo/accounts').then(response => response.json())
+    )
+  ).accounts;
+  record(
+    scenario,
+    'the demo accounts say which has two-factor on',
+    listed.find(each => each.email === OWNER.email)?.hasTwoFactor === false &&
+      listed.find(each => each.email === TWO_FACTOR.email)?.hasTwoFactor ===
+        true,
+    listed.map(each => `${each.email} ${each.hasTwoFactor}`).join(', ')
   );
   await frame.getByRole('button', { name: 'Sign in', exact: true }).click();
   const filledIn = await waitForPath(frame, u => u.pathname === '/app');

@@ -216,10 +216,13 @@ page can't register one, the same handlers run behind a patched `fetch` instead.
 its own service worker in charge of its preview, so there that is the only path.
 
 **The demo account.** The first demo account is `demo@example.com` with the password `demo1234`,
-short so a visitor can type it. The sign-in page reads it from `GET /api/demo/accounts` and shows
-it in a "Try the demo" notice with a button that fills the form, for as long as that password still
-signs in. A real backend has no such endpoint, so the notice isn't there. Single sign-on's page
-offers `demo@sso.example` the same way.
+short so a visitor can type it. The sign-in page reads the demo accounts from
+`GET /api/demo/accounts` and offers the first whose seeded password still signs in and that has no
+two-factor on (`hasTwoFactor`), in a "Try the demo" notice with a button that fills the form. A
+real backend has no such endpoint, so the notice isn't there. Single sign-on's page offers
+`demo@sso.example`. A database seeded when the owner's address was longer has that account moved
+to the new one as the mock opens it, with the new password only if the seeded one was still in
+use.
 
 `/api/demo/*` exists only in the mock, for the page viewer: `GET /api/demo/accounts` lists the
 demo accounts (invented people, with their passwords) the database still has, `POST /api/demo/sign-in-as` signs in as

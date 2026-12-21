@@ -50,12 +50,12 @@ function keepNextOf(request: Request) {
 }
 
 // The demo account the page offers: the first whose seeded password still
-// signs in with nothing more to do, so no second factor. A real backend
+// signs in with nothing more to do, so one without two-factor on. A real backend
 // has no demo accounts, and the page then offers none.
 export async function signInLoader() {
   const accounts = await demoApi.accounts().catch(() => null);
   const demo = accounts?.find(
-    account => account.password && !account.recoveryCode
+    account => account.password && !account.hasTwoFactor
   );
   return { demo: demo ?? null };
 }
@@ -101,11 +101,12 @@ export async function signInAction({ request }: ActionFunctionArgs) {
 // button that types it for them.
 function DemoAccountNotice({
   demo,
-  used,
+  fills,
   onUse,
 }: {
   demo: DemoAccount;
-  used: boolean;
+  // How many times the button has filled the form.
+  fills: number;
   onUse: () => void;
 }) {
   return (
@@ -127,9 +128,10 @@ function DemoAccountNotice({
       >
         Fill it in
       </Button>
-      {/* Said to a screen reader when the button has filled the form. */}
+      {/* Said to a screen reader each time the button fills the form: a
+          new element each time, so a second press is announced too. */}
       <Span role="status" visibility="sr-only">
-        {used ? 'Filled in. Press Sign in.' : ''}
+        {fills > 0 && <Span key={fills}>Filled in. Press Sign in.</Span>}
       </Span>
     </Callout>
   );
@@ -137,8 +139,10 @@ function DemoAccountNotice({
 
 export function SignIn() {
   const { demo } = useLoaderData<typeof signInLoader>();
-  // The demo account, once its button has filled the form with it.
-  const [filled, setFilled] = useState<DemoAccount>();
+  // How many times the demo account's button has filled the form. Each
+  // press starts the fields again with it, over whatever was typed.
+  const [fills, setFills] = useState(0);
+  const filled = fills && demo ? demo : undefined;
   const result = useActionData<typeof signInAction>();
   const navigation = useNavigation();
   const intent =
@@ -194,8 +198,8 @@ export function SignIn() {
       {demo && (
         <DemoAccountNotice
           demo={demo}
-          used={Boolean(filled)}
-          onUse={() => setFilled(demo)}
+          fills={fills}
+          onUse={() => setFills(fills + 1)}
         />
       )}
       <Form method="post">
@@ -203,7 +207,7 @@ export function SignIn() {
             in the markup as typed. Filling in the demo account starts
             them again with its email and password. */}
         <Input
-          key={filled ? 'demo-email' : 'email'}
+          key={`email-${fills}`}
           label="Email"
           name="email"
           type="email"
@@ -214,7 +218,7 @@ export function SignIn() {
           data-testid="email"
         />
         <PasswordInput
-          key={filled ? 'demo-password' : 'password'}
+          key={`password-${fills}`}
           defaultValue={filled?.password}
           label="Password"
           name="password"

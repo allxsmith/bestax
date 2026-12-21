@@ -241,8 +241,10 @@ export function db() {
       }
     },
   }).then(async database => {
-    await seedOnce(database);
+    // The move goes first, so the seed finds the owner at the new address
+    // and doesn't add a second one.
     await moveDemoOwner(database);
+    await seedOnce(database);
     return database;
   });
   return dbPromise;
