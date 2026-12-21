@@ -1,0 +1,15 @@
+{
+  "scene": "reading-room",
+  "images": [
+    {
+      "path": "test/reading-room.svg",
+      "sha256": "ed6d5cd666c28c077ec89a5f547869f5da5c4c46197b363ee30917463ccf1b6f",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/reading-room/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A reading room at a tall arched window, with a lamp and an open book on a desk, shelves of bound volumes, and a city under stars beyond the glass.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}
