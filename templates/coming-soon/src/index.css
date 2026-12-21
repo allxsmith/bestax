@@ -107,8 +107,12 @@ a:hover {
   color: #a0aec0;
 }
 
+/*
+ * The Notify me button. Its gradient starts from a deeper blue than the original's, so the white
+ * label reads at 4.5:1 or better all the way across. scripts/template-contrast.test.mjs measures it.
+ */
 .button.is-info.is-medium {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #4f6ae7 0%, #764ba2 100%);
   border: none;
   color: #ffffff;
   font-weight: 600;
