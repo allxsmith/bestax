@@ -1,0 +1,113 @@
+import { createBrowserRouter, Outlet } from 'react-router';
+import { Theme } from '@allxsmith/bestax-bulma';
+import { useColorMode } from './blocks/color-scheme';
+import {
+  PageTitle,
+  accountRoutes,
+  authRoot,
+  authRoutes,
+  errorRoutes,
+  requireSignedIn,
+} from './blocks/auth-kit';
+import { page } from './blocks/page-viewer';
+import { AppLayout, layoutLoader } from './AppLayout.tsx';
+import { SiteLayout } from './SiteLayout.tsx';
+import { Apply } from './pages/Apply.tsx';
+import { ApplyForm } from './pages/ApplyForm.tsx';
+import { Autopay, autopayLoader } from './pages/Autopay.tsx';
+import { CardPage } from './pages/CardPage.tsx';
+import { Cards, cardsAction, cardsLoader } from './pages/Cards.tsx';
+import { Dashboard, dashboardLoader } from './pages/Dashboard.tsx';
+import { Home } from './pages/Home.tsx';
+import { Rewards, rewardsLoader } from './pages/Rewards.tsx';
+import { Statements, statementsLoader } from './pages/Statements.tsx';
+
+// Every page sits in the color mode the header's switch sets, held by the
+// color-scheme block.
+function Root() {
+  const { mode } = useColorMode();
+  return (
+    <Theme isRoot colorMode={mode}>
+      <PageTitle />
+      <Outlet />
+    </Theme>
+  );
+}
+
+// The app is its routes: the public site, the card application, the auth
+// kit's account pages, and the signed-in bank under /app. main.tsx hands
+// this to the kit's startApp.
+export function createAppRouter() {
+  return createBrowserRouter([
+    authRoot(
+      [
+        {
+          Component: SiteLayout,
+          children: [
+            { index: true, Component: Home, ...page('Home', 'Site') },
+            {
+              path: 'card',
+              Component: CardPage,
+              ...page('The Everyday card', 'Site'),
+            },
+            {
+              path: 'apply',
+              Component: Apply,
+              ...page('Apply for a card', 'Apply'),
+            },
+          ],
+        },
+        {
+          path: 'apply/form',
+          Component: ApplyForm,
+          ...page('Your application', 'Apply'),
+        },
+        ...authRoutes,
+        {
+          path: 'app',
+          middleware: [requireSignedIn],
+          Component: AppLayout,
+          loader: layoutLoader,
+          // Who may open the pages under it, for the page viewer's locks.
+          handle: { access: 'signed-in' },
+          children: [
+            {
+              index: true,
+              Component: Dashboard,
+              loader: dashboardLoader,
+              ...page('Home', 'Bank'),
+            },
+            {
+              path: 'cards',
+              Component: Cards,
+              loader: cardsLoader,
+              action: cardsAction,
+              ...page('Cards', 'Bank'),
+            },
+            {
+              path: 'cards/autopay',
+              Component: Autopay,
+              loader: autopayLoader,
+              ...page('Autopay', 'Bank'),
+            },
+            {
+              path: 'rewards',
+              Component: Rewards,
+              loader: rewardsLoader,
+              ...page('Rewards', 'Bank'),
+            },
+            {
+              path: 'statements',
+              Component: Statements,
+              loader: statementsLoader,
+              ...page('Statements', 'Bank'),
+            },
+            ...accountRoutes,
+          ],
+        },
+        ...errorRoutes,
+      ],
+      { Component: Root }
+    ),
+  ]);
+}
