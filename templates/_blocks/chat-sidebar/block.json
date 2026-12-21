@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Chat sidebar",
+  "description": "A chat app's conversations for an AppFrame's column: the workspace, New chat, search, projects, and chats by day with what each waits on.",
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.88.0",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  }
+}
