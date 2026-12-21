@@ -27,6 +27,10 @@ npm install
 npm run dev
 ```
 
+Inside the bestax repository, the folder doesn't run on its own: run
+`pnpm --filter @allxsmith/bestax-docs template dev ai-chat-app`, which writes the project out with
+its blocks and scene, installs it and starts it.
+
 Sign in as the demo account, `avery.okonjo@example.com` with the password `lantern-harbor-42`, or
 make an account of your own. The page viewer, the button in the corner, lists every page and the
 demo accounts.
