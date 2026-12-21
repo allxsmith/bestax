@@ -1,0 +1,54 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Podcast",
+  "description": "A podcast's site: a player that keeps playing from page to page, episodes with chapters, notes and a transcript, supporter plans and a pitch form.",
+  "kind": "blog/podcast",
+  "industries": ["creative/music"],
+  "style": ["bold"],
+  "scheme": "both",
+  "layout": ["top-navbar", "full-bleed-hero"],
+  "level": "complete",
+  "pages": [
+    { "path": "/", "title": "Home" },
+    { "path": "/episodes", "title": "Episodes" },
+    { "path": "/episodes/14", "title": "An episode" },
+    { "path": "/about", "title": "About" },
+    { "path": "/support", "title": "Support the show" },
+    { "path": "/pitch", "title": "Pitch us" }
+  ],
+  "blocks": [
+    "color-scheme",
+    "site-navbar",
+    "hero",
+    "audio-player",
+    "stats-band",
+    "steps",
+    "chart-panel",
+    "pricing",
+    "faq",
+    "call-to-action",
+    "site-footer"
+  ],
+  "scenes": ["stargazer"],
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  },
+  "tags": [
+    "podcast",
+    "audio-player",
+    "episodes",
+    "transcript",
+    "charts",
+    "pitch-form"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2026-12-20"
+}

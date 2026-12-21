@@ -93,6 +93,7 @@
       "id": "blog",
       "label": "Blog and editorial",
       "description": "Sites built around writing: posts, articles and episodes.",
+      "intro": "Sites built around writing. A front page leads with the newest or the biggest piece, each piece has a page set for reading, and lists by section, writer or tag lead to the rest, built from Card, Pagination, Tabs, Content and a table of contents beside a long piece.",
       "children": [
         {
           "id": "blog",
@@ -112,7 +113,8 @@
         {
           "id": "podcast",
           "label": "Podcast",
-          "description": "A show's episodes, each with notes and a player."
+          "description": "A show's episodes, each with notes and a player.",
+          "intro": "A show on the web: the latest episode with a player on the home page, every episode in a list to search and filter by season, and a page per episode with chapters, show notes and a transcript in Tabs, built from Slider, SegmentedControl, Pagination, Tabs and a Modal for following the feed."
         }
       ]
     },
@@ -674,6 +676,7 @@
       "id": "creative",
       "label": "Creative and media",
       "description": "Making and sharing pictures, sound, film and words.",
+      "intro": "Sites for people who make things and want them seen, heard or read. The work comes first: big pictures, a player or a page set for reading, with the maker's name close by and one clear way to follow, book or subscribe, built from Card, Image, Content and Tabs.",
       "children": [
         {
           "id": "photography",
@@ -683,7 +686,8 @@
         {
           "id": "music",
           "label": "Music",
-          "description": "Musicians, bands and labels."
+          "description": "Musicians, bands and labels.",
+          "intro": "Sites for people who make music and the shows about them: something to play on the first screen, the records or episodes in a list, the people behind them, and a way to follow or support, built from Slider, Media, Card and a form with a few fields."
         },
         {
           "id": "film",
