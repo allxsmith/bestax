@@ -1,0 +1,149 @@
+/**
+ * The ports' white labels read on their fills (#2727).
+ *
+ * Four of the ported templates put white text on a brand fill of the
+ * original's that read under the 4.5:1 WCAG asks of text. Each fill was
+ * deepened, close to the original's hue, until the label passes. This holds
+ * each one there: it reads the rule from the template's stylesheet and
+ * measures the text against every color of its fill, so a gradient passes
+ * from end to end, in each state the rule list names.
+ */
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, it } from 'vitest';
+
+const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+/** What WCAG 2 asks of text under 24px, or under 19px bold. */
+const AA = 4.5;
+
+/**
+ * Each spot: the template, what a visitor would call it, and the selectors of
+ * its rules in `src/index.css`, one for each state. A rule's `background` or
+ * `background-color` is its fill and its `color` its text. A state's rule
+ * that sets no `color` takes `text`, the color it inherits.
+ */
+const SPOTS = [
+  {
+    template: 'coming-soon',
+    name: 'the Notify me button',
+    rules: [{ selector: '.button.is-info.is-medium' }],
+  },
+  {
+    template: 'cv',
+    name: 'the skip link',
+    rules: [{ selector: '.skip-link' }],
+  },
+  {
+    template: 'login',
+    name: 'the Login button',
+    rules: [
+      { selector: '.button.is-info' },
+      { selector: '.button.is-info:hover', text: '#fff' },
+      { selector: '.button.is-info:active', text: '#fff' },
+    ],
+  },
+  {
+    template: 'tropico',
+    name: 'the orange buttons',
+    rules: [
+      { selector: '.button.is-orange' },
+      { selector: '.button.is-orange:hover' },
+    ],
+  },
+];
+
+const NAMED = { white: '#ffffff', black: '#000000' };
+
+/** `#rgb`, `#rrggbb` or a color's name, as `[r, g, b]` from 0 to 255. */
+function rgb(color) {
+  const hex = NAMED[color.toLowerCase()] ?? color;
+  const digits = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex)?.[1];
+  assert.ok(digits, `${color} is not a hex color or a name this test knows`);
+  const six =
+    digits.length === 3 ? [...digits].map(d => d + d).join('') : digits;
+  return [0, 2, 4].map(i => parseInt(six.slice(i, i + 2), 16));
+}
+
+/** WCAG 2's relative luminance. */
+function luminance(color) {
+  const [r, g, b] = rgb(color).map(c => {
+    const v = c / 255;
+    return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** WCAG 2's contrast ratio of two colors. */
+function contrast(a, b) {
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+/** The declarations of the one rule a stylesheet gives exactly `selector`. */
+function declarations(css, selector) {
+  const rules = [
+    ...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g),
+  ].filter(([, selectors]) => selectors.trim() === selector);
+  assert.equal(rules.length, 1, `one rule for exactly ${selector}`);
+  return Object.fromEntries(
+    rules[0][2]
+      .split(';')
+      .map(line => line.split(':'))
+      .filter(parts => parts.length > 1)
+      .map(([property, ...value]) => [
+        property.trim(),
+        value.join(':').replace('!important', '').trim(),
+      ])
+  );
+}
+
+/** Every color a fill names: one for a plain color, each stop of a gradient. */
+const colorsOf = value =>
+  value.match(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b|\b(?:white|black)\b/gi) ?? [];
+
+describe('contrast', () => {
+  it('measures the ratios WCAG gives', () => {
+    assert.equal(contrast('#fff', '#000'), 21);
+    assert.equal(contrast('white', '#ffffff'), 1);
+    // #767676 is the lightest grey that passes on white.
+    assert.ok(contrast('#767676', '#fff') >= AA);
+    assert.ok(contrast('#777777', '#fff') < AA);
+  });
+
+  it('fails the fills the originals had', () => {
+    assert.ok(contrast('#fff', '#f59e0b') < AA);
+    assert.ok(contrast('#fff', '#667eea') < AA);
+    assert.ok(contrast('#fff', '#ff470f') < AA);
+    assert.ok(contrast('#fff', '#fc5d35') < AA);
+  });
+});
+
+describe("the ports' white labels", () => {
+  for (const { template, name, rules } of SPOTS) {
+    it(`${template}, ${name}: ${AA}:1 or better across the fill`, () => {
+      const css = readFileSync(
+        join(REPO, 'templates', template, 'src/index.css'),
+        'utf8'
+      );
+      for (const { selector, text } of rules) {
+        const rule = declarations(css, selector);
+        const fill = rule.background ?? rule['background-color'];
+        const label = rule.color ?? text;
+        assert.ok(fill && label, `${selector} names a fill and a text color`);
+        const fills = colorsOf(fill);
+        assert.ok(fills.length > 0, `${selector}'s fill names a color`);
+        for (const color of fills) {
+          const ratio = contrast(label, color);
+          assert.ok(
+            ratio >= AA,
+            `templates/${template}/src/index.css: ${selector} puts ${label} on ${color}, ` +
+              `which reads at ${ratio.toFixed(2)}:1, under ${AA}:1. Deepen the fill.`
+          );
+        }
+      }
+    });
+  }
+});

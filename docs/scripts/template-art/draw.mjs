@@ -38,7 +38,6 @@ import {
   templatePaths,
   trackedTemplates,
 } from '../../../scripts/lib/templates.mjs';
-import { isKit } from '../../../scripts/lib/template-scenes.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const REPO = dirname(dirname(dirname(HERE)));
@@ -70,15 +69,20 @@ export function method(slug) {
  */
 export function portedSlugs(root = REPO) {
   const tracked = trackedTemplates(root);
-  const read = new Map(
-    readTemplates(root, { tracked }).templates.map(t => [t.slug, t])
-  );
+  const { templates, shared } = readTemplates(root, { tracked });
+  const read = new Map(templates.map(t => [t.slug, t]));
+  // A scene draws a picture unless its manifest marks it internal, as the
+  // kit's does. A name the reader has no part for draws nothing here, so a
+  // misspelled scene keeps its port on the list while the reader names it.
+  const draws = name => {
+    const part = shared.parts.get(`scene:${name}`);
+    return Boolean(part) && !part.internal;
+  };
   return templatePaths(tracked)
     .slugs.filter(slug => {
       const template = read.get(slug);
       if (!template) return true;
-      const drawsFromLibrary = template.scenes.some(name => !isKit(name));
-      return template.origin.type === 'ported' && !drawsFromLibrary;
+      return template.origin.type === 'ported' && !template.scenes.some(draws);
     })
     .sort();
 }

@@ -69,15 +69,21 @@ describe('which templates have a scene here', () => {
         title: 'Hotel',
         scenes: ['lighthouse'],
       });
-      // Naming only a kit, which draws nothing, leaves a port on the list.
-      writePart(root, 'scene:scene-kit', { fields: { internal: true } });
+      // Naming only an internal part, which draws nothing, leaves a port on
+      // the list, whatever the part is called; so does a name with no part.
+      writePart(root, 'scene:plumbing', { fields: { internal: true } });
       writeManifest(root, 'cv', {
         ...PORT_MANIFEST,
         title: 'CV',
-        scenes: ['scene-kit'],
+        scenes: ['plumbing'],
+      });
+      writeManifest(root, 'tropico', {
+        ...PORT_MANIFEST,
+        title: 'Tropico',
+        scenes: ['no-such-scene'],
       });
       stage(root);
-      assert.deepEqual(portedSlugs(root), ['cv', 'login', 'rent']);
+      assert.deepEqual(portedSlugs(root), ['cv', 'login', 'rent', 'tropico']);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
