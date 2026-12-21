@@ -100,9 +100,25 @@ function declarations(css, selector) {
   );
 }
 
-/** Every color a fill names: one for a plain color, each stop of a gradient. */
-const colorsOf = value =>
-  value.match(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b|\b(?:white|black)\b/gi) ?? [];
+const COLOR = /#[0-9a-f]{6}\b|#[0-9a-f]{3}\b|\b(?:white|black)\b/gi;
+
+/**
+ * Every color a fill names: one for a plain color, each stop of a gradient.
+ * A fill that holds anything this can't measure, such as `rgb()`, a variable
+ * or another color's name, throws, so a stop is never passed over unmeasured.
+ */
+function colorsOf(value) {
+  const rest = value
+    .replace(COLOR, '')
+    .replace(/linear-gradient|-?[\d.]+(?:deg|%)|[(),\s]/g, '');
+  assert.equal(
+    rest,
+    '',
+    `"${value}" holds "${rest}", which this test can't measure. ` +
+      'Write each color of the fill as hex.'
+  );
+  return value.match(COLOR) ?? [];
+}
 
 describe('contrast', () => {
   it('measures the ratios WCAG gives', () => {
@@ -111,6 +127,20 @@ describe('contrast', () => {
     // #767676 is the lightest grey that passes on white.
     assert.ok(contrast('#767676', '#fff') >= AA);
     assert.ok(contrast('#777777', '#fff') < AA);
+  });
+
+  it('reads every color of a fill, and refuses one it cannot measure', () => {
+    assert.deepEqual(colorsOf('#fff'), ['#fff']);
+    assert.deepEqual(
+      colorsOf('linear-gradient(135deg, #b06105 0%, white 100%)'),
+      ['#b06105', 'white']
+    );
+    assert.throws(
+      () => colorsOf('linear-gradient(135deg, rgb(245 158 11) 0%, #92400e)'),
+      /can't measure/
+    );
+    assert.throws(() => colorsOf('var(--brand)'), /can't measure/);
+    assert.throws(() => colorsOf('orange'), /can't measure/);
   });
 
   it('fails the fills the originals had', () => {
