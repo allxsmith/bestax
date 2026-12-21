@@ -298,6 +298,46 @@ const SCENARIOS = {
       (await number(page).inputValue()) === '0000 0000 0500 0002',
       await number(page).inputValue()
     );
+    // Delete in front of a group's space, and Backspace after it, take the
+    // digit beyond the space: the space alone can't be deleted.
+    await number(page).fill('0000 0001');
+    await number(page).evaluate(input => input.setSelectionRange(4, 4));
+    await page.keyboard.press('Delete');
+    expect(
+      'Delete before a space takes the next digit',
+      (await number(page).inputValue()) === '0000 001',
+      await number(page).inputValue()
+    );
+    await page.keyboard.press('Delete');
+    expect(
+      'and goes on past it',
+      (await number(page).inputValue()) === '0000 01',
+      await number(page).inputValue()
+    );
+    await number(page).fill('0000 0001');
+    await number(page).evaluate(input => input.setSelectionRange(5, 5));
+    await page.keyboard.press('Backspace');
+    expect(
+      'Backspace after a space takes the digit before it',
+      (await number(page).inputValue()) === '0000 001' &&
+        (await number(page).evaluate(input => input.selectionStart)) === 3,
+      await number(page).inputValue()
+    );
+    // A paste that runs past sixteen digits is cut at the end, and the
+    // caret stays after what was pasted.
+    await number(page).fill('0000 0000 0000 000');
+    await number(page).evaluate(input => input.setSelectionRange(5, 5));
+    await page.keyboard.insertText('11');
+    expect(
+      'digits past the sixteenth are cut',
+      (await number(page).inputValue()) === '0000 1100 0000 0000' &&
+        (await number(page).evaluate(input => input.selectionStart)) === 7,
+      [
+        await number(page).inputValue(),
+        await number(page).evaluate(input => input.selectionStart),
+      ]
+    );
+    await number(page).fill('0000 0000 0500 0002');
     // A refused digit leaves the caret where it was too.
     await number(page).evaluate(input => input.setSelectionRange(2, 2));
     await page.keyboard.type('4');

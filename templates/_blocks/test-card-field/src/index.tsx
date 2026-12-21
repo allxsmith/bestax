@@ -26,6 +26,7 @@ import {
   editExpiry,
   editNumber,
   pastedNumber,
+  takeDigits,
   type CardProblems,
   type CardValue,
   type TestCard,
@@ -139,27 +140,33 @@ export function TestCardField({
           const input = event.target;
           const typed = input.value;
           const { inputType } = event.nativeEvent as InputEvent;
-          const { digits, refused: cut } = editNumber(
-            typed,
-            value.number,
-            inputType
-          );
-          // The number is spaced again as it's drawn, which sends the caret
-          // to the end. It goes back after the digits it stood after, less
-          // any the edit added that weren't taken.
+          const edit = editNumber(typed, value.number, inputType);
+          const cut = edit.refused;
           const all = typed.replace(/\D/g, '');
-          const kept = cut ? value.number : digits;
-          const ahead = typed
+          let digits = edit.digits;
+          // The digits before the caret, as the browser left it.
+          let ahead = typed
             .slice(0, input.selectionStart ?? typed.length)
             .replace(/\D/g, '').length;
+          if (inputType?.startsWith('delete') && all === value.number) {
+            // Only a group's space was deleted, which the spacing puts
+            // back: Delete takes the digit after it, and Backspace the
+            // digit before it, so neither key stops at a space.
+            const at = inputType.endsWith('Forward') ? ahead : ahead - 1;
+            if (at >= 0 && at < all.length) {
+              digits = takeDigits(all.slice(0, at) + all.slice(at + 1)).digits;
+              ahead = at;
+            }
+          } else if (cut || (digits === value.number && all.length > 16)) {
+            // Digits typed at the caret and not taken: it stays before them.
+            ahead -= Math.max(0, all.length - value.number.length);
+          }
+          // The number is spaced again as it's drawn, which sends the caret
+          // to the end. It goes back after the digits it stood after.
+          const kept = cut ? value.number : digits;
           caretRef.current = {
             input,
-            at: caretAfter(
-              Math.min(
-                kept.length,
-                Math.max(0, ahead - Math.max(0, all.length - kept.length))
-              )
-            ),
+            at: caretAfter(Math.min(kept.length, Math.max(0, ahead))),
           };
           refuse(cut);
           if (!cut) onChange({ ...value, number: digits });
