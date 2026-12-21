@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import {
   Block,
   Button,
@@ -17,6 +17,7 @@ import {
 import { useSession } from '../../blocks/auth-kit';
 import {
   SETUP_PLANS,
+  isPlanId,
   priceOf,
   readPick,
   savePick,
@@ -34,7 +35,13 @@ import { SetupFrame } from '../../composites/SetupFrame.tsx';
 export function Plan() {
   const session = useSession();
   const navigate = useNavigate();
-  const [pick, setPick] = useState(readPick);
+  // A button on the pricing page names its plan in the address.
+  const [params] = useSearchParams();
+  const [pick, setPick] = useState(() => {
+    const kept = readPick();
+    const asked = params.get('plan');
+    return isPlanId(asked) ? { ...kept, plan: asked } : kept;
+  });
   const first = (session?.user.name ?? PERSON.name).split(' ')[0];
   const plan = SETUP_PLANS.find(p => p.id === pick.plan) ?? SETUP_PLANS[1];
   const go = () => {
@@ -133,7 +140,7 @@ export function Plan() {
           })}
         </Radios>
         <Paragraph textSize="7" mt="4">
-          Setting up for a team? <Link to="/pricing">See Team</Link>
+          Setting up for a team? <Link to="/app/settings/team">See Team</Link>
         </Paragraph>
         <Flex justifyContent="space-between" gap="3" mt="5">
           <Button as={Link} to="/app">

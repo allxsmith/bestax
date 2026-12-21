@@ -20,7 +20,12 @@ import { COMPARE, PLANS, PLAN_QUESTIONS, SUPPORT } from '../../site/content.ts';
 const action = (plan: Plan) => (
   <Button
     as={Link}
-    to="/plan"
+    // Team is set up in the app; the others start from choosing a plan.
+    to={
+      plan.name === 'Team'
+        ? '/app/settings/team'
+        : `/plan?plan=${plan.name.toLowerCase()}`
+    }
     isFullwidth
     color={plan.popular ? 'white' : 'primary'}
     isLight={!plan.popular}

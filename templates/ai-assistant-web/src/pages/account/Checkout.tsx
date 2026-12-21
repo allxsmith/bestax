@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import {
   Box,
   Button,
@@ -54,11 +54,21 @@ const COUNTRIES = ['Demoland', 'Samplestan', 'Placeholdia'];
  * made-up test numbers, which start 0000, and nothing typed leaves the
  * browser. Each test number stands for an outcome: one subscribes, one is
  * declined, and one asks the visitor to confirm first.
+ *
+ * Billing's Update button opens the same form at `?card=change`, where it
+ * changes the card on file and pays for nothing.
  */
 export function Checkout() {
   const session = useSession();
   const navigate = useNavigate();
-  const [pick] = useState(readPick);
+  const [params] = useSearchParams();
+  const changing = params.get('card') === 'change';
+  const [kept] = useState(readPick);
+  // Changing a card is for the plan already paid for, the demo's Plus.
+  const pick =
+    changing && planById(kept.plan).monthly === 0
+      ? { ...kept, plan: 'plus' as const }
+      : kept;
   const plan = planById(pick.plan);
   const price = priceOf(plan, pick.cycle);
 
@@ -77,7 +87,7 @@ export function Checkout() {
 
   const done = (number: string) => {
     savePick({ ...pick, paidWith: lastFour(number) });
-    navigate('/checkout/done');
+    navigate(changing ? '/app/settings/billing' : '/checkout/done');
   };
   const pay = (event: FormEvent) => {
     event.preventDefault();
@@ -96,13 +106,17 @@ export function Checkout() {
   };
 
   return (
-    <SetupFrame step={2}>
+    <SetupFrame step={changing ? undefined : 2}>
       <Columns isDesktop gap={6}>
         <Column sizeDesktop={7}>
           <Title as="h1" textSize="3" mb="2">
-            Pay for {plan.name}
+            {changing ? 'Change your card' : `Pay for ${plan.name}`}
           </Title>
-          <Paragraph mb="4">Cancel any time from Settings.</Paragraph>
+          <Paragraph mb="4">
+            {changing
+              ? `Your next ${plan.name} payment comes from the new card. Nothing is charged today.`
+              : 'Cancel any time from Settings.'}
+          </Paragraph>
           <Box
             hasShadow={false}
             bgColor="warning"
@@ -215,7 +229,9 @@ export function Checkout() {
               )}
               <Button type="submit" color="primary" isFullwidth mt="4">
                 <Icon name="lock" />
-                <Span>Pay {money(price)} (demo)</Span>
+                <Span>
+                  {changing ? 'Save card (demo)' : `Pay ${money(price)} (demo)`}
+                </Span>
               </Button>
             </form>
           </Box>
@@ -247,14 +263,18 @@ export function Checkout() {
                   {renewsOn(pick.cycle)}
                 </Span>
               </Flex>
-              <Button as={Link} to="/plan" size="small" color="ghost">
-                Change
-              </Button>
+              {!changing && (
+                <Button as={Link} to="/plan" size="small" color="ghost">
+                  Change
+                </Button>
+              )}
             </Flex>
             <Divider my="3" />
             <Flex justifyContent="space-between" mb="1">
               <Span>
-                {plan.name}, 1 {pick.cycle === 'yearly' ? 'year' : 'month'}
+                {changing
+                  ? `Next payment, ${renewsOn(pick.cycle)}`
+                  : `${plan.name}, 1 ${pick.cycle === 'yearly' ? 'year' : 'month'}`}
               </Span>
               <Span>{money(price)}</Span>
             </Flex>
@@ -265,7 +285,7 @@ export function Checkout() {
             <Divider my="3" />
             <Flex justifyContent="space-between" mb="3">
               <Strong>Due today</Strong>
-              <Strong>{money(price)}</Strong>
+              <Strong>{money(changing ? 0 : price)}</Strong>
             </Flex>
             {plan.points.map(point => (
               <IconText
@@ -286,7 +306,7 @@ export function Checkout() {
         title="Confirm it's you"
         type="info"
         message="This test number stands for a card whose bank asks first. A real checkout would hand you to your bank here. In the demo, confirming is this button."
-        confirmText="Confirm and pay"
+        confirmText={changing ? 'Confirm and save' : 'Confirm and pay'}
         cancelText="Not now"
         onConfirm={() => checking && done(checking)}
         onCancel={() => setChecking(null)}

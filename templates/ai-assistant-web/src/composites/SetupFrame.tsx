@@ -20,8 +20,11 @@ export function SetupFrame({
   step,
   children,
 }: {
-  /** The step this page is, counted from 0: Plan is 1. */
-  step: number;
+  /**
+   * The step this page is, counted from 0: Plan is 1. A page that is no
+   * step of setting up, such as changing a card later, leaves it out.
+   */
+  step?: number;
   children: ReactNode;
 }) {
   return (
@@ -46,18 +49,17 @@ export function SetupFrame({
             flexGrow="1"
           >
             <BrandLink to="/" compact />
-            <Steps
-              aria-label="Setting up your account"
-              size="small"
-              value={step}
-              // The page that says it's done has every step behind it.
-              items={STEPS.map((label, index) => ({
-                label,
-                isCompleted: index < step || step === STEPS.length - 1,
-              }))}
-              mobileMode="minimal"
-              style={{ flex: '1 1 0', maxWidth: '30rem', minWidth: 0 }}
-            />
+            {step !== undefined && (
+              <Steps
+                aria-label="Setting up your account"
+                size="small"
+                // The page that says it's done has every step behind it.
+                value={step === STEPS.length - 1 ? STEPS.length : step}
+                items={STEPS.map(label => ({ label }))}
+                mobileMode="minimal"
+                style={{ flex: '1 1 0', maxWidth: '30rem', minWidth: 0 }}
+              />
+            )}
             <SchemeToggle />
           </Flex>
         </Container>

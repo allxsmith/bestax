@@ -1,4 +1,4 @@
-import { Link, Navigate } from 'react-router';
+import { Link } from 'react-router';
 import {
   Box,
   Button,
@@ -16,19 +16,23 @@ import {
   priceOf,
   readPick,
   renewsOn,
+  type Pick,
 } from '../../account/plans.ts';
 import { SetupFrame } from '../../composites/SetupFrame.tsx';
 
 /**
  * What checkout ends on: the plan the visitor is now on and the receipt,
  * which says again that the card was a test card and nothing was charged.
- * Opened with nothing paid, it goes back to choosing a plan.
+ * Opened on its own, with nothing paid, it shows the demo's own receipt:
+ * Plus by the month, on the test card that subscribes.
  */
 export function CheckoutDone() {
-  const pick = readPick();
+  const kept = readPick();
+  const pick: Pick =
+    kept.paidWith && planById(kept.plan).monthly > 0
+      ? kept
+      : { plan: 'plus', cycle: 'monthly', paidWith: '0000' };
   const plan = planById(pick.plan);
-  if (!pick.paidWith || plan.monthly === 0)
-    return <Navigate to="/plan" replace />;
   return (
     <SetupFrame step={3}>
       <Flex

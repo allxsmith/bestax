@@ -77,13 +77,23 @@ export interface Pick {
 const KEY = 'skimstone-plan';
 const DEFAULT: Pick = { plan: 'plus', cycle: 'monthly' };
 
+export const isPlanId = (value: unknown): value is PlanId =>
+  SETUP_PLANS.some(plan => plan.id === value);
+
+/**
+ * The choice where the browser keeps no storage, as a private window or an
+ * embedded preview may not: it lasts until the page is loaded again.
+ */
+let unsaved: Pick | null = null;
+
 /** The choice so far, or Plus by the month. */
 export function readPick(): Pick {
+  if (unsaved) return unsaved;
   try {
     const kept = JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as Pick;
     if (
       kept &&
-      SETUP_PLANS.some(plan => plan.id === kept.plan) &&
+      isPlanId(kept.plan) &&
       (kept.cycle === 'monthly' || kept.cycle === 'yearly')
     )
       return {
@@ -100,5 +110,10 @@ export function readPick(): Pick {
 }
 
 export function savePick(pick: Pick) {
-  sessionStorage.setItem(KEY, JSON.stringify(pick));
+  try {
+    sessionStorage.setItem(KEY, JSON.stringify(pick));
+    unsaved = null;
+  } catch {
+    unsaved = pick;
+  }
 }
