@@ -26,7 +26,8 @@
     "chat-panel",
     "chat-sidebar",
     "code-highlight",
-    "color-scheme"
+    "color-scheme",
+    "file-save"
   ],
   "scenes": ["paper-desk"],
   "dependencies": {

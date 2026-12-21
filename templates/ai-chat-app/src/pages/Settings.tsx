@@ -22,6 +22,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { useSession } from '../blocks/auth-kit';
 import { useColorMode, type ColorMode } from '../blocks/color-scheme';
+import { saveFile } from '../blocks/file-save';
 import { ENDPOINT, MODELS, WORKSPACE } from '../chat/seed.ts';
 import { useChats } from '../chat/store.tsx';
 import { useSettings, type Settings as SettingsShape } from '../settings.tsx';
@@ -111,20 +112,6 @@ function Row({
       <Column isNarrow>{children}</Column>
     </Columns>
   );
-}
-
-/** Saves the chats as one JSON file, from a link the page clicks for you. */
-function saveJson(name: string, value: unknown) {
-  const url = URL.createObjectURL(
-    new Blob([JSON.stringify(value, null, 2)], { type: 'application/json' })
-  );
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 /**
@@ -317,12 +304,17 @@ export function Settings() {
                     <Button
                       size="small"
                       onClick={() =>
-                        saveJson(
+                        saveFile(
                           'slatewing-chats.json',
-                          store.chats.map(chat => ({
-                            ...chat,
-                            messages: store.messagesOf(chat.id),
-                          }))
+                          JSON.stringify(
+                            store.chats.map(chat => ({
+                              ...chat,
+                              messages: store.messagesOf(chat.id),
+                            })),
+                            null,
+                            2
+                          ),
+                          'application/json'
                         )
                       }
                     >
