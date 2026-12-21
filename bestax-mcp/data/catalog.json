@@ -169,6 +169,7 @@
         "Composer",
         "FileCard",
         "Markdown",
+        "ThinkingMark",
         "useChat",
         "useConvos"
       ]
@@ -1989,6 +1990,18 @@
       "compound": false,
       "propCount": 43,
       "exampleCount": 13
+    },
+    {
+      "name": "ThinkingMark",
+      "kind": "component",
+      "category": "ai",
+      "purpose": "The `ThinkingMark` component animates your logo while the assistant thinks, with effects that combine and a series of frames that change shape from one to the…",
+      "slug": "ai/thinkingmark",
+      "package": "@allxsmith/bestax-ai",
+      "import": "import { ThinkingMark } from '@allxsmith/bestax-ai';",
+      "compound": false,
+      "propCount": 14,
+      "exampleCount": 11
     },
     {
       "name": "TimeInput",
@@ -4049,6 +4062,19 @@
     "--bulma-textarea-max-height": ["TextArea"],
     "--bulma-textarea-min-height": ["TextArea"],
     "--bulma-textarea-padding": ["TextArea"],
+    "--bulma-thinking-mark-blur-amount": ["ThinkingMark"],
+    "--bulma-thinking-mark-collapse-amount": ["ThinkingMark"],
+    "--bulma-thinking-mark-duration": ["ThinkingMark"],
+    "--bulma-thinking-mark-fade-opacity": ["ThinkingMark"],
+    "--bulma-thinking-mark-fan-angle": ["ThinkingMark"],
+    "--bulma-thinking-mark-fan-opacity": ["ThinkingMark"],
+    "--bulma-thinking-mark-pulse-amount": ["ThinkingMark"],
+    "--bulma-thinking-mark-size": ["ThinkingMark"],
+    "--bulma-thinking-mark-size-large": ["ThinkingMark"],
+    "--bulma-thinking-mark-size-medium": ["ThinkingMark"],
+    "--bulma-thinking-mark-size-small": ["ThinkingMark"],
+    "--bulma-thinking-mark-squish-amount": ["ThinkingMark"],
+    "--bulma-thinking-mark-turn-angle": ["ThinkingMark"],
     "--bulma-timeinput-footer-padding": ["TimeInput", "DateTimeInput"],
     "--bulma-timeinput-separator-color": ["TimeInput", "DateTimeInput"],
     "--bulma-timeinput-separator-size": ["TimeInput", "DateTimeInput"],

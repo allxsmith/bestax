@@ -1,0 +1,324 @@
+{
+  "name": "ThinkingMark",
+  "kind": "component",
+  "category": "ai",
+  "slug": "ai/thinkingmark",
+  "docsUrl": "https://bestax.io/docs/api/ai/thinkingmark",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "<Group gap=\"2\" alignItems=\"center\">\n  <ThinkingMark src=\"/img/logo.svg\" />\n  <Paragraph>Thinking…</Paragraph>\n</Group>",
+      "note": "A path under /img/ here stands for a picture your own app serves, such as a file in its public/img/ folder."
+    },
+    {
+      "title": "Effects",
+      "code": "<Group gap=\"5\" flexWrap=\"wrap\">\n  <ThinkingMark src=\"/img/logo.svg\" size=\"large\" effects={['spin']} />\n  <ThinkingMark src=\"/img/logo.svg\" size=\"large\" effects={['turn']} />\n  <ThinkingMark src=\"/img/logo.svg\" size=\"large\" effects={['squish']} />\n  <ThinkingMark src=\"/img/logo.svg\" size=\"large\" effects={['pop-y']} />\n  <ThinkingMark src=\"/img/logo.svg\" size=\"large\" effects={['pop-x']} />\n  <ThinkingMark src=\"/img/logo.svg\" size=\"large\" effects={['collapse']} />\n  <ThinkingMark src=\"/img/logo.svg\" size=\"large\" effects={['pulse']} />\n  <ThinkingMark src=\"/img/logo.svg\" size=\"large\" effects={['fade']} />\n  <ThinkingMark src=\"/img/logo.svg\" size=\"large\" effects={['blur']} />\n  <ThinkingMark src=\"/img/logo.svg\" size=\"large\" effects={['fuzz']} />\n</Group>",
+      "note": "A path under /img/ here stands for a picture your own app serves, such as a file in its public/img/ folder."
+    },
+    {
+      "title": "Combining Effects",
+      "code": "<Group gap=\"5\" flexWrap=\"wrap\">\n  <ThinkingMark src=\"/img/logo.svg\" size=\"large\" effects={['spin', 'squish']} />\n  <ThinkingMark src=\"/img/logo.svg\" size=\"large\" effects={['spin', 'pulse']} />\n  <ThinkingMark src=\"/img/logo.svg\" size=\"large\" effects={['pop-y', 'pop-x']} />\n  <ThinkingMark\n    src=\"/img/logo.svg\"\n    size=\"large\"\n    effects={['collapse', 'spin']}\n  />\n  <ThinkingMark\n    src=\"/img/logo.svg\"\n    size=\"large\"\n    effects={['collapse', 'fade']}\n  />\n  <ThinkingMark src=\"/img/logo.svg\" size=\"large\" effects={['turn', 'blur']} />\n</Group>",
+      "note": "A path under /img/ here stands for a picture your own app serves, such as a file in its public/img/ folder."
+    },
+    {
+      "title": "Shapes",
+      "code": "function example() {\n  const pebble = {\n    viewBox: '0 0 24 24',\n    paths: [\n      {\n        d: 'M12 2.5 C17 2.5 21.5 6.5 21.5 12 C21.5 17.5 17.5 21.5 12 21.5 C6 21.5 2.5 17 2.5 12 C2.5 7 7 2.5 12 2.5 Z',\n      },\n    ],\n  };\n\n  return (\n    <Group gap=\"5\" flexWrap=\"wrap\">\n      <ThinkingMark frames={[pebble]} size=\"large\" effects={['flow']} />\n      <ThinkingMark\n        frames={[pebble]}\n        size=\"large\"\n        effects={['flow', 'turn']}\n        textColor=\"primary\"\n      />\n      <ThinkingMark frames={[pebble]} size=\"large\" effects={['fan']} />\n    </Group>\n  );\n}"
+    },
+    {
+      "title": "A Series That Changes Shape",
+      "code": "function example() {\n  const frames = [\n    {\n      viewBox: '0 0 24 24',\n      paths: [\n        { d: 'M12 2 L21 7 L21 17 L12 22 L3 17 L3 7 Z', fill: '#08519c' },\n        {\n          d: 'M12 7 L16.5 9.5 L16.5 14.5 L12 17 L7.5 14.5 L7.5 9.5 Z',\n          fill: '#6baed6',\n        },\n      ],\n    },\n    {\n      viewBox: '0 0 24 24',\n      paths: [\n        { d: 'M12 2 A10 10 0 1 0 12 22 A10 10 0 1 0 12 2 Z', fill: '#00796b' },\n        { d: 'M12 7 A5 5 0 1 0 12 17 A5 5 0 1 0 12 7 Z', fill: '#4db6ac' },\n      ],\n    },\n    {\n      viewBox: '0 0 24 24',\n      paths: [\n        { d: 'M12 3 L22 20 L2 20 Z', fill: '#c2410c' },\n        { d: 'M12 10 L16.5 17.5 L7.5 17.5 Z', fill: '#f59e5b' },\n      ],\n    },\n  ];\n\n  return (\n    <Group gap=\"5\" flexWrap=\"wrap\">\n      <ThinkingMark frames={frames} size=\"large\" effects={[]} />\n      <ThinkingMark frames={frames} size=\"large\" effects={['turn']} />\n      <ThinkingMark frames={frames} size=\"large\" effects={['flow']} />\n    </Group>\n  );\n}"
+    },
+    {
+      "title": "A Series of Images",
+      "code": "function example() {\n  const frames = ['/img/logo.svg', '/img/bestax-type.svg'];\n\n  return (\n    <Group gap=\"5\" flexWrap=\"wrap\">\n      <ThinkingMark\n        frames={frames}\n        size=\"large\"\n        transition=\"goo\"\n        effects={[]}\n      />\n      <ThinkingMark\n        frames={frames}\n        size=\"large\"\n        transition=\"blur\"\n        effects={['turn']}\n      />\n      <ThinkingMark\n        frames={frames}\n        size=\"large\"\n        transition=\"swap\"\n        effects={[]}\n      />\n    </Group>\n  );\n}",
+      "note": "A path under /img/ here stands for a picture your own app serves, such as a file in its public/img/ folder."
+    },
+    {
+      "title": "An Element as the Mark",
+      "code": "<ThinkingMark size=\"large\" effects={['pulse', 'turn']} textColor=\"link\">\n  <svg viewBox=\"0 0 24 24\" fill=\"currentColor\">\n    <path d=\"M12 2 14.6 9.4 22 12 14.6 14.6 12 22 9.4 14.6 2 12 9.4 9.4Z\" />\n  </svg>\n</ThinkingMark>"
+    },
+    {
+      "title": "Starting and Stopping",
+      "code": "function example() {\n  const [isActive, setActive] = useState(true);\n\n  return (\n    <Group gap=\"4\" alignItems=\"center\">\n      <ThinkingMark\n        src=\"/img/logo.svg\"\n        size=\"large\"\n        effects={['spin', 'pulse']}\n        isActive={isActive}\n      />\n      <Button size=\"small\" onClick={() => setActive(now => !now)}>\n        {isActive ? 'Stop' : 'Start'}\n      </Button>\n    </Group>\n  );\n}",
+      "note": "A path under /img/ here stands for a picture your own app serves, such as a file in its public/img/ folder."
+    },
+    {
+      "title": "Pacing",
+      "code": "<Group gap=\"5\" flexWrap=\"wrap\">\n  <ThinkingMark src=\"/img/logo.svg\" size=\"large\" duration={6000} />\n  <ThinkingMark src=\"/img/logo.svg\" size=\"large\" />\n  <ThinkingMark src=\"/img/logo.svg\" size=\"large\" duration={1000} />\n</Group>",
+      "note": "A path under /img/ here stands for a picture your own app serves, such as a file in its public/img/ folder."
+    },
+    {
+      "title": "Sizes",
+      "code": "<Group gap=\"4\" alignItems=\"center\">\n  <ThinkingMark src=\"/img/logo.svg\" size=\"small\" />\n  <ThinkingMark src=\"/img/logo.svg\" />\n  <ThinkingMark src=\"/img/logo.svg\" size=\"medium\" />\n  <ThinkingMark src=\"/img/logo.svg\" size=\"large\" />\n</Group>",
+      "note": "A path under /img/ here stands for a picture your own app serves, such as a file in its public/img/ folder."
+    },
+    {
+      "title": "On Its Own",
+      "code": "<ThinkingMark src=\"/img/logo.svg\" size=\"medium\" label=\"Thinking\" />",
+      "note": "A path under /img/ here stands for a picture your own app serves, such as a file in its public/img/ folder."
+    }
+  ],
+  "accessibility": "- **Decoration by default:** the mark is `aria-hidden`, since the words beside it, or the status\n  line or reasoning section it sits in, say what's happening. Its images have an empty `alt` and\n  its SVGs are hidden too.\n- **A label makes it an image:** with `label` the root gets `role=\"img\"` and that name, and isn't\n  hidden. Use it for a mark with no words beside it.\n- **Reduced motion:** under `prefers-reduced-motion: reduce` the mark holds still on its first\n  frame, with no effect running and no copies around it, and follows the setting if it changes\n  while the page is open. The mark then says nothing by moving, so the text beside it, or its\n  label, carries the state.\n- **No flashing:** a loop takes a second at least and a frame of a series half a second at least,\n  whatever `duration` and `interval` say, so nothing changes faster than WCAG's three flashes a\n  second.\n- **It announces nothing.** Starting and stopping is told by the words around it, such as\n  [`ChatThread`](https://bestax.io/docs/api/ai/chatthread)'s announcements of a reply starting and finishing.",
+  "related": ["ChatEntry", "ChatThread", "Icon", "Loader", "useBulmaClasses"],
+  "storybook": "https://bestax.io/storybook/?path=/story/ai-thinkingmark--default",
+  "summary": "The `ThinkingMark` component animates your logo while the assistant thinks, with effects that combine and a series of frames that change shape from one to the next. Give it one image (`src`), an element (`children`) or a series (`frames`). The `effects` run together, so a few of them give many looks, and a series changes frame by its `transition`: frames given as shapes truly change shape, and images melt, blur or swap. `duration` sets a loop's length and `interval` a frame's. Setting `isActive` to `false` lets it finish its loop and settle on the first frame. It's decoration unless it has a `label`, and under `prefers-reduced-motion: reduce` it holds still on its first frame, so the text beside it carries the state. The mark's motion comes from the AI kit's stylesheet, so load `@allxsmith/bestax-ai/bestax-ai.css` after bestax-bulma's.",
+  "package": "@allxsmith/bestax-ai",
+  "import": "import { ThinkingMark } from '@allxsmith/bestax-ai';",
+  "sourceFile": "bestax-ai/src/ai/ThinkingMark.tsx",
+  "rootClass": "thinking-mark",
+  "parts": [
+    {
+      "path": "ThinkingMark",
+      "summary": "The `ThinkingMark` component animates your logo while the assistant thinks, with effects that combine and a series of frames that change shape from one to the next. Give it one image (`src`), an element (`children`) or a series (`frames`). The `effects` run together, so a few of them give many looks, and a series changes frame by its `transition`: frames given as shapes truly change shape, and images melt, blur or swap. `duration` sets a loop's length and `interval` a frame's. Setting `isActive` to `false` lets it finish its loop and settle on the first frame. It's decoration unless it has a `label`, and under `prefers-reduced-motion: reduce` it holds still on its first frame, so the text beside it carries the state. The mark's motion comes from the AI kit's stylesheet, so load `@allxsmith/bestax-ai/bestax-ai.css` after bestax-bulma's.",
+      "component": null,
+      "props": [
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes to apply.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "src",
+          "type": "string",
+          "default": null,
+          "description": "The mark as one image: its URL. It's your own art, such as your logo, and is loaded as given, so it's not for an address a model wrote.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "The mark as an element, such as an inline `<svg>` or an `Icon`. It's decoration, so give it no name. `src` and `frames` come before it.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "frames",
+          "type": "readonly ThinkingMarkFrame[]",
+          "default": null,
+          "description": "The mark as a series: image URLs, shapes or elements, shown one after another, each becoming the next by the `transition`. One shape on its own is the way to give a single mark that `flow` can ripple. It comes before `src` and `children`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "effects",
+          "type": "readonly ThinkingMarkEffect[]",
+          "default": "['squish', 'turn']",
+          "description": "How the mark moves: any set of effects, which run together. An empty list leaves a series changing frames and nothing else. `flow` needs shapes, and does nothing to an image or an element.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "transition",
+          "type": "'morph' | 'goo' | 'blur' | 'swap'",
+          "default": "'morph'",
+          "description": "How a frame of a series becomes the next. `morph` needs every frame to be a shape, and a series with an image or an element in it, or a browser that can't measure a path, gets `goo` instead.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "duration",
+          "type": "number",
+          "default": "DEFAULT_DURATION",
+          "description": "How long one loop of the effects takes, in milliseconds. A shorter one than 1000 is taken as 1000, so nothing flashes.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "interval",
+          "type": "number",
+          "default": "half of `duration`",
+          "description": "How long each frame of a series has, in milliseconds, its change into the next included. A shorter one than 500 is taken as 500.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "isActive",
+          "type": "boolean",
+          "default": "true",
+          "description": "Whether the mark is moving. Set to `false`, it finishes the loop it's in, goes back to the first frame and holds still there.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "size",
+          "type": "'small' | 'medium' | 'large'",
+          "default": null,
+          "description": "The mark's size, on Icon's scale.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "default": null,
+          "description": "Names the mark, such as \"Thinking\", for one that stands on its own: it gets `role=\"img\"` and this name. Left out, the mark is decoration and hidden from assistive technology, since the text beside it says what's happening.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "textColor",
+          "type": "Bulma color | 'inherit' | 'current'",
+          "default": null,
+          "description": "Text color helper, which a shape filled with `currentColor` takes.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false,
+          "valuesRef": "helpers/valid-values"
+        },
+        {
+          "name": "bgColor",
+          "type": "Bulma color | 'inherit' | 'current'",
+          "default": null,
+          "description": "Background color helper.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false,
+          "valuesRef": "helpers/valid-values"
+        },
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLSpanElement>",
+          "default": null,
+          "description": "Forwarded to the underlying element.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [],
+      "catchAll": "All standard <span> attributes and Bulma helper props",
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "ThinkingMarkEffect",
+          "kind": "alias",
+          "definition": "'spin' | 'turn' | 'squish' | 'pop-y' | 'pop-x' | 'collapse' | 'pulse' | 'fade' | 'blur' | 'fuzz' | 'fan' | 'flow'",
+          "summary": "A way the mark moves. Any set of them runs at once: `spin` turns it all the way round, `turn` rocks it from side to side, `squish` presses it wide then tall, `pop-y` hops it upward and `pop-x` springs it sideways, `collapse` shrinks it to a dot and back, `pulse` swells it a little, `fade` and `blur` take it faint or soft and back, `fuzz` roughens its edges, `fan` opens faint copies of it from below like a hand of cards, and `flow` ripples the outline of a shape."
+        },
+        {
+          "name": "ThinkingMarkFrame",
+          "kind": "alias",
+          "definition": "string | { viewBox: string; paths: ThinkingMarkPath[] } | React.ReactElement",
+          "summary": "One frame of the mark: an image's URL, a shape, or an element such as an inline `<svg>`."
+        },
+        {
+          "name": "ThinkingMarkPath",
+          "kind": "interface",
+          "summary": "One path of a shape.",
+          "fields": [
+            {
+              "name": "d",
+              "type": "string",
+              "default": null,
+              "description": "The path's outline, as an SVG path's `d`: one closed outline.",
+              "required": true
+            },
+            {
+              "name": "fill",
+              "type": "string",
+              "default": "'currentColor'",
+              "description": "Its fill. Two six-digit hex colors mix as one shape becomes the next.",
+              "required": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "cssVars": [
+    {
+      "css": "--bulma-thinking-mark-size",
+      "sass": "$thinking-mark-size",
+      "default": "1.5rem",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-thinking-mark-size-small",
+      "sass": "$thinking-mark-size-small",
+      "default": "1rem",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-thinking-mark-size-medium",
+      "sass": "$thinking-mark-size-medium",
+      "default": "2rem",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-thinking-mark-size-large",
+      "sass": "$thinking-mark-size-large",
+      "default": "3rem",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-thinking-mark-duration",
+      "sass": "$thinking-mark-duration",
+      "default": "3200ms",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-thinking-mark-turn-angle",
+      "sass": "$thinking-mark-turn-angle",
+      "default": "13deg",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-thinking-mark-squish-amount",
+      "sass": "$thinking-mark-squish-amount",
+      "default": "0.085",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-thinking-mark-collapse-amount",
+      "sass": "$thinking-mark-collapse-amount",
+      "default": "0.58",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-thinking-mark-pulse-amount",
+      "sass": "$thinking-mark-pulse-amount",
+      "default": "0.11",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-thinking-mark-fade-opacity",
+      "sass": "$thinking-mark-fade-opacity",
+      "default": "0.38",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-thinking-mark-blur-amount",
+      "sass": "$thinking-mark-blur-amount",
+      "default": "0.06",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-thinking-mark-fan-angle",
+      "sass": "$thinking-mark-fan-angle",
+      "default": "30deg",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-thinking-mark-fan-opacity",
+      "sass": "$thinking-mark-fan-opacity",
+      "default": "0.4",
+      "scope": "root"
+    }
+  ]
+}
