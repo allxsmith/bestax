@@ -1,6 +1,6 @@
 {
   "name": "bestax-mcp",
-  "version": "1.20.7",
+  "version": "1.20.8",
   "mcpName": "io.github.allxsmith/bestax-mcp",
   "description": "MCP server for @allxsmith/bestax-bulma — component props, examples, CSS variables and agent skills, served offline from a version-pinned index",
   "type": "module",
@@ -60,7 +60,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^26.6.10",
+    "@types/node": "^26.6.12",
     "@vitest/coverage-istanbul": "^5.1.2",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
