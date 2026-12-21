@@ -20,7 +20,8 @@
  * - `<slug>/...`: each template as the standalone project a visitor gets
  *   (`projectFiles`), with each file's executable bit. The files at the top
  *   of templates/ (its guide, lint config, taxonomy and schemas) serve the
- *   monorepo and stay out, as does each template's manifest. Each file must
+ *   monorepo and stay out, as do each template's manifest and its tests.
+ *   Each file must
  *   be a regular file git tracks, so a local install or build left in a
  *   template's folder publishes nothing.
  * - `README.md`, written here: what the repository is, and each template's

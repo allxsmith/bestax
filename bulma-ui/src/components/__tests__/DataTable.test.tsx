@@ -15,6 +15,7 @@ import {
   useDataTable,
   type DataTableColumn,
   type DataTableModel,
+  type DataTablePaginationExtraProps,
   type DataTableProps,
   type UseDataTableOptions,
 } from '../DataTable';
@@ -719,6 +720,75 @@ describe('DataTable', () => {
           columns={columns}
           data={people}
           pageSize={2}
+        />
+      );
+      expect(screen.getByRole('navigation')).toHaveAccessibleName('pagination');
+    });
+
+    // Twenty rows, one to a page, so the pager leaves pages out.
+    const many: Person[] = Array.from({ length: 20 }, (_, i) => ({
+      id: `r${i + 1}`,
+      name: `Person ${i + 1}`,
+      role: 'Viewer',
+      score: i,
+    }));
+    const pageNames = () =>
+      screen
+        .getAllByRole('button', { name: /^Page/ })
+        .map(button => button.textContent);
+
+    it('shows its pages around the current one as Pagination does by default', () => {
+      renderTable({ data: many, pageSize: 1 });
+      expect(pageNames()).toEqual(['1', '2', '3', '4', '5', '20']);
+    });
+
+    it('passes paginationProps to its Pagination', () => {
+      renderTable({
+        data: many,
+        pageSize: 1,
+        paginationProps: { siblingCount: 0, size: 'small' },
+      });
+      expect(pageNames()).toEqual(['1', '2', '3', '20']);
+      expect(screen.getByRole('navigation')).toHaveClass('is-small');
+    });
+
+    it("keeps the table's own pages, handler and name over paginationProps", () => {
+      const onPageChange = vi.fn();
+      renderTable({
+        data: many,
+        pageSize: 1,
+        onPageChange,
+        // What the type leaves out, as untyped code could still pass it.
+        paginationProps: {
+          total: 2,
+          current: 2,
+          onPageChange: vi.fn(),
+          'aria-label': 'Mine',
+          'aria-labelledby': 'elsewhere',
+          children: <span>Pages of my own</span>,
+        } as unknown as DataTablePaginationExtraProps,
+      });
+      expect(screen.queryByText('Pages of my own')).toBeNull();
+      const pager = screen.getByRole('navigation', { name: 'People pages' });
+      expect(pager).not.toHaveAttribute('aria-labelledby');
+      expect(
+        within(pager).getByRole('button', { name: 'Page 1' })
+      ).toHaveAttribute('aria-current', 'page');
+      fireEvent.click(within(pager).getByRole('button', { name: 'Page 20' }));
+      expect(onPageChange).toHaveBeenLastCalledWith(20);
+      expect(names()).toEqual(['Person 20']);
+    });
+
+    it("leaves an unnamed table's pager its own name over paginationProps", () => {
+      render(
+        <DataTable
+          aria-labelledby="x"
+          columns={columns}
+          data={many}
+          pageSize={1}
+          paginationProps={
+            { 'aria-label': 'Mine' } as unknown as DataTablePaginationExtraProps
+          }
         />
       );
       expect(screen.getByRole('navigation')).toHaveAccessibleName('pagination');
