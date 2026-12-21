@@ -14,18 +14,26 @@ const last = new Date(today);
 last.setDate(today.getDate() + 30);
 
 // An invented salon: open every day but Sunday, a visit on each hour from
-// nine, with every third one already taken.
+// nine, with every third one already taken, and none today that has started.
 const isClosed = (day: Date) => day.getDay() === 0;
 function openTimes(day: Date): TimeGroup[] {
+  const now = new Date();
+  const today = day.toDateString() === now.toDateString();
   const times = (hours: number[]) =>
-    hours.map((hour, i) => ({
-      time: `${String(hour).padStart(2, '0')}:00`,
-      taken: (day.getDate() + i) % 3 === 0,
-    }));
+    hours.flatMap((hour, i) =>
+      today && hour <= now.getHours()
+        ? []
+        : [
+            {
+              time: `${String(hour).padStart(2, '0')}:00`,
+              taken: (day.getDate() + i) % 3 === 0,
+            },
+          ]
+    );
   return [
     { label: 'Morning', icon: 'sun', times: times([9, 10, 11]) },
     { label: 'Afternoon', icon: 'cloud-sun', times: times([13, 14, 15, 16]) },
-  ];
+  ].filter(group => group.times.length > 0);
 }
 
 // A visit picked on another page, handed in as `?start=2026-12-18T10:00`.
@@ -67,6 +75,9 @@ export default function App() {
           providers={[
             { value: 'jo', name: 'Jo Marsh', focus: 'Cuts and color' },
             { value: 'sam', name: 'Sam Ito', focus: 'Short hair' },
+            // A name about as long as a clinic's longest, which the browser
+            // test holds to fitting its field on a phone.
+            { value: 'annika', name: 'Annika Bergstrom', focus: 'Curly hair' },
           ]}
           openTimes={openTimes}
           isClosed={isClosed}

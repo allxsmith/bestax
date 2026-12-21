@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "generatedFrom": {
     "package": "@allxsmith/bestax-bulma",
-    "version": "5.88.0"
+    "version": "5.90.0"
   },
   "packages": [
     {
@@ -823,8 +823,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { DataTable, useDataTable } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 38,
-      "exampleCount": 15
+      "propCount": 39,
+      "exampleCount": 16
     },
     {
       "name": "DateInput",
@@ -919,8 +919,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Dropdown, Button, Field, Control, Span } from '@allxsmith/bestax-bulma';",
       "compound": true,
-      "propCount": 17,
-      "exampleCount": 9
+      "propCount": 18,
+      "exampleCount": 10
     },
     {
       "name": "Dropzone",

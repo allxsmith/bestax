@@ -6,7 +6,13 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document */
+/* global document, getComputedStyle */
+
+/** Widths from a narrow phone to a desktop. */
+const WIDTHS = [320, 360, 390, 769, 1024];
+
+/** The preview's seats, by title. */
+const SEATS = ['Dining room', 'By the window', 'The garden'];
 
 const reserve = page =>
   page.getByRole('button', { name: 'Reserve this table' });
@@ -191,6 +197,52 @@ const SCENARIOS = {
     expect('reserve waits', await reserve(page).isDisabled());
   },
 
+  // A table picked on a page left open past its time is dropped when the
+  // form is sent, and the form says so, through the day picker it shares
+  // with the booking form.
+  async 'a-table-the-clock-passed-is-dropped'({ page, url, expect }) {
+    const [year, month, date] = next(2).split('-').map(Number);
+    await page.clock.install({ time: new Date(year, month - 1, date, 15, 0) });
+    await pickTable(page, url);
+    await page.getByLabel('First name').fill('Robin');
+    await page.getByLabel('Last name').fill('Hale');
+    await page.getByLabel('Email').fill('robin@example.com');
+    await page.getByLabel('Mobile phone').fill('(555) 013-2200');
+    await page.getByText('I agree to the booking policy').click();
+    // Past the last table of the night.
+    await page.clock.setSystemTime(new Date(year, month - 1, date, 21, 30));
+    await reserve(page).click();
+    // The page's own timers are the clock's, so wait on this side.
+    await page.waitForTimeout(300);
+    const focused = await page.evaluate(
+      () => document.activeElement?.textContent ?? ''
+    );
+    expect('a table gone by is named', focused.includes('no longer open'), {
+      focused,
+    });
+    expect('the time is dropped', await reserve(page).isDisabled());
+    const statuses = await page.getByRole('status').allTextContents();
+    expect(
+      'not reserved',
+      !statuses.some(text => text.includes('Reserved')),
+      statuses
+    );
+    // The Calendar coming back after a big party's word leaves focus where
+    // the guest put it, though the word is still there.
+    await page.getByRole('radio', { name: '7+' }).click();
+    await page.getByRole('radio', { name: '2', exact: true }).click();
+    await page.waitForTimeout(300);
+    const after = await page.evaluate(() => ({
+      focused: document.activeElement?.textContent ?? '',
+      shown: document.body.textContent?.includes('no longer open'),
+    }));
+    expect(
+      'focus stays on the party',
+      !after.focused.includes('no longer open') && after.shown,
+      after
+    );
+  },
+
   // With every detail in, the reservation goes to the template.
   async 'reserves-with-details'({ page, url, expect }) {
     await pickTable(page, url);
@@ -207,6 +259,122 @@ const SCENARIOS = {
       status.includes('a table for 2') && status.includes('Robin'),
       status
     );
+  },
+
+  // On a phone and up, the seats stay inside their step card and the page
+  // is no wider than the window, and each seat's title keeps one line, with
+  // a tag that doesn't fit beside it on a line under it: the closed seat's,
+  // and, for a party of 3, the small one's "Up to 2 guests".
+  async 'the-seats-fit-their-card'({ page, url, expect }) {
+    await page.goto(url);
+    await reserve(page).waitFor();
+    for (const [width, party] of [
+      ...WIDTHS.map(width => [width, '2']),
+      [320, '3'],
+    ]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page
+        .getByRole('radiogroup', { name: 'Guests' })
+        .getByRole('radio', { name: party, exact: true })
+        .click();
+      const fit = await page.evaluate(names => {
+        // Where the step card's content ends: its right edge less its
+        // padding, which nothing in it should reach into.
+        const contentEdge = el => {
+          const content = el.closest('.card-content');
+          return (
+            content.getBoundingClientRect().right -
+            parseFloat(getComputedStyle(content).paddingRight)
+          );
+        };
+        const lines = el => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return new Set(
+            [...range.getClientRects()].map(rect => Math.round(rect.top))
+          ).size;
+        };
+        const seats = [...document.querySelectorAll('label')].filter(label =>
+          label.querySelector('input[type="radio"][name$="-seat"]')
+        );
+        return {
+          window: document.documentElement.clientWidth,
+          page: document.documentElement.scrollWidth,
+          card: contentEdge(seats[0]),
+          right: Math.max(...seats.map(s => s.getBoundingClientRect().right)),
+          titles: seats.flatMap(seat =>
+            [...seat.querySelectorAll('span')]
+              .filter(
+                span =>
+                  !span.children.length &&
+                  names.includes(span.textContent.trim())
+              )
+              .map(span => ({ title: span.textContent, lines: lines(span) }))
+          ),
+        };
+      }, SEATS);
+      expect(
+        `the page is as wide as the window, ${width}`,
+        fit.page <= fit.window,
+        fit
+      );
+      expect(
+        `the seats are inside their card, ${width}, party of ${party}`,
+        fit.right <= fit.card + 0.5,
+        fit
+      );
+      expect(
+        `every seat's title is there, ${width}, party of ${party}`,
+        fit.titles.length === SEATS.length,
+        fit.titles
+      );
+      for (const { title, lines } of fit.titles)
+        expect(
+          `${title} is one line, ${width}, party of ${party}`,
+          lines === 1,
+          lines
+        );
+    }
+  },
+
+  // The default party sizes take one row inside their card at every width,
+  // and a longer list (`?max=10`) wraps inside it rather than running past.
+  async 'the-guests-keep-one-row'({ page, url, expect }) {
+    for (const [query, oneRow] of [
+      ['', true],
+      ['?max=10', false],
+    ]) {
+      await page.goto(`${url}${query}`);
+      await reserve(page).waitFor();
+      for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: 900 });
+        const row = await page
+          .getByRole('radiogroup', { name: 'Guests' })
+          .evaluate(group => {
+            const segments = [...group.querySelectorAll('[role="radio"]')].map(
+              segment => segment.getBoundingClientRect()
+            );
+            const content = group.closest('.card-content');
+            return {
+              count: segments.length,
+              rows: new Set(segments.map(s => Math.round(s.top))).size,
+              right: Math.max(...segments.map(s => s.right)),
+              card:
+                content.getBoundingClientRect().right -
+                parseFloat(getComputedStyle(content).paddingRight),
+              page: document.documentElement.scrollWidth,
+              window: document.documentElement.clientWidth,
+            };
+          });
+        const name = `${query || 'default'}, ${width}`;
+        expect(`the choices, ${name}`, row.count > 1, row);
+        if (oneRow) expect(`one row, ${name}`, row.rows === 1, row);
+        // Segments overlap their neighbours' borders by a pixel, so a full
+        // row that wraps can end that pixel past the edge.
+        expect(`inside the card, ${name}`, row.right <= row.card + 1.5, row);
+        expect(`the page fits, ${name}`, row.page <= row.window, row);
+      }
+    }
   },
 };
 

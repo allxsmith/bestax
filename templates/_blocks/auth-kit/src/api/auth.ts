@@ -77,6 +77,14 @@ export interface PendingSignUp {
   verified: boolean;
 }
 
+// An account recovery under way: the address its code went to, whether the
+// code checked out, and when the hold ends, null until it starts.
+export interface Recovery {
+  email: string;
+  verified: boolean;
+  readyAt: number | null;
+}
+
 export const authApi = {
   // Signed out is an answer, not an error: the API says 200 with
   // `user: null`, so no navigation logs a failed request.
@@ -206,17 +214,11 @@ export const authApi = {
   startRecovery: (email: string) =>
     post<{ email: string }>('/api/recovery', { email }),
 
+  // None under way is an answer, as signed out is for the session: 200 with
+  // `recovery: null`.
   async recovery() {
-    try {
-      return await get<{
-        email: string;
-        verified: boolean;
-        readyAt: number | null;
-      }>('/api/recovery');
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 404) return null;
-      throw error;
-    }
+    const body = await get<{ recovery: Recovery | null }>('/api/recovery');
+    return body.recovery ?? null;
   },
 
   verifyRecovery: (code: string) =>
