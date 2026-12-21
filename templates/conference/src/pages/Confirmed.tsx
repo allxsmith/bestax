@@ -1,0 +1,263 @@
+import { Link as RouterLink } from 'react-router';
+import {
+  Block,
+  Box,
+  Button,
+  Buttons,
+  Card,
+  Cell,
+  Column,
+  Columns,
+  Flex,
+  Grid,
+  Icon,
+  Paragraph,
+  Span,
+  Steps,
+  Strong,
+  Tag,
+  Title,
+} from '@allxsmith/bestax-bulma';
+import { saveFile } from '../blocks/file-save';
+import { Band } from '../blocks/marketing-kit';
+import { Brand } from '../composites/Brand';
+import { TicketCode } from '../composites/TicketCode';
+import { ToneTag } from '../composites/ToneTag';
+import { TIERS, WORKSHOPS, money } from '../content';
+import { loadOrder, totals, type Order } from '../order';
+import { CHECKOUT_STEPS } from './Checkout';
+
+const NEXT: Array<[icon: string, title: string, text: string, to: string]> = [
+  [
+    'bookmark',
+    'Pick your talks',
+    'Bookmark sessions and build a schedule that’s yours.',
+    '/schedule',
+  ],
+  [
+    'bed',
+    'Book a bed',
+    'Partner hotels hold our rate until 15 May. The codes are on the venue page.',
+    '/venue',
+  ],
+  [
+    'id-badge',
+    'Collect your badge',
+    'From 08:30 at the pier gate. Bring the code above, on paper or a phone.',
+    '/venue',
+  ],
+];
+
+/** The two days as a calendar file, which any calendar app opens. */
+const calendar = (order: Order) =>
+  [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Glasspier//Tickets//EN',
+    'BEGIN:VEVENT',
+    `UID:${order.id}@glasspier.example`,
+    'DTSTAMP:20270101T000000Z',
+    'DTSTART;VALUE=DATE:20270617',
+    'DTEND;VALUE=DATE:20270619',
+    'SUMMARY:Glasspier 2027',
+    'LOCATION:Glasspier Hall\\, Pier 4\\, Quayside Road\\, Port Aldine',
+    `DESCRIPTION:Order ${order.id}. Doors open at 08:30 both days.`,
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ].join('\r\n');
+
+const receipt = (order: Order) => {
+  const { lines, discount, total } = totals(order);
+  return [
+    `Glasspier 2027, receipt for order ${order.id}`,
+    `${order.name}, ${order.email}`,
+    '',
+    ...lines.map(line => `${line.label}: ${money(line.amount)}`),
+    ...(discount ? [`${order.code}: -${money(discount)}`] : []),
+    `Total: ${money(total)}`,
+    ...(order.card ? [`Paid with the test card ending ${order.card}`] : []),
+    '',
+    'A demo receipt: no money changed hands.',
+  ].join('\n');
+};
+
+const Fact = ({ label, value }: { label: string; value: string }) => (
+  <Cell>
+    <Span display="block" textSize="7" textColor="grey">
+      {label}
+    </Span>
+    <Strong textWeight="medium">{value}</Strong>
+  </Cell>
+);
+
+export function Confirmed() {
+  const order = loadOrder();
+  const tier = TIERS.find(each => (order.tickets[each.id] ?? 0) > 0);
+  const workshop = WORKSHOPS.find(each => order.workshops.includes(each.id));
+  return (
+    <Band>
+      <Columns isCentered>
+        <Column sizeDesktop="9">
+          <Steps value={4} items={CHECKOUT_STEPS} size="small" />
+          <Block textAlign="centered" mt="6">
+            <Icon
+              name="check"
+              size="large"
+              textSize="3"
+              radius="rounded"
+              bgColor="success"
+              backgroundColorShade="soft"
+              textColor="success"
+              colorShade="on-scheme"
+            />
+            <Title
+              as="h1"
+              textSize="2"
+              textSizeMobile="3"
+              textWeight="bold"
+              mt="4"
+            >
+              You’re coming to Glasspier
+            </Title>
+            <Paragraph textSize="5">
+              We’ve sent your ticket and receipt to{' '}
+              <Strong>{order.email}</Strong>.
+              {order.guest &&
+                ` ${order.guest} gets a link to fill in their own details.`}
+            </Paragraph>
+          </Block>
+
+          <Box p="0" overflow="hidden" mt="6">
+            <Columns gap="0" mb="0">
+              <Column>
+                <Block p="5" mb="0">
+                  <Flex
+                    justifyContent="space-between"
+                    alignItems="center"
+                    gap="3"
+                  >
+                    <Brand />
+                    {tier && (
+                      <ToneTag tone="primary" icon="ticket" isRounded>
+                        {tier.name}
+                      </ToneTag>
+                    )}
+                  </Flex>
+                  <Paragraph
+                    textSize="7"
+                    textWeight="semibold"
+                    textColor="grey"
+                    textTransform="uppercase"
+                    mt="5"
+                  >
+                    Attendee
+                  </Paragraph>
+                  <Paragraph textSize="4" textWeight="bold">
+                    {order.name}
+                  </Paragraph>
+                  <Grid
+                    isFixed
+                    fixedCols={2}
+                    fixedColsTablet={3}
+                    gap={4}
+                    mt="4"
+                  >
+                    <Fact label="When" value="17–18 June 2027" />
+                    <Fact label="Doors" value="08:30 both days" />
+                    <Fact label="Where" value="Glasspier Hall, Pier 4" />
+                    {workshop && (
+                      <Fact
+                        label="Workshop"
+                        value={`${workshop.starts}, the day before`}
+                      />
+                    )}
+                    <Fact label="Order" value={order.id} />
+                  </Grid>
+                </Block>
+              </Column>
+              <Column isNarrow className="glasspier-stub">
+                <Flex
+                  flexDirection="column"
+                  alignItems="center"
+                  justifyContent="center"
+                  gap="2"
+                  p="5"
+                  fullHeight
+                >
+                  <TicketCode value={`${order.id}-01`} />
+                  <Span fontFamily="code" textSize="7">
+                    {order.id}-01
+                  </Span>
+                  <Span textSize="7" textColor="grey">
+                    Show this at the door
+                  </Span>
+                </Flex>
+              </Column>
+            </Columns>
+          </Box>
+          <Buttons isCentered mt="5">
+            <Button
+              color="primary"
+              onClick={() =>
+                saveFile('glasspier-2027.ics', calendar(order), 'text/calendar')
+              }
+            >
+              <Icon name="calendar-plus" />
+              <span>Add to calendar</span>
+            </Button>
+            <Button
+              onClick={() =>
+                saveFile(
+                  `glasspier-receipt-${order.id}.txt`,
+                  receipt(order),
+                  'text/plain'
+                )
+              }
+            >
+              <Icon name="file-arrow-down" />
+              <span>Download receipt</span>
+            </Button>
+            <Button as={RouterLink} to="/tickets/checkout">
+              <Icon name="plus" />
+              <span>Buy another</span>
+            </Button>
+          </Buttons>
+
+          <Title as="h2" textSize="5" textWeight="semibold" mt="6">
+            What happens next
+          </Title>
+          <Grid isFixed fixedCols={1} fixedColsTablet={3} gap={4}>
+            {NEXT.map(([icon, title, text, to], index) => (
+              <Cell key={title}>
+                <Card fullHeight>
+                  <Card.Content>
+                    <Flex alignItems="center" gap="3">
+                      <Tag color="primary" isRounded size="medium" aria-hidden>
+                        {index + 1}
+                      </Tag>
+                      <Icon
+                        name={icon}
+                        textColor="primary"
+                        colorShade="on-scheme"
+                      />
+                    </Flex>
+                    <Title
+                      as="h3"
+                      textSize="6"
+                      textWeight="semibold"
+                      mt="3"
+                      mb="1"
+                    >
+                      <RouterLink to={to}>{title}</RouterLink>
+                    </Title>
+                    <Paragraph>{text}</Paragraph>
+                  </Card.Content>
+                </Card>
+              </Cell>
+            ))}
+          </Grid>
+        </Column>
+      </Columns>
+    </Band>
+  );
+}

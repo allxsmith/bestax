@@ -284,7 +284,8 @@
         {
           "id": "conference",
           "label": "Conference",
-          "description": "Talks, speakers, a schedule and tickets."
+          "description": "Talks, speakers, a schedule and tickets.",
+          "intro": "A conference's site: the talks and who gives them, when and in which room, what a ticket costs, and how to get there. The schedule is the page people return to, so it reads as a table by room on a wide screen and as a list by time on a phone, with a bookmark on each talk. Around it sit a countdown to the doors, speakers as initials in a team grid, ticket plans with a checkout, and forms that list what to fix when a proposal or an order isn't ready to send."
         },
         {
           "id": "wedding",
