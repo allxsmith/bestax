@@ -6,6 +6,7 @@ export { mix, shade } from './color';
 export {
   MOTION,
   SceneFrame,
+  kindOf,
   useSceneIds,
   paletteFor,
   type SceneFrameProps,
