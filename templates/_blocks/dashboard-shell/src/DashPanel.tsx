@@ -1,0 +1,321 @@
+// A dashboard's panel: a box whose heading holds its title, its alert state
+// and its tools, with the panel's own content under it. Its menu opens it
+// full screen, shows the figures behind it as a table, saves them as CSV and
+// copies a link to it.
+import { createContext, useContext, useState, type ReactNode } from 'react';
+import {
+  Block,
+  Box,
+  Dropdown,
+  Flex,
+  Icon,
+  IconButton,
+  Modal,
+  Paragraph,
+  Span,
+  Table,
+  Tabs,
+  Tag,
+  Title,
+  Tooltip,
+  useClipboard,
+} from '@allxsmith/bestax-bulma';
+import '@fortawesome/fontawesome-free/css/all.min.css';
+import { saveFile } from '../file-save';
+import { useLine } from './DashRow.tsx';
+import { useDashboard } from './state.tsx';
+
+/** The figures behind a panel, as a table: what Inspect shows and CSV saves. */
+export interface PanelData {
+  columns: { key: string; label: string }[];
+  rows: Record<string, string | number>[];
+}
+
+interface PanelView {
+  /** Whether the content is drawn full screen, where a chart takes more height. */
+  fullScreen: boolean;
+  /** Whether a chart shows its legend, which the panel's menu switches. */
+  legend: boolean;
+}
+
+const PanelContext = createContext<PanelView>({
+  fullScreen: false,
+  legend: true,
+});
+
+/** How the panel around a piece of content is showing it. */
+export const usePanel = () => useContext(PanelContext);
+
+type Tone = 'info' | 'success' | 'warning' | 'danger';
+
+export interface DashPanelProps {
+  /** The panel's `id` on the page, which a link to it goes to, one of a kind on its dashboard. */
+  id: string;
+  title: string;
+  /** What the panel shows, in a sentence: the tip on its info button, and its line full screen. */
+  info?: string;
+  /** The state of the alert that watches it. */
+  status?: 'firing' | 'pending';
+  /** A small tile, for one figure: tighter, with its menu alone in the heading. */
+  compact?: boolean;
+  /** Content that runs to the box's edges, such as a table or a list. */
+  flush?: boolean;
+  /** A tint for the whole box, such as danger for a figure past its limit. */
+  tone?: Tone;
+  /** What sits in the heading before the tools, such as a count or a filter's name. */
+  extra?: ReactNode;
+  /** The figures behind it, for the Data tab and the CSV. */
+  data?: PanelData;
+  /** Whether its content has a legend the menu can hide. */
+  hasLegend?: boolean;
+  children: ReactNode;
+}
+
+/** A value as a CSV field, quoted when it holds a comma, a quote or a line break. */
+const field = (value: string | number) => {
+  const text = String(value);
+  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+};
+
+/** `data` as CSV, a header row and a row per row. */
+export function toCsv(data: PanelData) {
+  return [
+    data.columns.map(column => field(column.label)).join(','),
+    ...data.rows.map(row =>
+      data.columns.map(column => field(row[column.key] ?? '')).join(',')
+    ),
+  ].join('\n');
+}
+
+function DataTable({ data }: { data: PanelData }) {
+  return (
+    <Table isFullwidth isNarrow isStriped isResponsive>
+      <Table.Thead>
+        <Table.Tr>
+          {data.columns.map((column, k) => (
+            <Table.Th key={column.key} isAligned={k === 0 ? 'left' : 'right'}>
+              {column.label}
+            </Table.Th>
+          ))}
+        </Table.Tr>
+      </Table.Thead>
+      <Table.Tbody>
+        {data.rows.map((row, r) => (
+          <Table.Tr key={r}>
+            {data.columns.map((column, k) => (
+              <Table.Td key={column.key} isAligned={k === 0 ? 'left' : 'right'}>
+                {row[column.key]}
+              </Table.Td>
+            ))}
+          </Table.Tr>
+        ))}
+      </Table.Tbody>
+    </Table>
+  );
+}
+
+export function DashPanel({
+  id,
+  title,
+  info,
+  status,
+  compact = false,
+  flush = false,
+  tone,
+  extra,
+  data,
+  hasLegend = false,
+  children,
+}: DashPanelProps) {
+  const { editing } = useDashboard();
+  const line = useLine();
+  const place = line ? line.order.indexOf(id) : -1;
+  // What's open over the page: the panel full screen, on its chart or its data.
+  const [view, setView] = useState<'chart' | 'data' | null>(null);
+  const [legend, setLegend] = useState(true);
+  const { copy, copied } = useClipboard();
+  const titleId = `${id}-title`;
+  const side = compact ? '3' : '4';
+  return (
+    <Box
+      id={id}
+      role="group"
+      aria-labelledby={titleId}
+      p="0"
+      mb="0"
+      display="flex"
+      flexDirection="column"
+      bgColor={tone}
+      backgroundColorShade={tone ? 'soft' : undefined}
+      className={
+        status === 'firing' ? 'dashboard-panel is-firing' : 'dashboard-panel'
+      }
+    >
+      <Flex alignItems="center" gap="1" pl={side} pr="1" pt="1">
+        {editing && line && (
+          <Flex displayTouch="none">
+            <IconButton
+              icon="arrow-left"
+              aria-label={`Move ${title} earlier`}
+              size="small"
+              color="text"
+              disabled={place <= 0}
+              onClick={() => line.move(id, -1)}
+            />
+            <IconButton
+              icon="arrow-right"
+              aria-label={`Move ${title} later`}
+              size="small"
+              color="text"
+              disabled={place === line.order.length - 1}
+              onClick={() => line.move(id, 1)}
+            />
+          </Flex>
+        )}
+        <Title as="h3" textSize="6" mb="0" id={titleId}>
+          {title}
+        </Title>
+        {info && !compact && !editing && (
+          <Tooltip label={info} multiline>
+            <IconButton
+              icon="circle-info"
+              aria-label={`About ${title}`}
+              size="small"
+              color="text"
+              textColor="grey"
+            />
+          </Tooltip>
+        )}
+        {status === 'firing' && (
+          <Tag color="danger" isLight isRounded>
+            <Icon name="bell" size="small" />
+            <Span visibility={compact ? 'sr-only' : undefined}>Firing</Span>
+          </Tag>
+        )}
+        {status === 'pending' && (
+          <Tag color="warning" isLight isRounded>
+            <Icon name="hourglass-half" size="small" />
+            <Span visibility={compact ? 'sr-only' : undefined}>Pending</Span>
+          </Tag>
+        )}
+        {copied && (
+          <Tag color="success" isLight isRounded role="status">
+            Link copied
+          </Tag>
+        )}
+        <Flex flexGrow="1" />
+        {extra}
+        {!compact && !editing && (
+          <IconButton
+            icon="up-right-and-down-left-from-center"
+            aria-label={`View ${title} full screen`}
+            size="small"
+            color="text"
+            textColor="grey"
+            onClick={() => setView('chart')}
+          />
+        )}
+        <Dropdown
+          label={`${title} menu`}
+          icon={<Icon name="ellipsis-vertical" />}
+          right
+          className="dashboard-panel-menu"
+        >
+          <Dropdown.Item as="button" onClick={() => setView('chart')}>
+            <Icon name="up-right-and-down-left-from-center" mr="2" />
+            View full screen
+          </Dropdown.Item>
+          {data && (
+            <Dropdown.Item as="button" onClick={() => setView('data')}>
+              <Icon name="table" mr="2" />
+              Inspect the data
+            </Dropdown.Item>
+          )}
+          {data && (
+            <Dropdown.Item
+              as="button"
+              onClick={() => saveFile(`${id}.csv`, toCsv(data), 'text/csv')}
+            >
+              <Icon name="download" mr="2" />
+              Download as CSV
+            </Dropdown.Item>
+          )}
+          <Dropdown.Item
+            as="button"
+            onClick={() => {
+              const { origin, pathname, search } = window.location;
+              void copy(`${origin}${pathname}${search}#${id}`);
+            }}
+          >
+            <Icon name="link" mr="2" />
+            Copy a link to this panel
+          </Dropdown.Item>
+          {hasLegend && <Dropdown.Divider />}
+          {hasLegend && (
+            <Dropdown.Item as="button" onClick={() => setLegend(on => !on)}>
+              <Icon name="list" mr="2" />
+              {legend ? 'Hide the legend' : 'Show the legend'}
+            </Dropdown.Item>
+          )}
+        </Dropdown>
+      </Flex>
+      <Block
+        flexGrow="1"
+        mb="0"
+        px={flush ? '0' : side}
+        pb={flush ? '0' : side}
+        pt="1"
+        className="dashboard-panel-body"
+      >
+        <PanelContext.Provider value={{ fullScreen: false, legend }}>
+          {children}
+        </PanelContext.Provider>
+      </Block>
+      <Modal
+        active={view !== null}
+        onClose={() => setView(null)}
+        type="card"
+        modalCardTitle={title}
+        ariaCloseLabel={`Close ${title}`}
+        className="dashboard-fullscreen"
+      >
+        {info && (
+          <Paragraph textColor="grey" mb="3">
+            {info}
+          </Paragraph>
+        )}
+        {view !== null && data ? (
+          <Tabs
+            value={view === 'data' ? 1 : 0}
+            onChange={index => setView(index === 1 ? 'data' : 'chart')}
+          >
+            <Tabs.List>
+              <Tabs.Tab index={0} icon="chart-area">
+                Chart
+              </Tabs.Tab>
+              <Tabs.Tab index={1} icon="table">
+                Data
+              </Tabs.Tab>
+            </Tabs.List>
+            <Tabs.Content>
+              <Tabs.Content.Item index={0}>
+                <PanelContext.Provider value={{ fullScreen: true, legend }}>
+                  {children}
+                </PanelContext.Provider>
+              </Tabs.Content.Item>
+              <Tabs.Content.Item index={1}>
+                <DataTable data={data} />
+              </Tabs.Content.Item>
+            </Tabs.Content>
+          </Tabs>
+        ) : (
+          view !== null && (
+            <PanelContext.Provider value={{ fullScreen: true, legend }}>
+              {children}
+            </PanelContext.Provider>
+          )
+        )}
+      </Modal>
+    </Box>
+  );
+}

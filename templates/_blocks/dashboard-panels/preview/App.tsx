@@ -1,0 +1,223 @@
+import { Container, Section } from '@allxsmith/bestax-bulma';
+import { between, series, useLiveSeries } from './blocks/live-data';
+import {
+  DashBar,
+  DashLine,
+  DashPanel,
+  DashRow,
+  DashRows,
+  Dashboard,
+  useDashboard,
+  windowTimes,
+} from './blocks/dashboard-shell';
+import {
+  AlertList,
+  BarGauge,
+  GaugeBody,
+  HeatGrid,
+  LogList,
+  PanelEmpty,
+  PanelError,
+  PanelLoading,
+  StatBody,
+  TimeSeries,
+  seriesData,
+  type AlertRule,
+  type LogLine,
+} from './blocks/dashboard-panels';
+
+// The block on its own: every kind of panel content, on made-up figures
+// that tick with the clock.
+const POINTS = 24;
+const LINES = [
+  { name: 'user', label: 'User', color: 'primary', type: 'area' as const },
+  { name: 'system', label: 'System', color: 'warning', type: 'area' as const },
+];
+const CORES = ['core 0', 'core 1', 'core 2', 'core 3'];
+const ALERTS: AlertRule[] = [
+  {
+    id: 'disk',
+    name: 'Root disk nearly full',
+    state: 'firing',
+    summary: '/ is at 91% on web-03',
+    since: '38 min',
+  },
+  {
+    id: 'cpu',
+    name: 'CPU busy',
+    state: 'pending',
+    summary: 'Over 80% for 3 of 5 minutes',
+    since: '3 min',
+  },
+  { id: 'swap', name: 'Swap in use', state: 'silenced', since: '2 days' },
+  { id: 'up', name: 'Host is up', state: 'ok', since: '41 days' },
+];
+const LOGS: LogLine[] = [
+  {
+    id: '1',
+    time: '14:02:11',
+    level: 'error',
+    source: 'backup.service',
+    message: 'No space left on device while writing the archive',
+    fields: { unit: 'backup.service', pid: '4410', mount: '/' },
+  },
+  {
+    id: '2',
+    time: '14:01:58',
+    level: 'warn',
+    source: 'kernel',
+    message: 'Filesystem on / is 91% full',
+    fields: { device: 'nvme0n1p2' },
+  },
+  {
+    id: '3',
+    time: '14:01:40',
+    level: 'info',
+    source: 'sshd',
+    message: 'Accepted key for deploy from 10.0.4.17',
+  },
+  {
+    id: '4',
+    time: '14:01:02',
+    level: 'debug',
+    source: 'cron',
+    message: 'Ran logrotate in 0.4 s',
+  },
+];
+
+function Panels() {
+  const { from, to } = useDashboard();
+  const times = windowTimes(from, to, POINTS);
+  const user = useLiveSeries(
+    () => series(21, POINTS, { start: 38, step: 5, min: 10, max: 85 }),
+    (v, draw) => Math.min(85, Math.max(10, v + between(draw, -5, 5))),
+    21
+  );
+  const system = useLiveSeries(
+    () => series(22, POINTS, { start: 12, step: 2, min: 4, max: 30 }),
+    (v, draw) => Math.min(30, Math.max(4, v + between(draw, -2, 2))),
+    22
+  );
+  const data = times.map((time, k) => ({
+    time,
+    user: Math.round(user[k] * 10) / 10,
+    system: Math.round(system[k] * 10) / 10,
+  }));
+  const busy = Math.round((user[POINTS - 1] + system[POINTS - 1]) * 10) / 10;
+  // Each core's load in the last eight moments, from the same walk.
+  const heat = CORES.flatMap((core, c) =>
+    times.slice(-8).map((time, k) => ({
+      x: time,
+      y: core,
+      value: Math.round(
+        Math.min(100, Math.max(0, user[POINTS - 8 + k] + (c - 1.5) * 14))
+      ),
+    }))
+  );
+  return (
+    <DashRows>
+      <DashRow id="figures" title="Figures" count={4}>
+        <DashLine id="figures-line">
+          <DashPanel id="busy" title="CPU busy">
+            <GaugeBody
+              value={busy}
+              label="CPU busy"
+              thresholds={{ warning: 70, danger: 90 }}
+            />
+          </DashPanel>
+          <DashPanel id="load" title="Load, 1 min">
+            <StatBody
+              value="3.42"
+              note="4 cores"
+              trend={user}
+              trendLabel="Load over the range"
+            />
+          </DashPanel>
+          <DashPanel id="disk" title="Root disk" status="firing" tone="danger">
+            <StatBody value="91.2" unit="%" note="38 GB free" />
+          </DashPanel>
+          <DashPanel id="mounts" title="Space by mount">
+            <BarGauge
+              thresholds={{ warning: 75, danger: 90 }}
+              rows={[
+                { label: '/', value: 91 },
+                { label: '/var', value: 78 },
+                { label: '/home', value: 34 },
+              ]}
+            />
+          </DashPanel>
+        </DashLine>
+      </DashRow>
+      <DashRow id="charts" title="Charts" count={2}>
+        <DashLine id="charts-line" sizes={[60, 40]}>
+          <DashPanel
+            id="cpu"
+            title="CPU by mode"
+            info="Time the processors spent in user and system code, stacked."
+            status="pending"
+            hasLegend
+            data={seriesData(data, LINES)}
+          >
+            <TimeSeries
+              label="CPU by mode"
+              data={data}
+              series={LINES.map(line => ({ ...line, stackId: 'cpu' }))}
+              unit="%"
+              threshold={{ value: 80, label: 'Alert at 80%' }}
+              marks={[{ time: times[15], label: 'Deploy' }]}
+            />
+          </DashPanel>
+          <DashPanel id="cores" title="CPU per core" hasLegend>
+            <HeatGrid
+              label="CPU per core"
+              data={heat}
+              columns={times.slice(-8)}
+              rows={CORES}
+              unit="%"
+              domain={[0, 100]}
+            />
+          </DashPanel>
+        </DashLine>
+      </DashRow>
+      <DashRow id="lists" title="Lists" count={2}>
+        <DashLine id="lists-line" sizes={[60, 40]}>
+          <DashPanel id="log" title="System log" flush>
+            <LogList lines={LOGS} />
+          </DashPanel>
+          <DashPanel id="alerts" title="Alerts on web-03">
+            <AlertList alerts={ALERTS} />
+          </DashPanel>
+        </DashLine>
+      </DashRow>
+      <DashRow id="states" title="States" count={3}>
+        <DashLine id="states-line">
+          <DashPanel id="loading" title="Loading">
+            <PanelLoading />
+          </DashPanel>
+          <DashPanel id="empty" title="No data">
+            <PanelEmpty description="Nothing was recorded for this host in the range." />
+          </DashPanel>
+          <DashPanel id="failed" title="Failed">
+            <PanelError onRetry={() => {}} />
+          </DashPanel>
+        </DashLine>
+      </DashRow>
+    </DashRows>
+  );
+}
+
+export default function App() {
+  return (
+    <Section>
+      <Container>
+        <Dashboard id="panels-preview" defaultRefresh={5}>
+          <DashBar
+            title="Panels"
+            description="Every kind of panel content, on invented figures."
+          />
+          <Panels />
+        </Dashboard>
+      </Container>
+    </Section>
+  );
+}

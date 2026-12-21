@@ -1,0 +1,281 @@
+// A dashboard's rows, and the lines of panels in them. A row is a Collapse
+// whose trigger names it, counts its panels and flags what's firing. A line
+// lays its panels side by side from the desktop breakpoint up, each with its
+// share of the width, and under each other below it. While the layout is
+// being edited a line is a Splitter, and rows and panels move by buttons.
+import {
+  Children,
+  createContext,
+  isValidElement,
+  useContext,
+  useEffect,
+  type CSSProperties,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
+import {
+  Collapse,
+  Divider,
+  Flex,
+  Icon,
+  IconButton,
+  Span,
+  Splitter,
+  Strong,
+  Tag,
+} from '@allxsmith/bestax-bulma';
+import '@fortawesome/fontawesome-free/css/all.min.css';
+import { moved, orderOf, useDashboard } from './state.tsx';
+import { useWide } from './useWide.ts';
+
+interface Moves {
+  /** The ids, in the order on screen. */
+  order: string[];
+  move: (id: string, by: -1 | 1) => void;
+}
+
+const RowsContext = createContext<Moves | null>(null);
+const LineContext = createContext<Moves | null>(null);
+
+/** The line a panel sits in, for its move buttons while the layout is edited. */
+export const useLine = () => useContext(LineContext);
+
+/** The children that are elements with an `id`, which rows and panels are. */
+function withIds(children: ReactNode) {
+  return Children.toArray(children).filter(
+    (child): child is ReactElement<{ id: string }> =>
+      isValidElement<{ id?: unknown }>(child) &&
+      typeof child.props.id === 'string'
+  );
+}
+
+/**
+ * Anything with an `id`, such as the app shell's row links, in the order the
+ * visitor has given the rows.
+ */
+export function useRowOrder<T extends { id: string }>(rows: readonly T[]): T[] {
+  const { layout } = useDashboard();
+  const order = orderOf(
+    rows.map(row => row.id),
+    layout.rows
+  );
+  return order.map(id => rows.find(row => row.id === id) as T);
+}
+
+/** The dashboard's rows, each a `DashRow`, in the order the visitor has given them. */
+export function DashRows({ children }: { children: ReactNode }) {
+  const { layout, changeLayout } = useDashboard();
+  const rows = withIds(children);
+  const order = orderOf(
+    rows.map(row => row.props.id),
+    layout.rows
+  );
+  const move = (id: string, by: -1 | 1) =>
+    changeLayout(current => ({ ...current, rows: moved(order, id, by) }));
+  return (
+    <RowsContext.Provider value={{ order, move }}>
+      <Flex flexDirection="column" gap="2">
+        {order.map(id => rows.find(row => row.props.id === id))}
+      </Flex>
+    </RowsContext.Provider>
+  );
+}
+
+export interface DashRowProps {
+  /** The row's `id` on the page, which the app shell's row link goes to. */
+  id: string;
+  title: string;
+  /** How many panels it holds, beside its title. */
+  count?: number;
+  /** How many of its alerts are firing. */
+  firing?: number;
+  /** A line of its figures, shown at the end of its heading while it's folded. */
+  summary?: ReactNode;
+  /**
+   * Whether it starts open, until the visitor folds or opens it.
+   * @defaultValue true
+   */
+  defaultOpen?: boolean;
+  /** Its panels. They render only while the row is open, so a folded row does no work. */
+  children?: ReactNode;
+}
+
+/**
+ * A row of panels under a heading that folds it. The visitor's choice stays
+ * in their browser, and a link to the row opens it.
+ */
+export function DashRow({
+  id,
+  title,
+  count,
+  firing = 0,
+  summary,
+  defaultOpen = true,
+  children,
+}: DashRowProps) {
+  const { folds, setFolded, editing } = useDashboard();
+  const rows = useContext(RowsContext);
+  const open = !(folds[id] ?? !defaultOpen);
+  const place = rows ? rows.order.indexOf(id) : -1;
+
+  // A link to a folded row, from the nav or the address, opens it.
+  useEffect(() => {
+    const arrive = () => {
+      if (window.location.hash === `#${id}` && !open) setFolded(id, false);
+    };
+    arrive();
+    window.addEventListener('hashchange', arrive);
+    return () => window.removeEventListener('hashchange', arrive);
+  }, [id, open, setFolded]);
+
+  return (
+    <Flex as="section" id={id} aria-label={title} alignItems="flex-start">
+      <Collapse
+        open={open}
+        onOpenChange={next => setFolded(id, !next)}
+        flexGrow="1"
+        // A panel's menu hangs past the row's foot, which a sliding row clips.
+        animation={false}
+        className="dashboard-row"
+        trigger={
+          <Flex alignItems="center" gap="2" py="2">
+            <Icon
+              name={open ? 'chevron-down' : 'chevron-right'}
+              size="small"
+              textColor="grey"
+            />
+            <Strong textSize="5">{title}</Strong>
+            {count !== undefined && (
+              <Span textSize="7" textColor="grey" flexShrink="0">
+                {count} {count === 1 ? 'panel' : 'panels'}
+              </Span>
+            )}
+            {firing > 0 && (
+              <Tag color="danger" isLight isRounded>
+                <Icon name="bell" size="small" />
+                <Span>{firing} firing</Span>
+              </Tag>
+            )}
+            <Divider flexGrow="1" my="0" mx="2" />
+            {!open && summary && (
+              <Flex gap="4" textSize="7" textColor="grey" displayMobile="none">
+                {summary}
+              </Flex>
+            )}
+          </Flex>
+        }
+      >
+        {open && children}
+      </Collapse>
+      {editing && rows && (
+        <Flex pt="1" pl="2">
+          <IconButton
+            icon="arrow-up"
+            aria-label={`Move ${title} up`}
+            size="small"
+            color="text"
+            disabled={place <= 0}
+            onClick={() => rows.move(id, -1)}
+          />
+          <IconButton
+            icon="arrow-down"
+            aria-label={`Move ${title} down`}
+            size="small"
+            color="text"
+            disabled={place === rows.order.length - 1}
+            onClick={() => rows.move(id, 1)}
+          />
+        </Flex>
+      )}
+    </Flex>
+  );
+}
+
+export interface DashLineProps {
+  /** The line's name in the saved layout, one of a kind on its dashboard. */
+  id: string;
+  /**
+   * Each panel's share of the width, in the panels' order, as percentages
+   * that add up to 100. Left out, they share it evenly.
+   */
+  sizes?: number[];
+  /** The panels: `DashPanel`s, each with an `id`. */
+  children: ReactNode;
+}
+
+/**
+ * A line of panels, side by side from the desktop breakpoint up and under
+ * each other below it. Editing the layout makes it a Splitter there, whose
+ * bars resize the panels, and gives each panel buttons that move it along
+ * the line.
+ */
+export function DashLine({ id, sizes, children }: DashLineProps) {
+  const { layout, editing, changeLayout } = useDashboard();
+  const wide = useWide();
+  const panels = withIds(children);
+  const ids = panels.map(panel => panel.props.id);
+  const even = ids.map(() => 100 / ids.length);
+  const own = sizes && sizes.length === ids.length ? sizes : even;
+  const saved = layout.lines?.[id];
+  const order = orderOf(ids, saved?.order);
+  // A saved line holds its sizes in the order it shows the panels. The
+  // line's own sizes follow the panels wherever they move.
+  const kept =
+    saved !== undefined &&
+    saved.sizes.length === ids.length &&
+    order.every((panel, k) => panel === saved.order[k]);
+  const shares = kept
+    ? saved.sizes
+    : order.map(panel => own[ids.indexOf(panel)]);
+  const keep = (nextOrder: string[], nextSizes: number[]) =>
+    changeLayout(current => ({
+      ...current,
+      lines: {
+        ...current.lines,
+        [id]: { order: nextOrder, sizes: nextSizes },
+      },
+    }));
+  const move = (panel: string, by: -1 | 1) => {
+    const next = moved(order, panel, by);
+    // Each panel keeps its share as it moves.
+    keep(
+      next,
+      next.map(other => shares[order.indexOf(other)])
+    );
+  };
+  const inOrder = order.map(
+    panel => panels.find(other => other.props.id === panel) as ReactElement
+  );
+
+  return (
+    <LineContext.Provider value={{ order, move }}>
+      {editing && wide ? (
+        <Splitter
+          sizes={shares}
+          onSizesChange={next => keep(order, next)}
+          stepButtons
+          mb="3"
+        >
+          {inOrder.map((panel, k) => (
+            <Splitter.Pane key={order[k]} minSize={15} p="1">
+              {panel}
+            </Splitter.Pane>
+          ))}
+        </Splitter>
+      ) : (
+        <div
+          className="dashboard-line"
+          style={
+            {
+              '--dashboard-line-columns': shares
+                .map(share => `minmax(0, ${share}fr)`)
+                .join(' '),
+            } as CSSProperties
+          }
+        >
+          {inOrder}
+        </div>
+      )}
+    </LineContext.Provider>
+  );
+}
