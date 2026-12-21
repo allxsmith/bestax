@@ -2,11 +2,11 @@
  * Skim lake: a flat stone skipping across a still lake, rings spreading where
  * it touched, with a moon over far hills, for an assistant that gets across a
  * question in a few light hops. The stone, its last touches and the moon sit
- * in the middle of the frame, so a tall panel and a short band at fit="cover"
- * both keep them, and the oldest rings run off toward the near left corner,
- * where a headline can sit over them. At rest the rings spread and fade in
- * turn and the stone hangs over the water. The seed moves the hills, and
- * scatters the stars and the ripples.
+ * in the middle of the frame, so a panel as tall as a phone and a short band
+ * at fit="cover" both keep them, and the oldest rings run off toward the near
+ * left corner, where a headline can sit over them. At rest the rings spread
+ * and fade in turn and the stone hangs over the water. The seed moves the
+ * hills, and scatters the stars and the ripples.
  */
 import {
   Field,
@@ -36,8 +36,8 @@ const H = 675;
 const SHORE = 332;
 
 /** The moon, and the stone in the air. */
-const MOON = { x: 560, y: 236, r: 44 };
-const STONE = { x: 778, y: 356 };
+const MOON = { x: 540, y: 236, r: 44 };
+const STONE = { x: 704, y: 356 };
 
 /**
  * Where the stone touched, oldest first: each ring's centre and its width.
@@ -45,9 +45,9 @@ const STONE = { x: 778, y: 356 };
  */
 const TOUCHES: readonly { x: number; y: number; rx: number }[] = [
   { x: 214, y: 590, rx: 150 },
-  { x: 432, y: 492, rx: 100 },
-  { x: 586, y: 434, rx: 66 },
-  { x: 692, y: 398, rx: 42 },
+  { x: 420, y: 492, rx: 100 },
+  { x: 560, y: 434, rx: 66 },
+  { x: 640, y: 398, rx: 42 },
 ];
 
 /** A ring is this much as tall as it is wide, seen low across the water. */
@@ -55,7 +55,7 @@ const FLAT = 0.2;
 
 /** The hops between the touches, and the last one up to the stone. */
 const HOPS =
-  'M214 590Q318 428 432 492Q506 372 586 434Q636 348 692 398Q730 340 778 356';
+  'M214 590Q314 428 420 492Q488 372 560 434Q598 348 640 398Q670 340 704 356';
 
 const MOTION = [
   '.bxs-skim-lake .skim-lake-ring{transform-box:fill-box;transform-origin:center;' +
@@ -252,7 +252,7 @@ export function SkimLake(props: SceneProps) {
             <ellipse
               key={ring}
               className="skim-lake-ring"
-              style={{ animationDelay: `${n(i * 0.5 + ring * 1.6)}s` }}
+              style={{ animationDelay: `${n(i * 0.5 + ring * 1.6 - 4.8)}s` }}
               cx={t.x}
               cy={t.y}
               rx={n(t.rx * size)}
