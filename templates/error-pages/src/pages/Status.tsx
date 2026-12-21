@@ -1,0 +1,363 @@
+import { useState } from 'react';
+import { Link as RouterLink } from 'react-router';
+import {
+  Block,
+  Box,
+  Button,
+  Cell,
+  Container,
+  Divider,
+  Flex,
+  Grid,
+  Icon,
+  IconText,
+  Link,
+  Paragraph,
+  Section,
+  SegmentedControl,
+  Span,
+  Strong,
+  Tag,
+  Title,
+} from '@allxsmith/bestax-bulma';
+import { LineChart } from '@allxsmith/bestax-charts';
+import { ChartPanel } from '../blocks/chart-panel';
+import { saveFile } from '../blocks/file-save';
+import { BackdropHero } from '../blocks/hero';
+import { StatusFooter } from '../composites/StatusFooter';
+import { StatusNav } from '../composites/StatusNav';
+import { SystemRow } from '../composites/SystemRow';
+import {
+  INCIDENT,
+  LEVELS,
+  LEVEL_ORDER,
+  MAINTENANCE,
+  RESPONSE,
+  recentDays,
+  systems,
+} from '../content';
+import { OpsSky } from '../scenes/ops-sky';
+
+/** The planned work as a calendar file, which any calendar app opens. */
+const calendar = [
+  'BEGIN:VCALENDAR',
+  'VERSION:2.0',
+  'PRODID:-//Driftwire//Status//EN',
+  'BEGIN:VEVENT',
+  'UID:maintenance-20261221@status.driftwire.example',
+  'DTSTAMP:20261216T000000Z',
+  'DTSTART:20261221T020000Z',
+  'DTEND:20261221T030000Z',
+  `SUMMARY:Driftwire: ${MAINTENANCE.title}`,
+  `DESCRIPTION:${MAINTENANCE.text}`,
+  'END:VEVENT',
+  'END:VCALENDAR',
+].join('\r\n');
+
+function IncidentCard() {
+  return (
+    <Box className="driftwire-incident" p="0" overflow="hidden">
+      <Flex
+        gap="3"
+        alignItems="flex-start"
+        flexWrap="wrap"
+        justifyContent="space-between"
+        bgColor="warning"
+        backgroundColorShade="soft"
+        px="5"
+        py="4"
+      >
+        <Block mb="0">
+          <Title
+            as="h2"
+            textSize="5"
+            textWeight="semibold"
+            textColor="warning"
+            colorShade="on-scheme"
+            mb="1"
+          >
+            <IconText>
+              <Icon name="triangle-exclamation" />
+              <span>{INCIDENT.title}</span>
+            </IconText>
+          </Title>
+          <Paragraph textSize="7">
+            Started {INCIDENT.started} · affects Webhook delivery in EU West
+          </Paragraph>
+        </Block>
+        <Tag color="info">
+          <Icon name="eye" size="small" mr="1" />
+          <span>{INCIDENT.state}</span>
+        </Tag>
+      </Flex>
+      <Block px="5" py="4" mb="0">
+        <Paragraph>{INCIDENT.latest}</Paragraph>
+        <Flex
+          flexWrap="wrap"
+          justifyContent="space-between"
+          alignItems="center"
+          gap="2"
+          mt="3"
+        >
+          <Span textSize="7" textColor="grey">
+            Updated {INCIDENT.updated} by the on-call team
+          </Span>
+          <Link
+            as={RouterLink}
+            to={`/incidents/${INCIDENT.id}`}
+            textWeight="medium"
+          >
+            <IconText>
+              <span>All four updates</span>
+              <Icon name="arrow-right" size="small" />
+            </IconText>
+          </Link>
+        </Flex>
+      </Block>
+    </Box>
+  );
+}
+
+function MaintenanceCard() {
+  return (
+    <Box>
+      <Flex flexWrap="wrap" alignItems="center" gap="4">
+        <Icon
+          name="screwdriver-wrench"
+          size="medium"
+          radius="normal"
+          bgColor="link"
+          backgroundColorShade="soft"
+          textColor="link"
+          colorShade="on-scheme"
+        />
+        <Block mb="0" flexGrow="1" flexBasis="16rem">
+          <Flex as="h2" alignItems="center" flexWrap="wrap" gap="2">
+            <Strong>{MAINTENANCE.title}</Strong>
+            <Tag>
+              <Icon name="calendar" size="small" mr="1" />
+              <span>Scheduled</span>
+            </Tag>
+          </Flex>
+          <Paragraph>
+            {MAINTENANCE.when}. {MAINTENANCE.text}
+          </Paragraph>
+        </Block>
+        <Button
+          size="small"
+          onClick={() =>
+            saveFile('driftwire-maintenance.ics', calendar, 'text/calendar')
+          }
+        >
+          <Icon name="calendar-plus" />
+          <span>Add to calendar</span>
+        </Button>
+      </Flex>
+    </Box>
+  );
+}
+
+function ResponseTimes() {
+  const [range, setRange] = useState('day');
+  const shown = RESPONSE[range];
+  return (
+    <ChartPanel
+      icon="chart-line"
+      title="REST API response time"
+      note="Every request, measured at our edge, in milliseconds"
+      actions={
+        <SegmentedControl
+          aria-label="Time shown"
+          size="small"
+          color="primary"
+          value={range}
+          onChange={setRange}
+        >
+          {Object.entries(RESPONSE).map(([id, each]) => (
+            <SegmentedControl.Segment key={id} value={id}>
+              {each.label}
+            </SegmentedControl.Segment>
+          ))}
+        </SegmentedControl>
+      }
+    >
+      <Grid isFixed fixedCols={3} gap={3} mb="4">
+        {shown.figures.map(([label, value, key]) => (
+          <Cell key={key}>
+            <Box bgColor="scheme-main-bis" shadow="shadowless" p="3" fullHeight>
+              <Span display="block" textSize="7" textColor="grey">
+                {label} <Span fontFamily="code">({key})</Span>
+              </Span>
+              <Strong textSize="5">{value}</Strong>
+            </Box>
+          </Cell>
+        ))}
+      </Grid>
+      <LineChart
+        label={`REST API response time over the last ${shown.label}: ${shown.summary}`}
+        data={shown.points}
+        dataKey="at"
+        series={[
+          { name: 'p95', label: 'Slowest 5%', color: 'primary' },
+          { name: 'p50', label: 'Median', color: 'success' },
+        ]}
+        valueFormatter={value => `${value} ms`}
+        hasLegend
+        height={220}
+      />
+    </ChartPanel>
+  );
+}
+
+function RecentDays({ live }: { live: boolean }) {
+  return (
+    <>
+      <Title as="h2" textSize="4" textWeight="semibold" mt="6">
+        Past incidents
+      </Title>
+      <Box>
+        {recentDays(live).map((day, index) => (
+          <Block key={day.day} mb="0">
+            {index > 0 && <Divider my="4" />}
+            <Title
+              as="h3"
+              textSize="7"
+              textWeight="semibold"
+              textColor="grey"
+              textTransform="uppercase"
+              mb="2"
+            >
+              {day.day}
+            </Title>
+            {day.title ? (
+              <>
+                <Paragraph
+                  textWeight="semibold"
+                  textColor={day.level ? LEVELS[day.level].color : undefined}
+                  colorShade={day.level ? 'on-scheme' : undefined}
+                >
+                  {day.to ? (
+                    <Link as={RouterLink} to={day.to} textColor="inherit">
+                      {day.title}
+                    </Link>
+                  ) : (
+                    day.title
+                  )}
+                </Paragraph>
+                {day.text && <Paragraph>{day.text}</Paragraph>}
+                <Paragraph textSize="7" textColor="grey">
+                  {day.note}
+                </Paragraph>
+              </>
+            ) : (
+              <Paragraph textColor="grey">No incidents reported.</Paragraph>
+            )}
+          </Block>
+        ))}
+      </Box>
+      <Paragraph textAlign="centered">
+        <Link as={RouterLink} to="/history" textWeight="medium">
+          <IconText>
+            <Icon name="clock-rotate-left" />
+            <span>Incident history</span>
+          </IconText>
+        </Link>
+      </Paragraph>
+    </>
+  );
+}
+
+function StatusPage({ live }: { live: boolean }) {
+  const all = systems(live);
+  return (
+    <>
+      <BackdropHero
+        navbar={<StatusNav transparent />}
+        backdrop={<OpsSky fit="cover" palette="night" seed={4} />}
+      >
+        <Block textAlign="centered" pt="4" pb="6" mb="6">
+          <Tag color={live ? 'warning' : 'success'} isRounded size="medium">
+            <Icon
+              name={live ? 'triangle-exclamation' : 'circle-check'}
+              size="small"
+              mr="1"
+            />
+            <span>
+              {live ? 'Degraded performance' : 'All systems operational'}
+            </span>
+          </Tag>
+          <Title
+            as="h1"
+            textSize="2"
+            textSizeMobile="3"
+            textWeight="bold"
+            mt="4"
+            mb="3"
+          >
+            {live
+              ? 'Webhooks are slow in EU West'
+              : 'Everything’s running smoothly'}
+          </Title>
+          <Paragraph textSize="5">
+            {live
+              ? 'Everything else is working normally. Updated 2 minutes ago.'
+              : 'No incidents in the last two days. Updated 1 minute ago.'}
+          </Paragraph>
+        </Block>
+      </BackdropHero>
+      <Section as="main" id="main" pt="5">
+        <Container isMaxTablet>
+          <Block className="driftwire-lift" mb="5">
+            {live && <IncidentCard />}
+            <MaintenanceCard />
+          </Block>
+          <Box>
+            <Flex
+              flexWrap="wrap"
+              justifyContent="space-between"
+              alignItems="center"
+              gap="2"
+            >
+              <Title as="h2" textSize="5" textWeight="semibold" mb="0">
+                Systems
+              </Title>
+              <Flex
+                as="ul"
+                aria-label="Key"
+                flexWrap="wrap"
+                columnGap="4"
+                rowGap="1"
+                textSize="7"
+              >
+                {LEVEL_ORDER.map(level => (
+                  <Flex as="li" key={level} alignItems="center" gap="2">
+                    <Span
+                      className="driftwire-key"
+                      bgColor={LEVELS[level].color}
+                    />
+                    <span>{LEVELS[level].label}</span>
+                  </Flex>
+                ))}
+              </Flex>
+            </Flex>
+            {all.map(system => (
+              <Block key={system.id} mb="0">
+                <Divider my="2" />
+                <SystemRow system={system} />
+                {system.children?.map(region => (
+                  <SystemRow key={region.id} system={region} child />
+                ))}
+              </Block>
+            ))}
+          </Box>
+          <ResponseTimes />
+          <RecentDays live={live} />
+        </Container>
+      </Section>
+      <StatusFooter />
+    </>
+  );
+}
+
+export const Status = () => <StatusPage live />;
+export const AllClear = () => <StatusPage live={false} />;

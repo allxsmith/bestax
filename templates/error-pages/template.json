@@ -1,0 +1,85 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Error and Status Pages",
+  "description": "A service's status page with incidents and history, and its pages for 404, 403, 500, planned maintenance and no connection.",
+  "kind": "single-pages/errors",
+  "industries": ["technology/saas"],
+  "style": ["minimal"],
+  "scheme": "both",
+  "layout": ["top-navbar", "split-screen"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Status, during an incident"
+    },
+    {
+      "path": "/all-clear",
+      "title": "Status, all clear"
+    },
+    {
+      "path": "/incidents/7Q2K",
+      "title": "An incident"
+    },
+    {
+      "path": "/history",
+      "title": "Incident history"
+    },
+    {
+      "path": "/errors/404",
+      "title": "Not found"
+    },
+    {
+      "path": "/errors/403",
+      "title": "No access"
+    },
+    {
+      "path": "/errors/500",
+      "title": "Server error"
+    },
+    {
+      "path": "/errors/maintenance",
+      "title": "Planned maintenance"
+    },
+    {
+      "path": "/errors/offline",
+      "title": "Offline"
+    }
+  ],
+  "blocks": [
+    "color-scheme",
+    "site-navbar",
+    "hero",
+    "error-page",
+    "countdown",
+    "chart-panel",
+    "file-save"
+  ],
+  "scenes": ["ops-sky"],
+  "dependencies": {
+    "@allxsmith/bestax-charts": "^1.10.0",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  },
+  "tags": [
+    "404",
+    "500",
+    "403",
+    "status-page",
+    "uptime",
+    "incident",
+    "maintenance",
+    "offline",
+    "countdown",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2026-12-20"
+}

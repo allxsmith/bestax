@@ -320,7 +320,8 @@
         {
           "id": "errors",
           "label": "404 and errors",
-          "description": "The pages shown when something is missing or goes wrong."
+          "description": "The pages shown when something is missing or goes wrong.",
+          "intro": "The pages a site shows when something is in the way: not found, no access, a failure, planned work, no connection. Each has one job, to say what happened in plain words and offer a way on, so it is a tag, a heading, a line and a button or two beside a picture, with the page's own help between: a search, a reference to copy, a Countdown. A status page belongs with them, where a Timeline tells an incident's story and a chart shows how the service is running."
         },
         {
           "id": "maintenance",
