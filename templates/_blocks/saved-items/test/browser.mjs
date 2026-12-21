@@ -1,0 +1,145 @@
+/**
+ * Saved items, in Chromium against a build of its preview, by
+ * docs/scripts/part-browser-test.mjs (`browser-test block:saved-items`):
+ *
+ *   toggle    a save button keeps its name and flips aria-pressed, and the
+ *             count in the navbar link follows
+ *   kept      what is saved is still saved after a reload, and Clear empties it
+ *   searches  a saved search's alerts switch is named for it and flips, and
+ *             its remove button takes it off the list
+ *   fits      nothing pans sideways from a phone to a desktop
+ *
+ * The runner hands in Playwright and the build, so this file imports
+ * nothing.
+ */
+/* global document */
+
+export const SCENARIOS = ['toggle', 'kept', 'searches', 'fits'];
+
+export async function run({
+  playwright,
+  url,
+  scenarios = SCENARIOS,
+  log = console.log,
+}) {
+  const results = [];
+  const recorder =
+    scenario =>
+    (step, ok, detail = '') => {
+      results.push({ scenario, step, ok, detail });
+      log(
+        `${ok ? 'PASS' : 'FAIL'} [${scenario}] ${step}${detail ? ` :: ${detail}` : ''}`
+      );
+    };
+  const browser = await playwright.chromium.launch();
+  const open = async (width, colorScheme = 'light') => {
+    const page = await browser.newPage({
+      viewport: { width, height: 800 },
+      colorScheme,
+    });
+    await page.goto(url);
+    await page.getByRole('heading', { level: 1 }).waitFor();
+    return page;
+  };
+  const fits = async (record, widths) => {
+    for (const width of widths) {
+      const page = await open(width);
+      const over = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth
+      );
+      record(`nothing pans sideways at ${width}`, over <= 0, `${over}px`);
+      await page.close();
+    }
+  };
+  try {
+    const save = (page, job) =>
+      page.getByRole('button', { name: `Save ${job}`, exact: true });
+    const count = page =>
+      page
+        .getByRole('link', { name: /^Saved jobs, / })
+        .getAttribute('aria-label');
+    if (scenarios.includes('toggle')) {
+      const record = recorder('toggle');
+      const page = await open(1280);
+      record(
+        'the first job starts saved',
+        (await save(page, 'Senior product designer').getAttribute(
+          'aria-pressed'
+        )) === 'true' && (await count(page)) === 'Saved jobs, 1',
+        (await count(page)) ?? ''
+      );
+      const brand = save(page, 'Brand designer');
+      await brand.click();
+      record(
+        'saving flips aria-pressed and keeps the name',
+        (await brand.getAttribute('aria-pressed')) === 'true'
+      );
+      record(
+        'the count follows',
+        (await count(page)) === 'Saved jobs, 2',
+        (await count(page)) ?? ''
+      );
+      await brand.click();
+      record(
+        'saving again takes it off',
+        (await brand.getAttribute('aria-pressed')) === 'false' &&
+          (await count(page)) === 'Saved jobs, 1'
+      );
+      await page.close();
+    }
+    if (scenarios.includes('kept')) {
+      const record = recorder('kept');
+      const page = await open(1280);
+      await save(page, 'UX researcher').click();
+      await page.reload();
+      await page.getByRole('heading', { level: 1 }).waitFor();
+      record(
+        'a reload keeps what was saved',
+        (await save(page, 'UX researcher').getAttribute('aria-pressed')) ===
+          'true' && (await count(page)) === 'Saved jobs, 2',
+        (await count(page)) ?? ''
+      );
+      await page.getByRole('button', { name: 'Clear them' }).click();
+      record(
+        'Clear empties it',
+        (await count(page)) === 'Saved jobs, 0' &&
+          (await page.locator('[aria-pressed="true"]').count()) === 0
+      );
+      await page.reload();
+      await page.getByRole('heading', { level: 1 }).waitFor();
+      record(
+        'and an emptied store stays empty, not back at its start',
+        (await count(page)) === 'Saved jobs, 0',
+        (await count(page)) ?? ''
+      );
+      await page.close();
+    }
+    if (scenarios.includes('searches')) {
+      const record = recorder('searches');
+      const page = await open(1280);
+      const alerts = page.getByRole('checkbox', {
+        name: 'Email alerts for Remote research',
+      });
+      record(
+        'the switch is named for its search and starts off',
+        (await alerts.count()) === 1 && !(await alerts.isChecked())
+      );
+      await alerts.dispatchEvent('click');
+      record('it flips', await alerts.isChecked());
+      await page
+        .getByRole('button', { name: 'Remove the search Remote research' })
+        .click();
+      const left = await page.getByRole('checkbox').count();
+      record('remove takes the search off', left === 1, `${left}`);
+      await page.close();
+    }
+    if (scenarios.includes('fits')) {
+      await fits(recorder('fits'), [320, 390, 768, 1280]);
+    }
+  } finally {
+    await browser.close();
+  }
+  return results;
+}

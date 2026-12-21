@@ -1,0 +1,9 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Search bar",
+  "description": "The search a listing site opens with, fields with their icons and a button, as a card for a hero or a band over results that folds to one line on a phone.",
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.87.0",
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}
