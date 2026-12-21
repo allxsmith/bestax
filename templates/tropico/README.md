@@ -64,14 +64,9 @@ it and starts it.
 
 ## Color contrast
 
-Two of the original's colors are kept as it draws them, though each reads under the 4.5:1 WCAG
-asks of text:
-
-- The orange buttons (SHOP NOW, Get a quote, Subscribe) put a white label on `#fc5d35`, which
-  reads at 3.11:1. To raise it, darken the orange in the `.button.is-orange` rules in
-  `src/index.css`, or give the label a dark color.
-- The services cards' titles are `orange` (`#ffa500`) on white, which reads at 1.97:1. To raise
-  it, darken the color in the `.title.card-product-description` rule.
+The services cards' titles are `orange` (`#ffa500`) on white, which reads at 1.97:1, under the
+4.5:1 WCAG asks of text. They are kept as the original draws them. To raise it, darken the color in
+the `.title.card-product-description` rule in `src/index.css`.
 
 ## Images
 
