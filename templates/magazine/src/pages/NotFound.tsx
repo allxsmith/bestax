@@ -6,9 +6,14 @@ import {
   Icon,
   Section,
 } from '@allxsmith/bestax-bulma';
+import { useTitle } from '../composites/useTitle';
 
-/** Any address the magazine has no page for. */
+/**
+ * Any address the magazine has no page for, and a story, section or
+ * writer it doesn't have, so it names the browser tab itself.
+ */
 export function NotFound() {
+  useTitle('Page not found');
   return (
     <Section size="medium">
       <Container>
