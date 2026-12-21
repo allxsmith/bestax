@@ -1,0 +1,15 @@
+{
+  "scene": "sapling-on-a-chart",
+  "images": [
+    {
+      "path": "test/sapling-on-a-chart.svg",
+      "sha256": "4dae3fcafac6a269f9e3c3f854f5cfd404336fcf4c8cccdb62740ce4e6e6cb31",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/sapling-on-a-chart/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A young tree growing from a stack of coins, its trunk climbing in straight runs and turns like a rising line on a chart, with leaves at every turn.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}
