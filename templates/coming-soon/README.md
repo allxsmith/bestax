@@ -45,12 +45,6 @@ installs it and starts it.
   answers with an error page; send the address to your list from the form's `onSubmit` in
   `src/NotifyForm.tsx`.
 
-## Color contrast
-
-The Notify me button keeps the original's white label on its gradient, which reads at 3.66:1 where
-the gradient starts and 6.37:1 where it ends, so the label's start is under the 4.5:1 WCAG asks of
-text. It is kept as the original draws it. To raise it, start the gradient from a deeper color.
-
 ## Images
 
 The page's picture is the bestax scene library's building site, a React component in
