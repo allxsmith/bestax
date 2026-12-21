@@ -1,0 +1,250 @@
+/**
+ * The test card field in a real browser, against a build of its preview
+ * (adding a card), by docs/scripts/part-browser-test.mjs
+ * (`browser-test block:test-card-field`). Each scenario starts on a fresh
+ * page.
+ *
+ * The runner hands in Playwright and the build, so this file imports nothing.
+ */
+/* global document, navigator */
+
+const number = page => page.getByLabel('Card number');
+const add = page => page.getByRole('button', { name: 'Add card' }).click();
+const REFUSED = "That's not a demo number";
+
+/** The words under a field, by the field's label. */
+const messageOf = (page, label) =>
+  page
+    .getByLabel(label)
+    .evaluate(
+      input =>
+        input.closest('.field')?.querySelector('.help')?.textContent ?? ''
+    );
+
+async function fill(page, digits, expiry = '0899', code = '123') {
+  await number(page).fill(digits);
+  await page.getByLabel('Expires').fill(expiry);
+  await page.getByLabel('Security code').fill(code);
+}
+
+const SCENARIOS = {
+  // A digit that would start a real number never lands in the field, typed
+  // or pasted, and the field says why.
+  async 'a-real-number-is-refused-at-its-first-digit'({ page, expect }) {
+    await number(page).pressSequentially('4');
+    expect(
+      'a typed digit is dropped',
+      (await number(page).inputValue()) === ''
+    );
+    const said = await messageOf(page, 'Card number');
+    expect('the field says why', said.includes(REFUSED), said);
+    expect(
+      'it is marked wrong',
+      (await number(page).getAttribute('aria-invalid')) === 'true'
+    );
+    expect(
+      'and said aloud',
+      (await page.getByRole('status').first().textContent()).includes(REFUSED)
+    );
+    // A whole real-looking number pasted in one go.
+    await number(page).fill('4111 1111 1111 1111');
+    expect(
+      'a pasted number is dropped whole',
+      (await number(page).inputValue()) === ''
+    );
+    await number(page).fill('0000 0000 5100 0000');
+    expect(
+      'zeros then other digits are a test number',
+      (await number(page).inputValue()) === '0000 0000 5100 0000'
+    );
+    await number(page).fill('0004 1111');
+    expect(
+      'it is cut where it leaves the range',
+      (await number(page).inputValue()) === '000',
+      await number(page).inputValue()
+    );
+    await number(page).fill('0000');
+    expect(
+      'a digit in range clears the message',
+      !(await messageOf(page, 'Card number')).includes(REFUSED)
+    );
+    const html = await page.content();
+    expect('no refused digit is left in the page', !html.includes('4111'));
+  },
+
+  // What is typed reads in fours, and stops at sixteen digits.
+  async 'a-number-reads-in-fours'({ page, expect }) {
+    await number(page).pressSequentially('00000000000000101234');
+    expect(
+      'spaced and capped',
+      (await number(page).inputValue()) === '0000 0000 0000 0010',
+      await number(page).inputValue()
+    );
+    await page.getByLabel('Expires').pressSequentially('0830');
+    expect(
+      'the expiry spaces itself',
+      (await page.getByLabel('Expires').inputValue()) === '08 / 30'
+    );
+    await page.getByLabel('Expires').press('Backspace');
+    await page.getByLabel('Expires').press('Backspace');
+    await page.getByLabel('Expires').press('Backspace');
+    await page.getByLabel('Expires').press('Backspace');
+    await page.getByLabel('Expires').press('Backspace');
+    expect(
+      'and deletes back over its slash',
+      (await page.getByLabel('Expires').inputValue()).length <= 1,
+      await page.getByLabel('Expires').inputValue()
+    );
+    await page.getByLabel('Security code').pressSequentially('12a345');
+    expect(
+      'the code is three digits',
+      (await page.getByLabel('Security code').inputValue()) === '123'
+    );
+  },
+
+  // Each test number does what the list says it does.
+  async 'each-test-number-has-its-outcome'({ page, expect }) {
+    const outcomes = {
+      '0000000000000000': 'Card ending 0000 added.',
+      '0000000000000002': 'The issuer declined the card ending 0002.',
+      '0000000000000010': 'Confirm it is you before the card ending 0010',
+    };
+    for (const [digits, says] of Object.entries(outcomes)) {
+      await fill(page, digits);
+      await add(page);
+      const said = await page.locator('.notification').textContent();
+      expect(`${digits} says its outcome`, said.includes(says), said);
+    }
+  },
+
+  // A number in range that is no test number, a month gone by and a short
+  // code are each named under their field.
+  async 'problems-are-named'({ page, expect }) {
+    await fill(page, '0000 0000 0000 0001', '0120', '12');
+    await add(page);
+    const problems = {
+      'Card number': 'Enter one of the test numbers below',
+      Expires: "haven't passed",
+      'Security code': 'Enter any three digits',
+    };
+    for (const [label, says] of Object.entries(problems)) {
+      const said = await messageOf(page, label);
+      expect(`${label} is named`, said.includes(says), said);
+    }
+    expect(
+      'nothing is added',
+      (await page.locator('.notification').count()) === 0
+    );
+    await fill(page, '0000 0000 0000 0000', '1320', '123');
+    await add(page);
+    expect(
+      'a month past twelve is refused',
+      (await messageOf(page, 'Expires')).includes("haven't passed")
+    );
+  },
+
+  // The list's buttons copy each number, and say which.
+  async 'the-list-copies-a-number'({ page, context, expect }) {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const copy = page.getByRole('button', { name: 'Copy 0000 0000 0000 0002' });
+    expect('each button names its number', (await copy.count()) === 1);
+    await copy.click();
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect('the number is copied', copied === '0000 0000 0000 0002', copied);
+    await number(page).fill(copied);
+    expect(
+      'and the field takes it',
+      (await number(page).inputValue()) === '0000 0000 0000 0002'
+    );
+  },
+
+  // No browser offers a saved card: no field asks for one.
+  async 'no-saved-card-is-offered'({ page, expect }) {
+    const fields = await page.evaluate(() =>
+      [...document.querySelectorAll('form input')].map(input => ({
+        autocomplete: input.autocomplete,
+        name: input.name,
+      }))
+    );
+    expect(
+      'every field turns autofill off',
+      fields.length === 3 &&
+        fields.every(
+          field => field.autocomplete === 'off' && !/cc|card/i.test(field.name)
+        ),
+      fields
+    );
+  },
+
+  // The notice shows unless the page says it already does.
+  async 'the-notice-can-be-left-out'({ page, url, expect }) {
+    expect(
+      'on by default',
+      (await page.getByText('Demo, no real money').count()) === 1
+    );
+    await page.goto(`${url}?notice=off`);
+    await number(page).waitFor();
+    expect(
+      'off when asked',
+      (await page.getByText('Demo, no real money').count()) === 0
+    );
+  },
+
+  // The form and its list fit a phone, with every message showing.
+  async 'fits-a-phone'({ page, expect }) {
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      await number(page).pressSequentially('4');
+      await add(page);
+      const size = await page.evaluate(() => ({
+        scroll: document.documentElement.scrollWidth,
+        client: document.documentElement.clientWidth,
+      }));
+      expect(`no sideways panning, ${width}`, size.scroll <= size.client, size);
+    }
+  },
+};
+
+export async function run({ playwright, url, scenarios = [], log }) {
+  const results = [];
+  const browser = await playwright.chromium.launch();
+  try {
+    for (const name of Object.keys(SCENARIOS)) {
+      if (scenarios.length && !scenarios.includes(name)) continue;
+      log?.(`test-card-field: ${name}`);
+      const context = await browser.newContext({
+        viewport: { width: 1280, height: 900 },
+      });
+      const page = await context.newPage();
+      // A failed check is said as it happens: the runner prints only a tally.
+      const expect = (step, ok, detail) => {
+        const result = {
+          scenario: name,
+          step,
+          ok: Boolean(ok),
+          detail: ok ? undefined : JSON.stringify(detail),
+        };
+        if (!result.ok) log?.(`  failed: ${step} ${result.detail ?? ''}`);
+        results.push(result);
+      };
+      try {
+        await page.goto(url);
+        await number(page).waitFor();
+        await SCENARIOS[name]({ page, context, url, expect });
+      } catch (error) {
+        log?.(`  failed: ${String(error)}`);
+        results.push({
+          scenario: name,
+          step: 'runs',
+          ok: false,
+          detail: String(error),
+        });
+      } finally {
+        await context.close();
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+  return results;
+}

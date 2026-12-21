@@ -1,0 +1,116 @@
+// The demo's card numbers, and the checks a card form makes with them. No
+// real card can be typed: every test number starts 0000, a range no card
+// network issues from, and a digit that leaves that range is dropped as it's
+// typed, so a real number never reaches the page's state.
+
+/** What a test number makes the demo do. */
+export type TestOutcome = 'approved' | 'declined' | 'check';
+
+export interface TestCard {
+  /** Sixteen digits, starting 0000. */
+  number: string;
+  outcome: TestOutcome;
+  /** What it does, in the list of numbers. */
+  label: string;
+}
+
+/** What every test number starts with. */
+export const TEST_PREFIX = '0000';
+
+/**
+ * The numbers every template that takes a card uses. A template words each
+ * one's label for what it sells, and keeps the numbers and what they do.
+ */
+export const TEST_CARDS: TestCard[] = [
+  { number: '0000000000000000', outcome: 'approved', label: 'Goes through' },
+  {
+    number: '0000000000000002',
+    outcome: 'declined',
+    label: 'Declined by the issuer',
+  },
+  {
+    number: '0000000000000010',
+    outcome: 'check',
+    label: 'Asks for a fresh check first',
+  },
+];
+
+export interface CardValue {
+  /** The number's digits, with no spaces. */
+  number: string;
+  /** As typed and spaced: `08 / 30`. */
+  expiry: string;
+  code: string;
+}
+
+export const EMPTY_CARD: CardValue = { number: '', expiry: '', code: '' };
+
+export type CardProblems = Partial<Record<keyof CardValue, string>>;
+
+/**
+ * The digits of what was typed or pasted that a test number can hold: at
+ * most sixteen, cut at the first one that leaves the 0000 range. `refused`
+ * says one was cut, so the field can say why nothing appeared.
+ */
+export function takeDigits(typed: string): {
+  digits: string;
+  refused: boolean;
+} {
+  const all = typed.replace(/\D/g, '');
+  let kept = '';
+  for (const digit of all) {
+    if (kept.length === 16) break;
+    if (kept.length < TEST_PREFIX.length && digit !== TEST_PREFIX[kept.length])
+      return { digits: kept, refused: true };
+    kept += digit;
+  }
+  return { digits: kept, refused: false };
+}
+
+/** A number in fours: `0000 0000 0000 0002`. */
+export const formatCardNumber = (digits: string) =>
+  digits.replace(/(.{4})(?=.)/g, '$1 ');
+
+/** The four digits a saved card is known by. */
+export const lastFour = (digits: string) => digits.slice(-4);
+
+/** What was typed as a month and a year: `0830` and `08/30` give `08 / 30`. */
+export function formatExpiry(typed: string): string {
+  const digits = typed.replace(/\D/g, '').slice(0, 4);
+  return digits.length > 2
+    ? `${digits.slice(0, 2)} / ${digits.slice(2)}`
+    : digits;
+}
+
+/** Whether a spaced `MM / YY` names a month that hasn't ended. */
+export function isFutureExpiry(expiry: string, now = new Date()): boolean {
+  const digits = expiry.replace(/\D/g, '');
+  if (digits.length !== 4) return false;
+  const month = Number(digits.slice(0, 2));
+  const year = 2000 + Number(digits.slice(2));
+  if (month < 1 || month > 12) return false;
+  return (
+    year > now.getFullYear() ||
+    (year === now.getFullYear() && month >= now.getMonth() + 1)
+  );
+}
+
+/**
+ * Checks a card as the demo's stand-in for a payment provider would: the
+ * problems to show, and with none, the test card it is, whose `outcome` the
+ * template acts on.
+ */
+export function checkTestCard(
+  value: CardValue,
+  cards: TestCard[] = TEST_CARDS,
+  now = new Date()
+): { problems: CardProblems; card?: TestCard } {
+  const problems: CardProblems = {};
+  const card = cards.find(known => known.number === value.number);
+  if (!card) problems.number = 'Enter one of the test numbers below';
+  if (!isFutureExpiry(value.expiry, now))
+    problems.expiry =
+      "Enter a month and year that haven't passed, like 08 / 30";
+  if (!/^\d{3}$/.test(value.code)) problems.code = 'Enter any three digits';
+  return Object.keys(problems).length ? { problems } : { problems, card };
+}
