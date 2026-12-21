@@ -1,0 +1,127 @@
+import { Link } from 'react-router';
+import {
+  Box,
+  Flex,
+  Icon,
+  IconText,
+  Paragraph,
+  Span,
+  Strong,
+  Tag,
+  Tags,
+  Title,
+} from '@allxsmith/bestax-bulma';
+import { SaveToggle, useSaved } from '../blocks/saved-items';
+import {
+  PLACE_ICON,
+  companyById,
+  payText,
+  postedText,
+  type Job,
+} from '../data/jobs';
+import { savedJobs } from '../stores';
+import { CompanyLogo } from './CompanyLogo';
+
+/**
+ * One job in a list: the company's mark, the title and where it is, its
+ * tags, the pay and a save button. `compact` drops the level and steps the
+ * title down, for a narrow column.
+ */
+export function JobCard({
+  job,
+  compact,
+  applied,
+  featured = job.featured,
+  headingLevel = 'h3',
+}: {
+  job: Job;
+  compact?: boolean;
+  applied?: boolean;
+  featured?: boolean;
+  headingLevel?: 'h2' | 'h3' | 'h4';
+}) {
+  const saved = useSaved(savedJobs);
+  const company = companyById(job.company);
+  if (!company) return null;
+  return (
+    <Box mb="0">
+      <Flex gap="4">
+        <CompanyLogo company={company} size={compact ? 'medium' : 'large'} />
+        <Flex flexDirection="column" flexGrow="1" gap="3" overflow="hidden">
+          <Flex alignItems="flex-start" gap="2">
+            <Flex flexDirection="column" flexGrow="1">
+              <Title
+                as={headingLevel}
+                textSize={compact ? '6' : '5'}
+                textWeight="semibold"
+                mb="1"
+              >
+                <Link to={`/jobs/${job.id}`}>{job.title}</Link>
+              </Title>
+              <Paragraph textSize="6" textColor="grey">
+                <Strong textWeight="medium">{company.name}</Strong> ·{' '}
+                {job.where}
+              </Paragraph>
+            </Flex>
+            <SaveToggle
+              icon="bookmark"
+              name={job.title}
+              saved={saved.has(job.id)}
+              onToggle={() => saved.toggle(job.id)}
+            />
+          </Flex>
+          <Tags mb="0">
+            {featured && (
+              <Tag isRounded color="link" isLight>
+                <Icon name="star" size="small" />
+                <span>Featured</span>
+              </Tag>
+            )}
+            {job.posted === 0 && !featured && (
+              <Tag isRounded color="success" isLight>
+                <Icon name="bolt" size="small" />
+                <span>New</span>
+              </Tag>
+            )}
+            {job.closes !== undefined && (
+              <Tag isRounded color="warning" isLight>
+                <Icon name="clock" size="small" />
+                <span>Closes in {job.closes} days</span>
+              </Tag>
+            )}
+            {applied && (
+              <Tag isRounded color="info" isLight>
+                <Icon name="paper-plane" size="small" />
+                <span>Applied</span>
+              </Tag>
+            )}
+            <Tag>
+              <Icon name={PLACE_ICON[job.place]} size="small" />
+              <span>{job.place}</span>
+            </Tag>
+            <Tag>{job.type}</Tag>
+            {job.level && !compact && <Tag>{job.level}</Tag>}
+          </Tags>
+          <Flex
+            justifyContent="space-between"
+            alignItems="center"
+            flexWrap="wrap"
+            gap="2"
+          >
+            <IconText
+              iconProps={{ name: 'money-bill-wave', size: 'small' }}
+              textColor="success"
+              colorShade="on-scheme"
+              textWeight="semibold"
+            >
+              {payText(job)}
+            </IconText>
+            <Span textSize="7" textColor="grey">
+              {featured ? 'Just now' : postedText(job.posted)}
+            </Span>
+          </Flex>
+        </Flex>
+      </Flex>
+    </Box>
+  );
+}

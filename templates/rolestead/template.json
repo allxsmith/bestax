@@ -1,0 +1,69 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Rolestead",
+  "description": "A job board for three invented towns: search with filters, jobs that all show their pay, saved jobs and alerts, a four-step application and a page that follows each one.",
+  "kind": "listings/jobs",
+  "industries": ["business/recruiting"],
+  "style": ["corporate"],
+  "scheme": "both",
+  "layout": ["top-navbar", "full-bleed-hero"],
+  "level": "complete",
+  "pages": [
+    { "path": "/", "title": "Home" },
+    { "path": "/jobs", "title": "Find jobs" },
+    { "path": "/jobs/senior-product-designer", "title": "Job" },
+    { "path": "/jobs/senior-product-designer/apply", "title": "Apply" },
+    {
+      "path": "/jobs/senior-product-designer/applied",
+      "title": "Application sent"
+    },
+    { "path": "/companies", "title": "Companies" },
+    { "path": "/companies/brightkiln", "title": "Company" },
+    { "path": "/saved", "title": "Saved" },
+    { "path": "/applications", "title": "My applications" },
+    { "path": "/post", "title": "Post a job" },
+    { "path": "/post/done", "title": "Job posted" },
+    { "path": "/sign-in", "title": "Sign in" },
+    { "path": "/sign-up", "title": "Sign up" },
+    { "path": "/account/security", "title": "Security" }
+  ],
+  "blocks": [
+    "auth-kit",
+    "color-scheme",
+    "marketing-kit",
+    "site-navbar",
+    "site-footer",
+    "hero",
+    "search-bar",
+    "filter-panel",
+    "results-bar",
+    "saved-items",
+    "inquiry-form",
+    "section-box",
+    "chart-panel",
+    "logo-row",
+    "steps",
+    "stats-band",
+    "call-to-action"
+  ],
+  "scenes": ["city-skyline", "scene-kit"],
+  "tags": [
+    "jobs",
+    "job-board",
+    "search",
+    "filters",
+    "saved-jobs",
+    "alerts",
+    "application-form",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2026-12-20"
+}

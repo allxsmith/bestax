@@ -1,0 +1,447 @@
+import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
+import {
+  Box,
+  Button,
+  Cell,
+  Column,
+  Columns,
+  Container,
+  Flex,
+  Grid,
+  Icon,
+  Input,
+  Modal,
+  Paragraph,
+  Radio,
+  Radios,
+  Section,
+  Stack,
+  Strong,
+  Title,
+} from '@allxsmith/bestax-bulma';
+import { useSession } from '../blocks/auth-kit';
+import {
+  ActiveFilters,
+  FilterPanel,
+  FiltersButton,
+  useFilters,
+  type Facet,
+  type FilterValues,
+} from '../blocks/filter-panel';
+import {
+  ResultsBar,
+  ResultsEmpty,
+  ResultsPager,
+  usePages,
+} from '../blocks/results-bar';
+import { SearchBar } from '../blocks/search-bar';
+import { api } from '../api';
+import { Tile } from '../composites/CompanyLogo';
+import { JobCard } from '../composites/JobCard';
+import {
+  CATEGORIES,
+  JOBS,
+  LEVELS,
+  PLACES,
+  TYPES,
+  companyById,
+  yearly,
+  type Job,
+} from '../data/jobs';
+import { alerts, useList, type Frequency } from '../stores';
+
+const options = (values: readonly string[]) =>
+  values.map(value => ({ value, label: value }));
+
+const FACETS: Facet<Job>[] = [
+  {
+    id: 'place',
+    kind: 'checks',
+    title: 'Work place',
+    options: options(PLACES),
+    accessor: job => job.place,
+  },
+  {
+    id: 'type',
+    kind: 'checks',
+    title: 'Job type',
+    options: options(TYPES),
+    accessor: job => job.type,
+  },
+  {
+    id: 'pay',
+    kind: 'range',
+    title: 'Pay',
+    min: 30,
+    max: 160,
+    step: 5,
+    format: value =>
+      value === 30 ? 'Any pay' : `$${String(value)}k a year or more`,
+    formatValue: value => `$${String(value)}k`,
+    marks: ['$30k', '$160k'],
+    accessor: job => Math.round(yearly(job) / 1000),
+  },
+  {
+    id: 'level',
+    kind: 'checks',
+    title: 'Experience',
+    options: options(LEVELS),
+    accessor: job => job.level,
+  },
+  {
+    id: 'posted',
+    kind: 'select',
+    title: 'Posted',
+    icon: 'calendar',
+    defaultValue: 'any',
+    options: [
+      { value: 'any', label: 'Any time' },
+      { value: '1', label: 'In the past day' },
+      { value: '7', label: 'In the past week' },
+    ],
+    accessor: job =>
+      job.posted <= 1
+        ? ['any', '1', '7']
+        : job.posted <= 7
+          ? ['any', '7']
+          : ['any'],
+  },
+  {
+    id: 'category',
+    kind: 'checks',
+    title: 'Category',
+    showFirst: 4,
+    options: options(CATEGORIES.map(([, name]) => name)),
+    accessor: job => job.category,
+  },
+];
+
+const SORTS = [
+  { value: 'relevant', label: 'Most relevant' },
+  {
+    value: 'newest',
+    label: 'Newest',
+    compare: (a: Job, b: Job) => a.posted - b.posted,
+  },
+  {
+    value: 'pay',
+    label: 'Highest pay',
+    compare: (a: Job, b: Job) => yearly(b) - yearly(a),
+  },
+];
+
+const searchable = (job: Job) =>
+  [
+    job.title,
+    companyById(job.company)?.name,
+    job.category,
+    job.type,
+    job.place,
+  ].join(' ');
+
+/** Whether a job is in a town, or anywhere when the box is empty or says so. */
+const inTown = (job: Job, where: string) => {
+  const town = where.trim().toLowerCase();
+  if (!town || town === 'anywhere') return true;
+  if (town === 'remote') return job.place === 'Remote';
+  return job.where.toLowerCase().includes(town) || job.place === 'Remote';
+};
+
+const FREQUENCIES: [Frequency, string][] = [
+  ['Daily', 'Every day, when there is something new'],
+  ['Weekly', 'Once a week, on Monday'],
+  ['Never', 'Never: just keep the search'],
+];
+
+/** The search page: the band of fields, the filters, and the jobs that match. */
+export function Search() {
+  const [params, setParams] = useSearchParams();
+  const user = useSession()?.user;
+  const saved = useList(alerts);
+  const [what, setWhat] = useState(params.get('what') ?? '');
+  const [where, setWhere] = useState(params.get('where') ?? '');
+  const town = params.get('where') ?? '';
+  const category = params.get('category');
+  const initialValues: FilterValues = category ? { category: [category] } : {};
+  const items = useMemo(() => JOBS.filter(job => inTown(job, town)), [town]);
+  const filters = useFilters({
+    items,
+    facets: FACETS,
+    initialValues,
+    search: searchable,
+    initialQuery: params.get('what') ?? '',
+    sorts: SORTS,
+  });
+  const pages = usePages(filters.results, 6);
+  const [sheet, setSheet] = useState(false);
+  const [alertOpen, setAlertOpen] = useState(false);
+  const [alertName, setAlertName] = useState('');
+  const [frequency, setFrequency] = useState<Frequency>('Daily');
+  const [savedNote, setSavedNote] = useState('');
+
+  const runSearch = (values: Record<string, string>) => {
+    const next = new URLSearchParams();
+    if (values.what) next.set('what', values.what);
+    if (values.where) next.set('where', values.where);
+    setParams(next);
+    filters.setQuery(values.what);
+  };
+  const query = filters.query.trim();
+  const context = [
+    query && `for ${query}`,
+    town && town.toLowerCase() !== 'anywhere' && `near ${town}`,
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const summary = [query || 'Any job', town || 'Anywhere'].join(' · ');
+  const detail = filters.active.map(filter => filter.label).join(' · ');
+
+  const openAlert = () => {
+    setAlertName(query ? `${query} jobs` : 'New jobs');
+    setAlertOpen(true);
+  };
+  const saveAlert = async () => {
+    const name = alertName.trim() || 'New jobs';
+    const address = user?.email ?? 'you@example.com';
+    alerts.set([
+      ...saved,
+      {
+        id: `alert-${String(Date.now())}`,
+        name,
+        query: [summary, detail].filter(Boolean).join(' · '),
+        href: `/jobs?${params.toString()}`,
+        frequency,
+        on: frequency !== 'Never',
+        news: 0,
+      },
+    ]);
+    setAlertOpen(false);
+    setSavedNote(`Saved “${name}”. It is on your Saved page.`);
+    await api.saveAlert({
+      to: address,
+      subject: `Your Rolestead alert: ${name}`,
+      text: `We will email you ${frequency === 'Weekly' ? 'on Mondays' : 'each day'} when there are new jobs for ${summary}.`,
+      link: '/saved',
+    });
+  };
+
+  const alertBox = (
+    <Box
+      bgColor="primary"
+      backgroundColorShade="soft"
+      shadow="shadowless"
+      mb="0"
+    >
+      <Flex alignItems="center" flexWrap="wrap" gap="4">
+        <Tile name="bell" solid />
+        <Paragraph flexGrow="1">
+          <Strong display="block">
+            Get new {query || 'jobs'} {query ? 'jobs' : ''}
+            {town ? ` near ${town}` : ''}
+          </Strong>
+          One email a day when there is something new. Stop any time.
+        </Paragraph>
+        <Button color="primary" onClick={openAlert}>
+          <Icon name="bell" />
+          <span>Turn on alerts</span>
+        </Button>
+      </Flex>
+    </Box>
+  );
+
+  return (
+    <>
+      <Section bgColor="scheme-main-bis" py="4">
+        <Container>
+          <Title as="h1" visibility="sr-only">
+            Find jobs
+          </Title>
+          <SearchBar
+            label="Search jobs"
+            onSearch={runSearch}
+            summary={[summary, detail || 'No filters']}
+            fields={[
+              {
+                id: 'what',
+                label: 'What',
+                icon: 'magnifying-glass',
+                placeholder: 'Job title, skill or company',
+                value: what,
+                onChange: setWhat,
+                grow: 2,
+              },
+              {
+                id: 'where',
+                label: 'Where',
+                icon: 'location-dot',
+                placeholder: 'Town, or anywhere',
+                value: where,
+                onChange: setWhere,
+                suggestions: [
+                  'Sablewater',
+                  'Brackenport',
+                  'Fennick Hollow',
+                  'Remote',
+                ],
+              },
+            ]}
+          />
+        </Container>
+      </Section>
+      <Section>
+        <Container>
+          <Columns gap="6">
+            <Column size="one-quarter" displayTouch="none">
+              <FilterPanel
+                facets={filters.facets}
+                values={filters.values}
+                onChange={filters.setValues}
+                open={sheet}
+                onOpenChange={setSheet}
+                showLabel={`Show ${String(filters.results.length)} jobs`}
+              />
+            </Column>
+            <Column>
+              <Stack gap="4">
+                <ResultsBar
+                  count={filters.results.length}
+                  noun={['job', 'jobs']}
+                  context={context}
+                  sort={{
+                    options: SORTS,
+                    value: filters.sort,
+                    onChange: filters.setSort,
+                  }}
+                  filters={
+                    <FiltersButton
+                      displayDesktop="none"
+                      count={filters.active.length}
+                      onClick={() => setSheet(true)}
+                    />
+                  }
+                  actions={
+                    <Button color="primary" isLight onClick={openAlert}>
+                      <Icon name="bell" />
+                      <span>Save search</span>
+                    </Button>
+                  }
+                />
+                <ActiveFilters
+                  facets={filters.facets}
+                  values={filters.values}
+                  onChange={filters.setValues}
+                />
+                {savedNote && (
+                  <Paragraph
+                    role="status"
+                    textColor="success"
+                    colorShade="on-scheme"
+                  >
+                    <Icon name="circle-check" /> {savedNote}
+                  </Paragraph>
+                )}
+                {filters.results.length === 0 ? (
+                  <>
+                    <ResultsEmpty
+                      title="No jobs match all of that"
+                      description="Nothing on the board fits every filter this week. Clear them, or let us tell you when one comes up."
+                      onClear={filters.clearAll}
+                      clearLabel="Clear search and filters"
+                    >
+                      <Button color="primary" onClick={openAlert}>
+                        <Icon name="bell" />
+                        <span>Alert me when one is posted</span>
+                      </Button>
+                    </ResultsEmpty>
+                    <Title as="h2" textSize="5" mb="0">
+                      Newest on the board
+                    </Title>
+                    <Grid isFixed fixedCols={1} fixedColsTablet={2}>
+                      {[...JOBS]
+                        .sort((a, b) => a.posted - b.posted)
+                        .slice(0, 2)
+                        .map(job => (
+                          <Cell key={job.id}>
+                            <JobCard job={job} compact />
+                          </Cell>
+                        ))}
+                    </Grid>
+                  </>
+                ) : (
+                  <>
+                    {pages.items.slice(0, 3).map(job => (
+                      <JobCard key={job.id} job={job} headingLevel="h2" />
+                    ))}
+                    {pages.page === 1 && alertBox}
+                    {pages.items.slice(3).map(job => (
+                      <JobCard key={job.id} job={job} headingLevel="h2" />
+                    ))}
+                    <ResultsPager
+                      page={pages.page}
+                      pages={pages.pages}
+                      onPageChange={pages.setPage}
+                      label="Pages of jobs"
+                    />
+                  </>
+                )}
+              </Stack>
+            </Column>
+          </Columns>
+        </Container>
+      </Section>
+      <Modal
+        type="card"
+        portal
+        active={alertOpen}
+        onClose={() => setAlertOpen(false)}
+        modalCardTitle="Save this search"
+        modalCardFoot={
+          <Flex justifyContent="flex-end" gap="2" flexGrow="1">
+            <Button onClick={() => setAlertOpen(false)}>Cancel</Button>
+            <Button color="primary" onClick={() => void saveAlert()}>
+              <Icon name="bell" />
+              <span>Save and turn on alerts</span>
+            </Button>
+          </Flex>
+        }
+      >
+        <Stack gap="5">
+          <Box bgColor="scheme-main-bis" shadow="shadowless" mb="0">
+            <Strong display="block">{summary}</Strong>
+            <Paragraph textSize="7" textColor="grey">
+              {detail || 'No filters'}
+            </Paragraph>
+          </Box>
+          <Input
+            label="Name it"
+            value={alertName}
+            onChange={event => setAlertName(event.target.value)}
+          />
+          <Radios
+            as="fieldset"
+            label="Email me"
+            name="frequency"
+            value={frequency}
+            onChange={value => setFrequency(value as Frequency)}
+          >
+            <Stack gap="2">
+              {FREQUENCIES.map(([value, label]) => (
+                <Radio key={value} value={value}>
+                  {label}
+                </Radio>
+              ))}
+            </Stack>
+          </Radios>
+          <Input
+            label="Send alerts to"
+            iconLeftName="envelope"
+            readOnly
+            value={user?.email ?? 'Sign in to choose an address'}
+            message="In this demo, the email lands in the page viewer's inbox."
+          />
+        </Stack>
+      </Modal>
+    </>
+  );
+}
