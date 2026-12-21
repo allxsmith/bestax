@@ -54,19 +54,29 @@ const SCENARIOS = {
     );
     await number(page).fill('0000 0000 5100 0000');
     expect(
-      'zeros then other digits are a test number',
+      'zeros then other digits are in range',
       (await number(page).inputValue()) === '0000 0000 5100 0000'
     );
-    await number(page).fill('0004 1111');
-    expect(
-      'it is cut where it leaves the range',
-      (await number(page).inputValue()) === '000',
-      await number(page).inputValue()
-    );
-    await number(page).fill('0000');
     expect(
       'a digit in range clears the message',
       !(await messageOf(page, 'Card number')).includes(REFUSED)
+    );
+    // A slip inside a number already typed costs nothing but the slip.
+    await number(page).press('Home');
+    await number(page).pressSequentially('4');
+    expect(
+      'a refused edit leaves the number as it was',
+      (await number(page).inputValue()) === '0000 0000 5100 0000',
+      await number(page).inputValue()
+    );
+    const first = await page.getByRole('status').first().textContent();
+    await number(page).press('Home');
+    await number(page).pressSequentially('5');
+    const second = await page.getByRole('status').first().textContent();
+    expect(
+      'each refusal is a new thing to say',
+      first.includes(REFUSED) && second.includes(REFUSED) && first !== second,
+      { first, second }
     );
     const html = await page.content();
     expect('no refused digit is left in the page', !html.includes('4111'));
@@ -95,6 +105,17 @@ const SCENARIOS = {
       (await page.getByLabel('Expires').inputValue()).length <= 1,
       await page.getByLabel('Expires').inputValue()
     );
+    // A year in full, a month of one digit, and a pasted date all read right.
+    for (const [typed, reads] of [
+      ['08/2099', '08 / 2099'],
+      ['8/99', '08 / 99'],
+      ['0899', '08 / 99'],
+    ]) {
+      await page.getByLabel('Expires').fill('');
+      await page.getByLabel('Expires').pressSequentially(typed);
+      const shown = await page.getByLabel('Expires').inputValue();
+      expect(`${typed} reads ${reads}`, shown === reads, shown);
+    }
     await page.getByLabel('Security code').pressSequentially('12a345');
     expect(
       'the code is three digits',
@@ -109,6 +130,13 @@ const SCENARIOS = {
       '0000000000000002': 'The issuer declined the card ending 0002.',
       '0000000000000010': 'Confirm it is you before the card ending 0010',
     };
+    // A year in full is a date like any other.
+    await fill(page, '0000000000000000', '08/2099');
+    await add(page);
+    expect(
+      'a four-digit year is taken',
+      (await page.locator('.notification').textContent()).includes('added')
+    );
     for (const [digits, says] of Object.entries(outcomes)) {
       await fill(page, digits);
       await add(page);
@@ -135,12 +163,14 @@ const SCENARIOS = {
       'nothing is added',
       (await page.locator('.notification').count()) === 0
     );
-    await fill(page, '0000 0000 0000 0000', '1320', '123');
-    await add(page);
-    expect(
-      'a month past twelve is refused',
-      (await messageOf(page, 'Expires')).includes("haven't passed")
-    );
+    for (const month of ['1399', '0099']) {
+      await fill(page, '0000 0000 0000 0000', month, '123');
+      await add(page);
+      expect(
+        `${month.slice(0, 2)} is no month`,
+        (await messageOf(page, 'Expires')).includes("haven't passed")
+      );
+    }
   },
 
   // The list's buttons copy each number, and say which.

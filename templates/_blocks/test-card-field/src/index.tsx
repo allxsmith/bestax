@@ -62,8 +62,10 @@ export function TestCardField({
 }: TestCardFieldProps) {
   const own = useId();
   const id = given ?? own;
-  // A refused digit never reaches `value`, so the field keeps the fact here.
-  const [refused, setRefused] = useState(false);
+  // A refused digit never reaches `value`, so the field keeps the fact here:
+  // how many in a row, none once a digit is taken.
+  const [refusals, setRefusals] = useState(0);
+  const refused = refusals > 0;
   const numberProblem = refused ? REFUSED : problems.number;
 
   const problem = (text?: string) => ({
@@ -115,15 +117,19 @@ export function TestCardField({
         required
         value={formatCardNumber(value.number)}
         onChange={event => {
+          // A refused edit leaves the number as it was, so a slip inside a
+          // number already typed doesn't cost the rest of it.
           const { digits, refused: cut } = takeDigits(event.target.value);
-          setRefused(cut);
-          onChange({ ...value, number: digits });
+          setRefusals(count => (cut ? count + 1 : 0));
+          if (!cut) onChange({ ...value, number: digits });
         }}
         {...problem(numberProblem)}
       />
-      {/* Said aloud when a digit is dropped, since the field itself stays as it was. */}
+      {/* Said aloud each time a digit is dropped, since the field itself
+          stays as it was. A status is read when its words change, so every
+          other refusal ends in a space no one hears. */}
       <Span visibility="sr-only" role="status">
-        {refused ? REFUSED : ''}
+        {refused ? `${REFUSED}${refusals % 2 ? '' : '\u00a0'}` : ''}
       </Span>
 
       <Columns isMobile mt="1">
@@ -143,7 +149,7 @@ export function TestCardField({
               onChange({
                 ...value,
                 expiry:
-                  shorter && /\d{2} \/?$/.test(typed)
+                  shorter && /^\d{2} \/?$/.test(typed)
                     ? typed.slice(0, 1)
                     : formatExpiry(typed),
               });

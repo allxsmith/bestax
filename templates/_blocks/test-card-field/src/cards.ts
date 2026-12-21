@@ -38,7 +38,7 @@ export const TEST_CARDS: TestCard[] = [
 export interface CardValue {
   /** The number's digits, with no spaces. */
   number: string;
-  /** As typed and spaced: `08 / 30`. */
+  /** As typed and spaced: `08 / 30`, or `08 / 2030`. */
   expiry: string;
   code: string;
 }
@@ -50,7 +50,7 @@ export type CardProblems = Partial<Record<keyof CardValue, string>>;
 /**
  * The digits of what was typed or pasted that a test number can hold: at
  * most sixteen, cut at the first one that leaves the 0000 range. `refused`
- * says one was cut, so the field can say why nothing appeared.
+ * says one was cut: the field then keeps the number it had and says why.
  */
 export function takeDigits(typed: string): {
   digits: string;
@@ -74,20 +74,41 @@ export const formatCardNumber = (digits: string) =>
 /** The four digits a saved card is known by. */
 export const lastFour = (digits: string) => digits.slice(-4);
 
-/** What was typed as a month and a year: `0830` and `08/30` give `08 / 30`. */
+/**
+ * What was typed as a month and a year, spaced: `0830`, `08/30` and `8/30`
+ * give `08 / 30`. A year may run to four digits, so `08/2030` can be typed.
+ */
 export function formatExpiry(typed: string): string {
-  const digits = typed.replace(/\D/g, '').slice(0, 4);
-  return digits.length > 2
-    ? `${digits.slice(0, 2)} / ${digits.slice(2)}`
-    : digits;
+  const slash = typed.indexOf('/');
+  const digits = (text: string) => text.replace(/\D/g, '');
+  let month: string;
+  let year: string;
+  if (slash >= 0) {
+    month = digits(typed.slice(0, slash)).slice(0, 2);
+    // A month typed as one digit before the slash is that month.
+    if (month.length === 1) month = `0${month}`;
+    year = digits(typed.slice(slash + 1));
+  } else {
+    const all = digits(typed);
+    month = all.slice(0, 2);
+    year = all.slice(2);
+  }
+  year = year.slice(0, 4);
+  return year || slash >= 0 ? `${month} / ${year}` : month;
 }
 
-/** Whether a spaced `MM / YY` names a month that hasn't ended. */
+/**
+ * Whether a spaced `MM / YY`, or `MM / YYYY`, names a month that hasn't
+ * ended.
+ */
 export function isFutureExpiry(expiry: string, now = new Date()): boolean {
-  const digits = expiry.replace(/\D/g, '');
-  if (digits.length !== 4) return false;
-  const month = Number(digits.slice(0, 2));
-  const year = 2000 + Number(digits.slice(2));
+  const [monthText = '', yearText = ''] = expiry
+    .split('/')
+    .map(part => part.replace(/\D/g, ''));
+  if (monthText.length !== 2) return false;
+  if (yearText.length !== 2 && yearText.length !== 4) return false;
+  const month = Number(monthText);
+  const year = Number(yearText) + (yearText.length === 2 ? 2000 : 0);
   if (month < 1 || month > 12) return false;
   return (
     year > now.getFullYear() ||
