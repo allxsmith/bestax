@@ -65,7 +65,7 @@ export function FollowDialog({ onClose }: { onClose: () => void }) {
           </Button>
         </Control>
       </Field>
-      <Divider>or</Divider>
+      <Divider />
       <Paragraph mb="1">
         <Strong>By email</Strong>
       </Paragraph>
