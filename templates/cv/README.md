@@ -65,13 +65,6 @@ and starts it.
   With no image to show, `twitter:card` is `summary` rather than the original's
   `summary_large_image`; switch it back once you add your own `twitter:image`.
 
-## Color contrast
-
-The skip link keeps the original's white text on its orange, `#ff470f`, which reads at 3.41:1,
-under the 4.5:1 WCAG asks of text. It shows only while it has keyboard focus, and it is kept as the
-original draws it. To raise it, give the link a deeper orange in `src/index.css`, such as
-`#d93c00`, which reads at 4.57:1.
-
 ## Images
 
 The art half's picture is the bestax scene library's drafting compass, a React component in
