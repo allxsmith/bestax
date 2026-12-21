@@ -131,8 +131,9 @@ export function AppLayout() {
   const navigate = useNavigate();
   const submit = useSubmit();
   const role = session?.user.role ?? 'member';
-  // Settings are for an owner or an admin (App.tsx guards them), so nobody
-  // else is shown a way there.
+  // The workspace's settings and team are for an owner or an admin (App.tsx
+  // guards them), so nobody else is shown a way there. Security is each
+  // account's own, so every role has it.
   const manages = role === 'owner' || role === 'admin';
 
   const nav: NavGroup[] = [
@@ -167,11 +168,11 @@ export function AppLayout() {
         },
       ],
     },
-    ...(manages
-      ? [
-          {
-            label: 'Settings',
-            items: [
+    {
+      label: 'Settings',
+      items: [
+        ...(manages
+          ? [
               {
                 to: '/app/settings',
                 label: 'General',
@@ -179,10 +180,15 @@ export function AppLayout() {
                 end: true,
               },
               { to: '/app/settings/team', label: 'Team', icon: 'users' },
-            ],
-          },
-        ]
-      : []),
+            ]
+          : []),
+        {
+          to: '/app/account/security',
+          label: 'Security',
+          icon: 'shield-halved',
+        },
+      ],
+    },
   ];
 
   return (
@@ -262,9 +268,16 @@ export function AppLayout() {
                   <Icon name="users" mr="2" />
                   Team
                 </Dropdown.Item>
-                <Dropdown.Divider />
               </>
             )}
+            <Dropdown.Item
+              as="button"
+              onClick={() => navigate('/app/account/security')}
+            >
+              <Icon name="shield-halved" mr="2" />
+              Security
+            </Dropdown.Item>
+            <Dropdown.Divider />
             <Dropdown.Item
               as="button"
               onClick={() =>

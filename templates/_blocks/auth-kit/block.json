@@ -3,7 +3,7 @@
   "title": "Auth kit",
   "description": "Accounts on React Router 8: sign-up, passwords, passkeys, emailed links, SSO, two-factor, resets, recovery and error pages, on an MSW mock API.",
   "demoApi": true,
-  "blocks": ["page-viewer"],
+  "blocks": ["file-save", "page-viewer"],
   "scenes": ["key-shield", "scene-kit"],
   "dependencies": {
     "@fortawesome/fontawesome-free": "^7.2.0",

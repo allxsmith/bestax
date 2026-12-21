@@ -192,6 +192,25 @@ export async function run({
             counted[i].removed === 1
         )
       );
+      // Counting every file leaves the listing on show in its cache.
+      const shown = diffLinesCached('shown\n', 'shown again\n');
+      for (let i = 0; i < 20; i++) diffCountsCached(`c${i}\n`, `d${i}\n`);
+      record(
+        'diff',
+        "counting every file keeps the shown file's listing cached",
+        diffLinesCached('shown\n', 'shown again\n') === shown
+      );
+      // Pairs of the same lengths keep counts of their own.
+      const same = diffCountsCached('a\nb\n', 'a\nb\n');
+      const changed = diffCountsCached('a\nb\n', 'a\nc\n');
+      record(
+        'diff',
+        'two pairs of the same lengths get their own counts',
+        same.added === 0 &&
+          same.removed === 0 &&
+          changed.added === 1 &&
+          changed.removed === 1
+      );
     });
 
     await guarded('code', async () => {

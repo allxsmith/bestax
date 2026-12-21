@@ -36,6 +36,14 @@
     {
       "path": "/app/settings/team",
       "title": "Team"
+    },
+    {
+      "path": "/app/account/security",
+      "title": "Security"
+    },
+    {
+      "path": "/app/account/two-factor",
+      "title": "Two-factor sign-in"
     }
   ],
   "card": "/app",
@@ -45,6 +53,7 @@
     "chart-panel",
     "color-scheme",
     "data-table-panel",
+    "file-save",
     "kpi-tile",
     "live-data",
     "section-box"

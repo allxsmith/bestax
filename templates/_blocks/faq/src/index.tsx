@@ -12,6 +12,7 @@ import {
   Column,
   Columns,
   Flex,
+  Group,
   Icon,
   Paragraph,
   Strong,
@@ -71,7 +72,14 @@ export function Faq({
   );
 }
 
-/** A Box on primary's soft shade, with an icon tile: who to ask. */
+/**
+ * A Box on primary's soft shade, with an icon tile: who to ask. From a
+ * tablet up the tile sits beside the words; on a phone it sits above them,
+ * so the words have the box's whole width. Lines wrap inside the box rather
+ * than widening it, and a word too long for it, such as an address, breaks.
+ * A row of its own that has to fit, such as an address beside a copy
+ * button, says `flexWrap="wrap"`.
+ */
 export function AskUs({
   icon,
   title,
@@ -82,27 +90,32 @@ export function AskUs({
   children: ReactNode;
 }) {
   return (
-    <Box
-      shadow="shadowless"
-      bgColor="primary"
-      backgroundColorShade="soft"
-      display="flex"
-      alignItems="flex-start"
-      gap="3"
-    >
-      <Box shadow="shadowless" p="2" mb="0" display="inline-flex">
-        <Icon
-          name={icon}
-          size="medium"
-          textSize="4"
-          textColor="primary"
-          colorShade="on-scheme"
-        />
-      </Box>
-      <Block mb="0">
-        <Strong display="block">{title}</Strong>
-        {children}
-      </Block>
+    <Box shadow="shadowless" bgColor="primary" backgroundColorShade="soft">
+      <Group
+        breakpoint="tablet"
+        alignItems="flex-start"
+        flexWrap="nowrap"
+        gap="3"
+      >
+        <Box shadow="shadowless" p="2" mb="0" display="inline-flex">
+          <Icon
+            name={icon}
+            size="medium"
+            textSize="4"
+            textColor="primary"
+            colorShade="on-scheme"
+          />
+        </Box>
+        {/*
+          overflow-wrap lets a word wider than the box, such as an address,
+          break, so the words shrink beside the tile rather than push past
+          the box; no helper sets it.
+        */}
+        <Block mb="0" style={{ overflowWrap: 'anywhere' }}>
+          <Strong display="block">{title}</Strong>
+          {children}
+        </Block>
+      </Group>
     </Box>
   );
 }

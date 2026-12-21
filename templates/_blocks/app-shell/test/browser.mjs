@@ -6,6 +6,11 @@
  * burger opens the drawer. At /fill, an app's own column content, a page that
  * fills the frame, an aside beside it, and a fold the page holds.
  *
+ * Across the widths, the header's row fits the window: on the narrowest
+ * phone, either side of the tablet breakpoint, at the desktop one and on a
+ * wide screen, with the brand's name whole and on one line, and a name too
+ * long for a phone's row cut at its end.
+ *
  * The runner hands in Playwright and the build, so this file imports
  * nothing.
  */
@@ -36,6 +41,61 @@ export async function run({
     } catch (error) {
       record(scenario, 'a step threw', false, String(error?.message ?? error));
     }
+  };
+  // The header's row at a width: where its last control ends, the page's
+  // width and the window's, and the brand's name, where it ends and how many
+  // lines it takes. With `name`, that's written into the brand first, as a
+  // template's longer name.
+  const measureRow = async (width, name) => {
+    const page = await browser.newPage({ viewport: { width, height: 800 } });
+    try {
+      await page.goto(`${app}/`);
+      const row = page.locator('header .navbar-brand');
+      await row.waitFor();
+      return await row.evaluate((bar, text) => {
+        const brand = bar.querySelector('.navbar-item');
+        const strong = brand.querySelector('strong');
+        if (text) strong.textContent = text;
+        let end = 0;
+        for (const el of bar.querySelectorAll('*')) {
+          const rect = el.getBoundingClientRect();
+          if (rect.width > 0) end = Math.max(end, rect.right);
+        }
+        const range = bar.ownerDocument.createRange();
+        range.selectNodeContents(strong);
+        const tops = [...range.getClientRects()].map(rect =>
+          Math.round(rect.top)
+        );
+        const root = bar.ownerDocument.documentElement;
+        return {
+          window: root.clientWidth,
+          page: root.scrollWidth,
+          end: Math.round(end),
+          brandEnd: brand.getBoundingClientRect().right,
+          nameEnd: strong.getBoundingClientRect().right,
+          lines: new Set(tops).size,
+        };
+      }, name);
+    } finally {
+      await page.close();
+    }
+  };
+  const fit = sizes => sizes.end <= sizes.window && sizes.page <= sizes.window;
+  // The row fits the window at each width, with the brand's name whole on
+  // one line. The preview's header holds as much as an admin's, so a width
+  // just below a breakpoint is the tightest it gets: on a phone the account
+  // is its avatar alone, and from a tablet up the search gives way.
+  const fitsAt = async (scenario, widths) => {
+    for (const width of widths)
+      await guarded(scenario, async () => {
+        const sizes = await measureRow(width);
+        record(
+          scenario,
+          `at ${width}, the header fits the window and the brand's name shows whole`,
+          fit(sizes) && sizes.nameEnd <= sizes.brandEnd && sizes.lines === 1,
+          JSON.stringify(sizes)
+        );
+      });
   };
   try {
     if (scenarios.includes('desktop'))
@@ -104,6 +164,22 @@ export async function run({
 
         await page.close();
       });
+    if (scenarios.includes('desktop'))
+      await fitsAt('desktop', [769, 1024, 1280]);
+    if (scenarios.includes('phone')) {
+      await fitsAt('phone', [320, 360, 390, 768]);
+      // A name too long for a phone's row is cut at its end, on its one
+      // line, rather than wrapping or pushing the row past the window.
+      await guarded('phone', async () => {
+        const sizes = await measureRow(320, 'Fernway Analytics Workshop');
+        record(
+          'phone',
+          'at 320, a brand too long for the row is cut at its end, on one line',
+          fit(sizes) && sizes.lines === 1,
+          JSON.stringify(sizes)
+        );
+      });
+    }
     if (scenarios.includes('phone'))
       await guarded('phone', async () => {
         const page = await browser.newPage({

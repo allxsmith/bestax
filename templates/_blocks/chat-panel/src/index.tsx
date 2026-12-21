@@ -39,6 +39,7 @@ import {
   useAppFrame,
   useControlled,
 } from '@allxsmith/bestax-bulma';
+import { saveFile } from '../file-save';
 import {
   diffCounts,
   diffCountsCached,
@@ -174,20 +175,6 @@ export interface ChatPanelProps {
 }
 
 const TABS: PanelTab[] = ['code', 'preview', 'files'];
-
-/** Saves text as a file, from a link the page clicks for you. */
-function save(name: string, text: string, type = 'text/plain') {
-  const url = URL.createObjectURL(new Blob([text], { type }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  // The download reads the address after the click returns, so it's freed
-  // once the browser has surely taken it.
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
 
 const fileName = (path: string) => path.split('/').pop() ?? path;
 
@@ -530,7 +517,9 @@ function PanelBody({
               aria-label={labels.download}
               color="ghost"
               textColor="grey"
-              onClick={() => save(fileName(file.path), pair?.after ?? '')}
+              onClick={() =>
+                saveFile(fileName(file.path), pair?.after ?? '', 'text/plain')
+              }
             />
           </>
         )}
@@ -656,7 +645,7 @@ function PanelBody({
                       size="small"
                       color="primary"
                       onClick={() =>
-                        save(
+                        saveFile(
                           `${fileName(file.path)}.patch`,
                           patch,
                           'text/x-diff'
