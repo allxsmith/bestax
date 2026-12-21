@@ -1,4 +1,12 @@
-import { Block, Box, Flex, Icon, IconButton, Span, Strong } from '@allxsmith/bestax-bulma';
+import {
+  Block,
+  Box,
+  Flex,
+  Icon,
+  IconButton,
+  Span,
+  Strong,
+} from '@allxsmith/bestax-bulma';
 import { BarChart } from '@allxsmith/bestax-charts';
 import { saveFile } from '../blocks/file-save';
 import { chartCsv, type ChartData } from '../chat/parts.ts';
@@ -12,7 +20,13 @@ const COLORS = ['info', 'primary', 'success', 'warning'] as const;
  */
 export function ChartOut({ chart }: { chart: ChartData }) {
   return (
-    <Box hasShadow={false} className="is-outlined" p="0" my="3" overflow="hidden">
+    <Box
+      hasShadow={false}
+      className="is-outlined"
+      p="0"
+      my="3"
+      overflow="hidden"
+    >
       <Block p="3" mb="0">
         <BarChart
           label={chart.title}

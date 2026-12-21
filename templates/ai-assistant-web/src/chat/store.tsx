@@ -285,5 +285,7 @@ export function snippetOf(list: ChatMessage[]) {
     .replace(/[`*_#>|]|^\s*[-\d.]+\s/gm, '')
     .replace(/\s+/g, ' ')
     .trim();
-  return text.length > 72 ? `${text.slice(0, 72).replace(/\s+\S*$/, '')}…` : text;
+  return text.length > 72
+    ? `${text.slice(0, 72).replace(/\s+\S*$/, '')}…`
+    : text;
 }

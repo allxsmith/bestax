@@ -1,7 +1,7 @@
 {
   "$schema": "../template.schema.json",
   "title": "AI Assistant on the Web",
-  "description": "Skimstone, an invented AI assistant: its public site and plans, sign-in and a test-card checkout, and the app people chat in, where every reply shows its thinking.",
+  "description": "An AI assistant's whole site: the public pages and plans, sign-in and checkout, and the chat app, where every reply shows its thinking.",
   "kind": "app-screens/ai-chat",
   "industries": ["technology/ai"],
   "style": ["minimal"],

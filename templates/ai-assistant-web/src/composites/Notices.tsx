@@ -35,7 +35,12 @@ export function CapNotice({
       role="status"
     >
       <Flex gap="3" alignItems="flex-start">
-        <Icon name="hourglass-half" textColor="warning" colorShade="on-scheme" mt="1" />
+        <Icon
+          name="hourglass-half"
+          textColor="warning"
+          colorShade="on-scheme"
+          mt="1"
+        />
         <Flex flexDirection="column" flexGrow="1" style={{ minWidth: 0 }}>
           <Strong>
             You’ve used your {model.cap} {model.name} messages
@@ -104,7 +109,12 @@ export function RateLimitNotice({
       role="status"
     >
       <Flex gap="3" alignItems="flex-start">
-        <Icon name="gauge-high" textColor="info" colorShade="on-scheme" mt="1" />
+        <Icon
+          name="gauge-high"
+          textColor="info"
+          colorShade="on-scheme"
+          mt="1"
+        />
         <Flex flexDirection="column" flexGrow="1" style={{ minWidth: 0 }}>
           <Strong>Slow down a little</Strong>
           <Paragraph textSize="7" mt="1" mb="2">

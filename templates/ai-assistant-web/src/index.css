@@ -131,3 +131,12 @@
   border: 1px solid var(--bulma-border);
   box-shadow: none;
 }
+
+/* A Menu in a page, the settings tabs, picks in the primary on a soft tint
+   too, as the nav column's does. */
+.app-frame-main .menu {
+  --bulma-menu-item-selected-h: var(--bulma-primary-h);
+  --bulma-menu-item-selected-s: var(--bulma-primary-s);
+  --bulma-menu-item-selected-background-l: var(--bulma-soft-l);
+  --bulma-menu-item-selected-color-l: var(--bulma-bold-l);
+}

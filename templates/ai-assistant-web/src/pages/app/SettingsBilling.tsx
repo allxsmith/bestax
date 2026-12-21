@@ -1,3 +1,194 @@
+import { useState } from 'react';
+import { Link } from 'react-router';
+import { BarChart } from '@allxsmith/bestax-charts';
+import {
+  Button,
+  DataTable,
+  Flex,
+  Icon,
+  IconButton,
+  Notification,
+  NumberFormatter,
+  Paragraph,
+  RadioCard,
+  Radios,
+  Span,
+  Tag,
+  Title,
+} from '@allxsmith/bestax-bulma';
+import { ChartNote, ChartPanel } from '../../blocks/chart-panel';
+import { saveFile } from '../../blocks/file-save';
+import { RECEIPTS, SPEND, type Receipt } from '../../app/data.ts';
+import { PERSON } from '../../chat/seed.ts';
+import { Panel, Row } from '../../composites/app/Page.tsx';
+import { SettingsShell } from '../../composites/app/SettingsShell.tsx';
+
+const USD = { style: 'currency', currency: 'USD' } as const;
+
+/** A receipt as a text file, marked as the demo's. */
+function saveReceipt(receipt: Receipt) {
+  const lines = [
+    'SKIMSTONE',
+    'Receipt (demo: no payment was taken)',
+    '',
+    `Receipt   ${receipt.id}`,
+    `Date      ${receipt.date}`,
+    `For       ${PERSON.name}`,
+    `Item      ${receipt.what}`,
+    `Paid with Test card ending 0000`,
+    `Total     $${receipt.amount.toFixed(2)}`,
+    '',
+    'Skimstone is a made-up product. This file is part of a demo.',
+  ];
+  saveFile(
+    `skimstone-receipt-${receipt.id}.txt`,
+    lines.join('\n'),
+    'text/plain'
+  );
+}
+
+/**
+ * Billing: the plan and when it renews, how it is paid, what has been paid
+ * so far, and each receipt to save. Nothing here charges anyone.
+ */
 export function SettingsBilling() {
-  return <p>SettingsBilling</p>;
+  const [cycle, setCycle] = useState('monthly');
+  const [told, setTold] = useState(true);
+  return (
+    <SettingsShell>
+      {told && (
+        <Notification
+          color="info"
+          isLight
+          hasDelete
+          onDelete={() => setTold(false)}
+        >
+          This is a demo. No card is stored and no payment is ever taken.
+        </Notification>
+      )}
+
+      <Panel
+        icon="gem"
+        title="Your plan"
+        actions={
+          <Button as={Link} to="/plan" size="small">
+            Change plan
+          </Button>
+        }
+      >
+        <Flex alignItems="baseline" gap="3" flexWrap="wrap" mb="2">
+          <Title as="p" size="3" mb="0">
+            {PERSON.plan}
+          </Title>
+          <Paragraph textSize="5" mb="0">
+            <NumberFormatter
+              value={18}
+              format={{ ...USD, maximumFractionDigits: 0 }}
+            />{' '}
+            a month
+          </Paragraph>
+          <Tag color="success" isLight isRounded>
+            Active
+          </Tag>
+        </Flex>
+        <Paragraph textColor="grey">Renews January 20, 2027.</Paragraph>
+        <Radios
+          label="Billed"
+          name="billing-cycle"
+          value={cycle}
+          onChange={setCycle}
+        >
+          <RadioCard
+            value="monthly"
+            title="Monthly"
+            description="$18 a month, cancel any time."
+          />
+          <RadioCard
+            value="yearly"
+            title="Yearly"
+            description="$180 a year, two months free."
+          />
+        </Radios>
+        {cycle === 'yearly' && (
+          <Paragraph textSize="7" textColor="grey" mt="2" mb="0">
+            Yearly billing would start at the next renewal, January 20, 2027.
+          </Paragraph>
+        )}
+      </Panel>
+
+      <Panel icon="credit-card" title="Payment">
+        <Row label="Test card ending 0000" help="Expires 12/29. A demo card.">
+          <Button size="small" as={Link} to="/checkout">
+            Update
+          </Button>
+        </Row>
+        <Row label="Receipts go to" help="avery@halyard.example">
+          <Span textSize="7" textColor="grey">
+            Change it in Account and security
+          </Span>
+        </Row>
+      </Panel>
+
+      <ChartPanel
+        icon="chart-simple"
+        title="Paid each month"
+        note="The last six months, in dollars."
+        hasShadow={false}
+        className="is-outlined"
+      >
+        <BarChart
+          label="What was paid in each of the last six months, in dollars"
+          data={SPEND}
+          dataKey="month"
+          series={[{ name: 'paid', label: 'Paid', color: 'success' }]}
+          valueFormatter={value => `$${value}`}
+          height={160}
+        />
+        <ChartNote>Figures are made up for the demo.</ChartNote>
+      </ChartPanel>
+
+      <Panel icon="receipt" title="Receipts">
+        <DataTable
+          caption="Receipts, newest first"
+          data={RECEIPTS}
+          getRowId={row => row.id}
+          pageSize={3}
+          isFullwidth
+          isHoverable
+          isResponsive
+          columns={[
+            { id: 'date', header: 'Date', isRowHeader: true },
+            { id: 'what', header: 'For' },
+            {
+              id: 'amount',
+              header: 'Amount',
+              align: 'right',
+              sortable: true,
+              cell: row => (
+                <>
+                  <NumberFormatter value={row.amount} format={USD} />{' '}
+                  <Span textSize="7" textColor="grey">
+                    (demo)
+                  </Span>
+                </>
+              ),
+            },
+            {
+              id: 'save',
+              header: 'Save',
+              align: 'right',
+              cell: row => (
+                <IconButton
+                  icon={<Icon name="download" />}
+                  size="small"
+                  aria-label={`Save the receipt for ${row.date}`}
+                  onClick={() => saveReceipt(row)}
+                />
+              ),
+            },
+          ]}
+        />
+      </Panel>
+    </SettingsShell>
+  );
 }

@@ -38,25 +38,70 @@ import { Home } from './pages/site/Home.tsx';
 import { Legal } from './pages/site/Legal.tsx';
 import { Pricing } from './pages/site/Pricing.tsx';
 import { Security } from './pages/site/Security.tsx';
-import { SettingsProvider } from './settings.tsx';
+import { DEFAULTS, SettingsProvider, useSettings } from './settings.tsx';
 
 // Every page sits in the color mode the header's switch sets, held by the
-// color-scheme block, with one highlighter for every CodeBlock in it, the
-// settings, and the demo's chats, which the shared page reads too.
-function Root() {
+// color-scheme block, in the accent Settings holds, with one highlighter for
+// every CodeBlock in it and the demo's chats, which the shared page reads too.
+function Themed() {
   const { mode } = useColorMode();
+  const { settings } = useSettings();
+  // The accent Settings holds becomes the primary color's hue, saturation
+  // and lightness. The default leaves bestax's own primary alone.
+  const accent =
+    settings.accent.toLowerCase() === DEFAULTS.accent
+      ? null
+      : hsl(settings.accent);
   return (
-    <Theme isRoot colorMode={mode}>
+    <Theme
+      isRoot
+      colorMode={mode}
+      primaryH={accent ? `${accent.h}deg` : undefined}
+      primaryS={accent ? `${accent.s}%` : undefined}
+      primaryL={accent ? `${accent.l}%` : undefined}
+    >
       <ConfigProvider codeHighlighter={prismHighlighter}>
-        <SettingsProvider>
-          <ChatStoreProvider>
-            <PageTitle />
-            <Outlet />
-          </ChatStoreProvider>
-        </SettingsProvider>
+        <ChatStoreProvider>
+          <PageTitle />
+          <Outlet />
+        </ChatStoreProvider>
       </ConfigProvider>
     </Theme>
   );
+}
+
+function Root() {
+  return (
+    <SettingsProvider>
+      <Themed />
+    </SettingsProvider>
+  );
+}
+
+/** A `#rrggbb` color as hue, saturation and lightness, or null for anything else. */
+function hsl(hex: string) {
+  const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
+  if (!match) return null;
+  const [r, g, b] = match.slice(1).map(part => parseInt(part, 16) / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const d = max - min;
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  const h =
+    d === 0
+      ? 0
+      : max === r
+        ? ((g - b) / d) % 6
+        : max === g
+          ? (b - r) / d + 2
+          : (r - g) / d + 4;
+  return {
+    h: Math.round((h * 60 + 360) % 360),
+    s: Math.round(s * 100),
+    // Kept where a label still reads on it.
+    l: Math.min(55, Math.max(25, Math.round(l * 100))),
+  };
 }
 
 // The demo's chats each have a route of their own, so the page viewer can
@@ -105,7 +150,11 @@ export function createAppRouter() {
           ],
         },
         // A shared chat's link: a read-only copy, with no account needed.
-        { path: 's/:id', Component: Shared, ...page('A shared chat', 'Public') },
+        {
+          path: 's/:id',
+          Component: Shared,
+          ...page('A shared chat', 'Public'),
+        },
         ...authRoutes,
         {
           // Choosing a plan and paying for it, once signed in.

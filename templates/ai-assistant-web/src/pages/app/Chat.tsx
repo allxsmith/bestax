@@ -115,7 +115,13 @@ function Conversation({ chat }: { chat: Chat }) {
         keepQuestionInView
         pt="5"
         aria-label={`Chat: ${chat.title}`}
-        style={{ ...COLUMN, flexGrow: 1, minHeight: 0 }}
+        // The reading size Settings holds, as a percent of the page's.
+        style={{
+          ...COLUMN,
+          flexGrow: 1,
+          minHeight: 0,
+          fontSize: `${settings.textSize}%`,
+        }}
       >
         {messages.map(message => (
           <MessageView

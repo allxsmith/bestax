@@ -1,4 +1,5 @@
-import { useNavigate } from 'react-router';
+import { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import {
   Block,
   Button,
@@ -10,6 +11,7 @@ import {
   Span,
   Strong,
   Title,
+  Tour,
 } from '@allxsmith/bestax-bulma';
 import { useSession } from '../../blocks/auth-kit';
 import { PERSON, STARTERS, type ProjectId } from '../../chat/seed.ts';
@@ -21,7 +23,11 @@ import { COLUMN } from './Chat.tsx';
 
 /** The greeting for the hour: morning to noon, afternoon to six, then evening. */
 function greeting(hour = new Date().getHours()) {
-  return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  return hour < 12
+    ? 'Good morning'
+    : hour < 18
+      ? 'Good afternoon'
+      : 'Good evening';
 }
 
 /**
@@ -33,6 +39,9 @@ export function NewChat({ projectId }: { projectId?: ProjectId }) {
   const store = useChats();
   const session = useSession();
   const navigate = useNavigate();
+  // What the home page's prompt box hands over, to carry on from.
+  const draft = (useLocation().state as { draft?: string } | null)?.draft;
+  const [touring, setTouring] = useState(false);
   const first = (session?.user.name ?? PERSON.name).split(' ')[0];
   const start = (text: string, files: File[] = []) => {
     const id = store.start({ text, files }, projectId);
@@ -66,8 +75,9 @@ export function NewChat({ projectId }: { projectId?: ProjectId }) {
           onSwitch={() => store.setModelId('current')}
         />
       ) : (
-        <Block mb="0">
+        <Block mb="0" id="new-chat-composer">
           <ChatComposer
+            defaultValue={draft}
             modelId={store.modelId}
             onPickModel={store.setModelId}
             onSend={({ text, files }) => start(text, files)}
@@ -75,7 +85,14 @@ export function NewChat({ projectId }: { projectId?: ProjectId }) {
           />
         </Block>
       )}
-      <Columns isMultiline gap={2} mt="4" role="group" aria-label="Starting points">
+      <Columns
+        id="new-chat-starters"
+        isMultiline
+        gap={2}
+        mt="4"
+        role="group"
+        aria-label="Starting points"
+      >
         {STARTERS.map(starter => (
           <Column key={starter.verb} sizeTablet="half">
             <Button
@@ -106,8 +123,38 @@ export function NewChat({ projectId }: { projectId?: ProjectId }) {
       </Columns>
       <Paragraph textSize="7" textColor="grey" textAlign="centered" mt="4">
         Scripted demo: replies are made up and nothing you type leaves your
-        browser.
+        browser.{' '}
+        <Button
+          size="small"
+          color="ghost"
+          onClick={() => setTouring(true)}
+          style={{ verticalAlign: 'baseline' }}
+        >
+          Show me around
+        </Button>
       </Paragraph>
+      <Tour open={touring} onOpenChange={setTouring}>
+        <Tour.Step title="Skimstone in three stops">
+          A short look at where to ask, what to try first, and where the
+          thinking shows.
+        </Tour.Step>
+        <Tour.Step
+          target="#new-chat-composer"
+          title="Ask here"
+          position="bottom"
+        >
+          Type, attach a file or dictate. The button at the left picks the
+          model: Ripple is quickest and Headwater thinks longest.
+        </Tour.Step>
+        <Tour.Step
+          target="#new-chat-starters"
+          title="Or start from one of these"
+          position="top"
+        >
+          The demo has an answer written for each. Every reply opens with a
+          Thinking section you can fold away and open again.
+        </Tour.Step>
+      </Tour>
     </Flex>
   );
 }

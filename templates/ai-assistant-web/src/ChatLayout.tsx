@@ -17,6 +17,7 @@ import {
   IconButton,
   Menu,
   Paragraph,
+  Span,
   Strong,
   Tag,
   Tooltip,
@@ -259,9 +260,16 @@ export function ChatLayout() {
                 }
               >
                 <Icon name="share-nodes" />
-                <span>Share</span>
+                <Span displayMobile="none">Share</Span>
                 {chat.metadata?.share && (
-                  <Tag color="success" isLight isRounded mb="0" ml="1">
+                  <Tag
+                    color="success"
+                    isLight
+                    isRounded
+                    mb="0"
+                    ml="1"
+                    displayMobile="none"
+                  >
                     On
                   </Tag>
                 )}

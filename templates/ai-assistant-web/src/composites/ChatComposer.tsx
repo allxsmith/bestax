@@ -42,7 +42,10 @@ export function ChatComposer({
   onStop,
   placeholder = 'Ask Skimstone anything',
   hint = true,
+  defaultValue = '',
 }: {
+  /** What the box starts with, such as a prompt carried from another page. */
+  defaultValue?: string;
   /** The model the next reply comes from, and what picking another does. */
   modelId: string;
   onPickModel: (id: string) => void;
@@ -55,7 +58,7 @@ export function ChatComposer({
 }) {
   const { settings } = useSettings();
   const reduced = usePrefersReducedMotion();
-  const [text, setText] = useState('');
+  const [text, setText] = useState(defaultValue);
   const [listening, setListening] = useState(false);
   const heardRef = useRef(0);
   useEffect(() => {
@@ -124,7 +127,12 @@ export function ChatComposer({
                     style={{ animationDelay: `${bar * -0.18}s` }}
                   />
                 ))}
-                <Span textSize="7" textColor="danger" colorShade="on-scheme" ml="1">
+                <Span
+                  textSize="7"
+                  textColor="danger"
+                  colorShade="on-scheme"
+                  ml="1"
+                >
                   Listening
                 </Span>
               </Flex>
