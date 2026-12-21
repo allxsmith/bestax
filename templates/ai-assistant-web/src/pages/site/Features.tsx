@@ -95,7 +95,7 @@ function FilesArt() {
           </Span>
         </Flex>
         <Paragraph mb="3">
-          November cost $1,129, down $96 on October, mostly from eating out.
+          November cost $929, down $49 on October, mostly from eating out.
         </Paragraph>
         <Table isFullwidth isNarrow mb="0">
           <Thead>

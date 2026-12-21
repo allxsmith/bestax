@@ -56,6 +56,10 @@
       "title": "Sign in"
     },
     {
+      "path": "/sign-up",
+      "title": "Sign up"
+    },
+    {
       "path": "/plan",
       "title": "Choose a plan"
     },
@@ -96,8 +100,32 @@
       "title": "The rate limit"
     },
     {
+      "path": "/app/chats/trip",
+      "title": "A chat: packing for two nights"
+    },
+    {
+      "path": "/app/chats/tomatoes",
+      "title": "A chat: tomatoes for a shady bed"
+    },
+    {
+      "path": "/app/chats/cover",
+      "title": "A chat in a project: a cover letter"
+    },
+    {
+      "path": "/app/chats/verbs",
+      "title": "A chat in a project: past tense drills"
+    },
+    {
       "path": "/app/projects/garden",
       "title": "A project"
+    },
+    {
+      "path": "/app/projects/report",
+      "title": "A project: Q4 report"
+    },
+    {
+      "path": "/app/projects/spanish",
+      "title": "A project: Spanish practice"
     },
     {
       "path": "/app/settings",

@@ -140,3 +140,20 @@
   --bulma-menu-item-selected-background-l: var(--bulma-soft-l);
   --bulma-menu-item-selected-color-l: var(--bulma-bold-l);
 }
+
+/* The home page's question box is one field to the eye: the box takes the
+   focus ring its borderless textarea gives up, in Bulma's own focus color. */
+.prompt-box:focus-within {
+  border-color: hsl(
+    var(--bulma-focus-h),
+    var(--bulma-focus-s),
+    var(--bulma-focus-l)
+  );
+  box-shadow: var(--bulma-focus-shadow-size)
+    hsla(
+      var(--bulma-focus-h),
+      var(--bulma-focus-s),
+      var(--bulma-focus-l),
+      var(--bulma-focus-shadow-alpha)
+    );
+}

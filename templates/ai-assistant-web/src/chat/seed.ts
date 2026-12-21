@@ -193,7 +193,7 @@ const SPENDING: SkimReply = {
   },
   parts: [
     {
-      text: `November came to **$1,129**, **$96 less** than October. Eating out fell the most; groceries went up, and the receipt explains part of it: $38 of it was the party on the 28th.
+      text: `November came to **$929**, **$49 less** than October. Eating out fell the most; groceries went up, and the receipt explains part of it: $38 of it was the party on the 28th.
 
 | Category | October | November | Change |
 | --- | ---: | ---: | ---: |

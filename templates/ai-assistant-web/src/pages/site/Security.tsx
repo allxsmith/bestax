@@ -123,7 +123,7 @@ export function Security() {
               locale="en-US"
               description="median, last week"
             />
-            <Stat label="Incidents" value={1} description="Nov 4, 38 minutes" />
+            <Stat label="Incidents" value={1} description="Nov 4, 9 minutes" />
           </Stats>
         </Box>
         <Columns>
@@ -145,7 +145,8 @@ export function Security() {
                 height={260}
               />
               <ChartNote>
-                The axis starts at 99.8%, so the dip on Nov 2 is 38 minutes.
+                The axis starts at 99.8%, so the dip in the week of Nov 2 is 9
+                minutes.
               </ChartNote>
             </ChartPanel>
           </Column>

@@ -45,7 +45,8 @@ export function Plan() {
   const first = (session?.user.name ?? PERSON.name).split(' ')[0];
   const plan = SETUP_PLANS.find(p => p.id === pick.plan) ?? SETUP_PLANS[1];
   const go = () => {
-    savePick({ plan: pick.plan, cycle: pick.cycle });
+    // The choice only: what was paid before stays as it was.
+    savePick(pick);
     navigate(plan.monthly === 0 ? '/app' : '/checkout');
   };
   return (

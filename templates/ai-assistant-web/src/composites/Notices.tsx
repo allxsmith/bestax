@@ -11,7 +11,8 @@ import {
   Span,
   Strong,
 } from '@allxsmith/bestax-bulma';
-import { REFILLS_AT, modelById } from '../chat/seed.ts';
+import { MODELS, REFILLS_AT, modelById } from '../chat/seed.ts';
+import { useChats } from '../chat/store.tsx';
 
 /**
  * The plan's message cap, where the composer was: which model is used up,
@@ -22,9 +23,15 @@ export function CapNotice({
   onSwitch,
 }: {
   modelId: string;
-  onSwitch: () => void;
+  /** Picks the model the notice offers, one with messages left. */
+  onSwitch: (modelId: string) => void;
 }) {
+  const store = useChats();
   const model = modelById(modelId);
+  // Current first, then whichever other model still has messages.
+  const other = [modelById('current'), ...MODELS].find(
+    option => option.id !== modelId && !store.capped(option.id)
+  );
   return (
     <Box
       hasShadow={false}
@@ -46,8 +53,9 @@ export function CapNotice({
             You’ve used your {model.cap} {model.name} messages
           </Strong>
           <Paragraph textSize="7" mt="1" mb="2">
-            They refill at {REFILLS_AT}. Carry on with Current now, or get 5×
-            more on Pro.
+            They refill at {REFILLS_AT}.{' '}
+            {other ? `Carry on with ${other.name} now, or get` : 'Get'} 5× more
+            on Pro.
           </Paragraph>
           <Progress
             color="warning"
@@ -58,10 +66,16 @@ export function CapNotice({
             mb="3"
           />
           <Buttons mb="0">
-            <Button size="small" color="primary" onClick={onSwitch}>
-              <Icon name="water" />
-              <span>Switch to Current</span>
-            </Button>
+            {other && (
+              <Button
+                size="small"
+                color="primary"
+                onClick={() => onSwitch(other.id)}
+              >
+                <Icon name={other.icon} />
+                <span>Switch to {other.name}</span>
+              </Button>
+            )}
             <Button as={Link} to="/pricing" size="small">
               <Icon name="bolt" />
               <span>See Pro</span>

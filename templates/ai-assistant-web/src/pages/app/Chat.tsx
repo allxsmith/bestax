@@ -72,12 +72,14 @@ function Conversation({ chat }: { chat: Chat }) {
       sentRef.current = sentRef.current.filter(at => now - at < WINDOW);
       if (sentRef.current.length >= BURST && !message.files.length) {
         setQueued(message.text);
+        // Kept with the chat, so it still waits after a look at another page.
+        patch(chat.id, { queued: message.text });
         return;
       }
       sentRef.current.push(now);
       deliver(message);
     },
-    [deliver]
+    [deliver, patch, chat.id]
   );
   const release = useCallback(
     (sendIt: boolean) => {
@@ -145,7 +147,10 @@ function Conversation({ chat }: { chat: Chat }) {
             // Only the last reply is written again: a new take of an earlier
             // one would set aside everything said after it.
             onRegenerate={
-              busy || capped || message.id !== messages.at(-1)?.id
+              busy ||
+              capped ||
+              queued !== null ||
+              message.id !== messages.at(-1)?.id
                 ? undefined
                 : () => {
                     count(modelId);
@@ -154,8 +159,9 @@ function Conversation({ chat }: { chat: Chat }) {
             }
             takes={getBranches(message.id)}
             onTake={index => switchBranch(message.id, index)}
+            // A message that waits goes first, so nothing jumps its place.
             onContinue={
-              busy || capped
+              busy || capped || queued !== null
                 ? undefined
                 : () =>
                     deliver({
@@ -204,10 +210,10 @@ function Conversation({ chat }: { chat: Chat }) {
             ))}
           </Buttons>
         )}
-        {capped ? (
+        {capped && !busy ? (
           <CapNotice
             modelId={modelId}
-            onSwitch={() => patch(chat.id, { modelId: 'current' })}
+            onSwitch={picked => patch(chat.id, { modelId: picked })}
           />
         ) : (
           <ChatComposer

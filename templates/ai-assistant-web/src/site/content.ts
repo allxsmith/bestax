@@ -587,7 +587,6 @@ export interface HelpTopic {
   icon: string;
   title: string;
   text: string;
-  count: number;
 }
 
 export const HELP_TOPICS: HelpTopic[] = [
@@ -596,42 +595,36 @@ export const HELP_TOPICS: HelpTopic[] = [
     icon: 'rocket',
     title: 'Getting started',
     text: 'Your first chat, models and the thinking',
-    count: 12,
   },
   {
     id: 'billing',
     icon: 'credit-card',
     title: 'Plans and billing',
     text: 'Caps, upgrades, invoices and refunds',
-    count: 9,
   },
   {
     id: 'memory',
     icon: 'bookmark',
     title: 'Memory and privacy',
     text: 'What it keeps and how to clear it',
-    count: 7,
   },
   {
     id: 'files',
     icon: 'paperclip',
     title: 'Files and images',
     text: 'What it reads, sizes and downloads',
-    count: 8,
   },
   {
     id: 'teams',
     icon: 'users',
     title: 'Teams',
     text: 'Seats, roles, shared projects, sign-on',
-    count: 11,
   },
   {
     id: 'api',
     icon: 'code',
     title: 'API',
     text: 'Keys, limits, streaming and errors',
-    count: 14,
   },
 ];
 

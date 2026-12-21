@@ -61,8 +61,18 @@ export function SettingsTeam() {
   const valid = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
   const invite = () => {
     if (!valid || used >= seats) return;
-    setInvites(list => [...list, { email, role, sent: 'Today' }]);
-    setNote(`Invitation sent to ${email} (demo: no email goes out)`);
+    // One seat a person: nobody already here or already asked is asked again.
+    const to = email.trim().toLowerCase();
+    if (people.some(person => person.email.toLowerCase() === to)) {
+      setNote(`${to} is already on the team`);
+      return;
+    }
+    if (invites.some(sent => sent.email.toLowerCase() === to)) {
+      setNote(`${to} already has an invitation`);
+      return;
+    }
+    setInvites(list => [...list, { email: to, role, sent: 'Today' }]);
+    setNote(`Invitation sent to ${to} (demo: no email goes out)`);
     setEmail('');
   };
   const change = (person: Person, next: Role) => {
@@ -115,7 +125,8 @@ export function SettingsTeam() {
             min={used}
             max={50}
             value={seats}
-            onChange={setSeats}
+            // Whole seats only, and never fewer than are in use.
+            onChange={value => setSeats(Math.max(used, Math.floor(value)))}
           />
         </Row>
       </Panel>

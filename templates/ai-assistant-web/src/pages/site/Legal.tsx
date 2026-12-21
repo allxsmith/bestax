@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import {
   Affix,
   Breadcrumb,
@@ -20,7 +20,14 @@ import { Band } from '../../blocks/marketing-kit';
 import { LEGAL } from '../../site/content.ts';
 
 export function Legal() {
-  const [shown, setShown] = useState(0);
+  // A link to a section opens the document that holds it.
+  const { hash } = useLocation();
+  const [shown, setShown] = useState(() =>
+    Math.max(
+      0,
+      LEGAL.findIndex(each => hash.slice(1).startsWith(`${each.id}-`))
+    )
+  );
   const doc = LEGAL[shown];
   return (
     <Band>

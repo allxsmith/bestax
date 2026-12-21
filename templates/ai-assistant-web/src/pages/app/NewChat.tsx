@@ -77,10 +77,7 @@ export function NewChat({ projectId }: { projectId?: ProjectId }) {
         </Paragraph>
       </Flex>
       {capped ? (
-        <CapNotice
-          modelId={store.modelId}
-          onSwitch={() => store.setModelId('current')}
-        />
+        <CapNotice modelId={store.modelId} onSwitch={store.setModelId} />
       ) : (
         <Block mb="0" id="new-chat-composer">
           <ChatComposer

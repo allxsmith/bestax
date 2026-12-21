@@ -67,12 +67,30 @@ export const TODAY = 'December 20, 2026';
 export const renewsOn = (cycle: Cycle) =>
   cycle === 'yearly' ? 'December 20, 2027' : 'January 20, 2027';
 
-export interface Pick {
+/** A plan that was paid for, and the test card that paid. */
+export interface Paid {
   plan: PlanId;
   cycle: Cycle;
-  /** The last four digits of the test card that paid, once one has. */
-  paidWith?: string;
+  /** The card's last four digits. */
+  card: string;
 }
+
+/** What the demo's person is on before they pay for anything in the visit. */
+export const DEMO_PAID: Paid = { plan: 'plus', cycle: 'monthly', card: '0000' };
+
+export interface Pick {
+  /** The plan being chosen, which checkout would pay for. */
+  plan: PlanId;
+  cycle: Cycle;
+  /**
+   * What was last paid for. It is kept apart from the choice, so choosing
+   * again and leaving checkout changes nothing that was paid.
+   */
+  paid?: Paid;
+}
+
+/** What was paid for in the visit, or the demo's own subscription. */
+export const paidOf = (pick: Pick) => pick.paid ?? DEMO_PAID;
 
 const KEY = 'skimstone-plan';
 const DEFAULT: Pick = { plan: 'plus', cycle: 'monthly' };
@@ -99,9 +117,18 @@ export function readPick(): Pick {
       return {
         plan: kept.plan,
         cycle: kept.cycle,
-        paidWith: /^\d{4}$/.test(kept.paidWith ?? '')
-          ? kept.paidWith
-          : undefined,
+        paid:
+          kept.paid &&
+          isPlanId(kept.paid.plan) &&
+          planById(kept.paid.plan).monthly > 0 &&
+          (kept.paid.cycle === 'monthly' || kept.paid.cycle === 'yearly') &&
+          /^\d{4}$/.test(kept.paid.card)
+            ? {
+                plan: kept.paid.plan,
+                cycle: kept.paid.cycle,
+                card: kept.paid.card,
+              }
+            : undefined,
       };
   } catch {
     // Unreadable: start from the default.

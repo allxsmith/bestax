@@ -100,6 +100,12 @@ function Article({
   );
 }
 
+/** How many articles a topic holds, in words. */
+function countOf(topic: string) {
+  const count = HELP_ARTICLES.filter(article => article.topic === topic).length;
+  return `${count} ${count === 1 ? 'article' : 'articles'}`;
+}
+
 export function Help() {
   const [topic, setTopic] = useState<string | null>(null);
   const [open, setOpen] = useState<HelpArticle | null>(null);
@@ -159,9 +165,9 @@ export function Help() {
                       <LinkButton
                         size="small"
                         onClick={() => browse(each.id)}
-                        aria-label={`${each.title}: ${each.count} articles`}
+                        aria-label={`${each.title}: ${countOf(each.id)}`}
                       >
-                        {each.count} articles
+                        {countOf(each.id)}
                       </LinkButton>
                     </Media.Content>
                   </Media>

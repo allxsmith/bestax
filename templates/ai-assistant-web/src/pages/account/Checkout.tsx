@@ -32,6 +32,7 @@ import {
 } from '../../blocks/test-card-field';
 import {
   money,
+  paidOf,
   planById,
   priceOf,
   readPick,
@@ -64,11 +65,9 @@ export function Checkout() {
   const [params] = useSearchParams();
   const changing = params.get('card') === 'change';
   const [kept] = useState(readPick);
-  // Changing a card is for the plan already paid for, the demo's Plus.
-  const pick =
-    changing && planById(kept.plan).monthly === 0
-      ? { ...kept, plan: 'plus' as const }
-      : kept;
+  // Changing a card is for the plan already paid for, not the one being
+  // chosen.
+  const pick = changing ? paidOf(kept) : kept;
   const plan = planById(pick.plan);
   const price = priceOf(plan, pick.cycle);
 
@@ -86,9 +85,12 @@ export function Checkout() {
   if (plan.monthly === 0) return <Navigate to="/plan" replace />;
 
   const done = (number: string) => {
-    // A changed card is saved beside the choice as it was kept, so changing
-    // one on a Free pick records no plan.
-    savePick({ ...(changing ? kept : pick), paidWith: lastFour(number) });
+    // What was paid is written only here, once a card goes through. A
+    // changed card keeps the plan it pays for.
+    savePick({
+      ...kept,
+      paid: { plan: pick.plan, cycle: pick.cycle, card: lastFour(number) },
+    });
     navigate(changing ? '/app/settings/billing' : '/checkout/done');
   };
   const pay = (event: FormEvent) => {

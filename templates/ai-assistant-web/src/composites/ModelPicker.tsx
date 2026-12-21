@@ -31,8 +31,8 @@ function ModelItem({
   return (
     <Menu.Item
       as="button"
-      role="menuitemradio"
-      aria-checked={picked}
+      // Each model is a button that says whether it is the one picked.
+      aria-pressed={picked}
       active={picked}
       onClick={onPick}
     >

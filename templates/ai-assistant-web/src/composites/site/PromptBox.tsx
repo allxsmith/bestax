@@ -35,10 +35,10 @@ export function PromptBox() {
   return (
     <>
       <form onSubmit={submit}>
-        <Box className="is-outlined" p="3" mb="4" textAlign="left">
+        <Box className="is-outlined prompt-box" p="3" mb="4" textAlign="left">
           <TextArea
             aria-label="Your question"
-            placeholder="Ask anything, or drop in a file"
+            placeholder="Ask anything"
             rows={2}
             hasFixedSize
             value={draft}

@@ -7,6 +7,7 @@ import {
   authRoutes,
   errorRoutes,
   requireSignedIn,
+  useSession,
 } from './blocks/auth-kit';
 import { prismHighlighter } from './blocks/code-highlight';
 import { useColorMode } from './blocks/color-scheme';
@@ -39,6 +40,7 @@ import { Legal } from './pages/site/Legal.tsx';
 import { Pricing } from './pages/site/Pricing.tsx';
 import { Security } from './pages/site/Security.tsx';
 import { DEFAULTS, SettingsProvider, useSettings } from './settings.tsx';
+import { VisitProvider } from './visit.tsx';
 
 // Every page sits in the color mode the header's switch sets, held by the
 // color-scheme block, in the accent Settings holds, with one highlighter for
@@ -46,6 +48,7 @@ import { DEFAULTS, SettingsProvider, useSettings } from './settings.tsx';
 function Themed() {
   const { mode } = useColorMode();
   const { settings } = useSettings();
+  const who = useSession()?.user.id ?? 'signed-out';
   // The accent Settings holds becomes the primary color's hue, saturation
   // and lightness. The default leaves bestax's own primary alone.
   const accent =
@@ -64,9 +67,13 @@ function Themed() {
       }
     >
       <ConfigProvider codeHighlighter={prismHighlighter}>
-        <ChatStoreProvider>
-          <PageTitle />
-          <Outlet />
+        {/* Keyed by who is signed in, so one person's chats are never the
+            next person's. */}
+        <ChatStoreProvider key={who}>
+          <VisitProvider>
+            <PageTitle />
+            <Outlet />
+          </VisitProvider>
         </ChatStoreProvider>
       </ConfigProvider>
     </Theme>

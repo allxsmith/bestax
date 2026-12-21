@@ -25,6 +25,7 @@ import { MEMORIES, type Memory } from '../../app/data.ts';
 import { Panel, Row } from '../../composites/app/Page.tsx';
 import { SettingsShell } from '../../composites/app/SettingsShell.tsx';
 import { useSettings } from '../../settings.tsx';
+import { useVisitState } from '../../visit.tsx';
 
 const LIMIT = 1500;
 
@@ -60,17 +61,27 @@ function Instruction({
  */
 export function SettingsMemory() {
   const { settings, set } = useSettings();
-  const [memories, setMemories] = useState(MEMORIES);
+  // Kept for the visit: what was forgotten stays forgotten after a look at
+  // another page.
+  const [memories, setMemories] = useVisitState('memory:list', MEMORIES);
   const [editing, setEditing] = useState<Memory>();
   const [adding, setAdding] = useState('');
   const [asking, setAsking] = useState(false);
-  const [never, setNever] = useState<TaginputTag[]>(['Health', 'Money']);
-  const [sources, setSources] = useState(['chats', 'projects']);
-  const [paused, setPaused] = useState<Date | null>(null);
-  const [about, setAbout] = useState(
+  const [never, setNever] = useVisitState<TaginputTag[]>('memory:never', [
+    'Health',
+    'Money',
+  ]);
+  const [sources, setSources] = useVisitState('memory:sources', [
+    'chats',
+    'projects',
+  ]);
+  const [paused, setPaused] = useVisitState<Date | null>('memory:paused', null);
+  const [about, setAbout] = useVisitState(
+    'memory:about',
     'I design for print and web. I like plain answers with the reasoning shown.'
   );
-  const [style, setStyle] = useState(
+  const [style, setStyle] = useVisitState(
+    'memory:style',
     'Be brief. Use metric units. Say when you are not sure.'
   );
 

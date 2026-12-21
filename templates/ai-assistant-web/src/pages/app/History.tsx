@@ -53,8 +53,13 @@ const stamp = (chat: Chat) => chat.updatedAt ?? chat.createdAt;
 function within(chat: Chat, [from, to]: Range) {
   const time = stamp(chat);
   if (from && time < from.getTime()) return false;
-  // The range's last day counts whole.
-  if (to && time >= to.getTime() + 86_400_000) return false;
+  // The range's last day counts whole, to the start of the next date, which
+  // is 23 or 25 hours on when the clocks change.
+  if (to) {
+    const end = new Date(to);
+    end.setDate(end.getDate() + 1);
+    if (time >= end.getTime()) return false;
+  }
   return true;
 }
 

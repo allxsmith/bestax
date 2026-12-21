@@ -15,8 +15,8 @@ import {
   planById,
   priceOf,
   readPick,
+  paidOf,
   renewsOn,
-  type Pick,
 } from '../../account/plans.ts';
 import { SetupFrame } from '../../composites/SetupFrame.tsx';
 
@@ -27,11 +27,7 @@ import { SetupFrame } from '../../composites/SetupFrame.tsx';
  * Plus by the month, on the test card that subscribes.
  */
 export function CheckoutDone() {
-  const kept = readPick();
-  const pick: Pick =
-    kept.paidWith && planById(kept.plan).monthly > 0
-      ? kept
-      : { plan: 'plus', cycle: 'monthly', paidWith: '0000' };
+  const pick = paidOf(readPick());
   const plan = planById(pick.plan);
   return (
     <SetupFrame step={3}>
@@ -78,7 +74,7 @@ export function CheckoutDone() {
               value={
                 <>
                   Test card ending{' '}
-                  <Span fontFamily="monospace">{pick.paidWith}</Span>
+                  <Span fontFamily="monospace">{pick.card}</Span>
                 </>
               }
             />

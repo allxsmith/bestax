@@ -27,8 +27,12 @@ import { CapNotice } from '../../composites/Notices.tsx';
 import { ChatComposer } from '../../composites/ChatComposer.tsx';
 import { Panel } from '../../composites/app/Page.tsx';
 import { useNarrow } from '../../composites/app/useNarrow.ts';
+import { useVisitState } from '../../visit.tsx';
 
 /** A file's size the way a file list writes it. */
+/** The most one project file may weigh, in bytes. */
+const MAX_SIZE = 20_000_000;
+
 const sizeOf = (bytes: number) =>
   bytes >= 1_000_000
     ? `${(bytes / 1_000_000).toFixed(1)} MB`
@@ -77,11 +81,20 @@ function ProjectPage({ project }: { project: (typeof PROJECTS)[number] }) {
   const navigate = useNavigate();
   const narrow = useNarrow();
 
-  const [instructions, setInstructions] = useState(project.instructions);
-  const [saved, setSaved] = useState(project.instructions);
-  const [files, setFiles] = useState(project.files);
-  const [added, setAdded] = useState<File[]>([]);
-  const [label, setLabel] = useState(STARTING[project.id] ?? LABELS[1].color);
+  // What was saved stays for the visit, so it is here after a chat.
+  const at = `project:${project.id}`;
+  const [saved, setSaved] = useVisitState(
+    `${at}:instructions`,
+    project.instructions
+  );
+  const [instructions, setInstructions] = useState(saved);
+  const [files, setFiles] = useVisitState(`${at}:files`, project.files);
+  const [added, setAdded] = useVisitState<File[]>(`${at}:added`, []);
+  const [label, setLabel] = useVisitState(
+    `${at}:label`,
+    STARTING[project.id] ?? LABELS[1].color
+  );
+  const [tooBig, setTooBig] = useState<string[]>([]);
 
   const chats = store.chats
     .filter(
@@ -94,11 +107,17 @@ function ProjectPage({ project }: { project: (typeof PROJECTS)[number] }) {
     const chat = store.start(first, project.id);
     navigate(`/app/chats/${chat}`);
   };
-  const add = (list: File[]) =>
+  // The picker holds files to the size the drop area does.
+  const add = (list: File[]) => {
+    setTooBig(list.filter(file => file.size > MAX_SIZE).map(file => file.name));
     setAdded(now => [
       ...now,
-      ...list.filter(file => !now.some(other => other.name === file.name)),
+      ...list.filter(
+        file =>
+          file.size <= MAX_SIZE && !now.some(other => other.name === file.name)
+      ),
     ]);
+  };
 
   const main = (
     <Block mb="0" p="5">
@@ -123,10 +142,7 @@ function ProjectPage({ project }: { project: (typeof PROJECTS)[number] }) {
       </Flex>
 
       {store.capped(store.modelId) ? (
-        <CapNotice
-          modelId={store.modelId}
-          onSwitch={() => store.setModelId('current')}
-        />
+        <CapNotice modelId={store.modelId} onSwitch={store.setModelId} />
       ) : (
         <ChatComposer
           modelId={store.modelId}
@@ -258,7 +274,8 @@ function ProjectPage({ project }: { project: (typeof PROJECTS)[number] }) {
           label="Add files"
           hint="Drop files here, up to 20 MB each. They stay in this browser."
           size="small"
-          maxSize={20_000_000}
+          maxSize={MAX_SIZE}
+          multiple
           files={added}
           onFilesChange={setAdded}
         />
@@ -274,6 +291,11 @@ function ProjectPage({ project }: { project: (typeof PROJECTS)[number] }) {
             event.target.value = '';
           }}
         />
+        {tooBig.length > 0 && (
+          <Paragraph textColor="danger" textSize="7" mt="2" mb="0" role="alert">
+            Over 20 MB, so not added: {tooBig.join(', ')}
+          </Paragraph>
+        )}
       </Panel>
 
       <Panel

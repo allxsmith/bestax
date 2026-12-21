@@ -39,7 +39,8 @@ export function ShareDialog({
     share.ids.every((id, index) => id === ids[index]);
   // Behind by later messages only, or by a reply written again as well.
   const behind = !!share && share.ids.every((id, index) => id === ids[index]);
-  const link = `skimstone.example/s/${chatId}`;
+  // The address this preview serves the copy at, so a copied link opens.
+  const link = `${window.location.origin}/s/${chatId}`;
 
   const write = (changes: Partial<ShareOptions>) => {
     if (!chatId) return;

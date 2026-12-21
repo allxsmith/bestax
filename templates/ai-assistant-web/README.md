@@ -92,8 +92,10 @@ card number itself.
 
 ## Sharing, memory and the rest
 
-The chats, the shared links, the settings, the memories and the project files live in the browser
-for the visit, in `src/chat/store.tsx`, `src/settings.tsx` and `src/app/data.ts`. A real app loads
+The chats, the shared links, the memories and the project files live in the browser for the visit,
+in `src/chat/store.tsx`, `src/visit.tsx` and `src/app/data.ts`, and are gone once the tab is loaded
+again. The settings last longer: `src/settings.tsx` keeps them in the browser's local storage, so
+they are there on the next visit too. A real app loads
 and saves them through its own API there, and serves a shared chat's snapshot from its server,
 where the page at `/s/:id` reads it.
 

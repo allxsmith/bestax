@@ -174,10 +174,10 @@ export function Apps() {
             <Steps
               value={step}
               color="primary"
-              items={app.steps.map((each, k) => ({
+              onStepClick={setStep}
+              items={app.steps.map(each => ({
                 label: each.label,
                 clickable: true,
-                onClick: () => setStep(k),
               }))}
             />
             <Box mt="5">

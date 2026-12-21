@@ -18,7 +18,13 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { ChartNote, ChartPanel } from '../../blocks/chart-panel';
 import { saveFile } from '../../blocks/file-save';
-import { planById, priceOf, readPick, renewsOn } from '../../account/plans.ts';
+import {
+  DEMO_PAID,
+  planById,
+  priceOf,
+  readPick,
+  renewsOn,
+} from '../../account/plans.ts';
 import { RECEIPTS, SPEND, type Receipt } from '../../app/data.ts';
 import { PERSON } from '../../chat/seed.ts';
 import { Panel, Row } from '../../composites/app/Page.tsx';
@@ -27,7 +33,7 @@ import { SettingsShell } from '../../composites/app/SettingsShell.tsx';
 const USD = { style: 'currency', currency: 'USD' } as const;
 
 /** A receipt as a text file, marked as the demo's. */
-function saveReceipt(receipt: Receipt) {
+function saveReceipt(receipt: Receipt, card: string) {
   const lines = [
     'SKIMSTONE',
     'Receipt (demo: no payment was taken)',
@@ -36,7 +42,7 @@ function saveReceipt(receipt: Receipt) {
     `Date      ${receipt.date}`,
     `For       ${PERSON.name}`,
     `Item      ${receipt.what}`,
-    `Paid with Test card ending 0000`,
+    `Paid with Test card ending ${card}`,
     `Total     $${receipt.amount.toFixed(2)}`,
     '',
     'Skimstone is a made-up product. This file is part of a demo.',
@@ -54,13 +60,21 @@ function saveReceipt(receipt: Receipt) {
  */
 export function SettingsBilling() {
   // The plan paid for in this visit, or the demo's own: Plus by the month.
-  const [pick] = useState(() => {
-    const kept = readPick();
-    return planById(kept.plan).monthly > 0
-      ? kept
-      : { ...kept, plan: 'plus' as const, cycle: 'monthly' as const };
-  });
+  const [paid] = useState(() => readPick().paid);
+  const pick = paid ?? DEMO_PAID;
   const plan = planById(pick.plan);
+  // A plan paid for in the visit is the newest receipt, the one checkout
+  // showed. The demo's own receipts stand otherwise.
+  const receipts = paid
+    ? [
+        {
+          ...RECEIPTS[0],
+          what: `${plan.name}, ${pick.cycle}`,
+          amount: priceOf(plan, pick.cycle),
+        },
+        ...RECEIPTS.slice(1),
+      ]
+    : RECEIPTS;
   const [cycle, setCycle] = useState<string>(pick.cycle);
   const [told, setTold] = useState(true);
   return (
@@ -128,7 +142,7 @@ export function SettingsBilling() {
 
       <Panel icon="credit-card" title="Payment">
         <Row
-          label={`Test card ending ${pick.paidWith ?? '0000'}`}
+          label={`Test card ending ${pick.card}`}
           help="A demo card. Nothing is ever charged to it."
         >
           <Button size="small" as={Link} to="/checkout?card=change">
@@ -163,7 +177,7 @@ export function SettingsBilling() {
       <Panel icon="receipt" title="Receipts">
         <DataTable
           caption="Receipts, newest first"
-          data={RECEIPTS}
+          data={receipts}
           getRowId={row => row.id}
           pageSize={3}
           isFullwidth
@@ -195,7 +209,7 @@ export function SettingsBilling() {
                   icon={<Icon name="download" />}
                   size="small"
                   aria-label={`Save the receipt for ${row.date}`}
-                  onClick={() => saveReceipt(row)}
+                  onClick={() => saveReceipt(row, pick.card)}
                 />
               ),
             },

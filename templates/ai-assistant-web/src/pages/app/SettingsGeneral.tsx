@@ -32,6 +32,7 @@ import { useChats } from '../../chat/store.tsx';
 import { Panel, Row } from '../../composites/app/Page.tsx';
 import { SettingsShell } from '../../composites/app/SettingsShell.tsx';
 import { useSettings, type Settings } from '../../settings.tsx';
+import { useVisitState } from '../../visit.tsx';
 
 /** Accent colors to pick from. They're data: the picker shows each. */
 const ACCENTS = [
@@ -53,6 +54,11 @@ const ZONES = [
   'Europe/Madrid',
 ];
 
+const TIME = new Intl.DateTimeFormat('en-GB', {
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
 const at = (hours: number, minutes = 0) =>
   new Date(2026, 11, 20, hours, minutes);
 
@@ -64,10 +70,14 @@ export function SettingsGeneral() {
   const { settings, set } = useSettings();
   const { mode, setMode } = useColorMode();
   const store = useChats();
-  const [zone, setZone] = useState<string | null>('Europe/London');
-  const [quiet, setQuiet] = useState(false);
-  const [from, setFrom] = useState<Date | null>(at(22));
-  const [until, setUntil] = useState<Date | null>(at(7));
+  // Kept for the visit, so they are as they were left after another page.
+  const [zone, setZone] = useVisitState<string | null>(
+    'general:zone',
+    'Europe/London'
+  );
+  const [quiet, setQuiet] = useVisitState('general:quiet', false);
+  const [from, setFrom] = useVisitState<Date | null>('general:from', at(22));
+  const [until, setUntil] = useVisitState<Date | null>('general:until', at(7));
   const [asking, setAsking] = useState(false);
   const [note, setNote] = useState<string>();
 
@@ -76,6 +86,12 @@ export function SettingsGeneral() {
       exported: new Date().toISOString(),
       note: 'A demo export from Skimstone. Nothing here left your browser.',
       settings,
+      region: { timeZone: zone },
+      quietHours: {
+        on: quiet,
+        from: from ? TIME.format(from) : null,
+        until: until ? TIME.format(until) : null,
+      },
       chats: store.chats.map(chat => ({
         ...chat,
         messages: store.threadOf(chat.id),
