@@ -17,7 +17,7 @@ The `ThinkingMark` component animates your logo while the assistant thinks, with
 It comes from the `@allxsmith/bestax-ai` package, the [AI kit](./overview.md). It's what a chat
 shows beside "Thinking" while a reply is on its way: your own logo, or a series of images, moving.
 It isn't a spinner, though spinning is one of its effects, and bestax-bulma's
-[`Loader`](../components/loader.md) is still the one for a page or a button that loads. The art is
+[`Loader`](../elements/loader.md) is still the one for a page or a button that loads. The art is
 yours. The mark draws none of its own, and its examples here use bestax's logo and shapes made up
 for this page.
 
@@ -171,6 +171,66 @@ function example() {
       <ThinkingMark frames={frames} size="large" effects={[]} />
       <ThinkingMark frames={frames} size="large" effects={['turn']} />
       <ThinkingMark frames={frames} size="large" effects={['flow']} />
+    </Group>
+  );
+}
+```
+
+### A Squishy Logo
+
+A logo can go soft while it thinks. Give `frames` the logo as a shape, then rounder takes on the
+same shape in the same colors, and run `squish` and `flow` over the morph: the mark squishes, its
+outline ripples, and it changes shape and comes back. This one is bestax's logo, five nested
+hexagons, with each corner pulled in or out a little and rounded off.
+
+```tsx live
+function example() {
+  const fills = ['#08519c', '#bdd7e7', '#6baed6', '#3182bd', '#08519c'];
+  const radii = [11.4, 9.3, 7.1, 5, 2.85];
+  // A hexagon with each corner `reach` times as far out, rounded by `round`.
+  const hexagon = (radius, reach, round) => {
+    const corners = reach.map((far, index) => {
+      const angle = ((index * 60 - 90) * Math.PI) / 180;
+      return [
+        12 + radius * far * Math.cos(angle),
+        12 + radius * far * Math.sin(angle),
+      ];
+    });
+    const toward = (from, to) =>
+      from.map((value, axis) => value + (to[axis] - value) * round);
+    const point = ([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`;
+    return (
+      corners
+        .map((corner, index) => {
+          const before = toward(corner, corners[(index + 5) % 6]);
+          const after = toward(corner, corners[(index + 1) % 6]);
+          return `${index ? 'L' : 'M'}${point(before)} Q${point(corner)} ${point(after)}`;
+        })
+        .join(' ') + ' Z'
+    );
+  };
+  const logo = (reach, round) => ({
+    viewBox: '0 0 24 24',
+    paths: radii.map((radius, index) => ({
+      d: hexagon(radius, reach, round),
+      fill: fills[index],
+    })),
+  });
+  const frames = [
+    logo([1, 1, 1, 1, 1, 1], 0),
+    logo([0.98, 0.84, 0.96, 0.87, 0.99, 0.84], 0.34),
+    logo([0.85, 0.98, 0.84, 0.97, 0.86, 0.96], 0.5),
+  ];
+
+  return (
+    <Group gap="2" alignItems="center">
+      <ThinkingMark
+        frames={frames}
+        effects={['squish', 'flow']}
+        duration={2800}
+        size="medium"
+      />
+      <Paragraph>Thinking…</Paragraph>
     </Group>
   );
 }
@@ -333,7 +393,7 @@ With no words beside it, give it a `label`: it becomes an image with that name.
 - [`ChatThread`](./chatthread.md): Lays out a conversation, and announces a reply as it starts
   and ends.
 - [`ChatEntry`](./chatentry.md): One message in a chat, whose status shows a reply being written.
-- [`Loader`](../components/loader.md): bestax-bulma's spinner, for something that loads.
+- [`Loader`](../elements/loader.md): bestax-bulma's spinner, for something that loads.
 - [`Icon`](../elements/icon.md): Whose sizes the mark takes.
 - [Helper Props](../helpers/usebulmaclasses.md): Bulma helper props for spacing, color, etc.
 
