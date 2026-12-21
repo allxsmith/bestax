@@ -86,7 +86,9 @@ export function Checkout() {
   if (plan.monthly === 0) return <Navigate to="/plan" replace />;
 
   const done = (number: string) => {
-    savePick({ ...pick, paidWith: lastFour(number) });
+    // A changed card is saved beside the choice as it was kept, so changing
+    // one on a Free pick records no plan.
+    savePick({ ...(changing ? kept : pick), paidWith: lastFour(number) });
     navigate(changing ? '/app/settings/billing' : '/checkout/done');
   };
   const pay = (event: FormEvent) => {

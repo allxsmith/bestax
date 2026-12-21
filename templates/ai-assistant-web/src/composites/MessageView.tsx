@@ -245,7 +245,9 @@ export function MessageView({
               key={part.id}
               document={document}
               showing={showing === document.path}
-              onOpen={() => onOpenDocument?.(document.path)}
+              onOpen={
+                onOpenDocument ? () => onOpenDocument(document.path) : undefined
+              }
             />
           );
         }

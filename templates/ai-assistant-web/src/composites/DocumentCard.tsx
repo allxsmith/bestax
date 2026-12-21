@@ -14,7 +14,8 @@ export function DocumentCard({
   document: DocumentData;
   /** Whether the side panel shows it now. */
   showing: boolean;
-  onOpen: () => void;
+  /** Opens it beside the chat. Left out where there is no panel to open. */
+  onOpen?: () => void;
 }) {
   const name = document.path.split('/').pop() ?? document.path;
   const versions = document.versions.length;

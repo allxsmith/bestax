@@ -38,7 +38,13 @@ export function Shared() {
   const store = useChats();
   const chat = store.chats.find(other => other.id === id);
   const share = chat?.metadata?.share;
-  const messages = chat && share ? store.threadOf(chat.id) : [];
+  // Every take the chat holds, so the copy keeps the ones that were shared
+  // whatever the chat shows now.
+  const shared = new Set(share?.ids);
+  const messages =
+    chat && share
+      ? store.messagesOf(chat.id).filter(message => shared.has(message.id))
+      : [];
 
   return (
     <Block mb="0" className="shared-chat" style={{ minHeight: '100vh' }}>
@@ -105,17 +111,15 @@ export function Shared() {
             {messages.length === 0 ? (
               <Skeleton variant="lines" lines={4} />
             ) : (
-              messages
-                .slice(0, share.upTo)
-                .map(message => (
-                  <MessageView
-                    key={message.id}
-                    message={message}
-                    keepThinkingOpen={false}
-                    hideThinking={!share.showThinking}
-                    hideFiles={!share.showFiles}
-                  />
-                ))
+              messages.map(message => (
+                <MessageView
+                  key={message.id}
+                  message={message}
+                  keepThinkingOpen={false}
+                  hideThinking={!share.showThinking}
+                  hideFiles={!share.showFiles}
+                />
+              ))
             )}
 
             <Box className="is-outlined" bgColor="scheme-main-bis">

@@ -44,8 +44,11 @@ export interface ChatMeta {
 
 /** A shared chat's link: a copy of the chat as it stood, and what it shows. */
 export interface ShareOptions {
-  /** How many messages the copy holds: later ones aren't shared. */
-  upTo: number;
+  /**
+   * The messages the copy holds, by id: later ones aren't shared, and nor
+   * is another take of a reply written since.
+   */
+  ids: string[];
   showName: boolean;
   showThinking: boolean;
   showFiles: boolean;
@@ -150,7 +153,9 @@ export function ChatStoreProvider({ children }: { children: ReactNode }) {
         share:
           chat.id === 'sourdough'
             ? {
-                upTo: chat.turns.length,
+                ids: conversationMessages(chat.id, chat.turns).map(
+                  message => message.id
+                ),
                 showName: true,
                 showThinking: true,
                 showFiles: false,

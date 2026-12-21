@@ -18,7 +18,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { ChartNote, ChartPanel } from '../../blocks/chart-panel';
 import { saveFile } from '../../blocks/file-save';
-import { readPick } from '../../account/plans.ts';
+import { planById, priceOf, readPick, renewsOn } from '../../account/plans.ts';
 import { RECEIPTS, SPEND, type Receipt } from '../../app/data.ts';
 import { PERSON } from '../../chat/seed.ts';
 import { Panel, Row } from '../../composites/app/Page.tsx';
@@ -53,7 +53,15 @@ function saveReceipt(receipt: Receipt) {
  * so far, and each receipt to save. Nothing here charges anyone.
  */
 export function SettingsBilling() {
-  const [cycle, setCycle] = useState('monthly');
+  // The plan paid for in this visit, or the demo's own: Plus by the month.
+  const [pick] = useState(() => {
+    const kept = readPick();
+    return planById(kept.plan).monthly > 0
+      ? kept
+      : { ...kept, plan: 'plus' as const, cycle: 'monthly' as const };
+  });
+  const plan = planById(pick.plan);
+  const [cycle, setCycle] = useState<string>(pick.cycle);
   const [told, setTold] = useState(true);
   return (
     <SettingsShell>
@@ -79,20 +87,20 @@ export function SettingsBilling() {
       >
         <Flex alignItems="baseline" gap="3" flexWrap="wrap" mb="2">
           <Title as="p" size="3" mb="0">
-            {PERSON.plan}
+            {plan.name}
           </Title>
           <Paragraph textSize="5" mb="0">
             <NumberFormatter
-              value={18}
+              value={priceOf(plan, pick.cycle)}
               format={{ ...USD, maximumFractionDigits: 0 }}
             />{' '}
-            a month
+            a {pick.cycle === 'yearly' ? 'year' : 'month'}
           </Paragraph>
           <Tag color="success" isLight isRounded>
             Active
           </Tag>
         </Flex>
-        <Paragraph textColor="grey">Renews January 20, 2027.</Paragraph>
+        <Paragraph textColor="grey">Renews {renewsOn(pick.cycle)}.</Paragraph>
         <Radios
           label="Billed"
           name="billing-cycle"
@@ -102,24 +110,25 @@ export function SettingsBilling() {
           <RadioCard
             value="monthly"
             title="Monthly"
-            description="$18 a month, cancel any time."
+            description={`$${plan.monthly} a month, cancel any time.`}
           />
           <RadioCard
             value="yearly"
             title="Yearly"
-            description="$180 a year, two months free."
+            description={`$${plan.monthly * 10} a year, two months free.`}
           />
         </Radios>
-        {cycle === 'yearly' && (
+        {cycle !== pick.cycle && (
           <Paragraph textSize="7" textColor="grey" mt="2" mb="0">
-            Yearly billing would start at the next renewal, January 20, 2027.
+            {cycle === 'yearly' ? 'Yearly' : 'Monthly'} billing would start at
+            the next renewal, {renewsOn(pick.cycle)}.
           </Paragraph>
         )}
       </Panel>
 
       <Panel icon="credit-card" title="Payment">
         <Row
-          label={`Test card ending ${readPick().paidWith ?? '0000'}`}
+          label={`Test card ending ${pick.paidWith ?? '0000'}`}
           help="A demo card. Nothing is ever charged to it."
         >
           <Button size="small" as={Link} to="/checkout?card=change">

@@ -30,14 +30,22 @@ export function ShareDialog({
   const store = useChats();
   const chat = store.chats.find(other => other.id === chatId);
   const share = chat?.metadata?.share;
-  const count = chatId ? store.threadOf(chatId).length : 0;
+  const ids = chatId ? store.threadOf(chatId).map(message => message.id) : [];
+  const count = ids.length;
+  // The link is up to date while it holds just what the chat shows now.
+  const current =
+    !!share &&
+    share.ids.length === count &&
+    share.ids.every((id, index) => id === ids[index]);
+  // Behind by later messages only, or by a reply written again as well.
+  const behind = !!share && share.ids.every((id, index) => id === ids[index]);
   const link = `skimstone.example/s/${chatId}`;
 
   const write = (changes: Partial<ShareOptions>) => {
     if (!chatId) return;
     store.patch([chatId], {
       share: {
-        upTo: count,
+        ids,
         showName: true,
         showThinking: false,
         showFiles: true,
@@ -92,7 +100,7 @@ export function ShareDialog({
             </Flex>
           </Box>
         ) : (
-          <Button color="primary" onClick={() => write({ upTo: count })}>
+          <Button color="primary" onClick={() => write({ ids })}>
             <Icon name="link" />
             <span>Create the link</span>
           </Button>
@@ -129,20 +137,20 @@ export function ShareDialog({
           <CheckboxCard
             title="A snapshot of now"
             description={
-              share.upTo < count ? (
+              !current ? (
                 <Span>
-                  The link shows the first {share.upTo} of {count} messages.
+                  {behind
+                    ? `The link shows the first ${share.ids.length} of ${count} messages.`
+                    : 'The chat has changed since the link was made, and the link still shows it as it was.'}{' '}
                   Tick this to bring it up to date.
                 </Span>
               ) : (
                 'The link shows the chat as it is now. What you say next stays private until you update it.'
               )
             }
-            checked={share.upTo >= count}
-            disabled={share.upTo >= count}
-            onChange={event =>
-              write({ upTo: event.target.checked ? count : share.upTo })
-            }
+            checked={current}
+            disabled={current}
+            onChange={event => event.target.checked && write({ ids })}
           />
         )}
       </Stack>
