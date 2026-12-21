@@ -151,6 +151,36 @@ when it confirms with a code like any other. The last way in can't be removed, a
 a new password signs out every other device and ends the links already emailed. `PageHeading` and
 `CardTitle` are its heading and its cards' titles, and the app's own pages can use them too.
 
+**A fresh check for the app's own changes.** An app page asks for the same check before something
+of its own, showing a card's number or adding a payee, say. Its mock handler calls
+`requireFreshCheck(cookies)` from `mocks/freshCheck.ts`, which hands back who is asking, or the
+answer to send instead: 401 signed out, or 403 with the code `step_up`. Its route action wraps the
+request in `withStepUp(request, change)`, which calls `change` with the form's fields and answers
+`{ done }` with what it returned, `{ stepUp }` when the API asked for the check, or `{ error }`.
+The page shows `StepUpDialog` with the `stepUp` it got, and the dialog posts back to the same
+action, which runs the check and then the change, with the fields the first try had:
+
+```tsx
+export const cardAction = ({ request }: ActionFunctionArgs) =>
+  withStepUp(request, fields => cardApi.reveal(fields.id));
+
+// In the page, with `result` from useActionData:
+{
+  result && 'stepUp' in result && (
+    <StepUpDialog
+      {...result.stepUp}
+      what="Showing the card number"
+      error={result.error}
+      onClose={putAway}
+    />
+  );
+}
+```
+
+The check covers the security center's changes and the app's alike, for the same five minutes.
+A field named `password` isn't carried through the check, so a change that takes one asks for it
+after. The preview's Dashboard shows its export key this way.
+
 **Changing the email.** After the check, a six-digit code goes to the new address, and the code
 makes the change, from the session that asked for it, in one transaction with the check that no
 other account has the address. A change gets five tries, each taken before its code is checked, so
@@ -255,7 +285,8 @@ verification" ticked. Passkeys made while it's on live only in that panel.
 2. Set `VITE_API_MOCK=off` (in `.env`, say). `startApp` then skips the mock, and the build leaves it
    out.
 3. Make your server answer the paths in `api/auth.ts`, `api/account.ts` and `api/team.ts` with the same JSON, and errors as
-   `{ "error": { "code", "message" } }`. `GET /api/session` answers `{ "user": null }` when
+   `{ "error": { "code", "message" } }`. A change that needs a fresh check answers 403 with the code
+   `step_up` until `POST /api/account/step-up` has passed in the last five minutes. `GET /api/session` answers `{ "user": null }` when
    signed out, and `GET /api/recovery` answers `{ "recovery": null }` when no account recovery is
    in progress and `{ "recovery": { "email", "verified", "readyAt" } }` while one is.
    `mocks/handlers/` is a working reference for each one,
