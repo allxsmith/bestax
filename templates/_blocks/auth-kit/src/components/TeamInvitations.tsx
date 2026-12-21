@@ -296,7 +296,9 @@ export function PendingInvitations({
                   <Strong>{breakable(invitation.email)}</Strong>
                   <Paragraph textColor="grey">
                     Invited by {invitation.invitedBy} ·{' '}
-                    {expiresIn(invitation.expiresAt)}
+                    {invitation.hasAccount
+                      ? 'Has an account now'
+                      : expiresIn(invitation.expiresAt)}
                   </Paragraph>
                 </Flex>
                 <Tag isRounded>
@@ -306,18 +308,20 @@ export function PendingInvitations({
                 <Form method="post">
                   <input type="hidden" name="id" value={invitation.id} />
                   <Buttons>
-                    <Button
-                      type="submit"
-                      name="intent"
-                      value="resend-invitation"
-                      size="small"
-                      color="ghost"
-                      aria-label={`Resend the invitation for ${invitation.email}`}
-                      isLoading={doing('resend-invitation', invitation.id)}
-                    >
-                      <Icon name="rotate-right" />
-                      <span>Resend</span>
-                    </Button>
+                    {!invitation.hasAccount && (
+                      <Button
+                        type="submit"
+                        name="intent"
+                        value="resend-invitation"
+                        size="small"
+                        color="ghost"
+                        aria-label={`Resend the invitation for ${invitation.email}`}
+                        isLoading={doing('resend-invitation', invitation.id)}
+                      >
+                        <Icon name="rotate-right" />
+                        <span>Resend</span>
+                      </Button>
+                    )}
                     <Button
                       type="submit"
                       name="intent"

@@ -24,8 +24,8 @@ says how to move to a real backend.
   there before deleting the account.
 - People join the team by invitation: put `InviteButton`, `InviteDialog` and `PendingInvitations`
   on the team page and call `inviteAction(form)` first in its action. Don't add a second way to
-  make an account with a role, and don't let an invitation change the role of an account that
-  exists. Name the team with `configureAuth({ teamName })`.
+  give a new account a chosen role, and don't let an invitation change the role of an account
+  that exists. Name the team with `configureAuth({ teamName })`.
 - Routes go in `src/App.tsx` under `authRoot`. Give every page route a `page(title, group)`
   handle, and guard signed-in routes with `requireSignedIn` or `requireRole`.
 - Pages read the user with `useSession()` and call the API through `src/blocks/auth-kit/api/`,

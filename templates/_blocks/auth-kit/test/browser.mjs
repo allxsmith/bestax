@@ -4282,6 +4282,25 @@ async function invitationFlows(scenario, { browser, app, record }) {
       },
       { name: `${APP_ID}-mock-api`, email, patch }
     );
+  // Sets an account's role in the store, as another owner's change would.
+  const setRole = (email, role) =>
+    frame.evaluate(
+      async ({ name, email, role }) => {
+        const ask = request =>
+          new Promise((resolve, reject) => {
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+        const database = await ask(indexedDB.open(name));
+        const tx = database.transaction('users', 'readwrite');
+        const store = tx.objectStore('users');
+        const user = await ask(store.index('email').get(email));
+        store.put({ ...user, role });
+        await new Promise(resolve => (tx.oncomplete = resolve));
+        database.close();
+      },
+      { name: `${APP_ID}-mock-api`, email, role }
+    );
   // An account exists for the address, by whether the demo can sign in as it.
   const hasAccount = async email => {
     await signOut();
@@ -4328,13 +4347,17 @@ async function invitationFlows(scenario, { browser, app, record }) {
     const renewed = await api(frame, '/api/team/invitations/resend', {
       id: ownerInvite?.id,
     });
+    await signInAs(OWNER.email);
+    // The refused resend claimed no half-minute: the owner's goes out.
+    const ownersResend = await api(frame, '/api/team/invitations/resend', {
+      id: ownerInvite?.id,
+    });
     record(
       scenario,
-      "an admin can't resend an invitation to be an owner",
-      code(renewed) === '403 role',
-      code(renewed)
+      "an admin can't resend an invitation to be an owner, and holds up nobody who can",
+      code(renewed) === '403 role' && ownersResend.status === 200,
+      `${code(renewed)}, ${ownersResend.status}`
     );
-    await signInAs(OWNER.email);
 
     // New people only: an address with an account is on the team already,
     // and one invitation an address.
@@ -4669,9 +4692,52 @@ async function invitationFlows(scenario, { browser, app, record }) {
       soloRole === 'owner' &&
         soloPeek.body?.hasAccount === true &&
         code(soloAccept) === '409 member' &&
-        soloAfter === 'owner' &&
-        !(await pending()).includes(solo),
+        soloAfter === 'owner',
       `${soloRole} -> ${soloAfter}, ${code(soloAccept)}`
+    );
+    // It stays on the team page, marked, so it can still be revoked.
+    const soloListed = (await team()).invitations.find(
+      each => each.email === solo
+    );
+    const soloRevoke = await api(frame, '/api/team/invitations/revoke', {
+      id: soloListed?.id,
+    });
+    record(
+      scenario,
+      'an invitation whose address got an account is listed as such, and can be revoked',
+      soloListed?.hasAccount === true &&
+        soloRevoke.status === 200 &&
+        code(await peek(soloToken)) === '404 invitation',
+      `${soloListed?.hasAccount}, ${soloRevoke.status}`
+    );
+
+    // An invitation stands only while whoever sent it could still send it:
+    // an admin's, once the admin is a member, opens nothing, finishes no
+    // sign-up it started, and leaves the list.
+    const vouched = 'vouched.for@example.com';
+    await signInAs(ADMIN.email);
+    await invite(vouched, 'admin');
+    const vouchedToken = await tokenFor(vouched);
+    await signOut();
+    const vouchedStarted = await accept(vouchedToken);
+    await setRole(ADMIN.email, 'member');
+    const vouchedPeek = await peek(vouchedToken);
+    const vouchedFinish = await api(frame, '/api/sign-up/password', {
+      password: PASSWORD,
+    });
+    const vouchedAccount = await hasAccount(vouched);
+    await signInAs(OWNER.email);
+    const vouchedListed = (await pending()).includes(vouched);
+    await setRole(ADMIN.email, 'admin');
+    record(
+      scenario,
+      'an invitation stops working once its sender can no longer invite',
+      vouchedStarted.status === 200 &&
+        code(vouchedPeek) === '404 invitation' &&
+        code(vouchedFinish) === '409 invitation' &&
+        !vouchedAccount &&
+        !vouchedListed,
+      `${code(vouchedPeek)}, ${code(vouchedFinish)}, ${vouchedListed}`
     );
   } finally {
     await context.close();

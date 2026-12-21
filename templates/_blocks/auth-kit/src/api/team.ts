@@ -13,6 +13,9 @@ export interface Invitation {
   invitedBy: string;
   sentAt: number;
   expiresAt: number;
+  // The address has an account by now, so the link makes nothing: all
+  // that's left to do with the invitation is revoke it.
+  hasAccount: boolean;
 }
 
 export interface TeamState {

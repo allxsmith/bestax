@@ -409,15 +409,12 @@ export function InvitationJoined() {
         <Icon name="table-columns" />
         <span>Go to the dashboard</span>
       </Button>
-      <Button
-        as={Link}
-        to={`${authConfig.signedInPath}/account/security`}
-        isFullwidth
-        mt="3"
-      >
-        <Icon name="shield-halved" />
-        <span>Review your security</span>
-      </Button>
+      {authConfig.securityPath && (
+        <Button as={Link} to={authConfig.securityPath} isFullwidth mt="3">
+          <Icon name="shield-halved" />
+          <span>Review your security</span>
+        </Button>
+      )}
     </AuthLayout>
   );
 }

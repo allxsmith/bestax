@@ -361,6 +361,11 @@ export async function addUserOnce(user: UserRecord) {
     : { user, created: true };
 }
 
+// Whether an account with role `by` may invite someone as `role`: an owner
+// as anything, an admin as a member or an admin, a member as nothing.
+export const mayGrant = (by: Role | undefined, role: Role) =>
+  by === 'owner' || (by === 'admin' && role !== 'owner');
+
 // Makes the account an invitation is for, and spends the invitation, in one
 // transaction: the invitation is read, checked and deleted where the
 // account is added, so a link works once however many sign-ups it started,
@@ -378,11 +383,15 @@ export async function addInvitedUser(
   const users = tx.objectStore('users');
   const invitations = tx.objectStore('invitations');
   const stored = await invitations.get(invitation.id);
+  // Whoever sent it must still be able to: an invitation from an account
+  // that has since been demoted or deleted grants nothing.
+  const inviter = stored && (await users.get(stored.invitedBy));
   const live =
     stored &&
     stored.tokenHash === invitation.tokenHash &&
     stored.email === user.email &&
-    stored.expiresAt >= Date.now();
+    stored.expiresAt >= Date.now() &&
+    mayGrant(inviter?.role, stored.role);
   const taken =
     Boolean(await users.index('email').getKey(user.email)) ||
     Boolean(await holderOf(tx.objectStore('meta'), user.email));

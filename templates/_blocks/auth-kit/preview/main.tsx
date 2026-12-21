@@ -13,6 +13,7 @@ configureAuth({
   tagline: 'Shared notes for small teams.',
   brand: { icon: <Icon name="seedling" /> },
   teamPath: '/app/team',
+  securityPath: '/app/account/security',
   teamName: 'Harbor Team',
 });
 

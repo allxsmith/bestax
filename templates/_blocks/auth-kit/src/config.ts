@@ -44,6 +44,10 @@ export interface AuthConfig {
   // else an owner before deleting their account. Left out, the security
   // center says why without a link.
   teamPath?: string;
+  // Where the app mounted the security center (`accountRoutes`), for the
+  // page a new member lands on to link there: '/app/account/security'.
+  // Left out, the page has no such link.
+  securityPath?: string;
   // What the team is called, in an invitation's email and on the pages that
   // accept one: "Harbor Team". Left out, they say "the team".
   teamName?: string;

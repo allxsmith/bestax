@@ -4,6 +4,7 @@ import { authConfig, teamName } from '../../config.ts';
 import {
   db,
   holderOf,
+  mayGrant,
   type InvitationRecord,
   type SignUpRecord,
   type UserRecord,
@@ -43,7 +44,7 @@ const ROLES: Role[] = ['owner', 'admin', 'member'];
 // The roles an account may invite someone as: an owner any, an admin
 // member or admin, a member none. Only an owner makes an owner.
 export const rolesToGrant = (role: Role): Role[] =>
-  role === 'owner' ? ROLES : role === 'admin' ? ['admin', 'member'] : [];
+  ROLES.filter(each => mayGrant(role, each));
 
 const A_ROLE: Record<Role, string> = {
   owner: 'an owner',
@@ -71,8 +72,12 @@ const mayNotGrant = () =>
   fail(403, 'role', 'Only an owner invites someone as an owner.');
 
 // What the team page shows of an invitation: never its link.
-const publicInvitation = (invitation: InvitationRecord) => ({
+const publicInvitation = (
+  invitation: InvitationRecord,
+  hasAccount = false
+) => ({
   id: invitation.id,
+  hasAccount,
   email: invitation.email,
   role: invitation.role,
   invitedBy: invitation.invitedByName,
@@ -93,7 +98,11 @@ async function invitationFor(token: unknown) {
   const invitation = await (
     await db()
   ).getFromIndex('invitations', 'tokenHash', await hashCode(token));
-  return live(invitation) ? invitation : undefined;
+  if (!live(invitation)) return undefined;
+  // It stands only while whoever sent it could still send it: demoted or
+  // gone, their invitations grant nothing.
+  const inviter = await (await db()).get('users', invitation.invitedBy);
+  return mayGrant(inviter?.role, invitation.role) ? invitation : undefined;
 }
 
 // Whether the address has an account by now, or is held for one: it signed
@@ -118,21 +127,35 @@ async function sendInvitation(invitation: InvitationRecord, token: string) {
 }
 
 // The pending invitations, oldest first, for the team page. Ones past
-// their week go as they're read, and one whose address has an account by
-// now isn't pending: that person is on the team, in the list above it.
+// their week go as they're read, and so do ones whose sender can no longer
+// invite as that role. One whose address has an account by now stays, so
+// it can be revoked, and says so: its link makes nothing while the account
+// is there.
 export async function pendingInvitations() {
-  const tx = (await db()).transaction(['invitations', 'users'], 'readwrite');
+  const tx = (await db()).transaction(
+    ['invitations', 'users', 'meta'],
+    'readwrite'
+  );
   const store = tx.objectStore('invitations');
-  const emails = tx.objectStore('users').index('email');
-  const pending: InvitationRecord[] = [];
+  const users = tx.objectStore('users');
+  const pending: { invitation: InvitationRecord; hasAccount: boolean }[] = [];
   for (const invitation of await store.getAll()) {
-    if (!inTime(invitation)) await store.delete(invitation.id);
-    else if (!(await emails.getKey(invitation.email))) pending.push(invitation);
+    const inviter = await users.get(invitation.invitedBy);
+    if (!inTime(invitation) || !mayGrant(inviter?.role, invitation.role))
+      await store.delete(invitation.id);
+    else
+      pending.push({
+        invitation,
+        hasAccount: Boolean(
+          (await users.index('email').getKey(invitation.email)) ||
+          (await holderOf(tx.objectStore('meta'), invitation.email))
+        ),
+      });
   }
   await tx.done;
   return pending
-    .sort((a, b) => a.createdAt - b.createdAt)
-    .map(publicInvitation);
+    .sort((a, b) => a.invitation.createdAt - b.invitation.createdAt)
+    .map(each => publicInvitation(each.invitation, each.hasAccount));
 }
 
 export const invitationHandlers = [
@@ -222,6 +245,10 @@ export const invitationHandlers = [
     const stored = id ? await (await db()).get('invitations', id) : undefined;
     if (!rolesToGrant(current.user.role).length) return mayNotInvite();
     if (!live(stored)) return gone();
+    // Refused before the half-minute is claimed, so a resend that may not
+    // happen doesn't hold up one that may.
+    if (!rolesToGrant(current.user.role).includes(stored.role))
+      return mayNotGrant();
     if (!(await maySend('invitation', stored.email)))
       return fail(
         429,
@@ -242,6 +269,9 @@ export const invitationHandlers = [
     else {
       invitation = {
         ...latest,
+        // Whoever sends it again answers for it from here on.
+        invitedBy: actor.id,
+        invitedByName: actor.name,
         tokenHash,
         sentAt: now,
         expiresAt: now + INVITATION_TTL_MS,
