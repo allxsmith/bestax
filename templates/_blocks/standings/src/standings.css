@@ -1,0 +1,39 @@
+/*
+ * What the Table's props can't set. The classes are unprefixed, as in the
+ * stylesheet every template loads.
+ *
+ * Figures line up in their columns, digit under digit.
+ */
+.league-standings {
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * The team's cell takes the room the figures leave, and a name too long for
+ * it is cut short by the league kit's clipped name. A cell clips only at a
+ * width of its own, and a table gives it one this way: no width to ask for,
+ * and all that is left over.
+ */
+.league-standings .league-standings-team {
+  width: 100%;
+  max-width: 0;
+}
+
+/* The cut line: its words between two dashed rules in the primary color. */
+.league-standings-cut::before,
+.league-standings-cut::after {
+  flex: 1;
+  border-top: 2px dashed
+    hsla(
+      var(--bulma-primary-h),
+      var(--bulma-primary-s),
+      var(--bulma-primary-on-scheme-l),
+      0.6
+    );
+  content: '';
+}
+
+/* A heading's meaning is its title: no dotted line under its letters. */
+.league-standings abbr {
+  text-decoration: none;
+}
