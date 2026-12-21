@@ -69,7 +69,7 @@ export function NewChat({ projectId }: { projectId?: ProjectId }) {
         mb="5"
       >
         <Mark size={56} />
-        <Title as="h2" size="3" mt="4" mb="2">
+        <Title as="h2" textSize="3" mt="4" mb="2">
           {greeting()}, {first}
         </Title>
         <Paragraph textColor="grey" textSize="5">

@@ -76,7 +76,7 @@ function Article({
         </li>
       </Breadcrumb>
       <Content>
-        <Title as="h2" id="article" size="4">
+        <Title as="h2" id="article" textSize="4">
           {article.title}
         </Title>
         {article.body.map(text => (
@@ -152,7 +152,7 @@ export function Help() {
                       <IconTile name={each.icon} />
                     </Media.Left>
                     <Media.Content>
-                      <Title as="h2" size="5" mb="1">
+                      <Title as="h2" textSize="5" mb="1">
                         {each.title}
                       </Title>
                       <Paragraph mb="2">{each.text}</Paragraph>

@@ -67,7 +67,7 @@ export function SettingsShell({ children }: { children: ReactNode }) {
   const current = TABS.find(tab => tab.to === pathname) ?? TABS[0];
   return (
     <DocPage width="64rem">
-      <Title as="h2" size="3" mb="5">
+      <Title as="h2" textSize="3" mb="5">
         Settings
       </Title>
       {narrow && (

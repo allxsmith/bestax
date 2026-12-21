@@ -81,7 +81,7 @@ export function Legal() {
                           <Title
                             as="h2"
                             id={`${each.id}-${section.id}`}
-                            size="4"
+                            textSize="4"
                             mt="5"
                             style={{ scrollMarginTop: '5rem' }}
                           >

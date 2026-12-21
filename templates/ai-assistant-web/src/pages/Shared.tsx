@@ -76,7 +76,7 @@ export function Shared() {
         ) : (
           <Stack gap="5">
             <Box className="is-outlined">
-              <Title as="h1" size="3" mb="3">
+              <Title as="h1" textSize="3" mb="3">
                 {chat.title}
               </Title>
               <Flex alignItems="center" gap="2" flexWrap="wrap">

@@ -51,7 +51,7 @@ export function PageHead({
       mb="5"
     >
       <Block mb="0">
-        <Title as="h2" size="3" mb="1">
+        <Title as="h2" textSize="3" mb="1">
           {title}
         </Title>
         {text && (

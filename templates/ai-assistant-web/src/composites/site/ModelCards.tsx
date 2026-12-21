@@ -44,7 +44,7 @@ export function ModelCards() {
                   {model.plan ? `${model.plan} and up` : 'Every plan'}
                 </Tag>
               </Flex>
-              <Title as="h3" size="5" mb="2">
+              <Title as="h3" textSize="5" mb="2">
                 {model.name}
               </Title>
               <Paragraph mb="4">{model.line}.</Paragraph>

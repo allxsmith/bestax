@@ -94,10 +94,21 @@ export function Brand({
 }
 
 /** The brand as a link home, for a page with no navbar of its own. */
-export function BrandLink({ to = '/' }: { to?: string }) {
+export function BrandLink({
+  to = '/',
+  compact,
+}: {
+  to?: string;
+  compact?: boolean;
+}) {
   return (
-    <Link to={to} aria-label="Skimstone, home">
-      <Brand />
+    // The name keeps the text's own color, where a link would tint it.
+    <Link
+      to={to}
+      aria-label="Skimstone, home"
+      style={{ color: 'var(--bulma-text-strong)' }}
+    >
+      <Brand compact={compact} />
     </Link>
   );
 }

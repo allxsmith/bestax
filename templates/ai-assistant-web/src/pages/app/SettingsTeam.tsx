@@ -298,7 +298,7 @@ export function SettingsTeam() {
             </Buttons>
           </Group>
         ))}
-        <Title as="h4" size="6" mt="4" mb="2">
+        <Title as="h4" textSize="6" mt="4" mb="2">
           Invite someone
         </Title>
         <Field grouped="multiline">

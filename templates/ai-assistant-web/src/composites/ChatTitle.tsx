@@ -49,7 +49,7 @@ export function ChatTitle({
     >
       <Title
         as="h1"
-        size="6"
+        textSize="6"
         mb="0"
         textColor={onRename ? undefined : 'grey'}
         style={{

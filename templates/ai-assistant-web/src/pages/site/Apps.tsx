@@ -101,7 +101,7 @@ function AppCard({
           textColor="primary"
           colorShade="on-scheme"
         />
-        <Title as="h2" size="4" mt="4" mb="2">
+        <Title as="h2" textSize="4" mt="4" mb="2">
           {app.title}
         </Title>
         <Paragraph mb="4">{app.text}</Paragraph>
@@ -181,7 +181,7 @@ export function Apps() {
               }))}
             />
             <Box mt="5">
-              <Title as="h3" size="5" mb="2">
+              <Title as="h3" textSize="5" mb="2">
                 {step + 1}. {app.steps[step].label}
               </Title>
               <Paragraph>{app.steps[step].text}</Paragraph>

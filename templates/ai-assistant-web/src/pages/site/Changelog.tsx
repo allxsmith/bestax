@@ -40,7 +40,7 @@ function Subscribe() {
   };
   return (
     <Box hasShadow={false} bgColor="scheme-main-bis" mt="6" mb="0">
-      <Title as="h2" size="5">
+      <Title as="h2" textSize="5">
         Get the changelog by email, once a month
       </Title>
       {sent ? (

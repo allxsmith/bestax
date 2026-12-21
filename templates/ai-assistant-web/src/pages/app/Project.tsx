@@ -105,7 +105,7 @@ function ProjectPage({ project }: { project: (typeof PROJECTS)[number] }) {
       <Flex alignItems="center" gap="3" mb="5" flexWrap="wrap">
         <ProjectIcon project={project} size="normal" />
         <Block mb="0" style={{ flex: '1 1 12rem', minWidth: 0 }}>
-          <Title as="h2" size="3" mb="1">
+          <Title as="h2" textSize="3" mb="1">
             {project.name}
           </Title>
           <Flex alignItems="center" gap="2">
@@ -140,7 +140,7 @@ function ProjectPage({ project }: { project: (typeof PROJECTS)[number] }) {
         Chats here follow the project's instructions and can read its files.
       </Paragraph>
 
-      <Title as="h3" size="5" mt="5" mb="3">
+      <Title as="h3" textSize="5" mt="5" mb="3">
         Chats in this project
       </Title>
       {chats.length === 0 ? (
