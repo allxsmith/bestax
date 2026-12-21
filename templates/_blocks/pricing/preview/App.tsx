@@ -40,7 +40,7 @@ const PLANS: Plan[] = [
       'Ten books a month',
       '20% off the shop',
       'A private event a year',
-      'Free delivery',
+      'Orders through classrooms@fernhillbooks.example',
     ],
   },
 ];
