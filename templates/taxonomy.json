@@ -50,7 +50,8 @@
         {
           "id": "agency",
           "label": "Agency",
-          "description": "An agency or studio's site, with its work, services and team."
+          "description": "An agency or studio's site, with its work, services and team.",
+          "intro": "A studio's own site, which has to show the work before it says a word about itself. It leans on a grid of projects a visitor can narrow by kind, a case study with the figures the work moved, the services with what each hands over, the people, and a brief form that asks only what the studio needs, built from SegmentedControl, CheckboxCard, DescriptionList and Avatar."
         },
         {
           "id": "small-business",
@@ -412,6 +413,7 @@
       "id": "business",
       "label": "Business services",
       "description": "Firms that sell their expertise to businesses and people.",
+      "intro": "Sites for firms whose product is their people: what they do, who does it, what it has done for others, and how to start. A visitor is choosing who to trust, so these lean on the team with names and roles, proof in figures and clients' words, plain prices or ranges, and a contact form that says what happens next.",
       "children": [
         {
           "id": "consulting",
@@ -431,7 +433,8 @@
         {
           "id": "agency",
           "label": "Agency",
-          "description": "Design, marketing and creative agencies."
+          "description": "Design, marketing and creative agencies.",
+          "intro": "Sites for design, marketing and creative studios, where the site is itself a sample of the work. They lean on big type, project covers in a grid, case studies with charts of what changed, and a brief form with a budget range and a file to attach."
         },
         {
           "id": "recruiting",

@@ -1,0 +1,60 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Agency",
+  "description": "A design studio's site, with its work filtered by kind, a case study with charts, services with ways to hire it, the team, and a project brief form.",
+  "kind": "marketing-site/agency",
+  "industries": ["business/agency"],
+  "style": ["bold"],
+  "scheme": "both",
+  "layout": ["top-navbar", "card-grid"],
+  "level": "complete",
+  "pages": [
+    { "path": "/", "title": "Home" },
+    { "path": "/work", "title": "Work" },
+    { "path": "/work/fernway", "title": "Case study" },
+    { "path": "/services", "title": "Services" },
+    { "path": "/studio", "title": "Studio" },
+    { "path": "/contact", "title": "Start a project" },
+    { "path": "/contact/sent", "title": "Brief sent" }
+  ],
+  "blocks": [
+    "color-scheme",
+    "marketing-kit",
+    "site-navbar",
+    "logo-row",
+    "work-grid",
+    "filter-panel",
+    "results-bar",
+    "team-grid",
+    "chart-panel",
+    "faq",
+    "call-to-action",
+    "site-footer"
+  ],
+  "scenes": ["drafting-compass"],
+  "dependencies": {
+    "@allxsmith/bestax-charts": "^1.10.0",
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-is": "^19.2.9",
+    "react-router": "^8.5.4",
+    "recharts": "^3.11.1"
+  },
+  "tags": [
+    "studio",
+    "portfolio",
+    "case-study",
+    "filter",
+    "contact-form",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2026-12-20"
+}
