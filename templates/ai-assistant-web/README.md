@@ -80,6 +80,16 @@ sentence a word at a time, so the demo asks for no permission. To make it real, 
 browser's speech recognition, or record and send the sound to a transcription route of your
 own, where that button starts, and write what comes back into the same draft.
 
+## Plans and checkout
+
+Choosing a plan and paying for it are `src/pages/account/`, with the plans and the choice a visitor
+carries between the pages in `src/account/plans.ts`. The checkout is a demo. Its card field is the
+`test-card-field` block, which takes only made-up test numbers that start `0000` and refuses a real
+card number at its first digit, so a whole one is never typed, and nothing typed there leaves the
+browser. One test number subscribes, one is declined, and one asks you to confirm first. A real
+app swaps the field for its payment provider's own, hosted by the provider, and never handles a
+card number itself.
+
 ## Sharing, memory and the rest
 
 The chats, the shared links, the settings, the memories and the project files live in the browser

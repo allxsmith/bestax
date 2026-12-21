@@ -1,0 +1,70 @@
+import type { ReactNode } from 'react';
+import {
+  Box,
+  Container,
+  Flex,
+  Navbar,
+  Section,
+  Steps,
+} from '@allxsmith/bestax-bulma';
+import { SchemeToggle } from '../blocks/color-scheme';
+import { BrandLink } from './Brand.tsx';
+
+const STEPS = ['Account', 'Plan', 'Payment', 'Done'];
+
+/**
+ * The page round choosing a plan and paying for it: the brand, how far
+ * along the visitor is, and the page's content on a quiet ground.
+ */
+export function SetupFrame({
+  step,
+  children,
+}: {
+  /** The step this page is, counted from 0: Plan is 1. */
+  step: number;
+  children: ReactNode;
+}) {
+  return (
+    <Box
+      hasShadow={false}
+      radius="radiusless"
+      p="0"
+      mb="0"
+      display="flex"
+      flexDirection="column"
+      bgColor="scheme-main-bis"
+      style={{ minHeight: '100vh' }}
+    >
+      <Navbar aria-label="Setting up" hasShadow>
+        <Container>
+          <Flex
+            alignItems="center"
+            justifyContent="space-between"
+            gap="4"
+            px="4"
+            py="2"
+            flexGrow="1"
+          >
+            <BrandLink to="/" compact />
+            <Steps
+              aria-label="Setting up your account"
+              size="small"
+              value={step}
+              // The page that says it's done has every step behind it.
+              items={STEPS.map((label, index) => ({
+                label,
+                isCompleted: index < step || step === STEPS.length - 1,
+              }))}
+              mobileMode="minimal"
+              style={{ flex: '1 1 0', maxWidth: '30rem', minWidth: 0 }}
+            />
+            <SchemeToggle />
+          </Flex>
+        </Container>
+      </Navbar>
+      <Section flexGrow="1">
+        <Container>{children}</Container>
+      </Section>
+    </Box>
+  );
+}

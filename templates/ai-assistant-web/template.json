@@ -11,34 +11,118 @@
   "flagship": true,
   "card": "/app/chats/sourdough",
   "pages": [
-    { "path": "/", "title": "Home" },
-    { "path": "/features", "title": "Features" },
-    { "path": "/pricing", "title": "Pricing" },
-    { "path": "/apps", "title": "Apps" },
-    { "path": "/developers", "title": "API" },
-    { "path": "/help", "title": "Help" },
-    { "path": "/changelog", "title": "Changelog" },
-    { "path": "/security", "title": "Security" },
-    { "path": "/legal", "title": "Legal" },
-    { "path": "/s/sourdough", "title": "A shared chat" },
-    { "path": "/sign-in", "title": "Sign in" },
-    { "path": "/plan", "title": "Choose a plan" },
-    { "path": "/checkout", "title": "Checkout" },
-    { "path": "/checkout/done", "title": "Checkout, done" },
-    { "path": "/app", "title": "New chat" },
-    { "path": "/app/chats", "title": "All chats" },
-    { "path": "/app/chats/sourdough", "title": "A chat, with its thinking" },
-    { "path": "/app/chats/spending", "title": "A chat with files and a chart" },
-    { "path": "/app/chats/landlord", "title": "A reply that stopped" },
-    { "path": "/app/chats/slides", "title": "The message cap" },
-    { "path": "/app/chats/quiz", "title": "The rate limit" },
-    { "path": "/app/projects/garden", "title": "A project" },
-    { "path": "/app/settings", "title": "Settings" },
-    { "path": "/app/settings/memory", "title": "Settings: memory" },
-    { "path": "/app/settings/usage", "title": "Settings: usage" },
-    { "path": "/app/settings/billing", "title": "Settings: billing" },
-    { "path": "/app/settings/team", "title": "Settings: team" },
-    { "path": "/app/loading", "title": "Loading your chats" }
+    {
+      "path": "/",
+      "title": "Home"
+    },
+    {
+      "path": "/features",
+      "title": "Features"
+    },
+    {
+      "path": "/pricing",
+      "title": "Pricing"
+    },
+    {
+      "path": "/apps",
+      "title": "Apps"
+    },
+    {
+      "path": "/developers",
+      "title": "API"
+    },
+    {
+      "path": "/help",
+      "title": "Help"
+    },
+    {
+      "path": "/changelog",
+      "title": "Changelog"
+    },
+    {
+      "path": "/security",
+      "title": "Security"
+    },
+    {
+      "path": "/legal",
+      "title": "Legal"
+    },
+    {
+      "path": "/s/sourdough",
+      "title": "A shared chat"
+    },
+    {
+      "path": "/sign-in",
+      "title": "Sign in"
+    },
+    {
+      "path": "/plan",
+      "title": "Choose a plan"
+    },
+    {
+      "path": "/checkout",
+      "title": "Checkout"
+    },
+    {
+      "path": "/checkout/done",
+      "title": "Checkout, done"
+    },
+    {
+      "path": "/app",
+      "title": "New chat"
+    },
+    {
+      "path": "/app/chats",
+      "title": "All chats"
+    },
+    {
+      "path": "/app/chats/sourdough",
+      "title": "A chat, with its thinking"
+    },
+    {
+      "path": "/app/chats/spending",
+      "title": "A chat with files and a chart"
+    },
+    {
+      "path": "/app/chats/landlord",
+      "title": "A reply that stopped"
+    },
+    {
+      "path": "/app/chats/slides",
+      "title": "The message cap"
+    },
+    {
+      "path": "/app/chats/quiz",
+      "title": "The rate limit"
+    },
+    {
+      "path": "/app/projects/garden",
+      "title": "A project"
+    },
+    {
+      "path": "/app/settings",
+      "title": "Settings"
+    },
+    {
+      "path": "/app/settings/memory",
+      "title": "Settings: memory"
+    },
+    {
+      "path": "/app/settings/usage",
+      "title": "Settings: usage"
+    },
+    {
+      "path": "/app/settings/billing",
+      "title": "Settings: billing"
+    },
+    {
+      "path": "/app/settings/team",
+      "title": "Settings: team"
+    },
+    {
+      "path": "/app/loading",
+      "title": "Loading your chats"
+    }
   ],
   "blocks": [
     "app-shell",
@@ -58,6 +142,7 @@
     "section-box",
     "site-footer",
     "site-navbar",
+    "test-card-field",
     "testimonials"
   ],
   "scenes": ["skim-lake"],
