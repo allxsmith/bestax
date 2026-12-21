@@ -13,6 +13,7 @@ import {
   Button,
   Checkbox,
   Field,
+  Flex,
   Icon,
   Input,
   Media,
@@ -28,6 +29,7 @@ import {
   AccountRow,
   AuthLayout,
   BackLink,
+  breakable,
   Callout,
   FormError,
   IconTile,
@@ -120,19 +122,17 @@ function TeamTile({ invitation }: { invitation: InvitationLink }) {
           <IconTile icon="users" />
         </Media.Left>
         <Media.Content>
-          <Paragraph>
-            <Strong>{TeamTitle(invitation.team.name)}</Strong>{' '}
-            <Paragraph as="span" textColor="grey">
-              · {members === 1 ? '1 member' : `${members} members`}
-            </Paragraph>
+          <Flex justifyContent="space-between" alignItems="center" gap="2">
+            <Strong>{TeamTitle(invitation.team.name)}</Strong>
+            <RoleTag role={invitation.role} />
+          </Flex>
+          <Paragraph textColor="grey">
+            {members === 1 ? '1 member' : `${members} members`}
           </Paragraph>
-          <Paragraph textColor="grey" overflowWrap="anywhere">
-            For {invitation.email}
+          <Paragraph textColor="grey">
+            For {breakable(invitation.email)}
           </Paragraph>
         </Media.Content>
-        <Media.Right>
-          <RoleTag role={invitation.role} />
-        </Media.Right>
       </Media>
     </Box>
   );
@@ -146,7 +146,7 @@ export function Invitation() {
   const intent =
     navigation.state === 'submitting' ? navigation.formData?.get('intent') : '';
 
-  if (result && 'declined' in result) {
+  if (result?.declined) {
     const { email, invitedBy } = result.declined;
     return (
       <AuthLayout
@@ -400,7 +400,12 @@ export function InvitationJoined() {
         email={user.email}
         trailing={<RoleTag role={user.role} />}
       />
-      <Button as={Link} to={authConfig.signedInPath} color="primary" isFullwidth>
+      <Button
+        as={Link}
+        to={authConfig.signedInPath}
+        color="primary"
+        isFullwidth
+      >
         <Icon name="table-columns" />
         <span>Go to the dashboard</span>
       </Button>

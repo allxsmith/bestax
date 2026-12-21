@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   Form,
   useActionData,
@@ -18,31 +19,22 @@ import {
   Tag,
 } from '@allxsmith/bestax-bulma';
 import {
+  A_ROLE,
   errorMessage,
   FormError,
   FormNotice,
+  inviteAction,
+  InviteButton,
+  InviteDialog,
   PageHeading,
+  PendingInvitations,
+  ROLE_ICONS,
+  ROLE_NAMES,
+  ROLES,
   teamApi,
   useSession,
   type Role,
 } from './blocks/auth-kit';
-
-const ROLES: Role[] = ['owner', 'admin', 'member'];
-const ROLE_ICONS: Record<Role, string> = {
-  owner: 'crown',
-  admin: 'user-gear',
-  member: 'user',
-};
-const ROLE_NAMES: Record<Role, string> = {
-  owner: 'Owner',
-  admin: 'Admin',
-  member: 'Member',
-};
-const A_ROLE: Record<Role, string> = {
-  owner: 'an owner',
-  admin: 'an admin',
-  member: 'a member',
-};
 
 export async function teamLoader() {
   return teamApi.members();
@@ -50,6 +42,9 @@ export async function teamLoader() {
 
 export async function teamAction({ request }: ActionFunctionArgs) {
   const form = await request.formData();
+  // An invitation sent, sent again or revoked is the kit's to handle.
+  const invited = await inviteAction(form);
+  if (invited) return invited;
   try {
     const { member } = await teamApi.setRole(
       String(form.get('id') ?? ''),
@@ -61,21 +56,29 @@ export async function teamAction({ request }: ActionFunctionArgs) {
   }
 }
 
-// The team, as the mock API knows it: every account, with its role. Open
-// to owners and admins only (requireRole in App.tsx), so a member sees the
-// 403 page here. An owner sets everyone else's role; the API keeps the team
+// The team, as the mock API knows it: every account, with its role, and
+// the invitations nobody has answered yet. Open to owners and admins only
+// (requireRole in App.tsx), so a member sees the 403 page here. Both invite
+// people; an owner sets everyone else's role, and the API keeps the team
 // from losing its last owner.
 export function Team() {
-  const { members, canChangeRoles } = useLoaderData<typeof teamLoader>();
+  const { team, members, canChangeRoles, inviteRoles, invitations } =
+    useLoaderData<typeof teamLoader>();
+  const [inviting, setInviting] = useState(false);
+  const invite = () => setInviting(true);
   const result = useActionData<typeof teamAction>();
   const you = useSession()?.user.id;
   // The row whose role is being saved.
   const sent = useNavigation().formData;
   return (
     <>
-      <PageHeading icon="users" title="Team">
-        Owners set everyone else's role here, and admins can see it. A member
-        who opens this page gets the 403 page instead.
+      <PageHeading
+        icon="users"
+        title="Team"
+        action={<InviteButton onClick={invite} />}
+      >
+        Owners and admins invite people; owners set roles. A member gets the 403
+        page here.
       </PageHeading>
       <FormError
         error={result && 'error' in result ? result.error : undefined}
@@ -176,6 +179,15 @@ export function Team() {
           </Table.Tbody>
         </Table>
       </Card>
+      <PendingInvitations invitations={invitations} onInvite={invite} />
+      {inviting && (
+        <InviteDialog
+          team={team.name}
+          roles={inviteRoles}
+          result={result}
+          onClose={() => setInviting(false)}
+        />
+      )}
     </>
   );
 }

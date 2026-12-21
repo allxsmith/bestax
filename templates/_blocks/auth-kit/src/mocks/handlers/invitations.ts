@@ -80,10 +80,12 @@ const publicInvitation = (invitation: InvitationRecord) => ({
   expiresAt: invitation.expiresAt,
 });
 
+const inTime = (invitation: InvitationRecord) =>
+  invitation.expiresAt >= Date.now();
 const live = (
   invitation: InvitationRecord | undefined
 ): invitation is InvitationRecord =>
-  Boolean(invitation && invitation.expiresAt >= Date.now());
+  invitation !== undefined && inTime(invitation);
 
 // The invitation a link is for, if the link still works.
 async function invitationFor(token: unknown) {
@@ -124,7 +126,7 @@ export async function pendingInvitations() {
   const emails = tx.objectStore('users').index('email');
   const pending: InvitationRecord[] = [];
   for (const invitation of await store.getAll()) {
-    if (!live(invitation)) await store.delete(invitation.id);
+    if (!inTime(invitation)) await store.delete(invitation.id);
     else if (!(await emails.getKey(invitation.email))) pending.push(invitation);
   }
   await tx.done;
@@ -165,7 +167,7 @@ export const invitationHandlers = [
       (await holderOf(tx.objectStore('meta'), email))
     )
       refused = 'member';
-    else if (live(waiting)) refused = 'invited';
+    else if (waiting && inTime(waiting)) refused = 'invited';
     else {
       // One that ran out makes way for the new one.
       if (waiting) await invitations.delete(waiting.id);

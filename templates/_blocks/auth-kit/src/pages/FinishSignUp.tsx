@@ -74,7 +74,9 @@ export function FinishSignUp() {
   const intent = useNavigation().formData?.get('intent');
   const invitation = pending.invitation;
   const team = invitation?.team ?? 'the team';
-  const invited = invitation && <input type="hidden" name="invited" value="1" />;
+  const invited = invitation && (
+    <input type="hidden" name="invited" value="1" />
+  );
   return (
     <AuthLayout
       icon="wand-magic-sparkles"

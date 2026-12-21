@@ -425,6 +425,13 @@ export function AccountRow({
   );
 }
 
+// An address, with places a long one may wrap: after each dot and the @.
+export function breakable(address: string) {
+  return address
+    .split(/(?<=[.@])/)
+    .flatMap((part, index) => (index ? [<wbr key={index} />, part] : [part]));
+}
+
 // An action's error, said where the form is. role="alert" so a screen
 // reader hears it the moment it appears.
 export function FormError({ error }: { error?: string }) {

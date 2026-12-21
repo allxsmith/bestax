@@ -13,6 +13,7 @@ configureAuth({
   tagline: 'Shared notes for small teams.',
   brand: { icon: <Icon name="seedling" /> },
   teamPath: '/app/team',
+  teamName: 'Harbor Team',
 });
 
 // Opened with ?art=cover, the preview shows a template's own art filling

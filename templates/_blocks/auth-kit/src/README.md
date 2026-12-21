@@ -77,6 +77,7 @@ export function createAppRouter() {
   `/app`, the security center is at `/app/account/security`.
 - `configureAuth({ teamPath: '/app/team' })` names the app's team page, where the security
   center sends the team's only owner to make someone else an owner before deleting the account.
+  `teamName: 'Harbor Team'` names the team in invitations; without it they say "the team".
 - `authRoot` puts the idle timeout's warning beside every page, whatever root `Component` the
   template gives it.
 - `useSession()` gives a page the signed-in user, or null.
@@ -207,6 +208,23 @@ center says why, and links to `teamPath` to make someone else an owner first.
 (owner, admin or member) says what it may do there. `teamApi.members()` lists the team for owners
 and admins, and `teamApi.setRole(id, role)` lets an owner set anyone's role but their own, checked
 in one transaction, so the team always keeps an owner. The preview's Team page uses both.
+
+**Invitations.** Owners and admins invite people by email, as a member, an admin or, from an owner
+only, an owner (`teamApi.invite`). An invitation is for a new person: an address that has an
+account is on the team already and is refused, so an invitation never changes anyone's role, and
+an address has one invitation at a time. The emailed link (`/invitation?token=…`) works once, for
+7 days, and the mock stores only its hash. Opening it spends nothing. Accepting takes a name and
+the terms, then goes to sign-up's last step for a passkey or a password, with no emailed code,
+since the link proved the address. The account is made for the invitation's address with the
+invitation's role, in the same transaction that spends the link, so a link revoked, sent again or
+expired meanwhile makes no account. Declining spends the link and emails whoever sent it.
+`teamApi.revokeInvitation` ends a link at once, and `teamApi.resendInvitation` sends a new link,
+with 7 more days, and ends the old one, at most once a half-minute. Someone signed in as another
+account is asked to sign out first. For a team page the kit exports `InviteButton`,
+`InviteDialog`, `PendingInvitations` and `inviteAction(form)`, which the page's own action calls
+first and which answers undefined for a form that isn't an invitation's. `teamApi.members()`
+gives the page `inviteRoles` and the pending `invitations`. The preview's Team page shows all of
+it.
 
 Wrong second factors count against the account, not one sign-in, so starting again doesn't buy
 more guesses, and texts and recovery emails go out at most once a half-minute.

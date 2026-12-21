@@ -25,7 +25,7 @@ export {
 export { request, get, post, del, ApiError } from './api/client.ts';
 export { authApi, type Role, type SessionInfo, type User } from './api/auth.ts';
 export { accountApi, type TwoFactorState } from './api/account.ts';
-export { teamApi, type TeamState } from './api/team.ts';
+export { teamApi, type Invitation, type TeamState } from './api/team.ts';
 export { demoApi, type DemoAccount, type OutboxMessage } from './api/demo.ts';
 export {
   AuthLayout,
@@ -55,4 +55,12 @@ export {
   type StepUpOutcome,
   type StepUpRequest,
 } from './stepUp.ts';
+export {
+  InviteButton,
+  InviteDialog,
+  inviteAction,
+  PendingInvitations,
+  type InviteResult,
+} from './components/TeamInvitations.tsx';
+export { A_ROLE, ROLE_ICONS, ROLE_NAMES, ROLES } from './roles.ts';
 export { errorMessage } from './errors.ts';
