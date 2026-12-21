@@ -127,25 +127,39 @@ function within(part: string, whole: string): boolean {
 
 /**
  * The card number after an edit, from what the field holds now and the
- * digits it held. A deletion only takes digits away, so what's left is what
- * was there, in order: it's taken, less any digit it moved out of the 0000
- * range, and never refused, since nothing was typed. Typing or pasting over
- * a selection adds digits, so it's checked as `takeDigits` checks any edit.
- * A digit typed into a number already whole is dropped, so it doesn't push
- * the last one out.
+ * digits it held. A deletion only takes digits away: it's taken, less any
+ * digit it moved out of the 0000 range, and never refused, since nothing was
+ * typed. Typing or pasting over a selection adds digits, so it's checked as
+ * `takeDigits` checks any edit. A digit typed into a number already whole is
+ * dropped, so it doesn't push the last one out.
+ *
+ * `inputType` is the input event's own, which says what the edit was
+ * (`deleteContentBackward`, `insertText`). A deletion and a digit typed over
+ * a selection can leave the same text, so without it an edit counts as a
+ * deletion only when what's left is what was there, in order.
  */
 export function editNumber(
   typed: string,
-  before: string
+  before: string,
+  inputType?: string
 ): { digits: string; refused: boolean } {
   const taken = takeDigits(typed);
   const now = typed.replace(/\D/g, '');
-  if (now.length < before.length && within(now, before))
-    return { digits: taken.digits, refused: false };
+  const deleted = inputType
+    ? inputType.startsWith('delete')
+    : now.length < before.length && within(now, before);
+  if (deleted) return { digits: taken.digits, refused: false };
   if (!taken.refused && before.length === 16 && now.length > 16)
     return { digits: before, refused: false };
   return taken;
 }
+
+/**
+ * Where the caret goes in a number spaced in fours, to sit after its first
+ * `count` digits.
+ */
+export const caretAfter = (count: number) =>
+  count > 0 ? count + Math.floor((count - 1) / 4) : 0;
 
 /**
  * The whole test number in a piece of pasted text, if that's all its digits

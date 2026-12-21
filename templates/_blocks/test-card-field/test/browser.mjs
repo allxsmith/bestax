@@ -254,6 +254,11 @@ const SCENARIOS = {
     await number(page).evaluate(input => input.setSelectionRange(0, 4));
     await page.keyboard.type('5');
     await kept('the first group selected, 5 typed');
+    // A digit the number holds, typed over all of it: the text left looks
+    // like a deletion's, and still isn't one.
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.type('2');
+    await kept('all selected, 2 typed');
     await page.evaluate(() => navigator.clipboard.writeText('4111 1111'));
     await page.keyboard.press('ControlOrMeta+A');
     await page.keyboard.press('ControlOrMeta+V');
@@ -274,6 +279,53 @@ const SCENARIOS = {
       (await number(page).inputValue()) === '0000 0000 0000 0010',
       await number(page).inputValue()
     );
+  },
+
+  // The number is spaced again after each edit, and the caret stays where
+  // the edit was.
+  async 'the-caret-stays-at-the-edit'({ page, expect }) {
+    await number(page).fill('0000 0000 0000 0002');
+    await number(page).evaluate(input => input.setSelectionRange(12, 12));
+    await page.keyboard.press('Backspace');
+    expect(
+      'a digit is deleted mid-number',
+      (await number(page).inputValue()) === '0000 0000 0000 002',
+      await number(page).inputValue()
+    );
+    await page.keyboard.type('5');
+    expect(
+      'and the next lands where it was',
+      (await number(page).inputValue()) === '0000 0000 0500 0002',
+      await number(page).inputValue()
+    );
+    // A refused digit leaves the caret where it was too.
+    await number(page).evaluate(input => input.setSelectionRange(2, 2));
+    await page.keyboard.type('4');
+    const at = await number(page).evaluate(input => input.selectionStart);
+    expect('a refused digit leaves the caret in place', at === 2, at);
+  },
+
+  // A failed check moves the focus to the first field with a problem, whose
+  // message is its description.
+  async 'a-failed-check-goes-to-the-first-problem'({ page, expect }) {
+    await fill(page, '0000 0000 0000 0000', '0120', '12');
+    await add(page);
+    const focused = () => page.evaluate(() => document.activeElement?.id);
+    expect('the expiry takes the focus', (await focused()) === 'card-expiry');
+    const described = await page.getByLabel('Expires').evaluate(input =>
+      (input.getAttribute('aria-describedby') ?? '')
+        .split(' ')
+        .map(id => document.getElementById(id)?.textContent ?? '')
+        .join(' ')
+    );
+    expect(
+      'and its message describes it',
+      described.includes("haven't passed"),
+      described
+    );
+    await fill(page, '', '0899', '123');
+    await add(page);
+    expect('then the number', (await focused()) === 'card-number');
   },
 
   // A refusal is about the slip just made, and goes once the field is left

@@ -5,7 +5,7 @@
 //
 // Built from bestax-bulma. Icons are Font Awesome's, and none is a card
 // network's mark.
-import { useId, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import {
   Box,
   Column,
@@ -21,6 +21,7 @@ import {
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import {
   TEST_CARDS,
+  caretAfter,
   formatCardNumber,
   editExpiry,
   editNumber,
@@ -75,6 +76,15 @@ export function TestCardField({
     setRefusal({ count: cut ? refusals + 1 : 0, checked });
   const numberProblem = refused ? REFUSED : problems.number;
 
+  // Where the number's caret belongs once the edit in hand is drawn.
+  const caretRef = useRef<{ input: HTMLInputElement; at: number }>(undefined);
+  useLayoutEffect(() => {
+    const place = caretRef.current;
+    caretRef.current = undefined;
+    if (place && document.activeElement === place.input)
+      place.input.setSelectionRange(place.at, place.at);
+  });
+
   const problem = (text?: string) => ({
     message: text,
     messageColor: 'danger' as const,
@@ -126,10 +136,31 @@ export function TestCardField({
         onChange={event => {
           // A refused edit leaves the number as it was, so a slip inside a
           // number already typed doesn't cost the rest of it.
+          const input = event.target;
+          const typed = input.value;
+          const { inputType } = event.nativeEvent as InputEvent;
           const { digits, refused: cut } = editNumber(
-            event.target.value,
-            value.number
+            typed,
+            value.number,
+            inputType
           );
+          // The number is spaced again as it's drawn, which sends the caret
+          // to the end. It goes back after the digits it stood after, less
+          // any the edit added that weren't taken.
+          const all = typed.replace(/\D/g, '');
+          const kept = cut ? value.number : digits;
+          const ahead = typed
+            .slice(0, input.selectionStart ?? typed.length)
+            .replace(/\D/g, '').length;
+          caretRef.current = {
+            input,
+            at: caretAfter(
+              Math.min(
+                kept.length,
+                Math.max(0, ahead - Math.max(0, all.length - kept.length))
+              )
+            ),
+          };
           refuse(cut);
           if (!cut) onChange({ ...value, number: digits });
         }}

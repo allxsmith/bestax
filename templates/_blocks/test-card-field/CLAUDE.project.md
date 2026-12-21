@@ -14,6 +14,9 @@ form that takes no real card, and the test numbers it does take.
 - The page holds the card (`value`, from `EMPTY_CARD`) and checks it when the form is sent:
   `checkTestCard(value)` gives the problems to hand back as `problems`, and with none, the test
   card, whose `outcome` the page acts on. Keep `lastFour(number)` and nothing else of a card.
+- When the check finds problems, move the focus to the first field that has one, so a screen
+  reader says what went wrong: the fields' ids are the `id` you give the block and `-number`,
+  `-expiry` or `-code`. The preview's form shows it.
 - The notice says "Demo, no real money". Pass `notice={false}` only where the page around the form
   already says so.
 - No card network's name or mark goes beside the field. The icon is a plain card.
