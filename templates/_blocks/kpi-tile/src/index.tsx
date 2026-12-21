@@ -120,7 +120,22 @@ function useFigureFits(size: KpiTileProps['size'], loading: boolean) {
     const observer = new ResizeObserver(fit);
     observer.observe(element);
     observer.observe(words);
-    return () => observer.disconnect();
+    // A wrapped figure fills its room whatever its text, so narrower text
+    // leaves both boxes as they were. New text and a font loading fit it
+    // again too.
+    const text = new MutationObserver(fit);
+    text.observe(words, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+    const fonts = document.fonts;
+    fonts?.addEventListener('loadingdone', fit);
+    return () => {
+      observer.disconnect();
+      text.disconnect();
+      fonts?.removeEventListener('loadingdone', fit);
+    };
   }, [size, loading]);
   return { figureRef, textRef };
 }

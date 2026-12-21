@@ -344,6 +344,74 @@ const SCENARIOS = {
     await page.close();
   },
 
+  // A figure too long to fit even at its smallest wraps, and fills its room
+  // whatever its text, so shorter text changes no box's size. The tile still
+  // fits it again: text that fits at a smaller size goes back to one line.
+  async 'a-wrapped-figure-fits-again'({ browser, url, expect }) {
+    const page = await browser.newPage({
+      viewport: { width: 320, height: 900 },
+    });
+    await page.goto(url);
+    await page.locator('.cell > .box').first().waitFor();
+    const measured = await page.evaluate(async () => {
+      const settled = () =>
+        new Promise(done =>
+          requestAnimationFrame(() => requestAnimationFrame(done))
+        );
+      const value = [...document.querySelectorAll('.stat-value')].find(
+        figure => figure.textContent.trim() === '1,284'
+      );
+      const words = value?.querySelector('span');
+      if (!words) return null;
+      const lines = () => {
+        const range = document.createRange();
+        range.selectNodeContents(words);
+        return new Set(
+          [...range.getClientRects()].map(rect => Math.round(rect.top))
+        ).size;
+      };
+      const natural = parseFloat(getComputedStyle(value).fontSize);
+      const room = value.clientWidth;
+      // A digit's width at the figure's size, from the figure that fits.
+      words.textContent = '0000';
+      await settled();
+      const digit = words.getBoundingClientRect().width / 4;
+      // Well past the room: too long for three quarters of its size, so it
+      // wraps, onto two lines.
+      words.textContent = '0'.repeat(Math.ceil((room * 1.6) / digit));
+      await settled();
+      const wrapped = lines();
+      // A fifth past the room at most: two lines at its size, in the same
+      // box, and one line at a size the tile allows.
+      words.textContent = '0'.repeat(Math.floor((room * 1.2) / digit));
+      await settled();
+      return {
+        room,
+        digit,
+        natural,
+        wrapped,
+        lines: lines(),
+        needs: words.getBoundingClientRect().width,
+        size: parseFloat(getComputedStyle(value).fontSize),
+      };
+    });
+    expect(
+      'a figure well past its room wraps onto two lines',
+      measured && measured.wrapped === 2,
+      measured
+    );
+    expect(
+      'shorter text that fits at a smaller size is one line again',
+      measured &&
+        measured.lines === 1 &&
+        measured.needs <= measured.room + 0.5 &&
+        measured.size < measured.natural &&
+        measured.size >= measured.natural * 0.75 - 0.1,
+      measured
+    );
+    await page.close();
+  },
+
   // The icon's glyph is drawn at the tile's own size, not the label's
   // smaller one it sits beside.
   async 'the-icon-keeps-its-size'({ browser, url, expect }) {
