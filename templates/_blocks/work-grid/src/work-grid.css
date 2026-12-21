@@ -1,0 +1,56 @@
+/*
+ * What the helper props can't set on a cover: sizes that change with the
+ * window. The classes are unprefixed, as in the stylesheet every template
+ * loads.
+ */
+
+/* A poster cover's big icon: a corner mark on a phone, a centerpiece from a tablet up. */
+.work-cover-mark {
+  top: 1.5rem;
+  right: 1.5rem;
+  font-size: 4.5rem;
+  line-height: 1;
+}
+
+/* An Icon's box is a fixed square; the mark's takes its glyph's size. */
+.work-cover-mark .icon {
+  width: auto;
+  height: auto;
+  font-size: inherit;
+}
+
+/* The line leaves the mark its corner. */
+.work-cover-line {
+  max-width: 80%;
+}
+
+@media screen and (min-width: 769px) {
+  .work-cover-mark {
+    top: 16%;
+    right: 8%;
+    font-size: 8rem;
+  }
+
+  /* A row of covers of one height, whatever their columns' widths. */
+  .work-cover.is-row {
+    aspect-ratio: auto;
+    height: 25rem;
+  }
+
+  /* A page's opening cover, wide and short. */
+  .work-cover.is-hero {
+    aspect-ratio: 21 / 9;
+    padding: 3rem;
+  }
+
+  .work-cover.is-hero .work-cover-mark {
+    top: 14%;
+    font-size: 14rem;
+  }
+}
+
+/* A slot cover's band: the height it is given, with the card's top corners. */
+.work-slot-cover {
+  height: var(--work-slot-cover-height, 12.5rem);
+  border-radius: var(--bulma-card-radius) var(--bulma-card-radius) 0 0;
+}
