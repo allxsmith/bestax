@@ -82,7 +82,11 @@ export interface ThinkingMarkPath {
  * shape's paths into the next's, in order, and `flow` ripples them.
  */
 export interface ThinkingMarkShape {
-  /** The box the paths are drawn in, as an SVG's `viewBox`, such as `'0 0 24 24'`. */
+  /**
+   * The box the paths are drawn in, as an SVG's `viewBox`, such as
+   * `'0 0 24 24'`. Shapes in a series can each have their own: a morph is
+   * drawn in the first shape's, with the others fitted into it.
+   */
   viewBox: string;
   /**
    * The paths, back to front. Shapes in a series match path for path, and a
@@ -446,9 +450,13 @@ export const ThinkingMark = forwardRef<HTMLSpanElement, ThinkingMarkProps>(
             d = toPath(points);
             fill = mixColor(pair.fromFill, pair.toFill, p);
           } else {
-            // A frame that's holding still is drawn as it was given.
-            d =
-              shapes[from].paths[layer]?.d ?? toPath(prepared[from][layer].pts);
+            // A frame that's holding still is drawn as it was given, unless
+            // its box isn't the one the morph is drawn in.
+            const given =
+              shapes[from].viewBox === shapes[0].viewBox
+                ? shapes[from].paths[layer]?.d
+                : undefined;
+            d = given ?? toPath(prepared[from][layer].pts);
             fill = prepared[from][layer].fill;
           }
           for (const path of all(`path[data-layer="${layer}"]`)) {

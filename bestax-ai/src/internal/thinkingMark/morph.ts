@@ -194,10 +194,50 @@ export function canMeasurePaths(): boolean {
   );
 }
 
+/** A `viewBox` as `[minX, minY, width, height]`, or `null` for one that isn't. */
+export function parseViewBox(
+  viewBox: string
+): [number, number, number, number] | null {
+  const parts = viewBox
+    .trim()
+    .split(/[\s,]+/)
+    .map(Number);
+  if (parts.length !== 4 || parts.some(part => !Number.isFinite(part))) {
+    return null;
+  }
+  const [minX, minY, width, height] = parts;
+  return width > 0 && height > 0 ? [minX, minY, width, height] : null;
+}
+
+/**
+ * An outline drawn in the box `from`, moved to where it would sit in the box
+ * `to`: scaled to fit whole and centered, as an SVG fits its `viewBox`. A box
+ * that can't be read leaves the outline as it is.
+ */
+export function fitPoints(pts: Points, from: string, to: string): Points {
+  if (from === to) return pts;
+  const source = parseViewBox(from);
+  const target = parseViewBox(to);
+  if (!source || !target) return pts;
+  const scale = Math.min(target[2] / source[2], target[3] / source[3]);
+  const fromX = source[0] + source[2] / 2;
+  const fromY = source[1] + source[3] / 2;
+  const toX = target[0] + target[2] / 2;
+  const toY = target[1] + target[3] / 2;
+  const out = new Float64Array(pts.length);
+  for (let i = 0; i < pts.length; i += 2) {
+    out[i] = toX + (pts[i] - fromX) * scale;
+    out[i + 1] = toY + (pts[i + 1] - fromY) * scale;
+  }
+  return out;
+}
+
 /**
  * Every shape resampled, layer by layer, or `null` where the page can't
  * measure a path. A shape with fewer paths than the one with most grows the
- * missing layers from a point at the center of its innermost path.
+ * missing layers from a point at the center of its innermost path. The
+ * morph is drawn in the first shape's `viewBox`, so a shape with another box
+ * is fitted into that one.
  */
 export function prepareShapes(
   shapes: readonly MorphShape[],
@@ -227,7 +267,9 @@ export function prepareShapes(
   try {
     const count = Math.max(...shapes.map(shape => shape.paths.length));
     return shapes.map(shape => {
-      const own = shape.paths.map(each => sample(each.d));
+      const own = shape.paths.map(each =>
+        fitPoints(sample(each.d), shape.viewBox, shapes[0].viewBox)
+      );
       const last = shape.paths.length - 1;
       const anchor = centroid(own[last]);
       return Array.from({ length: count }, (_, layer) => ({

@@ -2,10 +2,12 @@ import {
   align,
   canMeasurePaths,
   centroid,
+  fitPoints,
   flowPoints,
   lerpPoints,
   mixColor,
   pairLayers,
+  parseViewBox,
   prepareShapes,
   reversed,
   signedArea,
@@ -80,6 +82,36 @@ describe('the outline helpers', () => {
   });
 });
 
+describe('fitting one box into another', () => {
+  it('reads a viewBox written with spaces or commas, and nothing else', () => {
+    expect(parseViewBox(' 0 0 24 24 ')).toEqual([0, 0, 24, 24]);
+    expect(parseViewBox('-5,-5,10,20')).toEqual([-5, -5, 10, 20]);
+    expect(parseViewBox('0 0 24')).toBeNull();
+    expect(parseViewBox('0 0 wide 24')).toBeNull();
+    expect(parseViewBox('0 0 0 24')).toBeNull();
+  });
+
+  it('scales an outline to fit whole and centers it, as an SVG fits its viewBox', () => {
+    // A box ten times the size, from another origin.
+    expect(
+      Array.from(
+        fitPoints(points(100, 100, 200, 200), '100 100 100 100', '0 0 10 10')
+      )
+    ).toEqual([0, 0, 10, 10]);
+    // A wide box in a square one: fitted by its width, centered down it.
+    expect(
+      Array.from(fitPoints(points(0, 0, 20, 10), '0 0 20 10', '0 0 10 10'))
+    ).toEqual([0, 2.5, 10, 7.5]);
+  });
+
+  it('leaves an outline alone in its own box, or beside a box it can’t read', () => {
+    const outline = points(1, 2, 3, 4);
+    expect(fitPoints(outline, '0 0 10 10', '0 0 10 10')).toBe(outline);
+    expect(fitPoints(outline, 'none', '0 0 10 10')).toBe(outline);
+    expect(fitPoints(outline, '0 0 10 10', '')).toBe(outline);
+  });
+});
+
 describe('measuring shapes', () => {
   it('says it can’t where the page has no path geometry, and prepares nothing', () => {
     expect(canMeasurePaths()).toBe(false);
@@ -132,6 +164,22 @@ describe('measuring shapes', () => {
       expect(prepared[1]).toHaveLength(2);
       expect(Array.from(prepared[1][1].pts)).toEqual([5, 5, 5, 5, 5, 5, 5, 5]);
       expect(prepared[1][1].fill).toBe('#ff0000');
+    });
+
+    it('fits a shape drawn in another viewBox into the first shape’s', () => {
+      const prepared = prepareShapes(
+        [
+          { viewBox: '0 0 10 10', paths: [{ d: SQUARE }] },
+          {
+            viewBox: '0 0 100 100',
+            paths: [{ d: 'M0 0 L100 0 L100 100 L0 100 Z' }],
+          },
+        ],
+        4
+      )!;
+      expect(Array.from(prepared[1][0].pts)).toEqual(
+        Array.from(prepared[0][0].pts)
+      );
     });
 
     it('lines a change’s layers up once, and keeps them for the next time round', () => {

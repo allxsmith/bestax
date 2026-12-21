@@ -526,6 +526,30 @@ describe('ThinkingMark', () => {
       expect(back[1].d).toBe(`M5.0 5.0${'L5.0 5.0'.repeat(119)}Z`);
     });
 
+    it('draws a shape from another viewBox fitted into the first shape’s, held or changing', async () => {
+      const BIG: ThinkingMarkShape = {
+        viewBox: '0 0 100 100',
+        paths: [{ d: 'M10 10 L90 10 L90 90 L10 90 Z', fill: '#ffffff' }],
+      };
+      const { container } = render(
+        <ThinkingMark frames={[SQUARE, BIG]} effects={[]} interval={1000} />
+      );
+      expect(container.querySelector('svg')).toHaveAttribute(
+        'viewBox',
+        '0 0 10 10'
+      );
+      const numbers = () =>
+        (paths(container)[0].d!.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
+      // Halfway through the change, and then held on the second shape: no
+      // point leaves the first shape's box.
+      await advance(700);
+      expect(Math.max(...numbers())).toBeLessThanOrEqual(10);
+      await advance(320);
+      const held = numbers();
+      expect(Math.min(...held)).toBe(1);
+      expect(Math.max(...held)).toBe(9);
+    });
+
     it('doesn’t measure again for a series written inline, new on each render', async () => {
       const appended = vi.spyOn(document.body, 'appendChild');
       const { rerender } = series();
