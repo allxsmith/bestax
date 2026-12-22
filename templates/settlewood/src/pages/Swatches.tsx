@@ -69,6 +69,12 @@ function SwatchOrder() {
   const [picked, setPicked] = useState<string[]>([config.fabric]);
   const [to, setTo] = useState(EMPTY);
   const [problems, setProblems] = useState<Partial<Record<Key, string>>>({});
+  // A new object for each refusal, so the same field takes the focus again.
+  const [refused, setRefused] = useState<{ key: Key }>();
+  // After the render, so the field has its problem when the focus gets there.
+  useEffect(() => {
+    if (refused) document.getElementById(`swatches-${refused.key}`)?.focus();
+  }, [refused]);
   const [said, say] = useSay();
   const [sent, setSent] = useState(false);
   // The form goes once it's sent, and the focus with it.
@@ -95,7 +101,7 @@ function SwatchOrder() {
       // Enter leaves the focus where it is, so a field that has it already
       // wouldn't have its problem read out.
       if (field === document.activeElement) say(wrong[0].problem);
-      else field?.focus();
+      else setRefused({ key: wrong[0].key });
       return;
     }
     if (picked.length === 0) return;
